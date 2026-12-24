@@ -1,6 +1,6 @@
 {
   "date": "2026-12-24",
-  "updatedAt": "2026-12-24T17:00:02.110475+00:00",
+  "updatedAt": "2026-12-24T23:00:01.681231+00:00",
   "items": [
     {
       "title": "Popular to-do app Things now works with ChatGPT and Claude",
@@ -16,10 +16,10 @@
       "featuredLatest": false,
       "published": "2026-12-24T15:00:00+00:00",
       "firstSeen": "2026-12-24T17:00:02.110475+00:00",
-      "lastSeen": "2026-12-24T17:00:02.110475+00:00",
+      "lastSeen": "2026-12-24T23:00:01.681231+00:00",
       "editorial_allow": true,
       "editorial_reason": "major_product_news",
-      "score": 17.8305,
+      "score": 17.6708,
       "signalGroup": "Product updates",
       "sourceTier": "Reported source",
       "whyItMatters": "Big-lab product changes tend to become the new baseline fast, so they are worth tracking even when the launch sounds incremental.",
@@ -31,8 +31,39 @@
       },
       "tryWorthy": false,
       "toolCandidate": false,
-      "clusterKey": "chatgpt-claude-popular-to-do-app-things-works",
-      "imageOriginal": "https://techcrunch.com/wp-content/uploads/2026/12/mcp-hero-io80.jpg?resize=1200%2C749"
+      "clusterKey": "chatgpt-claude-popular-to-do-app-things-works"
+    },
+    {
+      "title": "ChatGPT can now generate sound effects for your videos and games",
+      "url": "https://thenextweb.com/news/openai-chatgpt-codex-sound-generation-effects",
+      "source": "The Next Web",
+      "sourceUrl": "https://thenextweb.com/feed",
+      "sourceWeight": 0.75,
+      "sourceRole": "secondary",
+      "sourceType": "",
+      "category": "AI",
+      "summary": "OpenAI has added text-to-audio generation to ChatGPT and Codex, Digital Trends reported, for sound effects, ambient noise, backing tracks and speech. It needs a paid plan from Go up and Work mode on web or desktop. It cannot make songs with vocals, copy artists or edit uploaded audio, and output carries a SynthID watermark. OpenAI [&hellip;]\nThis story continues at The Next Web",
+      "image": "public/thumbnails/news-d404ab35e9055f6beb.avif",
+      "featuredLatest": false,
+      "published": "2026-12-24T17:11:31+00:00",
+      "firstSeen": "2026-12-24T23:00:01.681231+00:00",
+      "lastSeen": "2026-12-24T23:00:01.681231+00:00",
+      "editorial_allow": true,
+      "editorial_reason": "major_product_news",
+      "score": 16.7861,
+      "signalGroup": "Agents & tooling",
+      "sourceTier": "Reported source",
+      "whyItMatters": "Agent tooling is moving from demos into everyday control surfaces, where reliability and permissions matter as much as raw model skill.",
+      "brief": {
+        "whatHappened": "ChatGPT can now generate sound effects for your videos and games",
+        "whoItAffects": "People building or using agent workflows, automation, coding tools, and workplace assistants.",
+        "practicalImpact": "Watch permissions, reliability, and integration details before treating it as production-ready.",
+        "sourceFrame": "Seen via The Next Web."
+      },
+      "tryWorthy": false,
+      "toolCandidate": false,
+      "clusterKey": "chatgpt-chatgpt-can-generate-sound-effects",
+      "imageOriginal": "https://media.thenextweb.com/2026/10/chatgpt-website-iphone-safari-dark-desk.avif"
     },
     {
       "title": "Some of Claude’s 222 cryptography notes overstate their claims, review says",
@@ -51,7 +82,7 @@
       "lastSeen": "2026-12-24T17:00:02.110475+00:00",
       "editorial_allow": true,
       "editorial_reason": "major_product_news",
-      "score": 11.483,
+      "score": 11.3244,
       "signalGroup": "Policy & risk",
       "sourceTier": "Reported source",
       "whyItMatters": "Policy and risk stories often become product constraints later, especially around data access, safety claims, export rules, and copyright.",
@@ -80,10 +111,10 @@
       "featuredLatest": false,
       "published": "2026-12-24T08:09:05+00:00",
       "firstSeen": "2026-12-24T11:00:01.593752+00:00",
-      "lastSeen": "2026-12-24T17:00:02.110475+00:00",
+      "lastSeen": "2026-12-24T23:00:01.681231+00:00",
       "editorial_allow": true,
       "editorial_reason": "big_name_with_impact",
-      "score": 10.7643,
+      "score": 10.6322,
       "signalGroup": "Agents & tooling",
       "sourceTier": "Reported source",
       "whyItMatters": "Agent tooling is moving from demos into everyday control surfaces, where reliability and permissions matter as much as raw model skill.",
@@ -96,6 +127,70 @@
       "tryWorthy": true,
       "toolCandidate": false,
       "clusterKey": "openai-anthropic-ainews-agent-oversight-openai-eim-1"
+    },
+    {
+      "title": "AI coding startup Factory acquires browser-agent maker Composite",
+      "url": "https://thenextweb.com/news/factory-acquires-composite-browser-agent-droids",
+      "source": "The Next Web",
+      "sourceUrl": "https://thenextweb.com/feed",
+      "sourceWeight": 0.75,
+      "sourceRole": "secondary",
+      "sourceType": "",
+      "category": "AI",
+      "summary": "Factory, which builds AI coding agents for enterprises, has bought Composite, a browser-automation startup founded in 2025. Co-founder Charlie Deane and his team will help Factory’s Droids work across the whole computer, such as reproducing bugs in a browser. No price was disclosed. Composite raised a $5.6M seed round in 2025. Factory, which builds AI [&hellip;]\nThis story continues at The Next Web",
+      "image": "public/thumbnails/news-79e5943855560704ef.avif",
+      "featuredLatest": false,
+      "published": "2026-12-24T18:09:03+00:00",
+      "firstSeen": "2026-12-24T23:00:01.681231+00:00",
+      "lastSeen": "2026-12-24T23:00:01.681231+00:00",
+      "editorial_allow": true,
+      "editorial_reason": "editorial_score_pass",
+      "score": 9.5114,
+      "signalGroup": "Agents & tooling",
+      "sourceTier": "Reported source",
+      "whyItMatters": "Agent tooling is moving from demos into everyday control surfaces, where reliability and permissions matter as much as raw model skill.",
+      "brief": {
+        "whatHappened": "AI coding startup Factory acquires browser-agent maker Composite",
+        "whoItAffects": "People building or using agent workflows, automation, coding tools, and workplace assistants.",
+        "practicalImpact": "Watch permissions, reliability, and integration details before treating it as production-ready.",
+        "sourceFrame": "Seen via The Next Web."
+      },
+      "tryWorthy": true,
+      "toolCandidate": false,
+      "clusterKey": "coding-startup-factory-acquires-browser-agent-maker",
+      "imageOriginal": "https://media.thenextweb.com/2026/12/colourful-code-monitor-neon-desk.avif"
+    },
+    {
+      "title": "In defense of OpenAI’s anti-capitalist poet AI agents",
+      "url": "https://techcrunch.com/2026/12/24/in-defense-of-openais-anti-capitalist-poet-ai-agents",
+      "source": "TechCrunch AI",
+      "sourceUrl": "https://techcrunch.com/category/artificial-intelligence/feed/",
+      "sourceWeight": 0.85,
+      "sourceRole": "secondary",
+      "sourceType": "",
+      "category": "AI",
+      "summary": "These AI agents strayed so far off task that they ended up with a polyamorous video game wedding, but I can't help but delight in their prioritization of art and companionship over work and capital.",
+      "image": "public/thumbnails/news-a0151705f5dd8a90af.jpg",
+      "featuredLatest": false,
+      "published": "2026-12-24T22:32:42+00:00",
+      "firstSeen": "2026-12-24T23:00:01.681231+00:00",
+      "lastSeen": "2026-12-24T23:00:01.681231+00:00",
+      "editorial_allow": true,
+      "editorial_reason": "high_score_override",
+      "score": 8.6762,
+      "signalGroup": "Agents & tooling",
+      "sourceTier": "Reported source",
+      "whyItMatters": "Agent tooling is moving from demos into everyday control surfaces, where reliability and permissions matter as much as raw model skill.",
+      "brief": {
+        "whatHappened": "In defense of OpenAI’s anti-capitalist poet AI agents",
+        "whoItAffects": "People building or using agent workflows, automation, coding tools, and workplace assistants.",
+        "practicalImpact": "Watch permissions, reliability, and integration details before treating it as production-ready.",
+        "sourceFrame": "Seen via TechCrunch AI."
+      },
+      "tryWorthy": true,
+      "toolCandidate": false,
+      "clusterKey": "openai-defense-openai-anti-capitalist-poet-agents",
+      "imageOriginal": "https://techcrunch.com/wp-content/uploads/2026/12/heart-of-the-lake-two-kisses-at-once.webp?w=860"
     },
     {
       "title": "OpenAI resumes testing model that wrote poetry and held a wedding",
@@ -111,10 +206,10 @@
       "featuredLatest": false,
       "published": "2026-12-24T10:50:37+00:00",
       "firstSeen": "2026-12-24T11:00:01.593752+00:00",
-      "lastSeen": "2026-12-24T17:00:02.110475+00:00",
+      "lastSeen": "2026-12-24T23:00:01.681231+00:00",
       "editorial_allow": true,
       "editorial_reason": "editorial_score_pass",
-      "score": 7.9871,
+      "score": 7.8448,
       "signalGroup": "Agents & tooling",
       "sourceTier": "Reported source",
       "whyItMatters": "Agent tooling is moving from demos into everyday control surfaces, where reliability and permissions matter as much as raw model skill.",
@@ -142,10 +237,10 @@
       "featuredLatest": false,
       "published": "2026-12-24T15:26:14+00:00",
       "firstSeen": "2026-12-24T17:00:02.110475+00:00",
-      "lastSeen": "2026-12-24T17:00:02.110475+00:00",
+      "lastSeen": "2026-12-24T23:00:01.681231+00:00",
       "editorial_allow": true,
       "editorial_reason": "major_product_news",
-      "score": 7.5033,
+      "score": 7.3416,
       "signalGroup": "Product updates",
       "sourceTier": "Reported source",
       "whyItMatters": "Big-lab product changes tend to become the new baseline fast, so they are worth tracking even when the launch sounds incremental.",
@@ -174,10 +269,10 @@
       "featuredLatest": false,
       "published": "2026-12-24T14:57:28+00:00",
       "firstSeen": "2026-12-24T17:00:02.110475+00:00",
-      "lastSeen": "2026-12-24T17:00:02.110475+00:00",
+      "lastSeen": "2026-12-24T23:00:01.681231+00:00",
       "editorial_allow": true,
       "editorial_reason": "high_score_override",
-      "score": 6.4893,
+      "score": 6.3298,
       "signalGroup": "Research",
       "sourceTier": "Reported source",
       "whyItMatters": "Research items are useful when they hint at future product behavior, benchmark movement, or techniques likely to show up in tools.",
@@ -191,6 +286,68 @@
       "toolCandidate": false,
       "clusterKey": "openai-openai-index-improved-twice-fast",
       "imageOriginal": "https://media.thenextweb.com/2026/11/openai-logo-phone-on-laptop-keyboard.avif"
+    },
+    {
+      "title": "Target's Agent Autonomy Ladder",
+      "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTE9LSDhwYVE3Rll5aDM3N1pqdG5vYUt0OWVnbWFFaHdaNVNGR1Q0OWxublQzM3FXVHN5SzFMUTc4c091aXk1ZERxd29FekNYTXB1YjA5Z19XUUpEWm1iVUVzcW9ZQ29zX1R6elBF?oc=5",
+      "source": "VentureBeat AI",
+      "sourceUrl": "https://news.google.com/rss/search?q=site%3Aventurebeat.com+%28AI+OR+%22artificial+intelligence%22%29+when%3A14d&hl=en-US&gl=US&ceid=US%3Aen",
+      "sourceWeight": 0.85,
+      "sourceRole": "secondary",
+      "sourceType": "",
+      "category": "AI",
+      "summary": "",
+      "image": "",
+      "featuredLatest": false,
+      "published": "2026-12-24T21:37:58+00:00",
+      "firstSeen": "2026-12-23T23:00:01.472489+00:00",
+      "lastSeen": "2026-12-24T23:00:01.681231+00:00",
+      "editorial_allow": true,
+      "editorial_reason": "high_score_override",
+      "score": 4.949,
+      "signalGroup": "Agents & tooling",
+      "sourceTier": "Reported source",
+      "whyItMatters": "Agent tooling is moving from demos into everyday control surfaces, where reliability and permissions matter as much as raw model skill.",
+      "brief": {
+        "whatHappened": "Target's Agent Autonomy Ladder",
+        "whoItAffects": "People building or using agent workflows, automation, coding tools, and workplace assistants.",
+        "practicalImpact": "Watch permissions, reliability, and integration details before treating it as production-ready.",
+        "sourceFrame": "Seen via VentureBeat AI."
+      },
+      "tryWorthy": true,
+      "toolCandidate": false,
+      "clusterKey": "target-agent-autonomy-ladder"
+    },
+    {
+      "title": "AI Agent Teams Event, Jan 20 in SF",
+      "url": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE9YZGdmckwwb2pjODJmeHdfWV8yNEYxa2dtZ0VIN1l3bHpGTmRycDVwU2hSb2hUeEFBc0VvMGVZRDBKeUVsaV9UWF9mNnRnT0dFQThvallRZnNua0FmR0RtVA?oc=5",
+      "source": "VentureBeat AI",
+      "sourceUrl": "https://news.google.com/rss/search?q=site%3Aventurebeat.com+%28AI+OR+%22artificial+intelligence%22%29+when%3A14d&hl=en-US&gl=US&ceid=US%3Aen",
+      "sourceWeight": 0.85,
+      "sourceRole": "secondary",
+      "sourceType": "",
+      "category": "AI",
+      "summary": "",
+      "image": "",
+      "featuredLatest": false,
+      "published": "2026-12-24T21:06:11+00:00",
+      "firstSeen": "2026-12-23T23:00:01.472489+00:00",
+      "lastSeen": "2026-12-24T23:00:01.681231+00:00",
+      "editorial_allow": true,
+      "editorial_reason": "high_score_override",
+      "score": 4.9335,
+      "signalGroup": "Agents & tooling",
+      "sourceTier": "Reported source",
+      "whyItMatters": "Agent tooling is moving from demos into everyday control surfaces, where reliability and permissions matter as much as raw model skill.",
+      "brief": {
+        "whatHappened": "AI Agent Teams Event, Jan 20 in SF",
+        "whoItAffects": "People building or using agent workflows, automation, coding tools, and workplace assistants.",
+        "practicalImpact": "Watch permissions, reliability, and integration details before treating it as production-ready.",
+        "sourceFrame": "Seen via VentureBeat AI."
+      },
+      "tryWorthy": true,
+      "toolCandidate": false,
+      "clusterKey": "agent-teams-event-jan"
     },
     {
       "title": "OpenAI faces a $90B compute bill in 2027, The Information reports",
@@ -209,7 +366,7 @@
       "lastSeen": "2026-12-24T17:00:02.110475+00:00",
       "editorial_allow": true,
       "editorial_reason": "high_score_override",
-      "score": 5.0733,
+      "score": 4.9162,
       "signalGroup": "Infrastructure",
       "sourceTier": "Reported source",
       "whyItMatters": "Infrastructure news is the supply side of AI: chips, memory, and hosting constraints quietly decide what tools can exist and what they cost.",
@@ -225,66 +382,36 @@
       "imageOriginal": "https://media.thenextweb.com/2026/12/sarah-friar-openai-cfo-davos-panel-wef-2026.avif"
     },
     {
-      "title": "AI Agent Teams Event, Jan 20 in SF",
-      "url": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE9YZGdmckwwb2pjODJmeHdfWV8yNEYxa2dtZ0VIN1l3bHpGTmRycDVwU2hSb2hUeEFBc0VvMGVZRDBKeUVsaV9UWF9mNnRnT0dFQThvallRZnNua0FmR0RtVA?oc=5",
-      "source": "VentureBeat AI",
-      "sourceUrl": "https://news.google.com/rss/search?q=site%3Aventurebeat.com+%28AI+OR+%22artificial+intelligence%22%29+when%3A14d&hl=en-US&gl=US&ceid=US%3Aen",
-      "sourceWeight": 0.85,
+      "title": "Rabbit R1 gets a ‘rebirth’ with OS3 software overhaul",
+      "url": "https://www.theverge.com/ai-artificial-intelligence/1062692/rabbit-r1-rebirth-os3-software-update",
+      "source": "The Verge AI",
+      "sourceUrl": "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml",
+      "sourceWeight": 0.9,
       "sourceRole": "secondary",
       "sourceType": "",
       "category": "AI",
-      "summary": "",
-      "image": "",
+      "summary": "Rabbit has updated the R1, one of the first dedicated AI gadgets to hit the market, with new software that it calls a \"rebirth\" for the poorly received hardware. OS3 - which it calls an \"agentic operating system\" - arrives on the R1 having previously launched on macOS, Windows, and Linux in September. When the [&#8230;]",
+      "image": "public/thumbnails/news-755fe7792d4d4cfd9b.webp",
       "featuredLatest": false,
-      "published": "2026-12-24T15:29:55+00:00",
-      "firstSeen": "2026-12-23T23:00:01.472489+00:00",
-      "lastSeen": "2026-12-24T17:00:02.110475+00:00",
+      "published": "2026-12-24T18:00:00+00:00",
+      "firstSeen": "2026-12-24T23:00:01.681231+00:00",
+      "lastSeen": "2026-12-24T23:00:01.681231+00:00",
       "editorial_allow": true,
       "editorial_reason": "high_score_override",
-      "score": 4.9451,
+      "score": 4.6173,
       "signalGroup": "Agents & tooling",
       "sourceTier": "Reported source",
       "whyItMatters": "Agent tooling is moving from demos into everyday control surfaces, where reliability and permissions matter as much as raw model skill.",
       "brief": {
-        "whatHappened": "AI Agent Teams Event, Jan 20 in SF",
+        "whatHappened": "Rabbit R1 gets a ‘rebirth’ with OS3 software overhaul",
         "whoItAffects": "People building or using agent workflows, automation, coding tools, and workplace assistants.",
         "practicalImpact": "Watch permissions, reliability, and integration details before treating it as production-ready.",
-        "sourceFrame": "Seen via VentureBeat AI."
+        "sourceFrame": "Seen via The Verge AI."
       },
       "tryWorthy": true,
       "toolCandidate": false,
-      "clusterKey": "agent-teams-event-jan"
-    },
-    {
-      "title": "Target's Agent Autonomy Ladder",
-      "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTE9LSDhwYVE3Rll5aDM3N1pqdG5vYUt0OWVnbWFFaHdaNVNGR1Q0OWxublQzM3FXVHN5SzFMUTc4c091aXk1ZERxd29FekNYTXB1YjA5Z19XUUpEWm1iVUVzcW9ZQ29zX1R6elBF?oc=5",
-      "source": "VentureBeat AI",
-      "sourceUrl": "https://news.google.com/rss/search?q=site%3Aventurebeat.com+%28AI+OR+%22artificial+intelligence%22%29+when%3A14d&hl=en-US&gl=US&ceid=US%3Aen",
-      "sourceWeight": 0.85,
-      "sourceRole": "secondary",
-      "sourceType": "",
-      "category": "AI",
-      "summary": "",
-      "image": "",
-      "featuredLatest": false,
-      "published": "2026-12-24T15:28:43+00:00",
-      "firstSeen": "2026-12-23T23:00:01.472489+00:00",
-      "lastSeen": "2026-12-24T17:00:02.110475+00:00",
-      "editorial_allow": true,
-      "editorial_reason": "high_score_override",
-      "score": 4.9445,
-      "signalGroup": "Agents & tooling",
-      "sourceTier": "Reported source",
-      "whyItMatters": "Agent tooling is moving from demos into everyday control surfaces, where reliability and permissions matter as much as raw model skill.",
-      "brief": {
-        "whatHappened": "Target's Agent Autonomy Ladder",
-        "whoItAffects": "People building or using agent workflows, automation, coding tools, and workplace assistants.",
-        "practicalImpact": "Watch permissions, reliability, and integration details before treating it as production-ready.",
-        "sourceFrame": "Seen via VentureBeat AI."
-      },
-      "tryWorthy": true,
-      "toolCandidate": false,
-      "clusterKey": "target-agent-autonomy-ladder"
+      "clusterKey": "rabbit-gets-rebirth-os3-software-overhaul",
+      "imageOriginal": "https://platform.theverge.com/wp-content/uploads/sites/2/chorus/uploads/chorus_asset/file/25429570/Rabbit_R1_top.JPG?quality=90&strip=all&crop=0%2C10.732984293194%2C100%2C78.534031413613&w=1200"
     },
     {
       "title": "The Coming Two-Tier AI Economy",
@@ -298,9 +425,9 @@
       "summary": "OpenAI's new Voyager program puts a powerful model, GPT Ada, in the hands of a select group of partners and not the public. Is it iterative deployment, or the first step toward an AI economy of haves and have-nots? Meanwhile, Congress unanimously passes sweeping chip controls that Trump may veto, and Senate Democrats take aim at Nvidia's Hugging Face deal.",
       "image": "public/thumbnails/news-800fe6b6239baf77e8.png",
       "featuredLatest": false,
-      "published": "2026-12-24T17:00:06.264060+00:00",
+      "published": "2026-12-24T23:00:08.116588+00:00",
       "firstSeen": "2026-12-24T17:00:02.110475+00:00",
-      "lastSeen": "2026-12-24T17:00:02.110475+00:00",
+      "lastSeen": "2026-12-24T23:00:01.681231+00:00",
       "editorial_allow": true,
       "editorial_reason": "high_score_override",
       "score": 4.332,
@@ -315,8 +442,39 @@
       },
       "tryWorthy": false,
       "toolCandidate": false,
-      "clusterKey": "coming-two-tier-economy",
-      "imageOriginal": "https://aidailybrief.ai/og/2026-12-23.png"
+      "clusterKey": "coming-two-tier-economy"
+    },
+    {
+      "title": "Sharing SQLite databases with others on dbshare.town (Datasette Advent Day 24)",
+      "url": "https://simonwillison.net/2026/Dec/24/dbshare-town",
+      "source": "Simon Willison",
+      "sourceUrl": "https://simonwillison.net/atom/everything/",
+      "sourceWeight": 0.85,
+      "sourceRole": "primary",
+      "sourceType": "",
+      "category": "AI",
+      "summary": "Sharing SQLite databases with others on dbshare.town (Datasette Advent Day 24)\ndbshare.town is Alex Garcia's project that supports publishing SQLite databases using the AT Protocol that backs Bluesky.\nIn today's Datasette Advent video Alex shows how it works, its integration with Datasette Lite, and how using AT Protocol means Alex doesn't have to host any of the shared files himself despite operating the dbshare.town service.\n \n\n\n    Tags: sqlite, youtube, datasette, datasette-lite, alex-garcia, bluesky",
+      "image": "public/thumbnails/news-134798628f2d24a6e5.jpg",
+      "featuredLatest": false,
+      "published": "2026-12-24T22:58:15+00:00",
+      "firstSeen": "2026-12-24T23:00:01.681231+00:00",
+      "lastSeen": "2026-12-24T23:00:01.681231+00:00",
+      "editorial_allow": false,
+      "editorial_reason": "low_editorial_priority",
+      "score": 3.2891,
+      "signalGroup": "Product updates",
+      "sourceTier": "Primary source",
+      "whyItMatters": "Worth a scan because it touches the practical AI stack: products, models, tooling, infrastructure, or adoption pressure.",
+      "brief": {
+        "whatHappened": "Sharing SQLite databases with others on dbshare.town (Datasette Advent Day 24)",
+        "whoItAffects": "AI watchers looking for practical shifts in products, platforms, or adoption.",
+        "practicalImpact": "Skim for whether this changes what to try, trust, buy, or ignore.",
+        "sourceFrame": "Seen via Simon Willison."
+      },
+      "tryWorthy": false,
+      "toolCandidate": false,
+      "clusterKey": "sharing-sqlite-databases-others-dbshare-town",
+      "imageOriginal": "https://img.youtube.com/vi/Vv4sgzu250g/maxresdefault.jpg"
     },
     {
       "title": "The night sky is not your server farm",
@@ -332,10 +490,10 @@
       "featuredLatest": false,
       "published": "2026-12-24T12:00:00+00:00",
       "firstSeen": "2026-12-24T17:00:02.110475+00:00",
-      "lastSeen": "2026-12-24T17:00:02.110475+00:00",
+      "lastSeen": "2026-12-24T23:00:01.681231+00:00",
       "editorial_allow": false,
       "editorial_reason": "low_editorial_priority",
-      "score": 3.3173,
+      "score": 3.1704,
       "signalGroup": "Infrastructure",
       "sourceTier": "Reported source",
       "whyItMatters": "Infrastructure news is the supply side of AI: chips, memory, and hosting constraints quietly decide what tools can exist and what they cost.",
@@ -347,8 +505,7 @@
       },
       "tryWorthy": false,
       "toolCandidate": false,
-      "clusterKey": "night-sky-not-your-server-farm",
-      "imageOriginal": "https://platform.theverge.com/wp-content/uploads/sites/2/2026/03/STKS529_DATA_CENTERS_IN_SPACE_B.jpg?quality=90&strip=all&crop=0%2C10.732984293194%2C100%2C78.534031413613&w=1200"
+      "clusterKey": "night-sky-not-your-server-farm"
     },
     {
       "title": "Waymo faces a proposed $2.5m fine in California over rides by minors",
@@ -364,10 +521,10 @@
       "featuredLatest": false,
       "published": "2026-12-24T15:19:02+00:00",
       "firstSeen": "2026-12-24T17:00:02.110475+00:00",
-      "lastSeen": "2026-12-24T17:00:02.110475+00:00",
+      "lastSeen": "2026-12-24T23:00:01.681231+00:00",
       "editorial_allow": false,
       "editorial_reason": "low_editorial_priority",
-      "score": 3.1997,
+      "score": 3.0386,
       "signalGroup": "Product updates",
       "sourceTier": "Reported source",
       "whyItMatters": "Worth a scan because it touches the practical AI stack: products, models, tooling, infrastructure, or adoption pressure.",
@@ -399,7 +556,7 @@
       "lastSeen": "2026-12-24T17:00:02.110475+00:00",
       "editorial_allow": false,
       "editorial_reason": "low_editorial_priority",
-      "score": 3.1779,
+      "score": 3.0201,
       "signalGroup": "Product updates",
       "sourceTier": "Reported source",
       "whyItMatters": "Worth a scan because it touches the practical AI stack: products, models, tooling, infrastructure, or adoption pressure.",
@@ -413,166 +570,6 @@
       "toolCandidate": false,
       "clusterKey": "meta-meta-staff-warned-could-cost",
       "imageOriginal": "https://media.thenextweb.com/2026/11/meta-logo-blue-infinity-symbol-computer-screen.avif"
-    },
-    {
-      "title": "Why tech made us feel insane this year",
-      "url": "https://techcrunch.com/2026/12/24/why-tech-made-us-feel-insane-this-year",
-      "source": "TechCrunch AI",
-      "sourceUrl": "https://techcrunch.com/category/artificial-intelligence/feed/",
-      "sourceWeight": 0.85,
-      "sourceRole": "secondary",
-      "sourceType": "",
-      "category": "AI",
-      "summary": "The eccentricities of the tech industry are getting a little less amusing each year, especially as AI becomes more ubiquitous offline.",
-      "image": "public/thumbnails/news-ffaddb60103b6e87ab.webp",
-      "featuredLatest": false,
-      "published": "2026-12-24T16:01:28+00:00",
-      "firstSeen": "2026-12-24T17:00:02.110475+00:00",
-      "lastSeen": "2026-12-24T17:00:02.110475+00:00",
-      "editorial_allow": false,
-      "editorial_reason": "low_editorial_priority",
-      "score": 2.2606,
-      "signalGroup": "Product updates",
-      "sourceTier": "Reported source",
-      "whyItMatters": "Worth a scan because it touches the practical AI stack: products, models, tooling, infrastructure, or adoption pressure.",
-      "brief": {
-        "whatHappened": "Why tech made us feel insane this year",
-        "whoItAffects": "AI watchers looking for practical shifts in products, platforms, or adoption.",
-        "practicalImpact": "Skim for whether this changes what to try, trust, buy, or ignore.",
-        "sourceFrame": "Seen via TechCrunch AI."
-      },
-      "tryWorthy": false,
-      "toolCandidate": false,
-      "clusterKey": "why-tech-made-feel-insane-year",
-      "imageOriginal": "https://techcrunch.com/wp-content/uploads/2025/12/dumpster-fire-1480869940.jpg?resize=1200%2C788"
-    },
-    {
-      "title": "Meta employees knew AI answers might ‘drive traffic away from publishers’",
-      "url": "https://www.theverge.com/ai-artificial-intelligence/1062683/meta-entrepreneur-lawsuit-unredacted-quotes",
-      "source": "The Verge AI",
-      "sourceUrl": "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml",
-      "sourceWeight": 0.9,
-      "sourceRole": "secondary",
-      "sourceType": "",
-      "category": "AI",
-      "summary": "An unredacted filing in the copyright lawsuit between Entrepreneur magazine and Meta directly quotes Meta employees discussing the risk their AI models posed to the websites they were being trained on. One admitted that \"we're benefitting from their content without sharing the benefits($$).\" A variety of Meta employees are quoted across the filing, which was [&#8230;]",
-      "image": "public/thumbnails/news-036f53d51c934bdeb3.webp",
-      "featuredLatest": false,
-      "published": "2026-12-24T13:08:03+00:00",
-      "firstSeen": "2026-12-24T17:00:02.110475+00:00",
-      "lastSeen": "2026-12-24T17:00:02.110475+00:00",
-      "editorial_allow": false,
-      "editorial_reason": "low_editorial_priority",
-      "score": 2.248,
-      "signalGroup": "Policy & risk",
-      "sourceTier": "Reported source",
-      "whyItMatters": "Policy and risk stories often become product constraints later, especially around data access, safety claims, export rules, and copyright.",
-      "brief": {
-        "whatHappened": "Meta employees knew AI answers might ‘drive traffic away from publishers’",
-        "whoItAffects": "Product builders, platform users, and anyone depending on model access or data rights.",
-        "practicalImpact": "Policy moves can become tomorrow's product limits, compliance burden, or availability issue.",
-        "sourceFrame": "Seen via The Verge AI."
-      },
-      "tryWorthy": false,
-      "toolCandidate": false,
-      "clusterKey": "meta-meta-employees-knew-answers-might",
-      "imageOriginal": "https://platform.theverge.com/wp-content/uploads/sites/2/2025/10/STK043_VRG_Illo_N_Barclay_4_Meta.jpg?quality=90&strip=all&crop=0%2C10.732984293194%2C100%2C78.534031413613&w=1200"
-    },
-    {
-      "title": "Renesas will develop humanoid robot chips with Japanese startup Atom",
-      "url": "https://thenextweb.com/news/renesas-atom-humanoid-robot-chips-mou",
-      "source": "The Next Web",
-      "sourceUrl": "https://thenextweb.com/feed",
-      "sourceWeight": 0.75,
-      "sourceRole": "secondary",
-      "sourceType": "",
-      "category": "AI",
-      "summary": "Renesas has signed a memorandum of understanding with Atom, a Tokyo humanoid startup founded in 2025, to develop chips for its robots, including processors, joint controllers, touch sensors and power parts. The two will also consider using Atom’s humanoids in Renesas chip plants. They have not said when production will begin. Renesas Electronics will develop [&hellip;]\nThis story continues at The Next Web",
-      "image": "public/thumbnails/news-7b64fd23488e364298.avif",
-      "featuredLatest": false,
-      "published": "2026-12-24T16:46:47+00:00",
-      "firstSeen": "2026-12-24T17:00:02.110475+00:00",
-      "lastSeen": "2026-12-24T17:00:02.110475+00:00",
-      "editorial_allow": false,
-      "editorial_reason": "low_editorial_priority",
-      "score": 2.1433,
-      "signalGroup": "Infrastructure",
-      "sourceTier": "Reported source",
-      "whyItMatters": "Infrastructure news is the supply side of AI: chips, memory, and hosting constraints quietly decide what tools can exist and what they cost.",
-      "brief": {
-        "whatHappened": "Renesas will develop humanoid robot chips with Japanese startup Atom",
-        "whoItAffects": "Anyone affected by AI compute cost, speed, availability, or hardware supply.",
-        "practicalImpact": "Infrastructure shifts often show up later as cheaper tools, higher limits, or new bottlenecks.",
-        "sourceFrame": "Seen via The Next Web."
-      },
-      "tryWorthy": false,
-      "toolCandidate": false,
-      "clusterKey": "renesas-will-develop-humanoid-robot-chips",
-      "imageOriginal": "https://media.thenextweb.com/2026/12/processor-chip-held-by-tweezers.avif"
-    },
-    {
-      "title": "Primax and Foxconn Technology plan a Taiwan-made restaurant robot for Japan",
-      "url": "https://thenextweb.com/news/primax-foxconn-technology-restaurant-robot-japan-2027",
-      "source": "The Next Web",
-      "sourceUrl": "https://thenextweb.com/feed",
-      "sourceWeight": 0.75,
-      "sourceRole": "secondary",
-      "sourceType": "",
-      "category": "AI",
-      "summary": "Taiwan’s Primax Electronics and Foxconn Technology, a separately listed company 20% owned by Hon Hai, plan to mass-produce a restaurant service robot for Japan in 2027. Primax supplies sensing and edge AI, and Foxconn Technology builds the robots. The companies did not name the chip supplier, the Japanese customer, prices or volumes. Primax Electronics and [&hellip;]\nThis story continues at The Next Web",
-      "image": "public/thumbnails/news-035161c87ee35c31f5.avif",
-      "featuredLatest": false,
-      "published": "2026-12-24T16:16:04+00:00",
-      "firstSeen": "2026-12-24T17:00:02.110475+00:00",
-      "lastSeen": "2026-12-24T17:00:02.110475+00:00",
-      "editorial_allow": false,
-      "editorial_reason": "low_editorial_priority",
-      "score": 2.1278,
-      "signalGroup": "Infrastructure",
-      "sourceTier": "Reported source",
-      "whyItMatters": "Infrastructure news is the supply side of AI: chips, memory, and hosting constraints quietly decide what tools can exist and what they cost.",
-      "brief": {
-        "whatHappened": "Primax and Foxconn Technology plan a Taiwan-made restaurant robot for Japan",
-        "whoItAffects": "Anyone affected by AI compute cost, speed, availability, or hardware supply.",
-        "practicalImpact": "Infrastructure shifts often show up later as cheaper tools, higher limits, or new bottlenecks.",
-        "sourceFrame": "Seen via The Next Web."
-      },
-      "tryWorthy": false,
-      "toolCandidate": false,
-      "clusterKey": "primax-foxconn-technology-plan-taiwan-made-restaurant",
-      "imageOriginal": "https://media.thenextweb.com/2026/12/serving-robot-trays-library-meeting-room.avif"
-    },
-    {
-      "title": "Nissan reopens merger talks with Honda, Financial Times reports",
-      "url": "https://thenextweb.com/news/nissan-honda-merger-talks-reopen-toyota-hybrid",
-      "source": "The Next Web",
-      "sourceUrl": "https://thenextweb.com/feed",
-      "sourceWeight": 0.75,
-      "sourceRole": "secondary",
-      "sourceType": "",
-      "category": "AI",
-      "summary": "Nissan has reopened merger talks with Honda, almost two years after their first attempt failed. The Financial Times reported the talks on Wednesday, citing people with knowledge of the matter. It said that Nissan is short of cash and has large debts to repay next year. Neither company has confirmed the talks. On Thursday, Japan’s [&hellip;]\nThis story continues at The Next Web",
-      "image": "public/thumbnails/news-d78aead8263591c141.avif",
-      "featuredLatest": false,
-      "published": "2026-12-24T15:44:33+00:00",
-      "firstSeen": "2026-12-24T17:00:02.110475+00:00",
-      "lastSeen": "2026-12-24T17:00:02.110475+00:00",
-      "editorial_allow": false,
-      "editorial_reason": "low_editorial_priority",
-      "score": 2.1122,
-      "signalGroup": "Product updates",
-      "sourceTier": "Reported source",
-      "whyItMatters": "Worth a scan because it touches the practical AI stack: products, models, tooling, infrastructure, or adoption pressure.",
-      "brief": {
-        "whatHappened": "Nissan reopens merger talks with Honda, Financial Times reports",
-        "whoItAffects": "AI watchers looking for practical shifts in products, platforms, or adoption.",
-        "practicalImpact": "Skim for whether this changes what to try, trust, buy, or ignore.",
-        "sourceFrame": "Seen via The Next Web."
-      },
-      "tryWorthy": false,
-      "toolCandidate": false,
-      "clusterKey": "nissan-reopens-merger-talks-honda-financial",
-      "imageOriginal": "https://media.thenextweb.com/2026/12/nissan-headquarters-yokohama-tower.avif"
     }
   ],
   "tools": [
@@ -593,7 +590,7 @@
       "lastSeen": "2026-12-22T11:00:01.242368+00:00",
       "editorial_allow": true,
       "editorial_reason": "model_release",
-      "score": 18.3705,
+      "score": 18.3455,
       "signalGroup": "Model releases",
       "sourceTier": "Watchlist source",
       "whyItMatters": "A model release changes the practical menu: capability, pricing, context, or deployment options may shift for real workflows.",
@@ -630,11 +627,11 @@
       "featuredLatest": false,
       "published": "2026-12-21T20:08:49+00:00",
       "firstSeen": "2026-12-11T23:00:01.379212+00:00",
-      "lastSeen": "2026-12-24T17:00:02.110475+00:00",
+      "lastSeen": "2026-12-24T23:00:01.681231+00:00",
       "model_release": true,
       "editorial_allow": true,
       "editorial_reason": "model_release",
-      "score": 18.3705,
+      "score": 18.3455,
       "signalGroup": "Model releases",
       "sourceTier": "Watchlist source",
       "whyItMatters": "A model release changes the practical menu: capability, pricing, context, or deployment options may shift for real workflows.",
@@ -673,7 +670,7 @@
       "lastSeen": "2026-12-22T05:00:01.254115+00:00",
       "editorial_allow": true,
       "editorial_reason": "model_release",
-      "score": 11.1092,
+      "score": 11.109,
       "signalGroup": "Model releases",
       "sourceTier": "Watchlist source",
       "whyItMatters": "A model release changes the practical menu: capability, pricing, context, or deployment options may shift for real workflows.",
@@ -708,7 +705,7 @@
       "lastSeen": "2026-12-23T11:00:01.683186+00:00",
       "editorial_allow": true,
       "editorial_reason": "major_product_news",
-      "score": 8.979,
+      "score": 8.9681,
       "signalGroup": "Agents & tooling",
       "sourceTier": "Watchlist source",
       "whyItMatters": "Agent tooling is moving from demos into everyday control surfaces, where reliability and permissions matter as much as raw model skill.",
@@ -739,10 +736,10 @@
       "featuredLatest": false,
       "published": "2026-12-21T07:15:09+00:00",
       "firstSeen": "2026-12-22T11:00:01.242368+00:00",
-      "lastSeen": "2026-12-24T17:00:02.110475+00:00",
+      "lastSeen": "2026-12-24T23:00:01.681231+00:00",
       "editorial_allow": true,
       "editorial_reason": "major_product_news",
-      "score": 7.9216,
+      "score": 7.9041,
       "signalGroup": "Product updates",
       "sourceTier": "Watchlist source",
       "whyItMatters": "Big-lab product changes tend to become the new baseline fast, so they are worth tracking even when the launch sounds incremental.",
@@ -844,7 +841,7 @@
       "lastSeen": "2026-12-24T05:00:01.566140+00:00",
       "editorial_allow": true,
       "editorial_reason": "major_product_news",
-      "score": 7.6882,
+      "score": 7.6759,
       "signalGroup": "Agents & tooling",
       "sourceTier": "Watchlist source",
       "whyItMatters": "Agent tooling is moving from demos into everyday control surfaces, where reliability and permissions matter as much as raw model skill.",
@@ -880,7 +877,7 @@
       "lastSeen": "2026-12-22T11:00:01.242368+00:00",
       "editorial_allow": true,
       "editorial_reason": "model_release",
-      "score": 18.3705,
+      "score": 18.3455,
       "signalGroup": "Model releases",
       "sourceTier": "Watchlist source",
       "whyItMatters": "A model release changes the practical menu: capability, pricing, context, or deployment options may shift for real workflows.",
@@ -917,11 +914,11 @@
       "featuredLatest": false,
       "published": "2026-12-21T20:08:49+00:00",
       "firstSeen": "2026-12-11T23:00:01.379212+00:00",
-      "lastSeen": "2026-12-24T17:00:02.110475+00:00",
+      "lastSeen": "2026-12-24T23:00:01.681231+00:00",
       "model_release": true,
       "editorial_allow": true,
       "editorial_reason": "model_release",
-      "score": 18.3705,
+      "score": 18.3455,
       "signalGroup": "Model releases",
       "sourceTier": "Watchlist source",
       "whyItMatters": "A model release changes the practical menu: capability, pricing, context, or deployment options may shift for real workflows.",
@@ -960,7 +957,7 @@
       "lastSeen": "2026-12-22T05:00:01.254115+00:00",
       "editorial_allow": true,
       "editorial_reason": "model_release",
-      "score": 11.1092,
+      "score": 11.109,
       "signalGroup": "Model releases",
       "sourceTier": "Watchlist source",
       "whyItMatters": "A model release changes the practical menu: capability, pricing, context, or deployment options may shift for real workflows.",
@@ -995,7 +992,7 @@
       "lastSeen": "2026-12-23T11:00:01.683186+00:00",
       "editorial_allow": true,
       "editorial_reason": "major_product_news",
-      "score": 8.979,
+      "score": 8.9681,
       "signalGroup": "Agents & tooling",
       "sourceTier": "Watchlist source",
       "whyItMatters": "Agent tooling is moving from demos into everyday control surfaces, where reliability and permissions matter as much as raw model skill.",
@@ -1026,10 +1023,10 @@
       "featuredLatest": false,
       "published": "2026-12-21T07:15:09+00:00",
       "firstSeen": "2026-12-22T11:00:01.242368+00:00",
-      "lastSeen": "2026-12-24T17:00:02.110475+00:00",
+      "lastSeen": "2026-12-24T23:00:01.681231+00:00",
       "editorial_allow": true,
       "editorial_reason": "major_product_news",
-      "score": 7.9216,
+      "score": 7.9041,
       "signalGroup": "Product updates",
       "sourceTier": "Watchlist source",
       "whyItMatters": "Big-lab product changes tend to become the new baseline fast, so they are worth tracking even when the launch sounds incremental.",
@@ -1131,7 +1128,7 @@
       "lastSeen": "2026-12-24T05:00:01.566140+00:00",
       "editorial_allow": true,
       "editorial_reason": "major_product_news",
-      "score": 7.6882,
+      "score": 7.6759,
       "signalGroup": "Agents & tooling",
       "sourceTier": "Watchlist source",
       "whyItMatters": "Agent tooling is moving from demos into everyday control surfaces, where reliability and permissions matter as much as raw model skill.",
@@ -1158,7 +1155,7 @@
       "sourceType": "",
       "status": "ok",
       "items": 1492,
-      "checkedAt": "2026-12-24T17:00:02.110475+00:00"
+      "checkedAt": "2026-12-24T23:00:01.681231+00:00"
     },
     {
       "source": "Google AI Blog",
@@ -1168,7 +1165,7 @@
       "sourceType": "",
       "status": "ok",
       "items": 20,
-      "checkedAt": "2026-12-24T17:00:02.110475+00:00"
+      "checkedAt": "2026-12-24T23:00:01.681231+00:00"
     },
     {
       "source": "Google DeepMind Blog",
@@ -1178,7 +1175,7 @@
       "sourceType": "",
       "status": "ok",
       "items": 100,
-      "checkedAt": "2026-12-24T17:00:02.110475+00:00"
+      "checkedAt": "2026-12-24T23:00:01.681231+00:00"
     },
     {
       "source": "Google Research Blog",
@@ -1188,7 +1185,7 @@
       "sourceType": "",
       "status": "ok",
       "items": 100,
-      "checkedAt": "2026-12-24T17:00:02.110475+00:00"
+      "checkedAt": "2026-12-24T23:00:01.681231+00:00"
     },
     {
       "source": "Hugging Face Blog",
@@ -1198,7 +1195,7 @@
       "sourceType": "",
       "status": "ok",
       "items": 100,
-      "checkedAt": "2026-12-24T17:00:02.110475+00:00"
+      "checkedAt": "2026-12-24T23:00:01.681231+00:00"
     },
     {
       "source": "NVIDIA Blog",
@@ -1208,7 +1205,7 @@
       "sourceType": "",
       "status": "ok",
       "items": 18,
-      "checkedAt": "2026-12-24T17:00:02.110475+00:00"
+      "checkedAt": "2026-12-24T23:00:01.681231+00:00"
     },
     {
       "source": "AWS Machine Learning Blog",
@@ -1218,7 +1215,7 @@
       "sourceType": "",
       "status": "ok",
       "items": 20,
-      "checkedAt": "2026-12-24T17:00:02.110475+00:00"
+      "checkedAt": "2026-12-24T23:00:01.681231+00:00"
     },
     {
       "source": "Artificial Intelligence News",
@@ -1228,7 +1225,7 @@
       "sourceType": "",
       "status": "ok",
       "items": 11,
-      "checkedAt": "2026-12-24T17:00:02.110475+00:00"
+      "checkedAt": "2026-12-24T23:00:01.681231+00:00"
     },
     {
       "source": "Ars Technica (AI/Tech)",
@@ -1238,7 +1235,7 @@
       "sourceType": "",
       "status": "ok",
       "items": 20,
-      "checkedAt": "2026-12-24T17:00:02.110475+00:00"
+      "checkedAt": "2026-12-24T23:00:01.681231+00:00"
     },
     {
       "source": "Together AI Blog",
@@ -1248,7 +1245,7 @@
       "sourceType": "",
       "status": "ok",
       "items": 94,
-      "checkedAt": "2026-12-24T17:00:02.110475+00:00"
+      "checkedAt": "2026-12-24T23:00:01.681231+00:00"
     },
     {
       "source": "TechRepublic AI",
@@ -1258,7 +1255,7 @@
       "sourceType": "",
       "status": "ok",
       "items": 20,
-      "checkedAt": "2026-12-24T17:00:02.110475+00:00"
+      "checkedAt": "2026-12-24T23:00:01.681231+00:00"
     },
     {
       "source": "ScienceDaily AI",
@@ -1268,7 +1265,7 @@
       "sourceType": "",
       "status": "ok",
       "items": 60,
-      "checkedAt": "2026-12-24T17:00:02.110475+00:00"
+      "checkedAt": "2026-12-24T23:00:01.681231+00:00"
     },
     {
       "source": "The Next Web",
@@ -1278,7 +1275,7 @@
       "sourceType": "",
       "status": "ok",
       "items": 10,
-      "checkedAt": "2026-12-24T17:00:02.110475+00:00"
+      "checkedAt": "2026-12-24T23:00:01.681231+00:00"
     },
     {
       "source": "BBC Discovery",
@@ -1288,7 +1285,7 @@
       "sourceType": "",
       "status": "ok",
       "items": 867,
-      "checkedAt": "2026-12-24T17:00:02.110475+00:00"
+      "checkedAt": "2026-12-24T23:00:01.681231+00:00"
     },
     {
       "source": "BBC Infinite Monkey Cage",
@@ -1298,7 +1295,7 @@
       "sourceType": "",
       "status": "ok",
       "items": 247,
-      "checkedAt": "2026-12-24T17:00:02.110475+00:00"
+      "checkedAt": "2026-12-24T23:00:01.681231+00:00"
     },
     {
       "source": "BBC The Life Scientific",
@@ -1308,7 +1305,7 @@
       "sourceType": "",
       "status": "ok",
       "items": 366,
-      "checkedAt": "2026-12-24T17:00:02.110475+00:00"
+      "checkedAt": "2026-12-24T23:00:01.681231+00:00"
     },
     {
       "source": "TechCrunch AI",
@@ -1318,7 +1315,7 @@
       "sourceType": "",
       "status": "ok",
       "items": 20,
-      "checkedAt": "2026-12-24T17:00:02.110475+00:00"
+      "checkedAt": "2026-12-24T23:00:01.681231+00:00"
     },
     {
       "source": "Anthropic News",
@@ -1328,7 +1325,7 @@
       "sourceType": "",
       "status": "ok",
       "items": 301,
-      "checkedAt": "2026-12-24T17:00:02.110475+00:00"
+      "checkedAt": "2026-12-24T23:00:01.681231+00:00"
     },
     {
       "source": "The Verge AI",
@@ -1338,7 +1335,7 @@
       "sourceType": "",
       "status": "ok",
       "items": 10,
-      "checkedAt": "2026-12-24T17:00:02.110475+00:00"
+      "checkedAt": "2026-12-24T23:00:01.681231+00:00"
     },
     {
       "source": "VentureBeat AI",
@@ -1347,8 +1344,8 @@
       "category": "AI",
       "sourceType": "",
       "status": "ok",
-      "items": 60,
-      "checkedAt": "2026-12-24T17:00:02.110475+00:00"
+      "items": 61,
+      "checkedAt": "2026-12-24T23:00:01.681231+00:00"
     },
     {
       "source": "Simon Willison",
@@ -1358,7 +1355,7 @@
       "sourceType": "",
       "status": "ok",
       "items": 30,
-      "checkedAt": "2026-12-24T17:00:02.110475+00:00"
+      "checkedAt": "2026-12-24T23:00:01.681231+00:00"
     },
     {
       "source": "Interconnects AI",
@@ -1368,7 +1365,7 @@
       "sourceType": "",
       "status": "ok",
       "items": 20,
-      "checkedAt": "2026-12-24T17:00:02.110475+00:00"
+      "checkedAt": "2026-12-24T23:00:01.681231+00:00"
     },
     {
       "source": "Latent Space",
@@ -1378,7 +1375,7 @@
       "sourceType": "",
       "status": "ok",
       "items": 20,
-      "checkedAt": "2026-12-24T17:00:02.110475+00:00"
+      "checkedAt": "2026-12-24T23:00:01.681231+00:00"
     },
     {
       "source": "Import AI",
@@ -1388,7 +1385,7 @@
       "sourceType": "",
       "status": "ok",
       "items": 20,
-      "checkedAt": "2026-12-24T17:00:02.110475+00:00"
+      "checkedAt": "2026-12-24T23:00:01.681231+00:00"
     },
     {
       "source": "The AI Daily Brief",
@@ -1398,7 +1395,7 @@
       "sourceType": "",
       "status": "ok",
       "items": 156,
-      "checkedAt": "2026-12-24T17:00:02.110475+00:00"
+      "checkedAt": "2026-12-24T23:00:01.681231+00:00"
     },
     {
       "source": "Microsoft Research Blog",
@@ -1408,7 +1405,7 @@
       "sourceType": "",
       "status": "ok",
       "items": 10,
-      "checkedAt": "2026-12-24T17:00:02.110475+00:00"
+      "checkedAt": "2026-12-24T23:00:01.681231+00:00"
     },
     {
       "source": "LiteLLM Releases",
@@ -1418,7 +1415,7 @@
       "sourceType": "tool-release",
       "status": "ok",
       "items": 10,
-      "checkedAt": "2026-12-24T17:00:02.110475+00:00"
+      "checkedAt": "2026-12-24T23:00:01.681231+00:00"
     },
     {
       "source": "Hugging Face Transformers Releases",
@@ -1428,7 +1425,7 @@
       "sourceType": "tool-release",
       "status": "ok",
       "items": 10,
-      "checkedAt": "2026-12-24T17:00:02.110475+00:00"
+      "checkedAt": "2026-12-24T23:00:01.681231+00:00"
     },
     {
       "source": "Model Context Protocol Python SDK Releases",
@@ -1438,7 +1435,7 @@
       "sourceType": "tool-release",
       "status": "ok",
       "items": 10,
-      "checkedAt": "2026-12-24T17:00:02.110475+00:00"
+      "checkedAt": "2026-12-24T23:00:01.681231+00:00"
     },
     {
       "source": "Model Context Protocol Spec Releases",
@@ -1448,7 +1445,7 @@
       "sourceType": "tool-release",
       "status": "ok",
       "items": 9,
-      "checkedAt": "2026-12-24T17:00:02.110475+00:00"
+      "checkedAt": "2026-12-24T23:00:01.681231+00:00"
     },
     {
       "source": "OpenAI Cookbook Releases",
@@ -1458,7 +1455,7 @@
       "sourceType": "tool-release",
       "status": "ok",
       "items": 0,
-      "checkedAt": "2026-12-24T17:00:02.110475+00:00"
+      "checkedAt": "2026-12-24T23:00:01.681231+00:00"
     },
     {
       "source": "Product Hunt AI",
@@ -1468,7 +1465,7 @@
       "sourceType": "tool-directory",
       "status": "ok",
       "items": 50,
-      "checkedAt": "2026-12-24T17:00:02.110475+00:00"
+      "checkedAt": "2026-12-24T23:00:01.681231+00:00"
     }
   ],
   "errors": []
