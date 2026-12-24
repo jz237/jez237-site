@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-24T01:01:53.481Z",
+  "updatedAt": "2026-12-24T20:13:35.704Z",
   "source": "yahoo-finance-chart",
   "stocks": [
     {
@@ -25,21 +25,20 @@
         "Analyst target changes",
         "AI capex commentary"
       ],
-      "price": 187.6,
-      "change": 9.8425,
-      "changeAmount": 16.81,
-      "prevClose": 170.79,
-      "dayLow": 183.02,
-      "dayHigh": 188.36,
+      "price": 184.79,
+      "change": -4.055,
+      "changeAmount": -7.81,
+      "prevClose": 192.6,
+      "dayLow": 183.35,
+      "dayHigh": 187.08,
       "range52w": [
         100.02,
         452.7
       ],
-      "volume": 3680167,
+      "volume": 2004284,
       "currency": "USD",
       "exchange": "NasdaqGS",
       "chart": [
-        289.66,
         292.34,
         307.49,
         302.9,
@@ -97,11 +96,12 @@
         192.6,
         195.25,
         197.2,
+        187.13,
         187.6,
-        187.13
+        184.79
       ],
       "quoteSource": "yahoo-finance-chart",
-      "quoteUpdatedAt": "2026-12-23T21:00:01.000Z",
+      "quoteUpdatedAt": "2026-12-24T18:00:01.000Z",
       "earningsDate": "2027-02-03"
     },
     {
@@ -127,21 +127,20 @@
         "Analyst target changes",
         "AI capex commentary"
       ],
-      "price": 399.65,
-      "change": 10.8046,
-      "changeAmount": 38.97,
-      "prevClose": 360.68,
-      "dayLow": 384,
-      "dayHigh": 400.58,
+      "price": 398.38,
+      "change": 2.3981,
+      "changeAmount": 9.33,
+      "prevClose": 389.05,
+      "dayLow": 396.32,
+      "dayHigh": 401.18,
       "range52w": [
         278,
         495
       ],
-      "volume": 18022823,
+      "volume": 9699134,
       "currency": "USD",
       "exchange": "NasdaqGS",
       "chart": [
-        351.19,
         343.64,
         355.14,
         362.51,
@@ -199,11 +198,12 @@
         389.05,
         391.05,
         399.79,
+        388.94,
         399.65,
-        388.94
+        398.38
       ],
       "quoteSource": "yahoo-finance-chart",
-      "quoteUpdatedAt": "2026-12-23T21:00:01.000Z",
+      "quoteUpdatedAt": "2026-12-24T18:00:01.000Z",
       "earningsDate": "2027-03-03"
     },
     {
@@ -229,21 +229,20 @@
         "Analyst target changes",
         "AI capex commentary"
       ],
-      "price": 55.74,
-      "change": 18.1934,
-      "changeAmount": 8.58,
-      "prevClose": 47.16,
-      "dayLow": 50.88,
-      "dayHigh": 56.26,
+      "price": 57.05,
+      "change": 10.5406,
+      "changeAmount": 5.44,
+      "prevClose": 51.61,
+      "dayLow": 54.9,
+      "dayHigh": 58.08,
       "range52w": [
         37.4,
         138.25
       ],
-      "volume": 42827520,
+      "volume": 26934985,
       "currency": "USD",
       "exchange": "NasdaqGS",
       "chart": [
-        87.12,
         88.57,
         89.62,
         87.39,
@@ -301,11 +300,12 @@
         51.61,
         55.51,
         54.86,
+        52.27,
         55.74,
-        52.27
+        57.05
       ],
       "quoteSource": "yahoo-finance-chart",
-      "quoteUpdatedAt": "2026-12-23T21:00:01.000Z",
+      "quoteUpdatedAt": "2026-12-24T18:00:01.000Z",
       "earningsDate": "2027-02-25"
     },
     {
@@ -331,21 +331,20 @@
         "Analyst target changes",
         "AI capex commentary"
       ],
-      "price": 285.5,
-      "change": 8.9861,
-      "changeAmount": 23.54,
-      "prevClose": 261.96,
-      "dayLow": 283.08,
-      "dayHigh": 286.5,
+      "price": 289.2,
+      "change": 5.0529,
+      "changeAmount": 13.91,
+      "prevClose": 275.29,
+      "dayLow": 286.98,
+      "dayHigh": 289.38,
       "range52w": [
         255.825,
         404.47
       ],
-      "volume": 10659568,
+      "volume": 7267023,
       "currency": "USD",
       "exchange": "NasdaqGS",
       "chart": [
-        340.74,
         334.93,
         340.35,
         343.83,
@@ -403,11 +402,12 @@
         275.29,
         278.61,
         285.87,
+        286.02,
         285.5,
-        286.02
+        289.2
       ],
       "quoteSource": "yahoo-finance-chart",
-      "quoteUpdatedAt": "2026-12-23T21:00:01.000Z",
+      "quoteUpdatedAt": "2026-12-24T18:00:01.000Z",
       "earningsDate": "2027-02-03"
     },
     {
@@ -434,21 +434,20 @@
         "Analyst target changes",
         "AI capex commentary"
       ],
-      "price": 58,
-      "change": 8.1081,
-      "changeAmount": 4.35,
-      "prevClose": 53.65,
-      "dayLow": 55.36,
-      "dayHigh": 58.385,
+      "price": 57.07,
+      "change": -2.5943,
+      "changeAmount": -1.52,
+      "prevClose": 58.59,
+      "dayLow": 56.53,
+      "dayHigh": 58.18,
       "range52w": [
-        34.95,
+        35.82,
         142.35
       ],
-      "volume": 63877111,
+      "volume": 39201122,
       "currency": "USD",
       "exchange": "NasdaqGS",
       "chart": [
-        120.23,
         120,
         119.33,
         116.19,
@@ -506,11 +505,12 @@
         58.59,
         58.8,
         59.2,
+        56.87,
         58,
-        56.87
+        57.07
       ],
       "quoteSource": "yahoo-finance-chart",
-      "quoteUpdatedAt": "2026-12-23T21:00:01.000Z",
+      "quoteUpdatedAt": "2026-12-24T18:00:01.000Z",
       "earningsDate": "2027-01-28"
     },
     {
@@ -536,21 +536,20 @@
         "Analyst target changes",
         "AI capex commentary"
       ],
-      "price": 730.22,
-      "change": 7.7164,
-      "changeAmount": 52.31,
-      "prevClose": 677.91,
-      "dayLow": 722.78,
-      "dayHigh": 736.98,
+      "price": 736.89,
+      "change": 4.7016,
+      "changeAmount": 33.09,
+      "prevClose": 703.8,
+      "dayLow": 729.51,
+      "dayHigh": 744.64,
       "range52w": [
         520.26,
         779.82
       ],
-      "volume": 8088818,
+      "volume": 5360391,
       "currency": "USD",
       "exchange": "NasdaqGS",
       "chart": [
-        725.18,
         725.93,
         728.08,
         741.9,
@@ -608,11 +607,12 @@
         703.8,
         712.46,
         722.49,
+        732.04,
         730.22,
-        732.04
+        736.89
       ],
       "quoteSource": "yahoo-finance-chart",
-      "quoteUpdatedAt": "2026-12-23T21:00:01.000Z",
+      "quoteUpdatedAt": "2026-12-24T18:00:01.000Z",
       "earningsDate": "2027-01-27"
     },
     {
@@ -638,21 +638,20 @@
         "Analyst target changes",
         "AI capex commentary"
       ],
-      "price": 460.21,
-      "change": 8.9796,
-      "changeAmount": 37.92,
-      "prevClose": 422.29,
-      "dayLow": 454.6,
-      "dayHigh": 460.32,
+      "price": 466.63,
+      "change": 6.2454,
+      "changeAmount": 27.43,
+      "prevClose": 439.2,
+      "dayLow": 462.58,
+      "dayHigh": 466.84,
       "range52w": [
         349.2,
         559.15
       ],
-      "volume": 12419035,
+      "volume": 7223103,
       "currency": "USD",
       "exchange": "NasdaqGS",
       "chart": [
-        512.9,
         512.8,
         517.53,
         525.18,
@@ -710,11 +709,12 @@
         439.2,
         452.15,
         458.76,
+        458.91,
         460.21,
-        458.91
+        466.63
       ],
       "quoteSource": "yahoo-finance-chart",
-      "quoteUpdatedAt": "2026-12-23T21:00:01.000Z",
+      "quoteUpdatedAt": "2026-12-24T18:00:01.000Z",
       "earningsDate": "2027-01-27"
     },
     {
@@ -740,21 +740,20 @@
         "Analyst target changes",
         "AI capex commentary"
       ],
-      "price": 140.81,
-      "change": 14.2197,
-      "changeAmount": 17.53,
-      "prevClose": 123.28,
-      "dayLow": 133.607,
-      "dayHigh": 141.15,
+      "price": 141.83,
+      "change": 2.9469,
+      "changeAmount": 4.06,
+      "prevClose": 137.77,
+      "dayLow": 139.885,
+      "dayHigh": 143.568,
       "range52w": [
         118.25,
         243.37
       ],
-      "volume": 196558036,
+      "volume": 115038005,
       "currency": "USD",
       "exchange": "NasdaqGS",
       "chart": [
-        228.38,
         230.86,
         233.95,
         238.9,
@@ -812,11 +811,12 @@
         137.77,
         141.22,
         141.44,
+        134.93,
         140.81,
-        134.93
+        141.83
       ],
       "quoteSource": "yahoo-finance-chart",
-      "quoteUpdatedAt": "2026-12-23T21:00:00.000Z",
+      "quoteUpdatedAt": "2026-12-24T18:00:00.000Z",
       "earningsDate": "2027-02-24"
     },
     {
@@ -842,21 +842,20 @@
         "Analyst target changes",
         "AI capex commentary"
       ],
-      "price": 164.19,
-      "change": 4.4399,
-      "changeAmount": 6.98,
-      "prevClose": 157.21,
-      "dayLow": 160.24,
-      "dayHigh": 164.79,
+      "price": 164.86,
+      "change": -1.8749,
+      "changeAmount": -3.15,
+      "prevClose": 168.01,
+      "dayLow": 163.02,
+      "dayHigh": 166.2,
       "range52w": [
         121.99,
         259.92
       ],
-      "volume": 6277417,
+      "volume": 3422390,
       "currency": "USD",
       "exchange": "NasdaqGS",
       "chart": [
-        184.04,
         182.09,
         184.87,
         180.79,
@@ -914,11 +913,12 @@
         168.01,
         168.85,
         165.15,
+        161.79,
         164.19,
-        161.79
+        164.86
       ],
       "quoteSource": "yahoo-finance-chart",
-      "quoteUpdatedAt": "2026-12-23T21:00:00.000Z",
+      "quoteUpdatedAt": "2026-12-24T18:00:00.000Z",
       "earningsDate": "2027-02-03"
     },
     {
@@ -944,21 +944,20 @@
         "Analyst target changes",
         "AI capex commentary"
       ],
-      "price": 186.97,
-      "change": 3.2242,
-      "changeAmount": 5.84,
-      "prevClose": 181.13,
-      "dayLow": 177.82,
-      "dayHigh": 186.97,
+      "price": 185.55,
+      "change": -2.5114,
+      "changeAmount": -4.78,
+      "prevClose": 190.33,
+      "dayLow": 184.62,
+      "dayHigh": 187.359,
       "range52w": [
         158.77,
         379.935
       ],
-      "volume": 3593800,
+      "volume": 1344323,
       "currency": "USD",
       "exchange": "NYSE",
       "chart": [
-        241.31,
         246.12,
         252.18,
         253.62,
@@ -1016,11 +1015,12 @@
         190.33,
         191.81,
         195.08,
-        186.89,
-        181.71
+        181.71,
+        186.97,
+        185.55
       ],
       "quoteSource": "yahoo-finance-chart",
-      "quoteUpdatedAt": "2026-12-23T21:00:02.000Z",
+      "quoteUpdatedAt": "2026-12-24T18:00:02.000Z",
       "earningsDate": "2027-02-10"
     },
     {
@@ -1046,21 +1046,20 @@
         "Analyst target changes",
         "AI capex commentary"
       ],
-      "price": 273.24,
-      "change": 9.1694,
-      "changeAmount": 22.95,
-      "prevClose": 250.29,
-      "dayLow": 270.01,
-      "dayHigh": 273.33,
+      "price": 274.21,
+      "change": 5.6971,
+      "changeAmount": 14.78,
+      "prevClose": 259.43,
+      "dayLow": 273.16,
+      "dayHigh": 275.58,
       "range52w": [
         196,
         287.2
       ],
-      "volume": 22760861,
+      "volume": 13888584,
       "currency": "USD",
       "exchange": "NasdaqGS",
       "chart": [
-        249.15,
         248.23,
         251.52,
         251.4,
@@ -1118,11 +1117,12 @@
         259.43,
         264.38,
         269.62,
+        272.83,
         273.24,
-        272.83
+        274.21
       ],
       "quoteSource": "yahoo-finance-chart",
-      "quoteUpdatedAt": "2026-12-23T21:00:01.000Z",
+      "quoteUpdatedAt": "2026-12-24T18:00:01.000Z",
       "earningsDate": "2027-02-04"
     },
     {
@@ -1148,21 +1148,20 @@
         "Analyst target changes",
         "AI capex commentary"
       ],
-      "price": 349.85,
-      "change": 4.934,
-      "changeAmount": 16.45,
-      "prevClose": 333.4,
-      "dayLow": 338.97,
-      "dayHigh": 350.345,
+      "price": 348.11,
+      "change": -2.5093,
+      "changeAmount": -8.96,
+      "prevClose": 357.07,
+      "dayLow": 346.88,
+      "dayHigh": 352.81,
       "range52w": [
-        296.23,
+        298.52,
         487.47
       ],
-      "volume": 8077896,
+      "volume": 3896186,
       "currency": "USD",
       "exchange": "NYSE",
       "chart": [
-        456.19,
         459.2,
         472.78,
         485.8,
@@ -1220,11 +1219,12 @@
         357.07,
         355.06,
         358.04,
-        349.74,
-        347.09
+        347.09,
+        349.85,
+        348.11
       ],
       "quoteSource": "yahoo-finance-chart",
-      "quoteUpdatedAt": "2026-12-23T21:00:02.000Z",
+      "quoteUpdatedAt": "2026-12-24T18:00:02.000Z",
       "earningsDate": "2027-01-14"
     },
     {
@@ -1250,21 +1250,20 @@
         "Analyst target changes",
         "AI capex commentary"
       ],
-      "price": 207.83,
-      "change": 13.5931,
-      "changeAmount": 24.87,
-      "prevClose": 182.96,
-      "dayLow": 203.33,
-      "dayHigh": 208.53,
+      "price": 208.16,
+      "change": 6.8583,
+      "changeAmount": 13.36,
+      "prevClose": 194.8,
+      "dayLow": 206.94,
+      "dayHigh": 209.55,
       "range52w": [
         106.37,
         212.94
       ],
-      "volume": 17579355,
+      "volume": 7306148,
       "currency": "USD",
       "exchange": "NasdaqGS",
       "chart": [
-        187.05,
         190.04,
         188.75,
         189.4,
@@ -1322,11 +1321,12 @@
         194.8,
         204.26,
         207.04,
+        205.75,
         207.83,
-        205.75
+        208.16
       ],
       "quoteSource": "yahoo-finance-chart",
-      "quoteUpdatedAt": "2026-12-23T21:00:00.000Z",
+      "quoteUpdatedAt": "2026-12-24T18:00:00.000Z",
       "earningsDate": "2027-02-01"
     },
     {
@@ -1353,20 +1353,19 @@
         "AI capex commentary"
       ],
       "price": 7.09,
-      "change": 2.4566,
-      "changeAmount": 0.17,
-      "prevClose": 6.92,
-      "dayLow": 6.85,
-      "dayHigh": 7.15,
+      "change": -7.4413,
+      "changeAmount": -0.57,
+      "prevClose": 7.66,
+      "dayLow": 6.97,
+      "dayHigh": 7.23,
       "range52w": [
         5.83,
         34.17
       ],
-      "volume": 8615998,
+      "volume": 4270856,
       "currency": "USD",
       "exchange": "NasdaqGM",
       "chart": [
-        11.61,
         12.12,
         12.4,
         12.34,
@@ -1424,11 +1423,12 @@
         7.66,
         8.09,
         7.82,
+        7.15,
         7.09,
-        7.15
+        7.09
       ],
       "quoteSource": "yahoo-finance-chart",
-      "quoteUpdatedAt": "2026-12-23T21:00:00.000Z",
+      "quoteUpdatedAt": "2026-12-24T18:00:00.000Z",
       "earningsDate": "2027-02-22"
     },
     {
@@ -1454,21 +1454,20 @@
         "Analyst target changes",
         "AI capex commentary"
       ],
-      "price": 117.82,
-      "change": 4.8034,
-      "changeAmount": 5.4,
-      "prevClose": 112.42,
-      "dayLow": 115.61,
-      "dayHigh": 118.49,
+      "price": 120.04,
+      "change": 0.025,
+      "changeAmount": 0.03,
+      "prevClose": 120.01,
+      "dayLow": 118.9,
+      "dayHigh": 120.81,
       "range52w": [
         92.27,
         250.25
       ],
-      "volume": 12397306,
+      "volume": 8721062,
       "currency": "USD",
       "exchange": "NYSE",
       "chart": [
-        137.3,
         138.07,
         142.3,
         142.48,
@@ -1526,11 +1525,12 @@
         120.01,
         120.46,
         120.98,
-        117.83,
-        118.06
+        118.06,
+        117.82,
+        120.04
       ],
       "quoteSource": "yahoo-finance-chart",
-      "quoteUpdatedAt": "2026-12-23T21:04:04.000Z",
+      "quoteUpdatedAt": "2026-12-24T18:02:00.000Z",
       "earningsDate": "2027-03-11"
     },
     {
@@ -1556,21 +1556,20 @@
         "Analyst target changes",
         "AI capex commentary"
       ],
-      "price": 2.54,
-      "change": 8.547,
-      "changeAmount": 0.2,
-      "prevClose": 2.34,
-      "dayLow": 2.51,
-      "dayHigh": 2.63,
+      "price": 2.65,
+      "change": 1.5326,
+      "changeAmount": 0.04,
+      "prevClose": 2.61,
+      "dayLow": 2.545,
+      "dayHigh": 2.72,
       "range52w": [
         2.24,
         12.31
       ],
-      "volume": 18349191,
+      "volume": 11541290,
       "currency": "USD",
       "exchange": "NasdaqGM",
       "chart": [
-        6.02,
         6.05,
         5.84,
         5.88,
@@ -1628,11 +1627,12 @@
         2.61,
         2.72,
         2.83,
+        2.6,
         2.54,
-        2.6
+        2.65
       ],
       "quoteSource": "yahoo-finance-chart",
-      "quoteUpdatedAt": "2026-12-23T21:00:00.000Z",
+      "quoteUpdatedAt": "2026-12-24T18:00:00.000Z",
       "earningsDate": "2027-02-25"
     },
     {
@@ -1658,21 +1658,20 @@
         "Analyst target changes",
         "AI capex commentary"
       ],
-      "price": 161.19,
-      "change": 7.0888,
-      "changeAmount": 10.67,
-      "prevClose": 150.52,
-      "dayLow": 160.07,
-      "dayHigh": 162.18,
+      "price": 162.22,
+      "change": 6.5834,
+      "changeAmount": 10.02,
+      "prevClose": 152.2,
+      "dayLow": 160.97,
+      "dayHigh": 162.25,
       "range52w": [
         147.97,
         254.35
       ],
-      "volume": 4644863,
+      "volume": 2725332,
       "currency": "USD",
       "exchange": "NYSE",
       "chart": [
-        186.05,
         192.28,
         193.56,
         192.72,
@@ -1730,11 +1729,12 @@
         152.2,
         156.34,
         161.18,
+        161.02,
         161.19,
-        161.02
+        162.22
       ],
       "quoteSource": "yahoo-finance-chart",
-      "quoteUpdatedAt": "2026-12-23T21:00:02.000Z",
+      "quoteUpdatedAt": "2026-12-24T18:00:02.000Z",
       "earningsDate": "2027-01-26"
     },
     {
@@ -1760,21 +1760,20 @@
         "Analyst target changes",
         "AI capex commentary"
       ],
-      "price": 342.43,
-      "change": 4.8565,
-      "changeAmount": 15.86,
-      "prevClose": 326.57,
-      "dayLow": 340.38,
-      "dayHigh": 343.108,
+      "price": 345.67,
+      "change": 5.1532,
+      "changeAmount": 16.94,
+      "prevClose": 328.73,
+      "dayLow": 342.6,
+      "dayHigh": 345.83,
       "range52w": [
         243.42,
         360.83
       ],
-      "volume": 24339573,
+      "volume": 12884293,
       "currency": "USD",
       "exchange": "NasdaqGS",
       "chart": [
-        333.02,
         330.32,
         333.69,
         332.89,
@@ -1832,11 +1831,12 @@
         328.73,
         337.76,
         342.01,
+        341.54,
         342.43,
-        341.54
+        345.67
       ],
       "quoteSource": "yahoo-finance-chart",
-      "quoteUpdatedAt": "2026-12-23T21:00:01.000Z",
+      "quoteUpdatedAt": "2026-12-24T18:00:01.000Z",
       "earningsDate": "2027-01-28"
     },
     {
@@ -1861,21 +1861,20 @@
         "Index flows"
       ],
       "kind": "instrument",
-      "price": 7378.44,
-      "change": 5.798,
-      "changeAmount": 404.36,
-      "prevClose": 6974.08,
-      "dayLow": 7301.82,
-      "dayHigh": 7380.31,
+      "price": 7430.93,
+      "change": 3.2561,
+      "changeAmount": 234.33,
+      "prevClose": 7196.6,
+      "dayLow": 7393.87,
+      "dayHigh": 7436.59,
       "range52w": [
         6316.91,
         7844.52
       ],
-      "volume": 2125244000,
+      "volume": 1107468000,
       "currency": "USD",
       "exchange": "SNP",
       "chart": [
-        7651.54,
         7666.4502,
         7722.7202,
         7773.9502,
@@ -1933,11 +1932,12 @@
         7196.6001,
         7301.3301,
         7349.1602,
+        7318.0698,
         7378.4399,
-        7318.0698
+        7430.9302
       ],
       "quoteSource": "yahoo-finance-chart",
-      "quoteUpdatedAt": "2026-12-23T21:31:24.000Z",
+      "quoteUpdatedAt": "2026-12-24T18:41:06.000Z",
       "yahooSymbol": "^GSPC"
     },
     {
@@ -1962,21 +1962,20 @@
         "Rate moves"
       ],
       "kind": "instrument",
-      "price": 25028.963,
-      "change": 6.7401,
-      "changeAmount": 1580.463,
-      "prevClose": 23448.5,
-      "dayLow": 24659.3,
-      "dayHigh": 25039.291,
+      "price": 25187.15,
+      "change": 3.1407,
+      "changeAmount": 766.97,
+      "prevClose": 24420.18,
+      "dayLow": 25108.719,
+      "dayHigh": 25258.414,
       "range52w": [
         20690.25,
         27722.75
       ],
-      "volume": 6637260000,
+      "volume": 6081780000,
       "currency": "USD",
       "exchange": "Nasdaq GIDS",
       "chart": [
-        26861.0605,
         26871.5996,
         27190.8594,
         27477.3105,
@@ -2034,11 +2033,12 @@
         24420.1797,
         24888.1797,
         25017.2793,
-        25028.9629,
-        24745.9805
+        24745.9805,
+        25028.9609,
+        25187.1504
       ],
       "quoteSource": "yahoo-finance-chart",
-      "quoteUpdatedAt": "2026-12-23T22:15:59.000Z",
+      "quoteUpdatedAt": "2026-12-24T19:15:59.000Z",
       "yahooSymbol": "^IXIC"
     },
     {
@@ -2062,21 +2062,20 @@
         "Bank/healthcare moves"
       ],
       "kind": "instrument",
-      "price": 50106.46,
-      "change": 4.5705,
-      "changeAmount": 2190.04,
-      "prevClose": 47916.42,
-      "dayLow": 49794.08,
-      "dayHigh": 50118.84,
+      "price": 50539.15,
+      "change": 3.1963,
+      "changeAmount": 1565.36,
+      "prevClose": 48973.79,
+      "dayLow": 50223.47,
+      "dayHigh": 50554.51,
       "range52w": [
         45057.28,
         54744.33
       ],
-      "volume": 436793872,
+      "volume": 233653745,
       "currency": "USD",
       "exchange": "DJI",
       "chart": [
-        50906.0508,
         50926.5586,
         51176.9609,
         51267.8984,
@@ -2134,11 +2133,12 @@
         48973.7891,
         49574.6289,
         49799.8281,
+        49781.2305,
         50106.4609,
-        49781.2305
+        50539.1484
       ],
       "quoteSource": "yahoo-finance-chart",
-      "quoteUpdatedAt": "2026-12-23T21:35:03.000Z",
+      "quoteUpdatedAt": "2026-12-24T18:50:51.000Z",
       "yahooSymbol": "^DJI"
     },
     {
@@ -2163,21 +2163,20 @@
         "Earnings events"
       ],
       "kind": "instrument",
-      "price": 15.68,
-      "change": -23.0618,
-      "changeAmount": -4.7,
-      "prevClose": 20.38,
-      "dayLow": 15.68,
-      "dayHigh": 17.5,
+      "price": 14.82,
+      "change": -14.7786,
+      "changeAmount": -2.57,
+      "prevClose": 17.39,
+      "dayLow": 14.69,
+      "dayHigh": 15.69,
       "range52w": [
-        13.38,
+        13.52,
         40.03
       ],
       "volume": 0,
       "currency": "USD",
       "exchange": "Cboe Indices",
       "chart": [
-        16.39,
         15.31,
         15.52,
         15.01,
@@ -2235,11 +2234,12 @@
         20.38,
         17.39,
         17,
+        17.35,
         15.68,
-        17.35
+        14.82
       ],
       "quoteSource": "yahoo-finance-chart",
-      "quoteUpdatedAt": "2026-12-23T21:15:01.000Z",
+      "quoteUpdatedAt": "2026-12-24T18:15:00.000Z",
       "yahooSymbol": "^VIX"
     },
     {
@@ -2265,11 +2265,11 @@
       ],
       "kind": "instrument",
       "price": 5.028,
-      "change": 1.1467,
-      "changeAmount": 0.057,
-      "prevClose": 4.971,
-      "dayLow": 5.011,
-      "dayHigh": 5.042,
+      "change": 0.9841,
+      "changeAmount": 0.049,
+      "prevClose": 4.979,
+      "dayLow": 5.018,
+      "dayHigh": 5.036,
       "range52w": [
         3.956,
         5.364
@@ -2278,7 +2278,6 @@
       "currency": "USD",
       "exchange": "Cboe Indices",
       "chart": [
-        5.293,
         5.237,
         5.277,
         5.311,
@@ -2336,11 +2335,12 @@
         4.971,
         4.979,
         5.01,
+        5.011,
         5.028,
-        5.011
+        5.028
       ],
       "quoteSource": "yahoo-finance-chart",
-      "quoteUpdatedAt": "2026-12-23T19:59:56.000Z",
+      "quoteUpdatedAt": "2026-12-24T19:58:44.000Z",
       "yahooSymbol": "^TNX"
     },
     {
@@ -2364,12 +2364,12 @@
         "Global growth data"
       ],
       "kind": "instrument",
-      "price": 106.332,
-      "change": 0.0395,
-      "changeAmount": 0.042,
-      "prevClose": 106.29,
-      "dayLow": 106.326,
-      "dayHigh": 106.336,
+      "price": 106.064,
+      "change": -0.0904,
+      "changeAmount": -0.096,
+      "prevClose": 106.16,
+      "dayLow": 105.974,
+      "dayHigh": 106.356,
       "range52w": [
         95.55,
         106.65
@@ -2435,12 +2435,12 @@
         106.05,
         106.29,
         106.16,
-        106.335,
         106.11,
-        106.332
+        106.37,
+        106.064
       ],
       "quoteSource": "yahoo-finance-chart",
-      "quoteUpdatedAt": "2026-12-24T00:52:03.000Z",
+      "quoteUpdatedAt": "2026-12-24T20:03:50.000Z",
       "yahooSymbol": "DX-Y.NYB"
     },
     {
@@ -2464,17 +2464,17 @@
         "Dollar/yield moves"
       ],
       "kind": "instrument",
-      "price": 46917.98,
-      "change": 1.1025,
-      "changeAmount": 511.65,
+      "price": 48236.79,
+      "change": 3.9444,
+      "changeAmount": 1830.46,
       "prevClose": 46406.33,
-      "dayLow": 46917.37,
-      "dayHigh": 47098.637,
+      "dayLow": 46905.84,
+      "dayHigh": 49840.766,
       "range52w": [
         40863.93,
         97860.6
       ],
-      "volume": 21971195904,
+      "volume": 31305758720,
       "currency": "USD",
       "exchange": "CCC",
       "chart": [
@@ -2536,11 +2536,11 @@
         46406.3281,
         44984.3203,
         47983.5195,
-        46878.1406,
-        46917.9805
+        46998.7852,
+        48236.7891
       ],
       "quoteSource": "yahoo-finance-chart",
-      "quoteUpdatedAt": "2026-12-24T01:02:03.000Z",
+      "quoteUpdatedAt": "2026-12-24T20:13:49.000Z",
       "yahooSymbol": "BTC-USD"
     },
     {
@@ -2565,17 +2565,17 @@
         "Geopolitics"
       ],
       "kind": "instrument",
-      "price": 81.16,
-      "change": -0.1108,
-      "changeAmount": -0.09,
-      "prevClose": 81.25,
-      "dayLow": 81.14,
-      "dayHigh": 81.29,
+      "price": 80.93,
+      "change": -1.2326,
+      "changeAmount": -1.01,
+      "prevClose": 81.94,
+      "dayLow": 80.24,
+      "dayHigh": 81.43,
       "range52w": [
         55.76,
         119.48
       ],
-      "volume": 1259,
+      "volume": 81784,
       "currency": "USD",
       "exchange": "NY Mercantile",
       "chart": [
@@ -2637,11 +2637,11 @@
         81.25,
         81.94,
         84.34,
-        81.38,
-        81.16
+        81.29,
+        80.93
       ],
       "quoteSource": "yahoo-finance-chart",
-      "quoteUpdatedAt": "2026-12-24T00:52:01.000Z",
+      "quoteUpdatedAt": "2026-12-24T18:44:59.000Z",
       "yahooSymbol": "CL=F"
     },
     {
@@ -2666,17 +2666,17 @@
         "Geopolitical risk"
       ],
       "kind": "instrument",
-      "price": 3628.6,
-      "change": -1.3404,
-      "changeAmount": -49.3,
-      "prevClose": 3677.9,
-      "dayLow": 3628.3,
-      "dayHigh": 3644.3,
+      "price": 3646.7,
+      "change": 0.297,
+      "changeAmount": 10.8,
+      "prevClose": 3635.9,
+      "dayLow": 3621.4,
+      "dayHigh": 3677.6,
       "range52w": [
         3425.2,
         5586.2
       ],
-      "volume": 3837,
+      "volume": 61849,
       "currency": "USD",
       "exchange": "COMEX",
       "chart": [
@@ -2738,13 +2738,13 @@
         3677.8999,
         3635.8999,
         3607.3,
-        3639.3,
-        3628.6001
+        3618.6001,
+        3646.7
       ],
       "quoteSource": "yahoo-finance-chart",
-      "quoteUpdatedAt": "2026-12-24T00:52:00.000Z",
+      "quoteUpdatedAt": "2026-12-24T18:44:57.000Z",
       "yahooSymbol": "GC=F"
     }
   ],
-  "lastFullRefresh": "2026-12-23T20:10:19.678Z"
+  "lastFullRefresh": "2026-12-24T20:13:35.704Z"
 }
