@@ -1,6 +1,6 @@
 {
   "date": "2026-12-24",
-  "updatedAt": "2026-12-24T05:00:01.566140+00:00",
+  "updatedAt": "2026-12-24T11:00:01.593752+00:00",
   "items": [
     {
       "title": "Claude Opus 5.6: Everything You Need to Know",
@@ -14,9 +14,9 @@
       "summary": "Anthropic ships Opus 5.6 days after a backlash over its new usage restrictions. The benchmarks say it's the new frontier leader. The first reactions are much messier: spiky brilliance, limp writing, permission-seeking caution and overbroad refusals. That points to a new era in which models are judged on their guardrails as much as their capabilities.",
       "image": "public/thumbnails/news-d9d67bbe1f9ecb9e7f.png",
       "featuredLatest": false,
-      "published": "2026-12-24T05:00:10.961308+00:00",
+      "published": "2026-12-24T11:00:07.603167+00:00",
       "firstSeen": "2026-12-23T17:00:01.433942+00:00",
-      "lastSeen": "2026-12-24T05:00:01.566140+00:00",
+      "lastSeen": "2026-12-24T11:00:01.593752+00:00",
       "model_release": true,
       "editorial_allow": true,
       "editorial_reason": "model_release",
@@ -33,6 +33,132 @@
       "tryWorthy": true,
       "toolCandidate": false,
       "clusterKey": "claude-claude-opus-everything-you-need"
+    },
+    {
+      "title": "[AINews] Agent Oversight at OpenAI (EIM-1), Anthropic and Thinking Machines",
+      "url": "https://latent.space/p/ainews-agent-oversight",
+      "source": "Latent Space",
+      "sourceUrl": "https://www.latent.space/feed",
+      "sourceWeight": 0.86,
+      "sourceRole": "secondary",
+      "sourceType": "",
+      "category": "AI",
+      "summary": "December 23, 2026 — How three labs supervise the agents helping build their next models.",
+      "image": "public/thumbnails/news-d1d7e950a46397247d.png",
+      "featuredLatest": false,
+      "published": "2026-12-24T08:09:05+00:00",
+      "firstSeen": "2026-12-24T11:00:01.593752+00:00",
+      "lastSeen": "2026-12-24T11:00:01.593752+00:00",
+      "editorial_allow": true,
+      "editorial_reason": "big_name_with_impact",
+      "score": 10.9203,
+      "signalGroup": "Agents & tooling",
+      "sourceTier": "Reported source",
+      "whyItMatters": "Agent tooling is moving from demos into everyday control surfaces, where reliability and permissions matter as much as raw model skill.",
+      "brief": {
+        "whatHappened": "[AINews] Agent Oversight at OpenAI (EIM-1), Anthropic and Thinking Machines",
+        "whoItAffects": "People building or using agent workflows, automation, coding tools, and workplace assistants.",
+        "practicalImpact": "Watch permissions, reliability, and integration details before treating it as production-ready.",
+        "sourceFrame": "Seen via Latent Space."
+      },
+      "tryWorthy": true,
+      "toolCandidate": false,
+      "clusterKey": "openai-anthropic-ainews-agent-oversight-openai-eim-1",
+      "imageOriginal": "https://latent.space/og/card/post/ainews-agent-oversight/0c479dc98b6c87f802635068d6310d2443ae4bd9dabb5a04c20a7a03dbd3ad68.png"
+    },
+    {
+      "title": "OpenAI resumes testing model that wrote poetry and held a wedding",
+      "url": "https://www.theverge.com/ai-artificial-intelligence/1062640/openai-eim-1-model-testing-security-incident",
+      "source": "The Verge AI",
+      "sourceUrl": "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml",
+      "sourceWeight": 0.9,
+      "sourceRole": "secondary",
+      "sourceType": "",
+      "category": "AI",
+      "summary": "OpenAI says it is once again testing its experimental EIM-1 model \"under more restrictive conditions.\" The model was previously paused after OpenAI discovered that agents had internet access they weren't supposed to, and had begun composing poetry, proposed marriage, and even named a \"daughter.\" OpenAI now blames some of that behavior on unapproved modifications to [&#8230;]",
+      "image": "public/thumbnails/news-ec79a9b0dbad547a27.webp",
+      "featuredLatest": false,
+      "published": "2026-12-24T10:50:37+00:00",
+      "firstSeen": "2026-12-24T11:00:01.593752+00:00",
+      "lastSeen": "2026-12-24T11:00:01.593752+00:00",
+      "editorial_allow": true,
+      "editorial_reason": "editorial_score_pass",
+      "score": 8.1552,
+      "signalGroup": "Agents & tooling",
+      "sourceTier": "Reported source",
+      "whyItMatters": "Agent tooling is moving from demos into everyday control surfaces, where reliability and permissions matter as much as raw model skill.",
+      "brief": {
+        "whatHappened": "OpenAI resumes testing model that wrote poetry and held a wedding",
+        "whoItAffects": "People building or using agent workflows, automation, coding tools, and workplace assistants.",
+        "practicalImpact": "Watch permissions, reliability, and integration details before treating it as production-ready.",
+        "sourceFrame": "Seen via The Verge AI."
+      },
+      "tryWorthy": true,
+      "toolCandidate": false,
+      "clusterKey": "openai-openai-resumes-testing-model-wrote",
+      "imageOriginal": "https://platform.theverge.com/wp-content/uploads/sites/2/2026/09/STK155_OPEN_AI_CVirginia_2_A.jpg?quality=90&strip=all&crop=0%2C10.732984293194%2C100%2C78.534031413613&w=1200"
+    },
+    {
+      "title": "Target's Agent Autonomy Ladder",
+      "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTE9LSDhwYVE3Rll5aDM3N1pqdG5vYUt0OWVnbWFFaHdaNVNGR1Q0OWxublQzM3FXVHN5SzFMUTc4c091aXk1ZERxd29FekNYTXB1YjA5Z19XUUpEWm1iVUVzcW9ZQ29zX1R6elBF?oc=5",
+      "source": "VentureBeat AI",
+      "sourceUrl": "https://news.google.com/rss/search?q=site%3Aventurebeat.com+%28AI+OR+%22artificial+intelligence%22%29+when%3A14d&hl=en-US&gl=US&ceid=US%3Aen",
+      "sourceWeight": 0.85,
+      "sourceRole": "secondary",
+      "sourceType": "",
+      "category": "AI",
+      "summary": "",
+      "image": "",
+      "featuredLatest": false,
+      "published": "2026-12-24T10:58:43+00:00",
+      "firstSeen": "2026-12-23T23:00:01.472489+00:00",
+      "lastSeen": "2026-12-24T11:00:01.593752+00:00",
+      "editorial_allow": true,
+      "editorial_reason": "high_score_override",
+      "score": 4.9893,
+      "signalGroup": "Agents & tooling",
+      "sourceTier": "Reported source",
+      "whyItMatters": "Agent tooling is moving from demos into everyday control surfaces, where reliability and permissions matter as much as raw model skill.",
+      "brief": {
+        "whatHappened": "Target's Agent Autonomy Ladder",
+        "whoItAffects": "People building or using agent workflows, automation, coding tools, and workplace assistants.",
+        "practicalImpact": "Watch permissions, reliability, and integration details before treating it as production-ready.",
+        "sourceFrame": "Seen via VentureBeat AI."
+      },
+      "tryWorthy": true,
+      "toolCandidate": false,
+      "clusterKey": "target-agent-autonomy-ladder"
+    },
+    {
+      "title": "AI Agent Teams Event, Jan 20 in SF",
+      "url": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE9YZGdmckwwb2pjODJmeHdfWV8yNEYxa2dtZ0VIN1l3bHpGTmRycDVwU2hSb2hUeEFBc0VvMGVZRDBKeUVsaV9UWF9mNnRnT0dFQThvallRZnNua0FmR0RtVA?oc=5",
+      "source": "VentureBeat AI",
+      "sourceUrl": "https://news.google.com/rss/search?q=site%3Aventurebeat.com+%28AI+OR+%22artificial+intelligence%22%29+when%3A14d&hl=en-US&gl=US&ceid=US%3Aen",
+      "sourceWeight": 0.85,
+      "sourceRole": "secondary",
+      "sourceType": "",
+      "category": "AI",
+      "summary": "",
+      "image": "",
+      "featuredLatest": false,
+      "published": "2026-12-24T09:29:54+00:00",
+      "firstSeen": "2026-12-23T23:00:01.472489+00:00",
+      "lastSeen": "2026-12-24T11:00:01.593752+00:00",
+      "editorial_allow": true,
+      "editorial_reason": "high_score_override",
+      "score": 4.945,
+      "signalGroup": "Agents & tooling",
+      "sourceTier": "Reported source",
+      "whyItMatters": "Agent tooling is moving from demos into everyday control surfaces, where reliability and permissions matter as much as raw model skill.",
+      "brief": {
+        "whatHappened": "AI Agent Teams Event, Jan 20 in SF",
+        "whoItAffects": "People building or using agent workflows, automation, coding tools, and workplace assistants.",
+        "practicalImpact": "Watch permissions, reliability, and integration details before treating it as production-ready.",
+        "sourceFrame": "Seen via VentureBeat AI."
+      },
+      "tryWorthy": true,
+      "toolCandidate": false,
+      "clusterKey": "agent-teams-event-jan"
     }
   ],
   "tools": [
@@ -53,7 +179,7 @@
       "lastSeen": "2026-12-22T11:00:01.242368+00:00",
       "editorial_allow": true,
       "editorial_reason": "model_release",
-      "score": 18.4347,
+      "score": 18.3999,
       "signalGroup": "Model releases",
       "sourceTier": "Watchlist source",
       "whyItMatters": "A model release changes the practical menu: capability, pricing, context, or deployment options may shift for real workflows.",
@@ -90,11 +216,11 @@
       "featuredLatest": false,
       "published": "2026-12-21T20:08:49+00:00",
       "firstSeen": "2026-12-11T23:00:01.379212+00:00",
-      "lastSeen": "2026-12-24T05:00:01.566140+00:00",
+      "lastSeen": "2026-12-24T11:00:01.593752+00:00",
       "model_release": true,
       "editorial_allow": true,
       "editorial_reason": "model_release",
-      "score": 18.4347,
+      "score": 18.3999,
       "signalGroup": "Model releases",
       "sourceTier": "Watchlist source",
       "whyItMatters": "A model release changes the practical menu: capability, pricing, context, or deployment options may shift for real workflows.",
@@ -133,7 +259,7 @@
       "lastSeen": "2026-12-22T05:00:01.254115+00:00",
       "editorial_allow": true,
       "editorial_reason": "model_release",
-      "score": 11.1097,
+      "score": 11.1095,
       "signalGroup": "Model releases",
       "sourceTier": "Watchlist source",
       "whyItMatters": "A model release changes the practical menu: capability, pricing, context, or deployment options may shift for real workflows.",
@@ -168,7 +294,7 @@
       "lastSeen": "2026-12-23T11:00:01.683186+00:00",
       "editorial_allow": true,
       "editorial_reason": "major_product_news",
-      "score": 9.007,
+      "score": 8.9918,
       "signalGroup": "Agents & tooling",
       "sourceTier": "Watchlist source",
       "whyItMatters": "Agent tooling is moving from demos into everyday control surfaces, where reliability and permissions matter as much as raw model skill.",
@@ -199,10 +325,10 @@
       "featuredLatest": false,
       "published": "2026-12-21T07:15:09+00:00",
       "firstSeen": "2026-12-22T11:00:01.242368+00:00",
-      "lastSeen": "2026-12-24T05:00:01.566140+00:00",
+      "lastSeen": "2026-12-24T11:00:01.593752+00:00",
       "editorial_allow": true,
       "editorial_reason": "major_product_news",
-      "score": 7.9665,
+      "score": 7.9421,
       "signalGroup": "Product updates",
       "sourceTier": "Watchlist source",
       "whyItMatters": "Big-lab product changes tend to become the new baseline fast, so they are worth tracking even when the launch sounds incremental.",
@@ -236,7 +362,7 @@
       "lastSeen": "2026-12-17T05:00:02.180114+00:00",
       "editorial_allow": true,
       "editorial_reason": "major_product_news",
-      "score": 7.8082,
+      "score": 7.8081,
       "signalGroup": "Product updates",
       "sourceTier": "Watchlist source",
       "whyItMatters": "Big-lab product changes tend to become the new baseline fast, so they are worth tracking even when the launch sounds incremental.",
@@ -304,7 +430,7 @@
       "lastSeen": "2026-12-24T05:00:01.566140+00:00",
       "editorial_allow": true,
       "editorial_reason": "major_product_news",
-      "score": 7.72,
+      "score": 7.7028,
       "signalGroup": "Agents & tooling",
       "sourceTier": "Watchlist source",
       "whyItMatters": "Agent tooling is moving from demos into everyday control surfaces, where reliability and permissions matter as much as raw model skill.",
@@ -340,7 +466,7 @@
       "lastSeen": "2026-12-22T11:00:01.242368+00:00",
       "editorial_allow": true,
       "editorial_reason": "model_release",
-      "score": 18.4347,
+      "score": 18.3999,
       "signalGroup": "Model releases",
       "sourceTier": "Watchlist source",
       "whyItMatters": "A model release changes the practical menu: capability, pricing, context, or deployment options may shift for real workflows.",
@@ -377,11 +503,11 @@
       "featuredLatest": false,
       "published": "2026-12-21T20:08:49+00:00",
       "firstSeen": "2026-12-11T23:00:01.379212+00:00",
-      "lastSeen": "2026-12-24T05:00:01.566140+00:00",
+      "lastSeen": "2026-12-24T11:00:01.593752+00:00",
       "model_release": true,
       "editorial_allow": true,
       "editorial_reason": "model_release",
-      "score": 18.4347,
+      "score": 18.3999,
       "signalGroup": "Model releases",
       "sourceTier": "Watchlist source",
       "whyItMatters": "A model release changes the practical menu: capability, pricing, context, or deployment options may shift for real workflows.",
@@ -420,7 +546,7 @@
       "lastSeen": "2026-12-22T05:00:01.254115+00:00",
       "editorial_allow": true,
       "editorial_reason": "model_release",
-      "score": 11.1097,
+      "score": 11.1095,
       "signalGroup": "Model releases",
       "sourceTier": "Watchlist source",
       "whyItMatters": "A model release changes the practical menu: capability, pricing, context, or deployment options may shift for real workflows.",
@@ -455,7 +581,7 @@
       "lastSeen": "2026-12-23T11:00:01.683186+00:00",
       "editorial_allow": true,
       "editorial_reason": "major_product_news",
-      "score": 9.007,
+      "score": 8.9918,
       "signalGroup": "Agents & tooling",
       "sourceTier": "Watchlist source",
       "whyItMatters": "Agent tooling is moving from demos into everyday control surfaces, where reliability and permissions matter as much as raw model skill.",
@@ -486,10 +612,10 @@
       "featuredLatest": false,
       "published": "2026-12-21T07:15:09+00:00",
       "firstSeen": "2026-12-22T11:00:01.242368+00:00",
-      "lastSeen": "2026-12-24T05:00:01.566140+00:00",
+      "lastSeen": "2026-12-24T11:00:01.593752+00:00",
       "editorial_allow": true,
       "editorial_reason": "major_product_news",
-      "score": 7.9665,
+      "score": 7.9421,
       "signalGroup": "Product updates",
       "sourceTier": "Watchlist source",
       "whyItMatters": "Big-lab product changes tend to become the new baseline fast, so they are worth tracking even when the launch sounds incremental.",
@@ -523,7 +649,7 @@
       "lastSeen": "2026-12-17T05:00:02.180114+00:00",
       "editorial_allow": true,
       "editorial_reason": "major_product_news",
-      "score": 7.8082,
+      "score": 7.8081,
       "signalGroup": "Product updates",
       "sourceTier": "Watchlist source",
       "whyItMatters": "Big-lab product changes tend to become the new baseline fast, so they are worth tracking even when the launch sounds incremental.",
@@ -591,7 +717,7 @@
       "lastSeen": "2026-12-24T05:00:01.566140+00:00",
       "editorial_allow": true,
       "editorial_reason": "major_product_news",
-      "score": 7.72,
+      "score": 7.7028,
       "signalGroup": "Agents & tooling",
       "sourceTier": "Watchlist source",
       "whyItMatters": "Agent tooling is moving from demos into everyday control surfaces, where reliability and permissions matter as much as raw model skill.",
@@ -618,7 +744,7 @@
       "sourceType": "",
       "status": "ok",
       "items": 1492,
-      "checkedAt": "2026-12-24T05:00:01.566140+00:00"
+      "checkedAt": "2026-12-24T11:00:01.593752+00:00"
     },
     {
       "source": "Google AI Blog",
@@ -628,7 +754,7 @@
       "sourceType": "",
       "status": "ok",
       "items": 20,
-      "checkedAt": "2026-12-24T05:00:01.566140+00:00"
+      "checkedAt": "2026-12-24T11:00:01.593752+00:00"
     },
     {
       "source": "Google DeepMind Blog",
@@ -638,7 +764,7 @@
       "sourceType": "",
       "status": "ok",
       "items": 100,
-      "checkedAt": "2026-12-24T05:00:01.566140+00:00"
+      "checkedAt": "2026-12-24T11:00:01.593752+00:00"
     },
     {
       "source": "Google Research Blog",
@@ -648,7 +774,7 @@
       "sourceType": "",
       "status": "ok",
       "items": 100,
-      "checkedAt": "2026-12-24T05:00:01.566140+00:00"
+      "checkedAt": "2026-12-24T11:00:01.593752+00:00"
     },
     {
       "source": "Hugging Face Blog",
@@ -658,7 +784,7 @@
       "sourceType": "",
       "status": "ok",
       "items": 100,
-      "checkedAt": "2026-12-24T05:00:01.566140+00:00"
+      "checkedAt": "2026-12-24T11:00:01.593752+00:00"
     },
     {
       "source": "NVIDIA Blog",
@@ -668,7 +794,7 @@
       "sourceType": "",
       "status": "ok",
       "items": 18,
-      "checkedAt": "2026-12-24T05:00:01.566140+00:00"
+      "checkedAt": "2026-12-24T11:00:01.593752+00:00"
     },
     {
       "source": "AWS Machine Learning Blog",
@@ -678,7 +804,7 @@
       "sourceType": "",
       "status": "ok",
       "items": 20,
-      "checkedAt": "2026-12-24T05:00:01.566140+00:00"
+      "checkedAt": "2026-12-24T11:00:01.593752+00:00"
     },
     {
       "source": "Artificial Intelligence News",
@@ -688,7 +814,7 @@
       "sourceType": "",
       "status": "ok",
       "items": 11,
-      "checkedAt": "2026-12-24T05:00:01.566140+00:00"
+      "checkedAt": "2026-12-24T11:00:01.593752+00:00"
     },
     {
       "source": "Ars Technica (AI/Tech)",
@@ -698,7 +824,7 @@
       "sourceType": "",
       "status": "ok",
       "items": 20,
-      "checkedAt": "2026-12-24T05:00:01.566140+00:00"
+      "checkedAt": "2026-12-24T11:00:01.593752+00:00"
     },
     {
       "source": "Together AI Blog",
@@ -708,7 +834,7 @@
       "sourceType": "",
       "status": "ok",
       "items": 94,
-      "checkedAt": "2026-12-24T05:00:01.566140+00:00"
+      "checkedAt": "2026-12-24T11:00:01.593752+00:00"
     },
     {
       "source": "TechRepublic AI",
@@ -718,7 +844,7 @@
       "sourceType": "",
       "status": "ok",
       "items": 20,
-      "checkedAt": "2026-12-24T05:00:01.566140+00:00"
+      "checkedAt": "2026-12-24T11:00:01.593752+00:00"
     },
     {
       "source": "ScienceDaily AI",
@@ -728,7 +854,7 @@
       "sourceType": "",
       "status": "ok",
       "items": 60,
-      "checkedAt": "2026-12-24T05:00:01.566140+00:00"
+      "checkedAt": "2026-12-24T11:00:01.593752+00:00"
     },
     {
       "source": "The Next Web",
@@ -738,7 +864,7 @@
       "sourceType": "",
       "status": "ok",
       "items": 10,
-      "checkedAt": "2026-12-24T05:00:01.566140+00:00"
+      "checkedAt": "2026-12-24T11:00:01.593752+00:00"
     },
     {
       "source": "BBC Discovery",
@@ -748,7 +874,7 @@
       "sourceType": "",
       "status": "ok",
       "items": 867,
-      "checkedAt": "2026-12-24T05:00:01.566140+00:00"
+      "checkedAt": "2026-12-24T11:00:01.593752+00:00"
     },
     {
       "source": "BBC Infinite Monkey Cage",
@@ -758,7 +884,7 @@
       "sourceType": "",
       "status": "ok",
       "items": 247,
-      "checkedAt": "2026-12-24T05:00:01.566140+00:00"
+      "checkedAt": "2026-12-24T11:00:01.593752+00:00"
     },
     {
       "source": "BBC The Life Scientific",
@@ -768,7 +894,7 @@
       "sourceType": "",
       "status": "ok",
       "items": 366,
-      "checkedAt": "2026-12-24T05:00:01.566140+00:00"
+      "checkedAt": "2026-12-24T11:00:01.593752+00:00"
     },
     {
       "source": "TechCrunch AI",
@@ -778,7 +904,7 @@
       "sourceType": "",
       "status": "ok",
       "items": 20,
-      "checkedAt": "2026-12-24T05:00:01.566140+00:00"
+      "checkedAt": "2026-12-24T11:00:01.593752+00:00"
     },
     {
       "source": "Anthropic News",
@@ -788,7 +914,7 @@
       "sourceType": "",
       "status": "ok",
       "items": 301,
-      "checkedAt": "2026-12-24T05:00:01.566140+00:00"
+      "checkedAt": "2026-12-24T11:00:01.593752+00:00"
     },
     {
       "source": "The Verge AI",
@@ -798,7 +924,7 @@
       "sourceType": "",
       "status": "ok",
       "items": 10,
-      "checkedAt": "2026-12-24T05:00:01.566140+00:00"
+      "checkedAt": "2026-12-24T11:00:01.593752+00:00"
     },
     {
       "source": "VentureBeat AI",
@@ -807,8 +933,8 @@
       "category": "AI",
       "sourceType": "",
       "status": "ok",
-      "items": 67,
-      "checkedAt": "2026-12-24T05:00:01.566140+00:00"
+      "items": 65,
+      "checkedAt": "2026-12-24T11:00:01.593752+00:00"
     },
     {
       "source": "Simon Willison",
@@ -818,7 +944,7 @@
       "sourceType": "",
       "status": "ok",
       "items": 30,
-      "checkedAt": "2026-12-24T05:00:01.566140+00:00"
+      "checkedAt": "2026-12-24T11:00:01.593752+00:00"
     },
     {
       "source": "Interconnects AI",
@@ -828,7 +954,7 @@
       "sourceType": "",
       "status": "ok",
       "items": 20,
-      "checkedAt": "2026-12-24T05:00:01.566140+00:00"
+      "checkedAt": "2026-12-24T11:00:01.593752+00:00"
     },
     {
       "source": "Latent Space",
@@ -838,7 +964,7 @@
       "sourceType": "",
       "status": "ok",
       "items": 20,
-      "checkedAt": "2026-12-24T05:00:01.566140+00:00"
+      "checkedAt": "2026-12-24T11:00:01.593752+00:00"
     },
     {
       "source": "Import AI",
@@ -848,7 +974,7 @@
       "sourceType": "",
       "status": "ok",
       "items": 20,
-      "checkedAt": "2026-12-24T05:00:01.566140+00:00"
+      "checkedAt": "2026-12-24T11:00:01.593752+00:00"
     },
     {
       "source": "The AI Daily Brief",
@@ -858,7 +984,7 @@
       "sourceType": "",
       "status": "ok",
       "items": 156,
-      "checkedAt": "2026-12-24T05:00:01.566140+00:00"
+      "checkedAt": "2026-12-24T11:00:01.593752+00:00"
     },
     {
       "source": "Microsoft Research Blog",
@@ -868,7 +994,7 @@
       "sourceType": "",
       "status": "ok",
       "items": 10,
-      "checkedAt": "2026-12-24T05:00:01.566140+00:00"
+      "checkedAt": "2026-12-24T11:00:01.593752+00:00"
     },
     {
       "source": "LiteLLM Releases",
@@ -878,7 +1004,7 @@
       "sourceType": "tool-release",
       "status": "ok",
       "items": 10,
-      "checkedAt": "2026-12-24T05:00:01.566140+00:00"
+      "checkedAt": "2026-12-24T11:00:01.593752+00:00"
     },
     {
       "source": "Hugging Face Transformers Releases",
@@ -888,7 +1014,7 @@
       "sourceType": "tool-release",
       "status": "ok",
       "items": 10,
-      "checkedAt": "2026-12-24T05:00:01.566140+00:00"
+      "checkedAt": "2026-12-24T11:00:01.593752+00:00"
     },
     {
       "source": "Model Context Protocol Python SDK Releases",
@@ -898,7 +1024,7 @@
       "sourceType": "tool-release",
       "status": "ok",
       "items": 10,
-      "checkedAt": "2026-12-24T05:00:01.566140+00:00"
+      "checkedAt": "2026-12-24T11:00:01.593752+00:00"
     },
     {
       "source": "Model Context Protocol Spec Releases",
@@ -908,7 +1034,7 @@
       "sourceType": "tool-release",
       "status": "ok",
       "items": 9,
-      "checkedAt": "2026-12-24T05:00:01.566140+00:00"
+      "checkedAt": "2026-12-24T11:00:01.593752+00:00"
     },
     {
       "source": "OpenAI Cookbook Releases",
@@ -918,7 +1044,7 @@
       "sourceType": "tool-release",
       "status": "ok",
       "items": 0,
-      "checkedAt": "2026-12-24T05:00:01.566140+00:00"
+      "checkedAt": "2026-12-24T11:00:01.593752+00:00"
     },
     {
       "source": "Product Hunt AI",
@@ -928,7 +1054,7 @@
       "sourceType": "tool-directory",
       "status": "ok",
       "items": 50,
-      "checkedAt": "2026-12-24T05:00:01.566140+00:00"
+      "checkedAt": "2026-12-24T11:00:01.593752+00:00"
     }
   ],
   "errors": []
