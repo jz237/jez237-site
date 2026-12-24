@@ -24180,5 +24180,73 @@
     ]
    }
   ]
+ },
+ "2026-12-24-factual-infographic-factual-infographic-raynaud-phenomenon-": {
+  "dek": "In Raynaud phenomenon, cold or emotional stress can briefly narrow the small blood vessels that supply fingers and toes. The affected skin can change color, and the digits may feel cold, numb, tingly, or painful.",
+  "glance": [
+   [
+    "Common sites",
+    "Fingers and toes"
+   ],
+   [
+    "Triggers",
+    "Cold or emotional stress"
+   ],
+   [
+    "Mechanism",
+    "Temporary narrowing of small blood vessels"
+   ],
+   [
+    "Types",
+    "Primary and secondary"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "What happens during an attack",
+    "body": [
+     "The blood vessels narrow more than usual, a response called vasospasm. Affected skin may turn paler as blood flow drops and sometimes blue as oxygen delivery falls. As flow returns, it may turn red. This is one possible sequence, not a required pattern. Color changes can be harder to see on darker skin. Numbness, tingling, cold, and pain can accompany the changes, and symptoms usually ease with rewarming."
+    ],
+    "sources": [
+     "acr",
+     "nlm",
+     "nhs"
+    ]
+   },
+   {
+    "heading": "Primary and secondary forms",
+    "body": [
+     "Primary Raynaud phenomenon is more common and occurs without an associated condition. Secondary Raynaud phenomenon can be more severe. It may be linked to another condition, such as lupus or scleroderma, or to certain medicines."
+    ],
+    "sources": [
+     "acr",
+     "nlm",
+     "nhs"
+    ]
+   },
+   {
+    "heading": "Warmth and treatment",
+    "body": [
+     "Keeping the body, hands, and feet warm and avoiding sudden temperature changes can help prevent attacks. Managing stress and not smoking can also help. Warm water, not hot water, can gently rewarm affected fingers or toes during an attack.",
+     "When medication is needed, clinicians may prescribe a calcium channel blocker such as nifedipine to improve blood flow. Treatment for secondary Raynaud phenomenon also addresses the underlying problem."
+    ],
+    "sources": [
+     "acr",
+     "nlm",
+     "nhs"
+    ]
+   },
+   {
+    "heading": "When symptoms need assessment",
+    "body": [
+     "Symptoms that persist despite rewarming can signal more serious disease. Poor blood flow in severe Raynaud phenomenon can cause open sores on the fingers or toes. Persistent symptoms or sores warrant prompt medical assessment. Symptoms on just one side, or symptoms that are severe, worsening, or interfere with daily life also warrant assessment. Similar symptoms can have other causes."
+    ],
+    "sources": [
+     "acr",
+     "nlm",
+     "nhs"
+    ]
+   }
+  ]
  }
 }

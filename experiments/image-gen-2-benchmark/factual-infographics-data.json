@@ -36215,5 +36215,120 @@
       },
       "group": "health"
     }
+  },
+  {
+    "id": "2026-12-24-factual-infographic-factual-infographic-raynaud-phenomenon-",
+    "title": "Factual infographic: Raynaud phenomenon — When blood flow to the fingers drops",
+    "tests": "factual_subtype: medical-health-infographic; ; archive_slot=2026-12-24T17:20; concept=raynaud-digital-vasospasm-fingertip-reperfusion; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create the FINISHED direct-canvas medical infographic. Use an airy asymmetrical portrait composition on a muted mineral-blue ground with luminous gouache, delicate white etched lines and crisp warm-ivory type. It should read as a contemporary anatomy atlas, not a photographed print, tiled poster, app, wall, screen, or array of cards. Give the large hero hand nearly half the canvas, seen palm-side with its wrist rising diagonally from the lower left, relaxed knuckles and natural finger lengths; warm brown skin, softly lit from the side with fine palm ridges, muted copper midtones and credible muted pallor localized to two fingertip pads. Do not imply that all digits must change or that visible color is necessary. No blood, wounds or graphic imagery. Make the anatomy and narrow vascular lumen the visual story.\n\nAt the top set the exact title “Raynaud phenomenon” in substantial type with the subtitle “When blood flow to the fingers drops.” Open a graceful schematic cutaway along one finger edge with a magnified vessel running into the surrounding negative space. Compare two short longitudinal sections of the same small vessel, not two different vessels: the narrowed section has smooth inward constriction and visibly less space inside, not a clot or plaque. Label these “Open vessel” and “Vasospasm: narrowed vessel.” Put one short mechanism note near that study: “Cold or emotional stress can make small blood vessels narrow too much. Blood flow falls, usually in fingers or toes.”\n\nAround the curved fingertip contour, weave three small but sharply rendered pads from the same finger, on the same base skin tone and in the same lighting. Localize and mute the color shifts; do not paint uniform primary-color fingertips. Under the group heading “One possible color sequence,” letter the open labels “Paler: less blood flow,” “Sometimes blue: less oxygen,” and “Red as flow returns.” Include the neighboring copy “Color changes may be harder to see on darker skin. Fingers or toes may feel cold, numb, tingly or painful.” Do not make a required three-stage diagnostic scale.\n\nUse the large side space for two compact open notes connected by a fine branching line, never two panels: “Primary: more common; occurs on its own.” and “Secondary: may be linked to lupus, scleroderma or certain medicines, and can be more severe.” At the wrist edge paint a little study of a folded ochre wool mitten with individual knitted stitches; set beside it “Keeping warm and avoiding sudden temperature changes can help prevent attacks. During an attack, warm water, not hot, can help.” A lower-margin open callout reads “Clinicians may prescribe medicine to improve blood flow. Secondary Raynaud also needs attention to the underlying cause.” Use a restrained warm accent beside “Seek prompt assessment for fingertip sores or symptoms that persist despite rewarming.” Finish with the small but readable footer “General education, not a diagnosis.”\n\nBalance the asymmetric hand, vessel and fingertip studies with generous safe margins and clear leading. Prefer clinically credible skin, subtle pigment granulation and fine vessel wall shading to extra decoration. Use only the specified on-image copy, legible at digital atlas size; no tiny references, brand, URL, badge, fake numbers or invented anatomical detail.",
+    "image": "images/2026-12-24-factual-infographic-factual-infographic-raynaud-phenomenon-.jpg",
+    "thumb": "thumbs/2026-12-24-factual-infographic-factual-infographic-raynaud-phenomenon-.webp",
+    "color": "#5c6362",
+    "date": "2026-12-24",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "raynaud-digital-vasospasm-fingertip-reperfusion",
+      "imageSha256": "3d146ac3e946b52734ec8027b86596b951eec6ae74f71b30e9b39e29b27cb705",
+      "imageDHash": "15d332759eea4b1d"
+    },
+    "factualInfographic": {
+      "topic": "Raynaud phenomenon",
+      "description": "How temporary blood vessel narrowing reduces flow to fingers and toes, with possible color changes, primary and secondary forms, warming and medical care, and signs that warrant assessment.",
+      "sourceNote": "American College of Rheumatology: https://rheumatology.org/patients/raynauds-phenomenon; U.S. National Library of Medicine: https://medlineplus.gov/raynaudphenomenon.html; NHS: https://www.nhs.uk/conditions/raynauds/. Sources support digital vasospasm, variable color changes, clinical forms, management, and warning signs.",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-24T22:21:43+00:00",
+        "sources": [
+          {
+            "id": "acr",
+            "publisher": "American College of Rheumatology",
+            "title": "Raynaud's Phenomenon",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://rheumatology.org/patients/raynauds-phenomenon"
+          },
+          {
+            "id": "nlm",
+            "publisher": "U.S. National Library of Medicine",
+            "title": "Raynaud Phenomenon",
+            "sourceType": "government-agency",
+            "url": "https://medlineplus.gov/raynaudphenomenon.html"
+          },
+          {
+            "id": "nhs",
+            "publisher": "NHS",
+            "title": "Raynaud's",
+            "sourceType": "government-agency",
+            "url": "https://www.nhs.uk/conditions/raynauds/"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Raynaud phenomenon causes episodes of reduced blood flow, usually in the fingers or toes. Cold or emotional stress can trigger an exaggerated temporary narrowing of small blood vessels (vasospasm).",
+            "sourceIds": [
+              "acr",
+              "nlm",
+              "nhs"
+            ]
+          },
+          {
+            "claim": "An attack may make affected skin turn paler as flow drops, sometimes blue as oxygen delivery falls, and red as blood flow returns. This is a possible sequence, not a guarantee; color changes can be harder to see on darker skin.",
+            "sourceIds": [
+              "acr",
+              "nlm",
+              "nhs"
+            ]
+          },
+          {
+            "claim": "Affected digits may feel cold, numb, tingly or painful. Symptoms usually ease with rewarming.",
+            "sourceIds": [
+              "acr",
+              "nlm",
+              "nhs"
+            ]
+          },
+          {
+            "claim": "Primary Raynaud phenomenon is more common and occurs on its own, without an associated condition. Secondary Raynaud phenomenon may be linked to conditions such as lupus or scleroderma, or to certain medicines, and can be more severe.",
+            "sourceIds": [
+              "acr",
+              "nlm",
+              "nhs"
+            ]
+          },
+          {
+            "claim": "Keeping the body, hands and feet warm and avoiding sudden temperature changes can help prevent attacks. Stress management and not smoking can also help. Gentle rewarming with warm, not hot, water can help during an attack.",
+            "sourceIds": [
+              "acr",
+              "nlm",
+              "nhs"
+            ]
+          },
+          {
+            "claim": "Clinicians may prescribe a calcium channel blocker such as nifedipine to improve blood flow when symptoms warrant medication. In secondary Raynaud phenomenon, treating the underlying problem matters too.",
+            "sourceIds": [
+              "acr",
+              "nlm",
+              "nhs"
+            ]
+          },
+          {
+            "claim": "Symptoms that persist despite rewarming can suggest more serious disease. Severe Raynaud phenomenon can cause fingertip or toe ulcers from poor blood flow. Persistent symptoms or sores warrant prompt medical assessment.",
+            "sourceIds": [
+              "acr",
+              "nlm"
+            ]
+          },
+          {
+            "claim": "Symptoms on just one side or symptoms that are severe, worsening or interfere with daily life warrant clinical evaluation, because similar symptoms can have other causes.",
+            "sourceIds": [
+              "nhs"
+            ]
+          }
+        ]
+      },
+      "group": "health"
+    }
   }
 ]
