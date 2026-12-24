@@ -46437,5 +46437,24 @@
       "imageSha256": "b94daa82e86395109b3367411a7872dc93fb7f7b822841aece1ecc72cafd26f1",
       "imageDHash": "c02e2888e86c9e96"
     }
+  },
+  {
+    "id": "2026-12-23-ghost-sign-ghost-sign-willow-crown-umbrellas-ghent",
+    "title": "Ghost Sign: Willow Crown Umbrellas, Ghent",
+    "tests": "Fictional brand and period-inspired Ghent streetscape; one matched viewpoint across both halves.; archive_slot=2026-12-23T20:20; concept=willow-crown-umbrella-gable-reflects-in-ghent-canal; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: Willow Crown Umbrellas, Ghent",
+    "prompt": "Create a finished, richly detailed Ghost Signs archive image: a wide photographic diptych in two stacked full-width views, each anchored by the same stepped Flemish brick gable of a fictional umbrella maker on a narrow Ghent canal, viewed from a low stone landing on the opposite bank. Use the identical lens, eye height and architectural registration in both views: the offset attic shutter, iron tie plates, canal stairs and pale stone coping are landmarks. The slim natural seam separates present-day autumn twilight above from the same hour in 1889 below. The gable and the sign should be large enough to read clearly in both halves. The lower edge of each view includes real canal ripples with a broken reflection of brick and painted color, never extra typeset text. No title overlay, printed date labels, frame mockup, logos or third view.\n\nThe only legible lettering on the gable is exactly “WILLOW CROWN” on one line and “UMBRELLAS” on the next. Make the period sign look brushed straight onto brick by a skilled 1889 letterer: tall warm-ivory condensed Roman capitals, thin dark petrol-blue cast shadows all pulled to lower right, a hand-drawn open umbrella with willow leaves in its crown, oxblood framing accents and a chipped-brick-width double pinstripe. Follow the rough courses with minute brush skips; slight human variation but exact spelling and careful spacing. In the 1889 view the paint is crisp and richly pigmented, and an empty narrow wood staging plank, mahlstick and tin paint kettle sit at the foot of the wall. Behind a small leaded shop window, a woman in a dark work apron adjusts an umbrella rib beside a gas lamp; a folded dark umbrella leans against the jamb. Quiet dusk, deep plum water and amber window glow.\n\nIn today's view preserve exactly the old lettering position, brush shapes and wall geometry; the ivory chalks to grey on exposed brick, fragments cling beneath the coping and in recessed mortar, and a narrow patch of replacement bricks interrupts one small portion without making the words unreadable. Include old soot under the eaves, rain-dark mortar, a slender oxidized drainpipe, a modern bicycle locked low by the stair and a few wet yellow willow leaves. Cool blue-hour light and soft green reflections contrast the warm 1889 view without turning either into sepia or a stylized filter. Tactile weathering, optically coherent reflections, restrained documentary realism, and a believable continuous space in each view.",
+    "image": "images/2026-12-23-ghost-sign-ghost-sign-willow-crown-umbrellas-ghent.jpg",
+    "thumb": "thumbs/2026-12-23-ghost-sign-ghost-sign-willow-crown-umbrellas-ghent.webp",
+    "color": "#51494a",
+    "date": "2026-12-23",
+    "batch": "Daily Prompt",
+    "slot": "ghost-sign",
+    "model": "openai/gpt-image-2.6-flare",
+    "size": "1536x1024",
+    "dedup": {
+      "conceptKey": "willow-crown-umbrella-gable-reflects-in-ghent-canal",
+      "imageSha256": "a5f894517f140133091b691c541fbbe754cc1374be7c27b5cac296b6a748cdc0",
+      "imageDHash": "f3c6d3d7d9c6cec7"
+    }
   }
 ]
