@@ -24248,5 +24248,74 @@
     ]
    }
   ]
+ },
+ "2026-12-24-factual-infographic-factual-infographic-retinitis-pigmentos": {
+  "dek": "Retinitis pigmentosa is a group of genetic eye disorders that gradually damage light-sensing cells in the retina. Difficulty seeing in dim light often comes early, followed by a narrowing field of vision.",
+  "glance": [
+   [
+    "Tissue affected",
+    "Retina, the light-sensitive lining at the back of the eye"
+   ],
+   [
+    "Common early change",
+    "Difficulty seeing in dim light"
+   ],
+   [
+    "Side vision",
+    "Can narrow to a small central field"
+   ],
+   [
+    "Support",
+    "Low-vision aids and vision rehabilitation"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "Why dim light becomes harder",
+    "body": [
+     "The retina lines the back of the eye. Its light-sensing cells, called photoreceptors, gradually degenerate in retinitis pigmentosa. Rods are especially sensitive in dim light, while cones support color and sharp central vision. In common rod-cone forms, night vision often declines early, making dim places harder to navigate.",
+     "Side vision gradually narrows and may leave a small central field, often called tunnel vision. Central vision and color vision can also decline later. The pace and pattern vary. Changes in many different genes can cause the condition, and some people have no known family history."
+    ],
+    "sources": [
+     "nei",
+     "asrs",
+     "aao",
+     "night"
+    ]
+   },
+   {
+    "heading": "How eye tests fit together",
+    "body": [
+     "A dilated eye exam checks the retina, and visual field testing measures side vision. Electroretinography measures the retina’s electrical response to light. Optical coherence tomography images the retina’s structure, and genetic testing can help identify the specific form of the condition."
+    ],
+    "sources": [
+     "nei",
+     "asrs",
+     "aao"
+    ]
+   },
+   {
+    "heading": "Support and treatment options",
+    "body": [
+     "Regular eye exams track changes. Low-vision aids and vision rehabilitation can help people make better use of their remaining vision. No single treatment applies to all forms. An approved gene therapy is an option for some people with confirmed disease-causing changes in both copies of the RPE65 gene."
+    ],
+    "sources": [
+     "nei",
+     "aao",
+     "fda"
+    ]
+   },
+   {
+    "heading": "Sudden changes are different",
+    "body": [
+     "Retinitis pigmentosa generally progresses gradually. Sudden new flashes, a burst of floaters or a curtain-like shadow can signal retinal detachment and require immediate eye care. They do not follow the usual gradual pattern of retinitis pigmentosa."
+    ],
+    "sources": [
+     "nei",
+     "aao",
+     "urgent"
+    ]
+   }
+  ]
  }
 }

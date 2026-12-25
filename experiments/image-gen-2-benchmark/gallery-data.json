@@ -47024,5 +47024,141 @@
       },
       "group": "health"
     }
+  },
+  {
+    "id": "2026-12-24-factual-infographic-factual-infographic-retinitis-pigmentos",
+    "title": "Factual infographic: Retinitis pigmentosa — Why night and side vision fade",
+    "tests": "factual_subtype: medical-health-infographic; ; archive_slot=2026-12-24T23:20; concept=retinitis-pigmentosa-rod-cone-degeneration-peripheral-field-narrowing; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Render the finished medical atlas infographic directly on the canvas, opaque, with no frame or mockup. Compose an open, asymmetric portrait-leaning arrangement if the auto canvas permits. Top left, large elegant deep-indigo title “Retinitis pigmentosa”; directly under it, “Why night and side vision often fade”. Add the readable short definition: “A group of genetic disorders in which the retina’s light-sensing cells gradually degenerate.” Subheading and label typography are crisp modern humanist sans with generous line spacing, accompanied by a strong editorial serif title. Warm off-white uncoated paper color melts into washes of slate, amber and muted aubergine; no paper edge, stock design or rigid panels.\n\nThe dominant illustration is a clean three-quarter sagittal human eye cutaway viewed from slightly above. Anchor it left-of-center with layered gouache shading: quiet cool scleral surface, glassy interior, and a thin copper-rose retinal lining on the INNER posterior wall, not loose or peeling. Trace an elegant leader from the inner posterior surface to “Retina • Light-sensitive lining at the back of the eye”. The same crescent flows into a larger delicate, aligned photoreceptor study at its right margin, with narrow elongated rods beside tapering cones, rendered as illustrative rather than a quantitative micrograph. Label “Rods • Especially sensitive in dim light” and “Cones • Color and sharp central vision”. Set beside the study: “Many genes can cause RP. A known family history is not always present.” Do not show cell counts, invented structures, blood-vessel injury, or retinal detachment in the anatomy art.\n\nNested into the lower eye crescent, paint a sweeping dusk scene of a garden walkway with a gate in the center and recognizable plants at the edges. Along that curve, transition to a small repeat of the same centered view as a soft-edged field schematic, with the edges fading away and the central landmark retained. No hard black tube and no claim that the experience looks identical for everyone. Label the vignette “Illustrative field change”. Outdoors lighting belongs to the vignette only. Give each short statement a distinct legible position on the arc: “Night vision often declines early. Dim places become harder to navigate.” “Side vision can gradually narrow to a small central field (tunnel vision).” “Later, central and color vision can also decline. The pace and pattern vary.” Show a schematic of shrinking field, not a diagnostic test result or fixed stages.\n\nUse the calm open right-hand paper space for the caption “How it is evaluated” with exact readable copy: “Dilated exam: checks the retina. Visual field test: measures side vision. ERG: measures the retina’s electrical response to light. OCT: images retinal structure. Genetic testing: can identify the form.” Integrate the group with a spare engraved curved leader, no surrounding card. Along the open lower margin set “Living with RP” and the following text in short lines: “Regular eye exams track changes. Low-vision aids and vision rehabilitation can help with remaining sight. No single treatment fits all forms. Gene therapy is an option for some people with confirmed changes in both copies of RPE65.” At the very bottom use a distinctive but restrained rust text accent with generous separation, exact text “Sudden flashes, a burst of floaters or a curtain-like shadow can signal retinal detachment. Seek immediate eye care.” Add “Educational illustration, not a diagnosis.” No extra clinical claims, numbers, citations, brand names, logos, watermarks, infoboxes or URLs. Leave natural intervals between real text and small studies, maintain a readable hierarchy rather than packing tiny text, and make the anatomical illustration the visual center of gravity.",
+    "image": "images/2026-12-24-factual-infographic-factual-infographic-retinitis-pigmentos.jpg",
+    "thumb": "thumbs/2026-12-24-factual-infographic-factual-infographic-retinitis-pigmentos.webp",
+    "color": "#d8c6b7",
+    "date": "2026-12-24",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1199x1312",
+    "dedup": {
+      "conceptKey": "retinitis-pigmentosa-rod-cone-degeneration-peripheral-field-narrowing",
+      "imageSha256": "82142542150ec73950ee9c6307dce7422835e7e08895270389fb017f06514f2f",
+      "imageDHash": "a1cacab2c6ce8888"
+    },
+    "factualInfographic": {
+      "topic": "Retinitis pigmentosa",
+      "description": "A medical atlas illustration of retinal photoreceptor degeneration, gradual changes in night and side vision, the tests used in evaluation, and support for people with retinitis pigmentosa.",
+      "sourceNote": "National Eye Institute, Retinitis Pigmentosa: https://www.nei.nih.gov/eye-health-information/eye-conditions-and-diseases/retinitis-pigmentosa; American Society of Retina Specialists, Retinitis Pigmentosa and Retinal Prosthesis: https://www.asrs.org/patients/retinal-diseases/8/retinitis-pigmentosa; American Academy of Ophthalmology, What Is Retinitis Pigmentosa?: https://www.aao.org/eye-health/diseases/what-is-retinitis-pigmentosa; American Academy of Ophthalmology, Night Vision: https://www.aao.org/eye-health/anatomy/night-vision; U.S. Food and Drug Administration, LUXTURNA: https://www.fda.gov/vaccines-blood-biologics/cellular-gene-therapy-products/luxturna; National Eye Institute, Retinal Detachment: https://www.nei.nih.gov/eye-health-information/eye-conditions-and-diseases/retinal-detachment. These sources support anatomy, symptom progression and variability, clinical evaluation, rehabilitation, the limited gene-therapy indication, and urgent detachment warning signs.",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-25T04:21:59.433Z",
+        "sources": [
+          {
+            "id": "nei",
+            "publisher": "National Eye Institute",
+            "title": "Retinitis Pigmentosa",
+            "sourceType": "government-agency",
+            "url": "https://www.nei.nih.gov/eye-health-information/eye-conditions-and-diseases/retinitis-pigmentosa"
+          },
+          {
+            "id": "asrs",
+            "publisher": "American Society of Retina Specialists",
+            "title": "Retinitis Pigmentosa and Retinal Prosthesis",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://www.asrs.org/patients/retinal-diseases/8/retinitis-pigmentosa"
+          },
+          {
+            "id": "aao",
+            "publisher": "American Academy of Ophthalmology",
+            "title": "What Is Retinitis Pigmentosa?",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://www.aao.org/eye-health/diseases/what-is-retinitis-pigmentosa"
+          },
+          {
+            "id": "night",
+            "publisher": "American Academy of Ophthalmology",
+            "title": "Night Vision",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://www.aao.org/eye-health/anatomy/night-vision"
+          },
+          {
+            "id": "fda",
+            "publisher": "U.S. Food and Drug Administration",
+            "title": "LUXTURNA",
+            "sourceType": "government-agency",
+            "url": "https://www.fda.gov/vaccines-blood-biologics/cellular-gene-therapy-products/luxturna"
+          },
+          {
+            "id": "urgent",
+            "publisher": "National Eye Institute",
+            "title": "Retinal Detachment",
+            "sourceType": "government-agency",
+            "url": "https://www.nei.nih.gov/eye-health-information/eye-conditions-and-diseases/retinal-detachment"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Retinitis pigmentosa (RP) is a group of genetic eye disorders in which the retina’s photoreceptors gradually degenerate. The light-sensitive retina lines the back of the eye.",
+            "sourceIds": [
+              "nei",
+              "asrs",
+              "aao"
+            ]
+          },
+          {
+            "claim": "Rods are especially sensitive in dim light; cones support color vision and sharp central vision. Night vision often declines early in common rod-cone forms, making it harder to see in dim places.",
+            "sourceIds": [
+              "night",
+              "asrs",
+              "nei"
+            ]
+          },
+          {
+            "claim": "Side vision gradually narrows and may leave a small central field called tunnel vision. In later stages, central and color vision can also decline. The pace and pattern vary.",
+            "sourceIds": [
+              "nei",
+              "aao",
+              "asrs"
+            ]
+          },
+          {
+            "claim": "Changes in many different genes can cause RP; people can have RP without a known family history.",
+            "sourceIds": [
+              "nei",
+              "aao"
+            ]
+          },
+          {
+            "claim": "A dilated eye exam checks the retina. Visual field testing measures side vision; electroretinography (ERG) measures the retina’s electrical response to light; optical coherence tomography (OCT) images retinal structure. Genetic testing can help identify the specific form.",
+            "sourceIds": [
+              "nei",
+              "asrs",
+              "aao"
+            ]
+          },
+          {
+            "claim": "There is no single treatment for all forms. Regular eye exams track changes. Low-vision aids and vision rehabilitation can help people make better use of their remaining vision.",
+            "sourceIds": [
+              "nei",
+              "aao"
+            ]
+          },
+          {
+            "claim": "An approved gene therapy is an option for some people with confirmed disease-causing changes in both copies of RPE65; it is not a treatment for RP as a whole.",
+            "sourceIds": [
+              "aao",
+              "fda"
+            ]
+          },
+          {
+            "claim": "RP generally progresses gradually. Sudden new flashes, a burst of floaters, or a curtain-like shadow can signal a retinal detachment and require immediate eye care; these are not the usual gradual RP pattern.",
+            "sourceIds": [
+              "nei",
+              "aao",
+              "urgent"
+            ]
+          }
+        ]
+      },
+      "group": "health"
+    }
   }
 ]
