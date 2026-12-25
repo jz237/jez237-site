@@ -19,6 +19,25 @@
     }
   },
   {
+    "id": "2026-12-25-lost-prog-album-lost-prog-album-brass-undertow-embassy-of-c",
+    "title": "Lost Prog Album: Brass Undertow — Embassy of Crows",
+    "tests": "; archive_slot=2026-12-25T12:20; concept=stage-prompter-unspools-velvet-ribbon-abandoned-crow-embassy-gatefold; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: Brass Undertow — Embassy of Crows; cover_artist_style: Mark Wilkinson",
+    "prompt": "Photograph a single vintage 12-inch double gatefold vinyl sleeve lying fully open, exterior side up, on charcoal wool. Wide landscape composition, directly overhead with the entire physically plausible 24-by-12-inch spread visible, ample dark margin, a softly lit center hinge, faint edge shadows, desaturated cream paper fibers, delicate corner rub and a faint off-center ring wear; no loose record or extra design sheet. This is the original imaginary 1983 Welsh neo-prog album by 'BRASS UNDERTOW' titled 'EMBASSY OF CROWS', with small but legible fictional label 'MOLT LANTERN RECORDS' and catalogue code 'MLR 083' on the left lower edge only. Place the band name above the album title in the upper right on naturally shadowed masonry, hand-painted brass letterforms with a subtly theatrical swash, not a real logo. Avoid all other readable text. Within the sleeve is one uninterrupted narrative acrylic-and-airbrush painting, meticulously detailed, softly blended colored haze around crisp objects, richly theatrical and slightly uncanny. Right-hand front cover is the focal point: in the amber pool of a single green-glass desk lamp, a middle-aged stage prompter wearing a burgundy theater coat leans out of a half-sunken prompting booth at the reception desk of a deserted embassy, drawing a narrow carmine velvet ribbon from a dented spool. The ribbon slips across the hinge over veined green marble toward the left, up a deserted procession of ballot-green carpeted stairs, and through the keyhole of a far frosted-glass door. No second scene or collage: a contiguous invented interior with coherent perspective runs across the whole spread. Fit a few well-hidden visual riddles into this world: a crow perched inside the empty skeleton of a wall lantern, black feathers replacing nibs in a diplomat's inkstand, one gilt molding that resolves into interlocking beaks, and a face-down domino in ash on the leftmost stair. Bronze sconces step slowly from lamplight to a lavender blue chill; ink-black recesses and restrained gold leaf against moss green, with the narrow ruby ribbon crossing like a single drawn line. Tactile and convincing early-eighties offset reproduction; slight pigment grain, no digital gloss. Prioritize narrative readability and the lone warm figure over peripheral detail. No real band, label, logos, existing artwork, music, score, lyrics, or resemblance to any specific real sleeve.",
+    "image": "images/2026-12-25-lost-prog-album-lost-prog-album-brass-undertow-embassy-of-c.jpg",
+    "thumb": "thumbs/2026-12-25-lost-prog-album-lost-prog-album-brass-undertow-embassy-of-c.webp",
+    "color": "#4e463f",
+    "date": "2026-12-25",
+    "batch": "Daily Prompt",
+    "slot": "lost-prog-album",
+    "model": "openai/gpt-image-2.6-flare",
+    "size": "1774x887",
+    "dedup": {
+      "conceptKey": "stage-prompter-unspools-velvet-ribbon-abandoned-crow-embassy-gatefold",
+      "imageSha256": "e0b3557ea93b70a9c28bd005b1a8bc78cdcb588ef692ebf3424ab2f3270de3a2",
+      "imageDHash": "6d65656515454342"
+    }
+  },
+  {
     "id": "2026-12-25-factual-infographic-factual-infographic-how-cats-lap-water",
     "title": "Factual infographic: How Cats Lap Water",
     "tests": "factual_subtype: cat-infographic; cat_category: food-and-hydration; ; archive_slot=2026-12-25T00:20; concept=feline-lapping-tongue-lifts-water-column-jaw-capture; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
