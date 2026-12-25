@@ -1,11 +1,56 @@
 {
   "version": 1,
   "title": "AI Discoveries, Explained",
-  "updated": "2026-12-24",
+  "updated": "2026-12-25",
   "coverageStart": "2026-09-21",
-  "coverageEnd": "2026-12-24",
+  "coverageEnd": "2026-12-25",
   "editorialNote": "Source-linked discoveries, research demonstrations, follow-ups and corrections from AI Discovery Watch. Historical milestones posted before the fresh-news brief are not included. Coverage dates are when a story was shared, not necessarily when its discovery occurred. Evidence labels reflect the linked report at that time; read later updates too.",
   "stories": [
+    {
+      "category": "Research in action",
+      "evidenceKind": "demo",
+      "modelNote": "Claude Fable 5.2 chose measurements and fitted models; Qwen3.8-Flash-Next wrote reports.",
+      "sources": [
+        "https://arxiv.org/pdf/2612.40791",
+        "https://arxiv.org/abs/2612.40791"
+      ],
+      "status": "Preprint; real instrument tests with blinded scoring by the study team, not independent replication.",
+      "takeaway": "Light bouncing off a thin film can reveal its thickness and how it bends light. In a December 24 study, an AI used a library of simulated experiments to decide how to measure real samples and interpret the readings. People built the system, prepared the samples and judged the answers without knowing who produced them. On 118 samples, the AI passed 84% and experienced analysts passed 85%; the AI was faster before report writing. The study left out samples that neither side could analyze.",
+      "title": "AI chose how to measure thin films and matched expert pass rates",
+      "id": "d-1586040272058589225-ai-measures-thin-films-with-reflected-light",
+      "coveredOn": "2026-12-25",
+      "context": "🔬 **AI Discovery Watch · December 25, 2026**\n\n**AI chose how to measure thin films and matched expert pass rates**\nLight bouncing off a thin film can reveal its thickness and how it bends light. In a December 24 study, an AI used a library of simulated experiments to decide how to measure real samples and interpret the readings. People built the system, prepared the samples and judged the answers without knowing who produced them. On 118 samples, the AI passed 84% and experienced analysts passed 85%; the AI was faster before report writing. The study left out samples that neither side could analyze.\n\n**AI used:** Claude Fable 5.2 chose measurements and fitted models; Qwen3.8-Flash-Next wrote reports.\n**Evidence:** Preprint; real instrument tests with blinded scoring by the study team, not independent replication.\nOriginal source: <https://arxiv.org/pdf/2612.40791>\nSupporting source: <https://arxiv.org/abs/2612.40791>"
+    },
+    {
+      "category": "Mathematics",
+      "evidenceKind": "proof",
+      "modelNote": "Claude Opus 5.5 in Claude Code did the research and wrote the proofs; Lean is the proof-checking tool.",
+      "sources": [
+        "https://arxiv.org/html/2612.40125#S3",
+        "https://github.com/chrisjenningsshaffer/cue_series"
+      ],
+      "status": "Preprint with author-reported proofs and computer-checkable versions; not independently checked for this report.",
+      "takeaway": "You can split a number into sums in different ways, and some versions of that puzzle arrange the pieces in rows. In a December 24 preprint, Claude found and wrote proofs for patterns in these counts: for certain sets of starting numbers, the totals are always divisible by particular powers of five or seven. The mathematicians chose topics, shared papers and discussed what to try; Claude explored the patterns and wrote the proofs. Some individual cases were already known, and priority for every result is not settled.",
+      "title": "Claude found rules for counting ways to split up numbers",
+      "id": "d-1586040532482916403-claude-divisibility-patterns-number-partitions",
+      "coveredOn": "2026-12-25",
+      "context": "🔬 **AI Discovery Watch · December 25, 2026**\n\n**Claude found rules for counting ways to split up numbers**\nYou can split a number into sums in different ways, and some versions of that puzzle arrange the pieces in rows. In a December 24 preprint, Claude found and wrote proofs for patterns in these counts: for certain sets of starting numbers, the totals are always divisible by particular powers of five or seven. The mathematicians chose topics, shared papers and discussed what to try; Claude explored the patterns and wrote the proofs. Some individual cases were already known, and priority for every result is not settled.\n\n**AI used:** Claude Opus 5.5 in Claude Code did the research and wrote the proofs; Lean is the proof-checking tool.\n**Evidence:** Preprint with author-reported proofs and computer-checkable versions; not independently checked for this report.\nOriginal source: <https://arxiv.org/html/2612.40125#S3>\nSupporting source: <https://github.com/chrisjenningsshaffer/cue_series>"
+    },
+    {
+      "category": "Physics & materials",
+      "evidenceKind": "followup",
+      "modelNote": "Via Machinae used the ANODE machine-learning model to flag unusual groups; astronomers designed and applied the orbit checks.",
+      "sources": [
+        "https://arxiv.org/html/2612.27468",
+        "https://arxiv.org/abs/2612.27468"
+      ],
+      "status": "Preprint; a new computational follow-up to earlier candidates, not confirmation from new observations.",
+      "takeaway": "When a star cluster breaks up, it can leave a trail of stars moving together. In a December 16 follow-up, astronomers reran the machine-learning search on Gaia telescope data and checked whether its strongest leads fit plausible paths around the Milky Way. They narrowed 87 previously flagged candidates to 13 priorities for telescope follow-up. Real trails could help trace how the galaxy grew, but these computer checks did not confirm that any of the 13 are streams.",
+      "title": "Astronomers narrowed an AI search to 13 promising trails of stars",
+      "id": "d-1586041057467179129-gaia-star-streams-shortlist-via-machinae",
+      "coveredOn": "2026-12-25",
+      "context": "🔬 **AI Discovery Watch · December 25, 2026**\n\n**Astronomers narrowed an AI search to 13 promising trails of stars**\nWhen a star cluster breaks up, it can leave a trail of stars moving together. In a December 16 follow-up, astronomers reran the machine-learning search on Gaia telescope data and checked whether its strongest leads fit plausible paths around the Milky Way. They narrowed 87 previously flagged candidates to 13 priorities for telescope follow-up. Real trails could help trace how the galaxy grew, but these computer checks did not confirm that any of the 13 are streams.\n\n**AI used:** Via Machinae used the ANODE machine-learning model to flag unusual groups; astronomers designed and applied the orbit checks.\n**Evidence:** Preprint; a new computational follow-up to earlier candidates, not confirmation from new observations.\nOriginal source: <https://arxiv.org/html/2612.27468>\nSupporting source: <https://arxiv.org/abs/2612.27468>"
+    },
     {
       "category": "Mathematics",
       "evidenceKind": "proof",
