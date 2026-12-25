@@ -1,15 +1,19 @@
 // Gold Digger: the game shell. Fixed-step simulation (sim.js) + renderer (render.js), level flow, the general store,
 // the journal of discoveries, tips, cinematics, the attract demo, the AI playthrough, scores and menus.
-import { VERSION, STEP, T, BIOMES, LEVELS, DEPTHS, UPGRADES, TYPICAL_UP, DIFFICULTY, MEDALS, RELICS, FOSSILS, WONDERS, NOTES, CREATURES, RANKS, START, STRATA, REWARDS, MAX_PERKS, variantOf } from './config.js?v=19';
-import { makeWorld, step, drainEvents, cloneWorld, carryOut } from './sim.js?v=19';
-import { hash, findName } from './levelgen.js?v=19';
-import { Autopilot } from './ai.js?v=19';
-import { Renderer, pickQuality, LOOKS } from './render.js?v=19';
-import { CALM } from './fx.js?v=19';
-import { Audio } from './audio.js?v=19';
-import { Input } from './input.js?v=19';
-import { Scores, NO_POST } from './scores.js?v=19';
-import { Recorder, Replay } from './replay.js?v=19';
+import { VERSION, STEP, T, BIOMES, LEVELS, DEPTHS, UPGRADES, TYPICAL_UP, DIFFICULTY, MEDALS, RELICS, FOSSILS, WONDERS, NOTES, CREATURES, RANKS, START, STRATA, REWARDS, MAX_PERKS, variantOf } from './config.js?v=20';
+import { makeWorld, step, drainEvents, cloneWorld, carryOut } from './sim.js?v=20';
+import { hash, findName } from './levelgen.js?v=20';
+import { Autopilot } from './ai.js?v=20';
+import { Renderer, pickQuality, LOOKS } from './render.js?v=20';
+import { CALM } from './fx.js?v=20';
+import { Audio } from './audio.js?v=20';
+import { Input } from './input.js?v=20';
+import { Scores, NO_POST } from './scores.js?v=20';
+import { Recorder, Replay } from './replay.js?v=20';
+import { CRITTERS, MINERALS, FISH, BUFFS, MODS, MOLE_LINES, SIGNS, comboMul } from './content.js?v=20';
+import { Hub, inject, dailyOf, dayKey } from './hub.js?v=20';
+
+inject();   // the version 2 screens and HUD, added to the page before anything looks them up
 
 const Q = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
@@ -19,10 +23,11 @@ const FIXED = Q.has('fixed');
 // ------------------------------------------------------------------ settings and saves
 const settings = Object.assign({ music: 55, sfx: 85, voice: 90, talk: 'on', flash: 'full', shake: '1', tips: 'on', rumble: 'on', touch: 'auto', quality: 'auto', diff: 'normal' }, store.get('settings', {}));
 const saveSettings = () => store.set('settings', settings);
-const journal = Object.assign({ relic: [], fossil: [], wonder: [], note: [], creature: [], secret: 0, endless: [], cache: [] }, store.get('journal', {}));
+const journal = Object.assign({ relic: [], fossil: [], wonder: [], note: [], creature: [], secret: 0, endless: [], cache: [], critter: [], mineral: [], fish: [], stars: 0, jobs: 0, lamps: 0, counts: {}, starsBy: {}, life: {} }, store.get('journal', {}));
 const saveJournal = () => { store.set('journal', journal); if (typeof checkUnlocks === 'function') checkUnlocks(); };
 let medals = store.get('medals', []);
 let reached = store.get('reached', 0);
+const reachedLv = store.get('reachedLv', {});
 let bests = store.get('bests', {});
 let tipsSeen = store.get('tips', {});
 let unlocks = store.get('unlocks', []);
@@ -45,7 +50,7 @@ function checkUnlocks(quiet) {
   const r = fresh[0];
   setTimeout(() => { popBanner('UNLOCKED', r.name + (fresh.length > 1 ? ` +${fresh.length - 1} MORE` : '') + ' · SEE THE LOCKER'); A.play('medal', { vol: 0.9 }); }, 1800);
 }
-const discoveries = () => journal.relic.length + journal.fossil.length + journal.wonder.length + journal.note.length + journal.creature.length + Math.min(journal.secret, 30) + journal.endless.length + (journal.cache || []).length;
+const discoveries = () => journal.relic.length + journal.fossil.length + journal.wonder.length + journal.note.length + journal.creature.length + Math.min(journal.secret, 30) + journal.endless.length + (journal.cache || []).length + journal.critter.length + journal.mineral.length + journal.fish.length;
 const rankName = () => { let r = RANKS[0][1]; for (const [n, name] of RANKS) if (discoveries() >= n) r = name; return r; };
 
 // ------------------------------------------------------------------ setup
@@ -60,6 +65,8 @@ const boards = {};
 const board = (endless, diff) => { const k = 'gold-digger' + (endless ? '-endless' : '') + (diff === 'normal' ? '' : '-' + diff); return boards[k] || (boards[k] = new Scores(k)); };
 const G = { state: 'boot', screen: 'title', mode: 'title', W: null, run: null, acc: 0, slow: 1, slowT: 0, replay: null, clip: null, idleT: 0, demoT: 0, ap: null, paused: false, tipT: 0, findT: 0, transT: 0, levelT: 0, newMedals: [] };
 window.__gd = { G, R, A, I, VERSION, settings, journal };
+const hub = new Hub({ G, R, A, I, store, settings, journal, discoveries: () => discoveries(), unlocks: () => unlocks, medals: () => medals, bests: () => bests, openTo: (d) => openTo(d), startAt(d, l) { A.play('uiok'); startCampaign(d, { level: l }); }, findName,
+  supply: (k) => supply(k), buySupply: (k) => buySupply(k), stoneCost: () => stoneCost(), betList: () => betList(), jar: () => jar(), addJar: (v) => addJar(v), pansLeft: () => pansLeft(), usePan: () => usePan(), takings: () => takings() });
 
 function applySettings() {
   A.vol.music = settings.music / 100; A.vol.sfx = settings.sfx / 100; A.vol.voice = settings.voice / 100; A.applyVolumes();
@@ -76,7 +83,7 @@ addEventListener('resize', resize);
 resize();
 
 // ------------------------------------------------------------------ screens
-const SCREENS = ['title', 'depths', 'shop', 'results', 'journal', 'map', 'scores', 'medals', 'options', 'help', 'pause', 'museum', 'locker'];
+const SCREENS = ['title', 'depths', 'shop', 'results', 'journal', 'map', 'scores', 'medals', 'options', 'help', 'pause', 'museum', 'locker', 'report', 'pan'];
 let screenStack = [];
 function show(name, push = false) {
   if (push && G.screen) screenStack.push(G.screen); else if (!push) screenStack = [];
@@ -89,7 +96,9 @@ function show(name, push = false) {
   if (name === 'scores') drawScores();
   if (name === 'medals') drawMedals();
   if (name === 'locker') drawLocker();
-  if (name === 'depths') drawDepths();
+  if (name === 'depths') hub.depths();
+  if (name === 'pan') hub.panOpen();
+  hub.fill();
   firstSel();
 }
 function back() {
@@ -102,7 +111,7 @@ function back() {
 }
 function firstSel() {
   const scr = $(G.screen); if (!scr) return;
-  document.querySelectorAll('.mbtn.sel, .upg.sel, .sec.sel').forEach((e) => e.classList.remove('sel'));
+  document.querySelectorAll('.screen .sel').forEach((e) => e.classList.remove('sel'));
   if (I.lastKind !== 'pad' && I.lastKind !== 'key') return;
   const b = scr.querySelector('.mbtn.primary:not(.hidden), .mbtn:not(.hidden), .upg, .sec:not([disabled])');
   if (b) b.classList.add('sel');
@@ -115,6 +124,8 @@ function refreshTitle() {
   $('rank').textContent = rankName();
   $('title-best').textContent = 'BEST ' + (board(false, settings.diff).best() || 0).toLocaleString();
   applySettings();
+  const dd = store.get('daily', {}); if (dd.streak && dd.last !== dayKey() && dd.last !== dayKey(new Date(Date.now() - 864e5))) { dd.streak = 0; store.set('daily', dd); }
+  hub.title();
 }
 
 // ------------------------------------------------------------------ runs and levels
@@ -122,25 +133,34 @@ const randSeed = () => (Q.has('seed') ? +Q.get('seed') : (Date.now() ^ (Math.ran
 function startCampaign(depth = 0, o = {}) {
   A.unlock();
   const up = { ...(TYPICAL_UP[depth] || {}) };
-  const run = { mode: o.mode || 'campaign', diff: o.diff || settings.diff, depth, level: o.level || 0, endlessN: 0, seed: o.seed ?? randSeed(), purse: o.purse || 0, up, carry: { up },
+  const run = { mode: o.mode || 'campaign', diff: o.diff || settings.diff, depth, level: o.level || 0, endlessN: 0, seed: o.seed ?? randSeed(), purse: o.purse ?? (o.auto || o.mode === 'daily' ? 0 : takeJar()), up, carry: { up }, mods: o.mods || [], daily: o.daily || null, route: [], items: [],
     auto: o.auto || null, startDepth: depth, medals: [], noHitLevel: true, finds: 0, gold: 0 };
   if (depth > 0) { const D = DIFFICULTY[run.diff]; run.carry.dyn = START.dyn + 2 * (up.satchel || 0); run.carry.flares = START.flares + 2 * (up.pouch || 0); }
   G.run = run; G.mode = run.mode;
+  if (!run.auto) { journal.life.runs = (journal.life.runs || 0) + 1; store.set('journal', journal); }
   loadLevel();
+}
+// one fixed level a day, with a good twist and a bad one
+function startDaily() {
+  const D = dailyOf(dayKey());
+  startCampaign(D.depth, { level: D.level, seed: D.seed, mods: D.mods, mode: 'daily', daily: D.key, diff: 'normal' });
 }
 function startEndless(o = {}) {
   A.unlock();
-  const run = { mode: 'endless', diff: o.diff || settings.diff, depth: 0, level: 0, endlessN: o.n || 0, seed: o.seed ?? randSeed(), purse: 0, up: {}, carry: { up: {} }, auto: o.auto || null, medals: [], finds: 0, gold: 0 };
+  const run = { mode: 'endless', diff: o.diff || settings.diff, depth: 0, level: 0, endlessN: o.n || 0, seed: o.seed ?? randSeed(), purse: o.auto ? 0 : takeJar(), up: {}, carry: { up: {} }, auto: o.auto || null, medals: [], finds: 0, gold: 0, mods: [], route: [], items: [] };
   G.run = run; G.mode = 'endless';
+  if (!run.auto) { journal.life.runs = (journal.life.runs || 0) + 1; store.set('journal', journal); }
   loadLevel();
 }
 function levelSeed(run) { return hash(run.seed, run.depth, run.level, run.endlessN) >>> 0; }
 function loadLevel() {
   const run = G.run;
   run.carry.up = run.up;
-  run.carry.perks = run.auto ? [] : loadout.perks.slice();
-  const W = makeWorld({ seed: levelSeed(run), mode: run.mode === 'endless' ? 'endless' : 'campaign', diff: run.diff, depth: run.depth, level: run.level, endlessN: run.endlessN, carry: run.carry });
-  G.W = W; G.state = 'play'; G.paused = false; G.acc = 0; G.levelT = 0; G.slow = 1; G.slowT = 0; G.replay = null; G.clip = null;
+  run.carry.perks = run.auto || run.daily ? [] : loadout.perks.slice();
+  run.carry.purse = run.purse;
+  const mods = [...(run.mods || []), ...(run.nextMods || [])]; run.nextMods = null;
+  const W = makeWorld({ seed: levelSeed(run), mode: run.mode === 'endless' ? 'endless' : 'campaign', diff: run.diff, depth: run.depth, level: run.level, endlessN: run.endlessN, carry: run.carry, mods });
+  G.W = W; G.way = null; G.news = new Set(); G.after = null; G.state = 'play'; G.paused = false; G.acc = 0; G.levelT = 0; G.slow = 1; G.slowT = 0; G.replay = null; G.clip = null;
   rec.reset();
   R.load(W);
   G.ap = run.auto ? new Autopilot(run.auto, levelSeed(run) & 0xffff) : null;
@@ -149,12 +169,13 @@ function loadLevel() {
   for (const s of SCREENS) $(s).classList.add('hidden');
   G.screen = null;
   $('hud').classList.remove('hidden');
+  hub.warm(W); hub.startLevel(W);
   $('bossbar').classList.toggle('hidden', !W.boss);
   if (W.boss) $('boss-name').textContent = BIOMES[W.depth].bossName;
   const B = BIOMES[W.biome];
   const dname = W.endless ? `${STRATA[Math.floor(W.endlessN / 3) % STRATA.length]} ${B.name.split(' ').pop()}` : B.name;
   $('depth-name').textContent = dname;
-  $('level-name').textContent = W.endless ? `THE ENDLESS DEEP · LEVEL ${W.endlessN + 1}` : W.boss ? `DEPTH ${W.depth + 1} · THE GUARDIAN` : `DEPTH ${W.depth + 1} · LEVEL ${W.level + 1}`;
+  $('level-name').textContent = run.daily ? `DAILY DIG · ${run.daily}` : W.endless ? `THE ENDLESS DEEP · LEVEL ${W.endlessN + 1}` : W.boss ? `DEPTH ${W.depth + 1} · THE GUARDIAN` : `DEPTH ${W.depth + 1} · LEVEL ${W.level + 1}`;
   const hi = board(W.endless, run.diff).best();
   $('hiscore').textContent = hi.toLocaleString();
   descendCard(dname, W.boss ? BIOMES[W.depth].bossName : W.endless ? `LEVEL ${W.endlessN + 1}` : `LEVEL ${W.level + 1} OF ${LEVELS}`, W.boss ? 'Something is waiting at the bottom of the shaft.' : (B.levels[variantOf(W.M)] || B.sub).charAt(0) + (B.levels[variantOf(W.M)] || B.sub).slice(1).toLowerCase());
@@ -165,7 +186,7 @@ function loadLevel() {
     if (!W.endless && W.level === 0 && !W.boss) say(W.depth === 0 ? 'v_begin' : 'v_d' + (W.depth + 1), 2.5);
     if (W.endless && run.endlessN === 0) say('v_deep', 2.5);
   }
-  if (!W.endless && !run.auto) { reached = Math.max(reached, W.depth); store.set('reached', reached); }
+  if (!W.endless && !run.auto && !run.daily) { reached = Math.max(reached, W.depth); store.set('reached', reached); if (W.level > (reachedLv[W.depth] || 0)) { reachedLv[W.depth] = W.level; store.set('reachedLv', reachedLv); } }
   run.levelHits = W.stats.hits;
   touchUI();
   G.tipT = 0;
@@ -175,7 +196,7 @@ function descendCard(a, b, c) {
   d.querySelector('.d1').textContent = a; d.querySelector('.d2').textContent = b; d.querySelector('.d3').textContent = c;
   d.classList.remove('hidden'); d.style.opacity = 1; d.style.transition = 'none';
   clearTimeout(G.descTimer);
-  G.descTimer = setTimeout(() => { d.style.transition = 'opacity 1.2s'; d.style.opacity = 0; setTimeout(() => d.classList.add('hidden'), 1300); }, FIXED ? 10 : 2600);
+  G.descTimer = setTimeout(() => { d.style.transition = 'opacity 1.2s'; d.style.opacity = 0; setTimeout(() => d.classList.add('hidden'), 1300); }, FIXED ? 10 : G.run && !G.run.auto ? 4200 : 2600);
 }
 function say(name, delay = 0) { if (settings.talk !== 'on' || !A.ctx) return; A.say(name, { delay }); }
 
@@ -184,7 +205,9 @@ function levelDone() {
   G.state = 'between';
   // bests and medals
   const key = `${run.diff}:${W.endless ? 'e' + W.endlessN : W.depth + '.' + W.level}`;
-  const b = bests[key] || {}; if (!b.t || W.t < b.t) b.t = Math.round(W.t * 10) / 10; if (!b.s || W.score > b.s) b.s = W.score; bests[key] = b; store.set('bests', bests);
+  const b = bests[key] || {}, stars = W.jobs.filter((j) => j.done).length;
+  const before = { ...b };
+  if (!run.daily) { if (!b.t || W.t < b.t) b.t = Math.round(W.t * 10) / 10; if (!b.s || W.score > b.s) b.s = W.score; bests[key] = b; store.set('bests', bests); }
   if (!run.auto) {
     if (W.stats.hits === run.levelHits && !W.boss) award('nohit');
     if (W.M.totalGold && W.stats.goldGot >= W.M.totalGold) award('allgold');
@@ -192,8 +215,54 @@ function levelDone() {
     if (W.boss) award(['first-depth', 'glow', 'geode', 'drowned', 'heart'][W.depth]);
     if (W.endless && W.endlessN + 1 >= 10) award('endless10');
   }
+  run.purse = W.purse;
   run.carry = carryOut(W);
   run.carry.up = run.up;
+  if (run.auto) { nextLevel(); return; }
+  bank(W, true);
+  run.route.push({ n: W.endless ? String(W.endlessN + 1) : `${W.depth + 1}-${W.boss ? '☠' : W.level + 1}`, b: W.biome, s: stars });
+  run.stars = (run.stars || 0) + stars;
+  let bet = null;
+  if (run.bet) { bet = { text: run.bet.text, pay: run.bet.pay, won: !!run.bet.test(W) }; if (bet.won) run.purse += bet.pay; run.bet = null; }
+  run.bets = null;
+  if (run.daily) { saveDaily(W, stars); logRun(W); }
+  const next = run.daily ? 'Back to the title' : W.endless ? ((W.endlessN + 1) % 3 === 0 ? 'A trading post is close' : `On to level ${W.endlessN + 2}`) : W.boss ? (W.depth >= DEPTHS - 1 ? 'See what is under the mountain' : 'To the general store') : W.level + 1 >= LEVELS ? 'The guardian is waiting' : `${BIOMES[W.depth].name} · level ${W.level + 2}`;
+  G.state = 'report'; G.after = run.daily ? toTitle : nextLevel;
+  setTimeout(() => {
+    if (G.state !== 'report') return;
+    hub.report({ W, stars, best: run.daily ? null : before.t ? before : { t: W.t }, news: G.news, next, bet, medals: G.newMedals, label: $('level-name').textContent, name: W.boss ? BIOMES[W.depth].bossName + ' IS DOWN' : $('depth-name').textContent });
+    show('report');
+  }, FIXED ? 0 : 900);
+}
+// everything a level earned goes into the lifetime records, once, whether it was finished or not
+const LIFE = ['smash', 'lamps', 'critter', 'geode', 'chime', 'rat', 'cart', 'shrine', 'fish', 'chute', 'bounce', 'wares', 'veins', 'wisp', 'stew', 'buff'];
+function bank(W, cleared) {
+  const run = G.run; if (!run || run.auto || !W || G.banked === W) return; G.banked = W;
+  const L = journal.life, add = (k, v) => { if (v) L[k] = (L[k] || 0) + v; }, t = W.tally || {}, jobs = (W.jobs || []).filter((j) => j.done).length;
+  run.tally = run.tally || {}; for (const k of LIFE) { add(k, t[k]); run.tally[k] = (run.tally[k] || 0) + (t[k] || 0); }
+  add('kills', W.stats.kills); add('gold', W.stats.gold); add('time', Math.round(W.t)); add('deaths', W.stats.deaths); if (cleared) add('levels', 1); if (W.sweep) add('sweeps', 1); if (cleared && W.isBoss) add('bosses', 1);
+  L.streak = Math.max(L.streak || 0, W.comboBest || 0); run.kills = (run.kills || 0) + W.stats.kills; run.jobs = (run.jobs || 0) + jobs;
+  journal.jobs += jobs; journal.lamps += t.lamps || 0;
+  if (cleared && !W.endless && !run.daily) { const k = W.depth + '.' + W.level; journal.starsBy[k] = Math.max(journal.starsBy[k] || 0, jobs); journal.stars = Object.values(journal.starsBy).reduce((a, b) => a + b, 0); }
+  saveJournal();
+  if (W.sweep) award('sweep'); if (journal.jobs >= 25) award('jobs25'); if (journal.stars >= 45) award('stars45'); if (L.streak >= 25) award('streak25'); if (L.rat >= 5) award('ratking'); if (L.chime >= 5) award('maestro'); if (journal.lamps >= 50) award('lamps50'); if (L.smash >= 200) award('smash200');
+}
+function saveDaily(W, stars) {
+  const D = store.get('daily', {}), k = G.run.daily; D.days = D.days || {}; const r = D.days[k] || { s: 0, j: 0 };
+  r.s = Math.max(r.s, W.score); r.j = Math.max(r.j, stars); D.days[k] = r;
+  if (D.last !== k) { D.streak = D.last === dayKey(new Date(Date.now() - 864e5)) ? (D.streak || 0) + 1 : 1; D.last = k; }
+  for (const old of Object.keys(D.days).sort().slice(0, -30)) delete D.days[old];
+  store.set('daily', D); if (D.streak >= 3) award('daily3');
+}
+// the last few expeditions, for the scores screen
+function logRun(W) {
+  const run = G.run; if (!run || run.auto || run.logged || !W || !W.score) return; run.logged = true;
+  const w = run.daily ? 'DAILY DIG' : W.endless ? `ENDLESS · LEVEL ${W.endlessN + 1}` : run.won ? 'REACHED THE HEART' : `DEPTH ${W.depth + 1} · ${W.isBoss ? 'GUARDIAN' : 'LEVEL ' + (W.level + 1)}`;
+  store.set('runs', [{ d: dayKey().slice(5), w, s: W.score }, ...store.get('runs', [])].slice(0, 8));
+}
+function nextLevel() {
+  const W = G.W, run = G.run;
+  G.state = 'between';
   if (W.endless) {
     run.endlessN++;
     if (run.endlessN % 3 === 0) openShop('A TRADING POST', 'EVEN DOWN HERE SOMEBODY SELLS LAMP OIL');
@@ -225,7 +294,7 @@ function openShop(title, sub) {
   A.playMusic('title');
   if (G.run.auto) {
     // the autopilot buys in a sensible order, then rolls on
-    const order = ['lamp', 'heart', 'boots', 'pick', 'satchel', 'helmet', 'pouch', 'lamp', 'heart', 'pick', 'boots', 'lamp'];
+    const order = ['lamp', 'heart', 'boots', 'pick', 'satchel', 'canary', 'helmet', 'magnet', 'pouch', 'loupe', 'lamp', 'heart', 'pick', 'boots', 'lamp', 'magnet'];
     let n = 0;
     for (const k of order) { const u = UPGRADES.find((x) => x.key === k); const lv = G.run.up[k] || 0; if (lv < u.max && G.run.purse >= u.cost[lv]) { buy(k, true); n++; } }
     drawShop();
@@ -233,6 +302,7 @@ function openShop(title, sub) {
   }
 }
 function drawShop() {
+  const sel = $('shop').querySelector('.sel'), at = sel ? menuItems().indexOf(sel) : -1;
   $('purse-n').textContent = G.run.purse.toLocaleString();
   const g = $('upgrid'); g.innerHTML = '';
   for (const u of UPGRADES) {
@@ -244,7 +314,63 @@ function drawShop() {
     el.onclick = () => buy(u.key);
     g.appendChild(el);
   }
+  hub.shop();
+  if (at >= 0) { const m = menuItems(); (m[Math.min(at, m.length - 1)] || m[0]).classList.add('sel'); }
 }
+// ---- supplies: one-off help for the next level, from the store or the cart between levels
+const SUP = { dyn: ['DYNAMITE', 250, ['ware', 'dyn']], flare: ['FLARE', 180, ['ware', 'flare']], heart: ['HEART TONIC', 500, ['ware', 'heart']], oil: ['LAMP OIL', 200, ['ware', 'oil']], hat: ['SPARE HARD HAT', 700, ['ware', 'hat']], life: ['EXTRA LIFE', 3000, null], tonic: ['TONIC WATER', 450, ['ware', 'buff']] };
+function supply(k) {
+  const c = G.run.carry, up = G.run.up, [name, cost, pic] = SUP[k], D = DIFFICULTY[G.run.diff], g = { name, cost, pic, icon: '♥' };
+  const cnt = (have, max) => { g.have = `${Math.floor(have)} / ${max}`; g.full = have >= max; g.max = max; };
+  if (k === 'dyn') cnt(c.dyn ?? START.dyn, START.dynMax + 2 * (up.satchel || 0));
+  if (k === 'flare') cnt(c.flares ?? START.flares, START.flareMax + 2 * (up.pouch || 0));
+  if (k === 'heart') { const m = Math.max(1, START.hearts + (up.heart || 0) + D.hearts); cnt(c.hp ?? m, m); }
+  if (k === 'oil') { const m = 100 + 30 * (up.lamp || 0); cnt(Math.min(m, c.oil ?? m), m); }
+  if (k === 'life') cnt(c.lives ?? START.lives, 6);
+  if (k === 'hat') { g.have = c.hat ? 'Ready to wear' : 'Stops one blow'; g.full = !!c.hat; }
+  if (k === 'tonic') { g.have = G.run.nextMods ? 'In your pack' : 'Power-ups last double'; g.full = !!G.run.nextMods; }
+  return g;
+}
+function buySupply(k) {
+  const g = supply(k), c = G.run.carry; if (g.full || G.run.purse < g.cost) { A.play('uiback', { vol: 0.5 }); return; }
+  G.run.purse -= g.cost;
+  if (k === 'dyn') c.dyn = (c.dyn ?? START.dyn) + 1; if (k === 'flare') c.flares = (c.flares ?? START.flares) + 1; if (k === 'heart') c.hp += 1; if (k === 'oil') c.oil = Math.min(g.max, c.oil + 50);
+  if (k === 'life') c.lives += 1; if (k === 'hat') c.hat = 1; if (k === 'tonic') G.run.nextMods = ['tonic'];
+  A.play({ dyn: 'woodknock', flare: 'flare', heart: 'heart', oil: 'oil', hat: 'clang', life: 'life', tonic: 'potbreak' }[k], { vol: 0.6 });
+  if (G.screen === 'shop') drawShop(); else { const it = menuItems(), i = it.findIndex((b) => b.classList.contains('sel')); hub.goods('rp-goods', ['dyn', 'flare', 'heart', 'oil']); if (i >= 0) { const m = menuItems(); (m[Math.min(i, m.length - 1)]).classList.add('sel'); } }
+}
+// ---- the geode bench: four blows and you see what you bought
+const stoneDepth = () => { const r = G.run, W = G.W; return r.mode === 'endless' ? W.biome : W.depth; };
+const stoneCost = () => 500 + 150 * stoneDepth();
+function buyStone() {
+  const run = G.run, cost = stoneCost(); if (run.purse < cost || (run.stone && run.stone.hp > 0)) return;
+  run.purse -= cost; const d = stoneDepth(), r = Math.random(), id = d * 3 + (r < 0.44 ? 0 : r < 0.84 ? 1 : 2);
+  run.stone = { hp: 4, cr: [], id, v: Math.round(MINERALS[id][3] * 0.6 / 10) * 10, isNew: false }; A.play('rubble', { vol: 0.5 }); drawShop();
+}
+function crackStone() {
+  const s = G.run.stone; if (!s || s.hp <= 0) return;
+  s.hp--; let a = Math.random() * 6.28, x = 62, y = 62, p = 'M62 62'; for (let i = 0; i < 5; i++) { a += (Math.random() - 0.5) * 1.1; x += Math.cos(a) * 10; y += Math.sin(a) * 10; p += `L${x.toFixed(1)} ${y.toFixed(1)}`; } s.cr.push(p);
+  A.play(s.hp ? 'pick' : 'shatter', { vol: 0.7, rate: 1.25 - s.hp * 0.08 }); if (!s.hp) { s.isNew = !journal.mineral.includes(s.id); if (s.isNew) journal.mineral.push(s.id); journal.counts['mineral' + s.id] = (journal.counts['mineral' + s.id] || 0) + 1; journal.life.geode = (journal.life.geode || 0) + 1; G.run.purse += s.v; if (s.isNew) { A.play('relic', { vol: 0.8, delay: 0.15 }); G.run.items.push(['mineral', s.id, MINERALS[s.id][0]]); } saveJournal(); specMedals(); }
+  drawShop(); const el = $('stone'); el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit');
+}
+// ---- the foreman's bets on the next level
+const BETS = [
+  ['Take no damage at all', 400, 1500, (W) => W.stats.hits === 0], ['Finish every contract', 500, 2000, (W) => W.sweep], ['Reach the lift inside four minutes', 300, 900, (W) => W.t <= 240],
+  ['Build a gold streak of 12', 300, 850, (W) => W.comboBest >= 12], ['Light up 60% of the level', 300, 850, (W) => W.openCells && W.stats.seen / W.openCells >= 0.6], ['Come back with two sticks of dynamite', 250, 650, (W) => W.players[0].dyn >= 2], ['Catch four critters', 300, 900, (W) => W.tally.critter >= 4],
+];
+function betList() {
+  const run = G.run; if (run.bets) return run.bets;
+  const h = hash(run.seed, run.depth, run.endlessN, 77) >>> 0, i = h % 7, step2 = 1 + (h >>> 8) % 3;
+  return (run.bets = [0, 1, 2].map((k) => { const [text, stake, pay, test] = BETS[(i + k * step2) % 7]; return { text, stake, pay, test }; }));
+}
+function placeBet(i) { const run = G.run, b = betList()[i]; if (!b || run.bet || run.purse < b.stake) return; run.purse -= b.stake; run.bet = b; A.play('gold', { vol: 0.7, rate: 0.8 }); drawShop(); }
+// ---- the grubstake jar, gold panning and the museum's takings
+const today = () => dayKey(), PANS = 5;
+const jar = () => store.get('jar', 0), addJar = (v) => { store.set('jar', jar() + v); journal.life.panned = (journal.life.panned || 0) + v; store.set('journal', journal); };
+function takeJar() { const v = Math.min(3000, jar()); if (v) store.set('jar', jar() - v); return v; }
+const pansLeft = () => { const p = store.get('pans', {}); return p.d === today() ? Math.max(0, PANS - p.n) : PANS; }, usePan = () => { const n = PANS - pansLeft(); store.set('pans', { d: today(), n: n + 1 }); };
+const takings = () => (store.get('taken', '') === today() ? 0 : Math.min(800, 12 * (journal.relic.length * 2 + journal.fossil.length + journal.critter.length + journal.mineral.length + journal.endless.length)));
+function collectTakings() { const v = takings(); if (!v) return; store.set('taken', today()); store.set('jar', jar() + v); A.play('bigloot', { vol: 0.7 }); hub.title(); }
 function buy(k, quiet) {
   const u = UPGRADES.find((x) => x.key === k), lv = G.run.up[k] || 0;
   if (lv >= u.max) return;
@@ -260,7 +386,7 @@ function buy(k, quiet) {
   A.play('upgrade', { vol: 0.8 });
   if (!quiet) drawShop();
 }
-function nextFromShop() { clearTimeout(shopAuto); G.run.bought = []; G.run.carry.oil = 999; transition(); }
+function nextFromShop() { if (G.state !== 'shop') return; clearTimeout(shopAuto); G.run.stone = null; G.run.bought = []; G.run.carry.oil = 999; transition(); }
 
 // ------------------------------------------------------------------ results
 let ini = ['A', 'A', 'A'], iniPos = 0, iniOpen = false;
@@ -274,8 +400,10 @@ function victory() {
   showResults(true);
 }
 function showResults(won) {
-  const W = G.W, run = G.run;
+  const W = G.W, run = G.run, best0 = board(W.endless, run.diff).best();
   A.stopLoops();
+  bank(W, won); if (!won && !run.auto && run.route) run.route.push({ n: W.endless ? String(W.endlessN + 1) : `${W.depth + 1}-${W.boss ? '☠' : W.level + 1}`, b: W.biome, s: 0 });
+  if (run.daily) saveDaily(W, 0); logRun(W);
   if (!won) { A.sting('over'); say('v_gameover', 1.2); } else A.sting('clear');
   $('res-title').textContent = won ? 'THE HEART OF THE MOUNTAIN' : 'THE MOUNTAIN WINS';
   $('res-sub').textContent = won ? 'YOU REACHED THE BOTTOM OF THE WORLD' : (W.players[0].cause ? 'TAKEN BY ' + W.players[0].cause.toUpperCase() : '');
@@ -285,13 +413,14 @@ function showResults(won) {
   $('res-medals').innerHTML = G.newMedals.map((k) => { const m = MEDALS.find((x) => x[0] === k); return m ? `<span class="medal on new">★ ${m[1]}</span>` : ''; }).join('');
   G.newMedals = [];
   const B = board(W.endless, run.diff);
-  iniOpen = !run.auto && B.qualifies(W.score);   // tests and ?noscores still ask; Scores.submit never posts for them
+  iniOpen = !run.auto && !run.daily && B.qualifies(W.score);   // tests and ?noscores still ask; Scores.submit never posts for them
   $('ini-wrap').classList.toggle('hidden', !iniOpen);
   $('ini-saved').classList.add('hidden');
   ini = B.initials().split(''); iniPos = 0; drawIni();
-  $('res-cont').classList.toggle('hidden', won || !!run.auto);
+  $('res-cont').classList.toggle('hidden', won || !!run.auto || !!run.daily);
+  hub.results({ W, run, best: run.daily ? 0 : best0 });
   show('results');
-  if (!run.auto && W.score > (B.best() || 0) && W.score > 5000) say('v_newrecord', won ? 5 : 3);
+  if (!run.auto && !run.daily && W.score > (B.best() || 0) && W.score > 5000) say('v_newrecord', won ? 5 : 3);
 }
 function drawIni() { const bs = $('ini').querySelectorAll('b'); bs.forEach((b, i) => { b.textContent = ini[i]; b.classList.toggle('cur', i === iniPos); }); }
 async function submitIni() {
@@ -306,7 +435,7 @@ async function submitIni() {
 }
 function continueRun() {
   const run = G.run;
-  run.carry = { up: run.up };
+  run.carry = { up: run.up }; run.logged = false; run.bet = null;
   G.W.score = 0;
   loadLevel();
 }
@@ -356,11 +485,18 @@ function openMuseum() {
   setTimeout(drawMuseum, 0);
   A.playMusic('title');
 }
-function museumGo(d) { G.museumSel = (G.museumSel + d + 6) % 6; A.play('uimove', { vol: 0.5 }); drawMuseum(); }
+function museumGo(d) { G.museumSel = (G.museumSel + d + 8) % 8; A.play('uimove', { vol: 0.5 }); drawMuseum(); }
 function drawMuseum() {
   const Mu = R.museum; if (!Mu) return;
   const A2 = Mu.alcoves[G.museumSel];
   const have = A2.slots.filter((s) => s.found).length;
+  if (A2.kind !== 'relic') {
+    const T3 = A2.kind === 'critter' ? CRITTERS : MINERALS;
+    $('mus-name').textContent = A2.name; $('mus-sub').textContent = `${have} OF 15 ${A2.kind === 'critter' ? 'CRITTERS, CAUGHT BY HAND' : 'SPECIMENS, CRACKED FROM GEODES'}`;
+    $('mus-total').textContent = A2.kind === 'critter' ? 'EVERY CRITTER IS LET GO AGAIN AFTER ITS PORTRAIT' : 'FIND GEODES IN THE CAVES, OR BUY ONE AT THE STORE';
+    $('mus-list').innerHTML = T3.map(([n, t], i) => { const on = journal[A2.kind].includes(i); return `<div class="jent pic${on ? '' : ' locked'}">${hub.pic(A2.kind, i, !on)}<div><b>${on ? n : '? ? ?'}</b><small>${on ? t : (A2.kind === 'critter' ? 'Lives in ' : 'Hides in geodes in ') + BIOMES[Math.floor(i / 3)].name.toLowerCase() + '.'}</small></div></div>`; }).join('');
+    hub.fill(); return;
+  }
   const total = journal.relic.length + journal.endless.filter((e) => e.kind === 'relic').length;
   $('mus-name').textContent = A2.name;
   $('mus-sub').textContent = G.museumSel < 5 ? `DEPTH ${G.museumSel + 1} · ${have} OF 3 RELICS` : `THE LAST THREE RELICS FROM THE ENDLESS DEEP`;
@@ -376,10 +512,9 @@ function drawMuseum() {
 let jTab = 'relic';
 function drawJournal() {
   $('jsum').innerHTML = `RANK <b>${rankName()}</b> · <b>${discoveries()}</b> DISCOVERIES · <b>${journal.secret}</b> SECRET ROOMS OPENED · <b>${journal.cache.length}</b> CACHES DUG UP`;
-  document.querySelectorAll('#jtabs button').forEach((b) => b.classList.toggle('on', b.dataset.jt === jTab));
+  hub.journalTabs(jTab); if (hub.journal(jTab)) return;
   const g = $('jgrid'); let h = '';
   const ent = (on, name, text, tag) => `<div class="jent${on ? '' : ' locked'}"><em>${tag}</em><b>${on ? name : '? ? ?'}</b><small>${on ? text : 'Not found yet.'}</small></div>`;
-  if (jTab === 'relic') RELICS.forEach(([n, t], i) => { h += ent(journal.relic.includes(i), n, t, `DEPTH ${Math.floor(i / 3) + 1}`); });
   if (jTab === 'fossil') FOSSILS.forEach(([n, t], i) => { h += ent(journal.fossil.includes(i), n, t, `DEPTH ${Math.floor(i / 2) + 1}`); });
   if (jTab === 'wonder') WONDERS.forEach(([n, t], i) => { h += ent(journal.wonder.includes(i), n, t, `DEPTH ${Math.floor(i / 2) + 1}`); });
   if (jTab === 'note') NOTES.forEach((t, i) => { h += ent(journal.note.includes(i), `NOTE ${i + 1}`, t, `DEPTH ${Math.floor(i / 2) + 1}`); });
@@ -395,17 +530,22 @@ function drawMap() {
   const c = cv.getContext('2d');
   c.fillStyle = '#050403'; c.fillRect(0, 0, cv.width, cv.height);
   for (let y = 0; y < M.h; y++) for (let x = 0; x < M.w; x++) {
-    const i = y * M.w + x; if (!M.seen[i]) continue;
+    const i = y * M.w + x; if (!M.seen[i] && !W.mapAll) continue;
     const t = M.tiles[i];
     c.fillStyle = t === T.AIR || t === T.SPIKES ? '#3a2f24' : t === T.WATER ? '#1f5a78' : t === T.LAVA ? '#b03010' : t === T.LADDER || t === T.ROPE ? '#8a6a3a' : t === T.PLANK ? '#6a4a2a' : t === T.VEIN ? '#c89a30' : '#141210';
     c.fillRect(x * s, (M.h - 1 - y) * s, s, s);
   }
   const dot = (x, y, col, r = 1) => { c.fillStyle = col; c.beginPath(); c.arc(x * s, (M.h - y) * s, s * r, 0, 7); c.fill(); };
   for (const cp of W.camps) if (M.seen[Math.floor(cp.y) * M.w + Math.floor(cp.x)]) dot(cp.x, cp.y + 0.5, '#ff9a3a', 0.8);
-  for (const f of W.finds) if (!f.got && f.kind !== 'cache' && M.seen[Math.floor(f.y) * M.w + Math.floor(f.x)]) dot(f.x, f.y + 0.5, '#c08aff', 0.7);
+  for (const f of W.finds) if (!f.got && f.kind !== 'cache' && (W.mapAll || M.seen[Math.floor(f.y) * M.w + Math.floor(f.x)])) dot(f.x, f.y + 0.5, '#c08aff', 0.7);
   const cache = W.mapFound && W.finds.find((f) => f.kind === 'cache' && !f.got);
   if (cache) { c.strokeStyle = '#ff4a30'; c.lineWidth = Math.max(2, s * 0.4); const X = cache.x * s, Y = (M.h - cache.y - 1) * s, r = s * 1.3; c.beginPath(); c.moveTo(X - r, Y - r); c.lineTo(X + r, Y + r); c.moveTo(X + r, Y - r); c.lineTo(X - r, Y + r); c.stroke(); }
   if (M.exit && M.seen[M.exit.y * M.w + Math.floor(M.exit.x)]) dot(M.exit.x, M.exit.y + 0.5, '#7dff9a', 1);
+  const marks = hub.mapMarks(W); c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `700 ${Math.max(12, s * 2)}px "Segoe UI Symbol", sans-serif`; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.8)';
+  for (const m of marks) { c.globalAlpha = m.dead ? 0.35 : 1; const X = m.x * s, Y = (M.h - m.y - 0.6) * s; c.strokeText(m.s, X, Y); c.fillStyle = m.c; c.fillText(m.s, X, Y); } c.globalAlpha = 1;
+  if (G.way) { const X = G.way.x * s, Y = (M.h - G.way.y) * s; c.strokeStyle = '#8ff0ff'; c.lineWidth = 2.5; for (const r of [1.2, 2.2]) { c.beginPath(); c.arc(X, Y, s * r, 0, 7); c.stroke(); } }
+  hub.mapSide(W, marks);
+  cv.onclick = (e) => { const b = cv.getBoundingClientRect(); let x = (e.clientX - b.left) / b.width * M.w, y = M.h - (e.clientY - b.top) / b.height * M.h; if (G.way && Math.hypot(G.way.x - x, G.way.y - y) < 2) G.way = null; else { for (const m of marks) if (Math.hypot(m.x - x, m.y + 0.6 - y) < 1.8) { x = m.x; y = m.y + 0.6; } G.way = { x, y }; } A.play('uimove', { vol: 0.5 }); drawMap(); };
   const P = W.players[0]; dot(P.x, P.y + 0.8, '#ffd27a', 1.1);
   const pct = W.openCells ? Math.round(W.stats.seen / W.openCells * 100) : 0;
   $('map-title').textContent = $('depth-name').textContent;
@@ -420,23 +560,14 @@ async function drawScores() {
   const rows = (list) => (list && list.length ? list : []).map((r, i) => `<tr><td>${i + 1}</td><td>${r.initials}</td><td class="ex">${r.extra || ''}</td><td>${r.score.toLocaleString()}</td></tr>`).join('') || '<tr><td></td><td>—</td><td></td><td></td></tr>';
   $('hs-local').innerHTML = rows(B.local());
   $('hs-global').innerHTML = '<tr><td></td><td>LOADING…</td><td></td><td></td></tr>';
-  $('besttimes').innerHTML = BIOMES.map((b, d) => `${b.name}: ` + [0, 1, 2, 3].map((l) => { const x = bests[`${hsDiff}:${d}.${l}`]; return x ? `${l === 3 ? 'G' : 'L' + (l + 1)} ${fmtT(x.t)}` : ''; }).filter(Boolean).join(' · ')).join('<br>');
+  $('besttimes').innerHTML = '<table class="hs">' + BIOMES.map((b, d) => `<tr><td></td><td class="ex">${b.name}</td>` + [0, 1, 2, 3].map((l) => { const x = bests[`${hsDiff}:${d}.${l}`]; return `<td class="ex">${l === 3 ? 'GUARDIAN' : 'LEVEL ' + (l + 1)} <b style="color:${x ? 'var(--paper, #f0e0c0)' : 'var(--dim)'}">${x ? fmtT(x.t) : '—'}</b></td>`; }).join('') + '</tr>').join('') + '</table>';
+  hub.scores();
   const g = await B.fresh();
   if (G.screen === 'scores') $('hs-global').innerHTML = g ? rows(g) : '<tr><td></td><td>OFFLINE</td><td></td><td></td></tr>';
 }
 function drawMedals() {
   $('med-count').textContent = `${medals.length} OF ${MEDALS.length} · MEDALS COUNT ON NORMAL AND HARDER`;
-  $('medlist').innerHTML = MEDALS.map(([k, n, d]) => `<span class="medal${medals.includes(k) ? ' on' : ''}" title="${d}">${medals.includes(k) ? '★' : '☆'} ${n}<br><small style="font-family:Barlow;letter-spacing:0">${d}</small></span>`).join('');
-}
-function drawDepths() {
-  const g = $('secgrid'); g.innerHTML = '';
-  BIOMES.forEach((b, d) => {
-    const el = document.createElement('button');
-    el.className = 'sec'; if (d > reached) el.setAttribute('disabled', '');
-    el.innerHTML = `<b>DEPTH ${d + 1}</b><span>${b.name}</span><small>${d > reached ? 'Not reached yet' : b.sub.toLowerCase()}</small>`;
-    el.onclick = () => { if (d <= reached) { A.play('uiok'); startCampaign(d); } };
-    g.appendChild(el);
-  });
+  hub.medals();
 }
 const fmtT = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 
@@ -447,7 +578,10 @@ const SND = { step: ['step', 0.32, 0.18], land: ['land', 0.5], jump: ['jump', 0.
   shadeform: ['shade', 0.55], dispel: ['shadefade', 0.8], ripple: ['swim', 0.4, 0, 0.7], eel: ['eel', 0.8], crack: ['crack', 0.7], stalhit: ['stalfall', 0.85], geywarn: ['geyserwarn', 0.6], geyser: ['geyser', 0.8],
   crumble: ['crumble', 0.8], creak: ['crack', 0.4, 0, 1.3], door: ['door', 0.9], camp: ['checkpoint', 0.9], cageland: ['liftstop', 0.7], cagego: ['lift', 0.7], burn: ['burn', 0.9], secret: ['discover', 0.6],
   rumble: ['rumble', 0.8], burrow: ['burrow', 0.8], slam: ['slam', 0.9], screech: ['screech', 0.7], wings: ['wings', 0.8], beamcharge: ['beam', 0.8], surge: ['surge', 0.8], magma: ['magma', 0.8], spit: ['eel', 0.7, 0, 0.8],
-  bossroar: ['bossroar', 0.9], bosshit: ['bosshit', 0.9], bossstun: ['shatter', 0.7], bossdie: ['bossdie', 1], life: ['life', 0.8], projhit: ['splash', 0.5, 0, 1.2], bonk: ['land', 0.3, 0, 1.4], flareout: [null] };
+  bossroar: ['bossroar', 0.9], bosshit: ['bosshit', 0.9], bossstun: ['shatter', 0.7], bossdie: ['bossdie', 1],
+  mineral: ['shatter', 0.7], tntlit: ['fuse', 0.8], geodehit: ['pick', 0.6, 0.05, 1.5], chimebad: ['pebble', 0.7], chimedone: ['discover', 0.8], rathit: ['bat', 0.6, 0.1, 1.5], ratrobbed: ['bigloot', 0.8], ratrun: ['bat', 0.5, 0.05, 1.7], ratgone: ['shadefade', 0.5], poor: ['uiback', 0.6], noneed: ['uiback', 0.6],
+  stew: ['potbreak', 0.4, 0, 0.7], lever: ['clang', 0.7], pour: ['rubble', 0.6], cartgo: ['cart', 0.7], cartcrash: ['rubble', 0.9], cast: ['swim', 0.5], bite: ['splash', 0.7], nobite: ['swim', 0.4], fish: ['splash', 0.8], shrine: ['relic', 0.7], bought: ['gold', 0.8], tremor: ['rumble', 0.9], chirp: ['tinkle', 0.45, 0.06, 1.9],
+  lamplit: ['lamp', 0.6], alllamps: ['discover', 0.9], squeak: ['bat', 0.22, 0.12, 1.9], critter: ['tinkle', 0.8, 0.1, 1.4], bounce: ['jump', 0.8, 0.05, 1.5], wisp: ['tinkle', 0.5, 0, 0.8], wispdone: ['discover', 0.7], sign: ['woodknock', 0.4], mole: ['rustle', 0.6], buff: ['life', 0.7], buffend: ['shadefade', 0.4], sweep: ['medal', 0.8], job: ['checkpoint', 0.6], life: ['life', 0.8], projhit: ['splash', 0.5, 0, 1.2], bonk: ['land', 0.3, 0, 1.4], flareout: [null] };
 function onEvent(e) {
   const W = G.W, P = W.players[0];
   const live = !G.replay;
@@ -469,32 +603,78 @@ function onEvent(e) {
     case 'bosswake': A.playMusic('boss', 0.6); A.play('bossroar', { x: e.x, y: e.y, vol: 1 }); if (!G.run?.auto) say('v_boss', 1.6); R.cinematic(e.x, e.y + 2, 26, 2.6); break;
     case 'bossdie': A.stopMusic(2); setTimeout(() => A.sting('clear'), FIXED ? 0 : 2500); if (!G.run?.auto || G.run.mode === 'playthrough') say('v_bossdown', 3); slowmo(0.3, 2.2); R.cinematic(e.x, e.y + 1, 18, 4); break;
     case 'gameover': break;
+    case 'smash': A.play(e.what === 'urn' ? 'potbreak' : 'splinter', { x: e.x, y: e.y, vol: 0.75, vary: 0.12 }); break;
+    case 'chime': A.play('gem', { x: e.x, y: e.y, vol: 0.8, rate: [0.75, 1, 1.26][e.i] || 1, vary: 0, gap: 0 }); break;
+    case 'fish': A.play('gem', { x: e.x, y: e.y, vol: 0.7, delay: 0.2 }); break;
+    case 'cartcrash': A.play('clang', { x: e.x, y: e.y, vol: 0.8 }); A.play('bigloot', { x: e.x, y: e.y, vol: 0.6, delay: 0.25 }); break;
   }
   // HUD, journal, cinematics (not in replays)
   if (!live) return;
-  if (e.k === 'gold' || e.k === 'gem' || e.k === 'chest') { G.run.purse += e.v || 0; G.run.gold += e.v || 0; popWorld(e.x, e.y + 0.6, '+' + (e.v || 0), e.k === 'gem' ? 'c' : 'g'); flyCoin(e.x, e.y + 0.3, e.k === 'gem'); }
+  if (e.k === 'gold' || e.k === 'gem' || e.k === 'chest') { G.run.gold += e.v || 0; popWorld(e.x, e.y + 0.6, '+' + (e.v || 0), e.k === 'gem' ? 'c' : 'g'); flyCoin(e.x, e.y + 0.3, e.k === 'gem'); }
   if (e.k === 'kill') popWorld(e.x, e.y + 0.6, 'KO', '');
   if (e.k === 'hurt') { popWorld(e.x, e.y + 1.4, '-' + e.n, 'r'); G.run.noHitLevel = false; }
   if (e.k === 'life') popBanner('EXTRA LIFE', '');
   if (e.k === 'death') { G.clip = rec.clip(e.n, 3.4, 1.4); caption('TAKEN BY ' + (e.cause || 'THE DARK').toUpperCase(), true); slowmo(0.35, 0.9); if (W.lives === 0 && !G.run.auto) say('v_lastlife', 2.6); }
   if (e.k === 'bossdie') G.clip = rec.clip(e.n, 3.6, 2.4);
-  if (e.k === 'secret') { journal.secret++; saveJournal(); popBanner('SECRET ROOM', 'THE WALL GIVES WAY'); if (journal.secret >= 10) award('secrets10'); }
+  if (e.k === 'secret' && G.mode === 'demo') popBanner('SECRET ROOM', 'THE WALL GIVES WAY');
+  else if (e.k === 'secret') { journal.secret++; saveJournal(); popBanner('SECRET ROOM', 'THE WALL GIVES WAY'); if (journal.secret >= 10) award('secrets10'); }
   if (e.k === 'camp') caption('CAMP LIT · YOUR PLACE IS SAVED');
   if (e.k === 'tocamp') { caption('BACK TO CAMP'); R.cam.cine = null; }
   if (e.k === 'key') caption('A KEY · IT OPENS A LOCKED GATE IN THIS LEVEL');
   if (e.k === 'door') caption('THE GATE SWINGS OPEN');
   if (e.k === 'find') onFind(e);
+  onThing(e, W);
+}
+const rows = { critter: CRITTERS, mineral: MINERALS, fish: FISH };
+function specMedals() { if (journal.critter.length >= 5) award('critters5'); if (journal.critter.length >= 15) award('critters15'); if (journal.mineral.length >= 5) award('minerals5'); if (journal.mineral.length >= 15) award('minerals15'); if (journal.fish.length >= 5) award('angler'); }
+// critters, mineral specimens and fish: a card the first time, a word after that
+function specimen(kind, e) {
+  const [n, t] = rows[kind][e.id], keep = G.mode !== 'demo', isNew = !journal[kind].includes(e.id), x = e.tx ?? e.x;
+  if (keep) { journal.counts[kind + e.id] = (journal.counts[kind + e.id] || 0) + 1; if (isNew) { journal[kind].push(e.id); G.news.add(kind + ':' + e.id); if (G.run.items) G.run.items.push([kind, e.id, n]); } saveJournal(); specMedals(); }
+  popWorld(x, e.y + 0.9, (isNew ? '' : n + ' ') + '+' + (e.v || 0), 'g');
+  if (isNew) hub.toast(kind, e.id, n, t, { critter: 'NEW CRITTER', mineral: 'NEW SPECIMEN', fish: 'NEW CATCH' }[kind]);
+}
+function onThing(e, W) {
+  switch (e.k) {
+    case 'critter': case 'mineral': case 'fish': specimen(e.k, e); break;
+    case 'job': popBanner('CONTRACT DONE ' + '★'.repeat(e.n), e.text.toUpperCase() + ' · +' + e.g.toLocaleString()); break;
+    case 'sweep': setTimeout(() => { if (G.W === W) popBanner('CLEAN SWEEP', 'EVERY CONTRACT DONE · +' + e.v.toLocaleString()); }, FIXED ? 0 : 1500); break;
+    case 'buff': caption(BUFFS[e.b].name + ' · ' + BUFFS[e.b].desc.toUpperCase()); break;
+    case 'smash': popWorld(e.x, e.y + 0.6, 'SMASH', ''); break;
+    case 'lamplit': popWorld(e.x, e.y + 0.8, `${e.n} / ${e.of}`, 'g'); break;
+    case 'alllamps': popBanner('EVERY LANTERN LIT', 'THE WHOLE LEVEL IS ON YOUR MAP · +' + (e.v || 0).toLocaleString()); break;
+    case 'chimedone': popBanner('THE CRYSTALS SING', '+' + (e.v || 0).toLocaleString()); break;
+    case 'chimebad': caption('A SOUR NOTE · LISTEN AGAIN'); break;
+    case 'ratrun': caption('A PACK RAT WITH A SACK OF GOLD · CATCH IT'); break;
+    case 'ratrobbed': popBanner('RAT ROBBED', 'THE SACK IS YOURS'); break;
+    case 'ratgone': caption('THE PACK RAT GOT AWAY'); break;
+    case 'poor': caption(`YOU NEED ${(e.need || 0).toLocaleString()} MORE GOLD`); break;
+    case 'noneed': caption('YOU DO NOT NEED THAT RIGHT NOW'); break;
+    case 'shrine': caption(e.text); break;
+    case 'bite': caption('A BITE! PULL!'); break;
+    case 'nobite': caption('IT GOT AWAY'); break;
+    case 'wisp': break;
+    case 'wispdone': caption('THE WISP LEADS YOU TO GOLD · +' + (e.v || 0)); break;
+    case 'sign': caption(SIGNS[e.text]); break;
+    case 'mole': caption('MOLE TRADER · "' + MOLE_LINES[e.line] + '"'); break;
+    case 'tremor': caption('THE MOUNTAIN SHAKES · GOLD FALLS FROM THE ROOF'); if (!G.run.auto) I.rumble(0.7, 0.7, 500); break;
+    case 'stew': caption('HOT STEW · ONE HEART AND A SURPRISE'); break;
+    case 'streakend': if (e.n >= 8) caption(`STREAK OF ${e.n} · GOLD WAS WORTH ×${comboMul(e.n).toFixed(2)}`); break;
+  }
 }
 function onFind(e) {
   const W = G.W, run = G.run;
   let isNew = false;
-  if (e.kind === 'creature') { if (!journal.creature.includes(e.id)) { journal.creature.push(e.id); isNew = true; saveJournal(); const c = CREATURES[e.id]; if (c && !run.auto) caption('NEW IN THE BESTIARY · ' + c[0]); } return; }
+  const keep = G.mode !== 'demo';
+  if (e.kind === 'creature') { if (!keep) return; if (!journal.creature.includes(e.id)) { journal.creature.push(e.id); isNew = true; saveJournal(); const c = CREATURES[e.id]; if (c && !run.auto) caption('NEW IN THE BESTIARY · ' + c[0]); } return; }
   run.finds = (run.finds || 0) + 1;
-  if (e.id >= 100) { if (!journal.endless.find((x) => x.kind === e.kind && x.id === e.id)) { journal.endless.push({ kind: e.kind, id: e.id, name: e.name, text: e.text }); isNew = true; } }
+  if (!keep) isNew = false;
+  else if (e.id >= 100) { if (!journal.endless.find((x) => x.kind === e.kind && x.id === e.id)) { journal.endless.push({ kind: e.kind, id: e.id, name: e.name, text: e.text }); isNew = true; } }
   else if (journal[e.kind] && !journal[e.kind].includes(e.id)) { journal[e.kind].push(e.id); isNew = true; }
   if (e.kind === 'map') isNew = false;
-  saveJournal();
-  if (journal.relic.length >= 3) award('relics3'); if (journal.relic.length >= 15) award('relics15'); if (journal.wonder.length >= 5) award('wonders'); if (journal.fossil.length >= 5) award('fossils');
+  if (isNew) { G.news.add(e.kind + ':' + e.id); if (e.kind === 'relic' && run.items) run.items.push(['relic', e.id, e.name]); }
+  if (keep) saveJournal();
+  if (keep) { if (journal.relic.length >= 3) award('relics3'); if (journal.relic.length >= 15) award('relics15'); if (journal.wonder.length >= 5) award('wonders'); if (journal.fossil.length >= 5) award('fossils'); }
   const kindName = { relic: 'RELIC', fossil: 'FOSSIL', wonder: 'WONDER', note: "THE OLD PROSPECTOR'S NOTE", map: 'TREASURE MAP', cache: 'BURIED CACHE' }[e.kind];
   if (e.kind === 'map') { caption('X MARKS THE SPOT · CHECK YOUR MAP'); }
   if (e.kind === 'cache' && journal.cache.length >= 5) award('caches5');
@@ -555,7 +735,7 @@ function flyCoin(x, y, gem) {
 function bump() { const s = $('score'); s.classList.add('bump'); clearTimeout(G.bumpT); G.bumpT = setTimeout(() => s.classList.remove('bump'), 160); }
 
 // ------------------------------------------------------------------ tips (first time you meet each thing)
-const KEYN = () => I.lastKind === 'pad' ? { jump: 'A', pick: 'X', dyn: 'B', flare: 'Y', up: '↑', map: 'VIEW' } : I.lastKind === 'touch' ? { jump: 'JUMP', pick: 'PICK', dyn: 'TNT', flare: 'FLARE', up: 'drag ↑', map: '▦' } : { jump: 'SPACE', pick: 'J', dyn: 'L', flare: 'F', up: 'W / ↑', map: 'M' };
+const KEYN = () => I.lastKind === 'pad' ? { jump: 'A', pick: 'X', dyn: 'B', flare: 'Y', up: '↑', map: 'VIEW', use: 'LT' } : I.lastKind === 'touch' ? { jump: 'JUMP', pick: 'PICK', dyn: 'TNT', flare: 'FLARE', up: 'drag ↑', map: '▦', use: 'USE' } : { jump: 'SPACE', pick: 'J', dyn: 'L', flare: 'F', up: 'W / ↑', map: 'M', use: 'E' };
 function tip(key, html, cond = true) {
   if (!cond || tipsSeen[key] || settings.tips !== 'on' || G.run?.auto) return false;
   if (performance.now() - (G.tipAt || -1e9) < (FIXED ? 0 : 4500)) return true;   // let the last tip be read first
@@ -571,6 +751,7 @@ function tips(W) {
   const P = W.players[0], M = W.M, k = KEYN();
   const near = (kind, r) => { const cx = Math.floor(P.x), cy = Math.floor(P.y); for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) if (x >= 0 && y >= 0 && x < M.w && y < M.h && M.tiles[y * M.w + x] === kind) return true; return false; };
   if (P.inCage) return;
+  const thing = (r, ...ks) => (W.things || []).some((q) => q.st !== 'gone' && ks.includes(q.k) && Math.hypot(q.x - P.x, q.y - P.y) < r);
   tip('move', `${I.lastKind === 'touch' ? 'Drag with your left thumb to move' : I.lastKind === 'pad' ? 'Move with the left stick or D-pad' : 'Move with <kbd>A</kbd> <kbd>D</kbd>'}, jump with <kbd>${k.jump}</kbd>. Find the <b>lift down</b> at the bottom of the level.`, true)
   || tip('ladder', `Hold <kbd>${k.up}</kbd> on a ladder to climb. Ladders always catch a fall.`, near(T.LADDER, 2))
   || tip('soft', `Loose rubble: swing your <b>PICK</b> <kbd>${k.pick}</kbd> to clear it.`, near(T.SOFT, 2))
@@ -584,6 +765,16 @@ function tips(W) {
   || tip('fossil', `Something is set in the rock here... dig it out with the <b>PICK</b>.`, W.finds.some((f) => f.kind === 'fossil' && !f.got && Math.hypot(f.x - P.x, f.y - P.y) < 4))
   || tip('key', `A key opens a locked gate somewhere in this level.`, P.keys.length > 0)
   || tip('xmap', `A <b>treasure map</b>! Find the red <b>X</b>, stand on it and swing your <b>PICK</b> down (<kbd>↓</kbd> + <kbd>${k.pick}</kbd>).`, !!W.mapFound)
+  || tip('crate', `Crates, barrels and urns: smash them with the <b>PICK</b> <kbd>${k.pick}</kbd> for supplies.`, thing(3, 'crate', 'barrel', 'urn'))
+  || tip('jobs', `Your three <b>CONTRACTS</b> are listed on the left. Each one pays gold and earns a <b>star</b>.`, G.levelT > 14)
+  || tip('lamp', `Old lanterns light as you walk past. They fill your lamp a little and keep shades away.`, thing(4, 'lamp'))
+  || tip('critter', `A cave critter! <b>Touch it</b> to catch it for your journal, but it is quick.`, thing(6, 'critter'))
+  || tip('geode', `An uncut <b>geode</b>. Hit it with the <b>PICK</b> until it splits.`, thing(3, 'geode'))
+  || tip('chimes', `<b>Singing crystals</b>: watch the order they play, then strike them the same way.`, thing(4, 'chimes'))
+  || tip('tnt', `Red powder barrels go off when hit. Light one, then <b>run</b>.`, thing(4, 'tnt'))
+  || tip('bounce', `A springy mushroom. Jump on it and hold on to your hat.`, thing(4, 'bounce'))
+  || tip('wisp', `A blue <b>wisp</b>. Follow it and see where it goes.`, thing(7, 'wisp'))
+  || tip('use', `Press <kbd>${k.use}</kbd> to use what is in front of you.`, !!W.prompt)
   || tip('map', `Press <kbd>${k.map}</kbd> for the map of everywhere your lamp has been.`, G.levelT > 50);
 }
 
@@ -610,6 +801,7 @@ function hud(W) {
   $('finds').innerHTML = Object.keys(tot).filter((k) => tot[k]).map((k) => `<span class="${got[k] >= tot[k] ? 'all' : ''}">${sym[k]} <b>${got[k]}/${tot[k]}</b></span>`).join('') + (W.isBoss ? '' : ` <span>SEEN <b>${W.openCells ? Math.round(W.stats.seen / W.openCells * 100) : 0}%</b></span>`);
   if (W.boss) $('bossbar').querySelector('.bar i').style.width = Math.max(0, W.boss.hp / W.boss.maxHp * 100) + '%';
   if (++hudN % 3 === 0) drawMini(W);
+  hub.hud(W);
 }
 function drawMini(W) {
   const cv = $('mini'), c = cv.getContext('2d'), M = W.M, P = W.players[0];
@@ -619,7 +811,7 @@ function drawMini(W) {
   for (let yy = 0; yy < vh; yy++) for (let xx = 0; xx < vw; xx++) {
     const x = x0 + xx, y = y0 + yy;
     if (x < 0 || y < 0 || x >= M.w || y >= M.h) continue;
-    const i = y * M.w + x; if (!M.seen[i]) continue;
+    const i = y * M.w + x; if (!M.seen[i] && !W.mapAll) continue;
     const t = M.tiles[i];
     if (t === T.ROCK) continue;
     c.fillStyle = t === T.WATER ? '#1f5a78' : t === T.LAVA ? '#b03010' : t === T.LADDER ? '#8a6a3a' : t === T.VEIN ? '#c89a30' : (t === T.SOFT || t === T.HARD) ? '#5a4a3a' : '#3a2f24';
@@ -628,6 +820,8 @@ function drawMini(W) {
   const pt = (x, y, col) => { const sx = (x - x0) * s, sy = (vh - (y - y0)) * s; if (sx < 0 || sy < 0 || sx > cv.width || sy > cv.height) return; c.fillStyle = col; c.fillRect(sx - 2, sy - 2, 4, 4); };
   if (M.exit && M.seen[M.exit.y * M.w + Math.floor(M.exit.x)]) pt(M.exit.x, M.exit.y + 0.5, '#7dff9a');
   for (const f of W.finds) if (!f.got && f.kind !== 'cache' && M.seen[Math.floor(f.y) * M.w + Math.floor(f.x)]) pt(f.x, f.y + 0.5, '#c08aff');
+  for (const m of hub.mapMarks(W)) if (!m.dead) pt(m.x, m.y + 0.5, m.c);
+  if (G.way) pt(G.way.x, G.way.y, '#8ff0ff');
   const cache = W.mapFound && W.finds.find((f) => f.kind === 'cache' && !f.got);
   if (cache) { const sx = (cache.x - x0) * s, sy = (vh - (cache.y + 1 - y0)) * s; c.strokeStyle = '#ff4a30'; c.lineWidth = 2; c.beginPath(); c.moveTo(sx - 4, sy - 4); c.lineTo(sx + 4, sy + 4); c.moveTo(sx + 4, sy - 4); c.lineTo(sx - 4, sy + 4); c.stroke(); }
   pt(P.x, P.y + 0.8, '#ffd27a');
@@ -659,6 +853,7 @@ function endDemo() {
   toTitle();
 }
 function toTitle() {
+  if (G.run && !G.run.auto && G.W && G.state !== 'title') { bank(G.W, false); logRun(G.W); }
   A.hush(); A.stopLoops();
   G.state = 'title'; G.mode = 'title'; G.run = null; G.replay = null;
   $('hud').classList.add('hidden'); $('bossbar').classList.add('hidden'); $('demo-badge').classList.add('hidden'); $('letterbox').classList.add('hidden'); $('find').classList.add('hidden'); $('tut').classList.add('hidden');
@@ -698,6 +893,7 @@ function tick(dt) {
       rec.tick(W); rec.input(W);
       step(W, STEP);
       for (const e of drainEvents(W)) onEvent(e);
+      G.run.purse = W.purse;
       G.acc -= STEP; n++;
       if (W.clear || W.over) break;
     }
@@ -762,6 +958,13 @@ function act(a, el) {
   if (a !== 'back') A.play('uiok', { vol: 0.5 });
   switch (a) {
     case 'campaign': startCampaign(0); break;
+    case 'daily': startDaily(); break;
+    case 'pan': show('pan', true); break;
+    case 'pan-new': hub.panNew(); break;
+    case 'takings': collectTakings(); break;
+    case 'stone': buyStone(); break;
+    case 'crack': if (G.run && G.run.stone && G.run.stone.hp > 0) crackStone(); else buyStone(); break;
+    case 'rp-next': if (G.state === 'report' && G.after) { const f = G.after; G.after = null; f(); } break;
     case 'depths': show('depths', true); break;
     case 'endless': startEndless(); break;
     case 'playthrough': startCampaign(0, { mode: 'playthrough', auto: 'demo' }); break;
@@ -786,12 +989,13 @@ function act(a, el) {
     case 'reload': location.reload(); break;
   }
 }
-function pause() { if (G.state !== 'play' || G.mode === 'demo') return; G.state = 'paused'; G.paused = true; $('pause-sub').textContent = $('depth-name').textContent + ' · ' + $('level-name').textContent; $('pause-replay').classList.toggle('hidden', !G.clip); $('pause-camp').classList.toggle('hidden', !!G.W.boss); A.muffle(true); show('pause'); }
+function pause() { if (G.state !== 'play' || G.mode === 'demo') return; G.state = 'paused'; G.paused = true; $('pause-sub').textContent = $('depth-name').textContent + ' · ' + $('level-name').textContent; $('pause-replay').classList.toggle('hidden', !G.clip); $('pause-camp').classList.toggle('hidden', !!G.W.boss); A.muffle(true); hub.pause(G.W); show('pause'); }
 function resume() { if (G.state !== 'paused') return; G.state = 'play'; G.paused = false; I.taps.clear(); A.muffle(false); for (const s of SCREENS) $(s).classList.add('hidden'); G.screen = null; document.body.classList.remove('paused'); }
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]'); if (b) { act(b.dataset.act, b); return; }
   const o = e.target.closest('[data-opt] button');
   if (o) { const k = o.parentElement.dataset.opt; settings[k] = o.dataset.v; saveSettings(); applySettings(); A.play('uimove', { vol: 0.5 }); if (k === 'quality') $('q-reload').classList.remove('hidden'); if (k === 'touch') touchUI(); return; }
+  const bt = e.target.closest('[data-bet]'); if (bt) { placeBet(+bt.dataset.bet); return; }
   const jt = e.target.closest('[data-jt]'); if (jt) { jTab = jt.dataset.jt; drawJournal(); A.play('journal', { vol: 0.5 }); return; }
   const eqb = e.target.closest('[data-eq]'); if (eqb) { const [kind, key] = eqb.dataset.eq.split(':'); equip(kind, key); return; }
   const tb = e.target.closest('[data-tab]'); if (tb) { hsTab = tb.dataset.tab; drawScores(); return; }
@@ -800,13 +1004,13 @@ document.addEventListener('click', (e) => {
 });
 document.addEventListener('input', (e) => { const r = e.target.closest('[data-set]'); if (r) { settings[r.dataset.set] = +r.value; saveSettings(); applySettings(); } });
 I.on('tap', (k) => { if (k === 'pause') { if (G.state === 'play') pause(); else if (G.state === 'paused') resume(); } if (k === 'map') act('map'); });
-I.on('pause', () => { if (G.state === 'museum') { if (G.screen === 'locker') back(); else toTitle(); return; } if (G.replay) { endReplay(); return; } if (G.state === 'play') pause(); else if (G.state === 'paused' && G.screen === 'pause') resume(); else if (G.screen && G.screen !== 'title' && G.screen !== 'results' && G.screen !== 'shop') back(); });
+I.on('pause', () => { if (G.state === 'museum') { if (G.screen === 'locker') back(); else toTitle(); return; } if (G.replay) { endReplay(); return; } if (G.state === 'play') pause(); else if (G.state === 'paused' && G.screen === 'pause') resume(); else if (G.screen && G.screen !== 'title' && G.screen !== 'results' && G.screen !== 'shop' && G.screen !== 'report') back(); });
 I.on('map', () => { if (G.state === 'play' && G.mode !== 'demo') act('map'); else if (G.screen === 'map') back(); });
 for (const event of ['pointermove','focusin','wheel','scroll']) document.addEventListener(event, () => { if (G.state === 'title') G.idleT = 0; }, { passive: true, capture: true });
 I.on('any', () => { G.idleT = 0; if (G.mode === 'demo') endDemo(); });
-I.on('back', () => { if (G.screen && !['title', 'results', 'shop'].includes(G.screen)) back(); });
+I.on('back', () => { if (G.screen && !['title', 'results', 'shop', 'report'].includes(G.screen)) back(); });
 // keyboard / pad menu navigation
-function menuItems() { const scr = G.screen && $(G.screen); if (!scr) return []; return [...scr.querySelectorAll('.mbtn:not(.hidden):not([disabled]), .upg, .sec:not([disabled])')].filter((b) => b.offsetParent); }
+function menuItems() { const scr = G.screen && $(G.screen); if (!scr) return []; return [...scr.querySelectorAll('.mbtn:not(.hidden):not([disabled]), .upg, .sec:not([disabled]), .good:not([disabled]), .mini:not([disabled]), .stone, .lock-it[data-eq], .jtabs button')].filter((b) => b.offsetParent); }
 I.on('key', (k, e) => {
   if (G.screen === 'results' && iniOpen) {
     if (e && /^Key[A-Z]$/.test(k)) { ini[iniPos] = k.slice(3); iniPos = Math.min(2, iniPos + 1); drawIni(); return; }
@@ -819,6 +1023,8 @@ I.on('key', (k, e) => {
   if (!G.screen || G.state === 'play') return;
   if (G.screen === 'locker' && (k === 'Escape' || k === 'Backspace')) { back(); return; }
   if (G.screen === 'museum') { if (k === 'ArrowLeft' || k === 'KeyA') museumGo(-1); else if (k === 'ArrowRight' || k === 'KeyD') museumGo(1); else if (k === 'Escape' || k === 'Backspace' || k === 'Enter') toTitle(); return; }
+  if (G.screen === 'pan' && (k === 'ArrowLeft' || k === 'ArrowRight' || k === 'KeyA' || k === 'KeyD')) { hub.panKey(k === 'ArrowLeft' || k === 'KeyA' ? -1 : 1); return; }
+  if (G.screen === 'pan' && (k === 'Enter' || k === 'Space') && hub.panGrab()) return;
   const items = menuItems(); if (!items.length) return;
   let i = items.findIndex((b) => b.classList.contains('sel'));
   if (k === 'ArrowDown' || k === 'ArrowRight') i = (i + 1) % items.length;
@@ -829,14 +1035,22 @@ I.on('key', (k, e) => {
 });
 I.on('confirm', () => { const items = menuItems(); const s = items.find((b) => b.classList.contains('sel')); if (s) s.click(); else if (G.screen === 'results' && iniOpen) submitIni(); });
 
+// ------------------------------------------------------------------ the version 2 screens
+// which level of a depth can be started: anything reached before, any mode of proof counts (older saves have best times)
+function openTo(d) {
+  if (d > reached) return -1;
+  if (d < reached) return LEVELS;
+  let l = reachedLv[d] || 0; for (const k in bests) { const m = /^\w+:(\d)\.(\d)$/.exec(k); if (m && +m[1] === d) l = Math.max(l, Math.min(LEVELS, +m[2] + 1)); }
+  return l;
+}
 // ------------------------------------------------------------------ boot
 async function boot() {
   await R.loadDigger();
   applySettings();
-  toTitle();
   checkUnlocks(true); applyLoadout();
+  toTitle();
   $('loading').style.opacity = 0; setTimeout(() => $('loading').remove(), 700);
-  if (Q.has('test')) { const T2 = await import('./tests.js?v=19'); T2.run({ G, R, startCampaign, startEndless, toTitle, tick, makeWorld, step }); return; }
+  if (Q.has('test')) { const T2 = await import('./tests.js?v=20'); T2.run({ G, R, startCampaign, startEndless, toTitle, tick, makeWorld, step }); return; }
   if (Q.has('autoplay')) startCampaign(+(Q.get('depth') || 0), { mode: 'autoplay', auto: 'demo', level: +(Q.get('level') || 0) });
   if (Q.has('playthrough')) startCampaign(+(Q.get('depth') || 0), { mode: 'playthrough', auto: 'demo', level: +(Q.get('level') || 0) });
   requestAnimationFrame(raf);
@@ -846,6 +1060,7 @@ Object.assign(window.__gd, {
   unlocks: () => unlocks, loadout, checkUnlocks, applyLoadout, equip,
   tick(n = 1, dt = 1 / 60, draw = true) { for (let i = 0; i < n; i++) { const d = draw || i === n - 1; if (!d) { const R0 = R.frame; R.frame = () => {}; tick(dt); R.frame = R0; } else tick(dt); } },
   startCampaign, startEndless, toTitle, startDemo, pause, resume, act, show,
+  hub, startDaily, levelDone, bank, store, supply, buySupply,
   auto(p = 'human') { if (G.run) { G.run.auto = p; G.ap = new Autopilot(p, 7); } },
 });
 Object.defineProperty(window.__gd, 'W', { get: () => G.W });

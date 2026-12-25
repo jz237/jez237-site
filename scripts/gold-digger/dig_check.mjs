@@ -38,8 +38,11 @@ const t0 = Date.now();
     ok(t(b[0] + 1, b[1]) === 1 && ev.some((e) => e.k === 'clink' && e.bed), 'bedrock only clinks (8 blows)');
   }
   // a beetle whose floor is dug away drops (and lands on the floor below)
-  const W2 = SIM.makeWorld({ seed: 81, depth: 1, level: 1 }), M2 = W2.M;
-  const at2 = (x, y) => M2.tiles[y * M2.w + x], c = W2.crawlers.find((c) => { const x = Math.floor(c.x), y = Math.floor(c.y) - 1; return at2(x, y) === 1 && !M2.bed[y * M2.w + x] && at2(x, y - 1) === 1 && !M2.bed[(y - 1) * M2.w + x] && at2(x, y - 2) === 1; });
+  let W2, M2, c;
+  for (let seed = 81; seed < 101 && !c; seed++) {   // (floors under stalls, chutes and shrines are bedrock: try levels until one has a beetle on plain rock)
+    W2 = SIM.makeWorld({ seed, depth: 1, level: 1 }); M2 = W2.M; const at2 = (x, y) => M2.tiles[y * M2.w + x];
+    c = W2.crawlers.find((c) => { const x = Math.floor(c.x), y = Math.floor(c.y) - 1; return at2(x, y) === 1 && !M2.bed[y * M2.w + x] && at2(x, y - 1) === 1 && !M2.bed[(y - 1) * M2.w + x] && at2(x, y - 2) === 1; });
+  }
   if (c) {
     const P2 = W2.players[0]; P2.inCage = false; W2.cage.state = 'up'; P2.x = 2; P2.y = 99; P2.dead = true; P2.deadT = -1e9;
     const y0 = c.y;
@@ -105,7 +108,7 @@ for (const phone of [false, true]) {
     // 3. the rock under a prop is blasted away: it drops onto the new floor
     if (SIMM) {
       const W = setup(0, 0, 11), M = W.M, L = gd.R.loose;
-      const c = L._cands.find((c) => c.root && c.st === 'baked' && !c.kd.hang && !c.kd.big && c.root.userData.feet && c.root.userData.feet[0][0] === 'floor' && [...c.sup].some((k) => { const x = k % 4096, y = Math.floor(k / 4096); return M.tiles[y * M.w + x] === 1 && !M.bed[y * M.w + x] && M.tiles[(y - 1) * M.w + x] === 1; }));
+      const c = L._cands.find((c) => c.root && c.st === 'baked' && !c.kd.frag && !c.kd.hang && !c.kd.big && c.root.userData.feet && c.root.userData.feet[0][0] === 'floor' && [...c.sup].some((k) => { const x = k % 4096, y = Math.floor(k / 4096); return M.tiles[y * M.w + x] === 1 && !M.bed[y * M.w + x] && M.tiles[(y - 1) * M.w + x] === 1; }) && [...c.sup].every((k) => !M.bed[Math.floor(k / 4096) * M.w + k % 4096]));
       if (c) {
         const k = [...c.sup][0], x = k % 4096, y = Math.floor(k / 4096), y0 = c.y;
         W.players[0].x = x + 6;

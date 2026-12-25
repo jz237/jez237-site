@@ -18,3 +18,11 @@ on port 8795, then `node scripts/gold-digger/console_check.mjs`.
 
 Test hooks: `window.__gd` (`tick(n, dt, draw)`, `startCampaign(depth, {level, auto, seed})`, `W`, `G`, `R`).
 `?fixed` stops the real-time loop (drive it with `tick`), `?noscores`/`?test`/`?fixed`/webdriver never post scores.
+
+## 2.0: things to do
+
+- `js/content.js` is the data (contracts, critters, minerals, power-ups, supplies, daily twists); `js/things.js` is the sim side of every new cave object, deterministic and replay-safe like the rest of `sim.js`.
+- `js/models2.js` and `js/thingviews.js` draw them (and the portraits in the menus); `js/hub.js` is every new panel: noticeboard, contracts, level report, supply cart, journal tabs, gold panning.
+- `hub.js` injects its own CSS and DOM, so new scripts also run under an older cached `index.html` (the Worker serves scripts before Pages serves the page). Keep it that way.
+- `render.js` `warmMats()` draws a speck of every shared material with the first level so nothing compiles a shader mid-level.
+- Supplies and geode bets use the run's purse; the grubstake jar pays into the next expedition's purse only.

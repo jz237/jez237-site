@@ -2,11 +2,12 @@
 // checks reproduce a run exactly. No rendering, no Math.random: every random number comes from W.rs.
 // Events for sound, effects and the HUD go into W.ev and are drained by the game each frame.
 import { T, SOLID, PHYS, TOOLS, STEP, PICK_HP, BLASTABLE, DIG, LOOT, GEMS, START, LIFE_EVERY, LEVELS, DEPTHS, BIOMES, BOSSES,
-  rampAt, endlessRamp, applyDiff, DIFFICULTY } from './config.js?v=19';
-import { tileAt, solidT, makeBody, stepBody, fallHurt, boxOverlapsTile, EPS } from './physics.js?v=19';
-import { generate, bossArena, hash, findName } from './levelgen.js?v=19';
-import { validateLevel } from './nav.js?v=19';
-import { updateBoss, makeBoss, bossHit } from './boss.js?v=19';
+  rampAt, endlessRamp, applyDiff, DIFFICULTY } from './config.js?v=20';
+import { tileAt, solidT, makeBody, stepBody, fallHurt, boxOverlapsTile, EPS } from './physics.js?v=20';
+import { generate, bossArena, hash, findName } from './levelgen.js?v=20';
+import { validateLevel } from './nav.js?v=20';
+import { updateBoss, makeBoss, bossHit } from './boss.js?v=20';
+import { placeThings, updateThings, strikeThings, blastThings, loosen, useThing, goldGain, finishJobs, modRamp, lampNear } from './things.js?v=20';
 
 export { STEP };
 export const rnd = (W) => { W.rs = (W.rs + 0x6D2B79F5) >>> 0; let t = W.rs; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -16,14 +17,14 @@ export const drainEvents = (W) => { const e = W.ev; W.ev = []; return e; };
 export const cloneWorld = (W) => structuredClone(W);
 
 // ------------------------------------------------------------------ world creation
-// opts: { seed, mode, diff, depth, level, endlessN, carry }
+// opts: { seed, mode, diff, depth, level, endlessN, carry, mods }
 export function makeWorld(o) {
   const diff = o.diff || 'normal', D = DIFFICULTY[diff] || DIFFICULTY.normal;
   const endless = o.mode === 'endless';
   const depth = o.depth || 0, level = o.level || 0, n = o.endlessN || 0;
   const biome = endless ? (n === 0 ? 0 : (Math.floor(n / 3)) % 5) : depth;
   const base = endless ? endlessRamp(n) : rampAt(depth, Math.min(level, LEVELS - 1));
-  const ramp = applyDiff(base, diff);
+  const mods = o.mods || [], ramp = modRamp(applyDiff(base, diff), mods);
   const seed = (o.seed >>> 0) || 1;
   const isBoss = !endless && level >= LEVELS;
   const M = isBoss ? bossArena(BIOMES[depth].boss, depth, seed)
@@ -32,9 +33,9 @@ export function makeWorld(o) {
   M.bed = bedrock(M, isBoss);
   const c = o.carry || {};
   const up = c.up || {};
-  const maxHp = Math.max(1, START.hearts + (up.heart || 0) + D.hearts);
+  const maxHp = mods.includes('glass') ? 1 : Math.max(1, START.hearts + (up.heart || 0) + D.hearts);
   const W = {
-    v: 1, seed, rs: hash(seed, depth, level, n, 99), n: 0, t: 0, mode: o.mode || 'campaign', diff, endless, depth, level, endlessN: n, biome, isBoss,
+    v: 1, seed, rs: hash(seed, depth, level, n, 99), n: 0, t: 0, mode: o.mode || 'campaign', diff, endless, depth, level, endlessN: n, biome, isBoss, mods, purse: c.purse || 0,
     ramp, M, ev: [], over: false, clear: false, clearT: 0, score: c.score || 0, lifePts: c.lifePts || 0,
     lives: c.lives ?? Math.max(1, START.lives + D.lives), cp: { x: M.start.x, y: M.start.y }, cpIdx: -1,
     stats: { gold: 0, gems: 0, kills: 0, secrets: 0, finds: 0, hits: 0, deaths: 0, time: 0, goldGot: 0, seen: 0, chests: 0 },
@@ -49,9 +50,9 @@ export function makeWorld(o) {
   const P = makeBody(M.start.x, W.cage.y);
   Object.assign(P, {
     id: 1, hp: Math.min(maxHp, c.hp ?? maxHp), maxHp, inv: 0, up, oilMax: TOOLS.oilMax + 30 * (up.lamp || 0),
-    dyn: c.dyn ?? START.dyn, dynMax: START.dynMax + 2 * (up.satchel || 0), flares: c.flares ?? START.flares, flareMax: START.flareMax + 2 * (up.pouch || 0),
-    helmet: (up.helmet ? 1 : 0) + (ramp.helmet >= 0.5 ? 1 : 0), keys: [], pickT: 0, pickCD: 0, pickAim: 0, throwT: 0, darkT: 0,
-    dead: false, deadT: 0, cause: '', input: { mx: 0, my: 0, jump: false, pick: false, dyn: false, flare: false }, prev: {}, inCage: true, lastHitT: -9,
+    dyn: mods.includes('powder') ? START.dynMax : c.dyn ?? START.dyn, buffs: {}, dynMax: START.dynMax + 2 * (up.satchel || 0), flares: c.flares ?? START.flares, flareMax: START.flareMax + 2 * (up.pouch || 0),
+    helmet: (up.helmet ? 1 : 0) + (ramp.helmet >= 0.5 ? 1 : 0) + (c.hat || 0), keys: [], pickT: 0, pickCD: 0, pickAim: 0, throwT: 0, darkT: 0,
+    dead: false, deadT: 0, cause: '', input: { mx: 0, my: 0, jump: false, pick: false, dyn: false, flare: false, use: false }, prev: {}, inCage: true, lastHitT: -9,
     perks: (c.perks || []).slice(0, 2),
   });
   if (P.perks.includes('spareflare')) P.flares = Math.min(P.flareMax, P.flares + 1);
@@ -82,6 +83,7 @@ export function makeWorld(o) {
   for (let i = 0; i < M.w * M.h; i++) if (!SOLID[M.tiles[i]] || M.tiles[i] !== T.ROCK) open++;
   W.openCells = open;
   if (isBoss) W.boss = makeBoss(W, BIOMES[depth].boss);
+  placeThings(W, hash(seed, 4242, depth, level * 16 + n));
   return W;
 }
 
@@ -196,7 +198,7 @@ export function step(W, dt = STEP) {
     const wasGround = P.ground;
     stepBody(M, P, inp, dt, plats, P.up.boots || 0);
     if (P.landed) {
-      const h = fallHurt(P.landed, P.up.boots || 0, P.perks.includes('surefoot') ? 1 : 0);
+      const h = P.buffs.feather ? 0 : fallHurt(P.landed, P.up.boots || 0, P.perks.includes('surefoot') ? 1 : 0);
       ev(W, 'land', { x: P.x, y: P.y, v: P.landed });
       if (h > 0) hurt(W, P, h >= 99 ? 99 : h, h >= 99 ? 'a long fall' : 'a hard landing');
     }
@@ -232,6 +234,8 @@ export function step(W, dt = STEP) {
       W.flares.push({ id: W.uid++, x: P.x + P.face * 0.3, y: P.y + (place ? 0.3 : 1.2), vx: place ? 0 : P.face * TOOLS.flareThrowVx + P.vx * 0.3, vy: place ? 0 : TOOLS.flareThrowVy * (I.my > 0.5 ? 1.4 : 1), life: TOOLS.flareLife, rest: false });
       ev(W, 'flare', { x: P.x, y: P.y + 1 });
     }
+    // the use key: levers, carts, the shrine, the trader, the rod, the stew pot
+    if (edge('use')) useThing(W, P, API);
     // hazards in the tiles
     const hw = PHYS.w / 2;
     if (boxOverlapsTile(M, P.x - hw, P.y, P.x + hw, P.y + 1.2, T.LAVA)) { ev(W, 'burn', { x: P.x, y: P.y }); die(W, P, 'the lava'); }
@@ -280,7 +284,7 @@ export function step(W, dt = STEP) {
 
   // --- lamp oil
   if (!P.dead && !P.inCage && !W.clear) {
-    P.oil = Math.max(0, P.oil - R.oilDrain * dt * (W.isBoss ? 0.35 : 1) * (P.perks.includes('steadylamp') ? 0.85 : 1));
+    P.oil = Math.max(0, P.oil - (P.buffs.ember ? 0 : R.oilDrain) * dt * (W.isBoss ? 0.35 : 1) * (P.perks.includes('steadylamp') ? 0.85 : 1));
     if (P.oil <= 0) {
       P.darkT += dt;
       if (P.darkT >= TOOLS.oilDarkHurt) { P.darkT = 0; hurt(W, P, 1, 'the dark'); }
@@ -319,6 +323,7 @@ export function step(W, dt = STEP) {
   updateStalac(W, dt, P);
   updateGeysers(W, dt, P);
   updateProj(W, dt, P);
+  updateThings(W, dt, P, API);
   updatePickups(W, dt, P);
   if (W.boss) updateBoss(W, dt, P, API);
   updateZones(W, dt, P);
@@ -344,6 +349,7 @@ function levelClear(W) {
   W.stats.seenPct = pct;
   const bonus = { clear: addScore(W, LOOT.levelClear), explore: addScore(W, Math.round(LOOT.explore * pct / 10) * 10) };
   W.bonus = bonus;
+  finishJobs(W, API);
   ev(W, 'clear', { x: P.x, y: P.y });
 }
 export function bossCleared(W) { levelClear(W); }
@@ -371,6 +377,7 @@ function pickStrike(W, P) {
     else { e.st = 'back'; e.t = 0; }
   }
   if (W.boss && bossHit(W, W.boss, sx, sy, 'pick', 1 + 0.5 * lvl, API)) hit = true;
+  if (!hit && W.things) hit = strikeThings(W, P, sx, sy, API);
   if (hit) return;
   // then the rock: the cell at the swing point (forward: body middle, then feet height)
   const hs = aim === 0 ? [P.y + 0.85, P.y + 0.2, P.y + 1.5] : aim === 1 ? [P.y + 1.9] : [P.y - 0.5];
@@ -382,7 +389,7 @@ function pickStrike(W, P) {
     // where the point bit (for the dent the renderer carves): the face of the cell toward the digger
     const at = { aim, dir: P.face, hx: aim === 0 ? (P.face > 0 ? cx : cx + 1) : P.x + P.face * 0.3, hy: aim === 0 ? Math.min(cy + 0.85, Math.max(cy + 0.15, hy)) : aim === 1 ? cy : cy + 1 };
     if (!need || (t === T.ROCK && M.bed[i])) { ev(W, 'clink', { x: cx + 0.5, y: cy + 0.5, hard: t === T.HARD || t === T.DOOR, bed: t === T.ROCK, ...at }); return; }
-    M.hp[i] += 1 + (lvl >= 2 ? 1 : 0) + (lvl >= 1 && W.n % 2 === 0 ? 1 : 0);
+    M.hp[i] += (P.buffs.drill ? 9 : 0) + 1 + (lvl >= 2 ? 1 : 0) + (lvl >= 1 && W.n % 2 === 0 ? 1 : 0);
     ev(W, t === T.VEIN || t === T.GEMV ? 'ore' : 'pick', { x: cx + 0.5, y: cy + 0.5, t, f: Math.min(1, M.hp[i] / need), ...at });
     if (M.hp[i] >= need) breakTile(W, cx, cy, 'pick');
     return;
@@ -399,7 +406,9 @@ function breakTile(W, x, y, how) {
   for (const b of W.bats) if (b.st === 'hang' && Math.floor(b.hx) === x && Math.floor(b.hy) + 1 === y) { b.st = 'wake'; b.t = 0; ev(W, 'batwake', { x: b.x, y: b.y }); }
   for (const c of W.crawlers) if (!c.dead && Math.floor(c.x) === x && Math.floor(c.y + 0.01) - 1 === y) { c.fall = true; c.vy = 0; }
   for (const l of W.loot) if (!l.got && !l.fly && Math.abs(l.x - (x + 0.5)) < 0.8 && Math.floor(l.y + 0.01) - 1 === y) { l.fly = true; l.vx = l.vx || 0; l.vy = 0; l.t = 0.35; l.rest = false; }
+  loosen(W, x, y);
   if (t === T.VEIN) {
+    if (W.tally) W.tally.veins++;
     const n = 2 + Math.floor(rnd(W) * 3) + (W.players[0].perks.includes('luckypick') ? 1 : 0);
     for (let k = 0; k < n; k++) W.loot.push({ id: W.uid++, k: 'gold', x: x + 0.5, y: y + 0.3, vx: rr(W, -2.5, 2.5), vy: rr(W, 2, 5), v: Math.round(rr(W, 40, 90) / 5) * 5, fly: true, got: false, t: 0 });
   }
@@ -467,6 +476,7 @@ export function explode(W, b, radius = TOOLS.dynRadius, own = true) {
   for (const s of W.stalac) if (s.st === 'idle' && D2(s.x, s.y, b.x, b.y) < r2 * 2) { s.st = 'fall'; s.vy = 0; }
   for (const o of W.bombs) if (!o.dead && o !== b && D2(o.x, o.y, b.x, b.y) < r2) o.fuse = Math.min(o.fuse, 0.12);
   if (W.boss) bossHit(W, W.boss, b.x, b.y, 'blast', 3, API, radius);
+  blastThings(W, b.x, b.y, radius, API);
   // the digger
   if (!P.dead) {
     const d = Math.sqrt(D2(P.x, P.y + 0.8, b.x, b.y));
@@ -593,6 +603,7 @@ function updateShades(W, dt, P) {
       const sp = (R.shadeSpeed || 1) * (P.dead ? -0.5 : 1);
       s.x += dx / l * sp * dt + Math.sin(s.life * 1.3) * 0.3 * dt; s.y += dy / l * sp * dt + Math.cos(s.life * 1.7) * 0.25 * dt;
       if (litBy(W, s.x, s.y)) dispel(W, s);
+      else if (lampNear(W, s.x, s.y, 3.2)) { s.st = 'fade'; s.t = 0; }
       else if (!P.dead && l < 0.75) { if (hurt(W, P, 1, 'a pale shade', s.x)) { P.oil = Math.max(0, P.oil - 15); s.st = 'fade'; s.t = 0; } }
       if (s.life > 45) { s.st = 'fade'; s.t = 0; }
     } else if (s.st === 'fade') { if (s.t > 1) s.dead = true; }
@@ -714,7 +725,7 @@ function updatePickups(W, dt, P) {
     if (D2(l.x, l.y + 0.3, px, py) > r * r + 0.3) continue;
     if (l.k === 'chest') {
       l.got = true; W.stats.chests++;
-      addScore(W, l.v, l.x, l.y);
+      const cv = l.v * ((W.levelEvent === 'goldrush') ? 1.5 : 1); addScore(W, cv, l.x, l.y); W.purse += cv;
       ev(W, 'chest', { x: l.x, y: l.y, v: l.v });
       for (let k = 0; k < 5; k++) W.loot.push({ id: W.uid++, k: 'gold', x: l.x, y: l.y + 0.6, vx: rr(W, -2.5, 2.5), vy: rr(W, 3, 6), v: 100, fly: true, got: false, t: 0 });
       if (rnd(W) < 0.5) W.loot.push({ id: W.uid++, k: 'gem', gem: Math.floor(rnd(W) * GEMS.length), x: l.x, y: l.y + 0.6, vx: rr(W, -1, 1), vy: 5, v: 600, fly: true, got: false, t: 0 });
@@ -725,8 +736,8 @@ function updatePickups(W, dt, P) {
     if (l.k === 'flare' && P.flares >= P.flareMax) continue;
     if (l.k === 'heart' && P.hp >= P.maxHp) continue;
     l.got = true;
-    if (l.k === 'gold') { const pts = addScore(W, l.v, l.x, l.y); W.stats.gold += pts; W.stats.goldGot++; ev(W, 'gold', { x: l.x, y: l.y, v: pts }); }
-    else if (l.k === 'gem') { const pts = addScore(W, l.v, l.x, l.y); W.stats.gems++; W.stats.gold += pts; ev(W, 'gem', { x: l.x, y: l.y, v: pts, gem: l.gem }); }
+    if (l.k === 'gold') { const pts = addScore(W, goldGain(W, l, P), l.x, l.y); W.stats.gold += pts; W.purse += pts; if (!l.ex) W.stats.goldGot++; ev(W, 'gold', { x: l.x, y: l.y, v: pts, n: W.combo }); }
+    else if (l.k === 'gem') { const pts = addScore(W, goldGain(W, l, P), l.x, l.y); W.stats.gems++; W.stats.gold += pts; W.purse += pts; ev(W, 'gem', { x: l.x, y: l.y, v: pts, gem: l.gem, n: W.combo }); }
     else if (l.k === 'oil') { P.oil = Math.min(P.oilMax, P.oil + TOOLS.oilCan); ev(W, 'oil', { x: l.x, y: l.y }); }
     else if (l.k === 'dyn') { P.dyn = Math.min(P.dynMax, P.dyn + 2); ev(W, 'tool', { x: l.x, y: l.y, what: 'dyn' }); }
     else if (l.k === 'flare') { P.flares = Math.min(P.flareMax, P.flares + 2); ev(W, 'tool', { x: l.x, y: l.y, what: 'flare' }); }
@@ -760,5 +771,5 @@ const API = { hurt, ev, rnd, rr, addScore, explode, litBy, killBat, bossCleared,
 // a run's carry-over into the next level
 export function carryOut(W) {
   const P = W.players[0];
-  return { score: W.score, lifePts: W.lifePts, lives: W.lives, hp: P.hp, dyn: P.dyn, flares: P.flares, oil: P.oil, up: P.up, perks: P.perks };
+  return { score: W.score, lifePts: W.lifePts, lives: W.lives, hp: P.hp, dyn: P.dyn, flares: P.flares, oil: P.oil, up: P.up, perks: P.perks, purse: W.purse };
 }

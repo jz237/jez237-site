@@ -1,7 +1,7 @@
 // Browser check (Playwright + headless Edge):
 //   - the ?test=1 self-test page passes
 //   - ?fixed frames of depth 1 (the gentle start), every depth, every guardian, phone portrait + landscape
-//   - the attract demo starts by itself after ~14 s idle on the title
+//   - the attract demo starts by itself after ~90 s idle on the title
 //   - AI PLAYTHROUGH from the depth 1 guardian: it falls, the store shows, the run rolls on into depth 2
 //   - a real game over shows the initials prompt; the title shows the version
 //   - shader programs stay flat after warm-up; no console errors; no score POSTs (all intercepted)
@@ -101,8 +101,8 @@ try {
   }
   if (want('demo')) {
     await fixedTitle(page);
-    const started = await runUntil(page, "window.__gd.G.mode === 'demo'", 60 * 20, 60);
-    ok(started, 'attract demo starts by itself after about 14 s idle on the title');
+    const started = await runUntil(page, "window.__gd.G.mode === 'demo'", 60 * 100, 60);
+    ok(started, 'attract demo starts by itself after 90 s idle on the title');
     await play(page, 60 * 10);
     await snap(page, 'demo');
     ok(await ev(page, () => window.__gd.G.mode === 'demo' && !document.getElementById('demo-badge').classList.contains('hidden')), 'attract demo plays with the DEMO badge');
@@ -121,6 +121,7 @@ try {
   if (want('museum')) {
     await fixedTitle(page);
     await ev(page, () => { window.__gd.journal.relic.push(0, 2, 5); window.__gd.journal.fossil.push(0); });
+    await ev(page, () => document.querySelectorAll('#title details').forEach((d) => { d.open = true; }));
     await page.click('#title [data-act="museum"]');
     await ev(page, () => window.__gd.tick(120));
     await snap(page, 'museum');

@@ -4,18 +4,20 @@
 // re-aimed every frame at the nearest flares, fires, lanterns, crystals and lava): their number never changes,
 // so no material ever recompiles mid-game.
 import * as THREE from '../vendor/three.module.min.js';
-import { T, SOLID, PHYS, TOOLS, GEMS, BIOMES, variantOf } from './config.js?v=19';
-import { Cave, rockMaterial } from './cavemesh.js?v=19';
-import { rockTextures, spriteTextures, waterTextures } from './textures.js?v=19';
-import { FX, CALM } from './fx.js?v=19';
-import { Post } from './post.js?v=19';
-import * as MD from './models.js?v=19';
-import { buildDecor, bake } from './decor.js?v=19';
-import { Digger, loadDiggerAsset } from './digger.js?v=19';
-import { buildDetail } from './detail.js?v=19';
-import { buildLiving } from './living.js?v=19';
-import { buildLoose } from './loose.js?v=19';
-import { protos as rockProtos } from './detail.js?v=19';
+import { T, SOLID, PHYS, TOOLS, GEMS, BIOMES, variantOf } from './config.js?v=20';
+import { Cave, rockMaterial } from './cavemesh.js?v=20';
+import { rockTextures, spriteTextures, waterTextures } from './textures.js?v=20';
+import { FX, CALM } from './fx.js?v=20';
+import { Post } from './post.js?v=20';
+import * as MD from './models.js?v=20';
+import { buildDecor, bake } from './decor.js?v=20';
+import { Digger, loadDiggerAsset } from './digger.js?v=20';
+import { buildDetail } from './detail.js?v=20';
+import { buildLiving } from './living.js?v=20';
+import { buildLoose } from './loose.js?v=20';
+import { protos as rockProtos } from './detail.js?v=20';
+import { ThingViews, Portraits } from './thingviews.js?v=20';
+import * as M2 from './models2.js?v=20';
 
 export function pickQuality(name) {
   const mobile = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad/i.test(navigator.userAgent);
@@ -207,6 +209,7 @@ export class Renderer {
     this.fx = new FX(this.scene, this.tex, q, (x, y) => this.solidAt(x, y), (x, y, z, i, c, d, rng) => this.flash(x, y, z, i, c, d, rng));
     this.level = new THREE.Group(); this.scene.add(this.level);
     this.views = new Map();
+    this.things = new ThingViews(this); this.portraits = new Portraits(this.r);
     this.zoneMeshes = [];
     this.zoneMat = new THREE.ShaderMaterial({ vertexShader: ZVERT, fragmentShader: ZFRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
       uniforms: { uCol: { value: new THREE.Color(1, 0.6, 0.2) }, uA: { value: 1 }, uT: { value: 0 }, uShape: { value: 0 }, uLive: { value: 0 } } });
@@ -237,7 +240,7 @@ export class Renderer {
 
   // the realistic digger (a skinned, motion-captured body); the old built digger stands in if it fails to load
   async loadDigger() {
-    try { this.digGltf = await loadDiggerAsset('assets/digger.glb?v=19'); } catch (e) { console.warn('digger asset', e); }
+    try { this.digGltf = await loadDiggerAsset('assets/digger.glb?v=20'); } catch (e) { console.warn('digger asset', e); }
   }
   makePlayer() {
     if (this.digGltf) {
@@ -256,13 +259,21 @@ export class Renderer {
   }
 
   // ------------------------------------------------------------------ building a level
+  // one speck of every shared material, always drawn with the first levels, so a first gem, ghost or crystal never
+  // stops the game to compile a shader
+  warmMats() {
+    if (this.warmed) return; this.warmed = new THREE.Group(); const g = new THREE.TetrahedronGeometry(0.001); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3), 3));
+    for (const k in MD.MATS) for (const s of [false, true]) { const m = new THREE.Mesh(g, MD.MATS[k]); m.frustumCulled = false; m.castShadow = s; m.receiveShadow = true; this.warmed.add(m); }
+    this.scene.add(this.warmed);
+  }
   load(W) {
+    this.warmMats();
     const M = W.M; this.M = M; this.W = W;
     // clear the old level
     if (this.living) { this.living.dispose(); this.living = null; }
     if (this.loose) { this.loose.dispose(); this.loose = null; }
     for (const c of [...this.level.children]) { this.level.remove(c); c.traverse?.((o) => { if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose(); }); }
-    this.views.clear(); this.emitters = [];
+    this.views.clear(); this.emitters = []; this.things.reset();
     this.fx.clear();
     const look = this.look = strataLook(M.biome, W.endless ? Math.floor(W.endlessN / 5) : 0, variantOf(M));
     Object.assign(this.rockMat.userData.U.uGlow.value, new THREE.Color().fromArray(look.glow));
@@ -517,7 +528,7 @@ export class Renderer {
     const G = new THREE.Group(); this.level.add(G);
     const stone = new THREE.MeshStandardMaterial({ map: this.tex.rock.alb, color: 0x9a8670, roughness: 0.9 });
     this.tex.rock.alb.repeat.set(6, 2);
-    const N = 6, gap = 8;
+    const N = 8, gap = 8;
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(N * gap + 16, 16), new THREE.MeshStandardMaterial({ map: this.tex.rock.alb, color: 0x6e5d4c, roughness: 0.95 }));
     floor.rotation.x = -Math.PI / 2; floor.position.set((N - 1) * gap / 2, 0, -1); floor.receiveShadow = true; G.add(floor);
     const wall = new THREE.Mesh(new THREE.PlaneGeometry(N * gap + 16, 12), stone); wall.position.set((N - 1) * gap / 2, 5, -4.6); wall.receiveShadow = true; G.add(wall);
@@ -529,11 +540,12 @@ export class Renderer {
       const ax = i * gap;
       const frame = obj(make('timberFrame', 7.4, 7)); frame.position.set(ax, 0, -3.3); statics.push(frame);
       const slots = [];
-      let ids;
-      if (i < 5) ids = [i * 3, i * 3 + 1, i * 3 + 2];
+      if (i > 5) { this.cabinet(i, ax, journal, statics, slots, G); }
+      let ids = [];
+      if (i > 5) ids = null; else if (i < 5) ids = [i * 3, i * 3 + 1, i * 3 + 2];
       else ids = journal.endless.filter((e) => e.kind === 'relic').slice(-3).map((e) => e.id);
-      while (ids.length < 3) ids.push(-1);
-      ids.forEach((id, k) => {
+      while (ids && ids.length < 3) ids.push(-1);
+      if (ids) ids.forEach((id, k) => {
         const px = ax + (k - 1) * 2.3;
         const ped = obj(make('pedestal')); ped.position.set(px, 0, -2.2); statics.push(ped);
         const found = id >= 0 && (id >= 100 ? journal.endless.some((e) => e.kind === 'relic' && e.id === id) : journal.relic.includes(id));
@@ -549,8 +561,8 @@ export class Renderer {
       }
       const ln = obj(make('lantern')); ln.position.set(ax, 6.2, -2.0); statics.push(ln);
       const any = slots.some((s) => s.found);
-      const acc = i < 5 ? LOOKS[i].accent : [0.9, 0.8, 1];
-      alcoves.push({ x: ax, slots, any, acc, name: i < 5 ? biomes[i].name : 'THE ENDLESS DEEP' });
+      const acc = i < 5 ? LOOKS[i].accent : i === 6 ? [0.6, 1, 0.55] : i === 7 ? [1, 0.6, 0.9] : [0.9, 0.8, 1];
+      alcoves.push({ x: ax, slots, any, acc, kind: i > 5 ? (i === 6 ? 'critter' : 'mineral') : 'relic', name: i < 5 ? biomes[i].name : ['THE ENDLESS DEEP', 'THE MENAGERIE', 'THE MINERAL CABINET'][i - 5] });
       this.emitters.push({ key: 'm' + i, x: ax, y: 5.4, z: -1.5, col: any ? [1, 0.72, 0.42] : [0.5, 0.42, 0.34], int: any ? 22 : 7, range: 14, pri: 5, flick: 1 });
       // a coloured glow behind each depth's alcove
       const back = new THREE.Mesh(new THREE.PlaneGeometry(6.5, 6), new THREE.MeshBasicMaterial({ map: this.tex.glow, color: new THREE.Color().fromArray(acc).multiplyScalar(any ? 0.5 : 0.15), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
@@ -561,6 +573,25 @@ export class Renderer {
     if (!this.player) this.makePlayer();
     const pl = this.player; pl.root.position.set(-3.35, 0, 0.6); pl.root.rotation.set(0, Math.PI / 2, 0); pl.root.visible = true;
     this.cam.x = 0; this.cam.y = 2; this.cam.d = 8;
+  }
+  // three shelves of five: critters in glass cloches, or minerals on brass stands
+  cabinet(i, ax, journal, statics, slots, G) {
+    const kind = i === 6 ? 'critter' : 'mineral', have = journal[kind] || [];
+    const wood = new THREE.MeshStandardMaterial({ color: 0x5a3a22, roughness: 0.75 }), brass = new THREE.MeshStandardMaterial({ color: 0xc9963a, roughness: 0.35, metalness: 0.9 });
+    const glass = new THREE.MeshPhysicalMaterial({ color: 0xbfe8ff, roughness: 0.05, transparent: true, opacity: 0.05, depthWrite: false });
+    const box = (w, h, d, x, y, z, m) => { const q = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); q.position.set(x, y, z); q.castShadow = q.receiveShadow = true; G.add(q); };
+    for (let s = 0; s < 3; s++) { const y = 0.32 + s * 0.98; box(6.3, 0.1, 0.95, ax, y, -2.75, wood); box(6.3, 0.05, 0.04, ax, y + 0.02, -2.26, brass); }
+    box(6.5, 3.3, 0.1, ax, 1.65, -3.25, wood); for (const s of [-1, 1]) box(0.14, 3.3, 1, ax + s * 3.2, 1.65, -2.75, wood); box(6.7, 0.12, 1.1, ax, 3.32, -2.75, wood);
+    for (let id = 0; id < 15; id++) {
+      const s = 2 - Math.floor(id / 5), px = ax + (id % 5 - 2) * 1.18, y = 0.37 + s * 0.98, found = have.includes(id);
+      let rel = null; box(0.6, 0.06, 0.6, px, y + 0.03, -2.72, found ? brass : wood);
+      if (found) {
+        rel = new THREE.Group(); const o = obj(M2[kind](id)), bb = new THREE.Box3().setFromObject(o), z = bb.getSize(new THREE.Vector3()), c = bb.getCenter(new THREE.Vector3()), k = 0.62 / Math.max(z.x, z.y, z.z, 0.1);
+        o.scale.multiplyScalar(k); o.position.set(-c.x * k, -bb.min.y * k, -c.z * k); rel.add(o); rel.position.set(px, y + 0.1, -2.72); G.add(rel);
+        if (kind === 'critter') { const g = new THREE.Mesh(new THREE.CapsuleGeometry(0.4, 0.06, 8, 24), glass); g.position.set(px, y + 0.4, -2.72); G.add(g); }
+      } else { const q = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.4), new THREE.MeshBasicMaterial({ map: this.tex.glow, color: 0x6a5a48, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false })); q.position.set(px, y + 0.35, -2.6); G.add(q); }
+      slots.push({ id, found, rel, x: px, y: y + 0.1 });
+    }
   }
   museumFrame(dt, sel) {
     const Mu = this.museum; if (!Mu) return;
@@ -584,10 +615,10 @@ export class Renderer {
     }
     const R = pl.rig, s = Math.sin(pl.phase) * (walking ? 0.6 : 0);
     if (!pl.dig && R.legL) { R.legL.rotation.z = s; R.legR.rotation.z = -s; R.armL.rotation.z = -s * 0.7; R.armR.rotation.z = s * 0.7; R.hips.position.y = 0.9 + Math.abs(Math.cos(pl.phase)) * 0.04 * (walking ? 1 : 0); }
-    for (const al of Mu.alcoves) for (const sl of al.slots) if (sl.rel) { sl.rel.rotation.y = t * 0.5 + sl.x; sl.rel.position.y = 1.08 + Math.sin(t * 1.4 + sl.x) * 0.05; if (Math.random() < dt * 1.5) this.fx.glint(sl.x + (Math.random() - 0.5) * 0.5, 1.2 + Math.random() * 0.6, -2.0, 0.6, [1, 0.9, 0.7]); }
+    for (const al of Mu.alcoves) for (const sl of al.slots) if (sl.rel) { sl.rel.rotation.y = t * 0.5 + sl.x; sl.rel.position.y = (sl.y || 1.08) + Math.sin(t * 1.4 + sl.x) * (sl.y ? 0.02 : 0.05); if (Math.random() < dt * 1.5) this.fx.glint(sl.x + (Math.random() - 0.5) * 0.5, 1.2 + Math.random() * 0.6, -2.0, 0.6, [1, 0.9, 0.7]); }
     // light: the lanterns (pool) and the helmet lamp as a key light on the chosen alcove
     const L = this.pool;
-    Mu.alcoves.forEach((al, i) => { const l = L[i]; if (!l) return; l.l.position.set(al.x, 5.4, -1.2); l.l.color.setRGB(1, 0.72, 0.45); l.l.distance = 14; l.l.intensity = (al.any ? 12 : 4) * (0.92 + Math.sin(t * 6 + i) * 0.04); });
+    [...Mu.alcoves].sort((a, b) => Math.abs(a.x - Mu.camX) - Math.abs(b.x - Mu.camX)).forEach((al, i) => { const l = L[i]; if (!l) return; l.l.position.set(al.x, 5.4, -1.2); l.l.color.setRGB(1, 0.72, 0.45); l.l.distance = 14; l.l.intensity = (al.any ? 12 : 4) * (0.92 + Math.sin(t * 6 + i) * 0.04); });
     for (let i = Mu.alcoves.length; i < L.length; i++) L[i].l.intensity = 0;
     for (const F of this.flashes) F.l.intensity = 0;
     this.lamp.position.set(Mu.camX + 1.5, 6.5, 5); this.lamp.target.position.set(Mu.camX, 1, -2.5); this.lamp.intensity = 140; this.lamp.distance = 24; this.lamp.angle = 0.55;
@@ -651,6 +682,7 @@ export class Renderer {
   event(e, W) {
     const fx = this.fx, z = 0.3;
     if (this.living) this.living.event(e, W);
+    this.things.event(e, W);
     if (this.loose) this.loose.event(e, W);   // before a re-mesh: the dents on a broken cell are dropped first
     switch (e.k) {
       case 'break': {
@@ -1011,6 +1043,7 @@ export class Renderer {
       v.root.position.set(p.x, p.y, 0.3);
       if (Math.random() < dt * 20) this.fx.splash(p.x, p.y, 0.3, 0.05);
     }
+    this.things.sync(W, dt, view);
     for (const [k, v] of this.views) if (!seen.has(k)) { this.level.remove(v.root); this.views.delete(k); }
   }
 
@@ -1146,6 +1179,7 @@ export class Renderer {
     for (const b of W.bombs) if (!b.dead) cand.push({ key: 'b' + b.id, x: b.x, y: b.y + 0.3, z: 0.4, col: [1, 0.6, 0.3], int: 1.5, range: 3, pri: 5 });
     if (W.boss && this.boss && W.boss.kind === 'heart') cand.push({ key: 'boss', x: W.boss.x, y: W.boss.y + 4, z: -3, col: [1, 0.35, 0.1], int: 30, range: 26, pri: 8 });
     if (W.boss && this.boss && W.boss.kind === 'warden') cand.push({ key: 'boss', x: W.boss.x, y: W.M.arena.floorY + 3, z: 1, col: [0.7, 0.45, 1], int: 8, range: 12, pri: 8 });
+    this.things.lights(W, cand);
     for (const e of this.emitters) { if (e.int > 0) cand.push(e); }
     for (const c of cand) { const d2 = (c.x - cx) ** 2 + (c.y - cy) ** 2; c.score = (c.pri + 1) / (1 + d2 / 120); }
     cand.sort((a, b) => b.score - a.score);

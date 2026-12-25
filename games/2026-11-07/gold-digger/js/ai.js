@@ -4,9 +4,9 @@
 //   'demo':  sharp and curious: hunts every relic, fossil, wonder and secret, then takes the lift down.
 // It plans over the navigation graph (nav.js), whose jumps were probed with the real physics, and replans
 // whenever the tiles change (rock broken, gates opened) or it ends up somewhere it did not expect.
-import { T, PHYS, TOOLS, STEP, SOLID } from './config.js?v=19';
-import { tileAt, solidT, fallHurt } from './physics.js?v=19';
-import { buildNav, search, pathTo, nodeAt, probeInput, K_STAND, K_CLIMB, K_SWIM } from './nav.js?v=19';
+import { T, PHYS, TOOLS, STEP, SOLID } from './config.js?v=20';
+import { tileAt, solidT, fallHurt } from './physics.js?v=20';
+import { buildNav, search, pathTo, nodeAt, probeInput, K_STAND, K_CLIMB, K_SWIM } from './nav.js?v=20';
 
 const D2 = (ax, ay, bx, by) => (ax - bx) * (ax - bx) + (ay - by) * (ay - by);
 function rngFrom(seed) { let s = seed >>> 0 || 7; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -53,6 +53,7 @@ export class Autopilot {
       if (!this.exec || this.exec.done || this.exec.kind !== 'probe' || !this.exec.started) this.choose(W, P, nav);
     }
     this.follow(W, P, nav, out);
+    if (!this.human) this.extras(W, P, out);
     // looping between goals without getting anywhere new: drop the side quests and head for the lift for a while
     const reg = Math.floor(P.x / 4) + ',' + Math.floor(P.y / 4) + ':' + W.level + ':' + W.depth;
     if (!this.regions || this.regionLvl !== W.seed) { this.regions = new Set(); this.regionLvl = W.seed; this.newRegT = this.t; }
@@ -64,6 +65,16 @@ export class Autopilot {
     if (this.goal && this.goal.kind !== 'exit' && this.t - (this.goalT ?? this.t) > 35) { this.skip.set(this.goal.key, this.t + 90); this.goal = null; this.plan = []; this.exec = null; }
     if (this.stuckT > 3.5 && this.goal) { this.skip.set(this.goal.key, this.t + 25); this.goal = null; this.plan = []; this.exec = null; this.stuckT = 0; out.jump = true; }
     return this.finish(out, P);
+  }
+  // the demo also shows off the odd jobs: smash what is in reach, pull levers, light stews (never spends gold)
+  extras(W, P, out) {
+    if (!P.ground || out.dyn) return;
+    const T2 = this.t % 0.4 < STEP * 1.5;
+    if (T2 && !out.pick && P.pickCD <= 0) for (const q of W.things || []) {
+      if (!(q.k === 'crate' || q.k === 'barrel' || q.k === 'urn' || q.k === 'geode') || q.st === 'gone') continue;
+      const dx = q.x - P.x; if (Math.abs(dx) < 1.35 && Math.abs(q.y - P.y) < 0.9 && (dx * P.face > 0 || Math.abs(dx) < 0.3)) { out.pick = true; break; }
+    }
+    const q = W.prompt; if (T2 && q && !q.cost && q.k !== 'chimes' && q.k !== 'rod') out.use = true;
   }
   finish(out, P) {
     // the pick fires on a press: never hold it two ticks running

@@ -1900,3 +1900,5 @@ export function heart() {
   if (core) core.material = MATS.core.clone();
   return { group: g, torso: by(g, 'torso'), core, fistL: by(g, 'fistL'), fistR: by(g, 'fistR'), head: by(g, 'head') };
 }
+// the kit, for the second model file (models2.js)
+export { Kit, make as protoMake, by, C as PAL, rng as modelRng, fbm as modelFbm, box, cyl, sph, hemi, cap, tor, cone, dode, octa, rbox, lathe, tube, plate, lump, roughen, prism };

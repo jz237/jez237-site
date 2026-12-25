@@ -1,11 +1,11 @@
 // ?test=1 self-test: determinism, exact replays, level generation, the difficulty ramp, every boss can be hurt,
 // every biome renders without errors and without new shader programs after warm-up.
-import { RAMP, DEPTHS, LEVELS, rampAt, STEP, BIOMES, REWARDS } from './config.js?v=19';
-import { makeWorld, step, drainEvents, cloneWorld } from './sim.js?v=19';
-import { Autopilot } from './ai.js?v=19';
-import { Recorder, Replay } from './replay.js?v=19';
-import { buildNav, validateLevel } from './nav.js?v=19';
-import { bossHit } from './boss.js?v=19';
+import { RAMP, DEPTHS, LEVELS, rampAt, STEP, BIOMES, REWARDS } from './config.js?v=20';
+import { makeWorld, step, drainEvents, cloneWorld } from './sim.js?v=20';
+import { Autopilot } from './ai.js?v=20';
+import { Recorder, Replay } from './replay.js?v=20';
+import { buildNav, validateLevel } from './nav.js?v=20';
+import { bossHit } from './boss.js?v=20';
 
 const hashW = (W) => { const P = W.players[0]; let h = 0; const s = `${P.x.toFixed(5)}|${P.y.toFixed(5)}|${P.hp}|${P.oil.toFixed(3)}|${W.score}|${W.n}|${W.bats.map((b) => b.x.toFixed(3) + b.st).join()}|${W.loot.filter((l) => l.got).length}|${W.M.tiles.reduce((a, t, i) => (a + t * (i % 97)) | 0, 0)}`; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return h; };
 
@@ -74,16 +74,25 @@ export async function run(ctx) {
     }
     // collection rewards: every condition reads a journal, perks change only what they say
     {
-      const empty = { relic: [], fossil: [], wonder: [], note: [], creature: [], secret: 0, endless: [], cache: [] };
+      const empty = { relic: [], fossil: [], wonder: [], note: [], creature: [], secret: 0, endless: [], cache: [], critter: [], mineral: [], fish: [], stars: 0, jobs: 0, lamps: 0 };
       const okNeed = REWARDS.every((r) => { const [h, n] = r.need(empty); return h === 0 && n > 0; });
       const a = makeWorld({ seed: 9, depth: 1, level: 0, carry: { perks: ['spareflare'] } }), b2 = makeWorld({ seed: 9, depth: 1, level: 0, carry: {} });
-      res('rewards: 14 collection rewards, perks apply only when equipped', okNeed && REWARDS.length === 14 && a.players[0].flares === b2.players[0].flares + 1, `${REWARDS.filter((r) => r.kind === 'perk').length} perks`);
+      res('rewards: 24 collection rewards, perks apply only when equipped', okNeed && REWARDS.length === 24 && a.players[0].flares === b2.players[0].flares + 1, `${REWARDS.filter((r) => r.kind === 'perk').length} perks`);
+    }
+    // the things to do: every level holds contracts and plenty to touch, a contract pays once, a prompt can be used
+    {
+      let few = 0, kinds = new Set(), n2 = 0;
+      for (let d = 0; d < DEPTHS; d++) for (let l = 0; l < LEVELS; l++) { const W = makeWorld({ seed: 31 + d * 5 + l, depth: d, level: l }); n2++; if (W.jobs.length !== 3 || W.things.length < 12) few++; for (const q of W.things) kinds.add(q.k); }
+      res('things: every level has three contracts and at least a dozen things to do', !few && kinds.size >= 14, `${n2} levels, ${kinds.size} kinds`);
+      const W = makeWorld({ seed: 12, depth: 1, level: 1 }), P = W.players[0], q = W.things.find((x) => x.k === 'crate' || x.k === 'barrel' || x.k === 'urn');
+      P.inCage = false; W.cage.state = 'up'; P.x = q.x - 0.7; P.y = q.y + 0.02; P.peakY = P.y; P.face = 1; for (let i = 0; i < 90; i++) { P.input = { pick: i % 45 === 10 }; step(W); } drainEvents(W);
+      res('things: a swing of the pick smashes a crate', W.tally.smash > 0, q.k);
     }
     // the museum builds and draws
-    ctx.toTitle(); ctx.R.loadMuseum({ relic: [0, 4, 9], fossil: [1], endless: [], cache: [] }, BIOMES);
+    ctx.toTitle(); ctx.R.loadMuseum({ relic: [0, 4, 9], fossil: [1], endless: [], cache: [], critter: [0, 5, 9], mineral: [2, 8] }, BIOMES);
     for (let i = 0; i < 20; i++) ctx.R.museumFrame(1 / 60, 1);
     ctx.toTitle();
-    res('museum: the hall builds and draws', !!ctx.R.museum && ctx.R.museum.alcoves.length === 6, `${ctx.R.museum.alcoves.filter((a) => a.any).length} alcoves with relics`);
+    res('museum: the hall builds and draws', !!ctx.R.museum && ctx.R.museum.alcoves.length === 8, `${ctx.R.museum.alcoves.filter((a) => a.any).length} alcoves with relics`);
     res('no console errors', !(window.__gdErrors || []).length, (window.__gdErrors || []).slice(0, 3).join(' | '));
   } catch (e) { res('test run crashed', false, e.stack || e.message); }
   window.__gdTests.done = true;

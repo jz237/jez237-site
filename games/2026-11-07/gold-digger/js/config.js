@@ -1,6 +1,6 @@
 // Gold Digger: every tunable in one place. The simulation (sim.js), the level generator (levelgen.js) and the
 // autopilot (ai.js) read only from here, so the Node checks and the browser agree exactly.
-export const VERSION = '1.8.0';
+export const VERSION = '2.0.0';
 export const STEP = 1 / 120;
 
 // ------------------------------------------------------------------ tiles (1 m cells, row 0 = bottom)
@@ -159,13 +159,16 @@ export const LIFE_EVERY = 80000;
 
 // ------------------------------------------------------------------ the general store between depths
 export const UPGRADES = [
-  { key: 'lamp', name: 'BRIGHTER LAMP', icon: '☀', col: '#ffd27a', max: 3, cost: [1500, 3000, 5000], desc: ['Wider light, bigger oil tank (+30)', 'Wider light, bigger oil tank (+30)', 'Wider light, bigger oil tank (+30)'] },
-  { key: 'boots', name: 'HOBNAIL BOOTS', icon: '⛸', col: '#c9a27a', max: 2, cost: [2000, 4000], desc: ['Survive longer falls (+1.6 m)', 'Survive longer falls (+1.2 m)'] },
-  { key: 'pick', name: 'STEEL PICK', icon: '⛏', col: '#b8c4d2', max: 2, cost: [1500, 3500], desc: ['Breaks rock in fewer swings, hits harder', 'Breaks rock in fewer swings, hits harder'] },
-  { key: 'heart', name: 'TOUGH HIDE', icon: '♥', col: '#ff7a6a', max: 2, cost: [2500, 5000], desc: ['One more heart', 'One more heart'] },
-  { key: 'satchel', name: 'POWDER SATCHEL', icon: '✷', col: '#ff9a4a', max: 2, cost: [1200, 2500], desc: ['Carry 2 more dynamite (+2 now)', 'Carry 2 more dynamite (+2 now)'] },
-  { key: 'pouch', name: 'FLARE POUCH', icon: '✦', col: '#ff5a8a', max: 2, cost: [1000, 2200], desc: ['Carry 2 more flares (+2 now)', 'Carry 2 more flares (+2 now)'] },
-  { key: 'helmet', name: 'HARD HAT', icon: '⛑', col: '#ffe08a', max: 1, cost: [1800], desc: ['Shrugs off one hit per level'] },
+  { key: 'lamp', name: 'BRIGHTER LAMP', icon: '☀', col: '#ffd27a', max: 3, cost: [2200, 4500, 7500], desc: ['Wider light, bigger oil tank (+30)', 'Wider light, bigger oil tank (+30)', 'Wider light, bigger oil tank (+30)'] },
+  { key: 'boots', name: 'HOBNAIL BOOTS', icon: '⛸', col: '#c9a27a', max: 2, cost: [3000, 6000], desc: ['Survive longer falls (+1.6 m)', 'Survive longer falls (+1.2 m)'] },
+  { key: 'pick', name: 'STEEL PICK', icon: '⛏', col: '#b8c4d2', max: 2, cost: [2200, 5200], desc: ['Breaks rock in fewer swings, hits harder', 'Breaks rock in fewer swings, hits harder'] },
+  { key: 'heart', name: 'TOUGH HIDE', icon: '♥', col: '#ff7a6a', max: 2, cost: [3600, 7500], desc: ['One more heart', 'One more heart'] },
+  { key: 'satchel', name: 'POWDER SATCHEL', icon: '✷', col: '#ff9a4a', max: 2, cost: [1800, 3600], desc: ['Carry 2 more dynamite (+2 now)', 'Carry 2 more dynamite (+2 now)'] },
+  { key: 'pouch', name: 'FLARE POUCH', icon: '✦', col: '#ff5a8a', max: 2, cost: [1500, 3200], desc: ['Carry 2 more flares (+2 now)', 'Carry 2 more flares (+2 now)'] },
+  { key: 'helmet', name: 'HARD HAT', icon: '⛑', col: '#ffe08a', max: 1, cost: [2600], desc: ['Shrugs off one hit per level'] },
+  { key: 'canary', name: 'PIT CANARY', icon: '♪', col: '#ffe95a', max: 1, cost: [2400], desc: ['Rides along and chirps when a secret or a find is near'] },
+  { key: 'magnet', name: 'LODESTONE', icon: '⊃', col: '#ff7a7a', max: 2, cost: [2000, 4400], desc: ['Gold within 2 m comes to you', 'Gold within 3 m comes to you'] },
+  { key: 'loupe', name: 'ASSAYER\'S LOUPE', icon: '◎', col: '#8ae0ff', max: 2, cost: [1900, 4200], desc: ['Gems and minerals are worth 25% more', 'Gems and minerals are worth 50% more'] },
 ];
 // what a typical player has bought by the start of each depth (sector select, ramp check)
 export const TYPICAL_UP = [
@@ -244,6 +247,16 @@ export const REWARDS = [
   { key: 'surefoot', kind: 'perk', name: 'SURE FOOT', desc: 'Survive falls a metre longer', how: 'Dig 2 fossils out of the rock', need: (j) => [j.fossil.length, 2] },
   { key: 'spareflare', kind: 'perk', name: 'SPARE FLARE', desc: 'Start every level with an extra flare', how: 'Find 3 wonders', need: (j) => [j.wonder.length, 3] },
   { key: 'keeneye', kind: 'perk', name: 'KEEN EYE', desc: 'Walls hiding a secret room glint gold', how: 'Open 5 secret rooms', need: (j) => [Math.min(j.secret || 0, 5), 5] },
+  { key: 'lamp-critter', kind: 'lamp', name: 'FIREFLY GREEN', col: 0xb6ff7a, how: 'Catch 8 kinds of cave critter', need: (j) => [(j.critter || []).length, 8] },
+  { key: 'lamp-rose', kind: 'lamp', name: 'ROSE QUARTZ', col: 0xffa8cc, how: 'Collect 8 mineral specimens', need: (j) => [(j.mineral || []).length, 8] },
+  { key: 'lamp-star', kind: 'lamp', name: 'STARLIGHT', col: 0xe8f0ff, how: 'Earn 30 contract stars', need: (j) => [Math.min(j.stars || 0, 30), 30] },
+  { key: 'pick-malachite', kind: 'pick', name: 'MALACHITE PICK', how: 'Collect 5 mineral specimens', need: (j) => [(j.mineral || []).length, 5], mat: { color: 0x1fae6a, metalness: 0.3, roughness: 0.25, emissive: 0x04301a } },
+  { key: 'pick-ember', kind: 'pick', name: 'EMBER PICK', how: 'Finish 40 contracts', need: (j) => [Math.min(j.jobs || 0, 40), 40], mat: { color: 0xff6a2a, metalness: 0.6, roughness: 0.3, emissive: 0xa02a00 } },
+  { key: 'pick-opal', kind: 'pick', name: 'OPAL PICK', how: 'Collect all 15 mineral specimens', need: (j) => [(j.mineral || []).length, 15], mat: { color: 0xd8f4ff, metalness: 0.2, roughness: 0.08, emissive: 0x2a6a8a } },
+  { key: 'gentle', kind: 'perk', name: 'GENTLE HANDS', desc: 'Critters no longer run from you', how: 'Catch 5 kinds of cave critter', need: (j) => [(j.critter || []).length, 5] },
+  { key: 'haggler', kind: 'perk', name: 'HAGGLER', desc: 'The mole trader takes a quarter off', how: 'Finish 10 contracts', need: (j) => [Math.min(j.jobs || 0, 10), 10] },
+  { key: 'longstreak', kind: 'perk', name: 'LONG STREAK', desc: 'Gold streaks last twice as long', how: 'Finish 20 contracts', need: (j) => [Math.min(j.jobs || 0, 20), 20] },
+  { key: 'lamplighter', kind: 'perk', name: 'LAMPLIGHTER', desc: 'Every lantern you light gives twice the oil', how: 'Light 40 old lanterns', need: (j) => [Math.min(j.lamps || 0, 40), 40] },
 ];
 export const MAX_PERKS = 2;
 
@@ -255,4 +268,8 @@ export const MEDALS = [
   ['secrets10', 'HOLLOW TAPPER', 'Open 10 secret rooms'], ['fossils', 'BONE DIGGER', 'Dig up 5 fossils'], ['nohit', 'UNSCATHED', 'Clear a level without a scratch'],
   ['allgold', 'NOTHING LEFT BEHIND', 'Collect every bit of gold in a level'], ['endless10', 'DEEP DIVER', 'Reach level 10 of the Endless Deep'],
   ['rich', 'GOLD FEVER', 'Score 100,000 in one run'], ['explorer', 'CARTOGRAPHER', 'See 95% of a level'], ['caches5', 'TREASURE HUNTER', 'Dig up 5 buried caches'],
+  ['critters5', 'CRITTER FRIEND', 'Catch 5 kinds of critter'], ['critters15', 'NATURALIST', 'Catch all 15 kinds of critter'], ['minerals5', 'ROCK HOUND', 'Collect 5 mineral specimens'], ['minerals15', 'GEOLOGIST', 'Collect all 15 mineral specimens'],
+  ['sweep', 'CLEAN SWEEP', 'Finish all three contracts in a level'], ['jobs25', 'COMPANY MAN', 'Finish 25 contracts'], ['stars45', 'STAR MINER', 'Earn 45 contract stars'], ['streak25', 'MIDAS TOUCH', 'Reach a gold streak of 25'],
+  ['ratking', 'RAT CATCHER', 'Rob 5 pack rats'], ['maestro', 'MAESTRO', 'Solve 5 singing crystals'], ['angler', 'ANGLER', 'Land 5 kinds of fish'], ['daily3', 'REGULAR', 'Dig the Daily Dig 3 days running'],
+  ['lamps50', 'LAMPLIGHTER', 'Light 50 old lanterns'], ['smash200', 'BULL IN A MINE', 'Smash 200 crates, barrels and urns'],
 ];
