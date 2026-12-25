@@ -24370,5 +24370,61 @@
     ]
    }
   ]
+ },
+ "2026-12-25-factual-infographic-factual-infographic-how-a-cat-s-coat-tu": {
+  "dek": "Some Norwegian Forest Cats start out dark and grow into a warm amber coat. The change is associated with a recessive variant of the pigment-regulating gene MC1R.",
+  "glance": [
+   [
+    "Coat color",
+    "Amber"
+   ],
+   [
+    "Documented breed",
+    "Norwegian Forest Cat"
+   ],
+   [
+    "Gene",
+    "MC1R"
+   ],
+   [
+    "Inheritance",
+    "Autosomal recessive"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "A coat that lightens",
+    "body": [
+     "Amber is a coat color, not a disease. An amber kitten can start out black or dark tabby. As the cat grows, the coat gradually lightens toward amber or cinnamon. The color at birth alone does not reveal the adult amber coat."
+    ],
+    "sources": [
+     "ag",
+     "omia",
+     "lab"
+    ]
+   },
+   {
+    "heading": "The pigment behind amber",
+    "body": [
+     "MC1R stands for melanocortin 1 receptor. It helps regulate whether dark eumelanin or yellow to reddish pheomelanin is produced. As the amber coat develops, its color shifts away from dark pigment. The associated variant, a change from G to A at coding position 250, changes aspartic acid to asparagine at position 84 in the receptor."
+    ],
+    "sources": [
+     "ag",
+     "omia",
+     "lab"
+    ]
+   },
+   {
+    "heading": "Why carriers do not look amber",
+    "body": [
+     "Amber is autosomal recessive. A cat with two copies of the amber e allele shows the amber coloration. A cat with one E and one e is a carrier but does not show amber. The amber variant is distinct from the X-linked Orange locus, even though amber can also give a cat a warm-colored coat."
+    ],
+    "sources": [
+     "ag",
+     "omia",
+     "lab"
+    ]
+   }
+  ]
  }
 }

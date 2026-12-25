@@ -107,6 +107,103 @@
     }
   },
   {
+    "id": "2026-12-25-factual-infographic-factual-infographic-how-a-cat-s-coat-tu",
+    "title": "Factual infographic: How a Cat’s Coat Turns Amber",
+    "tests": "factual_subtype: cat-infographic; cat_category: coats-and-genetics; ; archive_slot=2026-12-25T08:20; concept=norwegian-forest-cat-amber-mc1r-coat-color-development; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create the final portrait-format Cat Atlas scientific illustration itself, not a photographed page. The title is “How a Cat’s Coat Turns Amber” and the subtitle is “MC1R in Norwegian Forest Cats.” The hero is one adult Norwegian Forest Cat in a relaxed three-quarter seated pose turning toward the viewer, warm golden-cinnamon amber coat, lifelike long fur and individual whiskers; painted in layered gouache and hair-fine ink, deep umber shadow under its chest and subtle warm ivory light across its shoulder. Keep the pose anatomical and the golden tone natural, never neon orange. Work on a warm gray field with pale cool-sage shadows and restrained copper ink. Keep the adult dominant, slightly right of center. On the upper left paint a smaller but finely realized dark brown tabby kitten portrait as an illustrative earlier coat, linked to the adult by one tapered, open curve. Under the kitten write “Early coat” and “An amber kitten can start out black or dark tabby.” Near the adult’s shoulder write “As the cat grows” and “The coat gradually lightens toward amber or cinnamon. The coat at birth does not tell the whole story.” This is an example of color development, not a growth timetable or guaranteed exact shade. Use two broad painterly fur swatches low on the left, linked to the studies with elegant leader lines, not a microscopic depiction. Text for this area: “MC1R helps regulate pigment” and “Eumelanin gives dark tones. Pheomelanin gives yellow to reddish tones. Amber shifts the growing coat away from dark pigment.” Tuck a clear genetic note into the open paper beside this: “The amber variant: c.250G>A” and “This change replaces aspartic acid with asparagine at position 84 in the receptor.” Lower right, in legible type with spare allele symbols separated by a delicate branch, write “Recessive inheritance” followed by “e/e: two amber copies, amber coat” and “E/e: one amber copy, carrier without amber.” Underneath, one short misconception note: “Amber is a coat trait, not a disease. It is distinct from the X-linked Orange locus.” Use strong and elegant title lettering, readable body type, no invented incidental text. Avoid boxes, dashboards, extra animals, breeding advice, molecular structures, images of a framed print, or visual implications that aging changes the gene itself or that old hairs magically change color in place. The cat, its example kitten coat, pigment study and genetics should read as one designed atlas spread with generous but purposeful spaces.",
+    "image": "images/2026-12-25-factual-infographic-factual-infographic-how-a-cat-s-coat-tu.jpg",
+    "thumb": "thumbs/2026-12-25-factual-infographic-factual-infographic-how-a-cat-s-coat-tu.webp",
+    "color": "#c0ad95",
+    "date": "2026-12-25",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "norwegian-forest-cat-amber-mc1r-coat-color-development",
+      "imageSha256": "fa85597e7df08a36d686af411a2900097a78bed4e7e97c3a96ed7336ffd98dce",
+      "imageDHash": "989970c888a4b418"
+    },
+    "factualInfographic": {
+      "topic": "How the recessive MC1R amber variant changes coat color in Norwegian Forest Cats",
+      "description": "An illustrated study of how a recessive MC1R variant changes coat pigmentation as amber Norwegian Forest Cats mature.",
+      "sourceNote": "Animal Genetics research abstract, University of Sydney OMIA and veterinary laboratory test documentation: https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=EXT_ID:19422360&resultType=core&format=json ; https://omia.org/OMIA001199/9685/ ; https://lbbarba.es/en/veterinaria/enfermedades/ambar-bosque-noruega/",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-25T13:22:25.438349+00:00",
+        "sources": [
+          {
+            "id": "ag",
+            "publisher": "Animal Genetics (Wiley)",
+            "title": "Mutation in the melanocortin 1 receptor is associated with amber colour in the Norwegian Forest Cat",
+            "sourceType": "peer-reviewed-journal",
+            "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=EXT_ID:19422360&resultType=core&format=json"
+          },
+          {
+            "id": "omia",
+            "publisher": "University of Sydney",
+            "title": "OMIA:001199-9685: Coat colour, extension in Felis catus (domestic cat)",
+            "sourceType": "university",
+            "url": "https://omia.org/OMIA001199/9685/"
+          },
+          {
+            "id": "lab",
+            "publisher": "Laboratorio Dr. Barba",
+            "title": "Amber colour (Norwegian Forest Cat): veterinary genetic test documentation",
+            "sourceType": "manufacturer-technical-documentation",
+            "url": "https://lbbarba.es/en/veterinaria/enfermedades/ambar-bosque-noruega/"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Amber is an inherited yellowish coat color documented in Norwegian Forest Cats; it is a pigmentation trait, not a disease.",
+            "sourceIds": [
+              "ag",
+              "omia",
+              "lab"
+            ]
+          },
+          {
+            "claim": "Amber kittens can start with a dark tabby or black coat that progressively lightens toward amber or cinnamon as they grow. An illustrated dark tabby kitten and warm amber adult are examples, not a fixed timetable or exact shade.",
+            "sourceIds": [
+              "lab"
+            ]
+          },
+          {
+            "claim": "MC1R stands for melanocortin 1 receptor. It helps regulate which pigment is produced: dark eumelanin or yellow to reddish pheomelanin. Amber shifts the coat away from dark pigment as it develops.",
+            "sourceIds": [
+              "ag",
+              "omia",
+              "lab"
+            ]
+          },
+          {
+            "claim": "The amber-associated e allele is an MC1R variant, c.250G>A (p.Asp84Asn). The protein change replaces aspartic acid with asparagine at position 84.",
+            "sourceIds": [
+              "ag",
+              "omia"
+            ]
+          },
+          {
+            "claim": "Amber is autosomal recessive: two copies of the amber e allele produce amber coloration; one E and one e make a carrier that does not show amber. Coat at birth alone is not enough to identify the adult amber phenotype.",
+            "sourceIds": [
+              "ag",
+              "omia",
+              "lab"
+            ]
+          },
+          {
+            "claim": "The MC1R amber variant is distinct from the X-linked Orange locus. A warm-looking coat does not mean the two genetic explanations are the same.",
+            "sourceIds": [
+              "lab"
+            ]
+          }
+        ]
+      },
+      "group": "cats"
+    }
+  },
+  {
     "id": "2026-12-24-factual-infographic-factual-infographic-retinitis-pigmentos",
     "title": "Factual infographic: Retinitis pigmentosa — Why night and side vision fade",
     "tests": "factual_subtype: medical-health-infographic; ; archive_slot=2026-12-24T23:20; concept=retinitis-pigmentosa-rod-cone-degeneration-peripheral-field-narrowing; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
