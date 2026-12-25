@@ -5,6 +5,8 @@ import {Breathing} from '../lib/Breathing';
 import {LizardRig} from '../lib/LizardRig';
 import {TailDynamics} from '../lib/TailDynamics';
 import {habitat,model,Audit} from './locomotion-fixture';
+import {at,hide,ledge,sand} from './places';
+import {FRONT,HIDE,LEDGE} from '../lib/Layout';
 
 const wrap=(v:number)=>Math.atan2(Math.sin(v),Math.cos(v));
 const yaw=(p:THREE.Vector3,q:THREE.Vector3)=>Math.atan2(-(p.z-q.z),p.x-q.x);
@@ -66,7 +68,7 @@ test('among rock, hide and glass the tail bends in smooth curves and never jumps
   const a=habitat(),b=a.brain as any,r=a.rig as any,I=r.inputs,t=r.tailDynamics;
   b.chooseActivity=()=>b.setMode('idle','Watching');b.boredom=1e6;
   let before=t.points.map((p:THREE.Vector3)=>p.clone()),jump=0,crumpled=0,n=0;
-  for(const [x,z] of [[.25,.25],[.485,.03],[.0,.355]]){
+  for(const [x,z] of [hide(-.225,.25),hide(.01,.03),sand(0,.095)]){
     assert.ok(b.goTo(x,z,'idle'));b.hurry=true;
     for(let i=0;i<40*60&&b.mode==='travel';i++){
       b.update(1/60);n++;
@@ -94,20 +96,20 @@ test('the tail trails into the hide and out again without folding back or bunchi
     const tip=t.points.at(-1),back=yaw(r.bodyFwd.clone().negate(),new THREE.Vector3());
     return {reach:tip.distanceTo(t.anchor)/full,aside:Math.abs(wrap(yaw(tip,t.anchor)-back))};
   };
-  Object.assign(I,{x:.25,z:.27,heading:0,clearance:.35,chestLift:.9});r.reset();
+  Object.assign(I,{...at(hide(-.225,.27)),heading:0,clearance:.35,chestLift:.9});r.reset();
   for(const visit of [0,1]){
-    assert.ok(b.goTo(.46,-.04,'idle'));b.hurry=visit===0;
+    assert.ok(b.goTo(...hide(-.015,-.04),'idle'));b.hurry=visit===0;
     let reach=1,aside=0,i=0;
-    for(;i<45*60&&b.mode==='travel';i++){b.update(1/60);if(I.z<.2&&I.x>.4){const s=shape();reach=Math.min(reach,s.reach);aside=Math.max(aside,s.aside);}}
-    assert.ok(Math.abs(I.x-.485)<.03&&I.z<.06,`visit ${visit} settles inside (${I.x}, ${I.z})`);
+    for(;i<45*60&&b.mode==='travel';i++){b.update(1/60);if(I.z<HIDE.z+.2&&I.x>HIDE.x-.075){const s=shape();reach=Math.min(reach,s.reach);aside=Math.max(aside,s.aside);}}
+    assert.ok(Math.abs(I.x-HIDE.x-.01)<.03&&I.z<HIDE.z+.06,`visit ${visit} settles inside (${I.x}, ${I.z})`);
     for(let k=0;k<20*60;k++){b.update(1/60);const s=shape();reach=Math.min(reach,s.reach);aside=Math.max(aside,s.aside);}
     // Backed in, the tail was pulled round the doorpost: .38 of its length and 2.4 rad aside.
     assert.ok(reach>.7,`visit ${visit}: bunched up to ${reach} of its length`);
     assert.ok(aside<.9,`visit ${visit}: folded ${aside} rad aside`);
-    assert.ok(r.snout.z>-.125,'the nose stays clear of the back wall');
-    assert.ok(b.goTo(.25,.27,'idle'));b.hurry=true;reach=1;let curled=0;
+    assert.ok(r.snout.z>HIDE.z-.125,'the nose stays clear of the back wall');
+    assert.ok(b.goTo(...hide(-.225,.27),'idle'));b.hurry=true;reach=1;let curled=0;
     for(i=0;i<45*60&&b.mode==='travel';i++){b.update(1/60);const s=shape().reach;reach=Math.min(reach,s);if(s<.75)curled+=1/60;}
-    assert.ok(Math.hypot(I.x-.25,I.z-.27)<.06,'leaves again');
+    assert.ok(Math.hypot(I.x-HIDE.x+.225,I.z-HIDE.z-.27)<.06,'leaves again');
     // Drawn aside before the turn, it no longer sweeps round in a curl along the glass.
     assert.ok(reach>.62&&curled<.4,`visit ${visit}: curled to ${reach} of its length, ${curled} s, on the way out`);
   }
@@ -117,7 +119,7 @@ test('from the hide to the drinking spot right behind it, it backs clear and com
   for(const seed of [7919,11,222])withSeed(seed,()=>{
     const a=habitat(),b=a.brain as any,r=a.rig as any,I=r.inputs,t=r.tailDynamics,full=t.lengths.reduce((s:number,v:number)=>s+v,0);
     b.chooseActivity=()=>b.setMode('idle','Watching');b.boredom=1e6;
-    Object.assign(I,{x:.485,z:.036,heading:Math.PI/2,clearance:.35,chestLift:.9});r.reset();
+    Object.assign(I,{...at(hide(.01,.036)),heading:Math.PI/2,clearance:.35,chestLift:.9});r.reset();
     const spot=b.drinkSpot();assert.ok(b.goTo(spot[0],spot[1],'idle'));b.hurry=true;
     let i=0,curled=0,sharp=0;for(;i<45*60&&b.mode==='travel';i++){b.update(1/60);if(sharpest(t)>.8)sharp+=1/60;if(t.points.at(-1).distanceTo(t.anchor)<.75*full)curled+=1/60;}
     assert.ok(Math.hypot(I.x-spot[0],I.z-spot[1])<.04,'reaches the water');
@@ -135,15 +137,16 @@ const sharpest=(t:any)=>{
 };
 
 test('leaving the hide, the tail lies behind the turn instead of curling up along the front glass',()=>{
-  for(const [x,z] of [[0,.355],[-.1,.33],[.36,.30],[.40,.36]])withSeed(11,()=>{
+  for(const [x,z] of [sand(0,.095),sand(-.1,.12),sand(.36,.15),sand(.40,.09)])withSeed(11,()=>{
     const a=habitat(),b=a.brain as any,r=a.rig as any,I=r.inputs,t=r.tailDynamics,full=r.tailLength;
     b.chooseActivity=()=>b.setMode('idle','Watching');b.boredom=1e6;
-    Object.assign(I,{x:.485,z:.036,heading:Math.PI/2,clearance:.35,chestLift:.9});r.reset();
+    Object.assign(I,{...at(hide(.01,.036)),heading:Math.PI/2,clearance:.35,chestLift:.9});r.reset();
     assert.ok(b.goTo(x,z,'idle'));b.hurry=true;
     let reach=1,folded=0,top=0;
     for(let i=0;i<45*60&&b.mode==='travel';i++){
       b.update(1/60);const tip=t.points.at(-1);reach=Math.min(reach,tip.distanceTo(t.anchor)/full);top=Math.max(top,tip.y);
-      if(Math.abs(wrap(yaw(tip,t.anchor)-I.heading-Math.PI))>1.2)folded+=1/60;
+      // (Trailing straight behind a turn on open sand is not a fold.)
+      if(Math.abs(wrap(yaw(tip,t.anchor)-I.heading-Math.PI))>1.2&&tip.distanceTo(t.anchor)<.75*full)folded+=1/60;
     }
     assert.ok(Math.hypot(I.x-x,I.z-z)<.06,`reaches ${x},${z}`);
     // It used to double up to .5 of its length and trail 3 to 6 s folded to one side.
@@ -154,8 +157,8 @@ test('leaving the hide, the tail lies behind the turn instead of curling up alon
 });
 
 test('coming about beside the front glass, the tail is lifted over and laid down again',()=>{
-  for(const z of [.30,.33,.355])for(const side of [0,1])withSeed(7919,()=>{
-    const a=habitat(),b=a.brain as any,r=a.rig as any,I=r.inputs,t=r.tailDynamics,full=r.tailLength,name=`z ${z}, ${side?'right':'left'}ward`;
+  for(const gap of [.15,.12,.095])for(const side of [0,1])withSeed(7919,()=>{const z=FRONT-gap;
+    const a=habitat(),b=a.brain as any,r=a.rig as any,I=r.inputs,t=r.tailDynamics,full=r.tailLength,name=`${gap} m from the glass, ${side?'right':'left'}ward`;
     b.chooseActivity=()=>b.setMode('idle','Watching');b.boredom=1e6;
     Object.assign(I,{x:.22,z,heading:side?Math.PI:0,clearance:.35,chestLift:.9});r.reset();for(let i=0;i<20;i++)b.update(1/60);
     assert.ok(b.goTo(side?.42:.03,z,'idle'));b.hurry=true;
@@ -163,7 +166,7 @@ test('coming about beside the front glass, the tail is lifted over and laid down
     const tick=()=>{b.update(1/60);if(t.points.at(-1).distanceTo(t.anchor)<.6*full)curled+=1/60;t.points.forEach((p:THREE.Vector3,k:number)=>{jump=Math.max(jump,p.distanceTo(last[k]));last[k].copy(p);});};
     for(;i<30*60&&b.mode==='travel';i++){tick();if(t.points.at(-1).y>t.anchor.y+.12)high+=1/60;}
     // Hard against the glass it first walks on to where there is room to turn.
-    if(z>.3)assert.ok(i/60<(z>.34?9:7),`${name}: took ${i/60} s`);
+    if(gap<.15)assert.ok(i/60<(gap<.11?9:7),`${name}: took ${i/60} s`);
     assert.ok(high<1.3,`${name}: tail up in the air for ${high} s`);
     assert.ok(Math.hypot(I.x-(side?.42:.03),I.z-z)<.06,`${name}: arrives`);
     assert.ok(curled<.15,`${name}: doubled up for ${curled} s`);assert.ok(jump<.018,`${name}: moves ${jump} m in one tick`);
@@ -176,8 +179,10 @@ test('coming about beside the front glass, the tail is lifted over and laid down
 test('it does not stop to look about halfway through bringing its tail round',()=>withSeed(7919,()=>{
   const a=habitat(),b=a.brain as any,r=a.rig as any,I=r.inputs;
   b.chooseActivity=()=>b.setMode('idle','Watching');b.boredom=1e6;
-  Object.assign(I,{x:.22,z:.33,heading:0,clearance:.35,chestLift:.9});r.reset();for(let i=0;i<20;i++)b.update(1/60);
-  assert.ok(b.goTo(.03,.33,'idle'));b.hurry=false;b.leadT=0;
+  Object.assign(I,{...at(sand(.22,.12)),heading:0,clearance:.35,chestLift:.9});r.reset();for(let i=0;i<20;i++)b.update(1/60);
+  // (This is the turn with the tail to the glass, not the one it prefers where there is room.)
+  b.makeRoom=()=>{};b.cleanAbout=()=>null;
+  assert.ok(b.goTo(...sand(.03,.12),'idle'));b.hurry=false;b.leadT=0;
   let crossing=0,paused=0;
   for(let i=0;i<30*60&&b.mode==='travel';i++){
     if(b.tailCrossing){b.burstLeft=-1;crossing++;}
@@ -192,8 +197,8 @@ test('once the tail is on its way over it goes over, whatever the feet or the ne
     // Where there is room the head goes round by the glass and no flick is needed; this is the turn without it.
     const a=habitat(),b=a.brain as any,r=a.rig as any,I=r.inputs,t=r.tailDynamics;b.makeRoom=()=>{};b.cleanAbout=()=>null;
     b.chooseActivity=()=>b.setMode('idle','Watching');b.boredom=1e6;
-    Object.assign(I,{x:.22,z:.33,heading:side?Math.PI:0,clearance:.35,chestLift:.9});r.reset();for(let i=0;i<20;i++)b.update(1/60);
-    assert.ok(b.goTo(side?.42:.03,.33,'idle'));b.hurry=true;
+    Object.assign(I,{...at(sand(.22,.12)),heading:side?Math.PI:0,clearance:.35,chestLift:.9});r.reset();for(let i=0;i<20;i++)b.update(1/60);
+    assert.ok(b.goTo(...sand(side?.42:.03,.12),'idle'));b.hurry=true;
     let lifts=0,up=false,began=0,reach=1;const start=Math.sign(t.points.at(-1).x-t.anchor.x);
     for(let i=0;i<20*60&&b.mode==='travel'&&(!began||i<began+90);i++){
       if(began&&upset==='stutter')b.turned=Math.floor(i/8)%2?0:b.turned; // the feet hold the body back again and again
@@ -212,19 +217,21 @@ test('once the tail is on its way over it goes over, whatever the feet or the ne
 test('backing out after prey that runs to and fro, the tail stays on the side it chose',()=>withSeed(7919,()=>{
   const a=habitat(),b=a.brain as any,r=a.rig as any,I=r.inputs;
   b.chooseActivity=()=>b.setMode('idle','Watching');b.boredom=1e6;
-  Object.assign(I,{x:.485,z:.036,heading:Math.PI/2,clearance:.35,chestLift:.9});r.reset();for(let i=0;i<30;i++)b.update(1/60);
-  assert.ok(b.goTo(.36,.30,'idle'));b.hurry=true;const sides=new Set<number>();
-  for(let i=0;i<20*60&&b.caveExit;i++){b.goal[0]=Math.floor(i/30)%2?.36:.62;b.update(1/60);if(b.caveExit&&I.tailSteer>.3)sides.add(Math.sign(I.tailAside));}
+  Object.assign(I,{...at(hide(.01,.036)),heading:Math.PI/2,clearance:.35,chestLift:.9});r.reset();for(let i=0;i<30;i++)b.update(1/60);
+  // As if a pane stood close in front of the hide: nothing in the tank is near enough to make it choose.
+  Object.defineProperty(b,'roomBehind',{get:()=>HIDE.z+.44-r.spinePoints()[5].z});
+  assert.ok(b.goTo(...hide(-.115,.30),'idle'));b.hurry=true;const sides=new Set<number>();
+  for(let i=0;i<20*60&&b.caveExit;i++){b.goal[0]=Math.floor(i/30)%2?HIDE.x-.115:HIDE.x+.145;b.update(1/60);if(b.caveExit&&I.tailSteer>.3)sides.add(Math.sign(I.tailAside));}
   assert.equal(sides.size,1);
 }));
 
 test('when it is really bound the other way, the tail gives up the side it had chosen',()=>{
-  for(const [first,then] of [[[.25,.27],[.62,.30]],[[.62,.30],[.25,.27]]])withSeed(7919,()=>{
+  for(const [first,then] of [[hide(-.225,.27),hide(.145,.30)],[hide(.145,.30),hide(-.225,.27)]])withSeed(7919,()=>{
     const a=habitat(),b=a.brain as any,r=a.rig as any,I=r.inputs,t=r.tailDynamics;
     b.chooseActivity=()=>b.setMode('idle','Watching');b.boredom=1e6;
-    Object.assign(I,{x:.485,z:.036,heading:Math.PI/2,clearance:.35,chestLift:.9});r.reset();for(let i=0;i<30;i++)b.update(1/60);
+    Object.assign(I,{...at(hide(.01,.036)),heading:Math.PI/2,clearance:.35,chestLift:.9});r.reset();for(let i=0;i<30;i++)b.update(1/60);
     // It changes its mind while backing out of the hide.
-    assert.ok(b.goTo(first[0],first[1],'idle'));b.hurry=true;for(let i=0;i<20*60&&I.z<.17;i++)b.update(1/60);
+    assert.ok(b.goTo(first[0],first[1],'idle'));b.hurry=true;for(let i=0;i<20*60&&I.z<HIDE.z+.17;i++)b.update(1/60);
     assert.ok(b.goTo(then[0],then[1],'idle'));b.hurry=true;
     let reach=1;for(let i=0;i<12*60;i++){b.update(1/60);reach=Math.min(reach,t.points.at(-1).distanceTo(t.anchor)/r.tailLength);}
     assert.ok(reach>.6,`bound for ${then}: folded to ${reach}`);
@@ -233,10 +240,11 @@ test('when it is really bound the other way, the tail gives up the side it had c
   withSeed(7919,()=>{
     const a=habitat(),b=a.brain as any,r=a.rig as any,I=r.inputs,t=r.tailDynamics;
     b.chooseActivity=()=>b.setMode('idle','Watching');b.boredom=1e6;
-    Object.assign(I,{x:.22,z:.34,heading:0,clearance:.35,chestLift:.9});r.reset();for(let i=0;i<20;i++)b.update(1/60);
-    assert.ok(b.goTo(.03,.34,'idle'));b.hurry=true;
+    Object.assign(I,{...at(sand(.22,.11)),heading:0,clearance:.35,chestLift:.9});r.reset();for(let i=0;i<20;i++)b.update(1/60);
+    b.makeRoom=()=>{};b.cleanAbout=()=>null;
+    assert.ok(b.goTo(...sand(.03,.11),'idle'));b.hurry=true;
     for(let i=0;i<10*60&&!b.flick?.across;i++)b.update(1/60);assert.ok(b.flick?.across);
-    assert.ok(b.goTo(.42,.34,'idle'));b.hurry=true;
+    assert.ok(b.goTo(...sand(.42,.11),'idle'));b.hurry=true;
     let reach=1;for(let i=0;i<6*60;i++){b.update(1/60);reach=Math.min(reach,t.points.at(-1).distanceTo(t.anchor)/r.tailLength);}
     assert.ok(reach>.6,`turned back: folded to ${reach}`);
   });
@@ -245,9 +253,9 @@ test('when it is really bound the other way, the tail gives up the side it had c
 test('crossing open sand and turning round is one continuous movement, not a series of stalls',()=>withSeed(7919,()=>{
   const a=habitat(),b=a.brain as any,r=a.rig as any,I=r.inputs,audit=new Audit();
   b.chooseActivity=()=>b.setMode('idle','Watching');b.boredom=1e6;
-  Object.assign(I,{x:.10,z:.35,heading:0,clearance:.12,chestLift:.45});r.reset();
+  Object.assign(I,{...at(sand(.10,.10)),heading:0,clearance:.12,chestLift:.45});r.reset();
   let moving=0,still=0;
-  for(const [x,z] of [[.38,.30],[.12,.36],[.34,.33],[.16,.30]]){
+  for(const [x,z] of [sand(.38,.15),sand(.12,.09),sand(.34,.12),sand(.16,.15)]){
     assert.ok(b.goTo(x,z,'idle'));b.hurry=true;let t=0;
     for(;t<25*60&&b.mode==='travel';t++){
       const px=I.x,pz=I.z;b.update(1/60);audit.sample(r,a.surface);
@@ -262,12 +270,12 @@ test('crossing open sand and turning round is one continuous movement, not a ser
 
 test('a stance beside the rock foot sidles into the clear line instead of turning to the glass',()=>withSeed(7,()=>{
   const a=habitat(),b=a.brain as any,r=a.rig as any,I=r.inputs;b.chooseActivity=()=>b.setMode('idle','Watching');b.boredom=1e6;
-  Object.assign(I,{x:-.05,z:.33,heading:0,clearance:.35,chestLift:.9});r.reset();
+  Object.assign(I,{...at(ledge(.41,.33)),heading:0,clearance:.35,chestLift:.9});r.reset();
   for(let i=0;i<30;i++)r.update(1/60);
-  assert.ok(b.goTo(.36,.32,'idle'));b.hurry=true;let widest=0,t=0;
+  assert.ok(b.goTo(...ledge(.82,.32),'idle'));b.hurry=true;let widest=0,t=0;
   for(;t<40*60&&b.mode==='travel';t++){b.update(1/60);widest=Math.max(widest,Math.abs(wrap(I.heading)));}
   // The former route wheeled 1.96 rad away from its line and took 32 s.
-  assert.ok(Math.hypot(I.x-.36,I.z-.32)<.04&&t<15*60,`arrives in ${t/60} s`);
+  assert.ok(Math.hypot(I.x-LEDGE.x-.82,I.z-LEDGE.z-.32)<.04&&t<15*60,`arrives in ${t/60} s`);
   assert.ok(widest<.6,`never faces the pane: ${widest}`);
 }));
 

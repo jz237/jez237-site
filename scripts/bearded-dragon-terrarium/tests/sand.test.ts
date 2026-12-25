@@ -7,6 +7,7 @@ import {SandGrains} from '../lib/SandGrains';
 import {DEEPEST,HIGHEST} from '../lib/SandBed';
 import {groundHeight,MAX_GROUND_HEIGHT,CAVE,POOL} from '../lib/Ground';
 import {LizardRig} from '../lib/LizardRig';
+import {TANK} from '../lib/Case';
 import {habitat,hardscape,model,Audit,SkinAudit} from './locomotion-fixture';
 
 type Disc={x:number;z:number;r:number};
@@ -72,7 +73,7 @@ test('only open sand can be dug: stone, wood, cave, bowls and glass edges stay a
   const {hard}=hardscape(),surface=new Surface(new THREE.Mesh(),hard),sand=surface.sand;
   const height=surface.height.slice(),top=surface.top.slice(),normal=surface.normal.slice();
   sand.pin({x:X,z:Z,r:.01});
-  for(let x=-.78;x<.79;x+=.02)for(let z=-.44;z<.445;z+=.02)sand.scoop({x,z},{x:Math.sin(x*40),z:Math.cos(z*50)},1);
+  for(let x=.02-TANK.w/2;x<TANK.w/2-.01;x+=.02)for(let z=.01-TANK.d/2;z<TANK.d/2-.005;z+=.02)sand.scoop({x,z},{x:Math.sin(x*40),z:Math.cos(z*50)},1);
   let fixed=0,dug=0;
   for(let k=0;k<surface.kind.length;k++){
     const i=k%surface.nx,j=(k-i)/surface.nx,x=sand.x0+i*sand.cell,z=sand.z0+j*sand.cell;

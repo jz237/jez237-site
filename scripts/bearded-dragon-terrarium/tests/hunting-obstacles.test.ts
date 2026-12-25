@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import {Cricket} from '../lib/Insects';
 import {PoseInterpolation} from '../lib/PoseInterpolation';
 import {habitat,Audit,SkinAudit} from './locomotion-fixture';
+import {at,bowl,dish,hide,ledge,log,sand,type Place} from './places';
+import {GREENS,HIDE,LEDGE,WATER} from '../lib/Layout';
 
 function cricket(x:number,y:number,z:number){
   const g=new THREE.SphereGeometry(.001,4,2),m=new THREE.MeshBasicMaterial();
@@ -17,19 +19,20 @@ function restingCricket(x:number,y:number,z:number){
   // exercise the real moving/hopping controller; capture still needs contact.
   c.startle=()=>{};return c;
 }
+const onSand=(a:ReturnType<typeof habitat>,[x,z]:Place)=>restingCricket(x,a.surface.heightAt(x,z),z);
 
 test('a blocked chase reserves time to reposition instead of switching between nearby insects',()=>{
   const a=habitat(),b=a.brain as any,I=a.rig.inputs;
-  Object.assign(I,{x:.08,z:.35,heading:0});a.rig.reset();
+  Object.assign(I,{...at(sand(.08,.10)),heading:0});a.rig.reset();
   b.bodyTemp=.6;b.needs.satiety=.2;b.needs.fatigue=.1;
-  const first=restingCricket(.24,a.surface.heightAt(.24,.35),.35);
+  const first=onSand(a,sand(.24,.10));
   const next=restingCricket(.26,a.surface.heightAt(.26,.35),.35);
   assert.ok(b.canHunt(next),'the second insect is normally visible and reachable');
   b.startHunt(first);b.huntPhase='approach';b.huntNoProgress=4.1;
   b.huntProgressAt.set(I.x,I.z,I.heading);b.hunt(1/60);
   assert.equal(b.mode,'idle');assert.equal(b.canHunt(next),false,'a different insect cannot immediately cancel reassessment');
   assert.equal(b.ignorePrey.get(next),undefined,'the new insect is not falsely remembered as unreachable');
-  assert.ok(b.goTo(.35,.32,'idle'));b.insects.nearest=()=>next;
+  assert.ok(b.goTo(...sand(.35,.13),'idle'));b.insects.nearest=()=>next;
   for(let i=0;i<30;i++)b.update(1/60);
   assert.equal(b.mode,'travel','automatic prey attention leaves the repositioning route in control');
   b.t=b.huntReassessUntil+.1;
@@ -38,7 +41,7 @@ test('a blocked chase reserves time to reposition instead of switching between n
 
 test('a nearby cricket cannot interrupt the straight exit from the hide',()=>{
   const a=habitat(),b=a.brain as any,r=a.rig,I=r.inputs;
-  Object.assign(I,{x:.485,z:.08,heading:-Math.PI/2});r.reset();
+  Object.assign(I,{...at(hide(.01,.08)),heading:-Math.PI/2});r.reset();
   const c=restingCricket(r.mouth.x,r.mouth.y,r.mouth.z);
   b.startHunt(c);b.huntPhase='approach';
   const movement=b.hunt(1/60);
@@ -49,8 +52,8 @@ test('a nearby cricket cannot interrupt the straight exit from the hide',()=>{
 
 test('the hide is entered head first, lined up before the shoulders reach the doorway',()=>{
   const a=habitat(),b=a.brain as any,I=a.rig.inputs;
-  Object.assign(I,{x:.485,z:.28,heading:0,look:new THREE.Vector3(.485,.1,-.035)});a.rig.reset();
-  Object.assign(b,{caveApproach:true,caveEntering:true,goal:[.485,.03]});
+  Object.assign(I,{...at(hide(.01,.28)),heading:0,look:new THREE.Vector3(HIDE.x+.01,.1,HIDE.z-.035)});a.rig.reset();
+  Object.assign(b,{caveApproach:true,caveEntering:true,goal:hide(.01,.03)});
   const turn=b.travel(1/60);
   assert.equal(turn.speed,0,'line up outside before walking under the arch');
   assert.ok(turn.turn>0,'turn the nose, not the tail, to the opening');
@@ -58,39 +61,39 @@ test('the hide is entered head first, lined up before the shoulders reach the do
   I.heading=Math.PI/2;
   assert.ok(b.travel(1/60).speed>0,'walk in once lined up');
   // Settled inside, a new wish to rest there does not send it out and in again.
-  Object.assign(I,{x:.485,z:.036,heading:Math.PI/2});a.rig.reset();
-  assert.ok(b.goTo(.475,.03,'sleep'));
+  Object.assign(I,{...at(hide(.01,.036)),heading:Math.PI/2});a.rig.reset();
+  assert.ok(b.goTo(...hide(0,.03),'sleep'));
   for(let i=0;i<30&&b.mode==='travel';i++)b.update(1/60);
-  assert.equal(b.mode,'sleep');assert.ok(Math.hypot(I.x-.485,I.z-.036)<.01);
+  assert.equal(b.mode,'sleep');assert.ok(Math.hypot(I.x-HIDE.x-.01,I.z-HIDE.z-.036)<.01);
 });
 
 test('from the water dish it still goes round to the front of the hide and stops clear of the back wall',()=>{
-  for(const [x,z,heading] of [[.466,.337,0],[.55,.27,Math.PI/2]]){
+  for(const [x,z] of [bowl(-.174,-.038),bowl(-.09,-.105)]){
     const a=habitat(),b=a.brain as any,r=a.rig,I=r.inputs;
     b.chooseActivity=()=>b.setMode('idle','Watching');b.boredom=1e6;
-    Object.assign(I,{x:.25,z:.30,heading:0,clearance:.35,chestLift:.9});r.reset();
+    Object.assign(I,{...at(hide(-.225,.30)),heading:0,clearance:.35,chestLift:.9});r.reset();
     assert.ok(b.goTo(x,z,'idle'));b.hurry=true;for(let i=0;i<40*60&&b.mode==='travel';i++)b.update(1/60);
-    assert.ok(b.goTo(.46,-.04,'idle'));b.hurry=true;let nose=9,turned=0;
-    for(let i=0;i<45*60&&b.mode==='travel';i++){const h=I.heading;b.update(1/60);nose=Math.min(nose,r.snout.z);if(I.z<.12)turned+=Math.abs(I.heading-h);}
-    assert.ok(Math.hypot(I.x-.485,I.z-.04)<.03,`settles inside (${I.x}, ${I.z})`);
-    assert.ok(nose>-.125,`nose reached ${nose}`);assert.ok(turned<.5,`turned ${turned} rad inside`);
+    assert.ok(b.goTo(...hide(-.015,-.04),'idle'));b.hurry=true;let nose=9,turned=0;
+    for(let i=0;i<45*60&&b.mode==='travel';i++){const h=I.heading;b.update(1/60);nose=Math.min(nose,r.snout.z);if(I.z<HIDE.z+.12)turned+=Math.abs(I.heading-h);}
+    assert.ok(Math.hypot(I.x-HIDE.x-.01,I.z-HIDE.z-.04)<.03,`settles inside (${I.x}, ${I.z})`);
+    assert.ok(nose>HIDE.z-.125,`nose reached ${nose}`);assert.ok(turned<.5,`turned ${turned} rad inside`);
   }
 });
 
 test('resting in the hide it stays put when startled, and does not turn back to the wall after a hunt',()=>{
   const a=habitat(),b=a.brain as any,I=a.rig.inputs;
-  Object.assign(I,{x:.485,z:.036,heading:Math.PI/2});a.rig.reset();
+  Object.assign(I,{...at(hide(.01,.036)),heading:Math.PI/2});a.rig.reset();
   b.setMode('idle','Resting in the cave');b.faceHeading=Math.PI/2;b.boredom=1e6;
   b.startle(new THREE.Vector3(I.x,0,I.z-.12));
   assert.equal(b.mode,'idle','it is already in its refuge');
-  const cricket={state:'ground',pos:new THREE.Vector3(.3,.02,.3),vel:new THREE.Vector3(),alive:true};
+  const cricket={state:'ground',pos:new THREE.Vector3(HIDE.x-.175,.02,HIDE.z+.3),vel:new THREE.Vector3(),alive:true};
   b.startHunt(cricket);
   assert.equal(b.caveExit,-1,'back out first');assert.equal(b.faceHeading,null);
 });
 
 test('searching beyond a ledge retains the stationary-prey budget and still ends',()=>{
   const a=habitat(),b=a.brain as any,I=a.rig.inputs;
-  const c=restingCricket(-.4,.276,.12);b.startHunt(c);
+  const c=restingCricket(LEDGE.x+.06,.276,LEDGE.z+.12);b.startHunt(c);
   Object.assign(b,{huntPhase:'approach',huntElapsed:50,huntDistance:0,huntNoProgress:0,preyVisible:false,sightT:1,retreatT:1});
   b.observation.position.copy(c.pos);b.observation.age=10;b.huntProgressAt.set(I.x,I.z,I.heading);
   b.hunt(1/60);
@@ -101,9 +104,9 @@ test('searching beyond a ledge retains the stationary-prey budget and still ends
 
 test('a blocked final approach withdraws before choosing a new side of the prey',()=>{
   const a=habitat(),b=a.brain as any,I=a.rig.inputs;
-  Object.assign(I,{x:.08,z:.35,heading:0});a.rig.reset();
-  const c=restingCricket(.24,a.surface.heightAt(.24,.35),.35);b.startHunt(c);
-  Object.assign(b,{huntPhase:'approach',path:[[.08,.35]],pathI:1,goal:[.08,.35],huntPrey:[.24,.35],stallT:2,speed:.1});
+  Object.assign(I,{...at(sand(.08,.10)),heading:0});a.rig.reset();
+  const c=onSand(a,sand(.24,.10));b.startHunt(c);
+  Object.assign(b,{huntPhase:'approach',path:[sand(.08,.10)],pathI:1,goal:sand(.08,.10),huntPrey:sand(.24,.10),stallT:2,speed:.1});
   const movement=b.hunt(1/60);
   assert.ok(movement.speed<0,'back out even after reaching the route endpoint');
   assert.ok(b.retreatT>0);assert.equal(b.huntPrey,null,'plan a different approach after clearing the blocked stance');
@@ -112,12 +115,12 @@ test('a blocked final approach withdraws before choosing a new side of the prey'
 
 test('finishing a climb after spotting prey still detects a blocked advance',()=>{
   const a=habitat(),b=a.brain as any,r=a.rig as any,I=r.inputs;
-  Object.assign(I,{x:-.195,z:.127,heading:-.38});
+  Object.assign(I,{...at(ledge(.265,.127)),heading:-.38});
   r.reset();
   r.update(1/60);
   assert.ok(r.maneuver==='climb'||r.slope>.2,'start on the sloping rock ramp');
-  assert.ok(b.goTo(.25,.25,'idle'));
-  const goal=[...b.goal],c=restingCricket(-.25,.25,.1);
+  assert.ok(b.goTo(...ledge(.71,.25),'idle'));
+  const goal=[...b.goal],c=restingCricket(LEDGE.x+.21,.25,LEDGE.z+.1);
   Object.defineProperty(r,'canRedirect',{get:()=>false});
   b.startHunt(c);b.pauseT=0;b.leadT=0;
   assert.equal(b.huntDeparture,true,'the existing climb retains motion ownership');
@@ -131,9 +134,12 @@ test('finishing a climb after spotting prey still detects a blocked advance',()=
 
 test('leaving an oblique food-tray approach chooses open sand before turning',()=>{
   const a=habitat(),b=a.brain as any,I=a.rig.inputs;
-  b.dish={centre:new THREE.Vector3(-.58,.075,.362)};
-  Object.assign(I,{x:-.553,z:.277,heading:4.544});a.rig.reset();
-  assert.ok(b.goTo(.475,.335,'drink'));
+  b.dish={centre:new THREE.Vector3(GREENS.x,.075,GREENS.z)};
+  Object.assign(I,{...at(dish(.027,-.085)),heading:4.544});a.rig.reset();
+  // A stone close behind the hips.
+  const behind=dish(.04,-.16);
+  for(let k=0;k<a.nav.cost.length;k++)if(Math.hypot(a.nav.x0+k%a.nav.nx*a.nav.cell-behind[0],a.nav.z0+Math.floor(k/a.nav.nx)*a.nav.cell-behind[1])<.03)a.nav.cost[k]=Infinity;
+  assert.ok(b.goTo(...bowl(-.165,-.04),'drink'));
   assert.ok(b.bowlExit,'a side approach also reserves clearance for the head');
   const movement=b.travel(1/60);
   assert.ok(movement.speed===0&&b.lateralRequest<0&&Math.abs(movement.turn)<.01,'step sideways when stone blocks the backward route');
@@ -148,7 +154,7 @@ test('resting after a hunt retains contact recovery and defers another chase',()
   b.update(1/60);
   assert.equal(b.mode,'idle','the intended resting activity remains intact');
   assert.ok((b.retreatT>0||b.pivotRecovery)&&Math.abs(I.speed)+Math.abs(I.lateralSpeed??0)+Math.abs(I.turnRate)>0,'the root still requests a supported recovery');
-  const c=restingCricket(-.5,a.surface.heightAt(-.5,0),0);
+  const c=onSand(a,ledge(-.04,0));
   assert.equal(b.canHunt(c),false,'a fresh insect cannot cancel physical recovery');
   assert.equal(r.canPickUpPrey,false,'finish recovery before committing to a strike');
 });
@@ -167,7 +173,7 @@ test('a cricket escaping across the basking ledge is pursued or left safely',{ti
       const x=I.x,z=I.z;b.update(1/60);travel+=Math.hypot(I.x-x,I.z-z);audit.sample(r,a.surface);seconds=(i+1)/60;
       closest=Math.min(closest,r.mouth.distanceTo(c.pos));
       for(const [k,l] of r.legs.entries()){swings[k]=l.swing?swings[k]+1/60:0;maxSwing=Math.max(maxSwing,swings[k]);}
-      if(b.huntGoal){const [x,z]=b.huntGoal;assert.ok(!(x<-.20&&z>.105&&z<.27&&a.surface.heightAt(x,z)>.12),'do not turn or strike from the unsupported arch lip');}
+      if(b.huntGoal){const [x,z]=b.huntGoal;assert.ok(!(x<LEDGE.x+.26&&z>LEDGE.z+.105&&z<LEDGE.z+.27&&a.surface.heightAt(x,z)>.12),'do not turn or strike from the unsupported arch lip');}
       if(started&&b.mode!=='hunt')break;
     }
     t.diagnostic(JSON.stringify({scenario:'escaping ledge prey',caught:c.caught,seconds,closest,travel,maxSwing,status:b.status}));
@@ -188,10 +194,10 @@ test('the dragon physically clears an oblique tray stance before crossing the sa
   Math.random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
   try{
     const a=habitat(),b=a.brain as any,r=a.rig,I=r.inputs,audit=new Audit(),skin=new SkinAudit(a.lizard,true);
-    b.boredom=1e6;b.dish={centre:new THREE.Vector3(-.58,.075,.362)};
-    Object.assign(I,{x:-.553,z:.277,heading:4.544,clearance:.95,chestLift:.15});r.reset();
+    b.boredom=1e6;b.dish={centre:new THREE.Vector3(GREENS.x,.075,GREENS.z)};
+    Object.assign(I,{...at(dish(.027,-.085)),heading:4.544,clearance:.95,chestLift:.15});r.reset();
     for(let i=0;i<60;i++)r.update(1/60);
-    assert.ok(b.goTo(.475,.335,'drink'));b.hurry=true;
+    assert.ok(b.goTo(...bowl(-.165,-.04),'drink'));b.hurry=true;
     let seconds=0,still=0,maxStill=0,maxSwing=0,px=I.x,pz=I.z,heading=I.heading;
     const swings=[0,0,0,0];
     for(let i=0;i<60*60&&b.mode==='travel';i++){
@@ -202,7 +208,7 @@ test('the dragon physically clears an oblique tray stance before crossing the sa
       for(const [k,l] of (r as any).legs.entries()){swings[k]=l.swing?swings[k]+1/60:0;maxSwing=Math.max(maxSwing,swings[k]);}
     }
     t.diagnostic(JSON.stringify({scenario:'oblique tray withdrawal',seconds,maxStill,maxSwing,root:[I.x,I.z]}));
-    assert.ok(Math.hypot(I.x-.475,I.z-.335)<.04,'clear the tray and actually reach the water across the sand');
+    assert.ok(Math.hypot(I.x-WATER.x+.165,I.z-WATER.z+.04)<.04,'clear the tray and actually reach the water across the sand');
     assert.ok(maxStill<5&&maxSwing<2.5,'the complete journey cannot stall or leave a foot suspended');
     assert.ok(audit.maxSlide<.0001&&audit.maxFloat<.0005&&audit.maxPenetration<.0005,'withdraw on planted supports');
     assert.ok(audit.maxJump<.004&&audit.maxLimbError<.00015,'retain continuous motion and anatomical reach');
@@ -212,12 +218,12 @@ test('the dragon physically clears an oblique tray stance before crossing the sa
 
 test('hunts around the hide, log and ledges retain contact and upright forelegs',{timeout:300000},t=>{
   const random=Math.random,results:any[]=[];
-  const cases=[
-    {name:'hide exit',start:[.485,-.03,-Math.PI/2],prey:[.24,.26],visit:true},
-    {name:'turn beside hide',start:[.485,.23,-Math.PI/2],prey:[.28,.25]},
-    {name:'cricket at doorway',start:[.28,.25,0],prey:[.53,.12]},
-    {name:'log end',start:[.2,.30,Math.PI],prey:[-.1,.18]},
-    {name:'rock approach',start:[-.08,.24,Math.PI],prey:[-.4,.12],walkIn:true},
+  const cases:{name:string;start:number[];prey:number[];visit?:boolean;walkIn?:boolean}[]=[
+    {name:'hide exit',start:[...hide(.01,-.03),-Math.PI/2],prey:hide(-.235,.26),visit:true},
+    {name:'turn beside hide',start:[...hide(.01,.23),-Math.PI/2],prey:hide(-.195,.25)},
+    {name:'cricket at doorway',start:[...hide(-.195,.25),0],prey:hide(.055,.12)},
+    {name:'log end',start:[...log(.62,.35),Math.PI],prey:log(.50,.11)},
+    {name:'rock approach',start:[...ledge(.38,.24),Math.PI],prey:ledge(.06,.12),walkIn:true},
   ];
   const selected=cases.filter(c=>!process.env.OBSTACLE_CASE||c.name===process.env.OBSTACLE_CASE);
   assert.ok(selected.length,'the requested obstacle scenario exists');
@@ -226,17 +232,17 @@ test('hunts around the hide, log and ledges retain contact and upright forelegs'
     const a=habitat(),b=a.brain as any,r=a.rig as any,I=r.inputs,audit=new Audit(),skin=new SkinAudit(a.lizard,true);
     b.boredom=1e6;
     if(scenario.visit){
-      assert.ok(b.goTo(.46,-.04,'idle'));b.hurry=true;
+      assert.ok(b.goTo(...hide(-.015,-.04),'idle'));b.hurry=true;
       for(let i=0;i<100*60&&b.mode==='travel';i++){
         b.update(1/60);
         if(process.env.OBSTACLE_REPORT&&i%300===0)writeFileSync(process.env.OBSTACLE_REPORT,JSON.stringify({results,current:{name:'enter hide before hunt',seconds:i/60,root:[I.x,I.z,I.heading],status:b.status,pathI:b.pathI,path:b.path,pose:r.poseState(),error:r.supportError(),legs:r.legs.map((l:any)=>({front:l.front,side:l.side,swing:l.swing,phase:l.swingT,returning:l.returning,settling:l.settling,stall:l.swingStall,anchor:l.planted.toArray(),target:l.to.toArray()}))}},null,2));
       }
-      assert.ok(Math.abs(I.x-.485)<.04&&I.z<.05,'begin from a physically reached cave rest');
+      assert.ok(Math.abs(I.x-HIDE.x-.01)<.04&&I.z<HIDE.z+.05,'begin from a physically reached cave rest');
     }else if(scenario.walkIn){
       // A walkable root cell does not imply that an arbitrary heading has a
       // valid four-foot stance. Reach this uneven edge through actual steps,
       // rather than initializing a foreleg twelve millimetres beyond its length.
-      Object.assign(I,{x:.08,z:.35,heading:Math.PI,clearance:.95,chestLift:.15});r.reset();
+      Object.assign(I,{...at(ledge(.54,.35)),heading:Math.PI,clearance:.95,chestLift:.15});r.reset();
       assert.ok(b.goTo(scenario.start[0],scenario.start[1],'idle'));b.hurry=true;
       for(let i=0;i<90*60&&b.mode==='travel';i++)b.update(1/60);
       assert.equal(b.mode,'idle','walk to the rock approach');

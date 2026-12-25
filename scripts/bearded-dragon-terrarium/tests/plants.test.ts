@@ -92,7 +92,7 @@ test('cave backings follow the rounded opening and fit inside the stone arch', (
 });
 
 test('all habitat plants clear the rocks and log at rest and throughout a pressure/recovery sweep',()=>{
-  const collision=new TailContacts(hardscape().hard.map(h=>h.mesh),()=>-Infinity,-Infinity);
+  const collision=new TailContacts(hardscape().hard.map(h=>h.mesh).filter(m=>m.name!=='cactus-post'),()=>-Infinity,-Infinity);
   const p=new THREE.Vector3(),matrix=new THREE.Matrix4();let limited=0,checked=0;
   for(const group of desertPlanting()){
     const flex=plantFlexFor(group);

@@ -11,6 +11,7 @@ import {habitat,Audit,SkinAudit} from '../tests/locomotion-fixture';
 import {Cricket} from '../lib/Insects';
 import {Dish} from '../lib/Dish';
 import {BASK,groundHeight} from '../lib/Ground';
+import {GREENS} from '../lib/Layout';
 import {SimulationClock} from '../lib/SimulationClock';
 
 const arg=(name:string,fallback:string)=>{const at=process.argv.indexOf('--'+name);return at<0?fallback:process.argv[at+1];};
@@ -38,9 +39,10 @@ const audit=new Audit(),skin=new SkinAudit(a.lizard,true);
 const g=new THREE.SphereGeometry(.001,4,2),m=new THREE.MeshBasicMaterial();
 const parts={body:g,wing:g,eye:g,seg:g,femur:g,spines:g,antenna:g,cercus:g,ovipositor:g,mats:{body:m,femur:m,wing:m,eye:m,leg:m,dark:m}};
 let crickets:Cricket[]=[];
-b.insects.nearest=(p:THREE.Vector3)=>crickets.filter(c=>!c.eaten&&!c.caught&&(!c.airborne||c.pos.y<.4)).sort((c,d)=>c.pos.distanceToSquared(p)-d.pos.distanceToSquared(p))[0]??null;
-b.dish=new Dish({heightAt:groundHeight},-.58,.362);
-b.cameraPos.set(.015,.64,2.3);
+b.insects.available=()=>crickets.filter(c=>!c.eaten&&!c.caught&&(!c.airborne||c.pos.y<.4));
+b.insects.nearest=(p:THREE.Vector3)=>b.insects.available().sort((c,d)=>c.pos.distanceToSquared(p)-d.pos.distanceToSquared(p))[0]??null;
+b.dish=new Dish({heightAt:groundHeight},GREENS.x,GREENS.z);
+b.cameraPos.set(.015,.64,3.2);
 const events:any[]=[],changes:any[]=[],issues:any[]=[],counts:Record<string,number>={},modes:Record<string,number>={};
 const recent:any[]=[];let nextEvent=8,nextReport=30,frames=0,t=0,wall=0,previousMode='',caught=0,travel=0,maxStill=0,maxSwing=0;
 let still=0,ref=new THREE.Vector3(I.x,I.z,I.heading),lastRoot=new THREE.Vector3(),haveRoot=false;
@@ -88,7 +90,7 @@ try{
           const nearby=visitor()<.65;
           const p=nearby?a.nav.nearestWalkable(I.x+(visitor()-.5)*.7,I.z+(visitor()-.5)*.45,a.nav.mainRegion):a.nav.randomPoint(visitor);
           if(p){const c=new Cricket(new THREE.Vector3(p[0],.61,p[1]),parts);crickets.push(c);events.push({time:t,type:'feed',position:c.pos.toArray(),duringTransfer:r.motion.transferring});}
-        }else{events.push({time:t,type:'refill'});b.dish.refill();}
+        }else{events.push({time:t,type:'refill'});b.dish.refill();b.serveGreens();}
       }
       // One evening interval tests winding down, shelter and waking. Otherwise
       // visitor feeds interrupt whatever voluntary activity is in progress.

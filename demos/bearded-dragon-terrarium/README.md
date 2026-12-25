@@ -12,19 +12,19 @@ A separate dry habitat for the dragon formerly in Weatherglass's rainforest. The
 
 The public build is in `demos/bearded-dragon-terrarium/`. The preview and catalog cover are captured from the running 3D scene.
 
-The enclosure measures 1.6 × 0.9 × 0.64 metres in scene units. Its expanded front-to-back depth provides 50% more floor area than the original 0.6-metre depth, with food and water near the front, planting along the edges and connected roaming space across the full floor. The dragon, shelters and climbing wood retain their scale.
+The enclosure measures 2.3 × 1.25 × 0.72 metres in scene units, twice the floor area of the earlier 1.6 × 0.9 metre one. The front third is open sand from side to side; the ledge and the driftwood stand against the back, the hide stands free so that the dragon can walk round it, and food and water lie by the end panes. Every position derives from the few points in `lib/Layout.ts`. The dragon, shelters and climbing wood retain their scale.
 
 Locomotion uses anchored stance feet, planned individual steps, a flexible trunk and an articulated tail with gravity, inertia and contact friction. The scene advances at a fixed 60 Hz and tail physics at 120 Hz; a suspended tab resumes without catching up in one large movement. Graphics context recovery retains the animal's state instead of reloading it onto the basking ledge. Parallel transport keeps the tail's cross-section from flipping at vertical hangs; the pelvis follows the trunk independently of tail contact. The tail collides against the full wood/stone meshes along each segment, including its visible skin thickness; unsupported sections sag freely. Swept contacts prevent tunneling, and each solid resolves a contact manifold without opposing per-triangle kicks.
 
 Before lifting a foot, the controller finds a reachable surface patch for its sole and splayed toes and sweeps the complete toe fan along the step. Stance soles stay fixed in world space. Body movement, height and tilt are fitted to those contacts before the pose is committed, and the airborne foot's landing remains reachable. Climbs transfer one foot at a time, allowing a small weight shift on the three planted feet; level walking retains separate forelimb and hindlimb stance timing. A transfer waits for its elbow or knee to clear a surface before advancing farther. Broad collision capsules lead to a detailed check against an envelope sampled from the original leg mesh, including the rounded shoulder and hip joints. Feet lift before crossing a riser and approach the landing orientation during swing. Carried knee and hand frames avoid IK singularity spins, and toes conform individually to curved wood and stone.
 
-Navigation preserves usable corners and reserves turning clearance for the whole stance. A broad worn sandstone incline, using the existing stone photograph, replaces the narrow stair corners between the ledge and the sand. The dragon walks into the hide head first and backs out onto open sand before turning. The water dish sits slightly farther toward the front-right corner to clear the hide entrance, and small decorative stones sit outside the walking corridor. Stance width and toe orientation adjust on narrow perches, in the hide and beside the glass. A blocked approach can back away and replan; it never relocates the animal to a waypoint. Support rays distinguish the top of a solid from its underside and from a genuinely overhead branch. Forepaws remain outside their shoulders, with collision-aware elbows and knees. Looking around and lifting the head cannot rotate the shoulder girdle away from the planted forefeet.
+Navigation preserves usable corners and reserves turning clearance for the whole stance. A broad worn sandstone incline, using the existing stone photograph, replaces the narrow stair corners between the ledge and the sand. The dragon walks into the hide head first and backs out onto open sand before turning. Small decorative stones sit outside the walking corridors. Stance width and toe orientation adjust on narrow perches, in the hide and beside the glass. A blocked approach can back away and replan; it never relocates the animal to a waypoint. Support rays distinguish the top of a solid from its underside and from a genuinely overhead branch. Forepaws remain outside their shoulders, with collision-aware elbows and knees. Looking around and lifting the head cannot rotate the shoulder girdle away from the planted forefeet.
 
-Run `npm test` for the regression suite. In addition to cadence, limb lengths, tail contacts, plant pressure and dish tests, the locomotion suite replays a continuous tour against an export of the actual habitat collision meshes, including both bowls. It measures stance sliding, rendered foot anchors, support gaps, limb lengths and body displacement on every simulation tick, and samples skinned-limb penetration at 10 Hz. The fixture contains geometry only; the dragon's sculpt and textures are unchanged.
+Run `npm test` for the regression suite. In addition to cadence, limb lengths, tail contacts, plant pressure and dish tests, the locomotion suite replays a continuous tour against an export of the actual habitat collision meshes, including both bowls. It measures stance sliding, rendered foot anchors, support gaps, limb lengths and body displacement on every simulation tick, and samples skinned-limb penetration at 10 Hz. The fixture contains geometry only; the dragon's sculpt and textures are unchanged. After moving furniture, rebuild it with `node tools/habitat-fixture.mjs`, which prints a page to open in a browser.
 
 Cave rear walls follow the rounded openings and sit inside the stone arches, avoiding an exposed dark rectangle behind the cool hide. Individual aloe blades and shrub stems bend down under contact with the dragon's body, feet, and tail, then recover gradually. Their roots stay anchored; margin teeth, seed clusters, geometry normals, and shadows follow the same bends. Broad shallow body contacts leave low leaves beneath the belly alone. Plant regressions check pressure clearance, recovery, rooted geometry, frame cadence, and overhead passes.
 
-The feeding tray follows the original reference: a thick chipped oval stone rim and a properly closed basin, using the existing sandstone photograph. Fourteen edible portions combine 56 cupped, torn greens with textured squash chunks and slices. The bowl participates in foothold and tail collisions. The dragon keeps its chest and head raised to the salad when grazing; bites remove portions and the Greens control restores the full salad.
+The feeding tray follows the original reference: a thick chipped oval stone rim and a properly closed basin, using the existing sandstone photograph. The salad is 56 cupped, torn greens with 28 textured squash chunks and slices, each a piece of its own. The bowl participates in foothold and tail collisions. The dragon stands at the rim with its chest high and lowers its head into the salad: the mouth touches a piece, which goes with the jaws and disappears as it chews and swallows. The heap sinks over several meals. An empty dish waits for the Greens control or for the next morning; a dragon that is awake and warm notices fresh greens and comes to eat.
 
 ## Movement research and scale
 
@@ -55,6 +55,33 @@ The independent head solver checks an envelope of the actual head, neck and jaw 
 
 The habitat tour and obstacle hunts sample rendered head, jaw, neck, trunk, feet and limbs in addition to controller targets. Separate tests cover lift-off continuity, different fore/hind duty factors, physical capture, gaze singularities, needs, tail stability and varied display cadence. `node --import tsx tools/measure-gait.ts` reports actual distance, cadence and support ratios on level ground; those values are simulation measurements, not additional biological evidence.
 
+### More room, an easier walk, greens and tracks in the sand, 25 December 2026
+
+- **More room.** The tank grew from 1.6 × 0.9 to 2.3 × 1.25 metres while the dragon and its furniture kept their size, so it now has open sand to cross in front and can walk round the hide.
+- **The walk.** The body leads: it follows the wanted speed and turn with a limited, gradually applied push, and the feet are timed so that each is lifted before its leg runs straight. Among stones and on climbs it still places its feet one by one. The visible lean onto the loaded foot is kept for those careful steps. The small jerks with which contacts move the trunk are eased by up to 6 mm in the picture, while planted feet stay on their prints.
+- **Between stones.** The skin over a bent elbow or knee and beside the shoulders and hips is now checked against the stone as well. An animal held fast may move along the stone it touches in any direction that is free. A paw refused twice in one step returns to its last real print and no longer hangs in the air.
+- **Crickets.** During a chase it keeps weighing up the others in sight. It takes one that comes to lie right before its mouth at once, and changes over to another only if that one is clearly easier to reach.
+- **Greens.** It grows hungry for greens as for insects, notices when fresh ones are put out, walks to the dish and eats them piece by piece until it has had enough. They are renewed every morning.
+- **The sand.** It has wind ripples, grain, drifts against the stones and damp edges by the water. Every paw leaves a print with its toes and claws where it stood, hurried ones deeper; the tail draws a furrow, a resting belly a smooth hollow, crickets leave specks. Prints soften within minutes and are all but gone after an hour. They are a picture on top of the sand: the feet stand on the same surface as before.
+
+**Method.** Behaviour was recorded in the test habitat without a display: 28 seeds of 4 simulated minutes with crickets, greens and one night each, against 30 minutes of the previous release. Long runs are 12 seeds of 25 simulated minutes with `tools/soak.ts`. Trips are 338 walks between all places in the tank, on 26 seeds, recorded shortly before the last two small changes. Hunts are 52 different seeds for a cricket resting on the ledge, started at the foot of the ramp. The remaining figure comes from the test suite, `npm test`.
+
+| | Previous release | Now |
+| --- | --- | --- |
+| Speed changes over 50 mm/s within one frame, per second of walking | 1.96 | 0.11 |
+| Walks per minute | 17.4 | 7.0 |
+| Walks shorter than half a second | 54% | 24% |
+| Median length of a walk | 0.43 s | 1.45 s |
+| Time hunting, travelling, at the greens | not compared | 26%, 21%, 12% |
+| Trips that arrived | not compared | 338 of 338 |
+| Hunts on the ledge that ended in a catch | not compared | 51 of 52 |
+| Long runs without a flagged issue | not compared | 11 of 12 |
+| Regression tests | | 237 of 237 |
+
+The one flagged long run had a toe 5 mm inside the rim of the ledge, and once held a paw up for 3.3 seconds.
+
+**What remains.** On the ramp and the ledge, where it places its feet one by one, it still halts for a moment now and then, and a few times an hour it treads on the spot for about three seconds before it finds a better hold. In rare moments a toe dips into the rim of the ledge. The page was checked in a desktop browser and at phone size, not on a real phone.
+
 ### Compared with footage: runs, turns and digging, 25 December 2026
 
 - **Runs.** On open sand it now and then runs in one short burst and stops dead, its forelegs straight and its head up, instead of always walking at one pace.
@@ -71,7 +98,7 @@ The habitat tour and obstacle hunts sample rendered head, jaw, neck, trunk, feet
 
 Tight curls are fewer, but the time is not less: in one run it waited for a cricket at the mouth of the hide for 13 seconds with its tail curled.
 
-Between the end of the driftwood and the glass there is no room for the whole tail either way round; there it still bends to about 45% for up to a second, as before. A foot with no free ground between the log and the glass can also still hold it up for some seconds. All **159 regression tests** pass and all **220 journeys** of the habitat tours arrived. Ten unscripted ten-minute runs had **no flagged issues**. One can be replayed from its [report](references/validation/soak-2026-12-25.json); see also the [summary](references/validation/summary-2026-12-25.json).
+(These figures are from the earlier, narrower enclosure. There the tail still bent to about 45% between the end of the driftwood and the glass; the present layout has no such place.) In that enclosure all **159 regression tests** passed and all **220 journeys** of the habitat tours arrived. Ten unscripted ten-minute runs had **no flagged issues**. One can be replayed from its [report](references/validation/soak-2026-12-25.json); see also the [summary](references/validation/summary-2026-12-25.json).
 
 ### The tail in a tight turn, 23 December 2026
 
@@ -139,6 +166,8 @@ The dragon checks the slope and width of the rock beneath its next steps. It can
 The hide exit follows the doorway until the trailing shoulders or hips clear its mouth and the feet are down on walkable sand. The dragon can then turn toward its destination. In a repeated basking-rock departure with the same starting pose and random seed, the first centimetre of body travel took 4.78 seconds, down from 12.20. The full journey to sand took 29.88 seconds, down from 38.45.
 
 ### Weight transfer, 17 November 2026
+
+(Since 25 December 2026 this lean is shown only in careful steps and on climbs; see above.)
 
 As one forefoot lifts, the shoulders shift toward the planted forefoot. The hips do the same when a hind foot lifts. The renderer fits the elbows and knees between those joints and their existing wrist and ankle positions, checks the pose against the habitat, and interpolates it between physics ticks. The chest settles gradually as the dragon leaves its basking stance. On open sand, wrists and ankles flex during the swing and extend for touchdown. The eyes can follow a target within the range of each socket.
 

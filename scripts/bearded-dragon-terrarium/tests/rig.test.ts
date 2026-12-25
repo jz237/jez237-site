@@ -61,9 +61,9 @@ test('walking: feet stay planted in stance, limbs keep their length, the body ad
   }
   assert.ok(steps >= 12, `took ${steps} steps`);
   assert.ok(maxSlide < 0.000001, `planted feet slid ${(maxSlide * 1000).toFixed(1)} mm`);
-  // A sudden speed request may wait one tick for support; it still traverses
-  // essentially the requested distance without sacrificing anchored contacts.
-  assert.ok(I.x > .475 && I.x <= .480001, `advanced ${I.x} m`);
+  // It gathers speed over a few tenths of a second instead of jumping to it;
+  // apart from that it covers the requested distance on anchored contacts.
+  assert.ok(I.x > .470 && I.x <= .480001, `advanced ${I.x} m`);
   for (const b of lizard.bones) for (const v of b.matrix.elements) assert.ok(Number.isFinite(v));
 });
 

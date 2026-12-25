@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {climbingStoneGeometry} from '../lib/ClimbingStone';
 import {Surface} from '../lib/Surface';
+import {LEDGE} from '../lib/Layout';
 
 test('the climbing stone is closed and offers a continuous, upright contact surface',()=>{
   const geometry=climbingStoneGeometry(),index=geometry.index!,p=geometry.attributes.position,edges=new Map<string,number>();
@@ -17,7 +18,7 @@ test('the climbing stone is closed and offers a continuous, upright contact surf
   const surface=new Surface(new THREE.Mesh(),[{mesh:new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({side:THREE.DoubleSide})),kind:1}]);
   let previous=Infinity;
   for(let i=0;i<=64;i++){
-    const u=i/64,x=-.40+.475*u,z=.055+.175*u,s=surface.cast(x,z,.5,{y:0,normal:new THREE.Vector3()});
+    const u=.001+.998*i/64,x=LEDGE.x+.06+.475*u,z=LEDGE.z+.055+.175*u,s=surface.cast(x,z,.5,{y:0,normal:new THREE.Vector3()});
     assert.ok(s.normal.y>.78,'the walking lane never becomes a wall');
     if(i)assert.ok(Math.abs(previous-s.y)<.006,'no abrupt ledge between neighbouring contacts');
     previous=s.y;

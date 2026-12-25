@@ -9,6 +9,8 @@ import {LizardRig} from '../lib/LizardRig';
 import {Footholds} from '../lib/Footholds';
 import {PoseInterpolation} from '../lib/PoseInterpolation';
 import {habitat, model, Audit, SkinAudit} from './locomotion-fixture';
+import {hide,ledge} from './places';
+import {GREENS,HIDE} from '../lib/Layout';
 
 test('resting on the basking rock settles without alternating vertical corrections',()=>{
   const {rig,brain}=habitat(),r=rig as any,b=brain as any;
@@ -101,7 +103,7 @@ test('leaving the level basking shelf includes supported steps through the turn'
   try{
     const {rig,brain,surface}=habitat(), b=brain as any;
     const {x,z}=rig.inputs, audit=new Audit();
-    assert.ok(b.goTo(.25,.25,'idle'));
+    assert.ok(b.goTo(...ledge(.71,.25),'idle'));
     b.hurry=true;b.boredom=1e6;
     let forward=0,turnFrames=0;
     for(let tick=0;tick<360;tick++){
@@ -127,10 +129,10 @@ test('the complete habitat supports a continuous tour with real planted feet', {
     let worstDisplayStep={name:"",frame:0,shift:0};
     const chest=a.lizard.bones[a.lizard.bone("chest")];
     const drink=b.drinkSpot(); assert.ok(drink,'a dry drinking approach is available');
-    b.dish={centre:new THREE.Vector3(-.58,groundHeight(-.58,.362),.362)};
+    b.dish={centre:new THREE.Vector3(GREENS.x,groundHeight(GREENS.x,GREENS.z),GREENS.z)};
     const food=b.grazeSpot();assert.ok(food,'a feeding approach is available');
-    const tour:[string,number,number,number][]=[['descent',.25,.25,100],['hide',.46,-.04,70],['water',drink[0],drink[1],70],['food',food[0],food[1],110],['ascent',b.baskSpot[0],b.baskSpot[1],140]];
-    const chamber=new THREE.Vector3(.45624559135,.0980293264,.01907923147), projected=chamber.clone();
+    const tour:[string,number,number,number][]=[['descent',...ledge(.71,.25),100],['hide',...hide(-.015,-.04),70],['water',drink[0],drink[1],70],['food',food[0],food[1],110],['ascent',b.baskSpot[0],b.baskSpot[1],140]];
+    const chamber=new THREE.Vector3(HIDE.x-.01875440865,.0980293264,HIDE.z+.01907923147), projected=chamber.clone();
     a.surface.tailContacts.projectPoint(chamber,projected,0,new THREE.Vector3());
     assert.ok(chamber.distanceTo(projected)<1e-6,'the open cave chamber is not a solid volume');
     const results:any[]=[];let frame=0;

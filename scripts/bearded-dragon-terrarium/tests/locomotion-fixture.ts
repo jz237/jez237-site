@@ -23,6 +23,7 @@ export function hardscape() {
     if (h.indices) geometry.setIndex(h.indices);
     geometry.computeVertexNormals();
     const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({side: THREE.DoubleSide}));
+    mesh.name = h.name ?? '';
     mesh.applyMatrix4(new THREE.Matrix4().fromArray(h.matrix));
     return {mesh, kind:h.kind};
   });

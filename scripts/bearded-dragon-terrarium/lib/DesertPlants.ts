@@ -3,6 +3,7 @@ import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {dataTexture, mulberry32, tileFbm, tileNoise} from './Textures';
 import {groundHeight} from './Ground';
 import {TANK} from './Case';
+import {BACK, FRONT, SIDE, GREENS, HIDE, LEDGE, LOG, WATER} from './Layout';
 import {foliageUniforms} from './Foliage';
 import {PlantFlex, bindShoot, type FlexibleShoot} from './PlantFlex';
 
@@ -11,11 +12,18 @@ export const plantLightStrength = {value: 0};
 
 /** Roots on clear substrate; bending clearance is baked after the rocks load. */
 export function desertPlanting() {
-  const back=-TANK.d/2,front=TANK.d/2;
-  return [rosette(-.712,back+.17,.128,21),rosette(.715,.23,.110,22),rosette(-.015,back+.086,.108,23),
-    rosette(-.725,.28,.055,24),rosette(.228,front-.116,.055,26),
-    dryShrub(-.740,0,.120,61),dryShrub(-.066,back+.13,.174,62),dryShrub(-.244,back+.093,.12,63),
-    cactus(.682,back+.142,.278,.030,41),cactus(.741,-.31,.220,.025,42),cactus(.613,back+.087,.181,.022,43),cactus(.75,.16,.053,.027,44,true)];
+  return [
+    // By the warm ledge and the dish.
+    rosette(-SIDE+.075,BACK+.080,.110,21),dryShrub(-SIDE+.055,LEDGE.z+.365,.125,61),rosette(-SIDE+.070,GREENS.z+.165,.060,24),
+    // Beneath the raised end of the log, behind the climbing stone.
+    dryShrub(LOG.x-.085,LOG.z+.075,.160,62),dryShrub(LEDGE.x+.215,BACK+.085,.13,63),rosette(LOG.x+.030,LOG.z-.080,.095,23),
+    // Along the back wall, among the foot of the outcrop.
+    dryShrub(LOG.x+.480,BACK+.098,.125,64),rosette(LOG.x+.815,BACK+.088,.105,25),dryShrub(HIDE.x+.035,BACK+.050,.165,65),
+    cactus(LOG.x+.605,BACK+.125,.150,.020,45),
+    // The cool corner and the water.
+    cactus(SIDE-.140,BACK+.158,.300,.030,41),cactus(SIDE-.060,BACK+.200,.235,.025,42),cactus(SIDE-.215,BACK+.065,.195,.022,43),
+    dryShrub(SIDE-.050,HIDE.z+.085,.120,66),rosette(SIDE-.080,WATER.z-.155,.100,22),cactus(SIDE-.055,WATER.z+.120,.053,.027,44,true),
+    rosette(SIDE-.060,FRONT-.115,.060,26)];
 }
 const aloePhoto = {value: new THREE.Texture()}, cactusPhoto = {value: new THREE.Texture()};
 
@@ -45,6 +53,8 @@ function surface(kind: 'aloe' | 'cactus' | 'sage') {
   const material = new THREE.MeshPhysicalMaterial({map: color, bumpMap: bump, bumpScale: kind === 'sage' ? 0.00011 : 0.00008,
     roughness: kind === 'sage' ? 0.96 : 0.81, clearcoat: kind === 'sage' ? 0 : 0.055, clearcoatRoughness: 0.77,
     vertexColors: true, side: THREE.DoubleSide});
+  // Waxy and pale with dust; the photographs were taken in deep shade.
+  if (kind !== 'sage') material.color.setRGB(...(kind === 'aloe' ? [1.50, 1.32, 1.50] : [1.95, 1.60, 1.85]) as [number, number, number]);
   if (kind !== 'sage') {
     material.onBeforeCompile = shader => {
       shader.uniforms.uPlantPhoto = kind === 'aloe' ? aloePhoto : cactusPhoto;
@@ -189,7 +199,7 @@ function flower(radius: number, top: number, group: THREE.Group, random: () => n
 
 export function cactus(x: number, z: number, height: number, radius: number, seed: number, flowering = false) {
   const group = new THREE.Group(), random = mulberry32(seed), ribs = flowering ? 13 : 12, N = 96, R = 56;
-  group.name = 'photographic-ribbed-cactus'; group.position.set(x, groundHeight(x, z), z);
+  group.name = 'photographic-ribbed-cactus'; group.position.set(x, groundHeight(x, z) - .003, z); // rooted, not stood on the sand
   const phase = seed * 0.13, leanX = (random() - 0.5) * 0.009, leanZ = (random() - 0.5) * 0.007;
   const profile = (t: number) => Math.sqrt(Math.max(0.0004, 1 - Math.max(0, (t - 0.78) / 0.22) ** 2)) * (0.92 + 0.055 * Math.sin(t * 3.5 + seed));
   const point = (t: number, a: number) => {
@@ -224,6 +234,7 @@ export function cactus(x: number, z: number, height: number, radius: number, see
   instances(new THREE.IcosahedronGeometry(1, 0), mats().areoles, tufts, group, 'woolly-cactus-areoles');
   instances(new THREE.ConeGeometry(0.00014, 1, 5), mats().needles, needles, group, 'straw-radial-cactus-spines');
   if (flowering) flower(radius, height, group, random);
+  group.userData.pole = {radius: radius * 1.07, height};
   return group;
 }
 

@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import {mulberry32, dataTexture, tileFbm} from './Textures';
-import {TANK} from './Case';
+import {GREENS} from './Layout';
 
 export const FOOD_PORTIONS = 14;
 export const FOOD_HEIGHT = .027;
-/** Where the dish stands, by the front glass at the warm end. */
-export const FOOD_DISH = {x:-.58, z:TANK.d/2-.088};
+/** Where the dish stands, before the warm ledge, open to the front and the right. */
+export const FOOD_DISH = GREENS;
 
 /** Closed carved-stone bowl: a thick chipped rim, outward walls and an upward-facing basin. */
 export function foodTrayGeometry(radius: number) {

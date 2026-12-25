@@ -19,7 +19,7 @@ export class AdaptiveQuality {
   private ineffective:{median:number;p90:number}|null=null;
   resetWindow(){this.elapsed=0;this.frames=[];this.cpu=[];this.good=0;this.bad=0;}
   record(dt:number,simulationMs:number,active=true):boolean {
-    if(!active||dt<=0||dt>.25){this.resetWindow();return false;}
+    if(!active||dt<=0||dt>1){this.resetWindow();return false;}
     this.cooldown=Math.max(0,this.cooldown-dt);
     this.elapsed+=dt;this.frames.push(dt*1000);this.cpu.push(simulationMs);
     if(this.elapsed<2)return false;
@@ -41,9 +41,11 @@ export class AdaptiveQuality {
       }
       this.trial=null;
     }
-    if(this.bad>=4&&this.level<qualityLevels.length-1){
+    // Under some 22 pictures a second nothing looks smooth: go down in bigger strides.
+    const crawling=slow&&median>45;
+    if(this.bad>=(crawling?2:4)&&this.level<qualityLevels.length-1){
       if(this.ineffective&&median<=this.ineffective.median*1.15&&p90<=this.ineffective.p90*1.15){this.bad=0;return false;}
-      this.trial={from:this.level,median,p90};this.level++;this.cooldown=10;this.bad=0;this.good=0;return true;
+      this.trial={from:this.level,median,p90};this.level=Math.min(qualityLevels.length-1,this.level+(crawling?2:1));this.cooldown=crawling?4:10;this.bad=0;this.good=0;return true;
     }
     if(this.good>=30&&this.level>0){this.level--;this.cooldown=30;this.bad=0;this.good=0;return true;}
     return false;

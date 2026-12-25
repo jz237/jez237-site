@@ -7,12 +7,28 @@ export class DragonNeeds {
   satiety=.2;
   thirst=.2;
   fatigue=0;
+  /** Appetite for plants, most of an adult's food: a meal clears it, and it is
+   * back at 1 some two minutes later in a hungry animal, four in a full one. */
+  greens=.6;
+  /** Interest in live prey: some three crickets in a row still it, and then it
+   * lets others be, unless they are as good as in its mouth, for minutes. */
+  prey=1;
+  preySated=false;
   update(dt:number,distance:number,resting:boolean){
     this.satiety=clamp(this.satiety-dt/2400);
     this.thirst=clamp(this.thirst+dt/1800+distance*.004);
+    this.greens=clamp(this.greens+dt/(100+140*this.satiety));
+    this.prey=clamp(this.prey+dt/480);
+    if(this.prey>.6)this.preySated=false;
     this.fatigue=clamp(this.fatigue+distance*.035-(resting?dt/180:0));
   }
   eat(amount:number){this.satiety=clamp(this.satiety+amount);}
+  /** A cricket swallowed. */
+  catch(){this.eat(.14);this.prey=clamp(this.prey-.3);if(this.prey<.2)this.preySated=true;}
+  /** One mouthful of leaves: light food, so that room for a cricket remains. */
+  graze(){this.eat(.012);this.greens=clamp(this.greens-.17);}
   drink(amount:number){this.thirst=clamp(this.thirst-amount);}
+  get wantsGreens(){return this.greens>=1;}
+  get wantsWater(){return this.thirst>.36;}
   get wantsPrey(){return this.satiety<.9&&this.fatigue<.85;}
 }

@@ -1,8 +1,9 @@
 import * as THREE from 'three';
-import {computeBoundsTree, acceleratedRaycast} from 'three-mesh-bvh';
+import {computeBoundsTree, acceleratedRaycast, type MeshBVH} from 'three-mesh-bvh';
 import {TANK} from './Case';
 import {poolDistance, groundHeight, MAX_GROUND_HEIGHT, CAVE} from './Ground';
 import {TailContacts} from './TailContacts';
+import {MeshQueries} from './MeshQueries';
 import {SandBed, HIGHEST, type CellRect} from './SandBed';
 
 declare module 'three' {
@@ -10,6 +11,37 @@ declare module 'three' {
 }
 THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
 THREE.Mesh.prototype.raycast = acceleratedRaycast;
+
+const UP = new THREE.Vector3(0, 1, 0), DOWN = new THREE.Vector3(0, -1, 0);
+/** Remembered answers of `hardBelow`: a power of two. */
+const ANSWERS = 1 << 16;
+
+/** Hardscape as `cast` sees it: vertical rays in the mesh's own frame. */
+class Hardscape {
+  private queries: MeshQueries;
+  private inverse: THREE.Matrix4;
+  private normalMatrix: THREE.Matrix3;
+  private up: THREE.Vector3;
+  private down: THREE.Vector3;
+  private stretch: number;
+  private cull: boolean;
+  private origin = new THREE.Vector3();
+  constructor(private mesh: THREE.Mesh, readonly box: THREE.Box3) {
+    this.queries = new MeshQueries(mesh.geometry.boundsTree as MeshBVH, mesh.geometry);
+    this.inverse = mesh.matrixWorld.clone().invert();
+    this.normalMatrix = new THREE.Matrix3().getNormalMatrix(mesh.matrixWorld);
+    this.up = UP.clone().transformDirection(this.inverse); this.down = DOWN.clone().transformDirection(this.inverse);
+    this.stretch = this.down.clone().multiply(new THREE.Vector3().setFromMatrixScale(mesh.matrixWorld)).length();
+    this.cull = (mesh.material as THREE.Material).side === THREE.FrontSide;
+  }
+  /** Height where a vertical ray from (x, y, z) first meets the mesh, with the outward normal there; -Infinity for a miss. */
+  hit(x: number, y: number, z: number, upward: boolean, far: number, normal: THREE.Vector3) {
+    const q = this.queries;
+    if (!q.raycastFirst(this.origin.set(x, y, z).applyMatrix4(this.inverse), upward ? this.up : this.down, 0, far / this.stretch, this.cull)) return -Infinity;
+    q.normal(normal).applyNormalMatrix(this.normalMatrix);
+    return this.origin.set(q.x, q.y, q.z).applyMatrix4(this.mesh.matrixWorld).y;
+  }
+}
 
 export const enum SurfaceKind {Ground = 0, Rock = 1, Wood = 2, Water = 3, Cave = 4}
 
@@ -37,9 +69,15 @@ export class Surface {
   private baseHeight: Float32Array;
   private baseNormal: Float32Array;
   private ray = new THREE.Raycaster();
-  private upward = new THREE.Raycaster();
   private sight = new THREE.Raycaster();
-  private meshes: {mesh: THREE.Mesh; kind: SurfaceKind; box: THREE.Box3; normalMatrix: THREE.Matrix3}[];
+  private meshes: {mesh: THREE.Mesh; kind: SurfaceKind; box: THREE.Box3}[];
+  private hardscape: Hardscape[];
+  /** Per remembered answer of `hardBelow`: the question (x, z, fromY, ground), then height and normal. */
+  private answers = new Float64Array(ANSWERS * 8).fill(NaN);
+  private question = new Float64Array(4);
+  private questionBits = new Int32Array(this.question.buffer);
+  private hardNormal = new THREE.Vector3();
+  private hitNormal = new THREE.Vector3();
 
   constructor(ground: THREE.Mesh, hard: {mesh: THREE.Mesh; kind: SurfaceKind}[], cell = 0.004) {
     this.cell = cell;
@@ -54,7 +92,8 @@ export class Surface {
       h.mesh.updateMatrixWorld(true);
       if (!h.mesh.geometry.boundsTree) h.mesh.geometry.computeBoundsTree();
     }
-    this.meshes = hard.map(h=>({...h,box:new THREE.Box3().setFromObject(h.mesh),normalMatrix:new THREE.Matrix3().getNormalMatrix(h.mesh.matrixWorld)}));
+    this.meshes = hard.map(h=>({...h,box:new THREE.Box3().setFromObject(h.mesh)}));
+    this.hardscape = this.meshes.map(h => new Hardscape(h.mesh, h.box));
     (this.ray as any).firstHitOnly = true;
     const boxes = hard.map((h) => new THREE.Box3().setFromObject(h.mesh));
     const o = new THREE.Vector3(), down = new THREE.Vector3(0, -1, 0);
@@ -187,31 +226,47 @@ export class Surface {
 
   /** Precise downward ray against everything (for feet). */
   cast(x: number, z: number, fromY: number, out: {y: number; normal: THREE.Vector3}) {
-    let best = this.groundAt(x, z);
+    const ground = this.groundAt(x, z), hard = this.hardBelow(x, z, fromY, ground);
+    if (hard > ground) {out.y = hard; out.normal.copy(this.hardNormal); return out;}
     const e = 0.0015;
     out.normal.set(this.groundAt(x - e, z) - this.groundAt(x + e, z), 2 * e, this.groundAt(x, z - e) - this.groundAt(x, z + e)).normalize();
-    this.ray.set(new THREE.Vector3(x, fromY, z), new THREE.Vector3(0, -1, 0));
-    this.ray.far = fromY - best + 0.001;
-    for (const h of this.meshes) {
+    out.y = ground;
+    return out;
+  }
+
+  /**
+   * Top of the stone or wood below a point, if it stands above the ground
+   * there; its normal is left in `hardNormal`. A paw looking for a foothold, and
+   * above all a resting animal that looks again for one it could not find, asks
+   * about the same points many times over, so recent answers are kept. The
+   * hardscape never moves and the ground's height is part of the question:
+   * a remembered answer is always the current one.
+   */
+  private hardBelow(x: number, z: number, fromY: number, ground: number) {
+    const {question: q, questionBits: b, answers} = this;
+    q[0] = x; q[1] = z; q[2] = fromY; q[3] = ground;
+    let hash = 0;
+    for (let i = 0; i < 8; i++) hash = Math.imul(hash ^ b[i] ^ (hash >>> 15), 0x9e3779b1);
+    const k = ((hash ^ (hash >>> 13)) & (ANSWERS - 1)) * 8;
+    if (answers[k] === x && answers[k + 1] === z && answers[k + 2] === fromY && answers[k + 3] === ground) {
+      this.hardNormal.fromArray(answers, k + 5);
+      return answers[k + 4];
+    }
+    let best = ground;
+    for (const h of this.hardscape) {
       if(x<h.box.min.x || x>h.box.max.x || z<h.box.min.z || z>h.box.max.z || h.box.max.y<best)continue;
-      let hit: THREE.Intersection | undefined = this.ray.intersectObject(h.mesh, false)[0];
+      let y = h.hit(x, fromY, z, false, fromY - ground + 0.001, this.hitNormal);
       // Back faces are the underside of a branch, not a surface a foot can stand
       // on. If the query starts inside a solid, return its actual upper face so
       // the reach/clearance checks reject the overlapping pose.
-      const outward = (candidate:THREE.Intersection)=>candidate.face!.normal.clone().applyNormalMatrix(h.normalMatrix);
-      if(hit && outward(hit).y <= .05) {
-        this.upward.set(new THREE.Vector3(x,fromY,z),new THREE.Vector3(0,1,0));
-        const exit=this.upward.intersectObject(h.mesh,false)[0];
-        hit=exit && outward(exit).y>.05 ? exit : undefined;
+      if(y > -Infinity && this.hitNormal.y <= .05) {
+        y = h.hit(x, fromY, z, true, Infinity, this.hitNormal);
+        if(this.hitNormal.y <= .05)continue;
       }
-      if (hit && hit.point.y > best) {
-        best = hit.point.y;
-        out.normal.copy(outward(hit)).normalize();
-      }
+      if (y > best) {best = y; this.hardNormal.copy(this.hitNormal).normalize();}
     }
-    this.ray.far = Infinity;
-    out.y = best;
-    return out;
+    answers.set(q, k); answers[k + 4] = best; this.hardNormal.toArray(answers, k + 5);
+    return best;
   }
 
   /** Slope steepness (0 flat … 1 vertical) from the normal. */

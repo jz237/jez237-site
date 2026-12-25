@@ -82,7 +82,8 @@ export class Cricket {
     this.group.add(this.body);
     const add = (g: THREE.BufferGeometry, m: THREE.Material, parent: THREE.Object3D = this.body) => {
       const mesh = new THREE.Mesh(g, m);
-      mesh.castShadow = true;
+      // Feelers, spurs, eyes and wings are too fine to tell in the shadow, and each costs a draw per lamp.
+      mesh.castShadow = m !== P.mats.dark && m !== P.mats.eye && m !== P.mats.wing;
       parent.add(mesh);
       return mesh;
     };
@@ -413,11 +414,13 @@ export class Insects {
     for (let i = this.crickets.length - 1; i >= 0; i--) if (this.crickets[i].eaten) this.crickets.splice(i, 1);
   }
 
+  /** Every free cricket on the ground, or not far off it. */
+  available() {return this.crickets.filter((c) => !c.caught && !(c.airborne && c.pos.y > 0.4));}
+
   /** Nearest free cricket on the ground. */
   nearest(p: THREE.Vector3) {
     let best: Cricket | null = null, bd = Infinity;
-    for (const c of this.crickets) {
-      if (c.caught || c.airborne && c.pos.y > 0.4) continue;
+    for (const c of this.available()) {
       const d = c.pos.distanceTo(p);
       if (d < bd) {bd = d; best = c;}
     }

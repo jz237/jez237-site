@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {PoseInterpolation} from '../lib/PoseInterpolation';
 import {SimulationClock} from '../lib/SimulationClock';
+import {SandGrains} from '../lib/SandGrains';
+import {habitat} from './locomotion-fixture';
+import {at,ledge,sand} from './places';
 
 test('144 Hz presentation moves continuously between 60 Hz poses without moving a planted hand',()=>{
   const torso=new THREE.Bone(),hand=new THREE.Bone(),camera=new THREE.PerspectiveCamera();
@@ -58,4 +61,98 @@ test('an expensive frame yields to rendering and repays its time without a catch
     assert.ok(cost<=9,'catch-up stays within one solve of the render budget');
   }
   assert.equal(steps,54,'all 0.6 seconds are simulated at the requested 1.5 tempo');
+});
+test('lost time is made up gently and a device that is too slow never races later',()=>{
+  const clock=new SimulationClock();let steps=0,shown=0;const speeds:number[]=[];
+  const frame=(dt:number,allowed:number)=>{
+    let n=0;clock.advance(dt,()=>{steps++;n++;},()=>n<allowed);
+    const now=steps-1+clock.alpha;speeds.push((now-shown)/(dt*60));shown=now;
+  };
+  for(let i=0;i<60;i++)frame(1/60,9);
+  // Two steps are due in each picture and there is time for one: even slow motion.
+  for(let i=0;i<120;i++)frame(1/30,1);
+  assert.ok(speeds.slice(61,180).every(v=>Math.abs(v-.5)<1e-6),'the slow motion is even');
+  speeds.length=0;for(let i=0;i<180;i++)frame(1/60,9);
+  assert.ok(Math.max(...speeds)<1.2501&&Math.min(...speeds)>.9999,`${Math.min(...speeds)} to ${Math.max(...speeds)}`);
+  assert.ok(speeds.slice(-90).every(v=>Math.abs(v-1)<1e-6),'at most a quarter of a second is made up');
+});
+
+test('shown time keeps an even pace on every display, with callback times that wander',()=>{
+  for(const hz of [30,60,90,120,144]){
+    const clock=new SimulationClock();let steps=0,last=0,shown=0;
+    for(let i=1;i<hz*4;i++){
+      const at=i/hz+[.0002,-.0002,.0001,-.0003][i%4];
+      clock.advance(at-last,()=>steps++);last=at;
+      const now=(steps-1+clock.alpha)/60;
+      if(i>hz/4)assert.ok(Math.abs(now-shown-1/hz)<.0006,`${hz} Hz frame ${i}: ${now-shown}`);
+      shown=now;
+    }
+  }
+});
+
+test('what the dragon holds, looks at and licks moves with it between two steps',()=>{
+  const head=new THREE.Bone();head.matrixAutoUpdate=false;const prey=new THREE.Group(),late=new THREE.Group();
+  let held:THREE.Object3D[]=[prey];const tongue={out:0};
+  const pose=new PoseInterpolation([head],[{get:()=>tongue.out,set:v=>{tongue.out=v;}}],()=>held);
+  const step=(x:number)=>{head.matrix.makeTranslation(x,0,0);prey.position.set(x+.01,0,0);tongue.out=x*10;pose.capture();};
+  step(0);step(.02);
+  for(const alpha of [0,.25,.7,1])pose.render(alpha,()=>{
+    assert.ok(Math.abs(prey.position.x-head.matrix.elements[12]-.01)<1e-12,'the cricket stays in the jaws');
+    assert.ok(Math.abs(tongue.out-.2*alpha)<1e-12);
+  });
+  assert.equal(prey.position.x,.03);assert.equal(tongue.out,.2,'the accepted state is untouched');
+  // One that has just been dropped in does not fly in from the origin; one that is gone is let be.
+  late.position.set(.5,.6,0);held=[late];step(.04);
+  pose.render(.5,()=>{assert.equal(late.position.x,.5);assert.equal(prey.position.x,.05);});
+});
+
+test('a drag or a turn of the wheel between two steps is kept',()=>{
+  const camera=new THREE.PerspectiveCamera(),pose=new PoseInterpolation([camera]);
+  camera.position.set(0,.6,2);pose.capture();pose.capture();
+  camera.position.set(.1,.6,1.8);camera.rotation.y=.2;const turned=camera.quaternion.clone();
+  pose.render(.4,()=>assert.equal(camera.position.z,2,'shown from the next step on'));
+  assert.deepEqual(camera.position.toArray(),[.1,.6,1.8]);assert.deepEqual(camera.quaternion.toArray(),turned.toArray());
+  pose.capture();pose.render(1,()=>assert.ok(Math.abs(camera.position.z-1.8)<1e-12));
+});
+
+test('thrown sand is shown between two steps without disturbing its flight',()=>{
+  const flight=(present:boolean)=>{
+    const grains=new SandGrains({heightAt:()=>0}),at=new THREE.Vector3(),m=new THREE.Matrix4();
+    grains.spray(new THREE.Vector3(0,.1,0),new THREE.Vector3(1,0,0),1,1);
+    const xs:number[]=[];
+    for(let i=0;i<8;i++){
+      grains.update(1/60);
+      if(present)for(const alpha of [.25,.75]){grains.present(alpha);grains.mesh.getMatrixAt(0,m);xs.push(at.setFromMatrixPosition(m).x);}
+    }
+    grains.present(1);grains.mesh.getMatrixAt(0,m);
+    return {xs,end:m.elements.slice()};
+  };
+  const shown=flight(true);
+  assert.deepEqual(shown.end,flight(false).end);
+  const gaps=shown.xs.slice(1).map((x,i)=>x-shown.xs[i]);
+  assert.ok(Math.min(...gaps)>0&&Math.max(...gaps)<Math.min(...gaps)*1.2,`even progress: ${gaps}`);
+});
+
+test('the trunk is shown at least as evenly as the contacts settle it, over sand and down off the ledge',()=>{
+  const random=Math.random;let seed=20261225;Math.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+  try{for(const climb of [false,true]){
+    const {rig,brain,lizard}=habitat(),b=brain as any,r=rig as any,I=rig.inputs,joints=['chest','pelvis'].map(name=>lizard.bones[lizard.bone(name)]);
+    if(!climb)Object.assign(I,{...at(sand(-.5,.2)),heading:0,clearance:.95,chestLift:.15});rig.reset();
+    b.bodyTemp=b.envTemp=.6;for(let i=0;i<30;i++)b.update(1/60);
+    assert.ok(b.goTo(...(climb?ledge(.71,.25):sand(.5,.2)),'idle'));b.hurry=true;b.boredom=1e6;
+    const past=[0,1].map(()=>joints.map(()=>[] as THREE.Vector3[])),rough=[0,0];let n=0;
+    for(let i=0;i<60*60&&b.mode==='travel';i++){
+      b.update(1/60);const pose=rig.gaitPresentation();
+      for(const leg of r.legs)if(!leg.swing){const hand=lizard.bones[leg.data.bones.hand];assert.deepEqual((pose?.get(hand)??hand.matrix).elements,hand.matrix.elements,'a planted foot stays on its print');}
+      [0,1].forEach(shown=>joints.forEach((joint,k)=>{
+        const h=past[shown][k];h.push(new THREE.Vector3().setFromMatrixPosition(shown?pose?.get(joint)??joint.matrix:joint.matrix));
+        if(h.length>3)h.shift();if(h.length===3)rough[shown]+=h[2].clone().add(h[0]).addScaledVector(h[1],-2).lengthSq();
+      }));
+      n++;
+    }
+    assert.ok(n>200,'moves along');
+    const [solved,shown]=rough.map(q=>Math.sqrt(q/n/2)*1000);
+    // (Hundredths of a millimetre are beyond seeing; a plain walk is that even already.)
+    assert.ok(shown<=solved*1.02+.008,`${climb?'climb':'walk'}: shown ${shown.toFixed(3)} mm, solved ${solved.toFixed(3)} mm from tick to tick`);
+  }}finally{Math.random=random;}
 });

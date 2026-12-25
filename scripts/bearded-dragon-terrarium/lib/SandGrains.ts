@@ -3,7 +3,7 @@ import {TANK} from './Case';
 import {mulberry32} from './Textures';
 
 const COUNT = 250, GRAVITY = 9.81, FADE = .7;
-type Grain = {p: THREE.Vector3; v: THREE.Vector3; spin: THREE.Vector3; turn: THREE.Euler; size: number; /** Seconds left once lying; negative while flying. */ rest: number; live: boolean};
+type Grain = {p: THREE.Vector3; /** Where it was a step ago. */ from: THREE.Vector3; v: THREE.Vector3; spin: THREE.Vector3; turn: THREE.Euler; size: number; /** Seconds left once lying; negative while flying. */ rest: number; live: boolean};
 
 /**
  * Sand thrown by a paw. Only a picture: it reads the surface and never feeds
@@ -11,7 +11,7 @@ type Grain = {p: THREE.Vector3; v: THREE.Vector3; spin: THREE.Vector3; turn: THR
  */
 export class SandGrains {
   readonly mesh: THREE.InstancedMesh;
-  private grains: Grain[] = Array.from({length: COUNT}, () => ({p: new THREE.Vector3(), v: new THREE.Vector3(), spin: new THREE.Vector3(), turn: new THREE.Euler(), size: 0, rest: 0, live: false}));
+  private grains: Grain[] = Array.from({length: COUNT}, () => ({p: new THREE.Vector3(), from: new THREE.Vector3(), v: new THREE.Vector3(), spin: new THREE.Vector3(), turn: new THREE.Euler(), size: 0, rest: 0, live: false}));
   private next = 0;
   private live = 0;
   private random = mulberry32(4177);
@@ -47,6 +47,7 @@ export class SandGrains {
       const speed = strength * (.35 + R() * .75);
       g.p.set(at.x + (R() - .5) * .014, at.y + R() * .004, at.z + (R() - .5) * .014);
       g.p.y = Math.max(g.p.y, this.floor(g.p.x, g.p.z) + g.size);
+      g.from.copy(g.p);
       g.v.copy(dir).multiplyScalar(speed / length);
       g.v.x += (R() - .5) * .5 * speed; g.v.z += (R() - .5) * .5 * speed; g.v.y += (.35 + R() * .7) * speed;
       g.turn.set(R() * 6, R() * 6, R() * 6); g.spin.set(R() - .5, R() - .5, R() - .5).multiplyScalar(40);
@@ -59,6 +60,7 @@ export class SandGrains {
     this.grains.forEach((g, i) => {
       if (!g.live) return;
       let shown = 1;
+      g.from.copy(g.p);
       if (g.rest < 0) {
         g.v.y -= GRAVITY * dt; g.v.multiplyScalar(1 - .6 * dt);
         const x = THREE.MathUtils.clamp(g.p.x + g.v.x * dt, .008 - TANK.w / 2, TANK.w / 2 - .008), z = THREE.MathUtils.clamp(g.p.z + g.v.z * dt, .008 - TANK.d / 2, TANK.d / 2 - .008);
@@ -78,5 +80,15 @@ export class SandGrains {
     });
     this.mesh.instanceMatrix.needsUpdate = true;
     this.mesh.visible = this.live > 0;
+  }
+
+  /** Shows the grains `alpha` of the way from the step before to the last one. */
+  present(alpha: number) {
+    if (!this.live) return;
+    const at = this.mesh.instanceMatrix.array;
+    this.grains.forEach(({from, p, live}, i) => {
+      if (live) this.s.lerpVectors(from, p, alpha).toArray(at, i * 16 + 12);
+    });
+    this.mesh.instanceMatrix.needsUpdate = true;
   }
 }

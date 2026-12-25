@@ -4,6 +4,7 @@ import {writeFileSync} from 'node:fs';
 import * as THREE from 'three';
 import {Cricket} from '../lib/Insects';
 import {habitat,Audit,SkinAudit} from './locomotion-fixture';
+import {at,bowl,dish,ledge,sand} from './places';
 
 // The real cricket controller and articulated legs, with tiny neutral meshes
 // instead of its canvas-textured materials (these tests run without WebGL).
@@ -13,25 +14,25 @@ function cricket(x:number,z:number,y:number){
 }
 
 test('hunting clears old pauses while retaining safe departures from the bowls',()=>{
-  const a=habitat(),b=a.brain as any,I=a.rig.inputs,c=cricket(.2,.34,.075);
+  const a=habitat(),b=a.brain as any,I=a.rig.inputs,c=cricket(...sand(.2,.11),.075);
   Object.assign(b,{pauseT:3,leadT:.5,retreatT:2,pushedT:4,stallT:2});
-  Object.assign(I,{x:-.41,z:.35,heading:Math.PI});b.startHunt(c);
+  Object.assign(I,{...at(dish(.05,-.115)),heading:Math.PI});b.startHunt(c);
   assert.equal(b.pauseT,0);assert.equal(b.leadT,0);assert.equal(b.retreatT,0);assert.equal(b.pushedT,0);assert.equal(b.stallT,0);
-  assert.equal(b.hurry,true);assert.ok(b.foodExit,'leave the food dish before pivoting');
-  Object.assign(I,{x:.48,z:.33,heading:0});b.startHunt(c);
+  assert.equal(b.hurry,true);assert.ok(b.foodExit,'leave the corner beside the food dish before pivoting');
+  Object.assign(I,{...at(bowl(-.16,-.045)),heading:0});b.startHunt(c);
   assert.ok(b.bowlExit,'withdraw clear of the water rim before turning');
 });
 
 test('a varied moving-prey cohort is caught or escapes a bounded pursuit without sliding feet',{timeout:360000},t=>{
   const random=Math.random,results:any[]=[];
   try{
-    for(const [seedValue,ledge] of [[11,false],[23,false],[41,false],[51,false],[77,false],[101,false],[37,true]] as const){
+    for(const [seedValue,onLedge] of [[11,false],[23,false],[41,false],[51,false],[77,false],[101,false],[37,true]] as const){
       let seed:number=seedValue;Math.random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
       const a=habitat(),b=a.brain as any,r=a.rig,I=r.inputs,audit=new Audit(),skin=new SkinAudit(a.lizard,true);
       b.boredom=1e6;
-      if(!ledge){Object.assign(I,{x:.08,z:.35,heading:0,clearance:.95,chestLift:.15,headPitch:.05});r.reset();}
+      if(!onLedge){Object.assign(I,{...at(sand(.08,.10)),heading:0,clearance:.95,chestLift:.15,headPitch:.05});r.reset();}
       for(let i=0;i<60;i++)r.update(1/60);
-      const c=cricket(ledge?-.08:.34,ledge?.24:.34,a.surface.heightAt(ledge?-.08:.34,ledge?.24:.34));
+      const start=onLedge?ledge(.38,.24):sand(.34,.11),c=cricket(...start,a.surface.heightAt(...start));
       c.airborne=false;c.heading=0;
       const initialDistance=r.mouth.distanceTo(c.pos),initialPrey=c.pos.clone();
       const initialBodyDistance=Math.hypot(I.x-initialPrey.x,I.z-initialPrey.z);let closestInitialBodyDistance=initialBodyDistance;
@@ -48,7 +49,7 @@ test('a varied moving-prey cohort is caught or escapes a bounded pursuit without
         for(const [k,l] of (r as any).legs.entries()){swings[k]=l.swing?swings[k]+1/60:0;maxSwing=Math.max(maxSwing,swings[k]);}
         if(process.env.HUNT_REPORT&&frame%120===0)writeFileSync(process.env.HUNT_REPORT,JSON.stringify({results,current:{seedValue,seconds,phase:b.huntPhase,status:b.status,root:[I.x,I.z],prey:c.pos.toArray(),mouth:r.mouth.toArray(),speed:I.speed,cruise:b.cruise,pause:b.pauseT,lead:b.leadT,pathI:b.pathI,paths:b.path.length}},null,2));
       }
-      const result={seedValue,ledge,caught:c.caught,seconds,hops,travel,peakSpeed,airProgress,initialDistance,initialBodyDistance,closestInitialBodyDistance,closest,maxSwing,status:b.status,audit:audit.report(),skin:{penetration:skin.maxPenetration,worst:skin.worst}};results.push(result);t.diagnostic(JSON.stringify({seedValue,ledge,caught:c.caught,seconds,hops,travel,peakSpeed,airProgress,initialDistance,closest,slide:audit.maxSlide}));
+      const result={seedValue,ledge:onLedge,caught:c.caught,seconds,hops,travel,peakSpeed,airProgress,initialDistance,initialBodyDistance,closestInitialBodyDistance,closest,maxSwing,status:b.status,audit:audit.report(),skin:{penetration:skin.maxPenetration,worst:skin.worst}};results.push(result);t.diagnostic(JSON.stringify({seedValue,ledge:onLedge,caught:c.caught,seconds,hops,travel,peakSpeed,airProgress,initialDistance,closest,slide:audit.maxSlide}));
       if(process.env.HUNT_REPORT)writeFileSync(process.env.HUNT_REPORT,JSON.stringify({results},null,2));
       {
         // A long supported descent can take most of a bounded chase while
@@ -56,7 +57,7 @@ test('a varied moving-prey cohort is caught or escapes a bounded pursuit without
         // body progress toward its observed location there; a faster fleeing
         // insect need not keep its gap small during a careful descent. Open
         // ground starts must still halve the gap to the moving insect.
-        const approached=ledge?closestInitialBodyDistance<initialBodyDistance*.75:closest<initialDistance*.5;
+        const approached=onLedge?closestInitialBodyDistance<initialBodyDistance*.75:closest<initialDistance*.5;
         assert.ok(c.caught||approached&&travel>initialDistance*.5,'meaningfully approach before abandoning escaped prey');
         assert.ok(c.caught||b.mode==='idle'&&['Watching escaped prey','Missed'].includes(b.status),'finish the chase rather than remain blocked');
         if(!c.caught)assert.equal(b.canHunt(c),false,'remember escaped prey instead of immediately restarting');
@@ -86,9 +87,9 @@ test('pursuit continues through a real escape hop with room to close the gap',()
   Math.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
   try{
     const a=habitat(),b=a.brain as any,r=a.rig,I=r.inputs,audit=new Audit();
-    Object.assign(I,{x:.08,z:.35,heading:0,clearance:.95,chestLift:.15,headPitch:.05});r.reset();
+    Object.assign(I,{...at(sand(.08,.10)),heading:0,clearance:.95,chestLift:.15,headPitch:.05});r.reset();
     for(let i=0;i<60;i++)r.update(1/60);
-    const c=cricket(.40,.34,a.surface.heightAt(.40,.34));c.airborne=false;c.heading=0;
+    const c=cricket(...sand(.40,.11),a.surface.heightAt(...sand(.40,.11)));c.airborne=false;c.heading=0;
     Object.assign(c,{hopT:10,walkT:10});b.boredom=1e6;b.startHunt(c);
     for(let i=0;i<180&&(b.huntPhase!=='approach'||r.motion.speed<.10);i++){c.update(1/60,a.surface,a.nav);b.update(1/60);}
     assert.ok(b.huntPhase==='approach'&&r.motion.speed>=.10,'begin the escape during an established pursuit');

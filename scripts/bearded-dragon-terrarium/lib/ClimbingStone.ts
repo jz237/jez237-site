@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import {groundHeight} from './Ground';
+import {LEDGE} from './Layout';
 
 /** A closed, worn sandstone incline joining the existing ledge to the sand. */
 export function climbingStoneGeometry(){
   const along=64,across=20,positions:number[]=[],indices:number[]=[];
-  const start=new THREE.Vector2(-.40,.055),end=new THREE.Vector2(.075,.23),axis=end.clone().sub(start),right=new THREE.Vector2(-axis.y,axis.x).normalize();
+  const start=new THREE.Vector2(LEDGE.x+.06,LEDGE.z+.055),end=new THREE.Vector2(LEDGE.x+.535,LEDGE.z+.23),axis=end.clone().sub(start),right=new THREE.Vector2(-axis.y,axis.x).normalize();
   for(let layer=0;layer<2;layer++)for(let i=0;i<=along;i++)for(let j=0;j<=across;j++){
     const u=i/along,v=j/across*2-1,width=(.119-.021*u)*(1+.035*Math.sin(u*27)+.018*Math.sin(u*63));
     const x=start.x+axis.x*u+right.x*v*width,z=start.y+axis.y*u+right.y*v*width;

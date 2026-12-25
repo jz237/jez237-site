@@ -1,0 +1,80 @@
+{
+  "date": "2026-12-25",
+  "release": "larger tank, steadier walk, greens, sand tracks",
+  "simulationFingerprint": "f7d11ea8831da8aa9831b08bb8826a782d432567565e72a8b86ec58f7f0a3eab",
+  "freeBehaviour": {
+    "before": {
+      "minutes": 30,
+      "speedJumpsPerWalkingSecond": 1.96,
+      "walksPerMinute": 17.4,
+      "shareShorterThanHalfSecond": 0.54,
+      "medianSeconds": 0.43
+    },
+    "now": {
+      "seeds": 28,
+      "firstSeed": 501,
+      "minutes": 112,
+      "speedJumpsPerWalkingSecond": 0.11,
+      "walksPerMinute": 7.0,
+      "shareShorterThanHalfSecond": 0.24,
+      "medianSeconds": 1.45,
+      "timeShares": {
+        "idle": 0.298,
+        "hunt": 0.255,
+        "travel": 0.21,
+        "graze": 0.124,
+        "bask": 0.104,
+        "sleep": 0.009
+      }
+    }
+  },
+  "longRuns": {
+    "seeds": 12,
+    "firstSeed": 701,
+    "minutesEach": 25,
+    "clean": 11,
+    "timeShares": {
+      "idle": 0.337,
+      "travel": 0.213,
+      "graze": 0.146,
+      "hunt": 0.092,
+      "bask": 0.084,
+      "sleep": 0.078,
+      "dig": 0.045,
+      "drink": 0.006
+    },
+    "flagged": [
+      {
+        "seed": 701,
+        "second": 792,
+        "issue": "toe in the ledge rim",
+        "depthMm": 5.2
+      },
+      {
+        "seed": 701,
+        "second": 1197,
+        "issue": "paw held up",
+        "seconds": 3.3
+      }
+    ],
+    "maxPlantedSlide": 0,
+    "longestStillSeconds": 5.2
+  },
+  "trips": {
+    "note": "Recorded before the last two changes (patience with resting prey, a step that finds nowhere to land).",
+    "seeds": 26,
+    "firstSeed": 101,
+    "trips": 338,
+    "arrived": 338,
+    "medianSeconds": 13.9
+  },
+  "ledgeHunts": {
+    "seeds": 52,
+    "firstSeed": 41,
+    "caught": 51
+  },
+  "tests": {
+    "passed": 237,
+    "total": 237
+  }
+}

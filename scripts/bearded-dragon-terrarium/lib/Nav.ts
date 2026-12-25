@@ -1,10 +1,11 @@
 import {TANK} from './Case';
+import {GREENS, HIDE, LEDGE, atHide} from './Layout';
 import {Surface, SurfaceKind} from './Surface';
 import {WATER_LEVEL, groundHeight} from './Ground';
 
 /** Deepest water the dragon will wade through (metres). */
 export const WADE_DEPTH = 0.021;
-const STEP_ROUTE:[number,number][]=[[-.40,.055],[-.31,.09],[-.20,.13],[-.08,.17],[.075,.23]];
+const STEP_ROUTE:[number,number][]=([[.06,.055],[.15,.09],[.26,.13],[.38,.17],[.535,.23]] as const).map(([x,z])=>[LEDGE.x+x,LEDGE.z+z]);
 function stepCentreZ(x:number){
   let z=STEP_ROUTE[0][1];
   for(let i=1;i<STEP_ROUTE.length;i++)if(x>=STEP_ROUTE[i-1][0]){
@@ -67,18 +68,23 @@ export class Nav {
       // The strip beside the front face of the warm steps is narrower than a
       // complete stance. Include the forward reach of the forefoot before
       // entering the crossing; a clear root alone left toes at the stone edge.
-      if(kind===SurfaceKind.Ground && x>-.38 && x<.01 && z>.28 && z<.355)c=Infinity;
+      const lx=x-LEDGE.x,lz=z-LEDGE.z;
+      if(kind===SurfaceKind.Ground && lx>.08 && lx<.47 && lz>.28 && lz<.355)c=Infinity;
+      // Behind the climbing stone, beneath the raised log, it could not turn round.
+      if(kind===SurfaceKind.Ground && lx<.47 && lz<.10)c=Infinity;
       // The sides of the warm ramp can support a point, but leave one
       // flank down on sand while the other reaches across a tall rock edge.
       // Reserve the broad step corridor for the trunk; feet can still use
       // neighbouring patches through the independent contact controller.
       // The lower rear edge also traps a sideways hunting stance; narrow its
       // centre corridor before the animal can put its hind feet below that lip.
-      if(kind===SurfaceKind.Rock&&y>.11&&x>-.38&&x<-.105&&z>stepCentreZ(x)+.025)c=Infinity;
-      if(kind===SurfaceKind.Rock&&x>-.12&&x<.025&&z<stepCentreZ(x)-.035)c=Infinity;
+      if(kind===SurfaceKind.Rock&&y>.11&&lx>.08&&lx<.355&&z>stepCentreZ(x)+.025)c=Infinity;
+      if(kind===SurfaceKind.Rock&&lx>.22&&lx<.485&&z<stepCentreZ(x)-.035)c=Infinity;
       // The hide is no passage: its floor runs on beneath the rear wall, but the
       // head meets the stone there. Routes through it ended with the nose jammed.
-      if(y<.12&&Math.abs(x-.485)<.12&&z>-.12&&z<-.055)c=Infinity;
+      if(y<.12&&Math.abs(x-HIDE.x-.01)<.12&&z>HIDE.z-.12&&z<HIDE.z-.055)c=Infinity;
+      // It does not wade through its food: the way to the dish ends at the rim.
+      if(Math.hypot((x-GREENS.x)/1.08,(z-GREENS.z)/.86)<.066)c=Infinity;
       // Route the trunk around tall faces before the rig has to shove it away.
       // Low risers and the sides of a climbable log remain available footholds.
       for (let a = 0; a < 8 && Number.isFinite(c); a++) {
@@ -86,6 +92,14 @@ export class Nav {
         const rise = surface.heightAt(px, pz) - y;
         const limit = surface.kindAt(px, pz) === SurfaceKind.Wood ? .12 : .075;
         if (rise > limit) c = Infinity;
+      }
+      // Along the outside of the hide and the foot of the ledge it keeps far enough
+      // off to turn round: with a flank to the wall it could swing neither its nose
+      // nor its hips away.
+      const wall=kind!==SurfaceKind.Ground?0:!atHide(x,z,.2)&&Math.hypot(x-HIDE.x,z-HIDE.z)<.45&&z<HIDE.z+.20?(z<HIDE.z-.16?.065:.10):lx<.14&&lz>0?.085:0;
+      for(let a=0;wall&&a<16&&Number.isFinite(c);a++){
+        const angle=a*Math.PI/8;
+        if(surface.heightAt(x+Math.cos(angle)*wall,z+Math.sin(angle)*wall)>y+.05)c=Infinity;
       }
       // A ground route must clear the whole stance around the end of a log.
       // A centre line can fit underneath while a thigh still strikes its side.
@@ -98,6 +112,10 @@ export class Nav {
       if(kind===SurfaceKind.Ground)for(let a=0;a<8;a++){
         const angle=a*Math.PI/4,px=x+Math.cos(angle)*.09,pz=z+Math.sin(angle)*.09;
         if(surface.heightAt(px,pz)>y+.03)c+=2;
+      }
+      if(Number.isFinite(c)&&(kind===SurfaceKind.Rock||c>2)){
+        const awkward=this.awkwardness(x,z,y);
+        c+=awkward>.99&&(kind===SurfaceKind.Rock?y>.12:kind===SurfaceKind.Ground&&!atHide(x,z,.2))?Infinity:6*awkward;
       }
       for (const o of obstacles) {
         const d = Math.hypot(x - o.x, z - o.z);
@@ -138,6 +156,18 @@ export class Nav {
       if (size > best) {best = size; this.mainRegion = id;}
       id++;
     }
+  }
+
+  /** In what share of directions it could not stand here on four paws at about
+   * this height. At an edge or a face it cannot turn round; its way leads past. */
+  private awkwardness(x: number, z: number, y: number) {
+    let bad = 0;
+    for (let a = 0; a < 16; a++) {
+      const c = Math.cos(a * Math.PI / 8), s = Math.sin(a * Math.PI / 8);
+      if (([[.055, .052], [.055, -.052], [-.045, .055], [-.045, -.055]] as const).some(([along, side]) =>
+        [1, .7].every(k => Math.abs(this.surface.heightAt(x + c * along + s * side * k, z - s * along + c * side * k) - y) >= .034))) bad++;
+    }
+    return bad / 16;
   }
 
   /** Chebyshev-ish distance (in cells) from every cell to the nearest blocked cell. */
@@ -250,8 +280,8 @@ export class Nav {
     // and the sand. The nearby fork of driftwood has a narrower, obstructed exit.
     // These gateways are checked by the same A* and contact controller as every
     // other route; no position is snapped to a waypoint.
-    const highA=ax<.05 && this.surface.heightAt(ax,az)>.11;
-    const highB=bx<-.22 && this.surface.heightAt(bx,bz)>.20;
+    const highA=ax<LEDGE.x+.51 && this.surface.heightAt(ax,az)>.11;
+    const highB=bx<LEDGE.x+.24 && this.surface.heightAt(bx,bz)>.20;
     const lowA=this.surface.heightAt(ax,az)<.12,lowB=this.surface.heightAt(bx,bz)<.12;
     const stair=STEP_ROUTE;
     const gates:[number,number][] = highA&&lowB ? stair.filter(([x])=>ax<x-.012) : [];
@@ -260,7 +290,7 @@ export class Nav {
       const entry=stair.reduce((a,b)=>Math.hypot(a[0]-ax,a[1]-az)<Math.hypot(b[0]-ax,b[1]-az)?a:b);
       // Leave room to turn the whole animal before the first rising step.
       // A side approach straight to its toe puts the turnaround on the lip.
-      if(lowA&&ax<.04)gates.push([.16,.34]);
+      if(lowA&&ax<LEDGE.x+.50)gates.push([LEDGE.x+.62,LEDGE.z+.34]);
       for(const gate of [...stair].reverse()){
         // Stop adding ascent gateways at the requested ledge. Continuing to
         // the far end and doubling back creates an unnecessary tight pivot
@@ -277,14 +307,17 @@ export class Nav {
     }
     // Cross the sand in front of the steps with the feet on the same level.
     // A centre-only shortest route otherwise straddles the step's vertical side.
-    if(lowA&&lowB&&ax>-.08&&bx<-.38)gates.push([-.04,.365],[-.38,.365]);
-    if(lowA&&lowB&&ax<-.38&&bx>-.08)gates.push([-.38,.365],[-.04,.365]);
-    if(lowA&&highB&&ax<-.38)gates.unshift([-.38,.365],[-.04,.365]);
-    const caveA=Math.abs(ax-.475)<.11 && az<.11 && this.surface.heightAt(ax,az)<.12;
-    const caveB=Math.abs(bx-.475)<.11 && bz<.11 && this.surface.heightAt(bx,bz)<.12;
-    if(caveA&&!caveB)gates.unshift([.485,.28]);
-    if(caveB&&!caveA)gates.push([.485,.28]);
-    if(ax>.45&&ax<.52&&az>=.11&&az<.23&&bx<.45)gates.unshift([.36,.29]);
+    // Farther out on the open floor the straight way is clear of them already.
+    const left=LEDGE.x+.08,right=LEDGE.x+.42,clear=LEDGE.z+.43,toZ=highB?clear:bz;
+    const along=(x:number):[number,number]=>[x,Math.max(clear,az+(toZ-az)*Math.min(1,Math.max(0,(x-ax)/((highB?right:bx)-ax))))];
+    if(lowA&&lowB&&ax>right&&bx<left)gates.push(along(right),along(left));
+    if(lowA&&lowB&&ax<left&&bx>right)gates.push(along(left),along(right));
+    if(lowA&&highB&&ax<left)gates.unshift(along(left),along(right));
+    const caveA=atHide(ax,az,.11) && this.surface.heightAt(ax,az)<.12;
+    const caveB=atHide(bx,bz,.11) && this.surface.heightAt(bx,bz)<.12;
+    if(caveA&&!caveB)gates.unshift([HIDE.x+.01,HIDE.z+.28]);
+    if(caveB&&!caveA)gates.push([HIDE.x+.01,HIDE.z+.28]);
+    if(ax>HIDE.x-.025&&ax<HIDE.x+.045&&az>=HIDE.z+.11&&az<HIDE.z+.23&&bx<HIDE.x-.025)gates.unshift([HIDE.x-.115,HIDE.z+.29]);
     if(gates.length){
       const points:[number,number][]=[[ax,az],...gates,[bx,bz]], route:[number,number][]=[];
       for(let i=1;i<points.length;i++){
@@ -307,7 +340,8 @@ export class Nav {
   }
 
   private directPath(ax: number, az: number, bx: number, bz: number): [number, number][] | null {
-    const start = this.nearestWalkable(ax, az);
+    // Not from inside the water bowl, an island of its own from which every way would end in the bowl.
+    const start = this.nearestWalkable(ax, az, this.mainRegion) ?? this.nearestWalkable(ax, az);
     if (!start) return null;
     const s = this.idx(start[0], start[1]);
     const goal = this.nearestWalkable(bx, bz, this.region[s]);

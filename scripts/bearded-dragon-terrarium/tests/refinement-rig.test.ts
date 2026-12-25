@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import {readFileSync,writeFileSync} from 'node:fs';
-import {gunzipSync} from 'node:zlib';
+import {writeFileSync} from 'node:fs';
 import {habitat,Audit,SkinAudit} from './locomotion-fixture';
+import {at,bowl,dish,ledge,recordedPose,sand} from './places';
+import {FRONT,GREENS,LEDGE} from '../lib/Layout';
 import {Dish} from '../lib/Dish';
 import {groundHeight} from '../lib/Ground';
 
@@ -23,27 +24,26 @@ test('a stretched forefoot beside the tray can release before another route retr
   Math.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
   try{
   const a=habitat(),r=a.rig as any,b=a.brain as any;
-  const saved=JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/tray-recovery-pose.json.gz',import.meta.url))).toString(),
-    (_key,v)=>v?.$type?new (THREE as any)[v.$type]().fromArray(v.v):v);
+  const saved=recordedPose('tray','dish',a.surface,r.legs);
   Object.assign(r,saved);const I=r.inputs;
   // The saved controller has cached digit transforms, but this model is new.
   // Rebuild those bones before sampling the rendered skin on the first tick.
   for(const leg of r.legs)leg.digitHand=null;
   r.tailDynamics.reset(r.tailPts[0],r.bodyFwd.clone().negate());
-  b.dish=new Dish({heightAt:groundHeight},-.58,.362);
+  b.dish=new Dish({heightAt:groundHeight},GREENS.x,GREENS.z);
   b.pose={clearance:I.clearance-(Math.abs(I.speed)>.02?.2:0),chestLift:I.chestLift,headPitch:I.headPitch,lid:I.lid,breath:I.breath};
-  b.boredom=1e6;assert.ok(b.goTo(.47,.34,'drink'));b.hurry=true;
+  b.boredom=1e6;const goal=bowl(-.17,-.035);assert.ok(b.goTo(...goal,'drink'));b.hurry=true;
   const start=new THREE.Vector2(I.x,I.z),audit=new Audit(),skin=new SkinAudit(a.lizard,true);
   let maxStill=0,still=0,seconds=0;const ref=new THREE.Vector3(I.x,I.z,I.heading);
   // Match the existing 90-second cross-habitat journey ceiling; the separate
   // five-second progress bound rejects stalled recovery regardless of duration.
-  for(let i=0;i<90*60&&Math.hypot(I.x-.47,I.z-.34)>.04;i++){
+  for(let i=0;i<90*60&&Math.hypot(I.x-goal[0],I.z-goal[1])>.04;i++){
     b.update(1/60);audit.sample(r,a.surface);if(i%12===0)skin.sample(r,a.surface,i);seconds=(i+1)/60;
     if(Math.hypot(I.x-ref.x,I.z-ref.y)>.003||Math.abs(Math.atan2(Math.sin(I.heading-ref.z),Math.cos(I.heading-ref.z)))>.06){still=0;ref.set(I.x,I.z,I.heading);}else still+=1/60;
     maxStill=Math.max(maxStill,still);
     if(process.env.REFINEMENT_REPORT&&i%300===0)writeFileSync(process.env.REFINEMENT_REPORT,JSON.stringify({seconds,root:[I.x,I.z,I.heading],maxStill,mode:b.mode,status:b.status,pose:r.poseState(),path:b.path,pathI:b.pathI,legs:r.legs.map((l:any)=>({swing:l.swing,anchor:l.planted.toArray(),to:l.to.toArray(),returning:l.returning,phase:l.swingT}))}));
   }
-  assert.ok(Math.hypot(I.x-.47,I.z-.34)<.04,`the captured stance must finish the journey: ${JSON.stringify({seconds,root:[I.x,I.z],start:start.toArray(),maxStill})}`);
+  assert.ok(Math.hypot(I.x-goal[0],I.z-goal[1])<.04,`the captured stance must finish the journey: ${JSON.stringify({seconds,root:[I.x,I.z],start:start.toArray(),maxStill})}`);
   assert.ok(maxStill<5,'release the support instead of repeating failed routes');
   assert.ok(audit.maxSlide<.0001&&audit.maxFloat<.0005&&audit.maxPenetration<.0005,'recovery preserves all planted supports');
   t.diagnostic(JSON.stringify({scenario:'captured tray recovery',seconds,maxStill,root:[I.x,I.z],audit:audit.report(),skin:{penetration:skin.maxPenetration,worst:skin.worst}}));
@@ -51,21 +51,20 @@ test('a stretched forefoot beside the tray can release before another route retr
   }finally{Math.random=originalRandom;}
 });
 
-for(const [name,fixture,gx,gz,walkingClearance] of [
-  ['bowl-side stance','bowl',.08,.35,undefined],
-  ['ramp-edge stance','ramp',.25,.25,undefined],
+for(const [name,fixture,group,[gx,gz],walkingClearance] of [
+  ['bowl-side stance','bowl','bowl',sand(.08,.10),undefined],
+  ['ramp-edge stance','ramp','ledge',ledge(.71,.25),undefined],
   // This snapshot was taken after abandoning travel, which zeroed input speed
   // after the walking clearance had already been applied. Restore that preset.
-  ['rolled perch stance','perch',-.465,.035,.95],
-  ['diagonal ramp stance','diagonal-ramp',.475,.335,undefined],
-  ['hide-exit stance','hide-exit',.475,.335,.95],
+  ['rolled perch stance','perch','ledge',ledge(-.005,.035),.95],
+  ['diagonal ramp stance','diagonal-ramp','ledge',bowl(-.165,-.04),undefined],
+  ['hide-exit stance','hide-exit','hide',bowl(-.165,-.04),.95],
 ] as const)test(`a ${name} uses a supported exit from its captured stance`,t=>{
   const originalRandom=Math.random;let seed=20261030;
   Math.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
   try{
     const a=habitat(),r=a.rig as any,b=a.brain as any;
-    Object.assign(r,JSON.parse(gunzipSync(readFileSync(new URL(`./fixtures/${fixture}-recovery-pose.json.gz`,import.meta.url))).toString(),
-      (_key,v)=>v?.$type?new (THREE as any)[v.$type]().fromArray(v.v):v));
+    Object.assign(r,recordedPose(fixture,group,a.surface,r.legs));
     const I=r.inputs;for(const leg of r.legs)leg.digitHand=null;
     // These poses were saved when a bend turned the girdles about a fixed trunk.
     // Now the girdles hold their line and the trunk swings between them: move the
@@ -96,8 +95,7 @@ for(const [name,fixture,gx,gz,walkingClearance] of [
 
 test('a returning knee cannot trade a folded joint for penetration into stone',()=>{
   const a=habitat(),r=a.rig as any;
-  Object.assign(r,JSON.parse(gunzipSync(readFileSync(new URL('./fixtures/descending-knee-recovery-pose.json.gz',import.meta.url))).toString(),
-    (_key,v)=>v?.$type?new (THREE as any)[v.$type]().fromArray(v.v):v));
+  Object.assign(r,recordedPose('descending-knee','ledge',a.surface,r.legs));
   // This is the old failure itself, folded inside its ordinary stance range.
   // It checks non-worsening contact independently of that pre-existing error;
   // full-journey tests start from supported poses and test actual recovery.
@@ -111,7 +109,7 @@ test('a returning knee cannot trade a folded joint for penetration into stone',(
 
 test('a sideways recovery transfers feet without dragging supports or crossing the front pane',()=>{
   const a=habitat(),r=a.rig as any,I=r.inputs,audit=new Audit(),skin=new SkinAudit(a.lizard,true);
-  Object.assign(I,{x:-.28,z:.346,heading:2.328,clearance:.95,chestLift:.15,headPitch:.1});r.reset();
+  Object.assign(I,{...at(sand(-.28,.104)),heading:2.328,clearance:.95,chestLift:.15,headPitch:.1});r.reset();
   for(let i=0;i<60;i++)r.update(1/60);
   const start=new THREE.Vector2(I.x,I.z);let longestSwing=0;const ages=[0,0,0,0];
   for(let i=0;i<240;i++){
@@ -128,37 +126,37 @@ test('a sideways recovery transfers feet without dragging supports or crossing t
 });
 
 test('an intermediate ledge approach does not overshoot to the far perch and double back',()=>{
-  const a=habitat(),goal:[number,number]=[-.315,.035];
-  const route=a.nav.path(.08,.35,...goal)!;
+  const a=habitat(),goal=ledge(.145,.035);
+  const route=a.nav.path(...ledge(.54,.35),...goal)!;
   assert.ok(route&&route.length>1);
   assert.ok(Math.min(...route.map(p=>p[0]))>goal[0]-.02,'the route stops adding stair gateways at the target ledge');
 });
 
-test('leaving the food tray reserves a separate backing route and preserves the original destination',()=>{
+test('leaving the corner beside the food tray reserves a separate backing route and preserves the original destination',()=>{
   const a=habitat(),b=a.brain as any,I=a.rig.inputs;
-  Object.assign(I,{x:-.4,z:.345,heading:Math.PI});a.rig.reset();
-  assert.ok(b.goTo(-.465,.03,'bask'));
+  Object.assign(I,{...at(dish(.05,-.115)),heading:Math.PI});a.rig.reset();
+  assert.ok(b.goTo(...ledge(-.005,.03),'bask'));
   const destination=[...b.goal];
   assert.ok(b.foodExit);
-  assert.ok(b.path.at(-1)[0]>.155&&b.path.at(-1)[1]>.35,'clear the whole head before turning toward the ascent');
+  assert.ok(b.path.at(-1)[0]>GREENS.x+.3&&b.path.at(-1)[1]>GREENS.z,'clear the whole head before turning toward the ascent');
   assert.ok(b.replan());
   assert.deepEqual(b.goal,destination,'a recovery cannot replace the perch destination with the exit waypoint');
-  assert.ok(b.path.at(-1)[0]>.155,'a retry still completes the withdrawal first');
+  assert.ok(b.path.at(-1)[0]>GREENS.x+.3,'a retry still completes the withdrawal first');
 });
 
 test('an approach beside the steps rejoins their lower entry before climbing',()=>{
-  const a=habitat(),route=a.nav.path(-.147,.229,-.465,.035)!;
-  assert.equal(a.nav.walkable(-.213,.205),false,'the narrow side is not a whole-body route');
-  assert.equal(a.nav.walkable(-.20,.13),true,'the supported step corridor remains available');
+  const a=habitat(),route=a.nav.path(...ledge(.313,.229),...ledge(-.005,.035))!;
+  assert.equal(a.nav.walkable(...ledge(.247,.205)),false,'the narrow side is not a whole-body route');
+  assert.equal(a.nav.walkable(...ledge(.26,.13)),true,'the supported step corridor remains available');
   assert.ok(route);
-  const entry=route.findIndex(p=>Math.hypot(p[0]+.08,p[1]-.17)<.012);
-  const upper=route.findIndex(p=>p[0]<-.19);
+  const entry=route.findIndex(p=>Math.hypot(p[0]-LEDGE.x-.38,p[1]-LEDGE.z-.17)<.012);
+  const upper=route.findIndex(p=>p[0]<LEDGE.x+.27);
   assert.ok(entry>=0&&upper>entry,'do not cut the tall side with one flank still on sand');
 });
 
 test('a failed resting adjustment cannot delay a requested walk for its cosmetic retry interval',()=>{
   const a=habitat(),r=a.rig as any,I=r.inputs,audit=new Audit();
-  Object.assign(I,{x:.08,z:.35,heading:0,clearance:.95,chestLift:.15,headPitch:.05});r.reset();
+  Object.assign(I,{...at(sand(.08,.10)),heading:0,clearance:.95,chestLift:.15,headPitch:.05});r.reset();
   for(let i=0;i<60;i++)r.update(1/60);
   for(const l of r.legs)l.nextPlanTime=r.time+12;
   const start=I.x;
@@ -185,11 +183,11 @@ test('a forearm crossing its pole singularity retains a continuous elbow plane',
 
 test('a blocked chest raise and gaze near the front pane preserve the rendered supports',()=>{
   const a=habitat(),r=a.rig,I=r.inputs,audit=new Audit(),skin=new SkinAudit(a.lizard,true);
-  Object.assign(I,{x:.1,z:.275,heading:-Math.PI/2,clearance:.95,chestLift:.15});r.reset();
+  Object.assign(I,{...at(sand(.1,.175)),heading:-Math.PI/2,clearance:.95,chestLift:.15});r.reset();
   for(let frame=0;frame<360;frame++){
     I.speed=frame<180?.12:0;I.z+=I.speed/60;
     I.chestLift=frame<180?.15:2.3;I.lunge=frame<180?0:.6;
-    I.look=new THREE.Vector3(.24,.08,.5);I.tracking=true;
+    I.look=new THREE.Vector3(.24,.08,FRONT+.05);I.tracking=true;
     r.update(1/60);audit.sample(r,a.surface);
     if(frame%12===0)skin.sample(r,a.surface,frame);
   }
@@ -201,11 +199,11 @@ test('a blocked chest raise and gaze near the front pane preserve the rendered s
 
 test('turning toward prey hidden behind the ramp cannot carry the jaw through stone',()=>{
   const a=habitat(),r=a.rig,I=r.inputs,audit=new Audit(),skin=new SkinAudit(a.lizard,true);
-  Object.assign(I,{x:-.127,z:.36,heading:0,clearance:.95,chestLift:.15,headPitch:.05});r.reset();
+  Object.assign(I,{...at(ledge(.333,.36)),heading:0,clearance:.95,chestLift:.15,headPitch:.05});r.reset();
   for(let i=0;i<60;i++)r.update(1/60);
   for(let i=0;i<300;i++){
     I.turnRate=i<180?1.8:0;I.heading+=I.turnRate/60;
-    I.look=new THREE.Vector3(-.215,.075,-.245);I.tracking=true;
+    I.look=new THREE.Vector3(LEDGE.x+.245,.075,LEDGE.z-.245);I.tracking=true;
     r.update(1/60);audit.sample(r,a.surface);if(i%6===0)skin.sample(r,a.surface,i);
   }
   assert.ok(skin.maxPenetration<.003,`head and limbs clear the ramp: ${skin.maxPenetration}`);
@@ -215,7 +213,7 @@ test('turning toward prey hidden behind the ramp cannot carry the jaw through st
 
 test('a lowering recovery keeps progressing regardless of the age of its rejected step',()=>{
   const a=habitat(),r=a.rig as any,I=r.inputs,audit=new Audit();
-  Object.assign(I,{x:.08,z:.35,heading:0,clearance:.95,chestLift:.15,tracking:true});r.reset();
+  Object.assign(I,{...at(sand(.08,.10)),heading:0,clearance:.95,chestLift:.15,tracking:true});r.reset();
   for(let i=0;i<60;i++)r.update(1/60);
   const leg=r.legs[2];
   leg.from.copy(leg.planted).add(new THREE.Vector3(0,.01,0));leg.to.copy(leg.planted);
@@ -235,9 +233,9 @@ test('a lowering recovery keeps progressing regardless of the age of its rejecte
 
 test('repeated withdrawals cannot keep a blocked journey walking in place indefinitely',()=>{
   const a=habitat(),b=a.brain as any,r=a.rig as any,I=r.inputs;
-  Object.assign(I,{x:.08,z:.35,heading:0,clearance:.95,chestLift:.15});r.reset();
+  Object.assign(I,{...at(sand(.08,.10)),heading:0,clearance:.95,chestLift:.15});r.reset();
   for(let i=0;i<60;i++)r.update(1/60);
-  b.boredom=1e6;assert.ok(b.goTo(.34,.35,'idle'));b.hurry=true;
+  b.boredom=1e6;assert.ok(b.goTo(...sand(.34,.10),'idle'));b.hurry=true;
   const frozen={x:I.x,z:I.z,heading:I.heading};
   // Represent a contact solver rejecting every requested translation/turn.
   r.update=()=>{Object.assign(I,frozen);Object.assign(r.motion,{speed:0,turnRate:0,transferring:false,blocked:true});};

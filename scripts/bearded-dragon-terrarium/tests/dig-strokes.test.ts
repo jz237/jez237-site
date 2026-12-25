@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {habitat,Audit} from './locomotion-fixture';
+import {ledge,sand,type Place} from './places';
 import type {DigStroke} from '../lib/LizardRig';
 
 type Kind='scoop'|'kick';
@@ -9,7 +10,7 @@ const mm=(v:number)=>+(v*1000).toFixed(2);
 /** Head low and chest a little raised, as the behaviour is meant to hold it. */
 const POSE={clearance:.45,chestLift:1,headPitch:-.3,speed:0,turnRate:0};
 
-function stand(x:number,z:number,heading:number,pose=POSE){
+function stand([x,z]:Place,heading:number,pose=POSE){
   const a=habitat(),r=a.rig as any;
   Object.assign(r.inputs,pose,{x,z,heading});r.reset();
   for(let i=0;i<60;i++)r.update(1/60);
@@ -76,15 +77,15 @@ function dig(a:ReturnType<typeof stand>,kind:Kind,side:-1|1,strokes:number,each?
 
 const walkPace=()=>{
   // An ordinary brisk walk on the same sand, for comparison.
-  const a=stand(-.45,-.27,0,{...POSE,clearance:.95,chestLift:.15,headPitch:.05}),pace=a.r.legs.map(()=>new Pace());
+  const a=stand(sand(-.30,.30),0,{...POSE,clearance:.95,chestLift:.15,headPitch:.05}),pace=a.r.legs.map(()=>new Pace());
   for(let i=0;i<150;i++){a.I.speed=.22;a.I.x+=.22/60;a.r.update(1/60);if(i>30)a.r.legs.forEach((l:any,k:number)=>pace[k].sample(a,l));}
   return {speed:Math.min(...pace.map((p:Pace)=>p.speed)),joint:Math.min(...pace.map((p:Pace)=>p.joint))};
 };
 
 for(const kind of ['scoop','kick'] as const)test(`${kind} strokes dig with one paw while three feet stand`,t=>{
   const walk=walkPace(),report:any[]=[];
-  for(const [x,z,heading] of [[.24,.30,0],[.20,.28,2.4],[.10,-.27,0],[.10,-.27,3.14]] as const)for(const side of [1,-1] as const){
-    const a=stand(x,z,heading),count=kind==='scoop'?5:3,run=dig(a,kind,side,count),{audit,pace}=run;
+  for(const [place,heading] of [[sand(.24,.15),0],[sand(.20,.17),2.4],[sand(.10,.60),0],[sand(.10,.60),3.14]] as const)for(const side of [1,-1] as const){
+    const a=stand(place,heading),count=kind==='scoop'?5:3,run=dig(a,kind,side,count),{audit,pace}=run;
     const cycles=run.starts.slice(1).map((s,i)=>(s-run.starts[i])/60);
     report.push({heading,side,cycles,ahead:mm(run.ahead),behind:mm(run.behind),deepest:mm(run.deepest),speed:+pace.speed.toFixed(2),joint:+pace.joint.toFixed(2),trunk:mm(run.trunk),tail:mm(run.tail),jump:mm(audit.maxJump)});
     assert.equal(cycles.length,count-1);
@@ -129,9 +130,9 @@ function flee(a:ReturnType<typeof stand>,turning:boolean,each:(i:number)=>void){
 }
 
 for(const kind of ['scoop','kick'] as const)test(`a fright in the middle of a ${kind} puts the paw down and walks off`,t=>{
-  const results:any[]=[],plain=[false,true].map(turning=>flee(stand(-.10,-.25,0),turning,()=>{}));
+  const results:any[]=[],plain=[false,true].map(turning=>flee(stand(sand(-.10,.35),0),turning,()=>{}));
   for(const side of [1,-1] as const)for(const at of kind==='scoop'?[.10,.24,.33]:[.12,.26,.42])for(const turning of [false,true]){
-    const a=stand(-.10,-.25,0),{r}=a,audit=new Audit(),pace=new Pace();
+    const a=stand(sand(-.10,.35),0),{r}=a,audit=new Audit(),pace=new Pace();
     assert.ok(r.beginDig(kind,side,4));const leg=r.legs.find((l:any)=>l.front===(kind==='scoop')&&l.side===side),others=r.legs.filter((l:any)=>l!==leg);
     for(let i=0;i<Math.round((.5+at)*60);i++){r.update(1/60);audit.sample(r,a.surface);pace.sample(a,leg);}
     let down=0;
@@ -151,7 +152,7 @@ for(const kind of ['scoop','kick'] as const)test(`a fright in the middle of a ${
 });
 
 test('a run can be ended early, cleared, refused and repeated, and never hangs',()=>{
-  const a=stand(.24,.30,0),{r,I}=a;
+  const a=stand(sand(.24,.15),0),{r,I}=a;
   for(const kind of ['scoop','kick'] as const){
     a.strokes.length=0;assert.ok(r.beginDig(kind,1,6));
     for(let i=0;i<48;i++)r.update(1/60);
@@ -171,16 +172,16 @@ test('a run can be ended early, cleared, refused and repeated, and never hangs',
   r.update(1/60);assert.equal(r.beginDig('scoop',1,0),false);
   I.speed=.1;assert.equal(r.beginDig('scoop',1,3),false,'not on the move');I.speed=0;
   I.turnRate=.5;assert.equal(r.beginDig('kick',1,3),false,'not while turning');I.turnRate=0;
-  const rock=stand(-.46,.04,0);assert.equal(rock.r.beginDig('scoop',1,3),false,'not on the stone');
+  const rock=stand(ledge(0,.04),0);assert.equal(rock.r.beginDig('scoop',1,3),false,'not on the stone');
   for(const side of [1,-1] as const){
-    const glass=stand(.2,.40,Math.PI/2);assert.equal(glass.r.beginDig('kick',side,3),false,'not into the glass');
-    const open=stand(.2,.28,0);assert.equal(open.r.beginDig('kick',side,3),true,'but on open sand');
+    const glass=stand(sand(.2,.05),Math.PI/2);assert.equal(glass.r.beginDig('kick',side,3),false,'not into the glass');
+    const open=stand(sand(.2,.17),0);assert.equal(open.r.beginDig('kick',side,3),true,'but on open sand');
   }
 });
 
 test('strokes follow sand that sinks under the working paw',()=>{
   for(const kind of ['scoop','kick'] as const){
-    const a=stand(.24,.30,0),s=a.surface as any,pits:{x:number;z:number;d:number}[]=[];
+    const a=stand(sand(.24,.15),0),s=a.surface as any,pits:{x:number;z:number;d:number}[]=[];
     const lower=(x:number,z:number)=>Math.max(-.0065,pits.reduce((y,p)=>y-p.d*Math.exp(-((x-p.x)**2+(z-p.z)**2)/.012**2),0));
     const cast=s.cast.bind(s),height=s.heightAt.bind(s);
     s.cast=(x:number,z:number,y:number,out:any)=>{cast(x,z,y,out);out.y+=lower(x,z);return out;};
@@ -195,7 +196,7 @@ test('strokes follow sand that sinks under the working paw',()=>{
 
 test('sand dropping under a digging paw is followed over several frames, not in one',()=>{
   const trace=(kind:Kind,drop:number)=>{
-    const a=stand(.24,.30,0),s=a.surface as any,out:number[]=[];let low=0;
+    const a=stand(sand(.24,.15),0),s=a.surface as any,out:number[]=[];let low=0;
     a.r.beginDig(kind,1,1);const leg=a.r.dig.leg;
     // The floor drops under the paw alone, halfway through its stroke.
     const support=a.r.footSupport.bind(a.r);a.r.footSupport=(x:number,z:number,...q:any[])=>{const p=support(x,z,...q);if(low)p.y=Math.min(p.y,s.heightAt(x,z)-low);return p;};
@@ -211,6 +212,6 @@ test('sand dropping under a digging paw is followed over several frames, not in 
 });
 
 test('strokes repeat exactly from the same start',()=>{
-  const trace=()=>{const a=stand(.24,.30,0),out:number[]=[];a.r.beginDig('scoop',1,3);for(let i=0;i<110;i++){a.r.update(1/60);out.push(...a.lizard.bones[a.r.legs.find((l:any)=>l.front&&l.side===1).data.bones.hand].matrix.elements);}return out;};
+  const trace=()=>{const a=stand(sand(.24,.15),0),out:number[]=[];a.r.beginDig('scoop',1,3);for(let i=0;i<110;i++){a.r.update(1/60);out.push(...a.lizard.bones[a.r.legs.find((l:any)=>l.front&&l.side===1).data.bones.hand].matrix.elements);}return out;};
   assert.deepEqual(trace(),trace());
 });

@@ -4,6 +4,7 @@
  * contact quality and simulation cost. */
 import * as THREE from 'three';
 import {habitat,model,Audit,SkinAudit} from '../tests/locomotion-fixture';
+import {dish,hide,ledge,sand} from '../tests/places';
 import {LizardRig} from '../lib/LizardRig';
 
 const [scenario='sand',seedText='1',secondsText='30']=process.argv.slice(2);
@@ -22,10 +23,10 @@ if(flat)Object.assign(I,{x:-.6,z:0,heading:0,clearance:1.15,chestLift:.15}),r.re
 else{
   const b=a.brain;b.chooseActivity=()=>{b.setMode('idle','Watching');};
   const place=(x:number,z:number,h:number)=>{I.x=x;I.z=z;I.heading=h;I.clearance=.12;I.chestLift=.45;r.reset();};
-  if(scenario==='sand'){place(.10,.35,0);goals=[[.38,.30,'idle'],[.12,.36,'idle'],[.34,.33,'idle'],[.16,.30,'idle']];}
-  if(scenario==='descend')goals=[[.20,.33,'idle']];
-  if(scenario==='ascend'){place(.20,.33,Math.PI);goals=[[b.baskSpot[0],b.baskSpot[1],'bask']];}
-  if(scenario==='tour')goals=[[.20,.33,'idle'],[.46,-.018,'shelter'],[.34,.30,'idle'],[b.baskSpot[0],b.baskSpot[1],'bask'],[.12,.33,'idle'],[-.40,.36,'idle']];
+  if(scenario==='sand'){place(...sand(.10,.10),0);goals=[[...sand(.38,.15),'idle'],[...sand(.12,.09),'idle'],[...sand(.34,.12),'idle'],[...sand(.16,.15),'idle']];}
+  if(scenario==='descend')goals=[[...ledge(.66,.33),'idle']];
+  if(scenario==='ascend'){place(...ledge(.66,.33),Math.PI);goals=[[b.baskSpot[0],b.baskSpot[1],'bask']];}
+  if(scenario==='tour')goals=[[...ledge(.66,.33),'idle'],[...hide(-.015,-.018),'shelter'],[...hide(-.135,.30),'idle'],[b.baskSpot[0],b.baskSpot[1],'bask'],[...sand(.12,.12),'idle'],[...dish(.18,-.002),'idle']];
 }
 const yawOf=(p:THREE.Vector3,q:THREE.Vector3)=>Math.atan2(-(p.z-q.z),p.x-q.x),wrap=(v:number)=>Math.atan2(Math.sin(v),Math.cos(v));
 const S={ticks:0,moving:0,still:0,distance:0,jerk:0,recover:0,climb:0};

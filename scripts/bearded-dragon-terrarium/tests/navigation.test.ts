@@ -6,12 +6,14 @@ import {Nav} from '../lib/Nav';
 import {Footholds} from '../lib/Footholds';
 import {BASK,groundHeight} from '../lib/Ground';
 import {habitat,Audit,SkinAudit} from './locomotion-fixture';
+import {at,hide,ledge,sand} from './places';
+import {GREENS,LEDGE,WATER} from '../lib/Layout';
 
 test('warm-rock routes reserve a whole-body corridor on both sides of the lower climb',()=>{
   const {nav}=habitat();
-  assert.equal(nav.walkable(-.061,.118),false,'the observed rear-edge trap is not a hunting stance');
-  assert.equal(nav.walkable(-.20,.19),false,'the front cliff remains excluded');
-  const route:[number,number][]=[[-.40,.055],[-.31,.09],[-.20,.13],[-.08,.17],[.075,.23]];
+  assert.equal(nav.walkable(...ledge(.399,.118)),false,'the observed rear-edge trap is not a hunting stance');
+  assert.equal(nav.walkable(...ledge(.26,.19)),false,'the front cliff remains excluded');
+  const route:[number,number][]=[ledge(.06,.055),ledge(.15,.09),ledge(.26,.13),ledge(.38,.17),ledge(.535,.23)];
   for(const p of route)assert.ok(nav.reachable(...p),`supported step ${p} remains connected`);
   for(let i=1;i<route.length;i++)assert.ok(nav.path(...route[i-1],...route[i]),'ascent and descent stay available');
 });
@@ -31,13 +33,13 @@ test('steering and A* agree on clearance across a blocked grid corner',()=>{
 
 test('a blocked cave exit recovers even with a dormant head-lead timer and a suspended foot',()=>{
   const a=habitat(),b=a.brain as any,r=a.rig as any,I=r.inputs;
-  I.x=.485;I.z=.08;I.heading=-Math.PI/2;
-  assert.ok(b.goTo(.47,.34,'idle'));b.boredom=1e6;
+  [I.x,I.z]=hide(.01,.08);I.heading=-Math.PI/2;
+  assert.ok(b.goTo(...hide(-.005,.34),'idle'));b.boredom=1e6;
   assert.equal(b.caveExit,1);assert.ok(b.leadT>0);
   // Model a contact controller rejecting all body motion while a paw is
   // suspended. The behavior controller must still detect the failed advance.
   Object.defineProperty(r,'placingFoot',{get:()=>true});
-  r.update=()=>{I.x=.485;I.z=.08;I.heading=-Math.PI/2;};
+  r.update=()=>{[I.x,I.z]=hide(.01,.08);I.heading=-Math.PI/2;};
   let recovered=false;
   for(let i=0;i<150;i++){b.update(1/60);recovered ||= (b.retreatT>0||b.pivotRecovery)&&Math.abs(I.speed)+Math.abs(I.lateralSpeed??0)+Math.abs(I.turnRate)>0;}
   assert.ok(recovered,'the active cave movement is not hidden by unused route timers');
@@ -55,19 +57,19 @@ test('a reachable toe-clearance step can cross a low corner while a tall obstruc
 });
 
 test('a prey route from sand beside the rocks joins the low stair entrance',()=>{
-  const a=habitat(),route=a.nav.path(-.068,.233,-.354,.009)!;
+  const a=habitat(),route=a.nav.path(...ledge(.392,.233),...ledge(.106,.009))!;
   assert.ok(route);
-  const entrance=route.findIndex(([x,z])=>Math.hypot(x-.075,z-.23)<.025);
-  const turningRoom=route.findIndex(([x,z])=>Math.hypot(x-.16,z-.34)<.025);
-  const upper=route.findIndex(([x])=>x<-.15);
+  const entrance=route.findIndex(([x,z])=>Math.hypot(x-LEDGE.x-.535,z-LEDGE.z-.23)<.025);
+  const turningRoom=route.findIndex(([x,z])=>Math.hypot(x-LEDGE.x-.62,z-LEDGE.z-.34)<.025);
+  const upper=route.findIndex(([x])=>x<LEDGE.x+.31);
   assert.ok(turningRoom>=0&&turningRoom<entrance&&entrance<upper,'turn on open sand, then join the low entrance before ascending');
   for(let i=1;i<route.length;i++)assert.ok(a.nav.lineClear(...route[i-1],...route[i],Infinity));
 });
 
 test('a supported climbing pivot retains the uphill destination',()=>{
   const a=habitat(),b=a.brain as any,r=a.rig as any,I=r.inputs;
-  Object.assign(I,{x:-.09,z:.20,heading:2.05});
-  b.goal=[-.4,.12];b.path=[[I.x,I.z],[-.4,.12]];b.pathI=1;b.mode='travel';b.stallT=2;
+  Object.assign(I,{...at(ledge(.37,.20)),heading:2.05});
+  b.goal=ledge(.06,.12);b.path=[[I.x,I.z],ledge(.06,.12)];b.pathI=1;b.mode='travel';b.stallT=2;
   r.maneuver='climb';r.motion.transferring=false;
   r.recoveryCost=(forward:number,_side:number,turn:number)=>turn?0:.01;
   b.travel(1/60);
@@ -83,16 +85,16 @@ test('repeated tours from varied resting states reach every destination without 
     for(const [seedValue,warmup] of [[20261014,8],[7,0],[77,3],[12,3]].filter(([seed])=>!process.env.NAVIGATION_SEED||seed===Number(process.env.NAVIGATION_SEED))){
       let seed=seedValue;Math.random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
       const a=habitat(),b=a.brain as any,r=a.rig,audit=new Audit(),skin=new SkinAudit(a.lizard);
-      b.dish={centre:new THREE.Vector3(-.58,groundHeight(-.58,.362),.362)};b.boredom=1e6;
+      b.dish={centre:new THREE.Vector3(GREENS.x,groundHeight(GREENS.x,GREENS.z),GREENS.z)};b.boredom=1e6;
       const update=()=>{
         const I=r.inputs,shade=a.surface.roofed(I.x,I.z);
         const lamp=(1-THREE.MathUtils.smoothstep(Math.hypot(I.x-BASK.x,I.z-BASK.z),.05,.29))*(shade?.04:1);
         b.lampOnIt=lamp;b.envTemp=THREE.MathUtils.clamp(.39+.43*lamp-(shade?.04:0),0,1);
-        b.cameraPos.set(.015,.64,2.3);b.update(1/60);audit.sample(r,a.surface);
+        b.cameraPos.set(.015,.64,3.2);b.update(1/60);audit.sample(r,a.surface);
       };
       for(let i=0;i<warmup*60;i++)update();
       const drink=b.drinkSpot(),food=b.grazeSpot();
-      const tour:[string,number,number][]=[['descent',.25,.25],['hide',.46,-.04],['water',drink[0],drink[1]],['food',food[0],food[1]],['ascent',b.baskSpot[0],b.baskSpot[1]]];
+      const tour:[string,number,number][]=[['descent',...ledge(.71,.25)],['hide',...hide(-.015,-.04)],['water',drink[0],drink[1]],['food',food[0],food[1]],['ascent',b.baskSpot[0],b.baskSpot[1]]];
       for(let round=0;round<2;round++)for(const [name,x,z] of tour){
         assert.ok(b.goTo(x,z,'idle'),`${seedValue}/${round}/${name} plans`);b.hurry=true;b.boredom=1e6;
         const goal=[...b.goal];let seconds=0,still=0,maxStill=0,px=r.inputs.x,pz=r.inputs.z,heading=r.inputs.heading;
@@ -133,4 +135,23 @@ test('repeated tours from varied resting states reach every destination without 
       assert.ok(skin.maxPenetration<.003,`raised steps clear the visible toes and limbs (${skin.maxPenetration} m)`);
     }
   }finally{Math.random=original;}
+});
+
+test('a way out of the water bowl leads to where the animal wants to go, not to the rim',()=>{
+  const {nav}=habitat(),k=nav.idx(WATER.x-.025,WATER.z);
+  assert.ok(nav.walkable(WATER.x-.025,WATER.z)&&nav.region[k]!==nav.mainRegion,'the inside of the bowl is an island');
+  const way=nav.path(WATER.x-.025,WATER.z,...sand(.3,.3));
+  assert.ok(way?.length);const end=way[way.length-1];
+  assert.ok(Math.hypot(end[0]-sand(.3,.3)[0],end[1]-sand(.3,.3)[1])<.03);
+});
+
+test('the dragon goes round the cacti instead of into them',()=>{
+  for(const [from,to] of [[[.30,-.25],[.24,-.457]],[[.90,-.30],[.987,-.439]]]){
+    const h=habitat(),b=h.brain as any,I=h.rig.inputs,skin=new SkinAudit(h.lizard,true);
+    b.boredom=1e6;b.chooseActivity=()=>b.setMode('idle','Watching');
+    Object.assign(I,{x:from[0],z:from[1],heading:Math.atan2(from[1]-to[1],to[0]-from[0])});h.rig.reset();
+    b.goTo(to[0],to[1],'idle');
+    for(let i=0;i<8*60;i++){b.update(1/60);if(i%10===0)skin.sample(h.rig,h.surface,i);}
+    assert.ok(skin.maxPenetration<.003,JSON.stringify(skin.worst));
+  }
 });

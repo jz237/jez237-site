@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type {Channel} from './PoseInterpolation';
 import {voronoiChunk} from './ScaleShader';
 import {foliageUniforms} from './Foliage';
 
@@ -562,6 +563,17 @@ export class LizardModel {
     const s = new THREE.Matrix4().makeScale(LIZARD_SCALE, LIZARD_SCALE, LIZARD_SCALE);
     this.bones.forEach((b, i) => b.matrix.copy(world).multiply(s).multiply(this.bind[i]));
     this.syncAttachments();
+  }
+
+  /** What moves besides the bones: tongue, gaze and lids. */
+  channels(): Channel[] {
+    return [
+      {get: () => this.tongueOut, set: (v) => {this.tongueOut = v;}}, {get: () => this.tongueReach, set: (v) => {this.tongueReach = v;}},
+      ...this.eyes.flatMap(({look, open}): Channel[] => [
+        {get: () => look.x, set: (v) => {look.x = v;}}, {get: () => look.y, set: (v) => {look.y = v;}}, {get: () => look.z, set: (v) => {look.z = v;}},
+        {get: () => open.value, set: (v) => {open.value = v;}},
+      ]),
+    ];
   }
 
   /** Call after bone matrices change: follows the eyes, lids and tongue. */

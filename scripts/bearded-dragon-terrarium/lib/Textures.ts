@@ -21,13 +21,27 @@ function wrapCell(a: number, period: number) {
   return ((a % period) + period) % period;
 }
 
+/** Longest period whose lattice is kept: half a megabyte. The next ones grow fourfold each, to gigabytes for the sand's. */
+const KEPT = 256;
+/** The lattice's values, once for each period and seed: the ground's height asks for them thousands of times in one step. */
+const lattices: Float64Array[][] = [];
+function lattice(period: number, seed: number) {
+  const known = lattices[seed]?.[period];
+  if (known) return known;
+  const values = new Float64Array(period * period);
+  for (let y = 0; y < period; y++) for (let x = 0; x < period; x++) values[y * period + x] = hash2(x, y, seed);
+  return (lattices[seed] ??= [])[period] = values;
+}
+
 /** Tileable value noise on an integer lattice of `period` cells. */
 export function tileNoise(x: number, y: number, period: number, seed = 0) {
   const xi = Math.floor(x), yi = Math.floor(y);
   const xf = x - xi, yf = y - yi;
   const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
-  const a = hash2(wrapCell(xi, period), wrapCell(yi, period), seed), b = hash2(wrapCell(xi + 1, period), wrapCell(yi, period), seed);
-  const c = hash2(wrapCell(xi, period), wrapCell(yi + 1, period), seed), d = hash2(wrapCell(xi + 1, period), wrapCell(yi + 1, period), seed);
+  const i = wrapCell(xi, period), j = wrapCell(xi + 1, period), k = wrapCell(yi, period), l = wrapCell(yi + 1, period);
+  let a: number, b: number, c: number, d: number;
+  if (period > KEPT) {a = hash2(i, k, seed); b = hash2(j, k, seed); c = hash2(i, l, seed); d = hash2(j, l, seed);}
+  else {const h = lattice(period, seed); a = h[k * period + i]; b = h[k * period + j]; c = h[l * period + i]; d = h[l * period + j];}
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }
 export function tileFbm(x: number, y: number, period: number, octaves = 4, seed = 0) {

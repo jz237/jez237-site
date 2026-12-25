@@ -63,3 +63,10 @@ test('adaptive graphics need sustained slow frames and recover slowly without os
   assert.equal(capped.level,0,'restore detail when reducing graphics cannot improve a capped display');
   assert.equal(trials,2,'unchanged display throttling cannot repeatedly lower and restore detail');
 });
+
+test('a device that can hardly draw reaches the light picture within a dozen seconds',()=>{
+  const q=new AdaptiveQuality();let time=0;
+  // 3 frames a second at first, and every step down helps.
+  while(q.level<3&&time<30){const dt=[.33,.2,.1][q.level];q.record(dt,5);time+=dt;}
+  assert.ok(time<12.5,`${time} seconds`);
+});
