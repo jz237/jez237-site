@@ -6,7 +6,14 @@
     <atom:link href="https://jez237.com/computer-chronicle/feed.xml" rel="self" type="application/rss+xml"/>
     <description>A weekly early-1980s computer newspaper rebuilt from the historical record — games, software, hardware, prices, charts, and culture, one week at a time.</description>
     <language>en-us</language>
-    <lastBuildDate>Thu, 24 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Fri, 25 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <item>
+      <title>Week of May 26–June 1, 1986 — IBM’s $1,995 laptop gets a close look</title>
+      <link>https://jez237.com/computer-chronicle/?date=1986-05-26</link>
+      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1986-05-26</guid>
+      <pubDate>Fri, 25 Dec 2026 12:00:00 GMT</pubDate>
+      <description>PC Magazine takes a first look at the battery-powered PC Convertible. The May 27 issue of PC Magazine takes a first look at IBM’s PC Convertible. The first look puts a $1,995 price on the base machine, the 5140 Model 2. IBM announced it on April 2; this week the magazine turns its attention to what buyers get for their money. Also this week: MicroLeague Baseball plans to put the box score on disk · A spreadsheet, a terminal and a bulletin board for the Amiga · Sperry says yes to Burroughs’s $4.8 billion offer.</description>
+    </item>
     <item>
       <title>Week of May 19–25, 1986 — MicroLeague Baseball plans a box score and stat compiler</title>
       <link>https://jez237.com/computer-chronicle/?date=1986-05-19</link>
@@ -139,13 +146,6 @@
       <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1986-01-13</guid>
       <pubDate>Sat, 05 Dec 2026 12:00:00 GMT</pubDate>
       <description>Apple’s January 16 introduction brings 1 MB, an 800 KB drive and SCSI at $2,599. Apple introduces the Macintosh Plus on January 16, giving its compact personal computer more working room without abandoning the familiar nine-inch monochrome screen. The original U.S. price is $2,599. The new model addresses the memory and storage limits that have become central questions for Macintosh buyers. Also this week: Hex makes the Atari ST a thinking player’s game machine · After CES, Atari promises a megabyte and a renewed games push · A Commodore 64 joins the MIDI music studio · Online faces speak: Macintosh teleconferences get personal.</description>
-    </item>
-    <item>
-      <title>Week of January 6-12, 1986 — Atari brings the 7800 back into play</title>
-      <link>https://jez237.com/computer-chronicle/?date=1986-01-06</link>
-      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1986-01-06</guid>
-      <pubDate>Fri, 04 Dec 2026 12:00:00 GMT</pubDate>
-      <description>Winter CES revives the console campaign, with March shipment promised and a smaller 2600 alongside. Atari is returning to the television game contest. At Winter CES in Las Vegas, January 9-12, the company reintroduces the 7800 and presents the smaller 2600jr to the American market. The message is a renewed commitment to consoles, not merely another computer announcement. Also this week: A megabyte ST breaks the $1,000 line · Twenty encyclopedia volumes fit on a disc · BASIC XE reaches into the 130XE memory bank.</description>
     </item>
   </channel>
 </rss>

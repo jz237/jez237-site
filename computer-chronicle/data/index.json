@@ -2,6 +2,22 @@
   "mode": "weekly-1982",
   "issues": [
     {
+      "currentDate": "2026-12-25",
+      "historicDate": "1986-05-26",
+      "displayDate": "Week of May 26–June 1, 1986",
+      "edition": "Issue 200 - Weekly 1986 Computer & Culture Chronicle",
+      "morningLine": "A $1,995 IBM clamshell, box scores on disk and an Amiga board that answers its own calls.",
+      "leadHeadline": "IBM’s $1,995 laptop gets a close look",
+      "storyHeadlines": [
+        "MicroLeague Baseball plans to put the box score on disk",
+        "A spreadsheet, a terminal and a bulletin board for the Amiga",
+        "Sperry says yes to Burroughs’s $4.8 billion offer"
+      ],
+      "hero": "media/computer-chronicle-gpt-image-2-week-1986-05-26.jpg",
+      "thumb": "media/thumbs/1986-05-26.webp",
+      "milestone": false
+    },
+    {
       "currentDate": "2026-12-24",
       "historicDate": "1986-05-19",
       "displayDate": "Week of May 19–25, 1986",

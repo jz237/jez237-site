@@ -1,0 +1,423 @@
+{
+  "currentDate": "2026-12-25",
+  "historicDate": "1986-05-26",
+  "displayDate": "Week of May 26–June 1, 1986",
+  "edition": "Issue 200 - Weekly 1986 Computer & Culture Chronicle",
+  "sources": [
+    {
+      "title": "Computer Gaming World, no. 28",
+      "url": "https://www.cgwmuseum.org/galleries/issues/cgw_28.pdf",
+      "date": "1986-05"
+    },
+    {
+      "title": "PC Magazine: First Look at the IBM PC Convertible",
+      "url": "https://archive.org/stream/PC-Mag-1986-05-27/PC-Mag-1986-05-27_djvu.txt",
+      "date": "1986-05-27"
+    },
+    {
+      "title": "IBM announcement letter 186-049",
+      "url": "https://www.ardent-tool.com/5140/186-049.txt",
+      "date": "1986-04-02"
+    },
+    {
+      "title": "UPI: Sperry accepts Burroughs offer",
+      "url": "https://www.upi.com/Archives/1986/05/27/Sperry-Corp-Tuesday-said-it-has-accepted-a-two-step/9277517550400/",
+      "date": "1986-05-27"
+    },
+    {
+      "title": "UPI: Burroughs–Sperry merger formalized",
+      "url": "https://www.upi.com/Archives/1986/05/28/Burroughs-Sperry-merger-formalized/9841517636800/",
+      "date": "1986-05-28"
+    },
+    {
+      "title": "COMPUTE! no. 72, p. 120: New Tools for Amiga",
+      "url": "https://www.atarimagazines.com/compute/issue72/news_tools_for_amiga.php",
+      "date": "1986-05"
+    },
+    {
+      "title": "COMPUTE! no. 72, p. 10: Amiga Graphics Update",
+      "url": "https://www.atarimagazines.com/compute/issue72/feedback_amiga_graphics.php",
+      "date": "1986-05"
+    },
+    {
+      "title": "Billboard Mainstream Rock Airplay",
+      "url": "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-05-31/",
+      "date": "1986-05-31"
+    },
+    {
+      "title": "Box Office History: U.S. weekend chart, May 30–June 1",
+      "url": "https://boxofficehistory.com/weekend/1986-22",
+      "date": "1986-05-30"
+    },
+    {
+      "title": "FIFA: Bulgaria vs. Italy, Group A Match 1",
+      "url": "https://www.fifa.com/en/match-centre/match/17/68/308/459",
+      "date": "1986-05-31"
+    },
+    {
+      "title": "Los Angeles Times: Shopping for the CD Player to Suit Your Needs",
+      "url": "https://www.latimes.com/archives/la-xpm-1986-05-30-ca-8414-story.html",
+      "date": "1986-05-30"
+    },
+    {
+      "title": "COMPUTE! issue 72, May 1986 — Electronic Arts advertisement",
+      "url": "https://colorcomputerarchive.com/repo/Documents/Magazines/Compute%20(Clean)/Compute_Issue_072_1986_May.pdf",
+      "date": "1986-05"
+    }
+  ],
+  "visualProfile": {
+    "tone": "Warm ivory newsprint with brick-red and deep blue ink",
+    "motifs": [
+      "IBM 5140 PC Convertible with a monochrome LCD and two floppy drives",
+      "baseball scorecard",
+      "Amiga CRT"
+    ],
+    "layout": "Dominant IBM clamshell halftone with a baseball inset and tightly boxed charts"
+  },
+  "layoutPlan": {
+    "leadPlacement": "Large IBM PC Convertible halftone under lead headline",
+    "secondaryRail": "Amiga tools, baseball scorekeeping, CD players and small World Cup bulletin"
+  },
+  "sectionChrome": {
+    "primary": "brick red",
+    "secondary": "royal blue",
+    "texture": "paper grain and slight ink bleed"
+  },
+  "masthead": {
+    "title": "Computer Chronicle",
+    "subtitle": "Issue 200 - Weekly 1986 Computer & Culture Chronicle",
+    "dateline": "Week of May 26–June 1, 1986",
+    "price": "75 cents"
+  },
+  "heroImage": {
+    "src": "media/computer-chronicle-gpt-image-2-week-1986-05-26.jpg",
+    "alt": "Computer Chronicle newspaper front page for Week of May 26–June 1, 1986",
+    "caption": "Newspaper-style front page generated from structured Chronicle issue data.",
+    "confidence": "Generated visual based on verified structured issue data; webpage text and sources remain canonical"
+  },
+  "editorNote": "IBM puts a PC on a battery, while Amiga owners put the telephone line to work.",
+  "morningLine": "A $1,995 IBM clamshell, box scores on disk and an Amiga board that answers its own calls.",
+  "lead": {
+    "headline": "IBM’s $1,995 laptop gets a close look",
+    "dek": "PC Magazine takes a first look at the battery-powered PC Convertible.",
+    "body": [
+      "The May 27 issue of PC Magazine takes a first look at IBM’s PC Convertible. The first look puts a $1,995 price on the base machine, the 5140 Model 2. IBM announced it on April 2; this week the magazine turns its attention to what buyers get for their money.",
+      "The base machine pairs 256 KB of memory with two 3.5-inch diskette drives and a built-in monochrome liquid-crystal display. A rechargeable battery lets it run away from a wall socket. The keyboard and screen close together, so the display you work on is also the lid you carry.",
+      "Color is a separate proposition. IBM lists external monitors in both monochrome and color, but neither changes the monochrome panel built into the Convertible. The point of the base machine is to take a PC, its screen and its disk drives along without packing a separate monitor."
+    ],
+    "confidence": "exact-date",
+    "sourceRefs": [
+      1,
+      2
+    ]
+  },
+  "stories": [
+    {
+      "headline": "MicroLeague Baseball plans to put the box score on disk",
+      "dek": "The May baseball issue looks beyond the final out.",
+      "body": [
+        "In Computer Gaming World, designer Barry Morstain says the original MicroLeague Baseball disk put graphics first, leaving no room for a statkeeping module. He tells interviewer James Trunzo that the development took three years, including the work of refining how plays turn out.",
+        "The proposed box-score and statistics compiler would give leagues a way to carry totals from game to game. It would also give the occasional player a record after the final out. The interview describes a plan, not a disk now on sale."
+      ],
+      "confidence": "same-month",
+      "sourceRefs": [
+        0
+      ]
+    },
+    {
+      "headline": "A spreadsheet, a terminal and a bulletin board for the Amiga",
+      "dek": "Brown-Wagh’s three packages put the Amiga to work on accounts and phone lines.",
+      "body": [
+        "May’s COMPUTE! reports three releases from Brown-Wagh Publishing, designed by Micro-Systems Software. Analyze! handles spreadsheets for chores such as bookkeeping and budgeting; OnLine! lets callers assign macro keys and script recurring terminal tasks.",
+        "BBS-PC can take calls in the background, using a hard disk and a 2400 bps modem. Callers can leave messages and exchange files while the host keeps using the machine. The magazine lists BBS-PC and Analyze! at $99.95 each and OnLine! at $69.95."
+      ],
+      "confidence": "same-month",
+      "sourceRefs": [
+        5
+      ]
+    },
+    {
+      "headline": "Sperry says yes to Burroughs’s $4.8 billion offer",
+      "dek": "Two longtime computer rivals formalize their agreement.",
+      "body": [
+        "Sperry accepted a two-step offer from Burroughs worth $4.8 billion, UPI reported on May 27. The agreement would bring together two longtime competitors in large computer systems.",
+        "The following day, UPI reported that the two chairmen said the deal had been formalized. That settles the terms between the companies, not the work of combining them."
+      ],
+      "confidence": "exact-date",
+      "sourceRefs": [
+        3,
+        4
+      ]
+    }
+  ],
+  "computerItems": [
+    {
+      "title": "IBM PC Convertible",
+      "summary": "PC Magazine first look: $1,995 battery-powered IBM laptop.",
+      "confidence": "exact-date",
+      "sourceRefs": [
+        1,
+        2
+      ]
+    },
+    {
+      "title": "Amiga display hardware",
+      "summary": "COMPUTE! correction notes that Intuition uses the video coprocessor to rewrite display parameters between screens; the 640×200 color map is the same as at 320×200, with no adjacent-pixel restriction.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        6
+      ]
+    }
+  ],
+  "softwareList": [
+    {
+      "name": "Analyze!",
+      "detail": "Amiga spreadsheet, $99.95.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        5
+      ]
+    },
+    {
+      "name": "OnLine!",
+      "detail": "Amiga telecom package with macro keys and scripts, $69.95.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        5
+      ]
+    },
+    {
+      "name": "BBS-PC",
+      "detail": "Background Amiga bulletin-board host, $99.95.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        5
+      ]
+    }
+  ],
+  "storeShelves": [
+    {
+      "label": "Top 5 Computer Games — May desk selections, not sales ranks",
+      "items": [
+        "MicroLeague Baseball",
+        "Autoduel",
+        "Alter Ego",
+        "Trodart",
+        "Computer Baseball"
+      ],
+      "sourceRefs": [
+        0
+      ]
+    },
+    {
+      "label": "Top 5 Movies — May 30–June 1 domestic box office",
+      "items": [
+        "Cobra",
+        "Top Gun",
+        "Poltergeist II: The Other Side",
+        "Short Circuit",
+        "Sweet Liberty"
+      ],
+      "sourceRefs": [
+        8
+      ]
+    }
+  ],
+  "priceWatch": [
+    {
+      "item": "IBM PC Convertible",
+      "price": "$1,995.00",
+      "note": "Listed in period coverage",
+      "confidence": "exact-date",
+      "sourceRefs": [
+        1,
+        2
+      ]
+    },
+    {
+      "item": "Analyze!",
+      "price": "$99.95",
+      "note": "Listed in period coverage",
+      "confidence": "same-month",
+      "sourceRefs": [
+        5
+      ]
+    },
+    {
+      "item": "BBS-PC",
+      "price": "$99.95",
+      "note": "Listed in period coverage",
+      "confidence": "same-month",
+      "sourceRefs": [
+        5
+      ]
+    },
+    {
+      "item": "OnLine!",
+      "price": "$69.95",
+      "note": "Listed in period coverage",
+      "confidence": "same-month",
+      "sourceRefs": [
+        5
+      ]
+    },
+    {
+      "item": "Alter Ego",
+      "price": "$39.95",
+      "note": "Listed in period coverage",
+      "confidence": "same-month",
+      "sourceRefs": [
+        0
+      ]
+    },
+    {
+      "item": "Computer Gaming World no. 28 cover price",
+      "price": "$2.95",
+      "note": "Listed in period coverage",
+      "confidence": "same-month",
+      "sourceRefs": [
+        0
+      ]
+    }
+  ],
+  "briefs": [
+    {
+      "headline": "COMPUTE! corrects its Amiga graphics coverage",
+      "summary": "The video coprocessor allows separate screens to vary resolution, palette or number of bitplanes.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        6
+      ]
+    }
+  ],
+  "musicChart": [
+    {
+      "rank": 1,
+      "title": "Sledgehammer",
+      "artist": "Peter Gabriel",
+      "chart": "Billboard rock chart (currently labeled Mainstream Rock Airplay)",
+      "chartDate": "1986-05-31",
+      "sourceUrls": [
+        "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-05-31/"
+      ],
+      "sourceRefs": [
+        7
+      ]
+    },
+    {
+      "rank": 2,
+      "title": "Like A Rock",
+      "artist": "Bob Seger",
+      "chart": "Billboard rock chart (currently labeled Mainstream Rock Airplay)",
+      "chartDate": "1986-05-31",
+      "sourceUrls": [
+        "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-05-31/"
+      ],
+      "sourceRefs": [
+        7
+      ]
+    },
+    {
+      "rank": 3,
+      "title": "One Hit To The Body",
+      "artist": "The Rolling Stones",
+      "chart": "Billboard rock chart (currently labeled Mainstream Rock Airplay)",
+      "chartDate": "1986-05-31",
+      "sourceUrls": [
+        "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-05-31/"
+      ],
+      "sourceRefs": [
+        7
+      ]
+    },
+    {
+      "rank": 4,
+      "title": "Your Wildest Dreams",
+      "artist": "The Moody Blues",
+      "chart": "Billboard rock chart (currently labeled Mainstream Rock Airplay)",
+      "chartDate": "1986-05-31",
+      "sourceUrls": [
+        "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-05-31/"
+      ],
+      "sourceRefs": [
+        7
+      ]
+    },
+    {
+      "rank": 5,
+      "title": "Like No Other Night",
+      "artist": "Thirty Eight Special",
+      "chart": "Billboard rock chart (currently labeled Mainstream Rock Airplay)",
+      "chartDate": "1986-05-31",
+      "sourceUrls": [
+        "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-05-31/"
+      ],
+      "sourceRefs": [
+        7
+      ]
+    }
+  ],
+  "periodAd": {
+    "headline": "Electronic Arts pitches three sides of the Amiga",
+    "summary": "The May COMPUTE! spread advertises Arcticfox, DeluxePaint and Financial Cookbook.",
+    "tagline": "Tank battles, drawings and household accounts",
+    "sourceRefs": [
+      11
+    ]
+  },
+  "market": {
+    "headline": "Burroughs and Sperry put a $4.8 billion deal on paper",
+    "summary": "The companies formalized their agreement May 28; it is not yet a completed combination.",
+    "confidence": "exact-date",
+    "sourceRefs": [
+      3,
+      4
+    ]
+  },
+  "worldAnchor": {
+    "headline": "World Cup opens with a 1–1 draw",
+    "summary": "At Estadio Azteca on May 31, Alessandro Altobelli scored for Italy in the 43rd minute; Nasko Sirakov equalized for Bulgaria in the 85th.",
+    "confidence": "exact-date",
+    "sourceRefs": [
+      9
+    ]
+  },
+  "gadgetWatch": {
+    "headline": "CD players span $120 to $1,500",
+    "summary": "Terry Atkinson’s May 30 Los Angeles Times buying report documented the wide spread in CD-player prices and asked whether higher prices meant better sound. This is a dated consumer-market report, not a launch.",
+    "confidence": "exact-date",
+    "sourceRefs": [
+      10
+    ]
+  },
+  "bbsNote": {
+    "headline": "A background BBS for the Amiga, and head-to-head play at 300 baud",
+    "summary": "May coverage shows phone lines serving both file exchange and real-time play.",
+    "posts": [
+      {
+        "topic": "Host a bulletin board",
+        "platform": "Amiga / BBS-PC",
+        "text": "The $99.95 host worked with a hard disk and a 2400 bps modem, took messages and files, and answered calls in the background."
+      },
+      {
+        "topic": "Play across a phone line",
+        "platform": "IBM PC / Trodart",
+        "text": "Computer Gaming World listed simultaneous moves between two PCs, using a 300-baud connection and 128 KB of memory."
+      }
+    ]
+  },
+  "curiosity": {
+    "headline": "A computer game that starts before birth",
+    "summary": "Computer Gaming World’s Alter Ego review opens with a character reluctant to leave the womb.",
+    "detail": "The $39.95 Activision simulation follows a character through life rather than a conventional series of action levels; the reviewer describes an infancy module and the prospect of guiding a character through retirement and death."
+  },
+  "accuracyLedger": {
+    "items": [
+      "May 27 is the date of the PC Magazine first look; IBM announced the Convertible April 2.",
+      "The MicroLeague statistics disk is a plan, not a confirmed release.",
+      "The games are desk selections, not sales ranks.",
+      "The CD player item is a shopping report, not a launch.",
+      "The merger agreement is distinct from the later completion."
+    ]
+  }
+}
