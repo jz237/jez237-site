@@ -1,5 +1,19 @@
 [
  {
+  "id": "2026-12-24-mutated-insects-cellular-loopjaw-earwig-corkscrew-forceps-copper-seep",
+  "title": "Loopjaw Earwig",
+  "description": "A fictional mutant with a looped abdomen, four corkscrew pincers, and extra legs sprouting from its belly; the inset shows fused, star-shaped cells with jagged nuclei and rust-red pigment bands.",
+  "prompt": "One original fictional MUTANT earwig (order Dermaptera), photographed alive in a photorealistic field macro. The body plan is startlingly wrong at first glance. Show these three enormous, plainly visible anatomical changes in silhouette: (1) the long segmented abdomen arches off the ground and coils back toward its own base in a thick almost circular loop, with a clear open window through the middle; (2) at the free tip of that loop, replacing the ordinary earwig pincers, FOUR prominent separate corkscrew forceps flare into open space, each as thick as a walking leg and springing organically from the same terminal segment, each tip individually visible; (3) three extra fully articulated walking legs sprout from swollen sockets on the outside of the abdomen, well behind the normal thoracic limb bases, with one long hooked foot reaching sideways to brace the loop against a mineral ridge. The body is braced as it clambers over the lip of a copper-stained seep in a slate crevice. View from a low oblique side angle showing the whole individual and its open abdominal loop from head to pincer tips. Keep the extra legs readable against pale stone and the twisted forceps readable against dim negative space. Head and face entirely nonhuman, with clearly insect mouthparts and cuticular insect eyes. No human features. This is a single living animal grown this way: continuous folded cuticle from abdomen to leg sockets, overlapping movable segments, fine sensory hairs, springy hinges, moist joints, and authentic dust and tiny water beads. Scary and non-gory; no blood or exposed wounds. Dark plum cuticle with dull copper edges, ochre precipitate, cold gray slate, and raking blue late-afternoon light reflected weakly in seeping water. Documentary 100 mm macro aesthetic with sharp critical anatomy, natural depth falloff, no fantasy effects. Portrait photograph, insect dominates the frame. In unobstructed negative space in the lower right, include a single small, cleanly bordered microscope-style inset, about one-sixth of the frame width, visibly distinct from the outdoor scene. It shows this same fictional insect's grossly misshapen flattened star-shaped cells, several fused into continuous bodies with multiple angular jagged dark nuclei and broad rust-red pigment bands across a pale slate-blue microscope field. No labels, lettering, scale bars, logos, or watermark.",
+  "image": "images/mutated-insects/2026-12-24-loopjaw-earwig-bcf37417.jpg",
+  "thumb": "images/mutated-insects/thumbs/2026-12-24-loopjaw-earwig-bcf37417.jpg",
+  "date": "2026-12-24",
+  "slot": "2026-12-24T19:30",
+  "size": "1208x1302",
+  "model": "openai/gpt-image-2.6-sunburst",
+  "source": "Discord #mutated-insects",
+  "discordMessageId": "1585832711891853374"
+ },
+ {
   "id": "2026-12-22-mutated-insects-cellular-juniper-bellowsback-doubledeck-thorax-silverfish",
   "title": "Bellowsback Silverfish",
   "description": "A fictional mutant with a second thorax stacked above the first, two tiers of jaws, and three ballooned abdominal sacs; the inset shows horseshoe-shaped cells with clustered nuclei and dark corkscrew inclusions.",
