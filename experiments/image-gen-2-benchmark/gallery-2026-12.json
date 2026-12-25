@@ -1,5 +1,24 @@
 [
   {
+    "id": "2026-12-25-worlds-fair-world-s-fairs-that-never-were-the-museum-of-the",
+    "title": "World’s Fairs That Never Were: The Museum of the Traveling Shadow",
+    "tests": "; archive_slot=2026-12-25T04:20; concept=lantern-carriage-casts-traveling-shadow-valparaiso-hillside-theater; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: Museum of the Traveling Shadow — mobile silhouette theater",
+    "prompt": "Create one richly observed period photograph of an entirely fictional 1924 Valparaíso Exhibition, looking into the Museum of the Traveling Shadow during a single demonstration at blue dusk. Wide horizontal framing, from halfway down a steep timber aisle at the shoulder height of a seated visitor; show the attraction in use, not a presentation about it. The main sight is an enormous, astonishingly sharp-edged shadow of a battered kitchen colander with its punched holes rendered as constellations of warm light, climbing a single taut sailcloth screen that rises like a wedge from the hillside. Make the silhouette clearly a projection rather than a giant physical object. At the screen's foot allow us to see the humble working arrangement in an unobstructed line: an attendant steadies the actual small wire colander on an articulated iron clamp between the objective and the screen; a leather-aproned operator rolls the brass and blackened-steel projection lantern on curved inset rails by a waist-high handle. Relative sizes and occlusion make optical sense; the warm light is coming from the lantern alone. Carriage wheel flanges, stitched seams, weighted ropes, slate steps and a row of cast-iron rail posts reward inspection. No banks of different screens.\nCompose the steps and railings to lead the eye diagonally from near boots and brass ticket punch to the carriage and the great pale screen, with an underslung glimpse of Valparaíso's harbor lights and descending corrugated roofs visible through the rigging beyond one edge. Architecture is local hillside carpentry, riveted iron and painted corrugated cladding, with a small red ticket kiosk under a canvas awning, not a recognizable real pavilion. On near benches a child in a wool beret cranes forward with an older woman holding folded tickets; a school group shares a bench with dock workers straight off shift, and a stagehand crouches to keep a guide rope out of the rail groove. Faces should be individual and gestures incidental; silhouettes of visitors must not interrupt the readable projected pattern. Scuffed wood, salt-dulled brass, hand-painted joinery and wool coats catch different textures of light. One small sign on the kiosk only, exact Spanish lettering “MUSEO DE LA SOMBRA”; no other added writing.\nPhotograph it as a private photographic plate of the era, subtly hand-tinted: slate blue harbor atmosphere, smoky copper lamp glow, old linen whites, minute red accents. Fine irregular grain, soft lens falloff at the edges and slight shutter blur only in a passing visitor's hand; keep the machinery, cloth and core shadow intelligible. Strong depth and quiet documentary realism. This is one fictional exhibition scene in one instant: no modern equipment, fantasy effects, before/after devices, collage, diagrams, timelines, overlays, borders or watermark.",
+    "image": "images/2026-12-25-worlds-fair-world-s-fairs-that-never-were-the-museum-of-the.jpg",
+    "thumb": "thumbs/2026-12-25-worlds-fair-world-s-fairs-that-never-were-the-museum-of-the.webp",
+    "color": "#72605b",
+    "date": "2026-12-25",
+    "batch": "Daily Prompt",
+    "slot": "worlds-fair",
+    "model": "openai/gpt-image-2.6-flare",
+    "size": "1536x1024",
+    "dedup": {
+      "conceptKey": "lantern-carriage-casts-traveling-shadow-valparaiso-hillside-theater",
+      "imageSha256": "80c0ee7b59a1e14e25a9f31117f9916b8455eb933440fb89cea6cd49a45b7af3",
+      "imageDHash": "4b42044251201b4b"
+    }
+  },
+  {
     "id": "2026-12-25-factual-infographic-factual-infographic-how-cats-lap-water",
     "title": "Factual infographic: How Cats Lap Water",
     "tests": "factual_subtype: cat-infographic; cat_category: food-and-hydration; ; archive_slot=2026-12-25T00:20; concept=feline-lapping-tongue-lifts-water-column-jaw-capture; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
