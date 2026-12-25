@@ -40,6 +40,8 @@ The animal represents a central bearded dragon, *Pogona vitticeps*. The baked sc
 | [Head and eye movements of *Pogona*](https://pmc.ncbi.nlm.nih.gov/articles/PMC13754232/): quiet bouts with a median near a minute, active ones near 15 s, and about half of the eye movements made with a still head involving one eye. | Rests are long and uneven, the head flicks and then holds, and the eyes can look about separately. Quiet bouts here are about half as long as in the wild, so that a visitor sees something happen. |
 | [Zghikh et al., 2014](https://onlinelibrary.wiley.com/doi/full/10.1111/joa.12224): muscular tongue protrusion and substantially faster retraction. | A short, aimed pickup with faster retraction. Its excursion and timing are model-scale approximations, not a ballistic chameleon tongue. |
 | [Australian Museum](https://australian.museum/learn/animals/reptiles/central-bearded-dragon/) and [Taronga Zoo / NSW Education footage](https://nswdoe-prod65-04.adobecqms.net/teaching-and-learning/animals-in-schools/animals-in-schools-resources/videos-animal-care-and-management/bearded-dragon-videos). | Daytime basking, resting, shelter, shade and omnivorous feeding. Random head-bob/arm-wave performances are disabled for this solitary animal. |
+| Footage of real central bearded dragons, watched frame by frame: [running, stopping and turning](https://www.youtube.com/watch?v=y4Czt_xgJsg), [running](https://www.youtube.com/watch?v=OrMLzAe3NY4), [stalking](https://www.youtube.com/watch?v=71d8nE9VknA). | A run is one short burst at about 0.3–0.4 m/s that ends in a dead stop, chest high, for seconds. Coming about on open ground takes a second or two, with the trunk bent into a C. Timings are read off compressed video of a few animals. |
+| Footage of digging: [forepaws, then hind feet](https://www.youtube.com/watch?v=v9FggcxRvbg), [forepaw scoops](https://www.youtube.com/watch?v=TBRjm_1YUeY), [hind kicks](https://www.youtube.com/watch?v=y4Czt_xgJsg), and the habits described by [Animal Diversity Web](https://animaldiversity.org/accounts/Pogona/). | One forepaw scoops about twice a second, four to six times; the hind foot of the same side then kicks the loose sand back; it looks up for a few seconds and changes sides. |
 
 Visual references include the XROMM paper's two fluoroscope views and its looped forelimb reconstruction, plus Taronga's resting/perching and feeding presentation. Edited, slowed and looped footage is used for posture and limb sequencing; it is not treated as an unedited timing measurement. Speeds between the measured examples, acceleration, turning limits, tail stiffness, breathing and normalized internal drives remain engineering estimates. This is a behavior-informed animation, not a validated physiological model or husbandry guide.
 
@@ -52,6 +54,24 @@ The independent head solver checks an envelope of the actual head, neck and jaw 
 `DragonNeeds` tracks illustrative satiety, thirst and fatigue. Feeding and drinking change those drives; supported rest reduces fatigue. Temperature and environmental light retain their existing role. The simulation now runs in real seconds rather than applying a global 1.5× multiplier to physiology, behavior and gait together. Render interpolation remains separate from the 60 Hz contact solver and 120 Hz tail solver.
 
 The habitat tour and obstacle hunts sample rendered head, jaw, neck, trunk, feet and limbs in addition to controller targets. Separate tests cover lift-off continuity, different fore/hind duty factors, physical capture, gaze singularities, needs, tail stability and varied display cadence. `node --import tsx tools/measure-gait.ts` reports actual distance, cadence and support ratios on level ground; those values are simulation measurements, not additional biological evidence.
+
+### Compared with footage: runs, turns and digging, 25 December 2026
+
+- **Runs.** On open sand it now and then runs in one short burst and stops dead, its forelegs straight and its head up, instead of always walking at one pace.
+- **Turning round.** Where measurements showed that the whole tail has room, it comes about in one go, quicker and with a deeper bend, and turns the way that sweeps the tail over open sand. If such a place is within a few steps it goes there first. Close to rocks it bends less than on open sand, so its hips no longer swing the tail into them, and a tail once laid over stays there while the feet look for a hold.
+- **Digging.** Now and then, the likelier the more tired it is, it scratches out a shallow hollow with fore and hind feet and lies down in it. The sand is a height field on a 4 mm grid: scoops move it, the spoil slides to a natural slope, the feet stand on what is left, and loose grains fly. Hollows are about 5 mm deep and level out again in about ten minutes.
+
+- **The hide is not a passage.** Its floor runs on beneath the rear wall, so route planning used to lead through it, and the dragon jammed its nose against the back. It now goes in only to rest, and no longer hunts crickets behind the rocks that it cannot reach.
+- **Getting loose.** A foot caught by the elbow on the rim of the food dish, or a knee resting on the edge of a stone, could hold it for minutes. After some seconds of trying, the limb may now brush past by a few millimetres. If a climb keeps failing at one spot, it backs down and comes up again.
+
+| Free behaviour, the same 49 seeds, 98 minutes | Before | Now |
+| --- | --- | --- |
+| Tail curled (tip less than three quarters of a tail's length from the hips) | 65.3 s, 117 times | 49.4 s, 73 times |
+| Tail tightly curled (less than 60%) | 20.2 s, 54 times | 23.8 s, 32 times |
+
+Tight curls are fewer, but the time is not less: in one run it waited for a cricket at the mouth of the hide for 13 seconds with its tail curled.
+
+Between the end of the driftwood and the glass there is no room for the whole tail either way round; there it still bends to about 45% for up to a second, as before. A foot with no free ground between the log and the glass can also still hold it up for some seconds. All **159 regression tests** pass and all **220 journeys** of the habitat tours arrived. Ten unscripted ten-minute runs had **no flagged issues**. One can be replayed from its [report](references/validation/soak-2026-12-25.json); see also the [summary](references/validation/summary-2026-12-25.json).
 
 ### The tail in a tight turn, 23 December 2026
 

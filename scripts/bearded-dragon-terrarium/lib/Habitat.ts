@@ -9,6 +9,7 @@ import {loadDriftwood} from './Driftwood';
 import {desertPlanting, loadPlantReferences} from './DesertPlants';
 import {PlantFlex, plantFlexFor, type PlantContact} from './PlantFlex';
 import {climbingStoneGeometry} from './ClimbingStone';
+import {SandGround} from './SandGround';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const noise = (x: number, y: number, z: number) => Math.sin(x * 37 + z * 19 + y * 63) * Math.sin(x * 71 - z * 43 + y * 97);
@@ -73,13 +74,28 @@ function slab(rx: number, rz: number, height: number, seed: number) {
   return g;
 }
 
+/** The patch of sand a plant stands on: its own stems and leaves within a few millimetres of the ground. */
+function rootsOf(plant: THREE.Object3D) {
+  const p = new THREE.Vector3(), {x, y, z} = plant.position; let r = .006;
+  plant.updateMatrixWorld(true);
+  plant.traverse(o => {
+    if (!(o instanceof THREE.Mesh) || o instanceof THREE.InstancedMesh) return;
+    const a = o.geometry.attributes.position;
+    for (let i = 0; i < a.count; i++) if (p.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld).y < y + .004) r = Math.max(r, Math.hypot(p.x - x, p.z - z));
+  });
+  return {x, z, r: Math.min(r, .07)};
+}
+
 export class Habitat {
   readonly group = new THREE.Group();
   readonly panes = new THREE.Group();
   readonly hard: {mesh: THREE.Mesh; kind: SurfaceKind}[] = [];
   readonly plants: PlantFlex[] = [];
+  /** Where each plant meets the sand, which its roots hold in place. */
+  readonly roots: {x: number; z: number; r: number}[] = [];
   readonly obstacles = [{x:-.075,z:-.085,r:.066},{x:.018,z:-.035,r:.049},{x:.68,z:-TANK.d/2+.14,r:.050}];
   readonly ground: THREE.Mesh;
+  readonly sand: SandGround;
   readonly warm: THREE.SpotLight;
   readonly daylight: THREE.SpotLight;
   readonly bulbs: THREE.MeshStandardMaterial[] = [];
@@ -125,11 +141,8 @@ export class Habitat {
     });sandMap.repeat.set(12,TANK.d/0.12);
     const bump=dataTexture(512,512,(x,y,o)=>{o[0]=o[1]=o[2]=100+Math.sin(x*127.1+y*311.7)*55;},false);bump.repeat.set(13,TANK.d/0.12);
     const groundMat=new THREE.MeshStandardMaterial({map:sandMap,bumpMap:bump,bumpScale:.0012,roughness:.97});
-    const gg=new THREE.PlaneGeometry(TANK.w-.014,TANK.d-.014,220,Math.ceil((TANK.d-.014)/.0072));gg.rotateX(-Math.PI/2);
-    const gp=gg.attributes.position as THREE.BufferAttribute;
-    for(let i=0;i<gp.count;i++) gp.setY(i,groundHeight(gp.getX(i),gp.getZ(i)));gg.computeVertexNormals();
-    this.ground=new THREE.Mesh(gg,groundMat);this.ground.receiveShadow=true;g.add(this.ground);
-    box(TANK.w-.018,.035,TANK.d-.018,0,.058,0,groundMat);
+    // The walked-on sand itself is what shows; no slab above or below it.
+    this.sand=new SandGround(groundMat);this.ground=this.sand.mesh;g.add(this.ground,this.sand.skirt);
     const addRock=(x:number,y:number,z:number,rx:number,rz:number,h:number,seed:number,solid=true,slope=0)=>{
       const geo=slab(rx,rz,h,seed);if(slope){const a=geo.attributes.position as THREE.BufferAttribute;for(let i=0;i<a.count;i++)a.setY(i,a.getY(i)+a.getX(i)*slope);geo.computeVertexNormals();}
       const m=new THREE.Mesh(geo,rock);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;g.add(m);if(solid)this.hard.push({mesh:m,kind:SurfaceKind.Rock});return m;
@@ -151,20 +164,18 @@ export class Habitat {
     const coolArch=new THREE.Mesh(archGeometry(.38,.205,.218,.143,.230,41),rock);coolArch.position.set(.475,.073,-.16);coolArch.castShadow=coolArch.receiveShadow=true;g.add(coolArch);this.hard.push({mesh:coolArch,kind:SurfaceKind.Rock});
     caveBack(coolArch, .218, .143);
     addRock(.450,.269,-.045,.155,.124,.043,29);
-    for(const [x,z,w,d] of [[-.46,.033,.215,.20],[.475,-.045,.205,.21]]){
-      const floor=new THREE.Mesh(new THREE.PlaneGeometry(w,d),interior);floor.rotation.x=-Math.PI/2;floor.position.set(x,groundHeight(x,z)+.001,z);floor.receiveShadow=true;g.add(floor);
-    }
     addRock(.659,.093,.058,.069,.078,.029,72);
     // Keep decorative stones in the corners, clear of the full walking stance.
     addRock(-.709,.089,frontZ-.049,.077,.047,.026,18);
     addRock(.720,.087,-.25,.063,.029,.025,67);
     // A few small smooth rocks and scatter pebbles, leaving most floor clear.
+    // Sunk in the sand: a paw has no contact with them, so they must stay low.
     const rnd=mulberry32(51), pebbleCount=Math.round(290*TANK.d/.6), pebble=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),rock,pebbleCount);
-    const mat=new THREE.Matrix4(),q=new THREE.Quaternion();
-    for(let i=0;i<pebbleCount;i++) {const x=(rnd()-.5)*(TANK.w-.04),z=(rnd()-.5)*(TANK.d-.05),r=.0012+rnd()*.0038;mat.compose(new THREE.Vector3(x,groundHeight(x,z)+r*.28,z),q.setFromEuler(new THREE.Euler(rnd()*3,rnd()*3,rnd()*3)),new THREE.Vector3(r,r*.52,r*.8));pebble.setMatrixAt(i,mat);}
-    pebble.receiveShadow=true;g.add(pebble);
+    const mat=new THREE.Matrix4(),q=new THREE.Quaternion(),spots:THREE.Vector3[]=[];
+    for(let i=0;i<pebbleCount;i++) {const x=(rnd()-.5)*(TANK.w-.04),z=(rnd()-.5)*(TANK.d-.05),r=.0012+rnd()*.0038;spots.push(new THREE.Vector3(x,groundHeight(x,z)+r*.28-.0015,z));mat.compose(spots[i],q.setFromEuler(new THREE.Euler(rnd()*3,rnd()*3,rnd()*3)),new THREE.Vector3(r,r*.52,r*.8));pebble.setMatrixAt(i,mat);}
+    pebble.receiveShadow=true;g.add(pebble);this.sand.carry(pebble,spots);
     for(const plant of desertPlanting()){
-      g.add(plant);const flex=plantFlexFor(plant);if(flex)this.plants.push(flex);
+      g.add(plant);this.roots.push(rootsOf(plant));const flex=plantFlexFor(plant);if(flex)this.plants.push(flex);
     }
 
     // Low stone water dish at the cool end, separated from the food and lamp.

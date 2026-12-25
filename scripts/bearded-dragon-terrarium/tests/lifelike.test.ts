@@ -162,7 +162,8 @@ test('coming about beside the front glass, the tail is lifted over and laid down
     let curled=0,jump=0,high=0,i=0;const last=t.points.map((p:THREE.Vector3)=>p.clone());
     const tick=()=>{b.update(1/60);if(t.points.at(-1).distanceTo(t.anchor)<.6*full)curled+=1/60;t.points.forEach((p:THREE.Vector3,k:number)=>{jump=Math.max(jump,p.distanceTo(last[k]));last[k].copy(p);});};
     for(;i<30*60&&b.mode==='travel';i++){tick();if(t.points.at(-1).y>t.anchor.y+.12)high+=1/60;}
-    if(z>.3)assert.ok(i/60<7,`${name}: took ${i/60} s`);
+    // Hard against the glass it first walks on to where there is room to turn.
+    if(z>.3)assert.ok(i/60<(z>.34?9:7),`${name}: took ${i/60} s`);
     assert.ok(high<1.3,`${name}: tail up in the air for ${high} s`);
     assert.ok(Math.hypot(I.x-(side?.42:.03),I.z-z)<.06,`${name}: arrives`);
     assert.ok(curled<.15,`${name}: doubled up for ${curled} s`);assert.ok(jump<.018,`${name}: moves ${jump} m in one tick`);
@@ -188,7 +189,8 @@ test('it does not stop to look about halfway through bringing its tail round',()
 test('once the tail is on its way over it goes over, whatever the feet or the next thought do',()=>{
   // Steps turn the body in jerks, prey moves, plans change: none may drop the tail halfway or lift it twice.
   for(const upset of ['stutter','stop'])for(const side of [0,1])withSeed(7919,()=>{
-    const a=habitat(),b=a.brain as any,r=a.rig as any,I=r.inputs,t=r.tailDynamics;
+    // Where there is room the head goes round by the glass and no flick is needed; this is the turn without it.
+    const a=habitat(),b=a.brain as any,r=a.rig as any,I=r.inputs,t=r.tailDynamics;b.makeRoom=()=>{};b.cleanAbout=()=>null;
     b.chooseActivity=()=>b.setMode('idle','Watching');b.boredom=1e6;
     Object.assign(I,{x:.22,z:.33,heading:side?Math.PI:0,clearance:.35,chestLift:.9});r.reset();for(let i=0;i<20;i++)b.update(1/60);
     assert.ok(b.goTo(side?.42:.03,.33,'idle'));b.hurry=true;

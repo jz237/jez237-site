@@ -3,6 +3,7 @@ import {computeBoundsTree, acceleratedRaycast} from 'three-mesh-bvh';
 import {TANK} from './Case';
 import {poolDistance, groundHeight, MAX_GROUND_HEIGHT, CAVE} from './Ground';
 import {TailContacts} from './TailContacts';
+import {SandBed, HIGHEST, type CellRect} from './SandBed';
 
 declare module 'three' {
   interface BufferGeometry {computeBoundsTree: typeof computeBoundsTree}
@@ -20,6 +21,8 @@ export const enum SurfaceKind {Ground = 0, Rock = 1, Wood = 2, Water = 3, Cave =
  */
 export class Surface {
   readonly tailContacts: TailContacts;
+  /** Sand the animal has dug or piled up; heights and normals below follow it. */
+  readonly sand: SandBed;
   readonly nx: number;
   readonly nz: number;
   readonly height: Float32Array;
@@ -31,6 +34,8 @@ export class Surface {
   readonly x0 = -TANK.w / 2 + 0.002;
   readonly z0 = -TANK.d / 2 + 0.002;
   readonly cell: number;
+  private baseHeight: Float32Array;
+  private baseNormal: Float32Array;
   private ray = new THREE.Raycaster();
   private upward = new THREE.Raycaster();
   private sight = new THREE.Raycaster();
@@ -81,7 +86,9 @@ export class Surface {
       this.kind[k] = kind;
     }
     this.findCave();
-    this.tailContacts = new TailContacts(hard.map(h => h.mesh), groundHeight, MAX_GROUND_HEIGHT);
+    this.baseHeight = this.height.slice(); this.baseNormal = this.normal.slice();
+    this.sand = new SandBed(this.nx, this.nz, this.x0, this.z0, cell, k => this.kind[k] === SurfaceKind.Ground, r => this.followSand(r));
+    this.tailContacts = new TailContacts(hard.map(h => h.mesh), (x, z) => this.groundAt(x, z), MAX_GROUND_HEIGHT + HIGHEST);
     void ground;
   }
 
@@ -124,6 +131,23 @@ export class Surface {
     }
   }
 
+  /** Exact sand level, dug or not, ignoring any stone or wood above it. */
+  groundAt(x: number, z: number) {return groundHeight(x, z) + this.sand.offsetAt(x, z);}
+
+  private followSand(r: CellRect) {
+    const {nx, nz, cell, height, normal, baseNormal: b, sand: {offset}} = this;
+    for (let j = Math.max(1, r.j0 - 1); j <= Math.min(nz - 2, r.j1 + 1); j++) for (let i = Math.max(1, r.i0 - 1); i <= Math.min(nx - 2, r.i1 + 1); i++) {
+      const k = j * nx + i, n = k * 3;
+      if (this.kind[k] !== SurfaceKind.Ground) continue;
+      height[k] = this.top[k] = this.baseHeight[k] + offset[k];
+      // The slopes of the bed and of the ground beneath it add up.
+      const sx = (offset[k - 1] - offset[k + 1]) / (2 * cell), sz = (offset[k - nx] - offset[k + nx]) / (2 * cell);
+      if (!sx && !sz) {normal[n] = b[n]; normal[n + 1] = b[n + 1]; normal[n + 2] = b[n + 2]; continue;}
+      const x = b[n] / b[n + 1] + sx, z = b[n + 2] / b[n + 1] + sz, l = Math.hypot(x, 1, z);
+      normal[n] = x / l; normal[n + 1] = 1 / l; normal[n + 2] = z / l;
+    }
+  }
+
   private idx(x: number, z: number) {
     const i = Math.min(this.nx - 1, Math.max(0, Math.round((x - this.x0) / this.cell)));
     const j = Math.min(this.nz - 1, Math.max(0, Math.round((z - this.z0) / this.cell)));
@@ -163,9 +187,9 @@ export class Surface {
 
   /** Precise downward ray against everything (for feet). */
   cast(x: number, z: number, fromY: number, out: {y: number; normal: THREE.Vector3}) {
-    let best = groundHeight(x, z);
+    let best = this.groundAt(x, z);
     const e = 0.0015;
-    out.normal.set(groundHeight(x - e, z) - groundHeight(x + e, z), 2 * e, groundHeight(x, z - e) - groundHeight(x, z + e)).normalize();
+    out.normal.set(this.groundAt(x - e, z) - this.groundAt(x + e, z), 2 * e, this.groundAt(x, z - e) - this.groundAt(x, z + e)).normalize();
     this.ray.set(new THREE.Vector3(x, fromY, z), new THREE.Vector3(0, -1, 0));
     this.ray.far = fromY - best + 0.001;
     for (const h of this.meshes) {

@@ -76,6 +76,9 @@ export class Nav {
       // centre corridor before the animal can put its hind feet below that lip.
       if(kind===SurfaceKind.Rock&&y>.11&&x>-.38&&x<-.105&&z>stepCentreZ(x)+.025)c=Infinity;
       if(kind===SurfaceKind.Rock&&x>-.12&&x<.025&&z<stepCentreZ(x)-.035)c=Infinity;
+      // The hide is no passage: its floor runs on beneath the rear wall, but the
+      // head meets the stone there. Routes through it ended with the nose jammed.
+      if(y<.12&&Math.abs(x-.485)<.12&&z>-.12&&z<-.055)c=Infinity;
       // Route the trunk around tall faces before the rig has to shove it away.
       // Low risers and the sides of a climbable log remain available footholds.
       for (let a = 0; a < 8 && Number.isFinite(c); a++) {

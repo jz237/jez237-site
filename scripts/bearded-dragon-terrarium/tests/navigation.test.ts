@@ -80,7 +80,7 @@ test('a supported climbing pivot retains the uphill destination',()=>{
 test('repeated tours from varied resting states reach every destination without losing planted contacts',{timeout:1200000},t=>{
   const original=Math.random,results:any[]=[];
   try{
-    for(const [seedValue,warmup] of [[20261014,8],[7,0],[77,3]].filter(([seed])=>!process.env.NAVIGATION_SEED||seed===Number(process.env.NAVIGATION_SEED))){
+    for(const [seedValue,warmup] of [[20261014,8],[7,0],[77,3],[12,3]].filter(([seed])=>!process.env.NAVIGATION_SEED||seed===Number(process.env.NAVIGATION_SEED))){
       let seed=seedValue;Math.random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
       const a=habitat(),b=a.brain as any,r=a.rig,audit=new Audit(),skin=new SkinAudit(a.lizard);
       b.dish={centre:new THREE.Vector3(-.58,groundHeight(-.58,.362),.362)};b.boredom=1e6;

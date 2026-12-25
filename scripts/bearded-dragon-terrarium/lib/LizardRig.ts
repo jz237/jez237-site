@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {LizardModel, LIZARD_SCALE, LizardLimbData} from './LizardModel';
 import {TANK} from './Case';
+import {FOOD_DISH} from './FoodTray';
 import {Breathing} from './Breathing';
 import {TailDynamics} from './TailDynamics';
 import {Footholds, type Foothold} from './Footholds';
@@ -131,6 +132,47 @@ interface Leg {
   digitHand: THREE.Matrix4 | null;
 }
 
+/** Channels of a digging pose, in the frame the animal stands in: the wrist ahead
+ * of the body centre and out from the midline, the claws over the sand (m), the
+ * hand's pitch (negative: claws down) and inward yaw, the toe curl, and the
+ * trunk's give: ahead, toward the working side, up (m) and nose-up (rad). */
+const enum D {Along, Out, Height, Pitch, Yaw, Curl, Ahead, Lean, Rise, Tip, Count}
+interface DigKey {t:number; p:number[]; m:number[]}
+export interface DigStroke {kind:'scoop'|'kick'; at:THREE.Vector3; dir:THREE.Vector3; side:number; strength:number}
+interface Dig {
+  leg:Leg; kind:'scoop'|'kick'; side:number; strokes:number; stroke:number;
+  /** Where the animal stood when it began: the strokes keep to this frame. */
+  x:number; z:number; heading:number;
+  keys:DigKey[]; t:number; length:number; fireAt:number; strength:number; age:number; ending:boolean;
+  /** Putting the paw down: the hop on the way and the sole's tilt as it set off. */
+  landing:{hop:number; normal:THREE.Vector3}|null;
+  now:number[]; rate:number[];
+  foot:THREE.Vector3; normal:THREE.Vector3;
+  /** Sand dug from under the working paw lets it down softly, not in one tick. */
+  last:THREE.Vector3; sag:number;
+}
+
+/** Cubic between keys, C1 and without overshoot past either key. */
+function digTrack(keys:DigKey[],t:number,out:number[],rate:number[]){
+  let i=0;while(i<keys.length-2&&t>=keys[i+1].t)i++;
+  const a=keys[i],b=keys[i+1],T=b.t-a.t,s=clamp((t-a.t)/T,0,1),s2=s*s,s3=s2*s;
+  for(let c=0;c<D.Count;c++){
+    const p=a.p[c],q=b.p[c],m=a.m[c]*T,n=b.m[c]*T;
+    out[c]=p+(q-p)*(3*s2-2*s3)+m*(s3-2*s2+s)+n*(s3-s2);
+    rate[c]=((q-p)*(6*s-6*s2)+m*(3*s2-4*s+1)+n*(3*s2-2*s))/T;
+  }
+}
+
+/** Slopes of the inner keys: level at a reversal, a weighted harmonic mean elsewhere. */
+function digSlopes(keys:DigKey[]){
+  for(let i=1;i<keys.length-1;i++)for(let c=0;c<D.Count;c++){
+    const h0=keys[i].t-keys[i-1].t,h1=keys[i+1].t-keys[i].t;
+    const d0=(keys[i].p[c]-keys[i-1].p[c])/h0,d1=(keys[i+1].p[c]-keys[i].p[c])/h1;
+    keys[i].m[c]=d0*d1<=0?0:3*(h0+h1)/((2*h1+h0)/d0+(h1+2*h0)/d1);
+  }
+  return keys;
+}
+
 export interface RigInputs {
   /** body centre on the ground (x, z); y is solved from the surface */
   x: number; z: number;
@@ -157,6 +199,7 @@ export interface RigInputs {
   wave: number; // 0..1 arm-wave amount (left front limb)
   sideLean: number; // body roll, radians
   headTilt: number; // head roll, radians (positive: the left eye turns up)
+  wheeling?: boolean; // coming about on open sand, with room to bend deeply
   tailSteer?: number; // 0..1 effort holding the tail as the next two ask, during a tight turn
   tailAside?: number; // rad, drawn toward the right flank (negative: left)
   tailLift?: number; // rad, pitched up clear of the ground
@@ -239,6 +282,8 @@ export class LizardRig {
   private accepted: ReturnType<LizardRig['poseState']> | null = null;
   /** Motion rejected by support/clearance constraints; the brain can replan. */
   blocked = false;
+  /** Seconds it has been trying to move without getting anywhere. */
+  private wedged = 0;
   private climbing = false;
   private carefulTurn=false;
   /** Room underfoot for an ordinary overlapping gait, including while turning. */
@@ -334,6 +379,16 @@ export class LizardRig {
   readonly ground: GroundQuery;
   /** Called whenever a foot is put down (world position). */
   onFootDown?: (p: THREE.Vector3, front: boolean) => void;
+  /** Called once a digging stroke, while the paw is pushing the sand. */
+  onDigStroke?: (e: DigStroke) => void;
+
+  /** Sand that must not move: under every planted or landing foot, and beneath the shins lying low over it. */
+  standing(){
+    return this.legs.filter(l=>l!==this.dig?.leg).flatMap(l=>{
+      const p=l.swing?l.to:l.planted,knee=new THREE.Vector3().setFromMatrixPosition(this.model.bones[l.data.bones.lower].matrix);
+      return [{x:p.x,z:p.z,r:.016},{x:(p.x+knee.x)/2,z:(p.z+knee.z)/2,r:.012}];
+    });
+  }
 
   constructor(readonly model: LizardModel, source: GroundQuery) {
     const ceiling=()=>this.initialised ? this.bodyY+.055 : source.heightAt(this.inputs.x,this.inputs.z)+.055;
@@ -609,13 +664,14 @@ export class LizardRig {
 
   private composeBody() {
     const I = this.inputs;
-    const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(this.bodyRoll, I.heading, this.bodyPitch, 'YZX'));
+    const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(this.bodyRoll, I.heading, this.bodyPitch + this.digShift[3], 'YZX'));
     const thrust = I.lunge * 1.6 * K;
     // The bending trunk has its nodes at the girdles: its middle swings aside
     // while the shoulders and hips stay over their own line of travel.
     const sway = this.bend * this.girdleOffset * K;
-    this.body.compose(new THREE.Vector3(I.x + Math.cos(I.heading) * thrust + Math.sin(I.heading) * sway, this.bodyY - this.spineBindYAt(this.rootX) * K,
-      I.z - Math.sin(I.heading) * thrust + Math.cos(I.heading) * sway), q, new THREE.Vector3(1, 1, 1));
+    const [ahead, aside, rise] = this.digShift;
+    this.body.compose(new THREE.Vector3(I.x + Math.cos(I.heading) * (thrust + ahead) + Math.sin(I.heading) * (sway + aside), this.bodyY - this.spineBindYAt(this.rootX) * K + rise,
+      I.z - Math.sin(I.heading) * (thrust + ahead) + Math.cos(I.heading) * (sway + aside)), q, new THREE.Vector3(1, 1, 1));
     this.bodyFwd.set(1, 0, 0).applyQuaternion(q); this.bodyUp.set(0, 1, 0).applyQuaternion(q);
     this.bodyRight.set(0, 0, 1).applyQuaternion(q);
   }
@@ -635,6 +691,14 @@ export class LizardRig {
         error=Math.max(error,measure(index*3,p.distanceTo(q)-.0015));
       }
       if (leg.front && leg.side < 0 && this.inputs.wave > .01) continue;
+      // A digging paw carries no weight and must not steer the trunk. Only the
+      // place it is about to be put down on has to stay within reach.
+      if(this.dig?.leg===leg){
+        if(this.dig.landing)error=Math.max(error,measure(index*3+1,100*(this.shoulder(leg)
+          .distanceTo(leg.to.clone().addScaledVector(leg.toNormal,(.12+leg.wristAbove)*K))-leg.reach*.94)));
+        if(error>limit)return error;
+        continue;
+      }
       // The landing remains reachable throughout swing. Releasing its support
       // constraint until late swing can strand a paw above the sand indefinitely.
       // Once a transfer is rejected, its old landing may be folded beneath
@@ -734,11 +798,15 @@ export class LizardRig {
     if (!old) {this.accepted = wanted; return;}
     // The fitter revisits endpoints while refining a contact. Reuse exact
     // results within this tick; feet, breathing and terrain are unchanged here.
+    // A knee resting on a stone edge can close every way out by a hair. After
+    // some seconds of trying, a limb may brush past, by a millimetre at most.
+    const brush=clamp((this.wedged-3)*.0006,0,.001);
+    const brushing=brush?Array.from({length:12},(_,k)=>k%3===2?brush:0):undefined;
     const errors=new Map<string,number>();
     const errorAt=(limit=Infinity)=>{
       const p=this.poseState(),key=Object.values(p).join(',');
       const cached=errors.get(key);if(cached!==undefined)return cached;
-      const value=this.supportError(limit);
+      const value=this.supportError(limit,brushing);
       if(value<=limit)errors.set(key,value);
       return value;
     };
@@ -792,7 +860,7 @@ export class LizardRig {
     // slightly lower crouch and refitting all four limbs every single tick.
     // Breathing still changes the shoulders, so validate the held posture and
     // fall back to the full fitter whenever its contacts actually change.
-    if (!this.moving && !this.legs.some(l=>l.swing)
+    if (!this.moving && !this.legs.some(l=>l.swing&&l!==this.dig?.leg)
       && Math.hypot(wanted.x-old.x,wanted.z-old.z)<.00001
       && Math.abs(wrapAngle(wanted.heading-old.heading))<.0001
       && Math.abs(wanted.lift-old.lift)<.0001 && Math.abs(wanted.lunge-old.lunge)<.0001
@@ -939,6 +1007,7 @@ export class LizardRig {
       apply(0);
       const allowance:number[]=[];this.supportError(Infinity,undefined,allowance);
       for(let k=0;k<allowance.length;k++)allowance[k]=Math.max(0,(allowance[k]??0)-.00011);
+      if(brushing)brushing.forEach((v,k)=>{allowance[k]=Math.max(allowance[k]??0,v);});
       // An existing contact at one joint must never authorize penetration at
       // another. Compare each limb/body contact with its own previous bound.
       const acceptable=()=>this.supportError(.0001,allowance)<=.0001;
@@ -972,7 +1041,8 @@ export class LizardRig {
     this.hasPose = false; this.accepted = null;
     this.motionSpeed=0;
     this.headPitchFloor=-1.15;
-    this.stepSearch=null;
+    this.stepSearch=null;this.wedged=0;
+    this.dig=null;this.digShift.fill(0);this.setOff=false;
     this.nextTransferTime=0;
     this.computeBodyFrame(1, true);
     this.solveSpine(0);
@@ -1036,6 +1106,7 @@ export class LizardRig {
   private fitBodyHeight(dt: number) {
     let lo = -Infinity, hi = Infinity;
     for (const leg of this.legs) {
+      if(this.dig?.leg===leg&&!this.dig.landing)continue;
       if(leg.swing&&leg.returning&&!leg.settling)continue; // a new, verified recovery landing does own the torso
       const s = this.shoulder(leg), w = (leg.swing ? leg.to.clone() : leg.planted.clone()).addScaledVector(leg.swing ? leg.toNormal : leg.normal, (.12 + leg.wristAbove) * K);
       const horizontal = (s.x - w.x) ** 2 + (s.z - w.z) ** 2;
@@ -1110,7 +1181,8 @@ export class LizardRig {
     const shape=this.footingShape(I.x,I.z,I.heading);
     this.slope=shape.slope;
     if(this.climbing&&kindHere!==2&&!this.confined()&&shape.relief<.009&&shape.slope<.75)this.climbing=false;
-    const wasMoving=this.moving;
+    // Interrupted at digging, it sets off once the paw is down.
+    const wasMoving=this.moving&&!this.setOff;this.setOff=false;
     this.moving = speedCm > 0.45 || Math.abs(I.turnRate) > 0.12;
     if(this.moving&&!wasMoving){
       // A standing lizard sets off with the forefoot that has least reach left;
@@ -1166,15 +1238,18 @@ export class LizardRig {
       // clears a riser. Freezing the torso here can trap a descending hind shin
       // against the edge even though a few millimetres forward would clear it.
       // Rear up to a ledge before pressing on across it.
-      const maximum = (1 - .75 * smooth(clamp((this.riseWanted - .006) / .012, 0, 1))) * (placingFoot ? .06 : this.climbing ? .08 : .36 / (1 + this.slope * 2.2)) * dt;
+      // (Until a digging paw is down the body only gathers itself: leaning far
+      // out over three feet would leave all of them stretched for the start.)
+      const maximum = (this.dig ? .2 : 1) * (1 - .75 * smooth(clamp((this.riseWanted - .006) / .012, 0, 1))) * (placingFoot ? .06 : this.climbing ? .08 : .36 / (1 + this.slope * 2.2)) * dt;
       if (distance > maximum) {I.x = this.accepted.x + dx * maximum / distance; I.z = this.accepted.z + dz * maximum / distance;}
       // Keep the support frame aligned during a committed climbing transfer.
       // Re-aiming the torso midway through that arc can trap the shin even
       // though both the original lift and landing were clear.
-      const turn = placingFoot ? 0 : this.climbing ? .8 : 2.2;
+      const turn = placingFoot ? 0 : this.dig ? .5 : this.climbing ? .8 : 2.2;
       I.heading = this.accepted.heading + clamp(wrapAngle(I.heading - this.accepted.heading), -turn * dt, turn * dt);
       this.yieldToReach(dt);
     }
+    if(this.dig||this.digShift.some(v=>v!==0))this.updateDig(dt);
     this.computeBodyFrame(dt);
 
     // Lateral standing wave in the trunk, synchronised with the diagonal pairs:
@@ -1187,7 +1262,10 @@ export class LizardRig {
     const undulation = this.moving && !this.climbing && !this.carefulTurn ? .31 : .10;
     this.girdleWave = damp(this.girdleWave, this.moving ? undulation * smooth(clamp(this.motionSpeed/.04,0,1)) : 0, 6, dt);
     // The trunk curves into a bend ahead of the hips, up to a clear C on the spot.
-    const steer = clamp(I.turnRate * (this.openFooting ? .30 : .09), this.openFooting ? -.36 : -.18, this.openFooting ? .36 : .18);
+    // The deep C is for wheeling round on open sand; a hunter shuffling round by
+    // the rocks bends less, so its hips do not swing the tail into them.
+    const most = this.openFooting ? (I.wheeling ? .52 : .36) : .18;
+    const steer = clamp(I.turnRate * (this.openFooting ? .30 : .09), -most, most);
     this.steerBend = damp(this.steerBend, steer, 9, dt);
     // (A change of stride can shift the wave's phase; the trunk still swings through.
     // The rate limit also trims the wave by about a quarter at chasing speed.)
@@ -1204,6 +1282,9 @@ export class LizardRig {
       this.motion.speed=Math.sign(I.speed||(I.lateralSpeed??0))*Math.hypot(I.x-before.x,I.z-before.z)/dt;
       this.motion.turnRate=wrapAngle(I.heading-before.heading)/dt;
       this.motionSpeed=damp(this.motionSpeed,Math.abs(this.motion.speed),10,dt);
+      const trying=Math.abs(I.speed)>.01||Math.abs(I.lateralSpeed??0)>.005||Math.abs(I.turnRate)>.15;
+      if(this.blocked&&trying&&Math.abs(this.motion.speed)<.002&&Math.abs(this.motion.turnRate)<.02)this.wedged=Math.min(6,this.wedged+dt);
+      else if(!this.blocked)this.wedged=Math.max(0,this.wedged-dt*(trying?.5:0));
     }
     this.updateLegs(dt, freq, frontDuty, hindDuty);
     this.resolveHeadContact();
@@ -1486,16 +1567,29 @@ export class LizardRig {
     for (const leg of order) {
       const duty = leg.front ? frontDuty : hindDuty, ph = (this.phase + leg.offset) % 1;
       leg.avoiding=false;
+      if(this.dig){
+        // One paw works, three stand: nobody else steps until it is down again.
+        if(leg===this.dig.leg)this.landDiggingPaw();
+        leg.lastPhase=ph;leg.lastDuty=duty;continue;
+      }
       if (leg.swing) {
         leg.swingElapsed=(leg.swingElapsed??0)+dt;
         const previous=leg.swingT,stuck=leg.returning&&!leg.settling;
-        if(!stuck)leg.withdrawing=false;
+        // Every ordinary recovery is over within some two and a half seconds. A foot
+        // still up after three is caught by the elbow, with neither way out quite
+        // free: rather than hang there for good, it squeezes past by a few mm. Over
+        // the low lip of the food dish that is a slight matter, and it may do so sooner.
+        const overDish=Math.hypot(leg.to.x-FOOD_DISH.x,leg.to.z-FOOD_DISH.z)<.11;
+        const caught=stuck?clamp((leg.swingElapsed-(overDish?1.6:3))*(overDish?.002:.004),0,.006)
+          // One held just above ground already found good brushes the last bit down.
+          :leg.settling?clamp((leg.swingStall-.7)*.008,0,.004):0;
+        if(!stuck||caught)leg.withdrawing=false;
         const next=clamp(previous+(leg.withdrawing?-.6:1)*dt/leg.swingDur,0,1);
         leg.swingT=next;
         if(this.collision && leg.bendDirection.lengthSq()>.5){
           const before=this.transferPose(leg,previous);
           const minimum=Math.min(before.distance,this.minimumTransferReach(leg))-1e-7;
-          const allowed=Math.max(LIMB_CONTACT_MARGIN,this.limbObstruction(leg,before.S,before.W,before.plane)+.00002);
+          const allowed=Math.max(LIMB_CONTACT_MARGIN,this.limbObstruction(leg,before.S,before.W,before.plane)+.00002)+caught;
           // Fold and solid-contact allowances are independent. A pre-existing
           // folded joint must not buy permission to move its knee through stone.
           const valid=(t:number)=>{const p=this.transferPose(leg,t);return p.distance>=minimum&&this.limbObstruction(leg,p.S,p.W,p.plane)<=allowed;};
@@ -1536,7 +1630,7 @@ export class LizardRig {
             // Nothing below can take the paw, and pressing on only folds the
             // knee harder against the stone. Draw it back along the arc it
             // came by, looking for a place to put it down on the way.
-            if(!leg.settling&&leg.swingStall>.25){leg.withdrawing=!leg.withdrawing;leg.swingStall=0;}
+            if(!leg.settling&&!caught&&leg.swingStall>.25){leg.withdrawing=!leg.withdrawing;leg.swingStall=0;}
           }
           // Drawn all the way back, it stands on the print it left.
           if(leg.withdrawing&&!leg.settling&&leg.swingT<=0&&leg.from.distanceToSquared(leg.planted)<1e-12
@@ -1804,6 +1898,241 @@ export class LizardRig {
     return null;
   }
 
+  // ---------------------------------------------------------------------------
+  private dig: Dig|null=null;
+  /** The trunk's give while digging: ahead, to the right, up (m), nose up (rad). */
+  private digShift=[0,0,0,0];
+  private setOff=false;
+  private digSeed=0x2f6e2b1;
+  /** Small differences between strokes; drawn only while digging, so that no
+   * other motion depends on it. */
+  private digVary(){
+    this.digSeed=(Math.imul(this.digSeed,1664525)+1013904223)>>>0;
+    return this.digSeed/4294967296;
+  }
+  /** Wrist to the pads the claws work on, along the hand (m). */
+  private digPad(leg:Leg){const d=leg.data.digits[1];return Math.hypot(d.tip[0]-leg.data.wrist[0],d.tip[2]-leg.data.wrist[2])*K*.6;}
+  /** Anything that needs all four feet, or this paw, ends a run. */
+  private digDisturbed(){
+    const I=this.inputs;
+    return this.moving||Math.abs(I.speed)>.002||Math.abs(I.lateralSpeed??0)>.002||Math.abs(I.turnRate)>.02||I.lunge>.05||I.wave>.01;
+  }
+  /** The run under way: the stroke counts from 1; while the paw is put down again its phase stays 1. */
+  get digging():{kind:'scoop'|'kick';side:-1|1;stroke:number;phase:number}|null{
+    const d=this.dig;
+    return d&&{kind:d.kind,side:d.side as -1|1,stroke:d.stroke,phase:d.landing?1:clamp(d.t/d.length,0,1)};
+  }
+
+  /** Whether this paw could dig here and now: the animal stands still, on all
+   * fours, on level open sand with room for the stroke. */
+  canDig(kind:'scoop'|'kick',side:-1|1):boolean{
+    const leg=this.legs.find(l=>l.front===(kind==='scoop')&&l.side===side);
+    if(!leg||this.dig||!this.hasPose||!this.accepted||this.digDisturbed()||this.motionSpeed>.01)return false;
+    if(this.legs.some(l=>l.swing)||this.climbing||!this.openFooting||this.slope>.12)return false;
+    const heights=this.legs.map(l=>l.planted.y);
+    if(Math.max(...heights)-Math.min(...heights)>.013)return false;
+    // Room for the whole stroke, toes included: only sand, and clear of the glass.
+    const c=Math.cos(leg.plantedYaw),s=Math.sin(leg.plantedYaw),at=new THREE.Vector3();
+    for(const ahead of [-.050,-.010,.032]){
+      at.copy(leg.planted).addScaledVector(this.bodyFwd,ahead);at.y+=.014;
+      if(this.collision?.overlapsSolid?.(at,.022))return false;
+      for(const toe of leg.footprint){
+        const x=at.x+c*toe.x+s*toe.z,z=at.z-s*toe.x+c*toe.z;
+        if(Math.abs(x)>TANK.w/2-.014||Math.abs(z)>TANK.d/2-.014||(this.ground.kindAt?.(x,z)??0)!==0)return false;
+      }
+    }
+    return true;
+  }
+
+  /** Starts a run of digging strokes with one forepaw ('scoop') or hind foot ('kick'). */
+  beginDig(kind:'scoop'|'kick',side:-1|1,strokes:number):boolean{
+    if(!(strokes>=1)||!this.canDig(kind,side))return false;
+    const I=this.inputs,leg=this.legs.find(l=>l.front===(kind==='scoop')&&l.side===side)!;
+    this.stepSearch=null;
+    const dig:Dig={leg,kind,side,strokes:Math.min(12,Math.floor(strokes)),stroke:0,x:I.x,z:I.z,heading:I.heading,
+      keys:[],t:0,length:1,fireAt:Infinity,strength:1,age:0,ending:false,landing:null,
+      now:Array(D.Count).fill(0),rate:Array(D.Count).fill(0),foot:leg.planted.clone(),normal:leg.normal.clone(),last:leg.planted.clone(),sag:0};
+    const [along,out]=this.digPlace(dig,leg.planted);
+    dig.now[D.Along]=along;dig.now[D.Out]=out;dig.now[D.Yaw]=wrapAngle(leg.plantedYaw-I.heading)*side;
+    dig.now[D.Ahead]=this.digShift[0];dig.now[D.Lean]=this.digShift[1]*side;dig.now[D.Rise]=this.digShift[2];dig.now[D.Tip]=this.digShift[3];
+    this.dig=dig;
+    // Airborne for everything that counts supports; settling keeps the walking
+    // presentation (wrist roll, side arc) away from this paw.
+    leg.swing=true;leg.swingT=0;leg.swingElapsed=0;leg.swingStall=0;leg.settling=true;
+    leg.returning=false;leg.withdrawing=false;leg.supportArc=null;leg.stepDue=false;leg.even=false;leg.shoulderRise=0;leg.lead=0;
+    leg.from.copy(leg.planted);leg.to.copy(leg.planted);leg.fromNormal.copy(leg.normal);leg.toNormal.copy(leg.normal);
+    leg.fromYaw=leg.toYaw=leg.plantedYaw;
+    this.nextDigStroke(dig);
+    return true;
+  }
+
+  /** Finish the stroke under way, then put the paw down. */
+  endDig(){if(this.dig)this.dig.ending=true;}
+
+  /** World point in the frame of the run: along the body, out on the working side. */
+  private digPlace(dig:Dig,p:THREE.Vector3){
+    const c=Math.cos(dig.heading),s=Math.sin(dig.heading),dx=p.x-dig.x,dz=p.z-dig.z;
+    return [dx*c-dz*s,(dx*s+dz*c)*dig.side];
+  }
+
+  private nextDigStroke(dig:Dig){
+    const leg=dig.leg,scoop=dig.kind==='scoop',first=dig.stroke===0;
+    const home=this.homeWorld(leg,new THREE.Vector3()),[along,out]=this.digPlace(dig,home);
+    const [sAlong,sOut]=this.digPlace(dig,this.shoulder(leg)),drop=this.shoulder(leg).y-home.y;
+    const a=this.digVary(),b=this.digVary(),c=this.digVary();
+    dig.stroke++;
+    const start:DigKey={t:0,p:[...dig.now],m:first?Array(D.Count).fill(0):[...dig.rate]};
+    // Give the reach up sideways rather than straighten the limb.
+    const key=(t:number,u:number,o:number,h:number,pitch:number,yaw:number,curl:number,ahead:number,lean:number,rise:number,tip:number):DigKey=>{
+      const wrist=drop-(.12+leg.wristAbove)*K-h-this.digPad(leg)*Math.sin(-pitch);
+      const side=Math.sqrt(Math.max(0,(leg.reach*.93)**2-(along+u-sAlong-ahead)**2-wrist*wrist));
+      return {t,p:[along+u,Math.min(o,sOut+lean+side),h,pitch,yaw,curl,ahead,lean,rise,tip],m:Array(D.Count).fill(0)};
+    };
+    let keys:DigKey[];
+    if(scoop){
+      // Reach out, press the claws in, draw the sand back under the chest with
+      // the palm turning inward like a shovel, and swing on just clear of it.
+      const T=.43+.10*a,reach=.027+.006*b,back=-.021-.006*c,inner=out*(.52+.05*b);
+      keys=[start,
+        key(T*.20,(first?.35:-.05)*reach,out*(first?.94:.80),.011,-.30,.12,-.15,.0005,-.0030,0,-.004),
+        key(T*.38,reach,out*.84,.0065,-.42,.05,-.05,.0030,-.0034,0,-.020),
+        key(T*.50,reach*.90,out*.80,-.0020,-.62,.12,-.10,.0034,-.0036,0,-.044),
+        key(T*.68,reach*.15,out*.66,-.0026,-.72,.34,-.20,.0012,-.0036,0,-.048),
+        key(T*.87,back*.90,inner,-.0012,-.66,.52,-.25,-.0016,-.0032,0,-.026),
+        key(T,back,inner*1.03,.0060,-.46,.42,-.22,-.0012,-.0030,0,-.010)];
+      keys[6].m[D.Height]=.07;
+      dig.length=T;dig.fireAt=T*(.66+.05*c);dig.strength=.45+.2*b;
+    }else{
+      // Set the foot a little forward, then throw it back in one quick sweep:
+      // the sole leaves the sand last and trails up behind.
+      const set=.19+.03*a,sweep=.145+.015*b,T=.57+.07*c,back=-.038-.008*b;
+      keys=[start,
+        key(set*.5,first?.008:.013,out*.97,.0065,-.22,.05,-.1,-.0006,-.0024,.0016,-.018),
+        key(set,.017,out*.95,-.0008,-.34,.12,0,-.0014,-.0030,.0024,-.030),
+        key(set+sweep*.5,.017+(back-.017)*.52,out*.96,-.0026,-.60,.18,0,.0010,-.0034,.0030,-.036),
+        key(set+sweep,back,out*.97,.0050,-1.08,.10,-.05,.0034,-.0034,.0030,-.030),
+        key(set+sweep+.07,back-.003,out*.96,.0125,-1.16,.08,-.15,.0026,-.0030,.0024,-.024),
+        key(T,.004,out*.96,.0070,-.34,.05,-.15,0,-.0024,.0016,-.018)];
+      dig.length=T;dig.fireAt=set+sweep*.55;dig.strength=.85+.15*b;
+    }
+    dig.keys=digSlopes(keys);
+  }
+
+  /** Leave the strokes and put the paw down on a checked foothold near home. */
+  private lowerDiggingPaw(dig:Dig,quick:boolean){
+    const I=this.inputs,leg=dig.leg,S=this.shoulder(leg),lead=clamp(I.speed*.05,-.010,.010);
+    const home=this.homeWorld(leg,new THREE.Vector3(),lead),yaw=this.footYaw(leg);
+    const predicted=S.clone().addScaledVector(this.bodyFwd,lead);
+    const usable=(h:Foothold)=>{
+      const p=this.transferPoseFor(leg,h.point,h.normal,predicted);
+      return p.distance<leg.reach*.92&&p.distance>leg.reach*(leg.front?.50:.42)
+        &&this.limbObstruction(leg,predicted,p.W,p.plane,LIMB_CONTACT_MARGIN)<LIMB_CONTACT_MARGIN;
+    };
+    const hold=this.footholds.find(home,predicted,leg.reach,I.heading,leg.side,undefined,leg.footprint,yaw,Infinity,yaw,usable);
+    // (With nothing better, back to the print it left.)
+    if(hold){leg.to.copy(hold.point);leg.toNormal.copy(hold.normal);leg.toYaw=yaw;}
+    const [along,out]=this.digPlace(dig,leg.to),end=Array(D.Count).fill(0);
+    end[D.Along]=along;end[D.Out]=out;end[D.Yaw]=wrapAngle(leg.toYaw-dig.heading)*dig.side;
+    const travel=Math.hypot(along-dig.now[D.Along],out-dig.now[D.Out]);
+    dig.length=quick?clamp(.13+travel*2,.15,.23):clamp(.18+travel*2.4,.20,.30);
+    dig.keys=[{t:0,p:[...dig.now],m:[...dig.rate]},{t:dig.length,p:end,m:Array(D.Count).fill(0)}];
+    dig.landing={hop:Math.min(.008,.003+travel*.15),normal:dig.normal.clone()};dig.fireAt=Infinity;dig.t=0;
+  }
+
+  /** Sole patch, fitted the same way as a foothold's. */
+  private solePatch(x:number,z:number,out:THREE.Vector3){
+    const e=.007,h=(px:number,pz:number)=>this.footSupport(px,pz).y;
+    return out.set(h(x-e,z)-h(x+e,z),2*e,h(x,z-e)-h(x,z+e)).normalize();
+  }
+
+  /** Advances the working paw and the trunk's give, ahead of the body's own solve. */
+  private updateDig(dt:number){
+    const dig=this.dig;
+    if(dig){
+      const leg=dig.leg;
+      dig.t+=dt;dig.age+=dt;leg.swingElapsed=0;
+      if(!dig.landing){
+        if(dig.t<dig.length)digTrack(dig.keys,dig.t,dig.now,dig.rate);
+        if(this.digDisturbed()||dig.age>dig.strokes*.8+2)this.lowerDiggingPaw(dig,true);
+        else if(dig.t>=dig.length){
+          const over=dig.t-dig.length;
+          digTrack(dig.keys,dig.length,dig.now,dig.rate);
+          if(dig.ending||dig.stroke>=dig.strokes)this.lowerDiggingPaw(dig,false);
+          else this.nextDigStroke(dig);
+          dig.t=over;
+        }
+      }
+      digTrack(dig.keys,Math.min(dig.t,dig.length),dig.now,dig.rate);
+      this.placeDiggingPaw(dig,dt);
+      if(dig.t>=dig.fireAt){
+        dig.fireAt=Infinity;
+        const [at,dir]=this.digContact(dig);
+        this.onDigStroke?.({kind:dig.kind,at,dir,side:dig.side,strength:dig.strength});
+      }
+    }
+    // The trunk gives with the stroke as far as its three supports allow.
+    const p=dig?.now,old=[...this.digShift],goal=p?[p[D.Ahead],p[D.Lean]*dig!.side,p[D.Rise],p[D.Tip]]:[0,0,0,0];
+    const next=goal.map((v,i)=>{const step=(i===3?1.1:.07)*dt;return old[i]+clamp(v-old[i],-step,step);});
+    if(next.every((v,i)=>v===old[i]))return;
+    // (A low chest that meets the sand still sways; it only stops dipping.)
+    const level=[next[0],next[1],next[2],Math.max(old[3],next[3])];
+    for(const shift of [next,level,old.map((v,i)=>(v+level[i])/2),old]){
+      this.digShift=shift;
+      if(shift===old)break;
+      this.composeBody();this.solveSpine(0);
+      if(!dig||this.supportError(.0001)<=.0001)break;
+    }
+  }
+
+  /** Where the claws meet the ground, and which way they are sweeping. */
+  private digContact(dig:Dig){
+    const c=Math.cos(dig.heading),s=Math.sin(dig.heading),u=dig.rate[D.Along],v=dig.rate[D.Out]*dig.side;
+    const dir=new THREE.Vector3(c*u+s*v,0,-s*u+c*v).normalize(),at=this.digPads(dig);
+    at.y=this.footSupport(at.x,at.z).y;
+    return [at,dir];
+  }
+  private digPads(dig:Dig){
+    const leg=dig.leg,p=dig.now,yaw=dig.heading+dig.side*p[D.Yaw]+Math.atan2(-leg.data.forward[2],leg.data.forward[0]);
+    // The sole itself bears a level foot, the toe pads a pitched one.
+    const L=this.digPad(leg)*Math.cos(p[D.Pitch])*smooth(clamp(-p[D.Pitch]/.3,0,1));
+    return new THREE.Vector3(dig.foot.x+Math.cos(yaw)*L,0,dig.foot.z-Math.sin(yaw)*L);
+  }
+  private placeDiggingPaw(dig:Dig,dt:number){
+    const leg=dig.leg,p=dig.now,c=Math.cos(dig.heading),s=Math.sin(dig.heading),out=p[D.Out]*dig.side;
+    const phase=dig.landing?clamp(dig.t/dig.length,0,1):0;
+    dig.foot.set(dig.x+c*p[D.Along]+s*out,0,dig.z-s*p[D.Along]+c*out);
+    // The sand under the paw can change from stroke to stroke: ask every tick.
+    const pads=this.digPads(dig),floor=this.footSupport(pads.x,pads.z).y;
+    if(dig.age>dt*1.5)dig.sag=(dig.sag+dig.last.y-this.footSupport(dig.last.x,dig.last.z).y)*Math.exp(-18*dt);
+    dig.last.set(pads.x,floor,pads.z);
+    // Pitching turns the hand about its wrist; carry the wrist so that the pads
+    // keep the height the stroke asks for.
+    const pitch=p[D.Pitch],hop=dig.landing?dig.landing.hop*Math.sin(Math.PI*phase)**2:0;
+    dig.foot.y=floor+dig.sag*(1-smooth(phase))+p[D.Height]+hop
+      -this.digPad(leg)*Math.sin(pitch)-(.12+leg.wristAbove)*K*(1-Math.cos(pitch));
+    if(dig.landing)dig.normal.copy(dig.landing.normal).lerp(this.solePatch(leg.to.x,leg.to.z,tmpV),smooth(phase)).normalize();
+    else dig.normal.lerp(UP,1-Math.exp(-10*dt)).normalize();
+  }
+
+  /** Touchdown: from here the paw is an ordinary support again. */
+  private landDiggingPaw(){
+    const dig=this.dig!,leg=dig.leg;
+    if(!dig.landing||dig.t<dig.length)return;
+    this.dig=null;leg.settling=false;
+    leg.to.y=this.footSupport(leg.to.x,leg.to.z).y;this.solePatch(leg.to.x,leg.to.z,leg.toNormal);
+    const wrist=leg.to.clone().addScaledVector(leg.toNormal,(.12+leg.wristAbove)*K);
+    if(this.shoulder(leg).distanceTo(wrist)>leg.reach*.955){
+      // The body has outrun this landing: the ordinary swing finds another.
+      leg.from.copy(leg.to);leg.fromNormal.copy(leg.toNormal);leg.fromYaw=leg.toYaw;
+      leg.swingT=.98;leg.swingDur=.24;leg.stepTop=leg.to.y;leg.swingPitch=0;leg.swingArc=0;leg.nextPlanTime=this.time;
+      return;
+    }
+    leg.swing=false;leg.swingT=0;leg.heel=0;
+    leg.planted.copy(leg.to);leg.normal.copy(leg.toNormal);leg.plantedYaw=leg.toYaw;
+    leg.nextPlanTime=this.moving?this.time:this.time+5;this.setOff=this.moving;
+    this.onFootDown?.(leg.planted,leg.front);
+  }
+
   private updateFace(dt: number) {
     const I = this.inputs;
     // blinks: the lower lid rises, quickly
@@ -1931,6 +2260,7 @@ export class LizardRig {
 
   private footPosition(leg: Leg, phase = leg.swingT) {
     if (!leg.swing) return leg.planted.clone();
+    if (this.dig?.leg === leg) return this.dig.foot.clone();
     const foot=footTransfer(leg.from,leg.to,leg.stepTop,phase,leg.liftScale*K,leg.settling,undefined,leg.even);
     // A turning paw sweeps a wider arc than either endpoint. Keep the complete
     // toe fan inside the glass throughout the transfer, not only at touchdown.
@@ -1969,7 +2299,7 @@ export class LizardRig {
   gaitPresentation(): ReadonlyMap<THREE.Object3D, THREE.Matrix4> | undefined {
     const front = new THREE.Vector3(), rear = new THREE.Vector3();
     for (const leg of this.legs) {
-      if (!this.moving || this.inputs.lunge > .05 || !leg.swing || leg.settling || leg.returning) continue;
+      if (!this.moving || this.inputs.lunge > .05 || !leg.swing || leg.settling || leg === this.dig?.leg || leg.returning) continue;
       const loaded = this.legs.find(other => other.front === leg.front && !other.swing);
       if (!loaded) continue;
       const shoulder = this.shoulder(leg);
@@ -2238,7 +2568,11 @@ export class LizardRig {
     const foot = this.footPosition(leg);
     let yaw: number;
     const normal = (leg.swing ? leg.fromNormal : leg.normal).clone();
-    if (leg.swing) {
+    const dig = this.dig?.leg === leg ? this.dig : null;
+    if (dig) {
+      yaw = dig.heading + dig.side * dig.now[D.Yaw];
+      normal.copy(dig.normal);
+    } else if (leg.swing) {
       const phase = clamp(leg.swingT, 0, 1);
       yaw = leg.fromYaw + wrapAngle(leg.toYaw - leg.fromYaw) * smooth(phase);
       normal.lerp(leg.toNormal, smooth(phase)).normalize();
@@ -2305,6 +2639,11 @@ export class LizardRig {
       handPos.copy(W).addScaledVector(up.setFromMatrixColumn(handRot, 1), -leg.wristAbove * K);
       this.setBone(d.bones.hand, handPos, handRot);
     }
+    if (dig) {
+      handRot.multiply(new THREE.Matrix4().makeRotationZ(dig.now[D.Pitch]));
+      handPos.copy(W).addScaledVector(up.setFromMatrixColumn(handRot, 1), -leg.wristAbove * K);
+      this.setBone(d.bones.hand, handPos, handRot);
+    }
     // Two-bone IK with an outward, raised elbow/knee.
     const a = d.upperLength * K, b = d.lowerLength * K;
     const toW = W.clone().sub(S);
@@ -2327,6 +2666,12 @@ export class LizardRig {
     const toPole = leg.front
       ? new THREE.Vector3(-1,-.15,0).transformDirection(g)
       : this.bodyRight.clone().multiplyScalar(leg.side * .045).addScaledVector(this.bodyUp, .045).addScaledVector(this.bodyFwd, .022);
+    // A digging arm works with the elbow up and out over the paw. Trailing low
+    // behind it, as in a stride, it would plough the sand itself.
+    if (dig && leg.front) {
+      const raised = smooth(clamp(dig.age / .2, 0, 1)) * (dig.landing ? 1 - smooth(clamp(dig.t / dig.length, 0, 1)) : 1);
+      toPole.lerp(new THREE.Vector3(-.7, .75, leg.side * .45).transformDirection(g), raised).normalize();
+    }
     const poleLength = toPole.length();
     const preferred = toPole.addScaledVector(dir, -toPole.dot(dir));
     const confidence = smooth(clamp((preferred.length() / poleLength - .04) / .28, 0, 1));
@@ -2345,10 +2690,12 @@ export class LizardRig {
     // rotate the elbow into the riser after the path has passed its checks.
     // Contact clearance may still rotate the plane continuously; the resting
     // preference resumes once the paw has a real support again.
-    if (!leg.swing && !leg.avoiding && preferred.lengthSq() > 1e-10) {
+    // (Digging repeats one loop: without that pull each round would wind the
+    // transported elbow a little further.)
+    if ((!leg.swing || dig) && !leg.avoiding && preferred.lengthSq() > 1e-10) {
       preferred.normalize();
       const angle = Math.atan2(dir.dot(new THREE.Vector3().crossVectors(perp, preferred)), perp.dot(preferred));
-      const rate=leg.front?4*this.poseDt:Infinity;
+      const rate=dig?(leg.front?9:5)*this.poseDt:leg.front?4*this.poseDt:Infinity;
       const proposed=perp.clone().applyAxisAngle(dir, clamp(angle * confidence * (1 - Math.exp(-14 * this.poseDt)),-rate,rate));
       if(!this.collision||this.limbObstruction(leg,S,W,proposed)<=Math.max(LIMB_CONTACT_MARGIN,transportedDepth)+1e-7)perp.copy(proposed);
     }
@@ -2375,11 +2722,13 @@ export class LizardRig {
     if(sameGrip)return;
     if(!leg.swing && waveLift===0)(leg.digitHand??=new THREE.Matrix4()).copy(hw);
     else leg.digitHand=null;
+    // Digging claws go into the sand by this much instead of lying on it.
+    const sink = dig ? Math.max(0, -dig.now[D.Height]) : 0;
     d.bones.digits.forEach((bi, i) => {
       const rel = leg.digitRel[i];
       const base = hw.clone().multiply(rel);
       const tip = new THREE.Vector3(...d.digits[i].tip as [number,number,number]).applyMatrix4(model.bind[bi].clone().invert());
-      let curl = leg.swing ? -.25 * Math.sin(Math.PI*leg.swingT) : 0;
+      let curl = dig ? dig.now[D.Curl] : leg.swing ? -.25 * Math.sin(Math.PI*leg.swingT) : 0;
       // Each toe meets the local surface separately on rounded wood and broken
       // stone. A single palm normal cannot describe all five long, splayed toes.
       for(let pass=0;pass<2;pass++) {
@@ -2388,7 +2737,7 @@ export class LizardRig {
         for(const t of [.4,.7,1]) {
           const point=tip.clone().multiplyScalar(t).applyMatrix4(m);
           const support=this.footholds.support(point.x,point.z,point.y+.018);
-          correction=Math.max(correction,Math.atan2(support.y+.0006-point.y,Math.max(.003,tip.length()*K*t)));
+          correction=Math.max(correction,Math.atan2(support.y+.0006-sink-point.y,Math.max(.003,tip.length()*K*t)));
         }
         curl=clamp(curl+correction,-.3,1.0);
       }
@@ -2401,10 +2750,10 @@ export class LizardRig {
         for(let pass=0;pass<3;pass++){
           let deepest=0,target:THREE.Vector3|null=null;
           for(const t of [.5,.75,1]){
-            const p=tip.clone().multiplyScalar(t).applyMatrix4(m),q=p.clone();
+            const p=tip.clone().multiplyScalar(t).applyMatrix4(m);p.y+=sink;const q=p.clone();
             this.collision.projectPoint(p,q,.0012,new THREE.Vector3());
             const depth=p.distanceTo(q);
-            if(depth>deepest+.0001){deepest=depth;target=q.applyMatrix4(inverse).normalize();}
+            if(depth>deepest+.0001){deepest=depth;q.y-=sink;target=q.applyMatrix4(inverse).normalize();}
           }
           if(!target || deepest<.0002)break;
           const wanted=new THREE.Quaternion().setFromUnitVectors(tip.clone().normalize(),target);

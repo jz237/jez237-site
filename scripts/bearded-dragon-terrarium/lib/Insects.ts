@@ -214,6 +214,7 @@ export class Cricket {
         }
       }
     } else {
+      this.pos.y = ground; // the sand may be dug from under it, or heaped up
       this.hopT -= dt;
       this.walkT -= dt;
       this.walking = false;

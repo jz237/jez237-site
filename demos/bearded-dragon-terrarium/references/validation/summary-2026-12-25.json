@@ -1,0 +1,166 @@
+{
+  "date": "2026-12-25",
+  "simulationFingerprint": "98c9421745feb5b7259f650cbc41cd2c7cc5eeb559cce1f6f56f286971abb851",
+  "revisionNote": "The run revision records the pre-commit checkout base; the simulation fingerprint identifies the tested working source included in this release.",
+  "tailInFreeBehaviour": {
+    "note": "Same 49 random seeds, two minutes each, on the previous release and on this one; the runs diverge as the behaviour differs. Reach is the straight distance from hips to tail tip as a share of the tail length; curled means below 0.75, tight below 0.6.",
+    "seeds": 49,
+    "minutes": 98,
+    "before": {
+      "secondsCurled": 65.3,
+      "timesCurled": 117,
+      "secondsTight": 20.2,
+      "timesTight": 54
+    },
+    "now": {
+      "secondsCurled": 49.4,
+      "timesCurled": 73,
+      "secondsTight": 23.8,
+      "timesTight": 32,
+      "longestTightSeconds": 13.1
+    }
+  },
+  "crossings": {
+    "trips": 57,
+    "before": {
+      "meanSeconds": 8.61
+    },
+    "now": {
+      "meanSeconds": 9.24
+    }
+  },
+  "huntingOutOfReach": {
+    "note": "12 seeds, two minutes each, with and without a hide that counts as a way through.",
+    "before": {
+      "secondsHuntingUnreachablePrey": 279,
+      "captures": 7
+    },
+    "now": {
+      "secondsHuntingUnreachablePrey": 91,
+      "captures": 12
+    }
+  },
+  "tours": {
+    "seeds": 22,
+    "journeys": 220,
+    "arrived": 220,
+    "seconds": {
+      "descent": {
+        "mean": 14.7,
+        "longest": 19.8
+      },
+      "hide": {
+        "mean": 11.1,
+        "longest": 14.9
+      },
+      "water": {
+        "mean": 9.7,
+        "longest": 17.4
+      },
+      "food": {
+        "mean": 16.1,
+        "longest": 23.5
+      },
+      "ascent": {
+        "mean": 29.9,
+        "longest": 91.2
+      }
+    }
+  },
+  "unscriptedRuns": [
+    {
+      "seed": 20261030,
+      "minutes": 10,
+      "issues": 0,
+      "captures": 4,
+      "travelMetres": 7.28,
+      "longestSwingSeconds": 0.95,
+      "longestStillWhileTravellingSeconds": 4.77
+    },
+    {
+      "seed": 20261222,
+      "minutes": 10,
+      "issues": 0,
+      "captures": 7,
+      "travelMetres": 6.66,
+      "longestSwingSeconds": 0.92,
+      "longestStillWhileTravellingSeconds": 3.78
+    },
+    {
+      "seed": 77,
+      "minutes": 10,
+      "issues": 0,
+      "captures": 6,
+      "travelMetres": 10.61,
+      "longestSwingSeconds": 2.2,
+      "longestStillWhileTravellingSeconds": 2.27
+    },
+    {
+      "seed": 5,
+      "minutes": 10,
+      "issues": 0,
+      "captures": 5,
+      "travelMetres": 6.81,
+      "longestSwingSeconds": 0.92,
+      "longestStillWhileTravellingSeconds": 4.28
+    },
+    {
+      "seed": 6,
+      "minutes": 10,
+      "issues": 0,
+      "captures": 5,
+      "travelMetres": 7.13,
+      "longestSwingSeconds": 0.92,
+      "longestStillWhileTravellingSeconds": 1.83
+    },
+    {
+      "seed": 8,
+      "minutes": 10,
+      "issues": 0,
+      "captures": 3,
+      "travelMetres": 10.72,
+      "longestSwingSeconds": 2.18,
+      "longestStillWhileTravellingSeconds": 5.45
+    },
+    {
+      "seed": 9,
+      "minutes": 10,
+      "issues": 0,
+      "captures": 5,
+      "travelMetres": 7.52,
+      "longestSwingSeconds": 0.95,
+      "longestStillWhileTravellingSeconds": 4.87
+    },
+    {
+      "seed": 10,
+      "minutes": 10,
+      "issues": 0,
+      "captures": 6,
+      "travelMetres": 9.0,
+      "longestSwingSeconds": 0.92,
+      "longestStillWhileTravellingSeconds": 4.75
+    },
+    {
+      "seed": 11,
+      "minutes": 10,
+      "issues": 0,
+      "captures": 5,
+      "travelMetres": 10.24,
+      "longestSwingSeconds": 0.92,
+      "longestStillWhileTravellingSeconds": 5.2
+    },
+    {
+      "seed": 12,
+      "minutes": 10,
+      "issues": 0,
+      "captures": 3,
+      "travelMetres": 6.43,
+      "longestSwingSeconds": 0.68,
+      "longestStillWhileTravellingSeconds": 10.02
+    }
+  ],
+  "tests": {
+    "passed": 159,
+    "failed": 0
+  }
+}

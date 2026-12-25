@@ -6,6 +6,7 @@ import {Habitat} from './lib/Habitat';
 import {Surface, SurfaceKind} from './lib/Surface';
 import {Nav} from './lib/Nav';
 import {Dish} from './lib/Dish';
+import {FOOD_DISH} from './lib/FoodTray';
 import {Insects} from './lib/Insects';
 import {LizardModel} from './lib/LizardModel';
 import {LizardRig} from './lib/LizardRig';
@@ -20,6 +21,8 @@ import {SimulationClock} from './lib/SimulationClock';
 import {PoseInterpolation} from './lib/PoseInterpolation';
 import {PlaybackStats} from './lib/PlaybackStats';
 import {FrameDriver} from './lib/FrameDriver';
+import {SandGrains} from './lib/SandGrains';
+import {LOOSE_TOP} from './lib/SandGround';
 import {AdaptiveQuality,qualityLevels} from './lib/AdaptiveQuality';
 
 const params=new URLSearchParams(location.search);
@@ -34,7 +37,7 @@ export class DesertTerrarium {
   readonly habitat=new Habitat();
   readonly post:Post;
   readonly ready:Promise<void>;
-  surface!:Surface; nav!:Nav; lizard!:LizardModel; rig!:LizardRig; brain!:LizardBrain; insects!:Insects; dish!:Dish;
+  surface!:Surface; nav!:Nav; lizard!:LizardModel; rig!:LizardRig; brain!:LizardBrain; insects!:Insects; dish!:Dish; grains!:SandGrains;
   hours=Number(params.get('hours')??11.5);time=0;follow=false;dayRunning=false;feeding=false;frames=0;
   private lastTime=0;private nextReadout=0;private toastTimer=0;private home=new THREE.Vector3();private homeTarget=new THREE.Vector3(0,.32,0);private wasNight=false;private lap=0;
   // Biological and motion timings use real seconds; only the optional lamp
@@ -69,13 +72,16 @@ export class DesertTerrarium {
   }
   private async load() {
     await this.habitat.ready;
-    this.dish=new Dish({heightAt:groundHeight},-.58,TANK.d/2-.088,this.habitat.stonePhoto);this.scene.add(this.dish.group);
+    this.dish=new Dish({heightAt:groundHeight},FOOD_DISH.x,FOOD_DISH.z,this.habitat.stonePhoto);this.scene.add(this.dish.group);
     this.surface=new Surface(this.habitat.ground,[...this.habitat.hard,{mesh:this.dish.bowl,kind:SurfaceKind.Rock}],.004);
+    for(const root of this.habitat.roots)this.surface.sand.pin(root);
     for(const plant of this.habitat.plants)plant.constrainToHardscape((point,radius)=>this.surface.tailContacts.overlapsSolid(point,radius));
     this.nav=new Nav(this.surface,this.habitat.obstacles);
     this.insects=new Insects(this.surface,this.nav);this.scene.add(this.insects.group);
     this.lizard=await LizardModel.load('./lizard/');this.lizard.setMorph(params.get('morph')??'normal');this.scene.add(this.lizard.root);
     this.rig=new LizardRig(this.lizard,this.surface);this.brain=new LizardBrain(this.rig,this.nav,this.surface,this.insects);this.brain.dish=this.dish;
+    this.grains=new SandGrains(this.surface,LOOSE_TOP);this.scene.add(this.grains.mesh);
+    this.brain.plants=[...this.habitat.roots];this.brain.onDig=(at,dir,strength,count)=>this.grains.spray(at,dir,strength,count);
     this.poseInterpolation=new PoseInterpolation([...this.lizard.bones,this.camera]);
     this.brain.onLap=()=>this.lap=1;
     this.bind();this.applyClimate(0);
@@ -120,6 +126,8 @@ export class DesertTerrarium {
     this.time+=dt;
     if(this.dayRunning)this.hours=(this.hours+dt*.1)%24;
     this.applyClimate(dt);this.insects.update(dt);this.brain.cameraPos.copy(this.camera.position);this.brain.update(dt);this.updatePlants(dt);
+    // Hollows slump level in time, except where the animal is.
+    this.surface.sand.relax(dt,{x:this.rig.inputs.x,z:this.rig.inputs.z,r:.18});this.grains.update(dt);
     this.lap=Math.max(0,this.lap-dt*.45);this.habitat.ripple(this.lap);
     if(this.follow){const focus=this.rig.spinePoints()[2].clone().lerp(this.rig.snout,.3),before=this.controls.target.clone();this.controls.target.lerp(focus,1-Math.exp(-dt*3));this.camera.position.add(this.controls.target.clone().sub(before));const d=this.camera.position.distanceTo(this.controls.target);if(d>.42)this.camera.position.lerp(this.controls.target,1-Math.exp(-dt*1.2));}
     this.controls.update();this.camera.updateMatrixWorld();foliageUniforms.uKeyDirView.value.copy(this.habitat.warm.position).sub(this.habitat.warm.target.position).normalize().transformDirection(this.camera.matrixWorldInverse);
@@ -165,7 +173,7 @@ export class DesertTerrarium {
       this.lizard.syncAttachments();this.lizard.root.updateMatrixWorld(true);this.camera.updateMatrixWorld();
     });
   }
-  private draw(){this.post.render(this.time);this.frames++;}
+  private draw(){this.habitat.sand.update(this.surface);this.post.render(this.time);this.frames++;}
   private resize(reset:boolean) {
     const atHome=!this.follow&&this.camera.position.distanceTo(this.home)<.025;
     const w=innerWidth,h=innerHeight;this.renderer.setSize(w,h);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.post.setSize(w,h,this.renderer.getPixelRatio());

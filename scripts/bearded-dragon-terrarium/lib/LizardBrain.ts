@@ -19,7 +19,7 @@ import {PreyObservation} from './PreyObservation';
  * signal with head bobs and slow arm waves, and sleep flat at night.
  * Timings are illustrative, not measured ethology.
  */
-type Mode = 'bask' | 'idle' | 'travel' | 'drink' | 'hunt' | 'sleep' | 'display' | 'startle' | 'petted' | 'soak' | 'shelter' | 'graze' | 'sip';
+type Mode = 'bask' | 'idle' | 'travel' | 'drink' | 'hunt' | 'sleep' | 'display' | 'startle' | 'petted' | 'soak' | 'shelter' | 'graze' | 'sip' | 'dig';
 /** Facing straight out of the cave mouth (towards the glass). */
 const FACE_OUT = -Math.PI / 2;
 /** Where the chest rests in the hide: nose just short of the back wall, hips
@@ -35,6 +35,23 @@ const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const smoothstep01 = (t: number) => {t = clamp(t, 0, 1); return t * t * (3 - 2 * t);};
 
 interface Pose {clearance: number; chestLift: number; headPitch: number; lid: number; breath: number}
+
+/** Places and headings where both forepaws and a hind foot have room to dig (measured on
+ * the real tank: the log, the glass and the bowls are close). x, z, heading. */
+const DIGS: readonly (readonly number[])[] = [
+  [.10, .27, 0], [.14, .27, 0], [.18, .30, 0], [.22, .30, 0], [.26, .30, 0], [.30, .30, 0], [.34, .30, 0], [.38, .30, 0], [.42, .30, 0],
+  [.22, .27, Math.PI], [.22, .27, 2.62], [.22, .27, 3.67], [.22, .30, Math.PI], [.26, .30, Math.PI], [.30, .30, Math.PI],
+  [.34, .30, Math.PI], [.38, .30, Math.PI], [.42, .30, Math.PI], [.46, .30, Math.PI], [.46, .30, 3.67],
+];
+/** Places on the sand where a half-turn was measured to keep the tail over 75%
+ * straight: the direction it faces before it, the ground, and the way round.
+ * Between the two pockets of open sand the tail catches behind the driftwood. */
+const ABOUT = [
+  {facing: 1, x0: .14, x1: .25, z0: .24, z1: .325, side: -1},
+  {facing: 1, x0: .49, x1: .56, z0: .17, z1: .255, side: 1},
+  {facing: -1, x0: .42, x1: .48, z0: .24, z1: .325, side: 1},
+  {facing: -1, x0: .06, x1: .13, z0: .24, z1: .30, side: 1},
+];
 
 /** Scratch point further along a route; the steering aim keeps its own. */
 const AHEAD: [number, number] = [0, 0];
@@ -99,6 +116,8 @@ export class LizardBrain {
   private blockedT = 0;
   private stallT = 0;
   private travelNoProgress=0;
+  /** Has it gone back a few steps on this trip to get round a stall? */
+  private steppedBack=false;
   private travelProgressAt=new THREE.Vector3();
   /** Time spent walking into something the body is pushed back off (the glass, a tall stone). */
   private pushedT = 0;
@@ -113,6 +132,10 @@ export class LizardBrain {
   /** How far it still means to turn (rad), and whether the tail is on its way over. */
   private turnAhead=0;
   private tailCrossing=false;
+  /** Where on a climb it last lost its footing, and how often there. */
+  private snag={x:9,z:9,n:0,down:false};
+  /** The side (+1 = right) the tail was laid on in a turn by the glass, until the hips are round. */
+  private tailSide=0;
   /** The lift of the tail to its new side: once begun it is seen through, and
    * the tail is laid down there. */
   private flick:{side:number;time:number;across:boolean;down:boolean}|null=null;
@@ -130,6 +153,25 @@ export class LizardBrain {
   private caveExit = 0;
   private bowlExit: {x:number;z:number;heading:number;time:number;side?:number;unload?:boolean}|null=null;
   private foodExit=false;
+  /** Open sand it walks on to first, because its tail could not follow it round here. */
+  private turnPlace:[number,number]|null=null;
+  /** The way round chosen for a half-turn, and the heading it was chosen for. */
+  private about:{side:number;heading:number;until:number}|null=null;
+  private aboutAgain=0;
+  /** This bout is a brisk straight dash, ending in a long, high-headed stop. */
+  private dash=0;
+  /** How long (s) the tail still needs to swing in behind after a half-turn. */
+  private trailT=0;
+  /** Scratching out a place to rest: the side at work, bouts left, and what comes next. */
+  private dig={phase:'scoop' as 'scoop'|'kick'|'look'|'settle',side:1 as -1|1,bouts:0,wait:0,refused:0,started:false,strokes:0};
+  private digFrom=new THREE.Vector2();
+  private lastDig=-150;
+  /** Each stroke of a digging paw, for the sand it throws. */
+  private throwing:{at:THREE.Vector3;spot:THREE.Vector3;dir:THREE.Vector3;strength:number;count:number;left:number;reach:number;share:number}|null=null;
+  /** Where plants are rooted: it does not lie down on them. */
+  plants:readonly {x:number;z:number;r:number}[]=[];
+  onDig?:(at:THREE.Vector3,dir:THREE.Vector3,strength:number,count:number)=>void;
+  private lookout=0;
   /** Closest it has come to the end of the current route, and how long since it got closer. */
   private nearPath: [number, number][] | null = null;
   private nearBest = Infinity;
@@ -225,10 +267,17 @@ export class LizardBrain {
     I.chestLift = 2.3;
     I.headPitch = 0.45;
     this.lookT = 4;
+    rig.onDigStroke=e=>{
+      // The sand gives way under the working paw only, never under a standing one.
+      const kick=e.kind==='kick';this.dig.strokes++;
+      this.throwing={at:e.at.clone(),spot:e.at.clone(),dir:e.dir.clone(),strength:e.strength,count:kick?18:5,left:5,
+        reach:kick?.075:.056,share:Math.min(1,e.strength*(kick?1.1:1.3))/5};
+    };
     rig.reset();
   }
 
   private setMode(m: Mode, status: string) {
+    if (m !== 'idle' || this.mode !== 'travel') this.lookout = 0;
     this.mode = m;
     this.modeT = 0;
     this.status = status;
@@ -250,10 +299,12 @@ export class LizardBrain {
     }
   }
 
-  private posePreset(kind: 'bask' | 'alert' | 'walk' | 'rest' | 'sleep' | 'drink') {
+  private posePreset(kind: 'bask' | 'alert' | 'lookout' | 'walk' | 'rest' | 'sleep' | 'drink') {
     const p: Record<string, Pose> = {
       bask: {clearance: 0.05, chestLift: 2.3, headPitch: 0.45, lid: 0.85, breath: 1},
       alert: {clearance: 0.35, chestLift: 0.9, headPitch: 0.12, lid: 1, breath: 1},
+      // Stopped after a dash: forelegs straight, chest and head held high.
+      lookout: {clearance: 0.5, chestLift: 1.7, headPitch: 0.26, lid: 1, breath: 1.1},
       walk: {clearance: 0.95, chestLift: 0.15, headPitch: 0.05, lid: 1, breath: 1.2},
       rest: {clearance: 0.12, chestLift: 0.45, headPitch: 0.02, lid: 1, breath: 1},
       sleep: {clearance: -0.15, chestLift: -0.2, headPitch: -0.22, lid: 0, breath: 0.6},
@@ -295,7 +346,7 @@ export class LizardBrain {
     this.stallT = 0;
     this.pushedT = 0;
     this.stallRef.set(I.x, I.z);
-    this.travelNoProgress=0;this.travelProgressAt.set(I.x,I.z,I.heading);
+    this.travelNoProgress=0;this.travelProgressAt.set(I.x,I.z,I.heading);this.steppedBack=false;
     this.after = then;
     this.hurry = false;
     // Muscles work faster when warm: a cool dragon walks at little over half pace.
@@ -303,12 +354,23 @@ export class LizardBrain {
     this.cruise = cruise * (0.85 + rnd() * 0.3) * (then === 'shelter' ? 1 : warmth);
     // Now and then a wary animal carries its tail in an upward curve all the way.
     this.tailUp = rnd() < 0.28 + this.stress * 0.5 ? 0.7 + rnd() * 0.3 : 0;
-    this.burstLeft = 0.12 + rnd() * 0.3;
     this.pauseT = 0;
+    this.about=null;
+    this.startBout();
+    // (a frightened animal does not stop to look for room)
+    if(cruise<.2)this.makeRoom();
     this.leadT = 0.2;
     this.setMode('travel', then === 'drink' ? 'Heading to the water' : then === 'bask' ? 'Returning to the basking ledge' : then === 'sleep' ? 'Looking for a place to sleep' : then === 'soak' ? 'Wading into the shallows' : then === 'shelter' ? 'Heading for the cave' : then === 'graze' ? 'Off to the greens dish' : then === 'sip' ? 'Off to lick the wet leaves' : 'Exploring');
     this.posePreset('walk');
     return true;
+  }
+
+  /** Filmed dragons either potter along, tasting and looking, or cross open
+   * ground in one brisk go of a second or two and stop dead. */
+  private startBout(){
+    const warmth=smoothstep01((this.bodyTemp-.2)/.4);
+    this.dash=this.hurry||this.night||this.after==='sleep'||rnd()>.5*warmth?0:.29+rnd()*.07;
+    this.burstLeft=this.dash?.25+rnd()*.35:.12+rnd()*.3;
   }
 
   /** On a slope, whether it is climbing foot by foot or walking an even ramp. */
@@ -456,6 +518,8 @@ export class LizardBrain {
       const shade=this.nav.nearestWalkable(.35,.29,this.nav.mainRegion);
       if(shade&&this.goTo(shade[0],shade[1],'idle')){this.status='Moving into the shade';return;}
     }
+    // Now and then, the likelier the more tired it is, it scratches out a place to lie.
+    if(this.t-this.lastDig>200&&this.heat>.5&&this.bodyTemp>.4&&rnd()<.12+this.needs.fatigue*.3&&this.goDigging())return;
     if(this.needs.fatigue>.65){this.setMode('idle','Resting');return;}
     // most often it simply stays where it is and keeps watching
     if (rnd() < 0.25 && this.bodyTemp > 0.4 && this.t > 5) {this.setMode('idle', onLog ? 'Basking under the lamp' : 'Watching'); return;}
@@ -492,9 +556,79 @@ export class LizardBrain {
       if (d < 0.15) continue;
       options.push([p[0], p[1], this.visitedAt(p[0], p[1]) * 4 + Math.abs(d - 0.45) * 0.6 + rnd() * 0.3]);
     }
+    // The hide is worth a look now and then too.
+    if(!this.inDen&&rnd()<.4)options.push([DEN.x,DEN.z,this.visitedAt(DEN.x,DEN.z)*4+rnd()*.3]);
     options.sort((a, b) => a[2] - b[2]);
     for (const p of options.slice(0, 3)) if (this.goTo(p[0], p[1], 'idle')) {this.faceHeading = null; return;}
     this.setMode('idle', 'Watching');
+  }
+
+  /** No plant under its belly, its working paws or its nose. */
+  private offPlants(x:number,z:number,heading:number){
+    const c=Math.cos(heading),s=Math.sin(heading);
+    return this.plants.every(p=>{const ahead=(p.x-x)*c-(p.z-z)*s,aside=(p.x-x)*s+(p.z-z)*c;return ahead<-.13||ahead>.19||Math.abs(aside)>.05+p.r;});
+  }
+  private goDigging(){
+    const I=this.rig.inputs;let best:readonly number[]|null=null,least=Infinity;
+    for(const d of DIGS){
+      // It lies down much the way it came.
+      const [x,z,heading]=d,far=Math.hypot(x-I.x,z-I.z),bend=Math.abs(wrap(heading-(far<.1?I.heading:Math.atan2(-(z-I.z),x-I.x))));
+      const cost=far+bend*.25+rnd()*.25;
+      if(far<.05||bend>.8||cost>=least||!this.nav.reachable(x,z)||!this.offPlants(x,z,heading))continue;
+      least=cost;best=d;
+    }
+    if(!best||!this.goTo(best[0],best[1],'dig'))return false;
+    this.faceHeading=best[2];this.status='Looking for a place to lie';
+    return true;
+  }
+
+  /** Several scoops with one forepaw, a kick or two from the hind foot behind
+   * it, a long look round, then the other side; at last it lies in the hollow. */
+  private digging(dt:number){
+    const I=this.rig.inputs,D=this.dig;
+    I.look=null;
+    if(D.phase==='look'){
+      this.posePreset('alert');this.poseGoal.chestLift=1.2;
+      this.idleLook(dt,.3);
+      if((D.wait-=dt)>0)return {speed:0,turn:0};
+      if(--D.bouts<=0){D.phase='settle';D.wait=6;this.digFrom.set(I.x,I.z);}
+      else{D.side=D.side>0?-1:1;D.phase='scoop';D.wait=.5;}
+      return {speed:0,turn:0};
+    }
+    if(D.phase==='settle'){
+      // A step forward puts the belly where the sand was taken out.
+      this.posePreset('walk');
+      const c=Math.cos(I.heading),s=Math.sin(I.heading),gone=Math.hypot(I.x-this.digFrom.x,I.z-this.digFrom.y);
+      if(gone<.04&&(D.wait-=dt)>0&&this.nav.walkable(I.x+c*.03,I.z-s*.03))return {speed:.05,turn:0};
+      this.setMode('idle',D.strokes>6?'Resting in the hollow':'Resting');this.modeT=6;
+      if(D.strokes>6)this.holdFor=60+rnd()*80;
+      return {speed:0,turn:0};
+    }
+    if(this.faceHeading!==null){
+      const e=wrap(this.faceHeading-I.heading);
+      if(Math.abs(e)>.1&&this.modeT<3)return {speed:0,turn:this.turnToward(this.faceHeading)};
+      this.faceHeading=null;
+    }
+    // Nose to the ground over the working paw.
+    this.posePreset('rest');
+    Object.assign(this.poseGoal,D.phase==='scoop'?{clearance:.5,chestLift:1,headPitch:-.5,breath:1.4}:{clearance:.6,chestLift:.8,headPitch:-.35,breath:1.4});
+    if(this.rig.digging||(D.wait-=dt)>0)return {speed:0,turn:0};
+    if(D.started){
+      D.started=false;
+      if(D.phase==='scoop'){D.phase='kick';D.wait=.12+rnd()*.2;}
+      else{D.phase='look';D.wait=2+rnd()*rnd()*7;}
+      return {speed:0,turn:0};
+    }
+    const other=D.side>0?-1:1;
+    if(D.phase==='scoop'&&!this.rig.canDig('scoop',D.side)&&this.rig.canDig('scoop',other))D.side=other;
+    D.started=this.rig.beginDig(D.phase,D.side,D.phase==='scoop'?4+Math.floor(rnd()*3):1+Math.floor(rnd()*3));
+    if(D.started)D.refused=0;
+    else{
+      // Not yet settled on its feet; or else there is no room after all.
+      D.wait=.15;
+      if(++D.refused>(D.phase==='kick'?2:12)){D.refused=0;if(D.phase==='scoop')D.bouts=0;D.phase='look';D.wait=1.5;}
+    }
+    return {speed:0,turn:0};
   }
 
   /** Can it get within striking distance of this cricket? (Remembers the ones it cannot.) */
@@ -735,7 +869,7 @@ export class LizardBrain {
     }
 
     // Lights out: wind down promptly.
-    if (this.night && (this.mode === 'bask' || this.mode === 'idle' || this.mode === 'display') && this.modeT > 2.5) this.chooseActivity();
+    if (this.night && (this.mode === 'bask' || this.mode === 'idle' || this.mode === 'display' || this.mode === 'dig') && this.modeT > 2.5) this.chooseActivity();
 
     // Its eyes are on the sides of its head: to watch something above it (a
     // finger, the camera, the lamp) it tilts its head to turn one eye up.
@@ -776,7 +910,7 @@ export class LizardBrain {
       }
       case 'idle': {
         if (this.faceHeading !== null) targetTurn = this.turnToward(this.faceHeading);
-        if (this.modeT > 0.3) this.posePreset(this.modeT > 6 ? 'rest' : 'alert');
+        if (this.modeT > 0.3) this.posePreset(this.modeT < this.lookout && !this.inDen ? 'lookout' : this.modeT > 6 ? 'rest' : 'alert');
         this.idleLook(dt, 0.55);
         if (this.modeT > this.holdFor) {this.faceHeading = null; this.chooseActivity();}
         break;
@@ -868,6 +1002,8 @@ export class LizardBrain {
         break;
       }
       case 'startle': {
+        // Fright passes, even where it cannot get as far as it meant to.
+        if(this.modeT>8&&!this.caveExit&&!this.rig.motion.transferring){this.arrive();break;}
         const r = this.travel(dt);
         targetSpeed = r.speed; targetTurn = r.turn;
         break;
@@ -962,6 +1098,12 @@ export class LizardBrain {
         if (this.modeT > 5 + rnd() * 60 * dt) {this.lapCount = 0; this.lastSip = this.t; this.setMode('idle', 'Watching');}
         break;
       }
+      case 'dig': {
+        this.status = 'Digging a hollow in the sand';
+        const r = this.digging(dt);
+        targetSpeed = r.speed; targetTurn = r.turn;
+        break;
+      }
       case 'petted': {
         this.posePreset('rest');
         this.poseGoal.lid = 0.15;
@@ -971,6 +1113,14 @@ export class LizardBrain {
         break;
       }
     }
+    const sand=this.throwing;
+    if(sand){
+      // Moved and thrown over the same few ticks, so that no hollow or heap pops up at once.
+      this.surface.sand.scoop(sand.spot,sand.dir,sand.share,this.rig.standing(),sand.reach);
+      this.onDig?.(sand.at,sand.dir,sand.strength,sand.count);sand.at.addScaledVector(sand.dir,sand.strength*.007);if(--sand.left<=0)this.throwing=null;
+    }
+    // Whatever calls it away, the working paw goes down first.
+    if(this.mode!=='dig'&&this.rig.digging)this.rig.endDig();
     // Losing interest in prey does not cancel an unfinished physical recovery.
     // Keep the supported withdrawal active through a resting activity, and
     // defer new prey until the paw has landed. Otherwise idle froze the root
@@ -1003,6 +1153,7 @@ export class LizardBrain {
     I.speed = this.speed;
     I.turnRate = this.turn;
     if(!this.caveExit)this.exitSide=this.exitDoubt=0;
+    this.trailT=this.about?1.2:Math.max(0,this.trailT-dt);I.wheeling=!!this.about;
     if(I.tailSteer||this.surface.heightAt(I.x,I.z)>.12){this.tailCrossing=false;this.flick=null;}
     else this.swingTail(dt);
     const oldHeading=I.heading;
@@ -1093,6 +1244,13 @@ export class LizardBrain {
       ||Math.abs(wrap(I.heading-this.travelProgressAt.z))>.06){
       this.travelNoProgress=0;this.travelProgressAt.set(I.x,I.z,I.heading);
     }else this.travelNoProgress+=dt;
+    if(this.travelNoProgress>4.5&&!this.steppedBack&&!directApproach&&!this.rig.motion.transferring){
+      // Most stalls clear by themselves within a few seconds. Before it gives up it
+      // goes back, once a trip, a few steps the way it came, which is known to be
+      // clear, so that the feet come down differently at the next try.
+      this.steppedBack=true;this.pivotRecovery=null;this.about=null;
+      this.retreatSign=this.foodExit||this.climbBacking?1:-1;this.retreatLeft=.05;this.retreatT=4;this.retreatReversed=true;this.retreatSide=0;
+    }
     if(this.travelNoProgress>6&&!this.rig.motion.transferring){
       this.nav.avoidApproach(I.x,I.z,I.heading);
       this.path=[];this.faceHeading=null;this.retreatT=0;this.retreatLeft=0;this.retreatSide=0;
@@ -1130,7 +1288,42 @@ export class LizardBrain {
 
   private turnToward(h: number) {
     const e = this.turnAhead = this.clearTurnError(h);
-    return Math.abs(e) < 0.06 ? 0 : clamp(e * 3.2, -1.25, 1.25);
+    const pace = Math.max(1.25, this.turnPace(e));
+    return Math.abs(e) < 0.06 ? 0 : clamp(e * 3.2, -pace, pace);
+  }
+
+  /** With open sand all round, it comes about in a second or two, the trunk
+   * bent into the turn; anywhere tighter it takes its time. */
+  private turnPace(e:number){return this.about&&Math.abs(e)>.4&&this.surface.heightAt(this.rig.inputs.x,this.rig.inputs.z)<.12?2:1.15;}
+
+  /** Where, facing along the case, the whole animal comes about cleanly, and
+   * which way round (+1 = left). By the front pane that is with the head to the
+   * glass, so that the tail swings over the open sand, not along the pane. */
+  private cleanAbout(x:number,z:number,heading:number){
+    return ABOUT.find(p=>p.facing*Math.cos(heading)>.5&&x>=p.x0&&x<=p.x1&&z>=p.z0&&z<=p.z1);
+  }
+
+  /** Where the tail could not follow it round, a dragon does not wheel on the
+   * spot: it walks on a few steps to open sand and comes about there. */
+  private makeRoom(){
+    this.turnPlace=null;
+    const I=this.rig.inputs;
+    if(this.mode==='hunt'||this.path.length<2||this.caveApproach&&this.caveEntering||this.caveExit||this.bowlExit||this.foodExit
+      ||this.surface.heightAt(I.x,I.z)>.12||this.rig.traversing||Math.abs(Math.cos(I.heading))<.5)return;
+    const next=this.pathPoint(Math.min(.15,this.remaining()),AHEAD);
+    if(Math.abs(wrap(Math.atan2(-(next[1]-I.z),next[0]-I.x)-I.heading))<1.9||this.cleanAbout(I.x,I.z,I.heading))return;
+    // Only a few steps: a longer way round costs more time than it spares the tail.
+    let best:[number,number]|null=null,least=.15;
+    for(const p of ABOUT){
+      if(p.facing*Math.cos(I.heading)<.5)continue;
+      const z=clamp(I.z,p.z0+.01,p.z1-.01),x=clamp(I.x+p.facing*Math.abs(z-I.z)*1.5,p.x0+.015,p.x1-.015),far=Math.hypot(x-I.x,z-I.z);
+      const aside=Math.abs(wrap(Math.atan2(-(z-I.z),x-I.x)-I.heading));
+      // (it does not back up for this, nor turn half round to get there)
+      if(far+aside*.08>least||aside>1.1||!this.nav.reachable(x,z)||!this.nav.lineClear(I.x,I.z,x,z,Infinity))continue;
+      least=far+aside*.08;best=[x,z];
+    }
+    if(!best)return;
+    this.turnPlace=best;this.path=[[I.x,I.z],best];this.pathI=1;
   }
 
   /** Room for the tail between the hips and the front pane. */
@@ -1167,11 +1360,11 @@ export class LizardBrain {
   private swingTail(dt:number){
     const I=this.rig.inputs,length=this.rig.tailLength,room=this.roomBehind-.015;
     const turning=Math.abs(this.turnAhead)>=(this.tailCrossing?.2:.5)&&this.turn*this.turnAhead>0;
-    const flick=this.flick,side=flick?.side??Math.sign(this.turnAhead);
+    const flick=this.flick,side=flick?.side??(Math.sign(this.turnAhead)||this.tailSide);
     const over=(this.rig.tailPoint(10).x-this.rig.spinePoints()[5].x)*side;
     if(flick){
       flick.time+=dt;
-      if(!flick.down&&over>.07){flick.down=true;flick.time=0;this.tailCrossing=false;}
+      if(!flick.down&&over>.07){flick.down=true;flick.time=0;this.tailCrossing=false;this.tailSide=side;}
       // Only turning back the other way before the hips are round calls it off.
       const back=this.turnAhead*side<-.2;
       if(room>length||flick.time>(flick.down?.5:1.2)||(flick.down?back:flick.across?back&&this.hipsPastPane(side)<0:!turning)){
@@ -1179,7 +1372,11 @@ export class LizardBrain {
       }
       if(flick.down){this.steerTail(side,1);return;}
     }else{
-      if(room>length||!turning){this.tailCrossing=false;return;}
+      // Once over, it stays on that side however slowly the feet bring the hips
+      // round, even while they shuffle for a place to stand.
+      const past=this.hipsPastPane(side),held=side===this.tailSide&&over>.05&&past<.15&&past>-.6;
+      if(!held)this.tailSide=0;
+      if(room>length||!turning&&!held){this.tailCrossing=false;return;}
       if(over>(this.tailCrossing?.07:0)){this.tailCrossing=false;this.steerTail(side,1);return;}
       if(this.tailMeetsGlass(this.turnAhead))this.tailCrossing=true;
       if(!this.tailCrossing)return;
@@ -1197,7 +1394,20 @@ export class LizardBrain {
    * head's swept outline in both directions before committing the feet. */
   private clearTurnError(heading:number){
     const I=this.rig.inputs,e=wrap(heading-I.heading);
-    if(Math.abs(e)<.25||I.z<.29)return e;
+    if(Math.abs(e)<.25){this.about=null;return e;}
+    // Once it has begun a wide turn one way, it sees it through that way.
+    if(this.mode!=='hunt'&&this.mode!=='startle'&&!this.inDen&&this.surface.heightAt(I.x,I.z)<.12){
+      if(this.about&&(this.t>this.about.until||Math.abs(wrap(heading-this.about.heading))>.6))this.about=null;
+      if(!this.about&&this.t>this.aboutAgain&&Math.abs(e)>1.9){
+        let clean=this.cleanAbout(I.x,I.z,I.heading);
+        // (Bound for the corner beyond the water bowl, that way round ends against its rim.)
+        if(clean&&clean.facing<0&&clean.x0>.4&&this.goal&&this.goal[0]>.52)clean=undefined;
+        // (A paw without room can hold it up; after a while it takes whichever way goes.)
+        if(clean){this.about={side:clean.side,heading,until:this.t+4.5};this.aboutAgain=this.t+12;}
+      }
+      if(this.about)return this.about.side*e>0||Math.abs(e)<1.2?e:e+this.about.side*Math.PI*2;
+    }
+    if(I.z<.29)return e;
     const extent=(turn:number)=>{
       let z=I.z;for(let i=0;i<=16;i++)z=Math.max(z,I.z-Math.sin(I.heading+turn*i/16)*.13+.025);
       return z;
@@ -1248,9 +1458,16 @@ export class LizardBrain {
   /** Arrived (or gave up): settle into whatever the trip was for. */
   private arrive() {
     if (this.mode === 'hunt') {this.pathI = this.path.length; return;}
+    // At the open place it came to for the turn: now on to where it was going.
+    if (this.turnPlace && this.mode === 'travel' && this.replan()) return;
     this.path = [];
+    this.lookout = this.dash && !this.night ? 3 + rnd() * 5 : 0;
     if (this.mode === 'startle') {this.setMode('idle', 'Watching'); return;}
-    this.setMode(this.after, this.after === 'bask' ? 'Basking under the lamp' : this.after === 'drink' ? 'Drinking' : this.after === 'sleep' ? 'Asleep' : this.after === 'soak' ? 'Soaking in the shallows' : this.after === 'shelter' ? 'Sheltering in the cave' : this.after === 'graze' ? 'Eating greens' : this.after === 'sip' ? 'Lapping droplets off the leaves' : 'Watching');
+    this.setMode(this.after, this.after === 'bask' ? 'Basking under the lamp' : this.after === 'drink' ? 'Drinking' : this.after === 'sleep' ? 'Asleep' : this.after === 'soak' ? 'Soaking in the shallows' : this.after === 'shelter' ? 'Sheltering in the cave' : this.after === 'graze' ? 'Eating greens' : this.after === 'dig' ? 'Digging a hollow in the sand' : this.after === 'sip' ? 'Lapping droplets off the leaves' : 'Watching');
+    if (this.after === 'dig') {
+      this.lastDig = this.t;
+      this.dig = {phase: 'scoop', side: rnd() < .5 ? -1 : 1, bouts: 5 + Math.floor(rnd() * 4), wait: .8, refused: 0, started: false, strokes: 0};
+    }
     if (this.after === 'graze') {this.grazePhase = 'face'; this.grazeBites = 0; this.grazeT = 0; this.lastGraze = this.t;}
     if (this.after === 'bask') this.posePreset('bask');
     if (this.after === 'sip') {this.sipPitch = 0; this.lapCount = 0;}
@@ -1285,6 +1502,7 @@ export class LizardBrain {
   /** Re-plans to the end of the current route; false once it keeps failing. */
   private replan() {
     const I = this.rig.inputs;
+    this.turnPlace=null;
     const end = this.foodExit ? [.18,.365] : this.caveApproach && !this.caveEntering ? [DEN_GATE.x,DEN_GATE.z] : this.goal ?? this.path[this.path.length - 1];
     if (!end) return false;
     // Count repeated attempts at the same obstruction, not successful route
@@ -1365,7 +1583,15 @@ export class LizardBrain {
       // side, repeatedly abandoning a usable path during contact recovery.
       if(this.mode==='hunt'&&!this.onSlope&&!this.caveExit&&!this.bowlExit){this.nav.avoidApproach(I.x,I.z,I.heading);this.replan();}
       this.retreatSign=-Math.sign(this.speed||1);this.retreatLeft=.025;this.retreatT=2;this.retreatReversed=false;this.retreatSide=0;
-      if(onRiser&&!this.rig.motion.transferring){
+      if(onRiser){
+        if(Math.hypot(I.x-this.snag.x,I.z-this.snag.z)>.07)this.snag={x:I.x,z:I.z,n:0,down:false};
+        this.snag.n++;
+      }
+      if(onRiser&&this.snag.n>3){
+        // Small shifts keep bringing the same feet to the same bad holds. It
+        // backs well down and comes up again, so that they fall elsewhere.
+        this.snag.n=0;this.snag.down=true;this.retreatSign=-1;this.retreatLeft=.10;this.retreatT=7;this.retreatReversed=true;
+      }else if(onRiser&&!this.rig.motion.transferring){
         // A diagonal stance across two stair heights may block both forward
         // and backward motion. With all feet down, permit a bounded supported
         // pivot so the next transfer can realign with the slope. The rig owns
@@ -1461,6 +1687,7 @@ export class LizardBrain {
       // A contact recovery preserves the destination and allows the other
       // supports to take their next step before trying the approach again.
       this.blockedT=0;
+      if(this.snag.down){this.snag.down=false;if(this.goal&&this.replan())return {speed:0,turn:0};}
     }
     if(this.bowlExit){
       const exit=this.bowlExit;exit.time+=dt;
@@ -1475,7 +1702,7 @@ export class LizardBrain {
       const target:[number,number]|null=this.mode==='hunt'&&this.prey?[this.prey.pos.x,this.prey.pos.z]:this.goal;
       if((exit.unload||exit.side)&&this.noseInDishCorner()
         &&(!target||target[0]>-.35||this.surface.heightAt(target[0],target[1])>.15))this.foodExit=true;
-      this.bowlExit=null;this.posePreset('walk');this.replan();
+      this.bowlExit=null;this.posePreset('walk');this.replan();this.makeRoom();
     }
     // The hide is wide enough to rest in, but not to turn the full animal
     // sideways. It walks in head first, as a lizard does, so the tail simply
@@ -1564,10 +1791,10 @@ export class LizardBrain {
         this.poseGoal.headPitch = -0.45;
         const ph = 1 - this.lickT / 0.5;
         if (ph > 0.35 && ph < 0.6) I.tongue = Math.max(I.tongue, Math.sin((ph - 0.35) / 0.25 * Math.PI) * 0.55);
-      } else if (this.mode === 'travel' && !this.hurry && rnd() < dt * 0.25) this.lickT = 0.5;
-      if (this.mode !== 'startle') this.posePreset(this.pauseT > 1.2 ? 'rest' : 'alert');
+      } else if (this.mode === 'travel' && !this.hurry && !this.dash && rnd() < dt * 0.25) this.lickT = 0.5;
+      if (this.mode !== 'startle') this.posePreset(this.dash && !onRiser ? 'lookout' : this.pauseT > 1.2 ? 'rest' : 'alert');
       if (this.pauseT <= 0) {
-        this.burstLeft = 0.1 + rnd() * 0.3;
+        this.startBout();
         this.posePreset('walk');
         this.leadT = 0.25; // turn the head toward the route before setting off
       }
@@ -1653,19 +1880,25 @@ export class LizardBrain {
       this.arrive();
       return {speed: 0, turn: 0};
     }
-    let speed = (backing?Math.min(this.cruise,.05):this.cruise) * Math.max(0, Math.cos(err)) ** 2;
+    // It dashes only with a straight, level run ahead of it.
+    let pace = this.cruise;
+    if (this.dash && !this.hurry && !this.trailT && level && remaining > .10 && Math.abs(err) < .5) {
+      const far = this.pathPoint(Math.min(.16, remaining), AHEAD);
+      if (Math.abs(wrap(Math.atan2(-(far[1] - I.z), far[0] - I.x) - I.heading)) < .45 && this.nav.lineClear(I.x, I.z, far[0], far[1], Infinity)) pace = this.dash;
+    }
+    let speed = (backing?Math.min(this.cruise,.05):pace) * Math.max(0, Math.cos(err)) ** 2;
     // Too far off course: pivot on the spot with short steps, as lizards do.
     if (Math.abs(err) > 1.25) speed = 0;
     // ease off on the final approach and through the water
-    speed *= clamp(remaining / 0.05, 0.4, 1);
+    speed *= clamp(remaining / (pace > .2 ? .09 : .05), 0.4, 1);
     if (this.nav.isWet(I.x, I.z)) speed *= 0.6;
     const rise = this.surface.heightAt(I.x + Math.cos(I.heading) * .04, I.z - Math.sin(I.heading) * .04) - this.surface.heightAt(I.x, I.z);
     speed *= clamp(1 / (1 + Math.abs(rise) / .03), .35, 1);
-    const maxTurn = this.mode === 'startle' ? 2.0 : this.mode==='hunt' ? 1.8 : 1.15;
+    const maxTurn = this.mode === 'startle' ? 2.0 : this.mode==='hunt' ? 1.8 : level ? this.turnPace(err) : 1.15;
     const turn = clamp(err * 3.3, -maxTurn, maxTurn);
     this.burstLeft -= this.speed * dt;
     if (this.burstLeft <= 0 && !this.tailCrossing && this.mode !== 'startle' && !this.hurry && remaining > 0.08) {
-      this.pauseT = rnd() < 0.25 ? 1.2 + rnd() * 2.5 : 0.25 + rnd() * 0.7;
+      this.pauseT = this.dash ? 1.5 + rnd() * 3.5 : rnd() < 0.25 ? 1.2 + rnd() * 2.5 : 0.25 + rnd() * 0.7;
     }
     return {speed:backing?-speed:speed, turn};
   }

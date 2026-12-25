@@ -98,7 +98,7 @@ try{
       b.heat=night?0:1;b.lampOnIt=lamp;b.envTemp=THREE.MathUtils.clamp(.19+(night?0:.2)+.43*lamp-(shade?.04:0),0,1);
       for(const c of crickets)c.update(dt,a.surface,a.nav);
       const x=I.x,z=I.z;
-      b.update(dt);travel+=Math.hypot(I.x-x,I.z-z);audit.sample(r,a.surface);
+      b.update(dt);a.surface.sand.relax(dt,{x:I.x,z:I.z,r:.18});travel+=Math.hypot(I.x-x,I.z-z);audit.sample(r,a.surface);
       for(const c of crickets)if(c.caught&&!captured.has(c)){caught++;captured.add(c);events.push({time:t,type:'capture'});}
       crickets=crickets.filter(c=>!c.eaten);
       modes[b.mode]=(modes[b.mode]??0)+dt;
@@ -120,7 +120,8 @@ try{
       if(attemptedStill>15)issue('repeated-route-failure',{activeSeconds:attemptedStill,status:b.status,goal:b.goal});
       for(const [k,l] of r.legs.entries()){
         swings[k]=l.swing?swings[k]+dt:0;maxSwing=Math.max(maxSwing,swings[k]);
-        if(swings[k]>2.5)issue('suspended-foot',{leg:k,seconds:swings[k]});
+        // A digging forepaw stays off the ground for a whole bout of scoops.
+        if(swings[k]>(r.digging&&l===r.dig.leg?6:2.5))issue('suspended-foot',{leg:k,seconds:swings[k]});
         const bone=a.lizard.bones[l.data.bones.hand].matrix,hand=new THREE.Vector3().setFromMatrixPosition(bone);
         const old=footPrevious.get(k);
         if(!l.swing&&old&&hand.distanceTo(old)>.0001)issue('foot-slide',{leg:k,distance:hand.distanceTo(old)});

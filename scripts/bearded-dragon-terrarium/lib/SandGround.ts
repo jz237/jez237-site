@@ -1,0 +1,122 @@
+import * as THREE from 'three';
+import {TANK} from './Case';
+import {groundHeight, poolDistance} from './Ground';
+import {mulberry32} from './Textures';
+import type {Surface} from './Surface';
+
+const CELL = .004, NX = Math.round((TANK.w - .012) / CELL), NZ = Math.round((TANK.d - .012) / CELL);
+/** Below the case's bottom rail and tray edge, so the sand has no visible underside. */
+const SKIRT = .042;
+
+/** Loose grains stand this far above the firm level that carries the feet, so toes and claws press in instead of hovering. */
+export const LOOSE_TOP = .001;
+
+/** The sand as seen: just above where the feet meet it, and banked up under the water bowl's rounded foot. */
+function shownHeight(x: number, z: number) {
+  const bank = 1 - THREE.MathUtils.smoothstep(poolDistance(x, z), 0, .18), level = poolDistance(x, z) < 0 ? .0765 : groundHeight(x, z);
+  return level + (.0765 - level) * bank + LOOSE_TOP;
+}
+
+/**
+ * The visible sand. Its vertices are the Surface's own cells (one in from the
+ * edge), so a dug hollow is drawn in exactly the shape the paws and belly meet.
+ * A skirt closes it at the glass.
+ */
+export class SandGround {
+  readonly mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial>;
+  readonly skirt: THREE.Mesh;
+  private base: Float32Array;
+  private shade: Float32Array;
+  private version = 0;
+  private pebbles?: {mesh: THREE.InstancedMesh; spots: THREE.Vector3[]};
+
+  constructor(material: THREE.MeshStandardMaterial) {
+    const g = new THREE.PlaneGeometry(NX * CELL, NZ * CELL, NX, NZ).rotateX(-Math.PI / 2);
+    const p = g.attributes.position, random = mulberry32(77);
+    this.base = new Float32Array(p.count); this.shade = new Float32Array(p.count);
+    for (let k = 0; k < p.count; k++) {
+      this.base[k] = shownHeight(p.getX(k), p.getZ(k)); this.shade[k] = .62 + random() * .24;
+      p.setY(k, this.base[k]);
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(p.count * 3).fill(1), 3));
+    for (const name of ['position', 'normal', 'color']) (g.attributes[name] as THREE.BufferAttribute).setUsage(THREE.DynamicDrawUsage);
+    g.computeBoundingSphere(); g.boundingSphere!.radius += .01;
+    // The skirt shares the material but not the shading of loosened sand.
+    this.skirt = new THREE.Mesh(this.skirtGeometry(), material.clone());
+    this.skirt.receiveShadow = this.skirt.castShadow = true;
+    material.vertexColors = true;
+    this.mesh = new THREE.Mesh(g, material); this.mesh.receiveShadow = true;
+    this.normals(0, 0, NX, NZ);
+    // Pointer rays test a coarse undug copy: a few millimetres do not matter to them.
+    const coarse = new THREE.PlaneGeometry(NX * CELL, NZ * CELL, 80, 45).rotateX(-Math.PI / 2), c = coarse.attributes.position;
+    for (let k = 0; k < c.count; k++) c.setY(k, shownHeight(c.getX(k), c.getZ(k)));
+    const pick = new THREE.Mesh(coarse, material);
+    this.mesh.raycast = (ray, hits) => pick.raycast(ray, hits);
+  }
+
+  /** Scattered stones that sit on the sand and follow it down. */
+  carry(mesh: THREE.InstancedMesh, spots: THREE.Vector3[]) {this.pebbles = {mesh, spots};}
+
+  /** Redraws whatever has been dug since the last picture; one comparison when nothing has. */
+  update(surface: Surface) {
+    const bed = surface.sand, r = bed.dirty;
+    if (bed.version === this.version) return;
+    this.version = bed.version;
+    if (!r) return;
+    bed.clean();
+    // Mesh vertex (i, j) is surface cell (i + 1, j + 1).
+    const i0 = Math.max(0, r.i0 - 1), j0 = Math.max(0, r.j0 - 1), i1 = Math.min(NX, r.i1 - 1), j1 = Math.min(NZ, r.j1 - 1);
+    const {position: p, color} = this.mesh.geometry.attributes, n = NX + 1;
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const k = j * n + i, cell = (j + 1) * bed.nx + i + 1, shade = 1 + (this.shade[k] - 1) * bed.loose[cell];
+      p.setY(k, this.base[k] + bed.offset[cell]);
+      color.setXYZ(k, shade, shade * (1 - .03 * bed.loose[cell]), shade * (1 - .09 * bed.loose[cell])); // damper underneath
+    }
+    this.normals(Math.max(0, i0 - 1), Math.max(0, j0 - 1), Math.min(NX, i1 + 1), Math.min(NZ, j1 + 1));
+    for (const a of [p, color]) this.upload(a as THREE.BufferAttribute, j0, j1);
+    const stones = this.pebbles;
+    if (!stones) return;
+    const m = stones.mesh.instanceMatrix, x0 = bed.x0 + r.i0 * bed.cell, x1 = bed.x0 + r.i1 * bed.cell, z0 = bed.z0 + r.j0 * bed.cell, z1 = bed.z0 + r.j1 * bed.cell;
+    stones.spots.forEach((s, i) => {
+      if (s.x < x0 || s.x > x1 || s.z < z0 || s.z > z1) return;
+      m.array[i * 16 + 13] = s.y + bed.offsetAt(s.x, s.z); m.needsUpdate = true;
+    });
+  }
+
+  private upload(a: THREE.BufferAttribute, j0: number, j1: number) {
+    a.addUpdateRange(j0 * (NX + 1) * 3, (j1 - j0 + 1) * (NX + 1) * 3); a.needsUpdate = true;
+  }
+
+  private normals(i0: number, j0: number, i1: number, j1: number) {
+    const {position: p, normal} = this.mesh.geometry.attributes, n = NX + 1;
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const a = Math.max(0, i - 1), b = Math.min(NX, i + 1), c = Math.max(0, j - 1), d = Math.min(NZ, j + 1);
+      // The lamps stand overhead and flatten a hollow a few millimetres deep, so dug slopes are lit as if steeper.
+      const h = (k: number) => p.getY(k) + (p.getY(k) - this.base[k]) * .8;
+      const x = (h(j * n + a) - h(j * n + b)) / ((b - a) * CELL), z = (h(c * n + i) - h(d * n + i)) / ((d - c) * CELL), l = Math.hypot(x, 1, z);
+      normal.setXYZ(j * n + i, x / l, 1 / l, z / l);
+    }
+    this.upload(normal as THREE.BufferAttribute, j0, j1);
+  }
+
+  /** The cut face of the sand behind each pane; its top edge is never dug. */
+  private skirtGeometry() {
+    const w = NX * CELL / 2, d = NZ * CELL / 2, position: number[] = [], normal: number[] = [], uv: number[] = [], index: number[] = [];
+    for (const [ax, az, bx, bz, count] of [[-w, d, w, d, NX], [w, d, w, -d, NZ], [w, -d, -w, -d, NX], [-w, -d, -w, d, NZ]]) {
+      const start = position.length / 3, length = Math.hypot(bx - ax, bz - az), nx = -(bz - az) / length, nz = (bx - ax) / length;
+      for (let i = 0; i <= count; i++) {
+        const x = ax + (bx - ax) * i / count, z = az + (bz - az) * i / count, y = shownHeight(x, z);
+        for (const h of [y, SKIRT]) {
+          position.push(x, h, z); normal.push(nx, 0, nz);
+          uv.push((length * i / count) / (2 * w), h / (2 * d));
+        }
+        const k = start + i * 2;
+        if (i < count) index.push(k, k + 1, k + 2, k + 2, k + 1, k + 3);
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(index);
+    return g;
+  }
+}
