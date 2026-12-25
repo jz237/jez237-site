@@ -24317,5 +24317,58 @@
     ]
    }
   ]
+ },
+ "2026-12-25-factual-infographic-factual-infographic-how-cats-lap-water": {
+  "dek": "A domestic cat does not scoop water with its tongue. It lifts a narrow column of water and catches the top with its jaws before the column collapses.",
+  "glance": [
+   [
+    "Contact",
+    "Upper surface of the curled tongue tip"
+   ],
+   [
+    "Lift",
+    "Water clings to the retracting tongue"
+   ],
+   [
+    "Capture",
+    "Jaws close on the top of the water column"
+   ],
+   [
+    "Study average",
+    "About 4 laps per second"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "Contact at the surface",
+    "body": [
+     "The tongue extends downward and curls back at the tip. The upper surface of the curled tip barely touches the water. It does not dip below the surface to scoop up a tongueful."
+    ],
+    "sources": [
+     "mit",
+     "vt"
+    ]
+   },
+   {
+    "heading": "How a water column rises",
+    "body": [
+     "Water clings to the tongue through adhesion. When the tongue retracts rapidly, it draws up a narrow column that still connects to the water in the bowl. Inertia keeps the moving water rising briefly, while gravity pulls it back down. The cat closes its jaws to catch the top before the column collapses. Without that catch, the column would pinch off and the water would fall back."
+    ],
+    "sources": [
+     "mit",
+     "vt"
+    ]
+   },
+   {
+    "heading": "Slowing down a lap",
+    "body": [
+     "The study found that domestic cats averaged about 4 laps per second. The motion is too fast to follow by eye, but high-speed recordings show the tongue and water at each stage. The researchers also moved a robotic model of a tongue up and down over water to explore how a lap works."
+    ],
+    "sources": [
+     "mit",
+     "vt"
+    ]
+   }
+  ]
  }
 }

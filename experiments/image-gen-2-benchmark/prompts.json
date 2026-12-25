@@ -47160,5 +47160,93 @@
       },
       "group": "health"
     }
+  },
+  {
+    "id": "2026-12-25-factual-infographic-factual-infographic-how-cats-lap-water",
+    "title": "Factual infographic: How Cats Lap Water",
+    "tests": "factual_subtype: cat-infographic; cat_category: food-and-hydration; ; archive_slot=2026-12-25T00:20; concept=feline-lapping-tongue-lifts-water-column-jaw-capture; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create one finished, richly illustrated Cat Atlas educational infographic, not a photographed poster, frame, app, or book. The design is an asymmetrical natural-history watercolor and precise ink illustration on warm, pale bone paper, with mineral indigo water, smoky lilac shadows, and the muted ginger and cream of a real domestic shorthair. Use the space fully for readable, accurate teaching. Set 'CAT ATLAS • FOOD AND HYDRATION' as a small running head, then 'How Cats Lap Water', with 'A tongue lifts a water column. The jaws catch it.' immediately beneath.\n\nThe dominant illustration is an exquisite close side profile of an adult ginger-and-cream domestic shorthair, head down toward a shallow cobalt ceramic bowl, with naturally forward whiskers, realistic muzzle, detailed wet pink tongue and dense short fur catching soft light. Freeze the key moment: tongue lifting back toward the mouth, a slender continuous translucent upright water bridge directly between that tongue and the surface, tiny ripples in the bowl. Keep mouth, tongue tip and surface in sharp illustrative focus. Do not draw a water jet, submerged tongue, tongue spoon, giant splash, human hands, or disembodied cross-section.\n\nLead the eye along the bowl rim into three clearly separated open side-profile studies of the SAME muzzle, in temporal order, on an unboxed curving path with restrained fine arrows. Show a clearly ruled horizontal water surface in the first two, not flat liquid suspended in the air. First: the muzzle faces down, tongue descends and its tip bends sharply backward toward the throat so the upper surface grazes the surface from above, with no penetration. Use a fine leader pointing precisely to the contact point. Exact heading '1. Touch' and exact copy 'The curled tip just grazes the surface with its upper side. It does not scoop.' Second: tongue retracts upward with a narrow connected water column beneath it, distinct from the tongue. Exact heading '2. Lift' and copy 'Adhesion makes water cling. The rising tongue draws up a narrow column.' Third: slightly later, jaws come together around the upper end of the column, tongue now inside. Exact heading '3. Catch' and copy 'The jaws close on the top of the column before it collapses.'\n\nBeside the main water bridge, place two fine directional leaders with their own uncluttered copy, not arrows implying permanent lift: 'Inertia: moving water keeps rising briefly.' and 'Gravity: the water is pulled back down.' Below, show a small, clearly separate hypothetical collapsing column with its top thinning, captioned 'Without the catch, the column breaks and falls back.' End on a readable short note beside the illustrated ripples: 'About 4 laps per second on average in the study. High-speed video reveals the motion.' Keep the sequence and main illustration mutually consistent; the collapse inset is not a fourth required step. Render coherent letterforms and only the specified words; legible explanatory text over clean paper, no tiny decorative lettering, no bordered cards, no charts with invented measurements, no oversimplified cartoon, no invented claims or feeding advice.",
+    "image": "images/2026-12-25-factual-infographic-factual-infographic-how-cats-lap-water.jpg",
+    "thumb": "thumbs/2026-12-25-factual-infographic-factual-infographic-how-cats-lap-water.webp",
+    "color": "#cebbb1",
+    "date": "2026-12-25",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "feline-lapping-tongue-lifts-water-column-jaw-capture",
+      "imageSha256": "a2247fc6aad70622a7f39000095bcc09a636b2f0a5cc884411d7eeccc58dd704",
+      "imageDHash": "a24042c0b6b6b6cc"
+    },
+    "factualInfographic": {
+      "topic": "How domestic cats lift and capture a water column when lapping",
+      "description": "A close look at how a curled feline tongue lifts a water column and how the jaws capture it before it collapses.",
+      "sourceNote": "High-speed lapping observations and model summarized by MIT (https://news.mit.edu/2010/cat-lapping-1112) and Virginia Tech (https://news.vt.edu/articles/2010/11/111210-engineering-jung.html), reporting the same collaborative study.",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-25T00:21:28.168024-05:00",
+        "sources": [
+          {
+            "id": "mit",
+            "publisher": "Massachusetts Institute of Technology",
+            "title": "The surprising physics of cats’ drinking",
+            "sourceType": "university",
+            "url": "https://news.mit.edu/2010/cat-lapping-1112"
+          },
+          {
+            "id": "vt",
+            "publisher": "Virginia Tech",
+            "title": "Virginia Tech, MIT, Princeton collaborate on cat study that shows intriguing gravity issues",
+            "sourceType": "university",
+            "url": "https://news.vt.edu/articles/2010/11/111210-engineering-jung.html"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "High-speed recordings of domestic cats show that the tongue extends downward and curls back at the tip. The upper (dorsal) surface of the curled tip barely touches the water, rather than dipping below it or scooping a tongueful.",
+            "sourceIds": [
+              "mit",
+              "vt"
+            ]
+          },
+          {
+            "claim": "Adhesion makes water cling to the tongue. As the tongue retracts rapidly, it draws up a narrow column of liquid that connects the tongue to the bowl surface.",
+            "sourceIds": [
+              "mit",
+              "vt"
+            ]
+          },
+          {
+            "claim": "Inertia keeps the moving liquid rising briefly; gravity pulls it back down. If the upward motion is not intercepted, gravity makes the water column pinch off and collapse back into the bowl.",
+            "sourceIds": [
+              "mit",
+              "vt"
+            ]
+          },
+          {
+            "claim": "The cat closes its jaws to capture the top of the column before it collapses.",
+            "sourceIds": [
+              "mit",
+              "vt"
+            ]
+          },
+          {
+            "claim": "MIT reports that domestic cats averaged about 4 laps per second in the study. High-speed imaging resolves movements that are too fast to follow by eye.",
+            "sourceIds": [
+              "mit",
+              "vt"
+            ]
+          },
+          {
+            "claim": "The researchers also used a robotic tongue model moving up and down over water to explore how lapping works.",
+            "sourceIds": [
+              "mit"
+            ]
+          }
+        ]
+      },
+      "group": "cats"
+    }
   }
 ]
