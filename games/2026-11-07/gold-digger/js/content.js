@@ -59,7 +59,7 @@ export const SIGNS = ['MIND YOUR HEAD', 'NO SINGING NEAR THE STALACTITES', '312 
 // [key, text with # for the number, gold per unit scale, colour]
 export const JOBS = {
   smash: { t: 'Smash # crates, barrels or urns', g: 500 }, lamps: { t: 'Light # old lanterns', g: 700 }, critter: { t: 'Catch # cave critters', g: 700 },
-  gold: { t: 'Gather #  gold in this level', g: 600 }, geode: { t: 'Crack # geodes', g: 700 }, chime: { t: 'Solve the singing crystals', g: 1200 },
+  gold: { t: 'Gather # gold in this level', g: 600 }, geode: { t: 'Crack # geodes', g: 700 }, chime: { t: 'Solve the singing crystals', g: 1200 },
   rat: { t: 'Rob the pack rat', g: 1000 }, streak: { t: 'Reach a gold streak of #', g: 800 }, explore: { t: 'Light up #% of the level', g: 900 },
   finds: { t: 'Make # discoveries', g: 900 }, kills: { t: 'See off # creatures', g: 700 }, cart: { t: 'Send the ore cart rolling', g: 600 },
   shrine: { t: 'Leave an offering at the shrine', g: 700 }, fish: { t: 'Land a fish', g: 900 }, secret: { t: 'Open a sealed vault', g: 1000 },

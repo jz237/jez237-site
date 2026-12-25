@@ -8,7 +8,7 @@
 // (dent(): vertices pushed into the rock, normals tilted, fresh stone or soot in the vertex colours) without a re-mesh;
 // the dents are kept and re-applied whenever a chunk is re-meshed.
 import * as THREE from '../vendor/three.module.min.js';
-import { T } from './config.js?v=20';
+import { T } from './config.js?v=21';
 
 export const S = 0.5;                  // sample spacing (m)
 export const Z0 = -15, Z1 = 5;         // depth range (camera side is +z)

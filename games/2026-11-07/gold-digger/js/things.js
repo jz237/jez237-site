@@ -2,9 +2,9 @@
 // crystals, an ore chute, a shrine, the mole trader, a mine cart, geodes, power-ups, a will-o'-the-wisp, a fishing
 // rod, contracts and level events. Plain data in W.things, stepped with the simulation, so replays stay exact.
 // Everything random here draws from its own stream (W.trs): adding a crate never moves a bat.
-import { T, PHYS, LOOT } from './config.js?v=20';
-import { CRITTERS, CRITTERS_PER, MINERALS, FISH, BUFFS, BUFF_KEYS, WARES, SIGNS, MOLE_LINES, JOBS, EVENTS, COMBO_T, comboMul } from './content.js?v=20';
-import { tileAt, solidT, standable } from './physics.js?v=20';
+import { T, PHYS, LOOT } from './config.js?v=21';
+import { CRITTERS, CRITTERS_PER, MINERALS, FISH, BUFFS, BUFF_KEYS, WARES, SIGNS, MOLE_LINES, JOBS, EVENTS, COMBO_T, comboMul } from './content.js?v=21';
+import { tileAt, solidT, standable } from './physics.js?v=21';
 
 const trnd = (W) => { W.trs = (W.trs + 0x6D2B79F5) >>> 0; let t = W.trs; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const tr = (W, a, b) => a + (b - a) * trnd(W);
@@ -157,7 +157,7 @@ export function placeThings(W, seed) {
 }
 
 // ------------------------------------------------------------------ contracts
-export function jobText(j) { return JOBS[j.k].t.replace('#', j.k === 'quick' ? `${Math.floor(j.n / 60)}:${String(j.n % 60).padStart(2, '0')}` : j.n.toLocaleString('en-US')); }
+export function jobText(j) { const t = JOBS[j.k].t; return (j.n === 1 ? t.replace('discoveries', 'discovery').replace(/(lanterns|critters|geodes|creatures|veins)$/, (w) => w.slice(0, -1)) : t).replace('#', j.k === 'quick' ? `${Math.floor(j.n / 60)}:${String(j.n % 60).padStart(2, '0')}` : j.n.toLocaleString('en-US')); }
 function makeJobs(W) {
   const count = (k) => W.things.filter((t) => t.k === k).length, M = W.M;
   const d = W.endless ? Math.min(4, Math.floor(W.endlessN / 3)) : W.depth, pool = [];

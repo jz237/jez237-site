@@ -1,11 +1,11 @@
 // ?test=1 self-test: determinism, exact replays, level generation, the difficulty ramp, every boss can be hurt,
 // every biome renders without errors and without new shader programs after warm-up.
-import { RAMP, DEPTHS, LEVELS, rampAt, STEP, BIOMES, REWARDS } from './config.js?v=20';
-import { makeWorld, step, drainEvents, cloneWorld } from './sim.js?v=20';
-import { Autopilot } from './ai.js?v=20';
-import { Recorder, Replay } from './replay.js?v=20';
-import { buildNav, validateLevel } from './nav.js?v=20';
-import { bossHit } from './boss.js?v=20';
+import { RAMP, DEPTHS, LEVELS, rampAt, STEP, BIOMES, REWARDS } from './config.js?v=21';
+import { makeWorld, step, drainEvents, cloneWorld } from './sim.js?v=21';
+import { Autopilot } from './ai.js?v=21';
+import { Recorder, Replay } from './replay.js?v=21';
+import { buildNav, validateLevel } from './nav.js?v=21';
+import { bossHit } from './boss.js?v=21';
 
 const hashW = (W) => { const P = W.players[0]; let h = 0; const s = `${P.x.toFixed(5)}|${P.y.toFixed(5)}|${P.hp}|${P.oil.toFixed(3)}|${W.score}|${W.n}|${W.bats.map((b) => b.x.toFixed(3) + b.st).join()}|${W.loot.filter((l) => l.got).length}|${W.M.tiles.reduce((a, t, i) => (a + t * (i % 97)) | 0, 0)}`; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return h; };
 

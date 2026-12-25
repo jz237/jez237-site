@@ -2,8 +2,8 @@
 // and his stall, signposts, the pack rat, powder barrels, bounce caps, power-ups, critters, minerals, fish and the pit
 // canary. Same kit, same shared materials and the same conventions as models.js (metres, +Y up, faces +X, feet at 0).
 import * as THREE from '../vendor/three.module.min.js';
-import { hdr, relic, oilCan, dynamite, flare, canteen, keg, Kit, protoMake as make, by, PAL as C, modelRng as rng, box, cyl, sph, hemi, cap, tor, cone, octa, rbox, lathe, tube, plate, lump, roughen, prism } from './models.js?v=20';
-import { CRITTERS, MINERALS, FISH } from './content.js?v=20';
+import { hdr, relic, oilCan, dynamite, flare, canteen, keg, Kit, protoMake as make, by, PAL as C, modelRng as rng, box, cyl, sph, hemi, cap, tor, cone, octa, rbox, lathe, tube, plate, lump, roughen, prism } from './models.js?v=21';
+import { CRITTERS, MINERALS, FISH } from './content.js?v=21';
 
 const P2 = Math.PI / 2;
 const mix = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), t);

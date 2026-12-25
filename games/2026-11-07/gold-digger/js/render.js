@@ -4,20 +4,20 @@
 // re-aimed every frame at the nearest flares, fires, lanterns, crystals and lava): their number never changes,
 // so no material ever recompiles mid-game.
 import * as THREE from '../vendor/three.module.min.js';
-import { T, SOLID, PHYS, TOOLS, GEMS, BIOMES, variantOf } from './config.js?v=20';
-import { Cave, rockMaterial } from './cavemesh.js?v=20';
-import { rockTextures, spriteTextures, waterTextures } from './textures.js?v=20';
-import { FX, CALM } from './fx.js?v=20';
-import { Post } from './post.js?v=20';
-import * as MD from './models.js?v=20';
-import { buildDecor, bake } from './decor.js?v=20';
-import { Digger, loadDiggerAsset } from './digger.js?v=20';
-import { buildDetail } from './detail.js?v=20';
-import { buildLiving } from './living.js?v=20';
-import { buildLoose } from './loose.js?v=20';
-import { protos as rockProtos } from './detail.js?v=20';
-import { ThingViews, Portraits } from './thingviews.js?v=20';
-import * as M2 from './models2.js?v=20';
+import { T, SOLID, PHYS, TOOLS, GEMS, BIOMES, variantOf } from './config.js?v=21';
+import { Cave, rockMaterial } from './cavemesh.js?v=21';
+import { rockTextures, spriteTextures, waterTextures } from './textures.js?v=21';
+import { FX, CALM } from './fx.js?v=21';
+import { Post } from './post.js?v=21';
+import * as MD from './models.js?v=21';
+import { buildDecor, bake } from './decor.js?v=21';
+import { Digger, loadDiggerAsset } from './digger.js?v=21';
+import { buildDetail } from './detail.js?v=21';
+import { buildLiving } from './living.js?v=21';
+import { buildLoose } from './loose.js?v=21';
+import { protos as rockProtos } from './detail.js?v=21';
+import { ThingViews, Portraits } from './thingviews.js?v=21';
+import * as M2 from './models2.js?v=21';
 
 export function pickQuality(name) {
   const mobile = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad/i.test(navigator.userAgent);
@@ -240,7 +240,7 @@ export class Renderer {
 
   // the realistic digger (a skinned, motion-captured body); the old built digger stands in if it fails to load
   async loadDigger() {
-    try { this.digGltf = await loadDiggerAsset('assets/digger.glb?v=20'); } catch (e) { console.warn('digger asset', e); }
+    try { this.digGltf = await loadDiggerAsset('assets/digger.glb?v=21'); } catch (e) { console.warn('digger asset', e); }
   }
   makePlayer() {
     if (this.digGltf) {

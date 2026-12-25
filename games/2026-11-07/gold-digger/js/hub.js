@@ -1,8 +1,8 @@
 // Version 2 screens. Everything here is added to the page from script (markup and styles), so the game also runs under
 // an older copy of index.html while a release rolls out. It draws; main.js owns the state and passes it in as X.
-import { T, BIOMES, LEVELS, DEPTHS, UPGRADES, MEDALS, RELICS, FOSSILS, WONDERS, NOTES, CREATURES, RANKS, REWARDS, DIFFICULTY } from './config.js?v=20';
-import { CRITTERS, MINERALS, FISH, BUFFS, WARES, MODS, MOD_GOOD, MOD_BAD, JOBS, EVENTS, comboMul, COMBO_T } from './content.js?v=20';
-import { jobText } from './things.js?v=20';
+import { T, BIOMES, LEVELS, DEPTHS, UPGRADES, MEDALS, RELICS, FOSSILS, WONDERS, NOTES, CREATURES, RANKS, REWARDS, DIFFICULTY } from './config.js?v=21';
+import { CRITTERS, MINERALS, FISH, BUFFS, WARES, MODS, MOD_GOOD, MOD_BAD, JOBS, EVENTS, comboMul, COMBO_T } from './content.js?v=21';
+import { jobText } from './things.js?v=21';
 
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => Math.round(n || 0).toLocaleString('en-US');
