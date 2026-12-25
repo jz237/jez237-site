@@ -223,6 +223,93 @@
     }
   },
   {
+    "id": "2026-12-25-factual-infographic-factual-infographic-egyptian-mau",
+    "title": "Factual infographic: Egyptian Mau",
+    "tests": "factual_subtype: cat-infographic; cat_category: cat-breeds; ; archive_slot=2026-12-25T16:20; concept=egyptian-mau-spotted-breed-portrait-flank-fold-coat-variation; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create the finished CAT ATLAS breed plate itself, edge to edge, an elegant warm-ivory gouache and fine graphite natural-history illustration with slate-blue shadows and restrained bronze accents. No photographed sheet, no decorative frame, no dashboards or boxes. A very large adult silver Egyptian Mau dominates the center, standing in clean side profile with its head turned slightly toward the viewer, long relaxed tail sweeping around the lower composition. The low side light catches short silvery fur and delicately models a medium-sized, muscular but graceful domestic cat. Dark charcoal torso markings are separate non-rosetted spots, varied in size and shape, some elongated, no stamped rows. Anatomically credible high rear stance, four properly placed paws, natural loose flank fold, banded dark-tipped tail. Pose and markings must be natural, not anthropomorphic.\nSet the exact headline “Egyptian Mau” above subtitle “A spotted domestic shorthair”. Compose open, clean text islands in negative space around the silhouette with thin precise leader lines. Body leader, “Torso spots vary in size and shape. The pattern need not match on both sides.” Beside it a small open graphite study of two sides of the same torso with differing mappings of round, oval and irregular spots. Trace the hero’s tail with a separate label, “Tail rings end in a dark tip.”\nAt upper right, place a substantial head study turning toward the light, with a soft rounded wedge, gently slanted almond eyes and pale gooseberry-green irises. Point to the respective structures and print “Softly rounded wedge, not a pointed muzzle.” and “Almond-shaped eyes tilt toward the ears; adult eye color is gooseberry green.” Add a short open annotation, “M on the forehead; dark lines along the cheeks.”\nNear the hindquarters, show a delicate magnified graphite contour study of the underside of the flank joining the rear thigh, NOT a dissection. Text: “A loose skin fold extends from flank toward hind knee.” Follow the rear leg to the paw with an unobtrusive line and “Longer hind legs give a tiptoe appearance.”\nAlong one lower arc, flow three brush-edged realistic fur studies directly into white space, not boxed: “Silver”, “Bronze”, “Black smoke”. Use distinctly cool pale silver and warm bronze grounds and dark smoke fur. Show a few visibly banded individual hairs in a tiny open magnification adjacent to the silver and bronze swatches, with text “CFA show colors. Silver and bronze: dense, resilient fur with ticking, or dark and light bands on individual hairs. Black smoke: finer, silkier fur.”\nIn the generous upper-left opening, a small text-only historical note with the heading “The modern breed” and the exact copy “Nathalie Troubetskoy began a breeding program in Italy. Three Maus traveled with her to the United States in 1956.” Under it, “Spotted cats in ancient Egyptian art resemble the Mau, but resemblance alone does not prove ancestry.” No pseudo-hieroglyphs, ancient pedigree arrows or temperament claims. Use clear high-contrast type, clean line lengths, and no additional invented labels. The composition should feel like a luminous, carefully observed natural history portrait with genuinely useful field notes, not a grid of equal components.",
+    "image": "images/2026-12-25-factual-infographic-factual-infographic-egyptian-mau.jpg",
+    "thumb": "thumbs/2026-12-25-factual-infographic-factual-infographic-egyptian-mau.webp",
+    "color": "#d6cbbc",
+    "date": "2026-12-25",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1122x1402",
+    "dedup": {
+      "conceptKey": "egyptian-mau-spotted-breed-portrait-flank-fold-coat-variation",
+      "imageSha256": "a01ff54f7e5c64bbb001202aa5f39984dc968e0856257f874aa3e7fd173079b5",
+      "imageDHash": "889ca998d89ef252"
+    },
+    "factualInfographic": {
+      "topic": "Egyptian Mau",
+      "description": "A Cat Atlas portrait of the Egyptian Mau, tracing the modern breed’s history and showing how to recognize its spots, face, stance and coat variations.",
+      "sourceNote": "Cat Fanciers’ Association breed history and standard: https://cfa.org/breed/egyptian-mau/ ; Fédération Internationale Féline breed standard: https://fifeweb.org/wp-content/uploads/2023/10/MAU.pdf",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-25T21:21:28.618255+00:00",
+        "sources": [
+          {
+            "id": "cfa",
+            "publisher": "Cat Fanciers’ Association",
+            "title": "Egyptian Mau: Breed history and breed standard",
+            "sourceType": "standards-body",
+            "url": "https://cfa.org/breed/egyptian-mau/"
+          },
+          {
+            "id": "fife",
+            "publisher": "Fédération Internationale Féline",
+            "title": "Egyptian Mau breed standard (MAU)",
+            "sourceType": "standards-body",
+            "url": "https://fifeweb.org/wp-content/uploads/2023/10/MAU.pdf"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "The Egyptian Mau is a medium-sized, muscular domestic shorthair breed known for its spotted pattern.",
+            "sourceIds": [
+              "cfa",
+              "fife"
+            ]
+          },
+          {
+            "claim": "The modern breed’s history includes a breeding program started by Nathalie Troubetskoy in Italy; three Maus accompanied her to the United States in 1956. Ancient Egyptian art depicts spotted cats resembling the Mau, but resemblance alone does not establish a direct pedigree.",
+            "sourceIds": [
+              "cfa"
+            ]
+          },
+          {
+            "claim": "Distinct torso spots vary in size and may be round, oval or irregular; the pattern does not need to match on both sides. Stripes are part of the pattern too: an M on the forehead, dark lines on the cheeks and rings on a dark-tipped tail.",
+            "sourceIds": [
+              "cfa"
+            ]
+          },
+          {
+            "claim": "The head is a softly rounded wedge, not a pointed muzzle. The almond-shaped eyes tilt slightly toward the ears. Gooseberry green is the adult eye color described by the standards.",
+            "sourceIds": [
+              "cfa",
+              "fife"
+            ]
+          },
+          {
+            "claim": "The hind legs are proportionately longer, giving the standing cat a tiptoe appearance. A loose fold of skin runs from the flank toward the hind knee.",
+            "sourceIds": [
+              "cfa",
+              "fife"
+            ]
+          },
+          {
+            "claim": "Silver, bronze and black smoke are the CFA show colors. Silver and bronze have dense, resilient fur with darker bands separated by lighter ones on individual hairs (ticking). Black smoke has finer, silkier fur.",
+            "sourceIds": [
+              "cfa",
+              "fife"
+            ]
+          }
+        ]
+      },
+      "group": "cats"
+    }
+  },
+  {
     "id": "2026-12-24-factual-infographic-factual-infographic-retinitis-pigmentos",
     "title": "Factual infographic: Retinitis pigmentosa — Why night and side vision fade",
     "tests": "factual_subtype: medical-health-infographic; ; archive_slot=2026-12-24T23:20; concept=retinitis-pigmentosa-rod-cone-degeneration-peripheral-field-narrowing; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",

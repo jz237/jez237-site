@@ -24426,5 +24426,66 @@
     ]
    }
   ]
+ },
+ "2026-12-25-factual-infographic-factual-infographic-egyptian-mau": {
+  "dek": "The Egyptian Mau is a medium-sized, muscular domestic shorthair with individually varied spots. Its face and tail carry stripes as part of the same coat pattern.",
+  "glance": [
+   [
+    "Breed",
+    "Egyptian Mau"
+   ],
+   [
+    "Build",
+    "Medium-sized and muscular"
+   ],
+   [
+    "Adult eyes",
+    "Gooseberry green"
+   ],
+   [
+    "CFA show colors",
+    "Silver, bronze and black smoke"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "The modern breed’s recorded history",
+    "body": [
+     "Nathalie Troubetskoy started a breeding program in Italy. Three Egyptian Maus accompanied her to the United States in 1956. Spotted cats in ancient Egyptian art resemble the Mau, but resemblance alone does not establish a direct pedigree."
+    ],
+    "sources": [
+     "cfa"
+    ]
+   },
+   {
+    "heading": "Spots on the body, stripes elsewhere",
+    "body": [
+     "The distinct spots on the torso vary in size and can be round, oval or irregular. The pattern need not match on both sides. The forehead carries a marking shaped like an M, dark lines run along the cheeks, and the tail has rings and a dark tip."
+    ],
+    "sources": [
+     "cfa"
+    ]
+   },
+   {
+    "heading": "The face and standing posture",
+    "body": [
+     "The head is a softly rounded wedge without a pointed muzzle. The almond-shaped eyes tilt slightly toward the ears, and the standards describe the adult color as gooseberry green. The proportionately longer hind legs give the standing cat a tiptoe appearance. A loose fold of skin extends from the flank toward the hind knee."
+    ],
+    "sources": [
+     "cfa",
+     "fife"
+    ]
+   },
+   {
+    "heading": "Color and texture vary",
+    "body": [
+     "Silver, bronze and black smoke are the CFA show colors. Silver and bronze fur is dense and resilient. Its individual hairs show ticking, with darker bands separated by lighter ones. Black smoke fur is finer and silkier."
+    ],
+    "sources": [
+     "cfa",
+     "fife"
+    ]
+   }
+  ]
  }
 }
