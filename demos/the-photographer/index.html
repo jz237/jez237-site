@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#160f0a">
+<title>The Photographer — Market Street, 1946</title>
+<meta name="description" content="Step into a torn photograph. Walk Market Street in 1946 and recover five objects that bring the morning back to life. An interactive short story for headphones, mouse or touch.">
+<link rel="icon" href="data:,">
+<link rel="preload" href="plates/torn.webp" as="image" fetchpriority="high">
+<link rel="stylesheet" href="stage.css">
+<link rel="stylesheet" href="printbook.css">
+<link rel="stylesheet" href="table17.css">
+<link rel="stylesheet" href="camera.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head><body>
+<main id="stage" data-phase="title">
+ <canvas id="gl" aria-label="Market Street, June 18, 1946"></canvas>
+ <div id="shut" hidden aria-hidden="true"></div>
+ <figure id="inHand" hidden>
+  <img alt="Rose at the very same table" draggable="false">
+  <figcaption>Hold to see through</figcaption>
+ </figure>
+ <section id="desk" aria-labelledby="title">
+  <div id="table"></div><div id="contact" aria-hidden="true"></div>
+  <div id="mount"><canvas id="print" aria-label="Torn silver print of a busy street with trolley tracks"></canvas></div>
+  <div id="title-card">
+   <div class="label dateline"><span>Market Street<span class="date-sep"> &nbsp; / &nbsp; </span><time datetime="1946-06-18">June 18, 1946</time></span></div>
+   <h1 id="title"><em>The</em> Photographer</h1>
+   <p>Five things were left behind.<br>Find them and the street comes back to life.</p>
+   <button id="start" class="primary" disabled>Developing…</button>
+   <div class="label headphones">Best with headphones</div>
+  </div>
+ </section>
+ <section id="hud" aria-label="Street controls" hidden>
+  <button id="album"><span class="label">Album</span><span id="count">0 / 5</span><span id="perfs"></span></button>
+  <div id="target"><button id="beacon" aria-label="Walk to the next object"><span></span></button><span id="tag"></span></div>
+  <button id="direction" aria-label="Walk toward marker or stop"></button>
+  <div id="guide"></div>
+  <button id="pickup" class="primary" hidden>Examine</button>
+  <button id="scope" aria-label="Zoom in on the street" aria-pressed="false" title="Zoom">
+   <svg viewBox="0 0 32 32" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" aria-hidden="true">
+    <circle cx="13" cy="13" r="9"/><path d="M19.5 19.5 27 27 M9 13h8"/><path class="plus" d="M13 9v8"/>
+   </svg>
+  </button>
+  <button id="carry" aria-label="Street camera" title="Street camera · F" hidden>
+   <svg viewBox="0 0 32 32" stroke="currentColor" fill="none" stroke-width="1.8" aria-hidden="true">
+    <path d="M4 9h5l2-4h10l2 4h5q2 0 2 2v14q0 2-2 2H4q-2 0-2-2V11q0-2 2-2Z"/>
+    <circle cx="16" cy="18" r="6.3"/><path d="M24 13h3"/>
+   </svg>
+  </button>
+  <div id="stick" aria-label="Movement stick"><div id="nub"></div></div>
+ </section>
+ <div id="tools">
+  <button id="look" aria-label="Magnify the print. Drag or use arrow keys. Plus and minus to change power, Escape to put away." title="Magnify the print · Drag or use arrow keys" aria-pressed="false" aria-controls="print" hidden>
+   <svg viewBox="0 0 32 32" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" aria-hidden="true">
+    <circle cx="13" cy="13" r="9"/><path d="M19.5 19.5 27 27 M9 13h8"/><path class="plus" d="M13 9v8"/>
+   </svg>
+  </button>
+  <button id="cc" aria-label="Captions" aria-pressed="true" title="Captions">CC</button>
+  <button id="mute" aria-label="Sound" aria-pressed="true" title="Sound"></button>
+  <button id="help" aria-label="Help and pause" title="Help and pause" hidden>?</button>
+ </div>
+ <button id="skip" class="label" hidden>Skip intro &nbsp; ›</button>
+ <button id="leave" class="label" hidden>Back to street</button>
+ <div id="returnBar">
+  <button id="studyBack" class="label" hidden>Back to clue</button>
+  <button id="lift" class="label" aria-pressed="false" hidden>Lift portrait</button>
+  <button id="trip" class="label" hidden>Take photo</button>
+  <span id="frameNote" class="label" role="status">Drag to frame</span>
+  <button id="depart" class="label" hidden>Take a ride</button>
+  <button id="readAlong" class="label" hidden>Read along</button>
+ </div>
+ <nav id="study" aria-label="Close views" hidden>
+  <button id="studyPrev" aria-label="Previous view">‹</button>
+  <button id="specimen" title="Center the view" aria-live="polite" class="label"></button>
+  <button id="studyNext" aria-label="Next view">›</button>
+  <button id="widen" aria-label="Zoom out" hidden>−</button>
+  <button id="studyZoom" aria-label="Magnify">+</button>
+ </nav>
+ <div id="caption" role="status" aria-live="polite"></div>
+ <section id="memory" aria-labelledby="object" hidden>
+  <button id="macro" aria-label="Inspect both photographs"><img id="evidence" alt=""><span aria-hidden="true">2 views <b>+</b></span></button>
+  <div class="info"><div class="label" id="number"></div><h2 id="object"></h2>
+  <p id="note"></p><p id="restoration"></p>
+  <div id="effect"></div><div class="actions"><button id="listen">Listen again</button><button id="close" class="primary">Keep walking</button></div></div>
+ </section>
+ <div id="veil"></div>
+ <div id="turn" aria-hidden="true" hidden>
+  <img id="restored" alt="">
+  <figure id="moment"><img alt=""><figcaption>Table 17</figcaption></figure>
+ </div>
+ <section id="back" aria-labelledby="answer" hidden>
+  <div id="backInner">
+   <div id="prints">
+    <button id="then" aria-label="Enlarge the photograph of Rose at Table 17"><img alt="Rose in the blue dress, at their table"><span>Rose · Table 17</span></button>
+    <button id="portrait" aria-label="Enlarge the photograph of Walter"><img alt="Walter holding a press camera on Market Street"><span>Market St. · 17</span></button>
+   </div>
+   <div id="message">
+    <div class="label">On the reverse &nbsp; / &nbsp; June 18, 1946</div>
+    <h2 id="answer"></h2><p id="why"></p>
+    <blockquote></blockquote>
+    <div id="signed"><canvas width="120" height="120" aria-hidden="true"></canvas><span></span></div>
+    <div class="actions"><button id="explore" class="primary" aria-label="Walk the restored street"><span>Walk the restored street</span><span class="shortWay">Go outside</span></button><button id="booth" aria-label="Sit at Table 17"><span>Sit at </span>Table 17</button><button id="restart">Begin again</button></div>
+   </div>
+  </div>
+ </section>
+ <div id="shade" hidden><section id="panel" role="dialog" aria-modal="true" aria-labelledby="heading"><h2 id="heading"></h2><div id="contents" role="group" aria-labelledby="heading"></div><button class="primary" id="resume">Resume</button></section></div>
+ <p id="status" role="alert" hidden></p>
+</main>
+<noscript>Enable JavaScript to walk into the photograph.</noscript>
+<script type="module" src="roll.js"></script>
+</body></html>

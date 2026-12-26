@@ -7,7 +7,7 @@
 <link rel="icon" href="../assets/brand.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0f14">
-<link id="catalog" rel="preload" as="fetch" href="catalog.json?v=ec39eef63a05" crossorigin>
+<link id="catalog" rel="preload" as="fetch" href="catalog.json?v=f54fc5207592" crossorigin>
 <script src="assets/theme.js?v=20261124"></script>
 <link rel="stylesheet" href="assets/demos.css?v=20261217">
 <script type="module" src="assets/gallery.mjs?v=20261217"></script>
@@ -44,7 +44,7 @@
 <form id="filters" role="search" aria-label="Search the entire lab" hidden>
   <label class="search-box">
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
-    <input type="search" name="q" aria-label="Search all demos" placeholder="Search all 44 demos" maxlength="100" autocomplete="off" aria-controls="cards">
+    <input type="search" name="q" aria-label="Search all demos" placeholder="Search all 45 demos" maxlength="100" autocomplete="off" aria-controls="cards">
   </label>
   <select name="topic" aria-label="Topic" aria-controls="cards"><option value="">All topics</option><option value="aquariums">Aquariums</option><option value="engineering">Engineering</option><option value="films">Films</option><option value="nature">Life &amp; nature</option><option value="places">Places</option><option value="simulations">Simulations</option></select>
   <select name="control" aria-label="Controls" aria-controls="cards"><option value="">All controls</option><option value="touch">Touch</option><option value="keyboard">Keyboard</option><option value="gamepad">Gamepad</option></select>
@@ -52,7 +52,7 @@
 <!-- FILTERS END -->
 <p id="search-error" hidden>Search is unavailable. Browse the collection by page below.</p>
 <div class="result-bar">
-<div class="status"><p id="results" role="status" aria-atomic="true">Demos 1–10 of 44</p><button type="button" id="clear" hidden>Clear filters</button></div>
+<div class="status"><p id="results" role="status" aria-atomic="true">Demos 1–10 of 45</p><button type="button" id="clear" hidden>Clear filters</button></div>
 <!-- PAGINATION TOP START -->
 <nav class="pagination" aria-label="Demo pages (top)">
   <span aria-current="page" aria-label="Page 1">1</span><a href="page-2#experiments" aria-label="Page 2">2</a><a href="page-3#experiments" aria-label="Page 3">3</a><a href="page-4#experiments" aria-label="Page 4">4</a><a href="page-5#experiments" aria-label="Page 5">5</a>
@@ -62,8 +62,26 @@
 <div id="empty" hidden><h2>No demos found</h2><p>Try fewer words or clear the filters.</p></div>
 <div id="cards" class="demo-grid">
 <!-- CATALOG START -->
-<article class="demo-card featured" data-id="052">
-  <a class="preview" href="level-one-forever/" tabindex="-1"><img src="assets/level-one-forever.jpg" width="1680" height="1050" alt="The keeper jumps toward a golden square where a 16-bit harbor meets a sunlit 3D causeway. A red scarf trails across the dividing line." fetchpriority="high" decoding="async"></a>
+<article class="demo-card featured" data-id="053">
+  <a class="preview" href="the-photographer/" tabindex="-1"><img src="assets/the-photographer.jpg" width="1680" height="1050" alt="A red and cream No. 17 streetcar approaches on wet rails. A traffic officer raises his hand beneath a theater marquee, with the clock tower beyond." fetchpriority="high" decoding="async"></a>
+  <div class="details">
+    <div class="card-meta"><span>Interactive film</span><span aria-hidden="true">№ 053</span></div>
+    <h2>The Photographer</h2>
+    <p class="description">Step into a torn photograph of Market Street in 1946. Five things left behind tell you who held the camera and why.</p>
+    <p class="requirements">Touch · Keyboard</p>
+    <div class="actions">
+      <a class="primary" href="the-photographer/" aria-label="Launch The Photographer">Launch <span aria-hidden="true">→</span></a>
+    </div>
+    <details><summary>Details &amp; controls<span class="sr-only"> for The Photographer</span></summary>
+      <p>A scratch splits the pavement. A water stain hangs over the diner. Each object you find restores a little more of the block in color, motion and sound.</p>
+      <ul><li>Hold a magnifying glass over the original print, then follow its paper fibers into the street.</li><li>Read the local paper, peer into the watchmaker’s shop or ride the No. 17 streetcar.</li><li>Use the press camera or frame your own view from the pavement. Save a photograph to keep it.</li><li>Return after the story to compare the two prints and look through 17 upstairs windows.</li></ul>
+      <p>Drag to look. Walk with WASD or the touch stick. Tap a marker or press G to follow it. Choose Examine or press E at a clue. Open Album with J. Once you find the lens cap, choose Street camera or press F to take pictures. Save any you want to keep before you reload.</p><p>Five clues · Narration and captions · WebGL 2</p>
+      <a href="https://github.com/jz237/jez237-site/tree/main/demos/the-photographer">View source on GitHub ↗</a>
+    </details>
+  </div>
+</article>
+<article class="demo-card" data-id="052">
+  <a class="preview" href="level-one-forever/" tabindex="-1"><img src="assets/level-one-forever.jpg" width="1680" height="1050" alt="The keeper jumps toward a golden square where a 16-bit harbor meets a sunlit 3D causeway. A red scarf trails across the dividing line." loading="lazy" decoding="async"></a>
   <div class="details">
     <div class="card-meta"><span>Adventure platformer</span><span aria-hidden="true">№ 052</span></div>
     <h2>Level One, Forever</h2>
@@ -219,25 +237,6 @@
       <ul><li>Watch the one-hour Director’s Voyage or set out on a seeded, endless route</li><li>Drag to explore, fly closer, bookmark a view and rejoin the journey</li><li>Hear an original score and spatial effects move with you through twelve kinds of crossing</li><li>Open the atlas to see where observation ends and invention begins</li></ul>
       <p>Choose Begin with sound, then F for fullscreen. Drag or pinch to explore; tap Rejoin to return. Headphone, speaker and night mixes are in Settings.</p><p>60 encounters · Spatial audio · WebGL 2</p>
       <a href="https://github.com/jz237/jez237-site/tree/main/demos/beyond-the-observable-ii">View source on GitHub ↗</a>
-    </details>
-  </div>
-</article>
-<article class="demo-card" data-id="041">
-  <a class="preview" href="lacuna-07/" tabindex="-1"><img src="assets/lacuna-07.jpg" width="1680" height="1050" alt="A translucent loop of ivory tissue, amber chambers and wet eyes suspended in a cylindrical glass tank under a white inspection lamp" loading="lazy" decoding="async"></a>
-  <div class="details">
-    <div class="card-meta"><span>Interactive horror</span><span aria-hidden="true">№ 041</span></div>
-    <h2>LACUNA / 07 · The Alien Specimen</h2>
-    <p class="description">You wipe a fingerprint from the observation glass. Something in the tank puts it back. Watch the film, study the creature up close or take the night shift when containment starts to fail.</p>
-    <p class="notice">Body horror, clusters of eyes and sudden sounds.</p>
-    <p class="requirements">Touch · Keyboard</p>
-    <div class="actions">
-      <a class="primary" href="lacuna-07/" aria-label="Launch LACUNA / 07 · The Alien Specimen">Launch <span aria-hidden="true">→</span></a>
-      <a class="alternate" href="lacuna-07/?chapter=9">After the birth · 5:00</a>
-    </div>
-    <details><summary>Details &amp; controls<span class="sr-only"> for LACUNA / 07 · The Alien Specimen</span></summary>
-      <ul><li>Watch the 15:15 film or skip to the new five-minute continuation</li><li>Call the daughter to the glass, follow her in macro and scan her beating chambers</li><li>Switch to thermal or UV, measure four samples and grow a specimen between visits</li><li>Play a separate 2:44 containment incident with six possible outcomes</li></ul>
-      <p>Intense body horror, clusters of eyes and sudden sounds. Quiet mix and reduced motion are available before entry. The original 10:15 cut is under Chapters. Evolution is optional and saves only on this device.</p><p>WebGL 2 · Spatial audio · 4K stills</p>
-      <a href="https://github.com/jz237/jez237-site/tree/main/scripts/lacuna-07">View source on GitHub ↗</a>
     </details>
   </div>
 </article>

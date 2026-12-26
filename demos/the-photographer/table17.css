@@ -1,0 +1,32 @@
+/* The last print. Keep the two original exits in their reading order. */
+#message #booth{color:#792f1b;text-underline-offset:4px;text-decoration-thickness:1px}
+#lift{display:flex;align-items:center;gap:8px;padding:0 15px;min-height:44px;
+ border:1px solid #ffefd6a1;border-radius:25px;background:#f9e5be;color:#23190f;
+ letter-spacing:.04em;box-shadow:0 3px 8px #1f120741}
+#lift:before{content:"";box-sizing:border-box;width:16px;height:14px;border:2px solid currentColor;
+ border-bottom-width:4px;transform:rotate(-7deg)}
+#lift[aria-pressed=true]{background:#662c1c;color:#ffeace}
+#lift[aria-pressed=true]:before{transform:rotate(7deg)}
+#inHand{position:absolute;pointer-events:none;left:50%;top:50%;z-index:2;
+ margin:0;box-sizing:content-box;transform-origin:50% 50%;isolation:isolate;
+ filter:drop-shadow(1px 3px 2px #13090465) drop-shadow(2px 15px 15px #1d130c6e);
+ transition:opacity .25s ease-out}
+#inHand img{width:100%;height:100%;display:block}
+#inHand::before{content:"";position:absolute;inset:calc(-1 * var(--rim)) calc(-1 * var(--rim)) -25px;
+ background:#ebdcbc url('plates/verso.webp') center / cover;
+ z-index:-1;clip-path:polygon(.26% 0,31% .08%,76% 0,99.8% .11%,100% 33%,99.95% 77%,
+  99.6% 99.65%,78% 99.97%,23% 99.8%,.09% 100%,0 30%)}
+#inHand figcaption{position:absolute;width:100%;text-align:center;bottom:-23px;
+ font:14px/21px Block,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#48301e}
+#inHand.through{opacity:.098}
+#inHand::after{content:"";inset:0;position:absolute;box-shadow:inset 0 0 17px #4f230e32;
+ background:linear-gradient(101deg,#fff9dc05,#fff8c911 34%,transparent 46%)}
+@media (prefers-reduced-motion:no-preference){
+ #inHand.lifted{animation:raising .49s cubic-bezier(.3,.7,.18,1) both}
+ @keyframes raising{from{margin-top:15vh;rotate:5deg;opacity:0}to{margin-top:0;rotate:0}}
+}
+@media (prefers-reduced-motion:reduce){#inHand{transition:none}}
+@media (max-width:740px) or (max-height:475px){
+ #lift{padding:0 11px;font-size:13px;letter-spacing:.019em}
+ #lift:before{width:14px;height:13px}
+}

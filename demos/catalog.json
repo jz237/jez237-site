@@ -1,5 +1,38 @@
 [
   {
+    "id": "053",
+    "title": "The Photographer",
+    "category": "Three.js · Interactive film",
+    "summary": "Step into a torn photograph of Market Street in 1946. Five things left behind tell you who held the camera and why.",
+    "description": "A scratch splits the pavement. A water stain hangs over the diner. Each object you find restores a little more of the block in color, motion and sound.",
+    "url": "the-photographer/",
+    "image": "assets/the-photographer.jpg",
+    "imageAlt": "A red and cream No. 17 streetcar approaches on wet rails. A traffic officer raises his hand beneath a theater marquee, with the clock tower beyond.",
+    "imageWidth": 1680,
+    "imageHeight": 1050,
+    "source": "https://github.com/jz237/jez237-site/tree/main/demos/the-photographer",
+    "features": [
+      "Hold a magnifying glass over the original print, then follow its paper fibers into the street.",
+      "Read the local paper, peer into the watchmaker’s shop or ride the No. 17 streetcar.",
+      "Use the press camera or frame your own view from the pavement. Save a photograph to keep it.",
+      "Return after the story to compare the two prints and look through 17 upstairs windows."
+    ],
+    "facts": [
+      "Five clues",
+      "Narration and captions",
+      "WebGL 2"
+    ],
+    "note": "Drag to look. Walk with WASD or the touch stick. Tap a marker or press G to follow it. Choose Examine or press E at a clue. Open Album with J. Once you find the lens cap, choose Street camera or press F to take pictures. Save any you want to keep before you reload.",
+    "topics": [
+      "films",
+      "places"
+    ],
+    "controls": [
+      "touch",
+      "keyboard"
+    ]
+  },
+  {
     "id": "052",
     "title": "Level One, Forever",
     "category": "Three.js · Adventure platformer",

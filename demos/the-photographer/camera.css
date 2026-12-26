@@ -1,0 +1,108 @@
+/* A choice beside the lens cap, not another step to finish the walk. */
+#effect.together{display:grid;grid-template-columns:1fr 1.11fr}
+#effect.together .delivery{justify-content:center;min-width:0;white-space:nowrap;letter-spacing:.012em}
+#effect.together .delivery:first-child{border-right:1px solid #694a3152}
+#effect.together small{display:none}
+#effect.together #inspectPane i{box-sizing:border-box;width:15px;height:12px;
+ border:1.6px solid;border-radius:2px;position:relative;margin-right:4px}
+#effect.together #inspectPane i:after{content:"";position:absolute;left:3px;top:1px;
+ width:5px;height:5px;border:1px solid;border-radius:50%}
+#effect.together #inspectPane i:before{content:"";position:absolute;width:6px;height:2px;
+ background:currentColor;top:-3px;left:3px}
+#trip{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;
+ border-radius:28px;background:#f6dda7;border:1px solid #f8e6c6;color:#231512;
+ box-shadow:0 4px 10px #190f0930;letter-spacing:.035em}
+#trip:before{content:"";display:block;box-sizing:border-box;width:14px;height:14px;
+ border-radius:50%;border:2px solid #7d3019;box-shadow:inset 0 0 0 1px #f6dda7;background:#7d3019}
+#trip:disabled{color:#806b54}
+#shut{position:absolute;pointer-events:none;inset:0;z-index:3;background:#0d0907;
+ animation:blinkLens .52s ease both}
+@keyframes blinkLens{0%{opacity:.2}11%,32%{opacity:1}100%{opacity:0}}
+@media(max-width:420px),(max-height:448px){
+ #trip{font-size:13px;gap:6px;padding-inline:11px}
+ #effect.together .delivery{font-size:14px}
+}
+@media(max-width:350px){
+ #effect.together .delivery{letter-spacing:0;font-size:13px}
+}
+/* Keep the cue beside the release, clear of the centre of the glass. */
+#frameNote{display:none;pointer-events:none}
+#trip:not([hidden])+#frameNote{display:flex;align-items:center;align-self:center;
+ min-height:33px;padding:0 12px;color:#f9e8c7;background:#1c130ec9;
+ font-size:14px;letter-spacing:.04em;border-radius:28px}
+@media(max-width:610px){
+ #trip:not([hidden])+#frameNote{position:absolute;left:0;top:calc(100% + 4px);white-space:nowrap;
+  font-size:13px;padding:0 11px;min-height:27px}
+}
+@media(max-width:480px){
+ #trip:not([hidden])+#frameNote{top:auto;left:calc(100% + 6px);bottom:8px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .loupe img.silvering{animation:positive .451s ease-out both}
+ @keyframes positive{
+  from{filter:brightness(1.74) contrast(.14) sepia(.73)}
+  to{filter:brightness(1) contrast(1) sepia(0)}
+ }
+}
+
+/* On the letter the taxi and the news remain separate visits. */
+#effect.edition{grid-template-columns:1.05fr 1fr}
+#effect.edition #inspectPane i{display:none}
+#effect.edition #readNews i{box-sizing:border-box;border:1.4px solid;
+ width:12px;height:10px;position:relative;margin-right:4px}
+#readNews i:after{content:"";position:absolute;top:2px;left:1px;right:1px;height:2px;
+ border-top:1px solid;border-bottom:1px solid}
+@media(max-width:354px),(max-height:425px){
+ #effect.edition .delivery{font-size:13px;white-space:normal;text-align:center}
+ #effect.edition #readNews i{display:none}
+}
+
+/* The roll unlocks only on returning to the restored street. */
+#contents #windows i{flex:none;box-sizing:border-box;width:20px;height:25px;
+ margin:0 25px;border:2px solid currentColor;
+ background:linear-gradient(transparent 46%,currentColor 46% 53%,transparent 53%),
+ linear-gradient(90deg,transparent 45%,currentColor 45% 55%,transparent 55%)}
+#shade.zoom .pair button.leaf{font:27px/.94 Georgia,serif;width:44px;text-align:center;
+ padding:0;border:1px solid #edd29c70;border-radius:50%}
+@media(max-width:432px){
+ #album #perfs{display:none}
+ #album{gap:8px;padding-inline:12px}
+ #contents #windows i{margin-inline:8px}
+ #contents #windows{gap:10px}
+ #contents #windows small{letter-spacing:.06em;font-size:11px}
+}
+
+/* On the street: the same shutter, with a continuous optical zoom. */
+#carry{display:grid;place-items:center;position:absolute;right:max(25px,env(safe-area-inset-right));
+ bottom:max(29px,env(safe-area-inset-bottom));height:54px;width:54px;border:1px solid #ffecc789;
+ background:#110c08bf;color:#f9e4bb;box-shadow:0 2px 17px #100a0540;border-radius:50%}
+#carry:hover,#carry:focus-visible{background:#160e09}
+#carry svg{width:29px;height:29px}
+.touch #carry{bottom:calc(66px + max(29px,env(safe-area-inset-bottom)))}
+@media(max-height:480px) and (orientation:landscape){
+ .touch #carry{bottom:calc(66px + max(17px,env(safe-area-inset-bottom)))}
+}
+#study.roving #specimen{width:clamp(106px,calc(100vw - 204px),202px);
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+ letter-spacing:.03em}
+#glassPower{color:var(--gold);font:13px/1 Block,Arial,sans-serif;letter-spacing:.074em}
+#study.roving button:disabled{opacity:.38}
+#study.roving #widen{border-radius:0;border-left:1px solid #fff2cc45}
+#contents #streetPhoto i{position:relative;flex:none;width:24px;height:17px;margin:0 23px;
+ border:2px solid;border-radius:3px;box-sizing:border-box}
+#streetPhoto i:after{content:"";position:absolute;left:5px;top:1px;border-radius:100%;
+ width:9px;height:9px;border:1px solid}
+#streetPhoto i:before{content:"";position:absolute;width:9px;height:3px;left:5px;top:-5px;background:currentColor}
+@media(max-width:432px){
+ #contents #streetPhoto i{margin-inline:6px}
+ #contents #streetPhoto{gap:10px}
+ #contents #streetPhoto small{letter-spacing:.055em;font-size:11px}
+}
+@media(max-width:354px){
+ #study.roving #specimen{letter-spacing:.014em;font-size:13px}
+}
+
+/* A second row of prompts can mask the subject in a short finder. */
+@media(max-width:920px),(max-height:480px){
+ #stage:has(#study.roving) #trip:not([hidden])+#frameNote{display:none}
+}
