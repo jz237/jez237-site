@@ -7,24 +7,58 @@ import {fullV} from './sea.js'
 export class Still{
   constructor(small,qualityFloat){
     this.limit=small?8:16
+    this.linear=!small&&qualityFloat
+    this.projection=new T.Matrix4()
+    this.position=new T.Vector3()
     this.result=new T.WebGLRenderTarget(1,1,{
       type:small||!qualityFloat?T.UnsignedByteType:T.HalfFloatType,
       depthBuffer:false,stencilBuffer:false,magFilter:T.NearestFilter,minFilter:T.NearestFilter
     })
     this.output=new T.Scene()
     const mat=new T.ShaderMaterial({
-      uniforms:{print:{value:this.result.texture}},
+      uniforms:{print:{value:this.result.texture},linearPrint:{value:this.linear}},
       vertexShader:fullV,
-      fragmentShader:'varying vec2 vUv; uniform sampler2D print; void main(){gl_FragColor=vec4(texture2D(print,vUv).rgb,1.);}',
+      fragmentShader:`
+        varying vec2 vUv;
+        uniform sampler2D print;
+        uniform bool linearPrint;
+        vec3 readAt(vec2 p){
+          vec3 sampleValue=texture2D(print,p).rgb;
+          return linearPrint?sqrt(max(vec3(0.),sampleValue)):sampleValue;
+        }
+        void main(){
+          vec2 texel=1./vec2(textureSize(print,0));
+          vec2 u=vec2(texel.x,0.),v=vec2(0.,texel.y);
+          vec3 c=readAt(vUv),n=readAt(vUv+v),s=readAt(vUv-v),e=readAt(vUv+u),w=readAt(vUv-u);
+          vec3 top=max(c,max(max(n,s),max(e,w)));
+          vec3 bottom=min(c,min(min(n,s),min(e,w)));
+          vec3 delta=c-.25*(n+s+e+w);
+          // Recover local contrast lost to pixel integration. Limit the
+          // correction at silhouettes, points of light and black edges.
+          float range=dot(top-bottom,vec3(.24,.69,.07));
+          float gain=(1.-smoothstep(.064,.31,range))*.61;
+          vec3 clean=c+clamp(delta*gain,vec3(-.029),vec3(.029));
+          gl_FragColor=vec4(clamp(clean,bottom-.012,top+.012),1.);
+        }`,
       depthTest:false,depthWrite:false
     })
     mesh(this.output,'plane',mat).frustumCulled=false
     this.reset()
   }
   reset(){this.count=0;this.active=false;this.key=''}
+  prepare(d){
+    // Compile the actual blended, half-float path with real depth and
+    // colour attachments. Linking the opaque path alone misses this cost.
+    this.result.setSize(d.w,d.h)
+    this.count=1
+    this.composite(d)
+    this.count=2
+    this.composite(d)
+    this.reset()
+  }
   begin(d,s){
     const v=d.view
-    if(!v.fixed||!v.settled||!d.stages[4]||v.compare||s.era!==4||v.zoom<1.14||d.quality==='light'||d.scale<.64){
+    if(!v.fixed||!v.settled||!d.stages[4]||v.compare||s.era!==4||v.zoom<1.14||d.quality==='light' ){
       this.reset();return
     }
     this.active=true
@@ -34,14 +68,20 @@ export class Still{
       this.key=key;this.count=0
       this.result.setSize(d.w,d.h)
     }
-    if(this.count===this.limit){
-      this.show(d);return true
-    }
+    // The compositor keeps the last completed canvas until a new draw.
+    if(this.count===this.limit)return true
     this.count++
   }
   sample(d,stage,s){
     if(!this.active)return
     const c=stage.camera,v=d.view,n=this.count
+    if(n===1){
+      this.position.copy(c.position)
+      this.projection.copy(c.projectionMatrix)
+    }else{
+      c.position.copy(this.position)
+      c.projectionMatrix.copy(this.projection)
+    }
     const jx=(.5+n*.754877666)%1-.5,jy=(.5+n*.569840296)%1-.5
     const m=c.projectionMatrix.elements
     m[8]+=jx*2/d.modernRT.width
@@ -51,7 +91,8 @@ export class Still{
     if(v.blur&&!v.manualFocus){
       const arm=v.height/(2*Math.tan(c.fov*Math.PI/360))
       const focus=d.negative.focusDistance(v,s,arm)
-      const r=.0057*v.height*focus/arm*Math.sqrt((n*.618033989)%1)
+      const aperture=.0023+.0021*Math.min(1,Math.max(0,(v.height-.93)*.7))
+      const r=aperture*v.height*focus/arm*Math.sqrt((n*.618033989)%1)
       const dx=r*Math.cos(2.39996*n),dy=r*Math.sin(2.39996*n)
       c.translateX(dx);c.translateY(dy)
       m[8]-=dx*m[0]/focus;m[9]-=dy*m[5]/focus
@@ -61,7 +102,7 @@ export class Still{
   composite(d){
     const r=d.r,n=this.count,mat=d.quad.material
     const a=2.3999632*n+.261799
-    d.u.shutter.value.set(1/n,Math.cos(a),Math.sin(a),n)
+    d.u.shutter.value.set(1/n,Math.cos(a),Math.sin(a),this.linear?n:-n)
     r.setRenderTarget(this.result)
     // Source alpha is 1/n. The old image contributes (n-1)/n.
     mat.transparent=true

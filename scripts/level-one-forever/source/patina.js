@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {marks,bronze,paint,knit} from './surface.js'
 
 // Resolve wear at a fixed physical scale in an object's own frame of reference.
 // The same scuff stays fixed through a running stride, head turn or gear rotation.
@@ -98,6 +99,24 @@ const leather=`
     height=f*.21-fold*.053+n*.16;
     gain=.00128;
     wearRoughness+=.21*f+.11*fold;
+    if(inspection>.0){
+      vec3 p=itemP;
+      vec3 t=patina(panel,p*3.81,normalP);
+      float ox=sqrt(max(.0001,t.r));
+      float hide=clamp((ox-.187)*3.84,-.55,.54);
+      vec3 grit=patina(deposit,p*4.33,normalP);
+      float scratches=clamp(dot(grit,vec3(.51,.79,.89)),0.,.84);
+      float stress=sin(197.*p.y+16.*p.x+sin(91.*p.z)+.69*hide)*.5+.5;
+      float flex=pow(stress,9.)*falloff(p.y*68.);
+      float tip=smoothstep(.13,.19,p.x)*(1.-smoothstep(-.118,-.069,p.y));
+      float rim=pow(1.-abs(dot(normalize(vViewPosition),normalize(vNormal))),2.);
+      float bent=1.-smoothstep(.078,.224,ox);
+      diffuseColor.rgb*=1.+inspection*(hide-.21*flex+.17*tip-.21*bent);
+      diffuseColor.rgb+=inspection*vec3(.159,.074,.027)*(.45*tip+.16*rim+.67*scratches);
+      wearRoughness+=inspection*(.129*hide-.139*tip-.10*scratches+.119*bent);
+      height+=inspection*(hide*.48-.17*scratches-.106*flex);
+      gain=mix(gain,.0021,inspection);
+    }
 `
 const fabric=`
     vec3 local3=localP;
@@ -140,18 +159,36 @@ const lime=`
     gain=.0069;
 `
 const planks=`
-    vec3 wood=patina(detailTap,localP,normalP);
-    vec3 old=patina(wearTap,localP*2.16,normalP);
-    float grain=texture2D(detailTap,localP.xy*vec2(1.24,4.1)+localP.z*.42).g;
+    vec2 board=threadUv*vec2(1.07,1.43);
+    vec3 wood=texture2D(detailTap,board+.24).rgb;
+    vec3 old=texture2D(wearTap,board*2.16+.38).rgb;
+    float grain=texture2D(detailTap,board*vec2(1.24,2.1)+.16).g;
     float stain=.82*wood.g+grain*.29+.19*old.g;
-    float chip=1.-smoothstep(.136,.37,wood.b);
+    float chip=1.-smoothstep(.061,.207,wood.b);
     vec3 sunBleached=mix(diffuseColor.rgb,vec3(.81,.636,.455),smoothstep(.72,.82,wood.r)*.19);
     vec3 bare=vec3(.094,.046,.029)+old*vec3(.64,.55,.41);
-    diffuseColor.rgb=mix(sunBleached*(.18+1.21*stain),bare,.737*chip);
+    diffuseColor.rgb=mix(sunBleached*clamp(.32+1.*stain,.61,1.48),bare,.52*chip);
     diffuseColor.rgb*=.838+.162*smoothstep(.05,.37,itemP.y);
     wearRoughness=.12*stain+.17*chip;
     height=wood.b*.71+.22*grain+.12*old.r;
-    gain=.00384;
+    gain=.00219;
+    if(inspection>.0){
+      // Preserve fine grey splits along the grain and raised fibres under
+      // sun-bleached paint. Carry the edge wear round the window rebates.
+      vec3 p=itemP;
+      vec2 fibre=threadUv*vec2(2.117,3.14)+.078;
+      vec3 paint=texture2D(panel,fibre).rgb;
+      float field=textureLod(panel,fibre,4.).g;
+      float ridge=clamp(paint.g-field,-.44,.36);
+      float mark=clamp((.579-paint.b)*1.26,0.,.68);
+      float split=1.-smoothstep(.091,.231,paint.g);
+      float exposed=smoothstep(.068,.31,-ridge);
+      float wet=texture2D(deposit,p.xy*5.54+p.z*.89).r;
+      diffuseColor.rgb*=max(.48,1.+(ridge*1.47-.131*mark-wet*.26)*inspection);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.19,.088,.035)*(.44+.99*old.g),min(.82,split*.69+exposed*.38)*inspection);
+      height+=inspection*(ridge*.77-.179*exposed-.091*wet);
+      wearRoughness+=inspection*(.17*mark+.21*split-.11*wet);
+    }
 `
 const coir=`
     float tack=threadUv.x*61.-threadUv.y*3.;
@@ -168,8 +205,16 @@ const finishes={alloy,enamel,leather,fabric,ribbon,lime,planks,coir}
 export function patinated(mat,tex,type,scale=1){
   const layer=({alloy:tex.bronze,enamel:tex.enamel,leather:tex.hide,fabric:tex.twill,coir:tex.twill,ribbon:tex.twill,lime:tex.chalk,planks:tex.clapboard})[type]
   if(type==='planks')mat.userData.porches=Array.from({length:4},()=>new T.Vector3(2,-3,-4))
+  const detail=({enamel:paint,alloy:bronze,fabric:knit})[type]
+  const close=!!detail||type==='planks'||type==='leather'
   mat.customProgramCacheKey=()=>type
   mat.onBeforeCompile=shader=>{
+    if(close){
+      shader.uniforms.engraving={value:tex.lathed}
+      shader.uniforms.deposit={value:tex.scour}
+      shader.uniforms.panel={value:type==='fabric'?tex.fleece:type==='planks'?tex.teak:type==='leather'?tex.saddle:tex.chip}
+      shader.uniforms.inspection=tex.close
+    }
     shader.uniforms.detailTap={value:layer}
     shader.uniforms.wearTap={value:type==='planks'?tex.cedar:tex.bronze}
     shader.uniforms.meter={value:scale}
@@ -179,13 +224,14 @@ export function patinated(mat,tex,type,scale=1){
       itemP=position*worldScale;
       itemN=normalize(normal/worldScale);threadUv=uv;
     `)
-    shader.fragmentShader=functions+shader.fragmentShader
+    shader.fragmentShader=functions+(close?marks:'')+shader.fragmentShader
       .replace('#include <color_fragment>',`
        #include <color_fragment>
        vec3 localP=itemP*meter;
        vec3 normalP=normalize(itemN);
        float gain=.0,height=.0,wearRoughness=.0,exposed=.0;
        ${finishes[type]}
+       ${detail||''}
       `)
       .replace('#include <roughnessmap_fragment>',`
         #include <roughnessmap_fragment>

@@ -1,6 +1,8 @@
 // Ray intersection with a pigmented iris behind a curved, wet cornea.
 uniform sampler2D fjord;
 uniform sampler2D skinGrain;
+uniform sampler2D stroma;
+uniform sampler2D tissuePores;
 uniform float irisTime;
 uniform float skyNight;
 uniform float aperture;
@@ -21,7 +23,8 @@ void main(){
   vec3 V=normalize(lookFrom-lensP);
   vec3 N=normalize(lensP/vec3(.4356,.275625,.166056));
   vec3 ray=refract(-V,N,.735);
-  float depth=max(.0,lensP.z-.271)/max(.29,-ray.z);
+  float bend=smoothstep(.01,.31,length(lensP.xy));
+  float depth=max(.0,lensP.z-.269-.014*bend)/max(.29,-ray.z);
   vec2 pupil=vec2(.025,.004)+vec2(.019*sin(irisTime*.67),.012*cos(irisTime*.54));
   vec2 p=(lensP.xy+ray.xy*depth-pupil)/vec2(.235,.226);
   float r=length(p),theta=atan(p.y,p.x);
@@ -31,9 +34,25 @@ void main(){
   float gold=fiber(theta*.8+.02*sin(37.*rolled),rolled);
   float flecks=smoothstep(.366,.569,sub)*smoothstep(.15,.79,gold);
   float edge=1.-smoothstep(.835,1.076,r+.013*sin(47.*theta)+.046*strand);
-  float pup=length(p*vec2(.884,1.093))+.013*sin(11.*theta)+.018*cos(7.*theta)+.028*strand;
-  float open=.46+.085*skyNight;
-  float inner=smoothstep(open,open+.052,pup);
+  // The rim is not perfectly concentric. Redistribute the fibres as the
+  // opening changes instead of sliding a black disk across the pigment.
+  float rounded=pow(abs(p.x*.892),2.27)+pow(abs(p.y*1.126),2.27);
+  float pup=pow(rounded,.44053)+.007*sin(11.*theta)+.006*cos(7.*theta)+.013*strand;
+  float open=.416+.098*skyNight+.008*sin(irisTime*.91);
+  float ratio=(pup-open)/max(.29,pup*(1.-.17*strand)/max(.001,r)-open);
+  float pigment=clamp(ratio,-.076,1.);
+  vec2 radial=p/max(.0001,r);
+  vec2 tangent=vec2(-radial.y,radial.x);
+  vec2 patchCoord=vec2(.499,.498)+radial*(.137+.34*pigment);
+  vec3 primary=texture2D(stroma,patchCoord).rgb;
+  // The inner lamella sits deeper. A fine secondary set of arcs moves
+  // behind the surface tissue at oblique viewing angles.
+  vec2 filament=patchCoord+ray.xy*.027+tangent*.008*sin(r*19.+theta*8.);
+  vec3 baseFibres=texture2D(stroma,filament).rgb;
+  float value=sqrt(max(0.,dot(primary,vec3(.68,.26,.06))));
+  float lower=sqrt(max(.0,dot(baseFibres,vec3(.5,.33,.17))));
+  float scallop=.021*(value-.32)+.004*sin(theta*96.)+.007*sin(theta*31.);
+  float inner=smoothstep(open-.004,open+.017,pup+scallop);
   float tissue=noise(.64*p+sub*.05);
   float band=.13*sin(35.*theta)+.09*sin(theta*51.+tissue*8.);
   float ring=abs(pup-open-.135+.048*sin(13.*theta)+.024*sin(27.*theta-.83)+band*.21);
@@ -46,33 +65,79 @@ void main(){
   iris*=mix(vec3(1.),vec3(.34,.45,.54),smoothstep(.66,.985,r+strand*.102));
   iris*=.55+smoothstep(.16,.39,tissue+strand*.19)*.79;
   iris*=.55+.45*smoothstep(.4,.69,pup);
+  float phase=dot(p,vec2(.17,-.55));
+  float radialFold=(.94+.06*cos(76.*theta+8.*r+.7*sin(r*32.)));
+  float slot=clamp((value-.16)*1.4+.21*strand,.0,1.);
+  float glisten=max(0.,value*(1.-lower));
+  float ridges=smoothstep(.34,.76,pigment)*smoothstep(.047,.22,abs(lower-value));
+  vec3 pigmentColor=mix(vec3(.033,.008,.004),vec3(.92,.332,.043),slot);
+  pigmentColor+=vec3(.68,.465,.123)*glisten*1.52;
+  pigmentColor+=vec3(.293,.175,.082)*lower*lower;
+  pigmentColor*=mix(.46,1.53,smoothstep(.026,.714,value));
+  pigmentColor=mix(pigmentColor,pigmentColor*vec3(.46,.825,.973),ridges*.67+smoothstep(.8,1.03,r)*.28);
+  pigmentColor+=vec3(.59,.41,.178)*primary.r*.42;
+  pigmentColor*=radialFold*clamp(.632+phase,.21,1.113);
+  pigmentColor*=smoothstep(.0,.19,pigment)*.4+.6;
+  float frill=exp(-abs(pup-open-.061+.018*sin(17.*theta)+.014*strand-.042*value)*118.);
+  float rimShade=exp(-abs(pup-open-.004+.011*strand)*88.);
+  pigmentColor+=vec3(.336,.133,.031)*frill*(.67+lower);
+  float umbral=smoothstep(.862,1.01,r+.035*sin(11.*theta)+.046*(value-.5));
+  iris=mix(iris*(.31+1.44*value),pigmentColor,.54);
+  iris*=1.-umbral*.88;
+  iris*=1.-rimShade*.83;
+  iris+=vec3(.227,.16,.089)*flecks*lower*.62;
+  float sector=sin(theta*11.+.43*sin(r*12.))*.22+.38*cos(theta*5.+.12*sin(r*21.))+.18*sin(theta*42.+1.54*r+2.*lower);
+  float fringe=1.-smoothstep(.777,1.06,r+.09*(value-.35)+.06*sector);
+  float crypts=smoothstep(.36,.76,sector)*smoothstep(.11,.36,.57-value);
+  iris*=vec3(1.032,.89,.81)*(1.14+sector*.52)*(.24+.76*fringe);
+  iris*=1.-crypts*.677;
+  iris+=vec3(.21,.07,.007)*smoothstep(.64,.77,value)*max(0.,sin(theta*9.));
+  iris+=vec3(.11,.091,.052)*frill*max(.0,.42+sector);
+  iris*=mix(vec3(.621,.451,.397),vec3(1.),smoothstep(open,open+.14,pup));
+
   vec3 dark=vec3(.0015,.004,.005);
-  vec3 globe=mix(dark,vec3(.013,.028,.029),smoothstep(1.,1.72,r)*(.45+sub));
-  vec3 color=mix(globe,iris*inner,edge);
+  vec3 globe=mix(dark,vec3(.018,.032,.033),smoothstep(1.,1.72,r)*(.45+sub));
+  float bulb=smoothstep(.95,1.54,r);
+  float veins=sin(theta*86.+sin(r*22.+theta*12.)*2.7+sin(r*73.+tissue*.7)+24.*sub);
+  float vein=smoothstep(.954,1.,veins)*smoothstep(.051,.312,tissue)*bulb;
+  globe+=vec3(.031,.011,.009)*vein;
+  globe+=vec3(.011,.017,.013)*bulb*noise(p*.36+.91);
+  vec3 color=mix(globe,iris*inner+dark*.33,edge);
   color*=1.-.72*skyNight;
   // A wet surface reflects the sky across the entire aperture. One continuous
   // image and a perspective-dependent solar glint also cross the iris boundary.
-  vec3 dir=reflect(-V,N);
+  float filmRelief=texture2D(tissuePores,lensP.xy*2.3+.517).r;
+  vec2 ripple=vec2(.0009*sin(lensP.y*179.+irisTime),.0016*sin(lensP.x*67.+irisTime*.83));
+  vec3 fluid=normalize(N+vec3(ripple+vec2(.0021,.0017)*(filmRelief-.16),0.));
+  vec3 dir=reflect(-V,fluid);
   vec2 st=vec2(.498+atan(dir.x,dir.z)*.217,.38+dir.y*.66);
   vec3 hill=texture2D(fjord,st).rgb;
-  float sky=smoothstep(-.035,.33,dir.y);
+  float sky=smoothstep(-.067,.385,dir.y);
+  float wavelet=texture2D(tissuePores,lensP.xy*9.).r;
+  float surfaceRipple=clamp(.84+.89*wavelet,0.,1.26);
   float fres=.026+.971*pow(1.-sat(dot(V,N)),5.);
   float film=noise(lensP.xy*.63+.23);
   vec3 clouds=hill*vec3(.87,1.03,1.22)+vec3(.063,.125,.186)*sky;
   clouds=mix(clouds,vec3(.063,.31,.462)*sky*hill.b,skyNight*.8);
-  vec3 sunDir=normalize(vec3(.257,.483,1.));
+  vec3 sunDir=normalize(vec3(.324,.497,1.));
   float glint=max(0.,dot(sunDir,dir));
-  vec3 key=vec3(1.,.82,.61)*(pow(glint,157.)*.75+pow(glint,3281.)*4.35);
+  vec3 key=vec3(1.,.82,.61)*(pow(glint,174.)*.606+pow(glint,4901.)*8.71+pow(glint,813.)*.63);
   float rim=exp(-abs(lensP.y+.17-.051*sin(lensP.x*6.))*141.);
   float fill=max(0.,dot(dir,normalize(vec3(-.55,.315,.94))));
   vec3 catchLight=vec3(.46,.77,1.)*(pow(fill,314.)*.41+pow(fill,1413.)*.4);
   float aboveHorizon=smoothstep(-.046,.17,lensP.y);
-  color+=clouds*(.012+.48*fres+.121*sky)*(.77+.48*film)*(.38+.62*aboveHorizon);
+  color+=clouds*(.008+.479*fres+.092*sky)*(.82+.36*film)*(.27+.73*aboveHorizon);
+  // Shallow curved strip of fluid held by the lower lid.
+  float dist=pow(abs(lensP.x/.512),1.94)+pow(abs((lensP.y+.014-.064*lensP.x)/.206),1.71);
+  float tear=exp(-abs(dist-.873+.026*wavelet)*77.)*smoothstep(.054,.179,-lensP.y);
+  color+=vec3(.081,.156,.173)*tear*(.057+smoothstep(.177,.342,filmRelief))*(1.-.48*skyNight);
+  color+=vec3(.052,.106,.161)*pow(fill,49.)*surfaceRipple;
   color+=mix(key,key*vec3(.23,.49,.74),skyNight)+catchLight;
-  color+=vec3(.11,.21,.24)*rim*(.12+.26*sub);
+  color+=vec3(.082,.182,.199)*rim*(.059+.219*sub);
   float bandReflection=exp(-abs(lensP.y-.19+.48*lensP.x*lensP.x+.003*sin(16.*lensP.x+8.*film))*346.);
   color+=vec3(.13,.24,.289)*bandReflection*smoothstep(.265,.77,film+sub)*(.72-.47*skyNight);
-  color*=1.-.54*smoothstep(.05,.26,lensP.y);
+  color*=1.-.62*smoothstep(.05,.26,lensP.y);
+  color*=1.-.69*smoothstep(.731,1.11,dist);
   color*=.31+.69*aperture;
   gl_FragColor=vec4(color,1.);
 }

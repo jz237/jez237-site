@@ -1,22 +1,23 @@
 import * as T from 'three'
 import {V,mesh,standard,tint,lit,dataGeo,C} from './forms.js'
 import {clamp,smooth,lerp} from './world.js'
+import {mantle,socket} from './rim.js'
 import iris from './iris.glsl'
 const {sin,cos,PI,pow,sqrt,exp,abs,max,min}=Math
 
-function lidGeometry(closed){
+function lidGeometry(closed,fit,m,n){
   const pos=[],uv=[],color=[],idx=[]
-  const m=128,n=44
+  const rim=[]
   for(let i=0;i<=n;i++){
-    const t=i/n
+    const t=.24*(i/n)+.76*(i/n)**1.68
     for(let j=0;j<=m;j++){
       const a=(j%m)/m*2*PI,dx=cos(a),dy=sin(a),top=dy>0
-      const x=(.513+.728*t+.083*t*sin(5*a+.87))*dx
+      const x=(.513+.807*t+.059*t*sin(5*a+.87))*dx
       const seam=.044*dx+.013*cos(2*a)+.009*sin(x*9.)-.013
-      const squeeze=closed?.243*(1-smooth(t/.88)):.0
+      const squeeze=closed?(top?.256:.215)*(1.-smooth(t/.63)):.0
       const arc=dy*(.137+.09*sqrt(abs(dy)))
       const y=seam+arc*(top?1.07:.901)+dy*(.57*t-squeeze)
-        +.052*t*sin(a*4+t*4.)+.024*t*sin(11.*a)
+        +.041*t*sin(a*4+t*4.)+.018*t*sin(11.*a)
       const p=max(0.,1.-(x/.66)**2-(y/.525)**2)
       const globe=-.145+.4075*sqrt(p)
       const offset=.004*(1+sin(a*5))+.007*sin(a*6+t*.9)+.004*sin(a*14.+1.2)
@@ -26,17 +27,22 @@ function lidGeometry(closed){
       const lid=.038*exp(-((t-.093)**2)*112.)
       const inner=lerp(globe+.012,curve,smooth(t*9.3))
       const micro=.007*sin(a*18.+sin(5.*a)+3*t)*sin(22.*t+5*a)
-      const z=max(globe+.008,inner+lid+(.024*crest+offset+micro*1.6)*smooth(t*11.)*(1.-t*.46)-.152*smooth((t-.52)*2.47))
+      const [floor,u,v]=fit(x,y)
+      const roll=.014*exp(-((t-.019)**2)*3102.)-.007*exp(-((t-.047)**2)*2327.)
+      const skinZ=inner+lid+roll+(.017*crest+offset+.92*micro)*smooth(t*11.)*(1.-t*.46)
+      const c=lerp(skinZ,floor+.013-.035*smooth((t-.781)/.216),smooth((t-.36)/.44))
+      const z=p>0?max(globe+.003,c):c
       pos.push(x,y,z)
-      uv.push(.51+x*.495,.52+y*.48)
-      const f=.41+.37*crest+.196*sin(13*a+22*t)
-      const oil=.874+.49*(1.-smooth(t*10.))+.25*smooth((t-.34)*2.3)
-      color.push((.026+.053*f)*oil,(.061+.076*f)*oil,(.088+.082*f)*oil)
+      uv.push(u,v)
+      const tone=lerp(.733+.16*crest+.098*sin(13*a+22*t),.89,smooth(t/.705))
+      color.push(tone*.93,tone,tone)
+      rim.push(t,x,y)
       const k=i*(m+1)+j
       if(i<n&&j<m)idx.push(k,k+m+1,k+1,k+1,k+m+1,k+m+2)
     }
   }
   const g=dataGeo(pos,null,uv,color,idx)
+  g.setAttribute('rimField',new T.Float32BufferAttribute(rim,3))
   const normal=g.attributes.normal
   for(let i=0;i<=n;i++){
     const a=i*(m+1)
@@ -46,31 +52,7 @@ function lidGeometry(closed){
   return g
 }
 
-function skinMaterial(tex){
-  const mat=new T.MeshStandardMaterial({roughness:.355,metalness:.04,vertexColors:true,side:T.DoubleSide,
-    bumpMap:tex.blubber,bumpScale:.069})
-  mat.onBeforeCompile=shader=>{
-    shader.uniforms.marble={value:tex.whaleskin}
-    shader.fragmentShader='uniform sampler2D marble;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
-      #include <color_fragment>
-      vec2 uvp=vBumpMapUv;
-      vec3 coarse=sqrt(texture2D(bumpMap,uvp*.47+.687).rgb);
-      vec3 grain=sqrt(texture2D(bumpMap,uvp*1.79+vec2(.7,1.42)).rgb);
-      float pebbles=sqrt(texture2D(marble,uvp*.53).b);
-      vec2 muscle=(uvp-.51)*vec2(3.68,8.44);
-      float wet=1.-smoothstep(.898,1.3,length(muscle));
-      float light=clamp((coarse.b+.84*grain.b+pebbles*.58)*1.95-.238,.28,1.34);
-      diffuseColor.rgb*=light*mix(.79,.26,wet);
-      diffuseColor.rgb+=vec3(.131,.153,.162)*smoothstep(.31,.71,grain.b+pebbles*.23)*(.27+.72*(1.-wet));
-    `).replace('#include <roughnessmap_fragment>',`
-      #include <roughnessmap_fragment>
-      roughnessFactor=clamp(.372-.175*wet+(coarse.b-.214)*.38,.116,.52);
-    `)
-  }
-  return mat
-}
-
-export function buildEye(w,eye){
+export function buildEye(w,eye,hull){
   if(w.low){
     mesh(eye,'orb_16_10',standard('#172932',.53,.017),0,0,0,1.53,.737,.28)
     mesh(eye,'crown_22_0.081',standard('#465459'),0,.005,.111,1.2,.57,.58)
@@ -80,20 +62,28 @@ export function buildEye(w,eye){
     return (a)=>{lens.scale.y=.46*a}
   }
   const aperture={value:1},night={value:0}
-  const layer=new T.ShaderMaterial({uniforms:{fjord:{value:w.tex.sound},skinGrain:{value:w.tex.blubber},irisTime:w.time,skyNight:night,aperture},
+  const layer=new T.ShaderMaterial({uniforms:{fjord:{value:w.tex.sound},skinGrain:{value:w.tex.blubber},stroma:{value:w.tex.hazel},tissuePores:{value:w.tex.outer},irisTime:w.time,skyNight:night,aperture},
     vertexShader:`varying vec3 lensP;varying vec3 lookFrom;
       void main(){
         lensP=position;
         lookFrom=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz;
         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
       }`,fragmentShader:iris})
-  const cornea=new T.SphereGeometry(1,72,46)
-  cornea.scale(.66,.525,.4075)
-  mesh(eye,cornea,layer,0,0,-.145)
-  const skin=lidGeometry(false),closed=lidGeometry(true)
-  skin.morphAttributes.position=[closed.attributes.position]
-  skin.morphAttributes.normal=[closed.attributes.normal]
-  const eyelid=mesh(eye,skin,skinMaterial(w.tex))
+  // The eye occupies a few dozen pixels in the wide shot and most of a
+  // 4K display through the lens. Fit the open and closed lids to the hull
+  // at both densities. They use one morph weight throughout a blink.
+  const glass=(x,y)=>new T.SphereGeometry(1,x,y).scale(.66,.525,.4075)
+  const cornea=mesh(eye,glass(124,84),layer,0,0,-.145)
+  w.detail.add(cornea,glass(40,28))
+  const fit=socket(eye,hull)
+  function lids(x,y){
+    const skin=lidGeometry(false,fit,x,y),closed=lidGeometry(true,fit,x,y)
+    skin.morphAttributes.position=[closed.attributes.position]
+    skin.morphAttributes.normal=[closed.attributes.normal]
+    return skin
+  }
+  const eyelid=mesh(eye,lids(182,66),mantle(w,night))
+  w.detail.add(eyelid,lids(64,26))
   eyelid.castShadow=false
   return (a,n)=>{
     eyelid.morphTargetInfluences[0]=1.-a

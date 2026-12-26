@@ -50,18 +50,36 @@ export function castBell(w,tower,bell){
     [-2.445,1.369,.014,old]])bead(r,y,size,c)
   for(let j=0;j<24;j++){
     const a=TAU*j/24,X=sin(a),Z=cos(a)
-    const dot=(r,y,size,c)=>b.add('orb_9_5','copper',c,r*X,y,r*Z,size,size,size*.57,0,a)
+    const dot=(r,y,size,c)=>b.add('orb_17_10','copper',c,r*X,y,r*Z,size,size,size*.57,0,a)
     dot(.864,-.936,.059,j%2?old:burnished)
     dot(1.053,-1.904,.054,burnished)
     if(j%2){
       b.add('tile','copper',old,X*.928,-1.371,Z*.928,.314,.323,.058,-.12,a,PI/4)
-      b.add('cube','copper',burnished,X*.953,-1.371,Z*.953,.269,.274,.039,0,a,PI/4)
-      b.add('cube','enamel',verdigris,X*.977,-1.371,Z*.977,.22,.23,.023,0,a,PI/4)
-      b.add('cube','lit',tint('#ffb553',1.95),X*1.007,-1.371,Z*1.007,.135,.135,.051,0,a,PI/4)
-      dot(1.039,-1.37,.063,steel)
+      const plate=(r,i,h,k,c,type='tile')=>b.add(type,k,c,X*r,-1.371,Z*r,i,i,h,0,a,PI/4)
+      plate(.953,.284,.046,'copper',burnished)
+      plate(.974,.258,.026,'copper',old)
+      plate(.983,.245,.026,'enamel','#194245')
+      plate(.994,.17,.024,'copper',burnished)
+      plate(1.004,.151,.014,'copper',steel)
+      plate(1.012,.136,.014,'lit',tint('#f99539',1.69))
+      plate(1.018,.108,.009,'lit',tint('#ffe99f',2.06))
+      // Slotted bronze centres and small raised points of the compass.
+      for(let n=0;n<4;n++){
+        const t=n*PI*.5
+        const place=(g,r,d,w,h,l,c,t2=t)=>b.add(g,'copper',c,X*r+Z*d*sin(t),-1.371+d*cos(t),Z*r-X*d*sin(t),w,h,l,0,a,-t2)
+        place('orb_9_6',.996,.142,.019,.019,.015,burnished)
+        place('cube',.997,.142,.013,.0024,.015,steel,t+.71)
+        place('tile',1.024,.051,.008,.036,.008,bronze)
+      }
+      b.add('crown_28_0.053_7','copper',old,1.028*X,-1.371,1.028*Z,.071,.071,.082,0,a)
+      b.add('crown_22_0.031_6','copper',burnished,1.032*X,-1.371,1.032*Z,.056,.056,.086,0,a)
+      dot(1.031,-1.371,.048,bronze)
+      b.add('tile','enamel','#1a1816',1.044*X,-1.371,1.044*Z,.039,.005,.004,0,a,1.46*j)
     }else{
-      b.add('orb_10_7','copper',burnished,.922*X,-1.366,.922*Z,.064,.343,.072,0,a)
-      dot(.966,-1.371,.063,old)
+      b.add('orb_18_9','copper',burnished,.922*X,-1.366,.922*Z,.064,.343,.072,0,a)
+      dot(.964,-1.371,.077,old)
+      b.add('crown_23_0.067_7','copper',burnished,.979*X,-1.371,.979*Z,.058,.058,.049,0,a)
+      dot(.983,-1.371,.042,verdigris)
     }
   }
   b.flush(bell)

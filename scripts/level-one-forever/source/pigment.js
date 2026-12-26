@@ -3,6 +3,8 @@
 const poreField=`
   uniform sampler2D blubber;
   uniform float nightInk;
+  uniform sampler2D hidePores;
+  uniform float inspection;
   vec2 speckle(vec2 v){
     vec3 p=fract(v.xyx*vec3(.1031,.103,.0973));
     p+=dot(p,p.yzx+33.33);
@@ -65,22 +67,35 @@ const pigment=`
   float aqua=trail*(plankton(spotCoord,.43)+.54*plankton(spotCoord*2.2+.43,.61));
   float gold=plankton(spotCoord*.71+.31,.8)*trail;
   vec3 glow=(vec3(.127,1.31,1.24)*aqua+vec3(2.2,.913,.151)*gold)*(1.28+nightInk*.9);
+  vec2 texel=p*vec2(1.053,1.01)+.018*base.gb;
+  float scaleMask=inspection*(1.-smoothstep(.0051,.035,length(fwidth(p))));
+  float poreDiff=.0;
+  if(inspection>.001){
+    float surface=texture2D(hidePores,texel).r;
+    float flatValue=textureLod(hidePores,texel,4.15).r;
+    float tight=texture2D(hidePores,texel*3.637+.357).r;
+    poreDiff=clamp((surface-flatValue)*2.23+(tight-.185)*.27,-.5,.48)*scaleMask;
+    body*=1.+poreDiff*.748;
+    body+=vec3(.018,.025,.023)*max(poreDiff,.0);
+  }
   diffuseColor.rgb=mix(vec3(.04,.078,.097),body,smoothstep(.14,.89,16.3-x))*vColor.rgb;
 `
 export function applyPigment(shader,world,night){
   shader.uniforms.blubber={value:world.tex.blubber}
   shader.uniforms.nightInk=night
+  shader.uniforms.hidePores={value:world.tex.outer}
+  shader.uniforms.inspection=world.tex.close
   shader.fragmentShader=poreField+shader.fragmentShader
    .replace('#include <color_fragment>',pigment)
    .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
-     roughnessFactor=clamp(.289+.371*(dapple.b-.17)+.116*bruise+.083*seam,.211,.512);`)
+     roughnessFactor=clamp(.289+.371*(dapple.b-.17)+.116*bruise+.083*seam+poreDiff*.16,.186,.512);`)
    .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
      totalEmissiveRadiance+=glow;`)
    .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
      vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition);
      vec3 sx=cross(py,normal),sy=cross(normal,px);
      float determinantP=dot(px,sx);
-     float relief=.36*dapple.b+.089*fine.b-.047*seam;
+     float relief=.36*dapple.b+.089*fine.b-.047*seam+.094*poreDiff;
      vec3 gradient=sx*dFdx(relief)+sy*dFdy(relief);
      normal=normalize(normal-.028*sign(determinantP)*gradient*smoothstep(0.,1.6,16.3-x)/max(1.e-11,abs(determinantP)));`)
 }

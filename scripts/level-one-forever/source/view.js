@@ -11,9 +11,11 @@ import {Retro} from './retro.js'
 import {materialSet,skyPlates,landPlates} from './plates.js'
 import {botany} from './botany.js'
 import {geology} from './geology.js'
+import {ivyAtDistance} from './garden.js'
 import {Detail} from './detail.js'
 import {Negative,makeProbe,frameSun} from './photography.js'
 import {Still} from './still.js'
+import {prime,drained} from './preflight.js'
 import {Mirror} from './reflect.js'
 import composite from './composite.glsl'
 const {sin,cos,PI,abs,max,min,round}=Math
@@ -52,6 +54,8 @@ class Stage{
   }
   async assemble(){
     let last=performance.now()
+    this.coast=group(this.scene)
+    const start=this.scene.children.length
     for(let p of lands){
       if(p.kind==='box')continue
       this.islands.push({p,g:makeIsland(this,p)})
@@ -60,8 +64,14 @@ class Stage{
     this.stacks=makeStacks(this)
     await later()
     this.marks=landmarks(this)
+    // Keep every static landmark in one shore coordinate system. As we leave
+    // the inlet, the arches, quay and wave field all recede together.
+    for(const root of this.scene.children.slice(start)){
+      if(root!==this.islands[0].g&&!root.userData.rider)this.coast.add(root)
+    }
     await later()
     this.animal=new Leviathan(this)
+    if(!this.low)ivyAtDistance(this)
   }
   update(s,v){
     this.time.value=s.time
@@ -77,6 +87,7 @@ class Stage{
     this.scene.fog.near=arm-1.65
     this.scene.fog.far=arm+(low?59:112)+far*19
     if(!low){
+      this.tex.close.value=v.fixed?smooth((v.zoom-1.08)/2.18):0
       this.scene.fog.color.copy(this.fogDay).lerp(this.fogNight,s.night)
       this.hemi.color.copy(this.skyDay).lerp(this.skyNight,s.night)
       this.hemi.intensity=.912-s.night*.19
@@ -85,14 +96,18 @@ class Stage{
       sun.intensity=lerp(5.05,4.12,far)*(1-.77*s.night)
       frameSun(sun,v)
     }
+    const sail=far>0?smooth((s.t-3.29)/10.44):0
+    const dx=sail*46.5,dz=-10*sail-(far>0?5.3*smooth((s.t-1.4)/2.5):0)
+    this.coast.position.set(dx,0,dz)
+    this.sea.params.travel.value.set(dx,dz)
     for(let {g,p} of this.islands){
-      g.visible=abs(p.x-x)<max(v.width*(.81+abs(ax)),9)+p.w+4
+      g.visible=abs(p.x+(p.i?dx:0)-x)<max(v.width*(.81+abs(ax)),9)+p.w+4-dz
       g.position.y=levelY(p,s.time,s.mill)+(p.i===0?s.carryHeight:0)
     }
-    for(let g of this.stacks)g.visible=abs(g.position.x-x)<v.width*1.45+66
-    for(let g of this.marks)g.visible=abs(g.position.x-x)<v.width*.94+8
+    for(let g of this.stacks)g.visible=abs(g.position.x+dx-x)<v.width*1.45+66
+    for(let g of this.marks)g.visible=abs(g.position.x+dx-x)<v.width*.94+8
     this.keeper.update(s);this.lantern.update(s,v)
-    this.sea.update(v,s);this.air.update(v,s);this.animal?.update(s,v)
+    this.sea.update(v,s);this.air.update(v,s,dx,dz);this.animal?.update(s,v)
     for(let fn of this.dynamic)fn(s,v)
   }
 }
@@ -129,7 +144,7 @@ export class Director{
   }
   async load(s,progress=()=>{}){
     if(!this.r)return
-    const tex={}
+    const tex={close:{value:0}}
     try{
       await materialSet(skyPlates,tex,this.lowPower)
       this.loaded=1;progress(2)
@@ -172,27 +187,60 @@ export class Director{
           renderer.setRenderTarget(null)
           await later()
         }
+        prime(this,stage,index===4?this.modernRT:this.earlyRT)
         this.stages[index]=stage
+        await later()
       }
-      for(let i of [1,2]){const demo=new Journey();demo.era=i;this.draw(demo,0,true)}
+      // The accelerated era dial exercises mixed retro/3D frames, too.
+      for(let i of [.5,1.5,2.5,3.5]){
+        const demo=new Journey();demo.start();demo.era=i
+        this.draw(demo,0,true)
+      }
+      if(this.liveWidth<this.w&&this.quality!=='light')this.preparePhoto()
+      this.still.prepare(this)
+      await drained(this.r.getContext())
       this.loaded=5
     }catch(err){this.error=String(err);console.error(err)}
   }
+  preparePhoto(){
+    if(this.photoRT)return
+    // Heads and hardware can fill a 4K display. Accumulating the jittered
+    // rays already covers subpixels. A single-sample depth attachment
+    // avoids a second full-sized multisample allocation for the still.
+    const p=this.photoRT=this.modernRT.clone()
+    p.samples=0
+    p.setSize(this.w,this.h)
+    this.r.initRenderTarget(p)
+    this.negative.resize(p,true)
+    this.r.initRenderTarget(this.negative.contact)
+    this.negative.resize(this.modernRT)
+  }
   size(width,height,deviceRatio=globalThis.devicePixelRatio||1){
+    if(this.liveRT){this.modernRT=this.liveRT;this.liveRT=null}
     const cheap=this.quality==='light'
-    const dpr=min(deviceRatio,this.quality==='fine'?2:this.lowPower?1.55:1.4)
-    const ratio=Math.min(dpr,Math.sqrt((this.lowPower?2230000:5250000)/(width*height)))
+    const high=this.quality==='fine'
+    const density=this.lowPower?(high?2.75:1.55):cheap?1.4:2
+    const budget=this.lowPower?(high?3110400:2230000):cheap?5250000:8294400
+    const ratio=min(deviceRatio,density,Math.sqrt(budget/(width*height)))
+    // Preserve the crossing's pixel budget on HiDPI displays even when the
+    // compositor and the stationary view have room for native pixels.
+    const motion=this.lowPower?.83:min(1,1.4/ratio,Math.sqrt(5250000/(width*height))/ratio)
     this.pixelRatio=ratio
     if(this.aspect!==width/height&&this.retroTex)for(const tex of this.retroTex)tex.dispose()
     this.aspect=width/height
     const w=this.w=round(width*ratio),h=this.h=round(height*ratio)
     if(this.r){
+      if(this.photoRT&&(w!==this.photoRT.width||h!==this.photoRT.height||cheap)){
+        this.photoRT.dispose();this.photoRT=null
+        this.negative.stillContact.dispose()
+      }
       this.still.reset()
       if(this.canvas.width!==w||this.canvas.height!==h)this.r.setSize(w,h,false);this.u.aspect.value=width/height;this.u.pixel.value.set(1/w,1/h)
       let ww=round(min(w,451*this.aspect))
       this.earlyRT.setSize(ww,round(ww/this.aspect))
-      const quality=cheap?.68:this.quality==='fine'?1:this.scale*(this.lowPower?.83:1)
-      this.modernRT.setSize(round(w*quality),round(h*quality))
+      const quality=cheap?.68:high?1:this.scale*motion
+      this.liveWidth=Math.max(2,round(w*quality));this.liveHeight=Math.max(2,round(h*quality))
+      this.modernRT.setSize(this.liveWidth,this.liveHeight)
       this.negative.resize(this.modernRT)
       this.mirror.resize(this.modernRT.width,this.modernRT.height,this.lowPower)
       this.modernRT.samples=this.hdr&&!this.lowPower&&!cheap?2:0
@@ -207,13 +255,18 @@ export class Director{
       return tex
     }
     const stage=this.stages[i],r=this.r,rt=i===3?this.earlyRT:this.modernRT
-    stage.detail.update(v,this.quality,this.scale)
-    stage.update(s,v)
+    const locked=i===4&&this.still.active&&this.still.count>1
     r.shadowMap.enabled=i===4&&this.quality!=='light'
-    if(i===4)this.mirror.paint(r,stage,v,this.lowPower,this.quality!=='light'&&this.scale>.57)
+    if(!locked){
+      stage.detail.update(v,this.quality,this.scale)
+      stage.update(s,v)
+      if(i===4)this.mirror.paint(r,stage,v,this.lowPower,this.quality!=='light'&&(v.fixed||this.scale>.57))
+    }
+    r.shadowMap.autoUpdate=!locked
     if(i===4)this.still.sample(this,stage,s)
     r.setRenderTarget(rt);r.render(stage.scene,stage.camera)
-    if(i===4)this.negative.expose(r,this.ortho,stage,v,s,this.quality!=='light'&&this.scale>.57)
+    r.shadowMap.autoUpdate=true
+    if(i===4)this.negative.expose(r,this.ortho,stage,v,s,this.quality!=='light'&&(v.fixed||this.scale>.57))
     return rt.texture
   }
   draw(s,dt,snap=false){
@@ -224,6 +277,18 @@ export class Director{
       const c=this.ctx;c.imageSmoothingEnabled=false
       c.drawImage(this.retro[min(2,round(t))].paint(s,v),0,0,this.w,this.h)
       return
+    }
+    // An adaptive drop during a jump never follows the player into a still.
+    // Keep the live framebuffer intact when zooming on a slower device.
+    const hold=v.fixed&&v.zoom>=1.14&&this.quality!=='light'&&(i===4||j===4&&frac>0)
+    if(hold&&!this.liveRT&&this.liveWidth<this.w){
+      this.preparePhoto()
+      this.liveRT=this.modernRT
+      this.modernRT=this.photoRT
+      this.negative.resize(this.modernRT,true)
+    }else if(!hold&&this.liveRT){
+      this.modernRT=this.liveRT;this.liveRT=null
+      this.negative.resize(this.modernRT)
     }
     if(this.still.begin(this,s))return
     const u=this.u

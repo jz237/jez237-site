@@ -7,7 +7,9 @@ const mobileSizes={
   sound:[1536,768],peak:[1024,512],moss:[640,640],rock:[704,704],paving:[640,640],
   cedar:[640,640],ivy:[512,512],ashlar:[640,640],slate:[768,768],granite:[768,768],
   pine:[480,800],bough:[512,512],flowers:[576,576],fescue:[576,576],whaleskin:[768,768],
-  clapboard:[792,616],hearth:[448,448],study:[448,448],kitchen:[448,448],chalk:[704,704]
+  clapboard:[792,616],hearth:[448,448],study:[448,448],kitchen:[448,448],chalk:[704,704],
+  lathed:[672,672],brine:[512,512],scour:[768,768],chip:[768,768],teak:[720,480],saddle:[704,704],shale:[608,608],
+  hazel:[1024,1024],outer:[896,896]
 }
 const threaded=typeof document==='undefined'
 export async function materialSet(keys,tex,mobile){
@@ -32,7 +34,7 @@ export async function materialSet(keys,tex,mobile){
           v.image=canvas
         }
       }
-      v.colorSpace=T.SRGBColorSpace
+      v.colorSpace=['scour','brine','outer','lathed','fleece'].includes(name)?T.NoColorSpace:T.SRGBColorSpace
       v.wrapS=v.wrapT=T.MirroredRepeatWrapping
       v.anisotropy=mobile?2:6;v.needsUpdate=true;v.name=name
       tex[name]=v
@@ -44,5 +46,6 @@ export async function materialSet(keys,tex,mobile){
 export const skyPlates=['sound','peak']
 export const landPlates=[
   'moss','rock','cedar','bronze','whaleskin','paving','ivy','granite','pine','bough','fescue','flowers',
-  'slate','ashlar','hearth','study','kitchen','clapboard','chalk','blubber','enamel','twill','hide'
+  'slate','ashlar','hearth','study','kitchen','clapboard','chalk','blubber','enamel','twill','hide',
+  'scour','brine','lathed','chip','fleece','outer','hazel','teak','saddle','shale'
 ]

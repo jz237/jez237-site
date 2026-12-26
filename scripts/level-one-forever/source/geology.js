@@ -9,6 +9,8 @@ const fragment=vertex+`
  uniform sampler2D strata;
  uniform sampler2D mineral;
  uniform sampler2D patches;
+ uniform sampler2D grains;
+ uniform float inspectStone;
  uniform float timeSea;
  uniform float distanceField;
  vec3 triplanar(sampler2D layer,vec3 p,vec3 N){
@@ -100,6 +102,21 @@ const paving=`
     float grainGain=.025;
     float damp=smoothstep(.66,.917,old.g+.21*top.g+.109*edge);
     float surfaceRoughness=clamp(.783-.593*damp+.123*sunken,.185,.939);
+    if(inspectStone>.001){
+      // The broad flagstone pattern and the quartz flecks use different
+      // physical scales. Sample the middle of the slab, away from its edge.
+      vec2 sheet=p.xz*vec2(1.51,1.66)+p.y*.49;
+      sheet=abs(fract(mat2(.791,-.611,.611,.791)*sheet)-.5)*1.82+.041;
+      vec3 chips=texture2D(grains,sheet).rgb;
+      float crystal=clamp(chips.g-textureLod(grains,sheet,4.).g,-.291,.341);
+      float pore=smoothstep(.118,.297,-crystal);
+      float mica=smoothstep(.184,.331,crystal);
+      float wet=smoothstep(.46,.73,grit.g*.231+old.g*.29+path.g*.308+top.g*.151+.09*growth);
+      diffuseColor.rgb*=max(.42,1.+inspectStone*(1.33*crystal-.174*wet-.24*pore));
+      diffuseColor.rgb+=vec3(.082,.089,.091)*mica*inspectStone;
+      height+=inspectStone*(.034*crystal-.008*pore);
+      surfaceRoughness=clamp(surfaceRoughness-inspectStone*(.18*wet+.206*mica-.079*pore),.15,.93);
+    }
 `
 
 // The deck has long fibres running from the back edge to the front. Cut
@@ -130,12 +147,45 @@ const dock=`
     float surfaceRoughness=clamp(.687+.14*gap-.473*wet-.08*pulp.r,.193,.88);
 `
 
+// Let contact darkening follow the surface of the tilted stone and decking.
+// Sole centres, lift and orientation come from the two animated feet.
+const tread=`
+ uniform vec4 leftSole,rightSole;
+ uniform vec2 footAxis;
+ float coveredBy(vec4 e){
+   vec2 p=stoneP.xz-e.xy;
+   vec2 q=vec2(dot(p,footAxis),dot(p,vec2(-footAxis.y,footAxis.x)));
+   q.x+=.004;
+   float width=.11+.006*sin(32.*q.x)-.013*smoothstep(.117,.171,abs(q.x));
+   vec2 r=abs(q)/vec2(.174,width);
+   float edge=pow(dot(r*r,r),.33333);
+   float y=abs(stoneP.y-e.z);
+   float outline=1.-smoothstep(.71,1.19,edge);
+   float contact=exp2(-1.73*edge*edge);
+   return e.w*(.615*outline+.658*contact)*(1.-smoothstep(.043,.12,y));
+ }
+`
+const shadeGround=`
+ if(inspectStone>.01&&abs(stoneP.x-leftSole.x)<.97&&abs(stoneP.z)<.93){
+   float shadow=coveredBy(leftSole)+coveredBy(rightSole);
+   outgoingLight*=1.-vec3(.95,.93,.81)*min(.905,shadow)*inspectStone;
+ }
+ #include <opaque_fragment>
+`
 function mineralSkin(w,pattern,coarse,grit,moss,scale=1){
   const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.8,metalness:.031})
   mat.customProgramCacheKey=()=>pattern===dock?'deck':pattern===built?'dressed':pattern===rock?'igneous':'pavers'
   mat.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,{strata:{value:coarse},mineral:{value:grit},patches:{value:moss},
       timeSea:w.time,distanceField:{value:scale}})
+    if(pattern===paving){
+      shader.uniforms.grains={value:w.tex.shale}
+      shader.uniforms.inspectStone=w.tex.close
+    }
+    if(pattern===paving||pattern===dock){
+      Object.assign(shader.uniforms,w.soleshade,{inspectStone:w.tex.close})
+      shader.fragmentShader=tread+shader.fragmentShader.replace('#include <opaque_fragment>',shadeGround)
+    }
     shader.vertexShader=vertex+shader.vertexShader.replace('#include <begin_vertex>',`
       #include <begin_vertex>
       localStone=position;
@@ -150,6 +200,7 @@ function mineralSkin(w,pattern,coarse,grit,moss,scale=1){
 }
 export function geology(w){
   const {tex,m}=w
+  w.soleshade={leftSole:{value:new T.Vector4()},rightSole:{value:new T.Vector4()},footAxis:{value:new T.Vector2()}}
   m.basalt=mineralSkin(w,rock,tex.granite,tex.rock,tex.moss)
   m.ridge=mineralSkin(w,rock,tex.granite,tex.rock,tex.moss,2.19)
   m.ashlar=mineralSkin(w,built,tex.ashlar,tex.granite,tex.moss)

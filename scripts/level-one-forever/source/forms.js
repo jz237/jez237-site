@@ -56,12 +56,23 @@ export class Bake{
     M.compose(V(x,y,z),this.q,V(w,h,d));N.getNormalMatrix(M)
     const P=g.attributes.position,A=g.attributes.normal,U=g.attributes.uv,col=this.color.set(color)
     const src=g.attributes.color
+    // Grain follows each piece of joinery. Give the jambs, sills and
+    // clapboards independent starting positions on the same timber.
+    const wood=key==='siding'&&geo==='cube'
+    const jamb=h>1.39*Math.max(w,d)
+    const along=w>d
+    const start=wood?Math.sin(71*x+9*y+28*z)*.764:0
     for(let j=0;j<P.count;j++){
       v.fromBufferAttribute(P,j).applyMatrix4(M);p.push(v.x,v.y,v.z)
       v.fromBufferAttribute(A,j).applyNormalMatrix(N);n.push(v.x,v.y,v.z)
       if(src)c.push(col.r*src.getX(j),col.g*src.getY(j),col.b*src.getZ(j))
       else c.push(col.r,col.g,col.b)
-      if(U)uv.push(U.getX(j)*repeat,U.getY(j)*repeat)
+      if(wood){
+        const a=P.getX(j)*w,b=P.getY(j)*h,f=P.getZ(j)*d
+        if(jamb)uv.push(b+start,f+a*.88+start*.531)
+        else uv.push((along?a:f)+start,b+.82*(along?f:a)+start*.531)
+      }
+      else if(U)uv.push(U.getX(j)*repeat,U.getY(j)*repeat)
       else uv.push(0,0)
     }
     if(g.index)for(let j=0;j<g.index.count;j++)idx.push(offset+g.index.getX(j))
@@ -86,6 +97,9 @@ export class Bake{
       const g=dataGeo(obj.p,obj.n,obj.u,obj.c,obj.i)
       let mat=this.m[key]||key
       const o=mesh(parent,g,mat);o.castShadow=cast&&!['lit','grass','ivy','spray','spruce','needles','sedge','poppy','pane'].includes(key);o.receiveShadow=cast
+      // Vertices are already expressed in the parent frame. Only the
+      // rigid parent moves, even for the articulated suit and lantern.
+      o.matrixAutoUpdate=false
       o.name=typeof key==='string'?key:'ornament'
     }
     this.parts.clear()
@@ -131,6 +145,28 @@ export function surfaceSet(low,tex,time){
   add('stone',.93,.025,tex.rock,.115);add('moss',.96,0,tex.moss,.09)
   add('wood',.78,0,tex.cedar,.095);add('metal',.55,.53,tex.bronze,.024)
   add('grass',.88,0,null,0,T.DoubleSide);add('cloth',.83,0,null,0,T.DoubleSide)
+  if(!low){
+    add('floret',.634,0,null,0,T.DoubleSide)
+    m.floret.onBeforeCompile=shader=>{
+      shader.vertexShader='varying vec2 petal;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\npetal=uv;')
+      shader.fragmentShader='varying vec2 petal;\n'+shader.fragmentShader
+        .replace('#include <color_fragment>',`
+          #include <color_fragment>
+          float leaf=step(diffuseColor.r,diffuseColor.g*.82);
+          float mid=abs(petal.x-.5);
+          float rib=1.-smoothstep(.017,.064,mid);
+          float v=fract(petal.y*5.1-mid*2.13);
+          float branch=1.-smoothstep(.034,.17,abs(v-.5));
+          float layer=mix(sin(petal.x*46.+petal.y*1.74)*.11,.44*rib+.23*branch,leaf);
+          diffuseColor.rgb*=1.+layer*clamp(1.-fwidth(petal.x)*6.1,0.,1.);
+          diffuseColor.rgb+=vec3(.069,.086,.012)*leaf*rib;
+        `)
+        .replace('#include <emissivemap_fragment>',`
+          #include <emissivemap_fragment>
+          totalEmissiveRadiance+=diffuseColor.rgb*vec3(.126,.079,.027);
+        `)
+    }
+  }
   m.forest=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
   if(!low)for(const surface of [m.stone,m.wood]){
     surface.onBeforeCompile=shader=>{

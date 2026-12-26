@@ -9,7 +9,7 @@ export function parlour(world){
   m.pane=new T.ShaderMaterial({
     vertexColors:true,
     uniforms:{hearth:{value:tex.hearth},study:{value:tex.study},kitchen:{value:tex.kitchen},
-      fjord:{value:tex.sound},weather:{value:tex.chalk},night},
+      fjord:{value:tex.sound},weather:{value:tex.brine},scratches:{value:tex.scour},night},
     vertexShader:`
       varying vec3 eye;
       varying vec2 pane;
@@ -21,13 +21,22 @@ export function parlour(world){
         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
       }`,
     fragmentShader:`
-      uniform sampler2D hearth,study,kitchen,fjord,weather;
+      uniform sampler2D hearth,study,kitchen,fjord,weather,scratches;
       uniform float night;
       varying vec3 eye,room;
       varying vec2 pane;
       void main(){
         vec3 look=normalize(eye);
-        vec2 slope=look.xy/max(.29,look.z);
+        // Each of the six blown panes has its own small slope. The
+        // reflected horizon breaks slightly across the wooden muntins.
+        vec2 v=pane*vec2(2.,3.);
+        vec2 cell=floor(v);
+        vec2 local=fract(v)-.5;
+        float wobble=room.z*8.9+4.765*cell.x+7.177*cell.y;
+        vec2 bevel=pow(abs(local)*2.,vec2(12.))*sign(local);
+        vec2 warp=vec2(.017*sin(wobble*3.8),.039*cos(wobble))+.121*bevel;
+        warp+=local*.033+vec2(.004*cos(pane.x*157.),.0016*sin(pane.y*319.));
+        vec2 slope=look.xy/max(.29,look.z)-.28*warp;
         vec2 p=(pane-.5)*vec2(.538,.902);
         float offset=(room.b-.5)*.39;
         float id=floor(3.*room.r);
@@ -60,19 +69,31 @@ export function parlour(world){
         lit=mix(lit,cloth,scrim*.83);
         float border=min(min(pane.x,1.-pane.x),min(pane.y,1.-pane.y));
         float inset=.63+.37*smoothstep(.0,.092,border);
-        float film=texture2D(weather,vec2(.361,.589)+pane*.78+room.rb*.56).g;
+        vec2 map=vec2(.07,.63)+pane*vec2(.84,1.43)+room.bg*1.9;
+        float dust=texture2D(weather,map).g;
+        float nick=texture2D(scratches,map*.82).g;
         vec2 angle=vec2(atan(look.x,look.z),look.y);
-        vec2 st=vec2(.51,.352)-angle*vec2(.368,.41)+vec2(.011,.018)*film;
+        vec2 st=vec2(.577,.371)-angle*vec2(.413,.492)+warp;
+        st+=vec2(-.012,.081)*(pane.y-.5);
         vec3 reflection=texture2D(fjord,st).rgb;
-        float glint=.178*pow(max(0.,dot(look,normalize(vec3(.3,-.27,1.)))),67.);
-        float fres=.131+.789*pow(1.-max(.0,look.z),3.);
-        vec3 view=reflection*(.68+.64*smoothstep(.51,.9,pane.y))*(1.-.81*night);
-        view+=vec3(.036,.061,.105)*(1.23-.93*night)+vec3(glint);
-        vec3 scene=mix(lit*strength*1.74+.018*vec3(1.,.32,.092),view,fres);
-        float grain=smoothstep(.77,.94,film)*.038;
-        float white=exp(-abs(.79-pane.x*.53-pane.y+.06*(film-.81))*31.);
-        scene+=vec3(.122,.157,.21)*(grain+white*(.9-.71*night)+.12)*smoothstep(.39,.86,pane.y);
-        gl_FragColor=vec4((scene+grain)*inset,1.);
+        vec3 second=texture2D(fjord,st+vec2(.007,.006)).rgb;
+        float fres=.127+.71*pow(1.-clamp(look.z,0.,1.),2.5);
+        float sliver=pow(clamp(dot(normalize(look+vec3(warp,0.)),normalize(vec3(-.43,.095,1.))),0.,1.),178.);
+        float wax=max(abs(bevel.x),abs(bevel.y));
+        float rim=max(abs(local.x),abs(local.y));
+        float edge=smoothstep(.44,.494,rim);
+        vec3 view=mix(reflection,second,.28)*vec3(.84,1.13,1.35);
+        view*=(.5+.69*smoothstep(.11,.83,pane.y))*(1.-.86*night);
+        view+=vec3(.034,.056,.073)*(1.-.88*night);
+        float wash=smoothstep(.22,.83,pane.y)*(.364+.23*sliver);
+        vec3 scene=mix(lit*strength*1.36+.005*vec3(1.,.62,.18),view,fres);
+        scene+=wash*view+.014*vec3(.3,.62,.97)*(.83-night*.61);
+        scene+=vec3(1.,.831,.58)*pow(sliver,2.2)*.179;
+        scene*=1.-.47*edge;
+        float crescent=1.-smoothstep(.0,.017,abs(.442-rim));
+        scene+=(crescent*.067+wax*.015)*vec3(.47,.79,.81);
+        scene+=vec3(.231,.263,.297)*(dust*.326+nick*.41)*(1.+edge+.67*sliver);
+        gl_FragColor=vec4(scene*inset,1.);
       }`
   })
 }

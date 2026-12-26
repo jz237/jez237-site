@@ -4,14 +4,22 @@ const music=['','bits','fields','ruins','dawn']
 export class Mixer{
   constructor(options){
     this.options=options;this.ctx=null;this.buffers={};this.pending={};this.layers=new Map()
-    this.session=0;this.shots=new Set();this.voiceSerial=0;this.voices=true;this.lastStep=0;this.lastHit=0;this.started=false;this.silent=false
+    this.queue=[];this.busy=0;this.session=0;this.shots=new Set();this.voiceSerial=0;this.voices=true;this.lastStep=0;this.lastHit=0;this.started=false;this.silent=false
+  }
+  prepare(){
+    // Ask for the device format while the title loads. No source plays or
+    // connects to the output until the player's first explicit gesture.
+    if(this.ctx||this.clips)return
+    try{
+      const A=window.AudioContext||window.webkitAudioContext
+      this.ctx=new A({latencyHint:'interactive'})
+      if(this.ctx.state==='running')this.ctx.suspend().catch(()=>{})
+    }catch{}
   }
   async wake(){
-    if(!this.ctx){
-      try{
-        const A=window.AudioContext||window.webkitAudioContext
-        this.ctx=new A({latencyHint:'interactive'})
-      }catch{this.silent=true;return}
+    if(!this.out){
+      this.prepare()
+      if(!this.ctx){this.silent=true;return}
       const c=this.ctx
       this.out=c.createGain();this.out.gain.value=this.options.mute?0:.77
       this.out.connect(c.destination)
@@ -19,10 +27,24 @@ export class Mixer{
         this[k]=c.createGain();this[k].connect(this.out)
       }
       this.score.gain.value=this.options.music?.61:0
-      for(let id of ['bits','rush','fields','glass'])this.decode(id)
+      this.warm(['bits','rush','glass','fields'])
     }
     if(this.ctx.state!=='running')await this.ctx.resume().catch(()=>{})
     this.started=true
+  }
+  warm(ids){
+    for(const id of ids)if(!this.pending[id]&&!this.queue.includes(id))this.queue.push(id)
+    this.pump()
+  }
+  pump(){
+    // Keep two music/ambience decodes in flight at most. A sound explicitly
+    // requested by a jump or a change of era can skip ahead of this queue.
+    while(this.queue.length&&this.busy<2){
+      const id=this.queue.shift()
+      if(this.pending[id])continue
+      this.busy++
+      this.decode(id).finally(()=>{this.busy--;setTimeout(()=>this.pump(),17)})
+    }
   }
   async decode(id){
     if(!this.ctx||!sounds[id])return null
@@ -90,7 +112,7 @@ export class Mixer{
     if(this.out)this.ramp(this.out,this.options.mute?0:.77)
   }
   pause(paused){
-    if(!this.ctx)return
+    if(!this.out)return
     if(paused)this.ctx.suspend().catch(()=>{})
     else this.ctx.resume().catch(()=>{})
   }
@@ -111,8 +133,8 @@ export class Mixer{
     this.lastKey=key
     const ending=['end','reveal'].includes(s.phase),bits=s.past<3
     if(s.past>=2&&!this.clips){
-      for(const id of ['surf','wind','ruins','dawn','cloth','feet','splash','wood','cogs','coast','echo'])this.decode(id)
-      if(s.past===4)for(const id of ['bell','turn','touch','geyser','flight','call','home','stars'])this.decode(id)
+      this.warm(['cloth','feet','surf','wind','ruins','dawn','splash','wood','cogs','coast','echo'])
+      if(s.past===4)this.warm(['bell','turn','touch','geyser','flight','call','home','stars'])
     }
     const voice=c.currentTime<this.duckEnd
     this.ramp(this.score,this.options.music?(voice?.22:.7):0,.21)
@@ -122,7 +144,7 @@ export class Mixer{
     this.layer('wind',bits||s.phase==='start'?0:s.phase==='return'?.34:ending?.23:s.hero.glide?.17:.065)
   }
   async handle(e,s){
-    const c=this.ctx;if(!c)return
+    const c=this.ctx;if(!c||!this.out)return
     const isMono=s.past===0,pixel=s.past===1||s.past===2
     switch(e.type){
       case 'start':this.beep();break

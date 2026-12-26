@@ -21,11 +21,13 @@ await p.addInitScript(()=>{
     }).observe({type:'long-animation-frame',buffered:true})
   }
 })
+if(process.argv.includes('--direct'))await p.addInitScript(()=>{HTMLCanvasElement.prototype.transferControlToOffscreen=undefined})
 if(controller)await p.addInitScript(()=>{
   const pad={axes:[0,0],buttons:Array.from({length:17},()=>({pressed:false})),mapping:'standard',connected:true}
   window.testPad=pad
   Object.defineProperty(navigator,'getGamepads',{value:()=>[null,pad,null,null]})
 })
+const record=process.argv.includes('--meter')?await (await import('./observe.mjs')).measure(p):null
 const all=[],errors=[],log=[],network=[]
 p.on('console',m=>{if(['warning','error'].includes(m.type())){console.log(m.type(),m.text().slice(0,300));errors.push(m.text())}})
 p.on('pageerror',e=>{console.log('PAGE',e.stack?.slice(0,490));errors.push(String(e))})
@@ -117,6 +119,7 @@ try{
    if(s.phase==='end'){await wait(300);break}
    await wait(s.phase==='reveal'||s.phase==='return'?88:16)
  }
+ if(record)writeFileSync(base+'/observe.json',JSON.stringify(await record()))
  const result=await data()
  writeFileSync(base+'/slow.json',JSON.stringify(await p.evaluate(()=>window.slowFrames)))
  writeFileSync(base+'/progress.json',await p.evaluate(()=>localStorage.getItem('lof.progress')||'null'))
@@ -162,7 +165,7 @@ try{
   const study=async (n,steps=4)=>{
     for(let i=0;i<steps;i++)await button('#lensMore',65)
     await p.waitForFunction(()=>playtest.lens.settled&&
-      (playtest.r.scale<.64||playtest.r.layers>=(playtest.r.mobile?8:16)),null,{timeout:6000})
+      playtest.r.layers>=(playtest.r.mobile?8:16),null,{timeout:6000})
     await wait(60);await look(n+'-macro')
     const x=size.width*.558,y=size.height*.41
     if(!mobile)await p.mouse.click(x,y)
@@ -175,10 +178,10 @@ try{
      await wait(1540);await look(n+'-side')
     }
   }
-  if(macro)await study('eye',portrait?8:6)
+  if(macro)await study('eye',portrait?10:9)
   for(let n of ['hero','beacon','village']){
     await button('#subject',787);await look(n)
-    if(macro)await study(n,portrait?(n==='hero'?5:10):n==='hero'?4:8)
+    if(macro)await study(n,portrait?(n==='hero'?8:14):n==='hero'?6:12)
   }
   await button('#compare',250);await look('then-now')
   await button('#timelineSwitch');await look('scrubber')

@@ -343,6 +343,7 @@ function lock(w){
 }
 function jewel(w,p){
   const g=group(w.scene,p.x,p.y,0),b=new Bake(w.m)
+  if(p.i===0)g.userData.rider=true
   for(let j=0;j<4;j++){
     const a=j*PI*.5
     for(let sign of [-1,1])b.face('lit',tint(sign<0?'#ffb230':'#fff2a1',3.46),

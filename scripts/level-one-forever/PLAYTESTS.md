@@ -172,3 +172,62 @@ After the lantern tour I went back to the jumps. The high wall had stretched sto
 At maximum magnification I could still see serrated edges on the helmet and streaks between the blurred leaves. A stationary inspection now combines up to 16 samples on desktop or eight on a small screen. The history clears on camera movement, focus, comparison and play. I added a reflection that follows the curve of the visor, extended portrait zoom and checked that a pinch, tap, rotation and return to play all preserve the correct state. The estimated memory for decoded color maps with mipmaps fell from 137.79 MiB to 68 MiB on the phone profile. This excludes geometry, render targets and the rest of the browser.
 
 The final Chrome checks included two five-star hunts at 1920 × 1080 and 844 × 390, a 390 × 844 route with modern graphics and borrowed moves, and a controller route. All four finished with no falls or console errors. All twelve close-ups across the first three runs resolved at the intended sample count. The modern 95th percentile frame interval was 16.8 ms in each run. The longest modern intervals were 17.8, 17.8, 83.3 and 166.7 ms respectively. These timings measure the browser animation loop on the test PC, including occasional stalls, with some tests running concurrently. They do not predict performance on phone hardware.
+
+## 16 | Where the time went
+
+I played the public 6323cc6459 release in Chrome at 1920 × 1080, starting Modern immediately. I measured 55 gaps longer than 50 ms in the stream of frame submissions. The largest was 232.7 ms. A second computer with a Radeon 8060S had a 33.3 ms display interval even on a blank 2D page. Its automatic mode kept losing resolution.
+
+1. Chrome traces showed the first full-screen gradient and the spread shadow on the borrowed move blocking GPU raster work for about 80–96 ms. I prepared the gradient behind the loading screen and replaced the shadow with a scaled dot.
+2. The first key spent over 40 ms setting up audio. I moved device preparation to loading, kept playback tied to the first gesture and limited background clip decoding to two at once.
+3. I primed the geometry and mixed-era rendering paths. The instrumented route originally acquired another 410 geometries during play. The second run acquired zero. A nonblocking fence finishes the warm-up.
+4. I limited the render queue to one job and the most recent pending input, and stopped rewriting the timeline and visibility flags on every tick.
+5. Automatic quality now learns the display cadence, waits for sustained load and keeps a full-size buffer for inspection. The Radeon held 1920 × 1080 throughout, up from 1056 × 594. The first calibration attempt missed players who started immediately. It now includes loading frames.
+
+The same opening Chrome trace had no gap above 34.2 ms. An instrumented all-era hunt finished with five stars and no falls. The PC had bursts of full CPU utilization. Frame delivery still had gaps, including a 359 ms interval in the 8-bit section. Frame submission, renderer work and receipt times were recorded separately. This remained open for the next runs.
+
+## 17 | The keeper under magnification
+
+The next tour showed a flat light inside the visor, dots for wear, a blown-out headlamp, pasted-on vents and a collar with parts of two hoops cutting through it.
+
+1. Refracted the view through the rounded window onto a recessed, individually gridded emitter. Light from the fjord, water beads and faint salt traces cross the glass.
+2. Added scuffed paint, fine machining lines, oxidized metal under chips and the small 01 stencil on the cheeks. The local material coordinates keep wear attached as the head turns.
+3. Turned a stepped lens around the lamp filament with a warm reflector, finer barrel knurling and a weaker halo in close-up.
+4. Recessed the air intakes, fitted new bronze slats, compression seals, slotted dome fasteners and washers and refined the tuning wheel.
+5. Replaced the clipping collar hoops with stitching in a folded wool mesh. Made the focus follow the player panning down the suit and brought the closest view in from 9.7× to 15.9× at 16:9.
+
+The 390 × 844 portrait touch run finished the four locks in Modern with zero falls. The longest animation interval in Modern was 33.3 ms over 5,393 intervals. The inspector accepted pinch, refocus, rotation, orbit, quality changes and resume. The simulation clock stayed fixed during inspection. This was Chrome device emulation on the PC.
+
+## 18 | From the cornea to the sea
+
+I ran the five-star route and examined the surface, eyelids and coastline at multiple angles during the pullback. At high magnification I found a flat iris, a sliding pupil, an overly bright reflection and a hard edge on the side of the lid. In the wide shot, foreground arches seemed attached to the moving subject.
+
+1. Added a second layer of iris fibres, with depth-dependent refraction and fine radial interruptions. The new close limit is 50× at 16:9, up from 30.9×.
+2. Made the pupil dilate against a fixed outer rim and remapped the surrounding pigment to travel with it.
+3. Separated the fluid film, cool skylight and small warm catchlight. Orbiting changes the reflections without moving the pigment.
+4. Fitted the eyelid seam to the actual head surface, with an interpolated profile through the blink and finer skin detail at the transition.
+5. Moved the shore and wave pattern together as the camera recedes. Advanced the depth change after examining the first four seconds of the rise.
+
+The 1920 × 1080 hunts on Windows and the Radeon each finished with all five stars and no falls. All four inspection subjects passed the framing and control checks. In the instrumented Windows run 5 of 5,645 render intervals exceeded 50 ms, all during high CPU utilization. The slowest of the other 5,392 intervals was 31.3 ms. The Radeon held full resolution and had two submission gaps over 50 ms.
+
+## 19 | Lantern glass and painted wood
+The landscape inspection showed a column of light that looked solid, joints without fittings, featureless window edges, wood knots running from one board into another and flowers made of coloured triangles.
+
+1. Turned the barrel to a new profile. Traced light through both glass surfaces, with a chimney, burner, reflections of the mountain and cage, traces of salt and different angles for each prism.
+2. Fitted the cage with split collars, ferrules, washers and slotted screws. Moved the tower close limit from 22.7× to 41.2× at 16:9.
+3. Gave individual panes a slight warp and reflected horizon. Fitted the upper sashes with glazing beads, catches and screws. Added a keyhole, letter plate and lantern cage beside the door.
+4. Gave each board and window moulding its own grain and local wear. Corrected the grain direction on the vertical timbers.
+5. Planted the boxes with curved petals, pollen, folded leaves and trailing shoots. Followed the window as the zoom increases to 70×, up from 32.1× at 16:9.
+
+The first glazing shader used a reserved word. I corrected it and tested eleven views in Chrome. The 844 × 390 touch hunt collected all five stars without a fall and passed the full inspection tour. The Radeon also completed all four puzzles in Modern without a fall. Automatic quality reduced width from 1920 to 1632 and restored it around 21 seconds later. The Windows capture recorded 14 intervals over 50 ms, each above 80% system CPU use.
+
+## 20 | First zoom, fine focus and missed frames
+
+I went from a fresh start straight into Modern, zoomed to the limit, turned the camera, picked a focus point and resumed three times. Only the first exposure stalled. Looking down lost the boot detail. Small fittings were costly even at a distance. Idle inspection kept drawing. A delayed frame could move the keeper past a jump before I saw it.
+
+1. Prepared the exact high-precision blending path during loading. The slowest render call during the first still fell from 124 to 1.8 ms in Chrome. Added Shift+Z and a long press on + for direct access to the close limit. On a 4K desktop the camera now uses all 3840 × 2160 pixels for inspection and returns to 3055 × 1718 on the move. I checked the actual render sizes through three cycles. A pixel comparison caught subpixel drift in the first view. Freezing the internal tracking targets while the camera eases now gives an exact pixel match after zooming out and back, with the wheel and on touch.
+2. Used the median of five depth readings to hold focus through small gaps. Integrated the still in linear light with edge-limited sharpening. Modelled the leather panels, eyelets, stitching, laces, bows and separate boot shadows. Added fine leather and stone grain from the Sparks. A follow-up touch test exposed a tight pan limit. I extended it to reach the boots, centred them on tall displays and made the contact shadows follow the tilted slabs. Removed a dark texture edge from the brass fittings and fitted the far bell with compass points and slotted centres.
+3. Simplified distant fittings on Automatic and restored their full detail for inspection. Updated the sea reflection at a lower rate with a new projection on each frame. Median triangle count across the Modern run fell from 878,711 to 572,683. In a further check at 147 metres, a lighter index for distant ivy cut the scene from 690,245 to 594,357 triangles. Each leaf returns to its original shape in Inspect.
+4. Shared the pose, reflection and shadows between samples of the same exposure and stopped redrawing the settled still. Made resolution changes wait for a sustained slowdown. Both machines held 1920 × 1080 on the Modern route.
+5. Limited simulation progress while the renderer is behind. With the renderer deliberately held for 353 ms, the keeper advanced just 0.188 metres, accepted a jump during the hold and cleared the first obstacle without a fall. The simulation still uses 120 steps per second.
+
+The Windows Modern run had 6 gaps over 50 ms in 5,376 submissions. Each coincided with over 80% system CPU load. The longest of the other 5,281 intervals was 36.5 ms. A blank Chrome canvas also stalled for 273 ms under heavy load. A second all-era hunt on Windows had 12 late submissions, all during high load. On the Radeon the same hunt had none in 2,822 submissions, with a maximum of 38.1 ms. Both hunts completed with five stars and no falls. A clean start and three successive zoom, orbit, focus and resume cycles passed on the revised build.

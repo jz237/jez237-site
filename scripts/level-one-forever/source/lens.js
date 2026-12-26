@@ -10,12 +10,26 @@ export class Lens{
     this.shake=0;this.reduce=false;this.focus=0;this.fixed=false;this.settled=false;this.eye=false
   }
   reset(){this.zoom=1;this.manualFocus=false;this.subject=0;this.pitch=this.orbit=this.peekX=this.peekY=0}
+  panBy(dx,dy,end){
+    // The travel needed to reach a boot or a window sill stays constant
+    // in world units. A limit based only on screen size shrinks on zoom.
+    const x=end?[1.16,1.45,1.17,2.11][this.subject]:2.17
+    const y=end?[.75,1.67,1.48,1.57][this.subject]:2.03
+    // Allow a continuous drag back from the larger bounds of a wide shot.
+    const mx=max(x,this.width*.69,abs(this.peekX))
+    const my=max(y,this.height*.57,abs(this.peekY))
+    this.peekX=clamp(this.peekX+dx*this.width,-mx,mx)
+    this.peekY=clamp(this.peekY+dy*this.height,-my,my)
+  }
   frame(s,aspect,dt,snap=false){
     this.aspect=aspect
     let h=s.hero,portrait=aspect<.88,end=s.phase==='end'||s.phase==='reveal',returning=s.phase==='return'
     const top=terrain(h.x,s.time,h.y+.35,s.mill)
     const floor=h.feet>=0?h.y:top<=SEA+.01?this.base:top
-    if(snap)this.base=floor
+    // Freeze the internal tracking targets while inspecting. The actual
+    // camera still eases to the point. Residual drift in these targets
+    // used to shift the first exposure by a fraction of a pixel.
+    if(snap||this.fixed)this.base=floor
     if(!end)this.base=ease(this.base,floor,5.3,dt)
     let targetH=clamp(21.7/aspect,10.9,13.5)
     if(portrait)targetH=13.55/aspect
@@ -32,7 +46,7 @@ export class Lens{
     if(returning){targetY=h.y-.03;targetH=max(targetH,16.6,22/aspect)}
     if(s.phase==='start')targetY=targetH*(portrait?.136:.169)
     if(h.feet<0&&!end&&!returning)targetY=Math.max(targetY,h.y+(h.glide?1.72:.95)-targetH*.145)
-    this.lead=snap?lead:ease(this.lead,lead,3.15,dt)
+    this.lead=snap||this.fixed?lead:ease(this.lead,lead,3.15,dt)
     let xx=h.x+this.lead
     let az=.09+sin(h.x*.13)*.067,el=.135+.024*cos(h.x*.19)
     let zz=0
@@ -52,30 +66,42 @@ export class Lens{
     if(!end){
       const macro=smooth((1.89-targetH/this.zoom)/.7)*varyDepth(this,s.era)
       const narrow=portrait?smooth((1.19-targetH*aspect/this.zoom)/.6):0
-      xx=lerp(xx,h.x+h.face*macro*(.111+.299*narrow),ft)
-      targetY=lerp(targetY,h.y+.83+macro*(.256+.049*narrow),ft)
-      zz=.132*macro
+      const down=smooth((-.2-this.peekY)/.61)
+      xx=lerp(xx,h.x+h.face*macro*(.111+.299*narrow*(1.-down)),ft)
+      const deep=smooth((1.27-targetH/this.zoom)/.53)*varyDepth(this,s.era)
+      targetY=lerp(targetY,h.y+.83+macro*(.256+.049*narrow)+.068*deep,ft)
+      zz=.132*macro+.052*deep
     }
     if(end&&ft>0){
       // Orbit the near eye itself, not a point five metres behind it.
       const focus=[[6.846,-3.817,4.64],[5.5,6.54,0],[5.5,3.1,0],[-.78,1.15,-1.35]][this.subject||0]
       const zWeight=varyDepth(this,s.era)
+      if(this.subject===0){
+        const close=smooth((1.08-targetH/this.zoom)/.54)
+        focus[2]+=close*.041
+        focus[1]-=close*.012
+        focus[0]+=close*.016
+      }
       if(this.subject===3){
         const close=smooth((3.39-targetH/this.zoom)/2.38)
-        focus[1]-=close*.198
-        focus[2]+=close*.297
+        const box=smooth((1.013-Math.min(targetH,targetH*aspect)/this.zoom)/.435)
+        const sill=smooth((.7-Math.min(targetH,targetH*aspect)/this.zoom)/.296)
+        focus[0]-=box*.177+sill*.101
+        focus[1]-=close*.198-box*.022-sill*.044
+        focus[2]+=close*.297+box*.089+sill*.013
       }
       if(this.subject===2){
         const close=smooth((5.87-targetH/this.zoom)/4.19)
-        focus[1]+=close*.569
+        focus[1]+=close*.569-.038*smooth((1.319-targetH/this.zoom)/.53)
         focus[2]+=close*.384
       }
       if(this.subject===1){
         const close=smooth((2.53-targetH/this.zoom)/1.44)
         const fill=portrait?smooth((2.34-targetH*aspect/this.zoom)/1.49):0
         const visor=portrait?smooth((1.2-targetH*aspect/this.zoom)/.37):0
-        focus[0]-=close*.085+fill*.105+visor*.243
-        focus[1]+=close*.273+fill*.187+visor*.071
+        focus[0]-=close*.085+(fill*.105+visor*.243)*(1.-smooth((-.2-this.peekY)/.61))
+        const deep=smooth((1.082-targetH/this.zoom)/.36)
+        focus[1]+=close*.273+fill*.187+visor*.071+.052*deep
         focus[2]+=close*.13+fill*.06+visor*.078
       }
       targetY=lerp(targetY,s.carryHeight+focus[1],ft)

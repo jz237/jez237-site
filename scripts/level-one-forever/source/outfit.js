@@ -9,7 +9,7 @@ const gold='#ffd37d',bronze='#985021',brown='#63311d',leather='#401e15',cream='#
 // Folds diminish at the hems and stay attached as the skeleton turns.
 function sewn(profile,amplitude=0,folds=3,seed=0){
   const pos=[],index=[],color=[],uv=[]
-  const sides=38,rows=24
+  const sides=amplitude>.081?76:38,rows=amplitude>.081?42:24
   for(let j=0;j<=rows;j++){
     let v=j/rows,q=v*(profile.length-1),i=Math.min(profile.length-2,Math.floor(q)),f=q-i
     const [y,mx,mz]=profile[i].map((e,n)=>e+(profile[i+1][n]-e)*f)
@@ -18,8 +18,8 @@ function sewn(profile,amplitude=0,folds=3,seed=0){
       const wave=sin(v*TAU*folds+1.22*cos(3*a+seed+v*2.3)+.39*sin(7*a-3.2*v))
       const stress=sin(a*12.+sin(a*5+v*8+seed)+v*3.1)
       const fold=(wave*.71+.39*stress)*sin(v*PI)
-      const amt=1+amplitude*fold
-      pos.push(cos(a)*mx*amt,y+amplitude*mx*.23*sin(a*3.72)*sin(v*PI),sin(a)*mz*amt)
+      const amt=1+amplitude*fold+.39*amplitude*sin(a*15.+v*3.2)*sin(PI*v)**2*.28
+      pos.push(cos(a)*mx*amt,y+amplitude*mx*.23*sin(a*4)*sin(v*PI),sin(a)*mz*amt)
       const light=(.924+.058*fold+.051*v)*(1-.22*(1-v)**8)
       color.push(light,light,light);uv.push(u,v)
       const n=j*(sides+1)+k
@@ -64,12 +64,24 @@ export function coatKit(w,body,bag){
   b.add('cap','oilskin',brown,.251,.55,0,.034,.093,.114)
   for(let u of [-1,1]){
     b.add('tile','copper',gold,.269,.55,u*.061,.021,.103,.014)
+    b.add('pipe_16','copper','#ffe9a7',.274,.55,u*.064,.021,.077,.021)
+    for(let v of [-1,1]){
+      b.add('orb_12_8','copper','#f4c876',.27,.55+v*.046,u*.061,.022,.017,.017)
+      b.add('pipe_12','copper','#c47942',.263,.55+v*.022,.091*u,.014,.005,.014,0,0,PI/2)
+    }
     b.add('tile','copper',gold,.269,.55+.046*u,0,.021,.015,.121)
     b.add('pipe_9','copper',gold,.247,.55,.113*u,.016,.016,.016,0,0,PI/2)
   }
-  b.add('tile','copper',bronze,.273,.55,.021,.019,.016,.093)
+  b.add('cap','copper',bronze,.273,.55,.021,.019,.016,.093)
+  b.add('orb_13_9','copper','#fce4a5',.281,.55,-.022,.014,.009,.014)
+  for(let side of [-1,1]){
+    b.add('tile','oilskin','#763722',.218,.55,side*.166,.041,.117,.033,0,-side*.463)
+    stitch(b,[.238,.502,side*.168],[.238,.599,side*.168],9,cream,.0024)
+  }
   // Zipper teeth, folded oilskin placket, buttons and double stitched straps.
   b.add('tile','gabardine','#be691f',.236,.693,0,.022,.192,.048)
+  b.add('crown_17_0.077_6','copper',gold,.252,.724,.002,.027,.048,.025,0,PI/2,-.07)
+  b.add('tile','copper',bronze,.25,.75,.003,.013,.027,.026)
   for(let i=0;i<15;i++){
     const y=.599+i*.012
     b.box('copper',i%2?bronze:gold,.248,y,i%2?.004:-.004,.006,.006,.016)
@@ -90,12 +102,8 @@ export function coatKit(w,body,bag){
     stitch(b,[-.176,.529,.37*side],[-.029,.529,.37*side],14)
     b.add('tile','copper','#b87938',.185,.545,.211*side,.026,.108,.036,0,-.43*side)
   }
-  // Thick woven collar, visible selvage around its lip.
+  // Keep the piping in the weave so there is no loose band crossing a fold.
   b.add(sewn([[.751,.27,.30],[.768,.339,.36],[.814,.339,.37],[.846,.346,.36],[.882,.32,.348],[.92,.258,.323]],.083,1.95,.62),'gabardine','#ce2f19',0,0,0,1,1,1,.02,0,-.022)
-  for(let i=0;i<2;i++){
-    const a=1-i*.043
-    b.add('crown_56_0.012','gabardine',i?'#ed542b':'#95291e',0,.806+.062*i,0,.678*a,.73*a,.71,PI/2,.021,.08)
-  }
   b.add('orb_24_17','gabardine','#af2212',-.323,.828,.096,.213,.221,.254)
   b.flush(body)
   // A double-cylinder air supply. The pressure needle has its own glass cover.
@@ -122,6 +130,75 @@ export function coatKit(w,body,bag){
   b.add('orb_8','copper',bronze,-.341,.027,0,.018,.021,.021)
   for(let j=0;j<4;j++)b.box('copper',gold,-.278,-.084-j*.011,0,.013,.004,.124)
   b.flush(bag)
+}
+// Rolled eyelet rims and round waxed laces, threaded through the vamp.
+// The whole assembly shares the ankle's transform through each step.
+function lacing(b,s){
+  const col='#e0ac61',shade='#a06931'
+  const point=(t,z,lift=0)=>{
+    const curve=1.039*t
+    const crown=lift-4.91*z*z
+    return [.108+.003*t+.049*t*t+cos(curve)*crown,
+            -.025-.106*t+.019*t*t+sin(curve)*crown,z]
+  }
+  const run=(a,bp,w=.0052,c=col)=>b.beam('solid',c,a,bp,w,'pipe_7')
+  function panel(edge0,edge1,colour,side){
+    const n=9,m=16,p=[],c=[],idx=[],uv=[]
+    for(let i=0;i<=m;i++)for(let j=0;j<=n;j++){
+      const u=j/n,t=(i-1)/(m-2)
+      const outer=i===m||i===0||!j||j===n
+      const a=edge0+(edge1-edge0)*u
+      const z=a*(.81+.22*t)
+      const fold=.002*cos(.45+22*t+.09*sin(j*3))
+      const l=(side?.004:-.002)+(outer?-.018:fold)
+      p.push(...point(t,z,l));uv.push(t,u)
+      const b=outer?.46:Math.min(1.,.77+u*1.08,1.89-u)
+      c.push(b,b,b)
+      const h=(n+1)*i+j
+      if(j<n&&i<m)idx.push(h,h+1,h+n+1,h+1,h+n+2,h+n+1)
+    }
+    const g=dataGeo(p,null,uv,c,idx)
+    g.userData.grid=[n,m,2,3,false]
+    b.add(g,'oilskin',colour,0,0,0)
+  }
+  panel(-.067,.067,'#442111',false)
+  for(const dir of [-1,1]){
+    if(dir===1)panel(.027,.094,'#804225',true)
+    else panel(-.094,-.027,'#804225',true)
+    const hem=f=>point(f,dir*(.057+.011*f),.006)
+    for(let i=0;i<12;i++)run(hem(i/12),hem((i+.67)/12),.0022,'#ddb284')
+    for(let j=0;j<4;j++){
+      const t=j*.296+.062,z=dir*(.039+.012*t)
+      const tilt=PI*.5-1.039*t
+      const edge=point(t,z,.007)
+      b.add('pipe_10','copper',bronze,...edge,.017,.005,.017,0,0,-tilt)
+      b.add('crown_13_0.113_5','copper',gold,...point(t,z,.01),.013,.013,.013,-PI/2,tilt)
+      b.add('pipe_8','solid','#1e1011',...point(t,z,.01),.011,.001,.011,0,0,-tilt)
+      if(j===3)continue
+      const out=t+.296,r=-dir*(.039+.012*out),over=(dir===1)===!!(j%2)
+      const at=f=>point(t+.296*f,z+(r-z)*f,.01+(over?.0048:-.0012)*Math.sin(PI*f))
+      for(let k=0;k<6;k++)run(at(k/6),at((k+1)/6),.0056,k<1||k>4?shade:col)
+    }
+  }
+  const bow=point(.09,.002,.019)
+  b.add('orb_12_7','hemp',col,...bow,.018,.016,.021)
+  for(let dir of [-1,1]){
+    run(point(.062,.04*dir,.009),bow)
+    const loop=f=>{
+      const bulge=sin(f*PI)
+      return [bow[0]+.012*sin(f*TAU)+.013*bulge,bow[1]-.006*sin(f*TAU)+.012*bulge,bow[2]+dir*bulge*(.041+.004*dir*s)]
+    }
+    for(let k=0;k<13;k++)run(loop(k/13),loop((k+1)/13),.0046)
+    const knot=point(.318,.048*dir,.016),end=point(.367,.058*dir,.008)
+    run(bow,knot,.0047);run(knot,end,.0052,bronze)
+  }
+  const edge=f=>{
+    const a=1.91*f-.955,x=.155*cos(a),z=.101*sin(a)*(1.09-.32*(x/.16)**4+.045*sin(x*27))
+    return [x+.031,-.152+.017*(x/.16)**4,z]
+  }
+  for(let i=0;i<24;i++){
+    run(edge(i/24),edge((i+.68)/24),.0027,'#edb070')
+  }
 }
 export function limbKit(w,arm,wrist,hip,knee,s){
   const b=new Hardware(w)
@@ -162,13 +239,7 @@ export function limbKit(w,arm,wrist,hip,knee,s){
   b.add('tile','oilskin',brown,-.038,-.047,.106*s,.033,.022,.007)
   b.add(last([[-.198,.147,.091],[-.177,.159,.103],[-.146,.154,.101],[-.133,.139,.096],[-.125,.125,.094],[-.081,.088,.078]]),'oilskin','#753819',0,0,0)
   b.add(last([[-.2,.148,.091],[-.181,.163,.103],[-.173,.16,.103]]),'oilskin','#461c0e',0,0,0)
-  for(let j=0;j<3;j++){
-    let x=.088+j*.02,y=-.072-j*.013
-    for(let side of [-1,1]){
-      b.add('orb_9','copper',gold,x,y,.041*side,.014,.014,.014)
-      b.beam('solid','#d0a470',[x,y,-.042*side],[x+.018,y-.009,.042*side],.006)
-    }
-  }
+  lacing(b,s)
   b.add(last([[-.21,.157,.103],[-.201,.164,.107],[-.193,.164,.108],[-.185,.157,.102]]),'oilskin','#9d5029',0,0,0)
   b.add(last([[-.238,.001,.001],[-.235,.157,.101],[-.228,.165,.107],[-.211,.165,.107],[-.204,.16,.104]]),'solid','#241e1d',0,0,0)
   for(let j=0;j<43;j++){

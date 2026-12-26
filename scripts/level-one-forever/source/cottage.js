@@ -2,43 +2,10 @@ import {tint,C} from './forms.js'
 import {seedRandom} from './world.js'
 const {sin,cos,PI}=Math
 const timber='#533b32',cream='#f4dabe',iron='#34515a',sill='#f1deba'
-const leaf=['#304723','#537930','#588451','#42622e']
+import {planter} from './windowbox.js'
 const shades=['#b53729','#e8b84f','#357486','#9d3b29']
 const roof=['#4c4651','#874230','#3e4b59','#694032']
 const shutters=['#284b53','#387366','#883a2c','#386066']
-
-function planter(b,x,y,z,q,r,index){
-  const length=.246*q
-  b.box('siding',shutters[index],x,y-.024,z,length,.063*q,.079)
-  b.box('siding',cream,x,y+.007,z,length+.007,.012,.086)
-  b.box('solid','#38251b',x,y+.013,z,length-.012,.009,.065)
-  for(let s of [-1,1]){
-    const u=x+length*.341*s
-    b.beam('copper',iron,[u,y-.08,z-.056],[u,y-.053,z+.015],.014)
-    b.box('copper',iron,u,y-.034,z+.04,.008,.057,.004)
-  }
-  for(let i=0;i<23;i++){
-    const a=2.39*i,l=.009+r()*.015
-    const u=x+length*.932*(r()-.5),h=y+.009+r()*.024,d=z+(r()-.5)*.054
-    const c=leaf[i%4]
-    for(let j=0;j<3;j++){
-      const ang=a+2.1*j,dx=cos(ang)*l,dz=sin(ang)*l
-      b.face('cloth',c,[u,h,d],[u+dx-.48*dz,h+.011,d+dz+.48*dx],[u+dx*1.6,h+.004+r()*.022,d+dz*1.6],.4)
-      b.face('cloth',c,[u,h,d],[u+dx*1.6,h+.008,d+dz*1.6],[u+dx+.48*dz,h+.013,d+dz-.48*dx],.58)
-    }
-    if(i%3===0||i===7){
-      const col=['#fe7641','#ffd882','#e63926','#faf0d9'][(i+index)%4]
-      const H=h+.032+r()*.028
-      b.beam('solid','#478044',[u,h,d],[u,H,d],.004,'pipe_4')
-      for(let j=0;j<6;j++){
-        const phi=j*PI/3+.09
-        const pt=t=>[u+.014*cos(t),H+.013*sin(t),d+.007+.005*cos(t)]
-        b.face('cloth',col,pt(phi-.721),pt(phi+.721),[u,H,d],.86)
-      }
-      b.add('rock_0','solid','#ffc857',u,H,d+.007,.011,.011,.011)
-    }
-  }
-}
 
 function windowFrame(b,x,y,z,q,h,index,floor,col,r){
   const w=.172*q,height=h*.223,t=.014,blind=tint('#2f261e',r()*.31+.84)
@@ -53,6 +20,25 @@ function windowFrame(b,x,y,z,q,h,index,floor,col,r){
     b.box('siding',timber,u-s*.009,y,z+.033,.007,height+.026,.02)
     b.box('siding',cream,x,y+s*(height*.5+.011),z+.034,w+.047,.023,.034)
     b.box('siding',timber,x,y+s*height*.492,z+.034,w,.007,.025)
+    const oak='#b58653',seal='#3d291f'
+    const edge=x+w*.5*s
+    b.box('siding',seal,edge-s*.003,y,z+.025,.007,height,.011)
+    b.box('siding',oak,edge-s*.004,y,z+.028,.002,height,.009)
+    b.box('siding',tint(cream,.86),u+s*.011,y,z+.041,.008,height+.034,.014)
+    b.box('siding',tint(cream,1.21),u+s*.004,y,z+.043,.009,height+.031,.008)
+    b.box('siding',tint(cream,.82),x,y+s*(height*.5+.021),z+.048,w+.055,.011,.015)
+    b.box('siding',tint(cream,1.27),x,y+s*(height*.5+.015),z+.053,w+.061,.006,.008)
+    b.box('siding',oak,x+s*.0045,y,z+.038,.002,height,.004)
+    for(let dir of [-1,1]){
+      const yy=y+dir*height*.434
+      b.add('pipe_8','copper',iron,u+s*.004,yy,z+.0472,.004,.002,.004,PI/2)
+      b.add('pipe_8','copper','#cc925d',u+s*.004,yy,z+.048,.003,.001,.003,PI/2)
+      // A small outer moulding and the putty line next to the glass.
+      b.box('siding',oak,x,y+s*height*.1667+dir*.0035,z+.04,w,.0013,.003)
+      const ix=edge-s*.013+dir*.005
+      b.box('copper','#bc813d',ix,y-.1667*height,z+.042,.004,.019,.003)
+      b.add('pipe_8','copper',iron,ix,y-.1667*height+.006,z+.044,.002,.001,.002,PI/2)
+    }
     if(!floor){
       const p=x+s*(w*.5+.049)
       b.box('siding',shutters[index],p,y,z+.013,.048,height+.037,.019)
@@ -62,9 +48,16 @@ function windowFrame(b,x,y,z,q,h,index,floor,col,r){
   }
   b.box('siding',timber,x,y,z+.033,.009,height,.013)
   for(let j of [-1,1])b.box('siding',timber,x,y+j*height*.1667,z+.034,w,.008,.014)
+  b.box('siding',timber,x,y-.1667*height,z+.039,w,.013,.008)
+  b.box('copper','#bf812d',x,y-.1667*height,z+.045,.023,.011,.004)
+  b.add('orb_9_5','copper','#dfae56',x,y-.1667*height,z+.048,.007,.007,.006)
+  b.box('copper','#fdc671',x+.005,y-.1667*height+.001,z+.05,.011,.002,.003,0,0,.16)
+  for(const s of [-1,1])b.add('pipe_7','copper','#523220',x+.008*s,y-.1667*height,z+.047,.0027,.002,.0027,PI/2)
+  b.box('siding',tint(sill,.71),x,base-.041,z+.014,w+.059,.01,.083)
+  b.box('siding',tint(sill,1.1),x,base-.015,z+.026,w+.078,.012,.102,.017)
   b.box('siding',sill,x,base-.025,z+.023,w+.071,.025,.098)
   b.box('copper',iron,x,y+height*.5+.027,z+.029,w+.064,.009,.071,.094)
-  if(col!==1&&floor&&index!==2)planter(b,x,base-.036,z+.081,q,r,index)
+  if(col!==1&&floor&&index!==2)planter(b,x,base-.036,z+.081,q,index,shutters[index])
 }
 function entry(b,x,y,z,q,h,index){
   const w=.216*q,H=h*.374,dy=y+.062+H*.5
@@ -82,13 +75,24 @@ function entry(b,x,y,z,q,h,index){
   b.add('plane','pane',C('#ffffff').setRGB(.84,.94,.42),x,dy+.217*H,z+.062,w*.658,.269*H)
   for(let i of [0,1])b.box('siding',cream,x,dy+.217*H,z+.066,i?w*.694:.009,i?.009:H*.275,.007)
   b.add('orb_8_5','copper','#ffbf54',x+.078*q,dy-.018,z+.083,.024,.024,.034)
-  b.box('copper','#ce954d',x,dy-.036,z+.072,w*.351,.018,.011)
+  b.box('copper','#533923',x+.078*q,dy-.034,z+.062,.022,.067,.008)
+  b.add('crown_14_0.063_4','copper','#ffcc7a',x+.078*q,dy-.05,z+.068,.013,.013,.013)
+  b.box('copper','#281b18',x+.078*q,dy-.053,z+.069,.004,.009,.004)
+  b.box('copper','#ce954d',x,dy-.036,z+.072,w*.351,.021,.008)
+  b.box('copper','#382823',x,dy-.036,z+.077,w*.29,.012,.005)
+  b.box('copper','#d39d49',x,dy-.034,z+.081,w*.281,.009,.006,.34)
+  for(let s of [-1,1])b.add('orb_7_4','copper','#ffdc87',x+w*.153*s,dy-.036,z+.078,.0033,.0033,.003)
   for(let j=0;j<3;j++)b.box('paving','#d6d0bd',x,y-.013+.031*j,z+.236-j*.065,.366*q-.023*j,.048,.163)
   const u=x+.159*q,v=dy+.334*H
   b.m.siding.userData.porches[index].set(u,v,z+.098)
   b.beam('copper',iron,[u,v+.057,z-.022],[u,v+.057,z+.077],.013)
   b.add('cone_8_0.31','copper',iron,u,v+.036,z+.067,.068,.031,.068)
-  b.add('pipe_8','lit',tint('#ffd06a',3.7),u,v-.004,z+.067,.039,.057,.039)
+  for(let i=0;i<6;i++){
+    const a=(i+.5)*PI/3
+    b.add('pipe_5','copper',iron,u+.021*sin(a),v-.003,z+.067+.021*cos(a),.0035,.066,.0035)
+  }
+  for(let h of [-.026,.02])b.add('crown_15_0.04_4','copper','#ffc762',u,v+h,z+.067,.046,.046,.046,PI/2)
+  b.add('pipe_12','lit',tint('#ffd06a',3.7),u,v-.004,z+.067,.039,.057,.039)
   b.add('pipe_8','copper',iron,u,v-.039,z+.067,.053,.012,.053)
 }
 

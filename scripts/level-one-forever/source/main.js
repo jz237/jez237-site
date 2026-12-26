@@ -1,3 +1,4 @@
+import {PresentationClock} from './cadence.js'
 import {Screen} from './screen.js'
 import {Journey,clamp,approach,eras,starCount,captions,secretData,getTrial,getLesson,validProgress} from './world.js'
 import {Mixer} from './audio.js'
@@ -34,6 +35,7 @@ let d,helpKey='',hintKey='',hudKey='',quoteUntil=0,toastUntil=0,foundUntil=0,acc
 let menu=$('menu'),activeKeys=new Set(),pointers=new Map(),looking=new Map(),buttonMap=new Map(),dragging=false
 let lastLoop=performance.now(),recent=[],stageReady=false,now=0,previousStep=0,restartArmed=0
 const STEP=1/120
+const presentation=new PresentationClock()
 const gamepad={axis:0,jump:false,prev:{},active:false}
 function fail(msg){$('message').hidden=false;$('message').textContent=msg}
 try{d=new Screen(sea)}catch(e){fail('The display could not start. Enable hardware acceleration and reload.');throw e}
@@ -202,14 +204,18 @@ function lens(on){
   document.activeElement?.blur()
 }
 function zoomLimit(aspect){
-  if(game.phase!=='end')return Math.max(9.7,10.4/aspect)
+  if(game.phase!=='end')return Math.max(15.9,14.7/aspect)
   const i=d.view.subject
-  const minimumHeight=Math.max([.92,1.078,1.254,.886][i],[.65,.83,.87,.594][i]/aspect)
+  const minimumHeight=Math.max([.568,.72,.69,.406][i],[.467,.695,.59,.329][i]/aspect)
   return Math.max(25,50.5/aspect)/minimumHeight
 }
 function zoom(f){
   if(!inspect)lens(true)
   d.view.zoom=clamp(d.view.zoom*f,.67,zoomLimit(d.aspect))
+}
+function closest(){
+  if(!inspect)lens(true)
+  d.view.zoom=zoomLimit(d.aspect)
 }
 function select(v,mode='dial'){
   if(d.view.compare)compare(false)
@@ -251,6 +257,16 @@ function buttons(){
   })
   on('pan',()=>{$('pan').setAttribute('aria-pressed',String(body.classList.toggle('panning')))})
   on('lensLess',()=>zoom(1/1.31));on('lensMore',()=>zoom(1.31))
+  const more=$('lensMore')
+  let pressTimer
+  const release=()=>clearTimeout(pressTimer)
+  more.addEventListener('pointerdown',event=>{
+    if(event.button!==0||!event.isPrimary)return
+    release()
+    pressTimer=setTimeout(()=>{if(inspect&&!paused)closest()},413)
+  })
+  for(const type of ['pointerup','pointerleave','pointercancel','lostpointercapture'])more.addEventListener(type,release)
+  addEventListener('blur',release)
   on('full',fullscreen)
   if(!document.fullscreenEnabled)$('full').hidden=true
   document.addEventListener('fullscreenchange',()=>{
@@ -339,7 +355,7 @@ function keyboard(e,down){
   if(code==='KeyB'){if(!inspect)game.borrow();return}
   if(code==='KeyM'){$('sound').click();return}
   if(code==='KeyF'){fullscreen();return}
-  if(code==='KeyZ'){lens(!inspect);return}
+  if(code==='KeyZ'){if(e.shiftKey)closest();else lens(!inspect);return}
   if(code==='KeyC'){if(!inspect)lens(true);compare(!d.view.compare);return}
   if(code==='KeyJ'){pause(true,'journal');return}
   if(code==='Equal'||code==='NumpadAdd'){zoom(1.18);return}
@@ -383,8 +399,7 @@ function touchCamera(){
       else if(game.era>2.5&&!e.shiftKey&&!body.classList.contains('panning')){
         v.orbit=clamp(v.orbit-dx*.006,-1.31,1.31);v.pitch=clamp(v.pitch+dy*.004,-.29,.83)
       }else{
-        v.peekX=clamp(v.peekX-dx*v.width/innerWidth,-v.width*.69,v.width*.69)
-        v.peekY=clamp(v.peekY+dy*v.height/innerHeight,-v.height*.57,v.height*.57)
+        v.panBy(-dx/innerWidth,dy/innerHeight,game.phase==='end')
       }
     }
   })
@@ -475,6 +490,7 @@ function guidance(){
   if(x>282)return ['The last bell','Walk under the bell.']
   return null
 }
+let sliderValue=-2
 function updated(){
   const s=game,e=eras[s.past]
   const key=[s.phase,s.past,s.auto,s.stars,s.age,s.gates,s.era===0,s.borrowed].join(',')
@@ -494,9 +510,12 @@ function updated(){
     body.classList.toggle('borrowing',s.borrowed>=0)
     ticks.forEach((tick,i)=>tick.classList.toggle('borrowed',s.borrowed===i))
   }
-  let f=s.era/4*100+'%'
-  $('thumb').style.left=f;$('fill').style.width=f
-  if(!dragging)$('slider').value=String(s.era)
+  if(s.era!==sliderValue){
+    sliderValue=s.era
+    const f=s.era/4*100+'%'
+    $('thumb').style.left=f;$('fill').style.width=f
+    if(!dragging)$('slider').value=String(s.era)
+  }
   const msg=guidance()
   const nk=JSON.stringify(msg)
   if(helpKey!==nk){
@@ -507,28 +526,30 @@ function updated(){
       $('borrow').hidden=!msg[2];$('borrow').textContent=msg[2]?(prefs.touch?'':'B · ')+'Borrow '+msg[2].toLowerCase():''
     }
   }
-  const compact=innerHeight<=550||innerWidth<610
+  const compact=d.height<=550||d.width<610
   $('eraTitle').classList.toggle('active',s.time<toastUntil&&s.time>=foundUntil&&(!compact||!msg))
-  if(msg)$('help').hidden=compact&&s.time<foundUntil
+  if(msg&&$('help').hidden!==(compact&&s.time<foundUntil))$('help').hidden=compact&&s.time<foundUntil
   $('earned').classList.toggle('active',s.time<foundUntil)
-  $('quote').hidden=!(prefs.subs&&s.time<quoteUntil)
-  $('compare').hidden=d.loaded<5||!!d.error
+  const caption=!(prefs.subs&&s.time<quoteUntil),unavailable=d.loaded<5||!!d.error
+  if($('quote').hidden!==caption)$('quote').hidden=caption
+  if($('compare').hidden!==unavailable)$('compare').hidden=unavailable
   if(inspect){
     const label=$('glass').firstElementChild
     const hint=s.era>3.5&&d.view.blur&&!d.view.compare&&d.quality!=='light'?'Drag to look · Tap to focus':'Drag to look · Scroll or pinch to zoom'
     if(label.textContent!==hint)label.textContent=hint
   }
   const loading=s.goal>=2.58&&!d.stages[Math.round(s.goal)]
-  $('lensLabel').hidden=!loading
-  if(loading)$('lensLabel').textContent=d.error?'3D unavailable · Pixel mode':'Preparing 3D…'
+  if($('lensLabel').hidden===loading)$('lensLabel').hidden=!loading
+  if(loading&&d.error&&$('lensLabel').textContent!=='3D unavailable · Pixel mode')$('lensLabel').textContent='3D unavailable · Pixel mode'
 }
 function frame(ts){
   requestAnimationFrame(frame)
   const raw=(ts-lastLoop)/1e3
   lastLoop=ts
-  const dt=clamp(raw,0,.085)
   pad()
   if(paused||document.hidden)return
+  const inPlay=!inspect&&d.presented&&game.phase!=='start'&&game.phase!=='end'
+  const dt=presentation.advance(raw,d.rendered,d.cadence.step,inPlay)
   if(import.meta.env.DEV){
     recent.push([ts,raw*1e3,game.hero.x,game.era,game.phase])
     if(recent.length>9600)recent.shift()
@@ -540,9 +561,10 @@ function frame(ts){
   }else game.era=approach(game.era,game.goal,dt*game.rate)
   events();updated()
   audio.sync(game)
-  d.draw(game,dt)
+  d.draw(game,dt,false,raw)
 }
 setup();buttons();touchCamera()
+audio.prepare()
 addEventListener('resize',resize)
 addEventListener('keydown',e=>keyboard(e,true))
 addEventListener('keyup',e=>keyboard(e,false))

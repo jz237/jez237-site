@@ -1,3 +1,4 @@
+import {Cadence} from './cadence.js'
 import {Lens} from './lens.js'
 import {Retro} from './retro.js'
 const URL3D=new URL('studio.js',import.meta.url)
@@ -10,7 +11,7 @@ export class Screen{
     this.stages={};this.start=[new Retro(0)]
     this.quality='auto';this.error='';this.loaded=0;this.presented=false
     this.pending=0;this.submitted=0;this.rendered=0
-    this.modernRT={};this.gpu='';this.scale=1;this.samples=0;this.poor=0;this.rank=0;this.fast=0
+    this.modernRT={};this.gpu='';this.scale=1;this.cadence=new Cadence();this.cost=0
     if(import.meta.env.DEV)this.history=[]
     canvas.style.imageRendering='pixelated'
   }
@@ -70,9 +71,16 @@ export class Screen{
           this.loaded=5;finish()
         }else if(data.op==='drawn'){
           this.pending=Math.max(0,this.pending-1)
+          this.cost=data.delta
           this.modernRT.width=data.width;this.modernRT.height=data.height
           if(import.meta.env.DEV){this.layers=data.layers;this.record(data.stamp,data.delta)}
           this.reveal()
+          if(this.waiting){
+            const state=this.waiting
+            this.waiting=null
+            this.pending++;this.submitted++
+            worker.postMessage({op:'frame',state,lens:this.view,stamp:performance.now()})
+          }
         }
       }
       worker.postMessage({op:'open',canvas:offscreen,...this.options()},[offscreen])
@@ -93,34 +101,27 @@ export class Screen{
     this.canvas.style.opacity='0'
     this.start=[]
   }
-  budget(dt){
-    // Measure presentation intervals as well as missed frames in the renderer.
-    this.samples++
-    if(dt>.024||this.pending>=2)this.poor++
-    if(this.samples<55)return
-    this.fast=this.poor<3?this.fast+1:0
-    const before=this.rank
-    if(this.poor>19)this.rank=Math.min(3,this.rank+1)
-    else if(this.fast>=6)this.rank=Math.max(0,this.rank-1)
-    this.poor=this.samples=0
-    if(before===this.rank)return
-    this.fast=0;this.scale=[1,.84,.68,.55][this.rank]
-    this.size(this.width,this.height)
-  }
-  draw(s,dt,snap=false){
-    if(this.quality==='auto'&&s.era>3.48&&this.presented&&dt>0)this.budget(dt)
+  draw(s,dt,snap=false,elapsed=dt){
+    if(this.quality==='auto'&&elapsed>0&&!this.view.fixed){
+      const scale=this.cadence.observe(elapsed*1000,this.presented&&s.era>3.48,this.pending>0,this.cost)
+      if(scale&&scale!==this.scale){
+        this.scale=scale
+        this.size(this.width,this.height)
+      }
+    }
     const v=this.view
     v.frame(s,this.aspect||1.7,dt,snap)
     if(this.worker&&this.loaded>=5){
-      // Dropping an obsolete view is preferable to queueing up stale inputs.
-      if(this.pending<2){
+      // One state in flight. If it straddles refresh, replace the waiting
+      // view on every input tick. The worker always gets the newest pose.
+      if(!this.pending){
         this.pending++;this.submitted++
         this.worker.postMessage({op:'frame',state:s,lens:v,stamp:performance.now()})
-      }
+      }else this.waiting=s
     }else if(this.local&&this.loaded>=2){
       const stamp=performance.now()
       Object.assign(this.local.view,v)
-      this.local.draw(s,null);this.submitted++
+      this.local.draw(s,null);this.cost=performance.now()-stamp;this.submitted++
       if(import.meta.env.DEV){this.layers=this.local.still?.count;this.record(stamp,performance.now()-stamp)}
       this.reveal()
     }

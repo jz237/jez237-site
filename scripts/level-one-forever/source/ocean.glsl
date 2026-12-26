@@ -8,6 +8,7 @@ uniform float night;
 uniform float clock;
 uniform float age;
 uniform float arm;
+uniform vec2 travel;
 uniform vec4 view;
 uniform vec3 sun;
 uniform vec2 offset;
@@ -48,7 +49,7 @@ float network(vec2 uv){
   return sqrt(next)-sqrt(low);
 }
 void main(){
-  vec2 xy=worldP.xz,uv=projected.xy/projected.w*.5+.5;
+  vec2 xy=worldP.xz-travel,uv=projected.xy/projected.w*.5+.5;
   vec3 V=normalize(cameraPosition-worldP);
   float dist=length(cameraPosition-worldP);
   float away=max(0.,dist-arm);

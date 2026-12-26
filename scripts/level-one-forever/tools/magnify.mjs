@@ -22,7 +22,7 @@ const snap=async (id,layers=8)=>{
   await p.waitForTimeout(340)
   const info=await p.evaluate(id=>{
     const {s,r,lens:v}=playtest
-    return {id,layers:r.layers,t:s.time,scale:r.scale,blur:v.blur,manual:v.manualFocus,zoom:v.zoom,orb:v.orbit,quality:r.quality,settled:v.settled}
+    return {id,layers:r.layers,t:s.time,scale:r.scale,blur:v.blur,manual:v.manualFocus,zoom:v.zoom,orb:v.orbit,x:v.peekX,y:v.peekY,quality:r.quality,settled:v.settled}
   },id)
   const out=await p.screenshot({path:root+'/'+id+'.jpg',quality:97})
   assert.ok(out.byteLength>14000)
@@ -40,13 +40,13 @@ try{
   for(let i=1;i<=12;i++)await fire('touchMove',[181-i*12,319],[214+i*12,319])
   await fire('touchEnd')
   const close=await snap('pinch')
-  assert.ok(close.zoom>19&&close.zoom<23)
+  assert.ok(Math.abs(close.zoom-14.7*844/390)<.02)
   await p.touchscreen.tap(185,397)
   const focused=await snap('focused')
   assert.ok(focused.manual)
   await p.setViewportSize(landscape)
   const rotated=await snap('landscape')
-  assert.ok(rotated.zoom<=9.71&&rotated.zoom>9)
+  assert.ok(Math.abs(rotated.zoom-15.9)<.005)
   await fire('touchStart',[567,182])
   for(let i=1;i<=23;i++)await fire('touchMove',[567-i*6,182-i])
   await fire('touchEnd')
@@ -73,6 +73,25 @@ try{
   await p.waitForTimeout(1200)
   const resume=await snap('resume',0)
   assert.ok(resume.t>back.t&&resume.layers===0)
+  await tap('inspect')
+  const btn=await p.locator('#lensMore').boundingBox()
+  await fire('touchStart',[btn.x+btn.width*.5,btn.y+btn.height*.5])
+  await p.waitForTimeout(553)
+  await fire('touchEnd')
+  assert.equal((await snap('held')).zoom,close.zoom)
+  await tap('lensBack')
+  await p.keyboard.press('Shift+KeyZ')
+  assert.equal((await snap('shortcut')).zoom,close.zoom)
+  await tap('pan')
+  for(const [a,b] of [[638,187],[622,217]]){
+    await fire('touchStart',[200,a])
+    for(let j=1;j<=18;j++)await fire('touchMove',[200,a+(b-a)*j/18])
+    await fire('touchEnd')
+  }
+  const shoes=await snap('shoes')
+  assert.ok(shoes.y<-.89&&shoes.y>-1.05&&shoes.zoom===close.zoom&&!shoes.manual)
+  assert.equal(shoes.t,readings.find(x=>x.id==='shortcut').t)
+  await tap('lensBack')
   assert.deepEqual(errors,[])
   console.log(readings.map(({id,layers,zoom})=>[id,layers,+zoom.toFixed(2)]))
 }catch(e){

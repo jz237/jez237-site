@@ -14,7 +14,7 @@ export class Sea{
     this.view=new T.Vector4()
     this.offset=new T.Vector2()
     this.sun=V()
-    const params={clock:w.time,view:{value:this.view},offset:{value:this.offset},sun:{value:this.sun},age:{value:low?0:1},sky:{value:tex.sound},sound:{value:tex.sound},peak:{value:tex.peak},arm:{value:1}}
+    const params={clock:w.time,travel:{value:new T.Vector2()},view:{value:this.view},offset:{value:this.offset},sun:{value:this.sun},age:{value:low?0:1},sky:{value:tex.sound},sound:{value:tex.sound},peak:{value:tex.peak},arm:{value:1}}
     if(!low)this.shore=shoreTexture()
     Object.assign(params,{coast:{value:this.shore?.result||null},reflection:{value:null},mirrorPV:{value:new T.Matrix4()},reflectAmount:{value:0},lift:{value:0},night:{value:0}})
     this.params=params
@@ -24,6 +24,7 @@ export class Sea{
     this.sky.renderOrder=-4000
     const mat=new T.ShaderMaterial({uniforms:params,side:T.DoubleSide,fragmentShader:seaFrag,vertexShader:`
       uniform float clock;
+      uniform vec2 travel;
       uniform float age;
       varying vec3 worldP;
       varying vec4 projected;
@@ -31,6 +32,7 @@ export class Sea{
       void main(){
         vec3 p=position;
         worldP=(modelMatrix*vec4(p,1.)).xyz;
+        worldP.xz-=travel;
         float a=worldP.x*.53+worldP.z*1.3;
         float b=worldP.z*.92-worldP.x*.27;
         float v=.12*sin(a+clock*1.54)+.064*cos(b-clock)+.048*sin(clock*1.95+worldP.x*2.7);
@@ -38,6 +40,7 @@ export class Sea{
           v+=.038*sin(worldP.x*1.64-worldP.z*1.68+clock*2.47+sin(b)*.76)
             +.026*cos(a*2.17+clock*2.79)+.042*sin(.385*worldP.x+clock*.53+.09*worldP.z);
         }
+        worldP.xz+=travel;
         wave=v;worldP.y+=v;
         projected=projectionMatrix*viewMatrix*vec4(worldP,1.);
         gl_Position=projected;
@@ -80,22 +83,32 @@ export class Sea{
 }
 function pointCloud(scene,n,size,low=false){
   const p=new Float32Array(n*3),colors=new Float32Array(n*3),g=new T.BufferGeometry()
-  g.setAttribute('position',new T.BufferAttribute(p,3));g.setAttribute('color',new T.BufferAttribute(colors,3))
+  const pos=new T.BufferAttribute(p,3).setUsage(T.DynamicDrawUsage)
+  const rgb=new T.BufferAttribute(colors,3).setUsage(T.DynamicDrawUsage)
+  g.setAttribute('position',pos);g.setAttribute('color',rgb)
   const mat=new T.PointsMaterial({vertexColors:true,size,depthWrite:false,transparent:true,blending:T.AdditiveBlending,map:low?null:glowTex(64)})
   const o=new T.Points(g,mat);o.frustumCulled=false
+  o.layers.set(2)
   scene.add(o)
   let i=0
   return {o,add(x,y,z,c,a){
     if(i>=n*3)return
     p[i]=x;colors[i++]=c.r*a;p[i]=y;colors[i++]=c.g*a;p[i]=z;colors[i++]=c.b*a
   },done(){
-    g.setDrawRange(0,i/3);g.attributes.position.needsUpdate=g.attributes.color.needsUpdate=true;i=0
+    o.visible=i>0
+    if(!i)return
+    g.setDrawRange(0,i/3)
+    pos.clearUpdateRanges();rgb.clearUpdateRanges()
+    pos.addUpdateRange(0,i);rgb.addUpdateRange(0,i)
+    pos.needsUpdate=rgb.needsUpdate=true
+    i=0
   }}
 }
 export class Air{
   constructor(w){
     const {scene,low}=w
     this.low=low
+    w.camera.layers.enable(2)
     this.spark=pointCloud(scene,low?342:1800,low?.068:.18,low)
     this.water=pointCloud(scene,low?740:2900,low?.12:.225,low)
     this.mist=pointCloud(scene,low?6:144,low?1.07:8.9)
@@ -114,11 +127,13 @@ export class Air{
     }
     this.sun=C('#ffb24f');this.cool=C('#6df5ff');this.drops=C('#c3f3ff');this.ivory=C('#fff6ba')
     this.motes=Array.from({length:3000},()=>[rand(),rand(),rand(),rand()])
+    this.breeze=new Float32Array(450)
+    for(let i=0;i<450;i++)this.breeze[i]=.27+.35*this.motes[i][1]
     this.mist.o.material.blending=T.AdditiveBlending
     this.mist.o.material.opacity=.53
     this.mist.o.material.fog=false
   }
-  update(v,s){
+  update(v,s,slide=0,away=0){
     const t=s.time,h=s.hero,k=this.low
     const g=this.flock.geometry,p=g.attributes.position
     let f=0
@@ -144,10 +159,10 @@ export class Air{
     }
     this.smoke?.done()
     if(!k)for(let i=0;i<450;i++){
-      const [a,b,c,d]=this.motes[i]
-      const x=((a*49-v.x+t*(.27+.35*b)+4900)%49)-24.5+v.x
-      const y=v.y+15*(c-.5)+sin(t*1.58+2.7*i)*.39
-      lum.add(x,y,-5+11*d,this.sun,.46*(sin(t*1.7+i)+1.16)*(.18+b))
+      const m=this.motes[i]
+      const x=((m[0]*49-v.x+t*this.breeze[i]+4900)%49)-24.5+v.x
+      const y=v.y+15*(m[2]-.5)+sin(t*1.58+2.7*i)*.39
+      lum.add(x,y,-5+11*m[3],this.sun,.46*(sin(t*1.7+i)+1.16)*(.18+m[1]))
     }
     for(let [l,r,target] of windZones){
       if(l>v.x+v.width||r<v.x-v.width)continue
@@ -168,6 +183,7 @@ export class Air{
       }
     }
     for(let [x,y,z,wide] of this.cascades){
+      x+=slide;z+=away
       if(abs(x-v.x)>v.width*.86+5)continue
       for(let i=0;i<(k?129:657);i++){
         const [a,b,c,d]=this.motes[i],u=(b+t*(.59+.24*d))%1

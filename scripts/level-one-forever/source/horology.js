@@ -162,16 +162,33 @@ function balcony(b){
     for(let r of [.69,1.17]){
       const h=r<1?1.062:.414,y=r<1?3.006:2.867
       if(r>1&&i===6)continue
-      b.add('pipe_10','copper',r<1?teal:bronze,...point(r,y+h*.5),.033,h,.033)
+      b.add(r<1?'pipe_18':'pipe_10','copper',r<1?'#9b683f':bronze,...point(r,y+h*.5),.033,h,.033)
       for(let yy of [y+.026,y+h-.043])
         b.add('pipe_10','copper',brass2,...point(r,yy),.062,.084,.062)
     }
     for(let y of [3.169,3.598,4.017]){
-      b.add('cube','copper',brass2,...point(.603,y),.032,.042,.178,0,a)
+      b.add('tile','copper',bronze,...point(.603,y),.039,.027,.178,0,a)
+      b.add('cube','copper',brass2,...point(.613,y+.014),.018,.007,.135,0,a)
+      if(y<3.3||y>4.)continue
+      // Split clamp with an enamel insulator, brass ferrules and a
+      // domed slotted screw facing out from the gallery.
+      b.add('pipe_18','enamel',deep,...point(.69,y),.051,.086,.051)
+      b.add('pipe_18','copper',brass2,...point(.69,y),.059,.054,.059)
+      for(const s of [-1,1]){
+        b.add('pipe_18','copper',brass,...point(.69,y+s*.036),.058,.009,.058)
+        b.add('crown_18_0.072_5','copper',brass2,...point(.69,y+s*.071),.036,.036,.036,PI/2)
+        b.add('pipe_16','copper',iron,...point(.69,y+s*.281),.037,.011,.037)
+        b.add('pipe_16','copper',brass,...point(.69,y+s*.293),.041,.014,.041)
+        b.add('cube','copper',brass2,...point(.528,y+s*.008),.063,.006,.029,0,a)
+      }
+      b.add('pipe_16','copper',iron,...point(.721,y),.046,.014,.046,PI/2,0,-a)
+      b.add('orb_16_10','copper',brass,...point(.728,y),.036,.036,.017,0,a)
+      b.add('cube','enamel',deep,...point(.736,y),.029,.004,.002,0,a,.36+.53*sin(i*7.11))
+      b.add('pipe_18','copper',brass,...point(.568,y+.019),.019,.008,.019)
     }
   }
   for(let [r,y,t,c] of [[1.172,3.118,.004,bronze],[1.172,3.277,.009,brass],[.68,3.144,.018,brass],
-    [.68,4.02,.012,brass],[.528,3.598,.009,bronze],[.553,4.014,.033,teal],[.543,3.173,.027,brass2]]){
+    [.68,4.02,.012,brass],[.526,3.598,.005,bronze],[.522,3.609,.0027,brass],[.522,3.587,.0027,brass],[.553,4.014,.033,teal],[.543,3.173,.027,brass2]]){
     b.add('crown_54_'+t+'_6','copper',c,0,y,0,r*2,r*2,r*2,PI/2)
   }
 }

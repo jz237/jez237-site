@@ -1,3 +1,4 @@
+import * as T from 'three'
 import {dataGeo,C,tint} from './forms.js'
 import {seedRandom} from './world.js'
 const {sin,cos,max,min,round}=Math
@@ -24,6 +25,30 @@ function ivy(){
   }
   leaf=dataGeo(pos,null,uv,col,idx)
   return leaf
+}
+// At running distance a leaf is only a few pixels across. Follow the
+// original lobes, tips and centre rib with a smaller set of triangles.
+// Both versions share the same vertex buffers and leaf positions.
+export function ivyAtDistance(w){
+  const leaf=ivy(),stride=leaf.attributes.position.count
+  const rows=[0,1,2,3,5,7,9,10]
+  w.scene.traverse(part=>{
+    if(!part.isMesh||part.name!=='ivy')return
+    const fine=part.geometry
+    const count=fine.attributes.position.count
+    if(!count||count%stride!==0||fine.index.count!==count/stride*leaf.index.count)return
+    const g=new T.BufferGeometry()
+    for(const [key,attr] of Object.entries(fine.attributes))g.setAttribute(key,attr)
+    const indices=[]
+    for(let i=0;i<count;i+=stride){
+      for(let j=1;j<rows.length;j++)for(let k of [0,2]){
+        const a=i+rows[j-1]*5+k,b=i+rows[j]*5+k
+        indices.push(a,a+2,b+2,a,b+2,b)
+      }
+    }
+    g.setIndex(indices)
+    w.detail.add(part,g)
+  })
 }
 export function livingIvy(b,x,y,z,height,seed){
   const r=seedRandom(seed),sag=.09+r()*.08,phi=r()*4,side=(r()-.5)*.37

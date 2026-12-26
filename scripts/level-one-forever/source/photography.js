@@ -48,7 +48,8 @@ export class Negative {
     target.depthTexture=new T.DepthTexture(target.width,target.height,T.UnsignedIntType)
     target.depthTexture.name='Fjord depth'
     target.depthTexture.minFilter=target.depthTexture.magFilter=T.NearestFilter
-    this.contact=new T.WebGLRenderTarget(16,16,{depthBuffer:false,stencilBuffer:false})
+    this.contact=this.liveContact=new T.WebGLRenderTarget(16,16,{depthBuffer:false,stencilBuffer:false})
+    this.stillContact=this.contact.clone()
     this.u=Object.assign(u,{
       photo:{value:new T.Vector4(.04,300,20,12)},
       depthImage:{value:target.depthTexture},contactImage:{value:this.contact.texture},
@@ -64,15 +65,23 @@ export class Negative {
     this.pass=new T.Scene()
     mesh(this.pass,'plane',mat).frustumCulled=false
   }
-  resize(target){
+  resize(target,still=false){
+    // Keep separate depth guides when a device uses two resolutions.
+    // Going in and out of inspection must not reallocate either surface.
+    this.contact=still?this.stillContact:this.liveContact
+    this.u.contactImage.value=this.contact.texture
+    this.u.depthImage.value=target.depthTexture
     const r=this.small?.4:.53
     this.contact.setSize(Math.round(target.width*r),Math.round(target.height*r))
     this.u.pixelSize.value.set(1/target.width,1/target.height)
     this.u.contactStep.value.set(1/this.contact.width,1/this.contact.height)
   }
   focusDistance(v,s,distance){
-    const preset=s.phase==='end'||s.phase==='reveal'?[.18,.31,.71-.55*smooth((5.87-v.height)/4.19),.438-.296*smooth((3.39-v.height)/2.38)][v.subject]:.25
-    return Math.max(.25,distance-preset*smooth((v.zoom-1.12)/1.48))
+    const preset=s.phase==='end'||s.phase==='reveal'?[.18,.31,.71-.55*smooth((5.87-v.height)/4.19),.438-.296*smooth((3.39-v.height)/2.38)-.08*smooth((1.013-Math.min(v.width,v.height))/.435)][v.subject]:.25
+    const suit=s.phase!=='end'||v.subject===1
+    const tilt=suit?smooth((-.23-v.peekY)/.37):0
+    const offset=tilt*(.218+.083*Math.max(0,Math.cos(v.azimuth)))
+    return Math.max(.19,distance-(preset-offset)*smooth((v.zoom-1.12)/1.48))
   }
   expose(renderer,ortho,stage,v,s,enabled){
     const u=this.u,c=stage.camera

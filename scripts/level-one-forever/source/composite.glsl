@@ -53,11 +53,24 @@ vec2 occlusion(vec2 uv,float dist){
   acc+=shadeAt(uv-vec2(.0,dp.y),z,1.);
   return acc.xz/acc.y;
 }
+float automaticPlane(float estimate){
+  // Five fixed taps follow the surface under the centre of the view.
+  // A median rejects gaps between the boots and thin intervening bars.
+  vec2 mid=vec2(.5),dx=vec2(.078/aspect,0.),dy=vec2(0.,.059);
+  float a=depthAt(mid-dx),b=depthAt(mid+dx);
+  float c=depthAt(mid-dy),d=depthAt(mid+dy);
+  float bottom=max(min(a,b),min(c,d)),top=min(max(a,b),max(c,d));
+  float measured=clamp(depthAt(mid),min(bottom,top),max(bottom,top));
+  float within=1.-smoothstep(.16,.39,abs(measured/estimate-1.));
+  float strength=(1.-smoothstep(1.1,2.7,photo.w))*within;
+  return mix(estimate,measured,.93*strength);
+}
 // Depth-guided lens. The aperture is closed during the crossing. Nearer
 // edges stay in front of the defocused background when looking around.
 vec3 focusSample(sampler2D src,vec2 uv,float dist,vec3 original,out float defocus){
   float focus=lensInfo.z;
   if(lensInfo.w>.5)focus=depthAt(focusPoint);
+  else if(photo.w<2.7)focus=automaticPlane(focus);
   float coc=max(0.,abs(1.-focus/dist)-(lensInfo.w>.5?.013:.065));
   float radius=lensInfo.y*min(coc,.86);
   float px=radius/pixelSize.y;
@@ -65,13 +78,19 @@ vec3 focusSample(sampler2D src,vec2 uv,float dist,vec3 original,out float defocu
   if(px<.66)return original;
   vec2 dir=shutter.yz;
   mat2 spiral=mat2(-.737369,.67549,-.67549,-.737369);
-  float lod=max(0.,log2(px*.414));
-  vec3 accum=original*.33;
-  float weight=.33;
+  float lod=max(0.,log2(px*.369));
+  // A pin-sharp copy in every sample leaves strands of distant grass
+  // across an otherwise soft sky. Fade the centre ray as the iris opens.
+  float weight=mix(.33,.003,defocus);
+  vec3 accum=original*weight;
   for(int i=0;i<12;i++){
     vec2 where=uv+dir*vec2(1./aspect,1.)*radius*sqrt((float(i)+.55)/12.);
     float other=depthAt(where);
-    float w=dist>focus?smoothstep(.04,.53,(other-focus)/max(.001,min(dist-focus,focus*.87))):1.;
+    float fraction=(other-focus)/max(.001,min(dist-focus,focus*.64));
+    float w=dist>focus?smoothstep(.035,.46,fraction):1.;
+    // Once both surfaces are behind the focus plane, let the bokeh
+    // overlap instead of outlining each individual blade or needle.
+    w=mix(w,1.,smoothstep(.18,.57,min(other,dist)/focus-1.));
     float safe=1.-smoothstep(.1,.32,abs(dist-other)/max(1.,dist));
     safe=max(safe,smoothstep(.09,.45,min(dist,other)/focus-1.));
     vec3 sampleColor=textureLod(src,where,lod*(.18+.82*safe)).rgb;
@@ -96,11 +115,11 @@ vec3 paint(sampler2D source,vec2 uv,float j){
     float defocus=0.;
     if(lensInfo.y>.0001)c=focusSample(source,uv,dist,c,defocus);
     vec2 light=occlusion(uv,dist);
-    float ao=light.x*(1.-.82*defocus);
+    float ao=light.x*(1.-defocus);
     float foreground=1.-smoothstep(photo.z,photo.z*2.13,dist);
     visibility=1.-min(.75,ao*(.74+.17*foreground));
     c*=vec3(visibility,mix(visibility,1.,.045),mix(visibility,1.,.105));
-    c+=vec3(.139,.093,.042)*light.y;
+    c+=vec3(.139,.093,.042)*light.y*(1.-defocus*.83);
   }
   if(bloom>.5){
     vec3 nearGlow=max(vec3(0.),textureLod(source,uv,2.15).rgb-.88);
@@ -133,5 +152,6 @@ void main(){
    float f=smoothstep(-.034,.034,k);
    c=mix(c,d,f)+vec3(.94,.85,.58)*(.48*exp(-abs(k)*152.)+.047*exp(-abs(k)*14.));
  }
- gl_FragColor=vec4(c,shutter.x);
+ // Integrate exposure in linear light in the high precision buffer.
+ gl_FragColor=vec4(shutter.w>0.?c*c:c,shutter.x);
 }

@@ -127,7 +127,7 @@ export class Leviathan{
       eye.rotation.order='YXZ'
       eye.rotation.y=side>0?.12:Math.PI-.12
       eye.rotation.x=-.12
-      this.eyes.push(buildEye(w,eye))
+      this.eyes.push(buildEye(w,eye,skin))
       if(!low)colonies(b,skin,rand,side,w.detail?.mobile)
       else for(let i=0;i<10;i++){
         const u=rand(),x=9+u*6.87,a=(rand()*.9+.14)*side

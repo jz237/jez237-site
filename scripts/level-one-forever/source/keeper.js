@@ -18,7 +18,7 @@ export class Keeper{
     const cap=low?'cube':'cap',ball=low?'rock_0':'orb_24_18',pip=low?'pipe_6':'pipe_20'
     this.dark=dark
     this.blinks=[]
-    this.low=low
+    this.low=low;this.soleshade=world.soleshade
     const bag=group(ch,-.29,.658,0)
     if(!low){
       suitMaterials(world.m,tex)
@@ -111,6 +111,13 @@ export class Keeper{
       b.flush(canopy)
     }
     this.shadow=mesh(scene,'plane',new T.MeshBasicMaterial({transparent:true,map:glowTex(64,true),opacity:.72,color:'#05060a',depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3}),0,0,0,1.4,.73,1,-PI/2)
+    if(!low){
+      // Keep a short contact shadow under each welt even in a close side view.
+      for(const limb of this.limbs){
+        const pad=limb.pad=mesh(scene,'plane',this.shadow.material.clone(),0,0,0,.583,.341,1,-PI/2)
+        pad.renderOrder=1
+      }
+    }
     this.angle=-.5;this.run=0;this.spread=0;this.lastTime=0
   }
   update(s){
@@ -162,7 +169,22 @@ export class Keeper{
     const above=Math.max(0,h.y-ground)
     this.shadow.position.set(h.x,ground+.082,.04)
     this.shadow.visible=ground>-3&&this.rig.visible
-    this.shadow.material.opacity=.79/(1+above*1.8)
+    this.shadow.material.opacity=(this.low?.79:.52)/(1+above*1.8)
+    if(!this.low)for(let limb of this.limbs){
+      const pad=limb.pad
+      pad.visible=this.shadow.visible&&above<.37
+      const base=(limb.s<0?this.soleshade.leftSole:this.soleshade.rightSole).value
+      if(!pad.visible){base.w=0;continue}
+      const bend=limb.hip.rotation.z,knee=bend+limb.knee.rotation.z
+      const dx=.041+.168*Math.sin(bend)+.203*Math.sin(knee)
+      const dz=.139*limb.s
+      const c=Math.cos(this.angle),sin=Math.sin(this.angle)
+      pad.position.set(h.x+dx*c+dz*sin,ground+.023,dz*c-dx*sin)
+      this.soleshade.footAxis.value.set(c,-sin)
+      base.set(pad.position.x,pad.position.z,ground,Math.max(0,1-above*6-1.49*(1-Math.cos(knee))))
+      pad.rotation.set(-PI/2,this.angle,0,'YXZ')
+      pad.material.opacity=.78*Math.max(0,1-above*2.7)*(1-Math.min(.8,1.56*(1-Math.cos(knee))))
+    }
   }
 }
 function sinusoid(t,a,k){return .16*Math.sin(a*6.6-t*6+k*.27)+.048*Math.sin(10*a-t*10.8)+.1*Math.sin(t*2.9)}

@@ -20,8 +20,8 @@ export class Detail {
   constructor(compact){
     this.mobile=compact;this.variants=[];this.hide=[];this.reduced=null
   }
-  add(object,coarse){
-    this.variants.push({object,fine:object.geometry,coarse})
+  add(object,coarse,ocean=false){
+    this.variants.push({object,fine:object.geometry,coarse,ocean})
   }
   rig(root){
     root.traverse(item=>{
@@ -39,13 +39,17 @@ export class Detail {
     })
   }
   update(v,quality,scale){
-    const reduced=v.zoom<1.61&&(quality==='light'||quality!=='fine'&&(this.mobile||scale<.75))
-    if(this.reduced===reduced)return
-    this.reduced=reduced
-    for(const {object,fine,coarse} of this.variants)object.geometry=reduced?coarse:fine
+    // On the crossing a buckle or air valve projects to a few pixels.
+    // Keep the sea continuous, and restore all hardware before the lens
+    // reaches the keeper. High always retains the full geometry.
+    const reduced=!v.fixed&&v.zoom<1.61&&quality!=='fine'
+    const oceanLow=reduced&&(quality==='light'||this.mobile||scale<.75)
+    if(this.reduced===reduced&&this.oceanLow===oceanLow)return
+    this.reduced=reduced;this.oceanLow=oceanLow
+    for(const {object,fine,coarse,ocean} of this.variants)object.geometry=(ocean?oceanLow:reduced)?coarse:fine
     for(const item of this.hide)item.visible=!reduced
   }
   sea(object){
-    this.add(object,seaMesh(true))
+    this.add(object,seaMesh(true),true)
   }
 }

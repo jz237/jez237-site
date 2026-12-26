@@ -27,7 +27,15 @@ export class Mirror{
     const allowed=active&&dy>.3&&v.y-SEA<v.height*.8+2
     uniforms.reflectAmount.value=allowed?1:0
     if(!allowed){this.frame=0;return}
-    if(small&&this.frame++%2&&uniforms.reflection.value)return
+    // The ocean samples the last view in world space. It stays registered
+    // while the camera moves. Don't retain a stale reflection after a jump,
+    // a turn, a change of era or the start of an inspection.
+    const older=stage.time.value-this.time
+    const close=older>=0&&older<(small?.058:.0301)&&
+      Math.abs(v.x-this.x)<.487&&Math.abs(v.y-this.y)<.27&&Math.abs(v.height-this.height)<.46
+    if(!v.fixed&&this.frame&&close&&uniforms.reflection.value)return
+    this.frame++
+    this.time=stage.time.value;this.x=v.x;this.y=v.y;this.height=v.height
     const mirror=this.camera
     mirror.copy(camera,false)
     mirror.position.y=SEA-dy
@@ -46,13 +54,12 @@ export class Mirror{
     r.getClearColor(this.color)
     r.shadowMap.autoUpdate=false
     sea.ocean.visible=false;sea.sky.visible=false
-    const omit=[stage.air.spark.o,stage.air.mist.o,stage.air.water.o,stage.air.shine.o]
-    for(const item of omit)item.visible=false
+    // Airborne particles belong to the main camera only.
+    mirror.layers.disable(2)
     r.setRenderTarget(this.target)
     r.setClearColor(0,0)
     r.render(scene,mirror)
     r.setClearColor(this.color,alpha)
-    for(const item of omit)item.visible=true
     sea.ocean.visible=true;sea.sky.visible=true
     r.shadowMap.autoUpdate=auto
     uniforms.reflection.value=this.target.texture

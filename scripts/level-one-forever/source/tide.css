@@ -17,6 +17,8 @@ svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.96;strok
 #stage{pointer-events:none;z-index:-3}
 .shade{z-index:-1;background:linear-gradient(to bottom,#050911a8,transparent 17%,transparent 70%,#030612ae 91%,#030610e0);transition:opacity .36s;pointer-events:none}
 .mono .shade{opacity:0}
+/* Draw the gradient once under the black title before its first fade. */
+.mono.booting .shade{opacity:.01}
 #hud{position:absolute;top:var(--top);left:var(--edge);right:var(--edge);display:flex;align-items:flex-start;justify-content:space-between;pointer-events:none;text-shadow:0 1px 4px #080a10ab;z-index:4}
 #leftHud,#rightHud,#stars{display:flex;align-items:center;gap:6px}
 #hud button{min-width:43px;height:44px;pointer-events:auto}
@@ -89,7 +91,7 @@ body:not([data-phase=start]) #intro{display:none}
 #borrow:hover{background:#ffffff29}
 #help b:empty{display:none}
 .tick.borrowed{color:#9ff6dc}
-.tick.borrowed::before{background:#9ff6dc;box-shadow:0 0 0 3px #87ffc755}
+.tick.borrowed::before{background:#9ff6dc;transform:translateX(-50%) scale(1.68)}
 .borrowing #help b{color:#91f3d4}
 #borrow{padding:8px 12px;color:#081114;background:#c8fbec;border-color:transparent}
 #borrow:hover{background:white}

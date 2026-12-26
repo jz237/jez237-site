@@ -16,6 +16,7 @@ The keeper has one goal. Find the bell at the end of the causeway, then follow t
 | Follow the story | 0 | Auto |
 | Borrow at a marked challenge | B | Borrow |
 | Inspect | Z, drag to orbit and scroll to zoom | Magnifier, drag or pinch |
+| Closest view | Shift+Z | Open the magnifier and hold + |
 | Focus in Modern | Click a detail in Inspect | Tap a detail in Inspect |
 | Compare two eras | C, then drag | Split circle, then drag |
 | Star journal | J | Star counter |
@@ -25,9 +26,9 @@ On a standard gamepad the stick or D-pad moves, A jumps, X borrows, the shoulder
 
 **Movement stays with the takeoff until you land.** Mono has the longest running jump. In 8-bit, jump again near the top of the arc. Hold jump in 16-bit to catch a gust. In Early 3D, jump a second time above a disc for a ground pound. Modern starts with a normal running stride. Borrow keeps the picture and lends you the marked move. On the return flight, hold jump for altitude, left for speed or right to slow down.
 
-Inspection pauses the simulation. Drag to orbit in 3D, choose Pan to move the camera sideways or use the split circle to compare any pair of eras. The diamond opens the timeline. The final view has four close-up subjects. The journal gives a clue for each of five stars.
+Inspection pauses the simulation. At 16:9 the keeper can fill the screen at 15.9× during the crossing. Each final subject has a separate close limit. The limits follow the screen shape after a phone rotation. Drag to orbit in 3D, choose Pan to move the camera sideways or use the split circle to compare any pair of eras. The diamond opens the timeline. The final view has four close-up subjects. The journal gives a clue for each of five stars.
 
-**Try a close-up.** Press 5 to see the modern coast. Open the magnifier, zoom in on the keeper and tap the brass rim of the visor. Then tap a tree behind it to shift the focus. Hold the view still for a moment and the fine edges will resolve. In Settings you can switch off *Lens blur in Inspect*. Automatic and High detail support the lens. Light skips the depth effects.
+**Try a close-up.** Press 5 to see the modern coast. Press Shift+Z, or open the magnifier and hold +. Tap the brass rim of the visor. Then tap a tree behind it to shift the focus. For the boots, select Pan and drag upwards twice. On a keyboard you can also hold Shift while dragging. Hold the view still for a moment and the fine edges will resolve. In Settings you can switch off *Lens blur in Inspect*. Automatic and High detail support the lens. Light skips the depth effects.
 
 The game writes preferences and a landing checkpoint to local storage on this device. Use Continue at the title. The game is playable without storage, but progress will then last only until the tab closes.
 
@@ -46,7 +47,9 @@ Open [localhost on port 4732](http://127.0.0.1:4732/). The build reads the finis
 
 The main thread handles controls, saves, audio and the 120 Hz movement simulation in `source/world.js`. `source/screen.js` sends the shared state to the rendering worker when available. The first three views use integer-pixel painting. The other two use distinct Three.js scenes. `source/composite.glsl` draws the timeline transition and the adjustable comparison. If hardware 3D cannot start, the game retains pixel art with all five movement rules and shows a notice.
 
-The modern scene uses articulated models, animated cloth, procedural coastal terrain and vegetation, planar water reflections and two light conditions. The inspection camera integrates a short sequence of subpixel samples once its position is stable. The sample history clears when the player changes focus, moves or resumes. Two DGX Sparks generated the source landscapes and surface materials. Original scores, spoken lines, ambience and effects were made with ElevenLabs. The opening beep and some arcade effects are synthesized in the browser.
+The modern scene uses articulated models, animated cloth, procedural coastal terrain and vegetation, planar water reflections and two light conditions. The inspection camera integrates a short sequence of subpixel samples once its position is stable. At rest, Automatic and High use the full inspection buffer. Desktop close-ups can reach 3840 × 2160, with a smaller in-motion budget on Automatic. On a phone, High can reach 3.1 megapixels. Inspection combines 16 samples on desktop and eight on touch displays. A centre depth estimate follows the nearest detail when panning, and a tap or click overrides it. The sample history clears when the player changes focus, moves or resumes. Surface relief, roughness and paint wear use local coordinates so that scratches stay on moving parts. Two DGX Sparks generated the source landscapes and surface materials. Original scores, spoken lines, ambience and effects were made with ElevenLabs. The opening beep and some arcade effects are synthesized in the browser.
+
+The warm-up draws each alternate mesh and the blended inspection pass before play. During a run the worker holds only the latest waiting pose. Automatic quality estimates the display cadence and sheds small parts at a distance. A separate clock limits how far an unseen pose can advance during a delayed frame. The simulation still uses 120 steps per second. The instrumentation records elapsed wall time without this cap.
 
 ## Browser checks
 
@@ -64,6 +67,15 @@ node tools/tries.mjs check small
 node tools/resume.mjs check flight
 node tools/soundcheck.mjs check chrome
 node tools/budget.mjs check phone
+node tools/play.mjs check desktop-modern-macro --meter --pacing
+node tools/metrics.mjs check desktop-modern-macro
+node tools/measure-scene.mjs check desktop
+node tools/trace.mjs check cold
+node tools/optics.mjs check
+node tools/optics.mjs check build phone
+node tools/optics.mjs check build 4k
+node tools/delay.mjs check 275
+node tools/control.mjs check
 ```
 
-The tests write into `qa/rounds/check`. Phone layouts and the controller are emulated. Sound recording inspection uses ffprobe. Firefox and WebKit probes need the corresponding Playwright browsers installed. Run `npm run build` again before copying the release into the Demos directory. The gallery card lives in `demos/catalog.json` and is generated by the site's `scripts/build-demos.mjs`.
+The timing run suppresses screenshots. The meter observes frame dispatch, worker completion, renderer passes, CPU load and allocation counters in a disposable QA bundle. The delay check holds one worker response during the first jump. The control run measures Chrome clearing an empty canvas. The tests write into `qa/rounds/check`. Phone layouts and the controller are emulated. Sound recording inspection uses ffprobe. Firefox and WebKit probes need the corresponding Playwright browsers installed. Run `npm run build` again before copying the release into the Demos directory. The gallery card lives in `demos/catalog.json` and is generated by the site's `scripts/build-demos.mjs`.
