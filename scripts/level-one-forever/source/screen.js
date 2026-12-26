@@ -71,7 +71,7 @@ export class Screen{
         }else if(data.op==='drawn'){
           this.pending=Math.max(0,this.pending-1)
           this.modernRT.width=data.width;this.modernRT.height=data.height
-          if(import.meta.env.DEV)this.record(data.stamp,data.delta)
+          if(import.meta.env.DEV){this.layers=data.layers;this.record(data.stamp,data.delta)}
           this.reveal()
         }
       }
@@ -121,7 +121,7 @@ export class Screen{
       const stamp=performance.now()
       Object.assign(this.local.view,v)
       this.local.draw(s,null);this.submitted++
-      if(import.meta.env.DEV)this.record(stamp,performance.now()-stamp)
+      if(import.meta.env.DEV){this.layers=this.local.still?.count;this.record(stamp,performance.now()-stamp)}
       this.reveal()
     }
     if(this.presented)return

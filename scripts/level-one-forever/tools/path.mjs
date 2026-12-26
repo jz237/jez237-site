@@ -56,7 +56,7 @@ export function runPlayer(hunt=false,modern=false){
   if(p===14&&x>249.05){jump=true;held=true}
   if(p===15&&x>270.5)jump=true
   if(p===16&&a!==3&&!(s.gates&8))era=3
-  if(p===16&&x>277.2&&!(s.gates&8)){jump=true;axis=0}
+  if(p===16&&x>276.99&&!(s.gates&8)){axis=x>278.45?-1:0;jump=x<278.51}
  }else{
   if(h.carry===2&&(x>92&&x<104.2||x>122&&x<133||x>247&&x<263.05))held=true
   if(hunt&&h.carry===2&&x>111.45&&x<112.6&&h.vy<0&&!(s.stars&4))axis=0
@@ -67,7 +67,7 @@ export function runPlayer(hunt=false,modern=false){
     if(h.jumps===1&&h.vy<.48&&h.y>5.62)jump=true
   }
   if(hunt&&x>162.24&&x<163.9&&h.carry===0)axis=0
-  if(h.carry===3&&(x>276&&x<281&&!(s.gates&8)||x>173&&x<177&&!s.wheel)){axis=0;if(h.vy<.2&&!h.dive)jump=true}
+  if(h.carry===3&&(x>276&&x<281&&!(s.gates&8)||x>173&&x<177&&!s.wheel)){axis=x>278.6?-1:0;if(h.vy<.2&&!h.dive)jump=true}
  }
  return {jump,held,axis,era}
  }

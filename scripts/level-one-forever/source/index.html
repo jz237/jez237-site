@@ -66,7 +66,7 @@
   <select id="earlier" aria-label="Left era"></select><b aria-hidden="true">↔</b><select id="later" aria-label="Right era"></select>
 </div>
 <div id="divider" role="slider" aria-label="Comparison divider" aria-valuemin="2" aria-valuemax="98" aria-valuenow="45" tabindex="0" hidden>↔</div>
-<div id="glass" hidden><span>Drag to look · Scroll or pinch to zoom</span><button id="subject" hidden title="Change the close-up subject">Eye</button><button id="compare" title="Compare two eras (C)" aria-pressed="false" aria-label="Compare two eras"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path fill="currentColor" d="M12 3a9 9 0 0 0 0 18z"/></svg><span>Compare</span></button><button id="pan" title="Drag to pan instead of rotating" aria-pressed="false">Pan</button><button id="lensLess" aria-label="Zoom out">−</button><button id="lensMore" aria-label="Zoom in">+</button><button id="lensBack">Back to play</button></div>
+<div id="glass" hidden><span>Drag to look · Tap to focus</span><button id="subject" hidden title="Change the close-up subject">Eye</button><button id="compare" title="Compare two eras (C)" aria-pressed="false" aria-label="Compare two eras"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path fill="currentColor" d="M12 3a9 9 0 0 0 0 18z"/></svg><span>Compare</span></button><button id="pan" title="Drag to pan instead of rotating" aria-pressed="false">Pan</button><button id="lensLess" aria-label="Zoom out">−</button><button id="lensMore" aria-label="Zoom in">+</button><button id="lensBack">Back to play</button></div>
 <div id="bottom">
   <div id="hintLeft" class="keyHint"><kbd>←</kbd><kbd>→</kbd> Move <kbd class="space">Space</kbd> Jump</div>
   <div id="timeline" role="group" aria-label="Change era">
@@ -101,7 +101,7 @@
     <div id="abilities"></div>
     <p class="small">You keep your takeoff physics until you land. At a marked obstacle, tap Borrow or press B to use an earlier move in the current view. On the flight home, hold jump to climb, ← to speed up or → to slow down.</p>
     <p class="small">On a standard gamepad, use the stick or D-pad to move, A to jump, the bumpers for eras, X to borrow, Y for Auto and Start to pause.</p>
-    <p class="small">Use the magnifier to look around. Drag to turn, or choose Pan to move the view. The diamond opens the timeline while looking around or flying. Choose Compare (C) to drag between any two eras.</p>
+    <p class="small">Use the magnifier to look around. In Modern, tap a detail to focus. Scroll or pinch to zoom. Drag to turn, or choose Pan to move the view. The diamond opens the timeline while looking around or flying. Choose Compare (C) to drag between any two eras.</p>
   </section>
   <section id="journal" hidden><p>Five stars are hidden along the causeway. They stay in place across every era.</p><div id="clues"></div></section>
   <section id="settings" hidden>
@@ -109,6 +109,7 @@
    <label>Narration <input type="checkbox" id="voice" checked></label>
    <label>Subtitles <input type="checkbox" id="subs" checked></label>
    <label>Gentle camera <input type="checkbox" id="reduce"></label>
+   <label>Lens blur in Inspect <input type="checkbox" id="blur" checked></label>
    <label>Touch controls <input type="checkbox" id="touch"></label>
    <label>Detail <select id="quality"><option value="auto">Automatic</option><option value="fine">High</option><option value="light">Light</option></select></label>
    <p id="version">An original adventure for Jez237. Sound and narration by ElevenLabs. Scenery made with two DGX Sparks.</p>

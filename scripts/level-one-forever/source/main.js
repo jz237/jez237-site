@@ -25,7 +25,7 @@ $('ticks').innerHTML=eras.map((e,i)=>'<button type="button" class="tick" title="
 const ticks=[...$('ticks').children]
 for(const el of [$('earlier'),$('later')])el.innerHTML=eras.map((e,i)=>'<option value="'+i+'">'+e.name+'</option>').join('')
 const coarse=matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>0
-const prefs={mute:false,voice:true,subs:true,music:true,quality:'auto',touch:coarse,reduce:matchMedia('(prefers-reduced-motion: reduce)').matches,...storage.read('prefs')}
+const prefs={blur:true,mute:false,voice:true,subs:true,music:true,quality:'auto',touch:coarse,reduce:matchMedia('(prefers-reduced-motion: reduce)').matches,...storage.read('prefs')}
 const audio=window.AudioContext||window.webkitAudioContext?new Mixer(prefs):new MediaMixer(prefs)
 const sea=$('sea')
 let game=new Journey(),lastSave=storage.read('progress')
@@ -37,14 +37,23 @@ const STEP=1/120
 const gamepad={axis:0,jump:false,prev:{},active:false}
 function fail(msg){$('message').hidden=false;$('message').textContent=msg}
 try{d=new Screen(sea)}catch(e){fail('The display could not start. Enable hardware acceleration and reload.');throw e}
-function resize(){d.size(innerWidth,innerHeight)}
+function resize(){
+  const v=d.view,limit=inspect?zoomLimit(d.aspect):1
+  d.size(innerWidth,innerHeight)
+  if(inspect){
+    // Keep wide establishing shots wide and preserve the closest setting across a phone rotation.
+    const next=zoomLimit(d.aspect)
+    const ratio=clamp((v.zoom-2.1)/(limit-2.1),0,1)
+    if(v.zoom>2.1)v.zoom=2.1+ratio*(next-2.1)
+  }
+}
 function setup(){
   body.classList.toggle('touch',prefs.touch)
   $('sound').innerHTML=icon(prefs.mute?'mute':'volume')
   $('sound').setAttribute('aria-pressed',String(!prefs.mute))
-  d.quality=prefs.quality;d.view.reduce=prefs.reduce;resize()
+  d.quality=prefs.quality;d.view.reduce=prefs.reduce;d.view.blur=prefs.blur;resize()
   audio.settings()
-  for(let name of ['voice','subs','music','touch','reduce'])$(name).checked=prefs[name]
+  for(let name of ['voice','subs','music','touch','blur','reduce'])$(name).checked=prefs[name]
   $('quality').value=prefs.quality
   $('resumeSave').hidden=!(validProgress(lastSave)&&(lastSave.far>=8||lastSave.stars||lastSave.falls))
   $('resumeSave').textContent=lastSave?.phase==='end'?'Revisit':'Continue'
@@ -172,16 +181,16 @@ function timeline(show){
 }
 function subject(id){
   const v=d.view
-  v.subject=id;v.pitch=v.orbit=v.peekX=v.peekY=0
+  v.manualFocus=false;v.subject=id;v.pitch=v.orbit=v.peekX=v.peekY=0
   const frame=Math.max(25,50.5/d.aspect)
-  const target=Math.max([6.21,3.44,8.41,6.41][id],[7.77,3.41,5.42,8.95][id]/d.aspect)
+  const target=Math.max([3.83,2.59,7.12,5.61][id],[5.11,2.38,4.22,8.84][id]/d.aspect)
   v.zoom=clamp(frame/target,2.15,19.5)
   $('subject').textContent=['Eye','Keeper','Tower','Houses'][id]+' ›'
   $('subject').setAttribute('aria-label','Show '+['keeper','lighthouse','village','eye'][id]+' close-up')
 }
 function lens(on){
   compare(false)
-  inspect=on;body.classList.toggle('inspecting',inspect)
+  inspect=on;d.view.fixed=on;body.classList.toggle('inspecting',inspect)
   timeline(false)
   body.classList.remove('panning')
   $('pan').setAttribute('aria-pressed','false')
@@ -192,9 +201,15 @@ function lens(on){
   else d.view.reset()
   document.activeElement?.blur()
 }
+function zoomLimit(aspect){
+  if(game.phase!=='end')return Math.max(9.7,10.4/aspect)
+  const i=d.view.subject
+  const minimumHeight=Math.max([.92,1.078,1.254,.886][i],[.65,.83,.87,.594][i]/aspect)
+  return Math.max(25,50.5/aspect)/minimumHeight
+}
 function zoom(f){
   if(!inspect)lens(true)
-  d.view.zoom=clamp(d.view.zoom*f,.67,game.phase==='end'?Math.max(18,24/d.aspect):Math.max(5.4,5.5/d.aspect))
+  d.view.zoom=clamp(d.view.zoom*f,.67,zoomLimit(d.aspect))
 }
 function select(v,mode='dial'){
   if(d.view.compare)compare(false)
@@ -252,7 +267,7 @@ function buttons(){
     $('restart').textContent='Confirm restart'
   })
   menu.addEventListener('cancel',e=>{e.preventDefault();pause(false)})
-  for(const name of ['touch','reduce','music','voice','subs','quality']){
+  for(const name of ['touch','blur','reduce','music','voice','subs','quality']){
     $(name).onchange=()=>{
       prefs[name]=name==='quality'?$(name).value:$(name).checked
       if(name==='voice'&&!prefs.voice&&audio.narrator)try{audio.narrator.stop()}catch{}
@@ -340,12 +355,17 @@ function keyboard(e,down){
   }
 }
 function touchCamera(){
+  let focusTap=null
+  const reticle=document.createElement('i')
+  reticle.id='focusMark';reticle.setAttribute('aria-hidden','true')
+  document.body.appendChild(reticle)
   const len=()=>{let [a,b]=[...looking.values()];return a&&b?Math.hypot(a.x-b.x,a.y-b.y):0}
   sea.addEventListener('pointerdown',e=>{
     if(paused)return
     e.preventDefault()
     if(game.phase==='start'&&!inspect){start();return}
     if(d.view.compare&&looking.size===0)divider(e.clientX/innerWidth)
+    focusTap=inspect&&!looking.size&&!d.view.compare&&d.view.blur&&game.era>3.5&&d.quality!=='light'?{x:e.clientX,y:e.clientY,id:e.pointerId}:null
     sea.setPointerCapture(e.pointerId)
     looking.set(e.pointerId,{x:e.clientX,y:e.clientY})
     if(!inspect&&looking.size>=2){const m=new Map(looking);lens(true);looking=m}
@@ -353,6 +373,7 @@ function touchCamera(){
   sea.addEventListener('pointermove',e=>{
     let a=looking.get(e.pointerId);if(!a)return
     const old=len(),dx=e.clientX-a.x,dy=e.clientY-a.y
+    if(focusTap&&Math.hypot(e.clientX-focusTap.x,e.clientY-focusTap.y)>5)focusTap=null
     looking.set(e.pointerId,{x:e.clientX,y:e.clientY})
     if(!inspect&&!prefs.touch&&Math.hypot(dx,dy)>2){const m=new Map(looking);lens(true);looking=m}
     if(inspect){
@@ -366,6 +387,14 @@ function touchCamera(){
         v.peekY=clamp(v.peekY+dy*v.height/innerHeight,-v.height*.57,v.height*.57)
       }
     }
+  })
+  sea.addEventListener('pointerup',e=>{
+    if(!focusTap||e.pointerId!==focusTap.id||!inspect||!looking.has(e.pointerId))return
+    focusTap=null
+    const v=d.view
+    v.focusX=e.clientX/innerWidth;v.focusY=1-e.clientY/innerHeight;v.manualFocus=true
+    reticle.style.left=e.clientX+'px';reticle.style.top=e.clientY+'px'
+    reticle.animate?.([{opacity:1,transform:'scale(1.26)'},{opacity:1,transform:'scale(.86)',offset:.26},{opacity:0,transform:'scale(.86)'}],{duration:655})
   })
   for(let name of ['pointerup','pointercancel','lostpointercapture'])sea.addEventListener(name,e=>looking.delete(e.pointerId))
   sea.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(clamp(-e.deltaY*.00142,-.42,.42)))},{passive:false})
@@ -484,6 +513,11 @@ function updated(){
   $('earned').classList.toggle('active',s.time<foundUntil)
   $('quote').hidden=!(prefs.subs&&s.time<quoteUntil)
   $('compare').hidden=d.loaded<5||!!d.error
+  if(inspect){
+    const label=$('glass').firstElementChild
+    const hint=s.era>3.5&&d.view.blur&&!d.view.compare&&d.quality!=='light'?'Drag to look · Tap to focus':'Drag to look · Scroll or pinch to zoom'
+    if(label.textContent!==hint)label.textContent=hint
+  }
   const loading=s.goal>=2.58&&!d.stages[Math.round(s.goal)]
   $('lensLabel').hidden=!loading
   if(loading)$('lensLabel').textContent=d.error?'3D unavailable · Pixel mode':'Preparing 3D…'

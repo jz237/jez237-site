@@ -1,5 +1,9 @@
 import * as T from 'three'
+import {grasses,spruce} from './botany.js'
 import {cottage} from './cottage.js'
+import {parlour} from './parlour.js'
+import {jetty} from './wharf.js'
+import {Hardware} from './hardware.js'
 import {livingIvy} from './garden.js'
 import {headland} from './headland.js'
 import {Bake,group,tint,mesh,standard,rope,V,C,halo,lathe,dataGeo} from './forms.js'
@@ -29,6 +33,7 @@ function basalt(n,rand){
   return g
 }
 export function pine(b,x,y,z,h,r,low,far=false){
+  if(!low&&!far)return spruce(b,x,y,z,h,Math.floor(943082*r()+198*x))
   const tilt=randomRange(r,.17),w=h*(.115+.13*r()),q=.6+r()*.6
   const key=far?'solid':'grass'
   b.add(low?'cone_5_0.08':'cone_7_0.09','solid','#49382d',x+tilt*h*.46,y+h*.46,z,h*.061,h*.96,h*.061,0,0,-tilt)
@@ -39,27 +44,6 @@ export function pine(b,x,y,z,h,r,low,far=false){
       b.add(low?'cone_5':'cone_7','solid',tint(low?['#0e4948','#20644f','#5c9662'][i]:'#1d4139',q*(.88+f*.49)),x+h*tilt*(f*.72+.29),y+h*(f*.69+.3),z,s*1.9,h*(.52-f*.24),s*1.9,.03,r()*5,-tilt)
     }
     return
-  }
-  const c=hue('#14312c','#517947',r()*.67)
-  const n=68
-  for(let i=0;i<n;i++){
-    const u=i/n,S=(.71+r()*.58),a=2.399*i
-    const depth=h*(.14+.855*u),dx=x+tilt*depth,dy=y+depth
-    const l=w*(.93-.91*u)*S,ex=cos(a)*l,ez=sin(a)*l
-    const rise=(r()*.22-.45+u*.54)*l
-    if(i%3===0)b.beam('solid','#392720',[dx,dy,z],[dx+ex*.9,dy+rise,z+ez*.9],h*.009,'pipe_4')
-    const t=tint(c,q*(.65+.63*r()+u*.65))
-    for(let j=0;j<5;j++){
-      const v=j/5
-      const px=dx+ex*v,py=dy+rise*v,pz=z+ez*v
-      for(let s of [-1,1]){
-        const side=s*(.14+.21*(1-v))*S,k=.18+r()*.29
-        b.face(key,t,[px-ex*.13,py-h*.014,pz-ez*.13],[px+ex*k,py+rise*k,pz+ez*k],
-          [px+ex*k+ez*side,py+rise*k+(.17*r()-.09)*l,pz+ez*k-ex*side],.61)
-        b.face(key,t,[px,py,pz],[px+ex*.24,py+rise*.24,pz+ez*.24],
-          [px+ex*k+ez*side*.78,py+rise*k+h*(r()-.08)*.047,pz+ez*k-ex*side*.78],.78)
-      }
-    }
   }
 }
 function meadow(b,x,y,z,size,r,low,c){
@@ -112,11 +96,11 @@ function house(b,x,y,z,q,r,low){
   }
 }
 function wooden(b,p,w,r,low){
+  if(!low)return jetty(b,p,w,r)
   const n=Math.ceil(w/.46),raft=p.kind==='raft',loft=p.kind==='loft'
   for(let i=0;i<n;i++){
     const x=(i+.5)*w/n-w/2,wide=w/n*.958
     b.box('wood',tint('#ffe1b0',1.58+r()*.8),x,-.1+randomRange(r,.037),0,wide,.185,2.4+r()*.21,0,randomRange(r,.036),0)
-    if(!low)for(let s of [-1,1])b.add('pipe_7','gold',gold,x,.011,s*.94,.053,.026,.053)
   }
   for(let s of [-1,1]){
     b.add('pipe_10','wood','#fff3d8',0,-.32,s*.88,.37,w+.26,.37,0,0,PI/2)
@@ -139,7 +123,7 @@ function wooden(b,p,w,r,low){
     if(loft)b.box('wood','#ebe4d2',0,4.76,-2,w*1.72,.22,.23)
   }
 }
-function grounded(b,p,w,r,low,forms,air){
+function grounded(b,p,w,r,low,forms,air,buildings){
   const h=p.kind==='home'?1.76:p.y-SEA+1.2,D=p.kind==='home'?4.52:3.84
   const count=Math.max(5,Math.ceil(w/.93))
   const stone=(...args)=>b.add(low?'cube':forms[Math.floor(r()*forms.length)],...args)
@@ -156,34 +140,77 @@ function grounded(b,p,w,r,low,forms,air){
       }
     }
   }
+  if(!low){
+    const rr=seedRandom(4381+p.i*37)
+    for(const side of [-1,1]){
+      for(let n=0;n<6;n++){
+        const z=(n/5-.5)*(D-.48),t=h*(.86+.22*rr())
+        const x=side*(w/2-.126+rr()*.082)
+        b.add(forms[Math.floor(rr()*forms.length)],'stone',tint('#b3b6bf',.7+rr()*.549),x,-t*.5-.283,z,
+          .48+rr()*.26,t,1.14,.058*rr(),.231*rr(),.031*side)
+      }
+    }
+    // Weathering at the high-water line. Keep the ends of a jump clear.
+    if(p.i!==0)for(let j=0;j<Math.ceil(w*2.1);j++){
+      const x=(rr()-.5)*(w-.79),k=rr()**2,sz=.138+k*.59
+      b.add(forms[j%forms.length],'stone',tint('#98a6a6',.59+rr()*.76),x,SEA-p.y-.086,D*.51+rr()*.36,
+        sz*1.74,sz*1.27,sz*1.1,.41*rr(),rr()*4,.32-rr()*.64)
+    }
+  }
   const slabs=Math.round(w/.91)
   const cap=low?'cube':'tile'
   for(let i=0;i<slabs;i++){
     const x=-w/2+(i+.5)*w/slabs
     for(let a=0;a<(low?1:3);a++){
-      const z=low?0:D/3*(a-1),c=low?tint('#88a58c',.81+r()*.4):tint('#eddfca',.72+r()*.46)
-      b.add(cap,low?'stone':'paving',c,x,-.205-r()*.026,z,w/slabs-.009,.431,low?D:D/3+.01,.01*r(),.021*r(),randomRange(r,.045))
+      const z=low?0:D/3*(a-1),c=low?tint('#88a58c',.81+r()*.4):tint('#eee8dc',1.07+r()*.296)
+      const py=-.205-r()*.026,rx=.01*r(),ry=.021*r(),rz=randomRange(r,.045)
+      b.add(cap,low?'stone':'paving',c,x,py,z,w/slabs-.009,.431,low?D:D/3+.01,rx,ry,rz)
       if(!low&&a===1&&r()>.39){
-        b.box('gold','#a57647',x,.012,z+.43,w/slabs-.04,.021,.029)
-        if(i%3===0)b.box('gold','#c4a365',x,.016,z+.175,.157,.016,.157,0,PI/4)
+        // Inlays follow the pitch of their individual flagstones.
+        const q=new T.Quaternion().setFromEuler(new T.Euler(rx,ry,rz))
+        function set(g,col,u,v,dx,dz,rise){
+          const point=V(u,.196+rise,v).applyQuaternion(q)
+          b.add(g,'copper',col,point.x+x,point.y+py,point.z+z,dx,.04,dz,q)
+        }
+        set('cube','#572513',0,.43,w/slabs-.142,.037,.0006)
+        set('cube','#e8a859',0,.43,w/slabs-.153,.021,.0024)
+        for(const side of [-1,1]){
+          set('pipe_10','#e9bf74',side*(w/slabs*.5-.091),.43,.045,.045,.0036)
+          set('pipe_8','#552610',side*(w/slabs*.5-.091),.43,.018,.018,.0046)
+        }
+        if(i%3===0){
+          set('pipe_4','#541d13',0,.19,.143,.143,.001)
+          set('pipe_4','#f8c071',0,.19,.128,.128,.003)
+          set('pipe_4','#5f3a24',0,.19,.087,.087,.0045)
+          set('pipe_4','#fac16d',0,.19,.047,.047,.006)
+        }
       }
     }
     for(let s of [-1,1]){
-      const z=s*(D*.41+.022*r()),q=.61+r()*.55
-      b.add(low?'cube':'rock_1','moss',low?'#91b153':tint('#c4e574',.91+.6*r()),x,-.17,z,1.32*q,.45+q*.14,1.02*q,0,r()*.8,randomRange(r,.12))
+      const z=s*(D*.41+.022*r()),q=low?.61+r()*.55:.42+r()*.81
+      b.add(low?'cube':'rock_1','moss',low?'#91b153':tint('#a6c779',.56+.72*r()),x,-.159,z,1.38*q,.37+q*.122,.83*q,0,r()*.8,randomRange(r,.12))
     }
   }
   if(!low){
     for(let i=0;i<w*6;i++){
       const size=.02+r()**2*.19,z=(.52+r()*1.12)*(r()>.5?1:-1)
-      b.add('rock_0','solid',hue('#4c5458','#b0af98',r()),randomRange(r,w),.007,z,size,.48*size,size*1.24,r()*.3,r()*TAU,.07)
+      b.add(size>.086?'rock_1':'rock_0','stone',hue('#978c7b','#f5dcc3',r()),randomRange(r,w-.14),-.003,z,size,.408*size,size*1.24,r()*.3,r()*TAU,.07)
     }
   }
   for(let i=0;i<w*(low?5:27);i++){
     let x=randomRange(r,w-.11),z=(.71+r()*(D*.5-.69))*(r()>.43?1:-1)
+    if(!low&&p.i===0&&z<-.63&&z>-1.91&&x>-5.066&&x<-.431)continue
     const lawn=.45+sin(.95*x+z+.46*sin(x*1.26))*.4
     const h=(z>.24?.16:.33)*(.18+r()*.8+lawn*.92)
     const color=hue('#235d41','#e2c749',clamp(lawn*.51+r()*.38,0,1))
+    if(!low){
+      if(z>0&&z<1.281||z<0&&z>-.93)continue
+      const border=smooth((abs(z)-.83)/.91)
+      const m=clamp(h*(.64+.629*border),.112,z>0?.361:.669)
+      grasses(b,x,.033,z,m,r,z>0)
+      if(r()<.24)meadow(b,x,.015,z,m*.52,r,false,color)
+      continue
+    }
     meadow(b,x,.021,z,max(h,.036),r,low,color)
     if(r()<.15)flower(b,x,.024,z,['#f83918','#eda037','#f8ead1','#ee4b32'][Math.floor(r()*4)],h+.12,r,low)
   }
@@ -201,9 +228,24 @@ function grounded(b,p,w,r,low,forms,air){
       const xx=-4.45+i*1.16,q=.884+r()*.115
       if(low)house(b,xx,.028,-1.43,q,r,true)
       else{
-        const [cx,cy,cz]=cottage(b,xx,.033,-1.43,q,q*(1.17+.36*r()),i)
+        const [cx,cy,cz]=cottage(buildings,xx,.033,-1.43,q,q*(1.17+.36*r()),i)
         air.chimneys.push([cx+p.x,cy,cz])
       }
+    }
+    if(!low){
+      const z=-2.097
+      for(let x of [-5.07,4.9]){
+        b.add('pipe_11','siding','#976e53',x,1.253,z,.082,2.47,.081)
+        b.add('pipe_10','copper','#372e2b',x,2.431,z,.093,.078,.099)
+      }
+      const near=[-5.07,2.416,z],far=[4.9,2.416,z]
+      rope(b,'copper','#372e2b',near,far,1.105,.017,38)
+      for(let i=0;i<24;i++){
+        const u=(i+.4)/24,x=lerp(near[0],far[0],u),y=2.416-sin(PI*u)*1.105
+        b.add('pipe_6','copper','#775240',x,y-.021,z,.034,.046,.034)
+        b.add('orb_9_6','lit',tint(i%4?'#ffbc51':'#b4fdf1',3.1),x,y-.067,z,.065,.081,.065)
+      }
+      return
     }
     for(let i=0;i<2;i++){
       const x=i?-4.89:4.9
@@ -220,10 +262,15 @@ export function makeIsland(w,p){
   const {low,m,scene}=w
   const r=seedRandom(48735+p.i*477)
   const g=group(scene,p.x,p.y,0);g.name='land '+p.i
-  const b=new Bake(m)
+  const b=new Bake(low?m:{...m,stone:m.basalt,paving:m.path})
   if(!w.forms)w.forms=Array.from({length:7},()=>basalt(8,r))
   if(['dock','raft','loft','lift'].includes(p.kind))wooden(b,p,p.w,r,low)
-  else grounded(b,p,p.w,r,low,w.forms,w.air)
+  else if(p.i===0&&!low){
+    parlour(w)
+    const buildings=new Hardware(w)
+    grounded(b,p,p.w,r,low,w.forms,w.air,buildings)
+    buildings.flush(g)
+  }else grounded(b,p,p.w,r,low,w.forms,w.air)
   b.flush(g)
   if(p.i===0){
     // Before the tide rises a skirt of wet basalt extends through the foam.

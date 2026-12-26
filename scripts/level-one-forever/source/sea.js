@@ -3,6 +3,7 @@ import {lands,terrain,levelY,seedRandom,clamp,lerp,SEA,beacons,windZones,trials,
 import {Bake,group,mesh,C,V,tint,glowTex,lit,dataGeo} from './forms.js'
 import skyFrag from './sky.glsl'
 import seaFrag from './ocean.glsl'
+import {seaMesh} from './detail.js'
 import {shoreTexture} from './reflect.js'
 const {sin,cos,PI,abs,max,min}=Math
 export const fullV='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy*2.,0.,1.);}'
@@ -33,12 +34,16 @@ export class Sea{
         float a=worldP.x*.53+worldP.z*1.3;
         float b=worldP.z*.92-worldP.x*.27;
         float v=.12*sin(a+clock*1.54)+.064*cos(b-clock)+.048*sin(clock*1.95+worldP.x*2.7);
+        if(age>.5){
+          v+=.038*sin(worldP.x*1.64-worldP.z*1.68+clock*2.47+sin(b)*.76)
+            +.026*cos(a*2.17+clock*2.79)+.042*sin(.385*worldP.x+clock*.53+.09*worldP.z);
+        }
         wave=v;worldP.y+=v;
         projected=projectionMatrix*viewMatrix*vec4(worldP,1.);
         gl_Position=projected;
       }`,transparent:!low,depthWrite:low})
-    const surface=new T.PlaneGeometry(314,224,low?108:268,low?93:204)
-    surface.rotateX(-PI/2)
+    const surface=low?new T.PlaneGeometry(314,224,108,93):seaMesh()
+    if(low)surface.rotateX(-PI/2)
     this.ocean=mesh(scene,surface,mat,0,SEA,-58)
     this.ocean.castShadow=this.ocean.receiveShadow=false
     this.ocean.renderOrder=-100
@@ -70,6 +75,7 @@ export class Sea{
     // front of the platform. Follow those rays instead of exposing the far edge.
     const extent=Math.max(1,arm/48)
     this.ocean.scale.set(extent,1,extent)
+    this.ocean.position.z=this.params.age.value>0?-58*extent:-58
   }
 }
 function pointCloud(scene,n,size,low=false){
@@ -166,8 +172,8 @@ export class Air{
       for(let i=0;i<(k?129:657);i++){
         const [a,b,c,d]=this.motes[i],u=(b+t*(.59+.24*d))%1
         const px=x+(a-.5)*wide*(.99+u*.42)+sin(u*2.+x)*.098
-        water.add(px,y-(y-SEA)*u*u,z+(c-.5)*.41+u*.95,this.drops,.44+d*.57)
-        if(i<18&&!k)smoke.add(x+(b-.5)*3,SEA+c*1.63,z+1,this.drops,.14)
+        water.add(px,y-(y-SEA)*u*u,z+(c-.5)*.41+u*.95,this.drops,(.44+d*.57)*(k?1:.38+.43*u*u))
+        if(i<17&&!k)smoke.add(x+(b-.5)*3+u*.41,SEA+c*1.39+u*.64,z+1+u*.34,this.drops,.123+.069*sin(PI*u))
       }
     }
     if(!k)for(let i=0;i<40;i++){

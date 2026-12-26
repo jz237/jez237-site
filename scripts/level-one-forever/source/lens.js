@@ -6,9 +6,10 @@ export class Lens{
     this.x=3;this.y=2.13;this.z=0;this.subject=0;this.height=12.25;this.width=22;this.aspect=1;this.lead=2.9;this.zoom=1;this.base=0
     this.orbit=0;this.pitch=0;this.azimuth=.065;this.elevation=.142;this.peekX=0;this.peekY=0
     this.compare=false;this.sideL=0;this.sideR=4;this.divider=.45
-    this.shake=0;this.reduce=false;this.focus=0;this.fixed=false;this.eye=false
+    this.blur=true;this.manualFocus=false;this.focusX=this.focusY=.5
+    this.shake=0;this.reduce=false;this.focus=0;this.fixed=false;this.settled=false;this.eye=false
   }
-  reset(){this.zoom=1;this.subject=0;this.pitch=this.orbit=this.peekX=this.peekY=0}
+  reset(){this.zoom=1;this.manualFocus=false;this.subject=0;this.pitch=this.orbit=this.peekX=this.peekY=0}
   frame(s,aspect,dt,snap=false){
     this.aspect=aspect
     let h=s.hero,portrait=aspect<.88,end=s.phase==='end'||s.phase==='reveal',returning=s.phase==='return'
@@ -47,17 +48,41 @@ export class Lens{
     }
     if(this.reduce&&!end){az=.063;el=.11}
     let ft=clamp((this.zoom-1)*1.08,0,.982)
-    if(this.eye)ft=1
-    if(!end){xx=lerp(xx,h.x,ft);targetY=lerp(targetY,h.y+.83,ft)}
+    if(this.eye||end&&this.zoom>=2.13)ft=1
+    if(!end){
+      const macro=smooth((1.89-targetH/this.zoom)/.7)*varyDepth(this,s.era)
+      const narrow=portrait?smooth((1.19-targetH*aspect/this.zoom)/.6):0
+      xx=lerp(xx,h.x+h.face*macro*(.111+.299*narrow),ft)
+      targetY=lerp(targetY,h.y+.83+macro*(.256+.049*narrow),ft)
+      zz=.132*macro
+    }
     if(end&&ft>0){
       // Orbit the near eye itself, not a point five metres behind it.
-      const focus=[[6.91,-3.81,4.58],[5.5,6.54,0],[5.5,3.1,0],[-.78,1.15,-1.35]][this.subject||0]
+      const focus=[[6.846,-3.817,4.64],[5.5,6.54,0],[5.5,3.1,0],[-.78,1.15,-1.35]][this.subject||0]
       const zWeight=varyDepth(this,s.era)
+      if(this.subject===3){
+        const close=smooth((3.39-targetH/this.zoom)/2.38)
+        focus[1]-=close*.198
+        focus[2]+=close*.297
+      }
+      if(this.subject===2){
+        const close=smooth((5.87-targetH/this.zoom)/4.19)
+        focus[1]+=close*.569
+        focus[2]+=close*.384
+      }
+      if(this.subject===1){
+        const close=smooth((2.53-targetH/this.zoom)/1.44)
+        const fill=portrait?smooth((2.34-targetH*aspect/this.zoom)/1.49):0
+        const visor=portrait?smooth((1.2-targetH*aspect/this.zoom)/.37):0
+        focus[0]-=close*.085+fill*.105+visor*.243
+        focus[1]+=close*.273+fill*.187+visor*.071
+        focus[2]+=close*.13+fill*.06+visor*.078
+      }
       targetY=lerp(targetY,s.carryHeight+focus[1],ft)
       xx=lerp(xx,focus[0],ft)
       zz=focus[2]*ft*zWeight
-      az=lerp(az,this.subject===0?.06:-.19,ft)
-      el=lerp(el,this.subject===0?.075:.16,ft)
+      az=lerp(az,this.subject===0?.06:this.subject===2?-.038:-.19,ft)
+      el=lerp(el,this.subject===0?.075:this.subject===2?.094:.16,ft)
     }
     this.azimuth=snap?az+this.orbit:ease(this.azimuth,az+this.orbit,6.55,dt)
     this.elevation=snap?el+this.pitch:ease(this.elevation,el+this.pitch,6.55,dt)
@@ -68,5 +93,14 @@ export class Lens{
     this.z=snap?zz:ease(this.z,zz,8.16,dt)
     this.x=snap?xx+this.peekX:ease(this.x,xx+this.peekX,returning?10:13.6,dt)
     this.y=snap?targetY+this.peekY:ease(this.y,targetY+this.peekY,snap?12:end?9:7.8,dt)
+    this.settled=false
+    if(this.fixed){
+      const error=max(abs(this.height-newH),abs(this.z-zz),abs(this.x-xx-this.peekX),abs(this.y-targetY-this.peekY))
+      if(error<.00063*newH&&max(abs(this.elevation-el-this.pitch),abs(this.azimuth-az-this.orbit))<.00043){
+        this.height=newH;this.width=aspect*newH;this.x=xx+this.peekX;this.y=targetY+this.peekY;this.z=zz
+        this.azimuth=az+this.orbit;this.elevation=el+this.pitch
+        this.settled=true
+      }
+    }
   }
 }

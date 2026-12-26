@@ -1,16 +1,20 @@
 import * as T from 'three'
-import {pigment,cetaceanEye} from './pigment.js'
-import {group,mesh,V,C,tint,dataGeo,standard,lit,Bake,halo,rope} from './forms.js'
+import {applyPigment,finMaterial} from './pigment.js'
+import {colonies} from './encrust.js'
+import {buildEye} from './blink.js'
+import {group,mesh,C,tint,dataGeo,lit,Bake,halo} from './forms.js'
 import {clamp,smooth,lerp,seedRandom} from './world.js'
-const PI=Math.PI,TAU=PI*2,{sin,cos,abs,sqrt}=Math
+const PI=Math.PI,TAU=PI*2,{sin,cos,abs,exp}=Math
 import {section,mouth} from './silhouette.js'
 function skin(x,a,r=0){
   const [,y,h,w]=section(x)
   const latitude=Math.acos(clamp(cos(a),-1,1))
   const groove=latitude-mouth(x),head=smooth((x-5.8)/1.9)
-  let bump=-Math.exp(-groove*groove*950)*head*.18
-  bump+=.043*cos(a*58)*smooth((latitude-1.74)/.31)*smooth((x+.9)/5)
+  let bump=(-.175*exp(-groove*groove*1250)+.069*exp(-((groove-.051)**2)*947)+.04*exp(-((groove+.06)**2)*600))*head
+  const fold=(latitude-.056*cos(.66*x)+.011*sin(2*x+latitude*5))*54
+  bump-=.05*cos(fold)*smooth((latitude-1.79)/.46)*smooth((x+2)/7)
   bump+=.032*sin(x*2.39+sin(a*15))*cos(a*16)*smooth((x+13)/5)
+  bump*=smooth((16.3-x)/.79)*smooth((x+17.8)/.81)
   return [x,y+(h+bump+r)*cos(a),(w+bump+r)*sin(a)]
 }
 function torso(low,coarse=false){
@@ -69,10 +73,11 @@ function fin(kind,s,low){
 export class Leviathan{
   constructor(w){
     const {scene,m,low,tex}=w,rand=seedRandom(94571)
-    this.root=group(scene);this.clock={value:0};this.fins=[];this.eyes=[];this.sparks=[];this.gifts=[]
-    const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.47,metalness:.025,bumpMap:low?null:tex.whaleskin,bumpScale:.195,flatShading:low,side:T.DoubleSide})
+    this.root=group(scene);this.night={value:0};this.clock={value:0};this.fins=[];this.eyes=[];this.sparks=[];this.gifts=[]
+    const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.47,metalness:.025,bumpMap:low?null:tex.whaleskin,bumpScale:.044,flatShading:low,side:T.DoubleSide})
     const deform=material=>{
       let q=material.clone()
+      q.customProgramCacheKey=()=>material===mat&&!low?'whale-hide':'whale-accessory'
       q.onBeforeCompile=shader=>{
         shader.uniforms.whaleT=this.clock
         shader.vertexShader='uniform float whaleT;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
@@ -81,55 +86,66 @@ export class Leviathan{
           transformed.y+=sin(whaleT+position.x*.143)*3.7*k*k;
           transformed.z+=.67*k*k*sin(.51*whaleT+position.x*.089);
         `)
-        if(material===mat)shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',pigment)
+        shader.vertexShader=shader.vertexShader.replace('#include <beginnormal_vertex>',`
+          #include <beginnormal_vertex>
+          float f=clamp((-position.x-1.2)/15.4,0.,1.);
+          float df=f>=1.?0.:-2.*f/15.4;
+          float a=whaleT+position.x*.143;
+          float b=.51*whaleT+position.x*.089;
+          float dydx=3.7*(cos(a)*.143*f*f+sin(a)*df);
+          float dzdx=.67*(cos(b)*.089*f*f+sin(b)*df);
+          objectNormal.x-=dydx*objectNormal.y+dzdx*objectNormal.z;
+        `)
+        if(material===mat&&!low)applyPigment(shader,w,this.night)
       }
       return q
     }
     const dmat=deform(mat),body=mesh(this.root,torso(low),dmat)
     body.frustumCulled=false
     if(!low)w.detail?.add(body,torso(false,true))
-    const finmat=mat.clone();finmat.side=T.DoubleSide
+    if(!low)body.customDepthMaterial=deform(new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking}))
+    const finmat=low?mat.clone():finMaterial(mat,w,this.clock)
+    const tailmat=low?finmat:finMaterial(mat,w,this.clock,true)
     const b=new Bake({solid:deform(m.solid),glass:deform(m.glass),lit:deform(m.lit),gold:deform(m.gold)})
     for(let side of [-1,1]){
-      const fluke=mesh(this.root,fin('fluke',side,low),finmat,-16.4,-3.45,0)
+      const fluke=mesh(this.root,fin('fluke',side,low),tailmat,-16.4,-3.45,0)
       const wing=mesh(this.root,fin('wing',side,low),finmat,3.3,-5.12,side*3.43)
+      if(!low)for(const part of [fluke,wing]){
+        const depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking})
+        depth.onBeforeCompile=part.material.onBeforeCompile
+        depth.customProgramCacheKey=part.material.customProgramCacheKey
+        part.customDepthMaterial=depth
+      }
       this.fins.push({side,fluke,wing})
-      for(let i=0;i<39;i++){
+      if(low)for(let i=0;i<39;i++){
         let u=i/39,x=6.65+u*9.63,n=6.65+(i+1)/39*9.63
         b.beam('solid','#071520',skin(x,mouth(x)*side,.135),skin(n,mouth(n)*side,.135),.038+.084*smooth(u*6)+sin(u*PI)*.032)
         b.beam('solid','#62737b',skin(x,(mouth(x)+.074)*side,.009),skin(n,(mouth(n)+.074)*side,.009),.022+.027*smooth(u*4))
       }
       const xx=6.81,a=1.426*side
       const ep=skin(xx,a,.03),eye=group(this.root,...ep)
+      eye.rotation.order='YXZ'
       eye.rotation.y=side>0?.12:Math.PI-.12
       eye.rotation.x=-.12
-      const iris=cetaceanEye(eye,low,b,skin,side,rand)
-      this.eyes.push(iris)
-      for(let i=0;i<(low?10:124);i++){
+      this.eyes.push(buildEye(w,eye))
+      if(!low)colonies(b,skin,rand,side,w.detail?.mobile)
+      else for(let i=0;i<10;i++){
         const u=rand(),x=9+u*6.87,a=(rand()*.9+.14)*side
         const radius=.04+.13*rand()**2
         const p=skin(x,a,.013)
         b.add('rock_1','solid',tint('#415564',.8+.5*rand()),...p,radius*1.7,radius,radius*1.4)
         if(i%6===0)b.add('crown_9_0.1','solid','#ccbd9f',p[0],p[1]+radius*.35,p[2]+radius*.33*side,radius,radius,radius,-1.56+a)
       }
-      for(let i=0;i<(low?50:480);i++){
+      if(low)for(let i=0;i<50;i++){
         const x=-14+rand()*24,u=(x+14)/24
         const a=side*(1.28+.28*sin(x*.5)+.16*cos(x*1.2)+.32*(rand()-.5))
         const rad=.016+rand()**5*.076,pt=skin(x,a,.012)
         b.add(low?'rock_0':'orb_6_4',i%5?'lit':'glass',i%5?tint('#67ded9',.5+rand()*2.1):'#e2b055',...pt,rad*1.71,rad,rad*.77)
       }
-      for(let i=0;i<15;i++){
+      if(low)for(let i=0;i<15;i++){
         const x=-10+i*1.04,a=(1.05+.24*sin(x*.7))*side,q=skin(x,a,.034)
         b.add('orb_10','lit',tint('#ffcf6b',2.6),...q,.113,.113,.113)
         if(i%3===0&&x>0)this.sparks.push(halo(this.root,...q,1.23,'#ffc572',.84))
-      }
-      // Faint silvery throat pleats terminate at different points below the jaw.
-      if(!low)for(let j=0;j<11;j++){
-        const n=20,st=2.9+j*.18,r0=2.03+j*.096
-        for(let i=0;i<n;i++){
-          const x=lerp(st,15.4,i/n),xx=lerp(st,15.4,(i+1)/n)
-          b.beam('solid',j<2?'#53666a':'#90a9ad',skin(x,r0*side,.002),skin(xx,r0*side,.002),.048)
-        }
       }
     }
     const anchors=[[-10.7,1.6],[-7,1.12],[-3.6,1.48],[.11,1.13],[3.65,1.22]]
@@ -153,18 +169,22 @@ export class Leviathan{
     const t=s.time,w=s.rise
     this.root.visible=(s.phase==='reveal'||s.phase==='end')&&s.t>.58
     if(!this.root.visible)return
-    const a=this.clock.value=t*.9+sin(t*.34)*.21
+    this.night.value=s.night
+    const a=this.clock.value=t*.79+sin(t*.49)*.31+sin(t*.162)*.98
     this.root.position.set(0,s.carryHeight-4.45*(1-smooth((s.t-1)/2.7)),0)
     for(let {side,fluke,wing} of this.fins){
-      fluke.position.y=-3.45+sin(a-16.4*.143)*3.53
-      fluke.position.z=.62*sin(.51*a-16.4*.089)
-      fluke.rotation.z=.39*Math.cos(a-2.42)-.23*Math.sin(a-2.42)
+      const u=15.2/15.4,phase=a-16.4*.143
+      fluke.position.y=section(-16.4)[1]+sin(phase)*3.7*u*u
+      fluke.position.z=.67*u*u*sin(.51*a-16.4*.089)
+      fluke.rotation.z=Math.atan(3.7*(.143*cos(phase)*u*u-2*u/15.4*sin(phase)))
       fluke.rotation.x=.057*sin(a)+side*.19*cos(a*.94+side*.08)
       wing.rotation.x=side*(.12+.24*sin(a*.9+side*.29))
       wing.rotation.z=.12*sin(a*1.2+1.9)+.09*cos(t*.73+side)
       wing.rotation.y=side*(.15*sin(a*.53)-.18)
     }
-    for(let i of this.eyes)i.scale.y=.012+.988*smooth((s.t-3.62)/1.35)*(1-.93*Math.pow(Math.max(0,sin(t*.89)),150))
+    const flutter=(t+.64*sin(.338*t)+.27*sin(t*.72))%10.2
+    const blink=1.-smooth((flutter-.1)/.22)*(1-smooth((flutter-.36)/.34))*(1.-smooth(((v?.zoom||1)-1.5)/2.6))
+    for(let update of this.eyes)update(.002+.998*smooth((s.t-3.62)/1.35)*blink,s.night)
     for(const {star,i,x,y,z,glow} of this.gifts){
       const f=s.t-5.1-i*.55
       star.visible=f>0&&(s.stars>>i&1)===1

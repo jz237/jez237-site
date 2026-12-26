@@ -14,19 +14,28 @@ try{
  document.body.style='background:#000;margin:0;overflow:hidden';document.body.appendChild(c)
  const d=new Director(c);d.size(innerWidth,innerHeight)
  window.ready=d.load(s); d.draw(s,0,true)
- window.paint=(era,x,reveal=0,zoom=1,rot=0,tilt=0,y=0,focus=0,stars=0,left=-1,split=.36,pan=0)=>{
+ window.paint=(era,x,reveal=0,zoom=1,rot=0,tilt=0,y=0,focus=0,stars=0,left=-1,split=.36,pan=0,face=0,phase=0,fixedTime=0,sail=false)=>{
    s.phase=x===0&&!era?'start':reveal?'reveal':'out'
-   s.stars=stars;s.night=stars===31?1:0;d.view.subject=focus
-   s.time=9.71+reveal;s.hero.x=x;s.t=reveal;s.hero.y=terrain(x,s.time);s.hero.feet=lands.find(p=>x>=p.l&&x<=p.r)?.i??0
-   s.hero.vx=4;s.hero.walk=2.41;s.rise=0;s.tower=0;s.carryHeight=0
-   if(reveal)s.tick(1/120)
+   s.stars=stars;s.night=stars===31?1:0;d.view.subject=focus;d.view.fixed=zoom!==1
+   s.time=fixedTime||9.71+reveal;s.hero.x=x;s.t=reveal;s.hero.y=terrain(x,s.time);s.hero.feet=lands.find(p=>x>=p.l&&x<=p.r)?.i??0
+   s.hero.vx=phase?4:0;s.hero.walk=phase||0;s.hero.face=face|| (reveal?-1:1);s.hero.vy=0;s.hero.squish=0;s.rise=0;s.tower=0;s.carryHeight=0
+   if(reveal){
+     s.tick(1/120)
+     s.hero.feet=18
+   }
+   s.hero.glide=!!sail;if(sail){s.hero.y=Number(sail);s.hero.feet=-1}
    s.era=era;d.view.compare=left>=0;d.view.sideL=left;d.view.sideR=4;d.view.divider=split;d.view.peekX=pan
    d.view.zoom=zoom;d.view.orbit=rot;d.view.pitch=tilt;d.view.peekY=y
+   for(const st of Object.values(d.stages)){
+     st.keeper.angle=s.hero.face===1?-.63:-Math.PI+.63
+     st.keeper.run=phase?1:0;st.keeper.spread=sail?1:0
+   }
    d.draw(s,1/60,true)
    c.style.width='100vw';c.style.height='100vh'
    let a=performance.now()
    for(let i=0;i<4;i++){s.time+=1/60;d.draw(s,1/60)}
-   return [d.loaded,d.error,d.view.x,d.view.y,(performance.now()-a)/4,d.r?.info.memory]
+   if(d.view.fixed&&era===4&&left<0)for(let i=0;i<18;i++)d.draw(s,1/60)
+   return [d.loaded,d.error,d.view.x,d.view.y,(performance.now()-a)/4,d.r?.info.memory,d.still?.count]
  }
  `,resolveDir:process.cwd()}})
  await p.route('http://test.local/**',route=>{
@@ -40,6 +49,6 @@ try{
  for(let a of tests){
    console.log(a,await p.evaluate(a=>window.paint(...a),a))
    await p.waitForTimeout(110)
-   await p.screenshot({path:'qa/scenes/'+(process.argv[3]?process.argv[3]+'-':'')+a.join('_')+'.jpg',quality:92})
+   await p.screenshot({path:'qa/scenes/'+(process.argv[3]?process.argv[3]+'-':'')+a.join('_')+'.jpg',quality:96})
  }
 }finally{await browser.close()}

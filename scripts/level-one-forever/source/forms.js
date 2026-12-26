@@ -85,7 +85,7 @@ export class Bake{
     for(const [key,obj] of this.parts){
       const g=dataGeo(obj.p,obj.n,obj.u,obj.c,obj.i)
       let mat=this.m[key]||key
-      const o=mesh(parent,g,mat);o.castShadow=cast&&key!=='lit'&&key!=='grass'&&key!=='ivy'&&key!=='spray';o.receiveShadow=cast
+      const o=mesh(parent,g,mat);o.castShadow=cast&&!['lit','grass','ivy','spray','spruce','needles','sedge','poppy','pane'].includes(key);o.receiveShadow=cast
       o.name=typeof key==='string'?key:'ornament'
     }
     this.parts.clear()

@@ -1,4 +1,6 @@
 import * as T from 'three'
+import {castBell} from './foundry.js'
+import {fallingWater} from './cascade.js'
 import {livingIvy} from './garden.js'
 import {Bake,group,tint,mesh,standard,rope,V,C,halo,lathe,dataGeo,lit,glowTex} from './forms.js'
 import {lands,terrain,levelY,seedRandom,clamp,lerp,SEA,beacons,windZones,trials,lessons,secretData,DRUM,BELL,SQUARE,BOX,smooth} from './world.js'
@@ -167,6 +169,7 @@ function marker(w,q,i){
 }
 function cascade(w,x,y,z,width){
   w.air.cascades.push([x,y,z,width])
+  fallingWater(w,x,y,z,width)
 }
 function hangingGarden(b,x,y,z,len,r){
   livingIvy(b,x,y,z,len,Math.floor(r()*65536))
@@ -179,7 +182,7 @@ function aqueduct(w,b,px,y,z,r,span,overgrown){
     const v=(j+.5)/N
     const radius=1.44+(1-v)*.65+(j%4===0?.18:0)+r()*.067
     const tinting=tint(j<2?'#899791':j%4===0?'#efe1c8':'#dcccb2',.72+r()*.54)
-    b.add('cone_11_0.97','stone',tinting,px+.018*sin(j*12),foot+(j+.5)*h/N,z,radius,h/N+.008,radius,0,j*.82,0,1.72)
+    b.add('cone_11_0.97','stone',tinting,px+.024*sin(j*12),foot+(j+.5)*h/N,z,radius,h/N+.008,radius,0,j*.82,0,1.72)
     if(r()>.65)b.add('pipe_11','stone','#d4c9ac',px,foot+j*h/N,z,radius+.14,.079,radius+.14)
   }
   b.add('pipe_11','stone','#918c7b',px,SEA+.015,z,2.59,.59,2.59)
@@ -246,7 +249,7 @@ function aqueduct(w,b,px,y,z,r,span,overgrown){
 function arcades(w){
   const r=seedRandom(991),low=w.low
   for(let [x,y,z,n] of [[7,1,-24,3],[52,3.1,-18,4],[102,3,-14,4],[160,2,-19,4],[197,1.75,-12,3],[225,3.15,-16,4],[257,6.3,-22,5],[288,5.9,-15,3]]){
-    const b=new Bake(w.m),g=group(w.scene)
+    const b=new Bake(low?w.m:{...w.m,stone:w.m.ashlar}),g=group(w.scene)
     for(let j=0;j<n;j++){
       const px=x+6.27*(j-n/2),h=y+3.7,span=j<n-1&&!(x===197&&j===1||x===102&&j===1||x===288&&j===0)
       w.sea.shore?.add(px,z,.87,.87,2.48)
@@ -271,6 +274,18 @@ function arcades(w){
       }
     }
     b.flush(g,false)
+  }
+  if(!low){
+    // A spillway cantilevers out of the cliff behind the double jump.
+    const b=new Bake(w.m),sluice=group(w.scene,230.74,5.04,-1.916)
+    b.add('tile','ashlar','#ddd3c1',.51,-.131,-.249,2.38,.273,1.086)
+    for(let side of [-1,1]){
+      b.box('ashlar','#d3be96',side*.659,.056,-.216,.155,.249,1.225)
+      b.beam('wood','#eed8bc',[.701,-1.39,side*.391],[-.502,-.219,side*.391],.142,'pipe_6')
+      b.box('copper','#a76a33',-.475,-.077,side*.391,.058,.364,.129)
+    }
+    b.box('glass','#43645f',.0,.02,-.165,1.143,.057,.99)
+    b.flush(sluice)
   }
   cascade(w,230.74,5.1,-1.61,1.14)
   mill(w,107.1,.71,-4.3,3.8);mill(w,179.3,1.18,-5.45,4.55);mill(w,268.1,4.82,-6.56,5.14)
@@ -306,16 +321,19 @@ function lock(w){
   b.add('pipe_24','gold',gold,0,4.61,0,.13,.54,.13)
   b.flush(tower)
   const bell=group(tower,0,4.51,0)
-  let form=lathe([[0,-.02],[.41,-.04],[.45,-.21],[.75,-.31],[.89,-.54],[1.01,-1.8],[1.15,-2.14],[1.35,-2.32],[1.39,-2.48],[1.16,-2.48],[.69,-1.27],[0,-1.06]],w.low?10:48)
-  b.add(form,'metal',tint('#ffdc91',1.56),0,0,0)
-  b.add('pipe_10','solid',shadow,0,-2.1,0,.091,1.24,.091)
-  b.add('orb_18','gold',gold,0,-2.8,0,.53,.53,.53)
-  for(let [r,y] of [[.86,-.47],[.94,-.81],[1.098,-2],[1.41,-2.4]])b.add('crown_40_0.019','gold','#c89136',0,y,0,r*2,r*2,r*2,PI/2)
-  for(let j=0;j<12;j++){
-    const a=j*PI/6
-    b.add('cube','lit',tint('#ffe0a2',2.4),cos(a)*.993,-1.42,sin(a)*.993,.19,.21,.19,0,0,PI/4)
+  if(!w.low)castBell(w,tower,bell)
+  else{
+    let form=lathe([[0,-.02],[.41,-.04],[.45,-.21],[.75,-.31],[.89,-.54],[1.01,-1.8],[1.15,-2.14],[1.35,-2.32],[1.39,-2.48],[1.16,-2.48],[.69,-1.27],[0,-1.06]],10)
+    b.add(form,'metal',tint('#ffdc91',1.56),0,0,0)
+    b.add('pipe_10','solid',shadow,0,-2.1,0,.091,1.24,.091)
+    b.add('orb_18','gold',gold,0,-2.8,0,.53,.53,.53)
+    for(let [r,y] of [[.86,-.47],[.94,-.81],[1.098,-2],[1.41,-2.4]])b.add('crown_40_0.019','gold','#c89136',0,y,0,r*2,r*2,r*2,PI/2)
+    for(let j=0;j<12;j++){
+      const a=j*PI/6
+      b.add('cube','lit',tint('#ffe0a2',2.4),cos(a)*.993,-1.42,sin(a)*.993,.19,.21,.19,0,0,PI/4)
+    }
+    b.flush(bell)
   }
-  b.flush(bell)
   const glow=halo(bell,0,-2.77,.7,7,'#ff9f3e',.49)
   w.dynamic.push(s=>{
     const rung=s.phase==='return'&&s.t<12

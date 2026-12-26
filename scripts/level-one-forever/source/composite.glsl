@@ -11,16 +11,76 @@ uniform vec2 pixel;
 uniform vec2 centre;
 uniform float grain;
 uniform float bloom;
+uniform vec4 photo;
+uniform vec4 shutter;
+uniform vec4 lensInfo;
+uniform vec2 focusPoint;
+uniform vec2 pixelSize;
+uniform vec2 contactStep;
+uniform sampler2D depthImage;
+uniform sampler2D contactImage;
 float hash(vec2 p){
  vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);
  return fract((p3.x+p3.y)*p3.z);
 }
-vec3 film(vec3 c){
-  c=max(vec3(0.),c);
-  c=(c*(1.92*c+.078))/(c*(1.93*c+.57)+.15);
+// Luminance shoulder keeps warm metal highlights and the shadows below them.
+vec3 film(vec3 color){
+  vec3 c=max(vec3(0.),color);
+  float peak=max(c.r,max(c.g,c.b));
+  float knee=smoothstep(.66,5.,peak);
+  c=mix(c,vec3(peak),knee*.23);
+  c=(c*(1.89*c+.071))/(c*(1.93*c+.61)+.147);
   c=pow(clamp(c,0.,1.),vec3(.454545));
   float y=dot(c,vec3(.222,.702,.076));
-  return mix(vec3(y),c,1.085);
+  return mix(vec3(y),c,1.04);
+}
+float depthAt(vec2 uv){
+  float d=textureLod(depthImage,uv,0.).x;
+  return photo.y*photo.x/(photo.y-d*(photo.y-photo.x));
+}
+vec3 shadeAt(vec2 at,float z,float strength){
+  vec3 pair=textureLod(contactImage,at,0.).rgb;
+  float w=max(.001,1.-abs(pair.y-z)*27.)*strength;
+  return vec3(pair.x*w,w,pair.z*w);
+}
+vec2 occlusion(vec2 uv,float dist){
+  float z=min(.9999,.5*dist/photo.z);
+  vec2 dp=contactStep*.905;
+  vec3 acc=shadeAt(uv,z,1.6);
+  acc+=shadeAt(uv+vec2(dp.x,.0),z,1.);
+  acc+=shadeAt(uv-vec2(dp.x,.0),z,1.);
+  acc+=shadeAt(uv+vec2(.0,dp.y),z,1.);
+  acc+=shadeAt(uv-vec2(.0,dp.y),z,1.);
+  return acc.xz/acc.y;
+}
+// Depth-guided lens. The aperture is closed during the crossing. Nearer
+// edges stay in front of the defocused background when looking around.
+vec3 focusSample(sampler2D src,vec2 uv,float dist,vec3 original,out float defocus){
+  float focus=lensInfo.z;
+  if(lensInfo.w>.5)focus=depthAt(focusPoint);
+  float coc=max(0.,abs(1.-focus/dist)-(lensInfo.w>.5?.013:.065));
+  float radius=lensInfo.y*min(coc,.86);
+  float px=radius/pixelSize.y;
+  defocus=smoothstep(.68,5.5,px);
+  if(px<.66)return original;
+  vec2 dir=shutter.yz;
+  mat2 spiral=mat2(-.737369,.67549,-.67549,-.737369);
+  float lod=max(0.,log2(px*.414));
+  vec3 accum=original*.33;
+  float weight=.33;
+  for(int i=0;i<12;i++){
+    vec2 where=uv+dir*vec2(1./aspect,1.)*radius*sqrt((float(i)+.55)/12.);
+    float other=depthAt(where);
+    float w=dist>focus?smoothstep(.04,.53,(other-focus)/max(.001,min(dist-focus,focus*.87))):1.;
+    float safe=1.-smoothstep(.1,.32,abs(dist-other)/max(1.,dist));
+    safe=max(safe,smoothstep(.09,.45,min(dist,other)/focus-1.));
+    vec3 sampleColor=textureLod(src,where,lod*(.18+.82*safe)).rgb;
+    w*=1.+.41*min(2.,dot(sampleColor,vec3(.27,.61,.12)));
+    accum+=min(sampleColor,vec3(6.))*w;
+    weight+=w;
+    dir=spiral*dir;
+  }
+  return mix(original,accum/weight,smoothstep(.65,1.7,px));
 }
 vec3 paint(sampler2D source,vec2 uv,float j){
   vec3 c=texture2D(source,uv).rgb;
@@ -30,15 +90,28 @@ vec3 paint(sampler2D source,vec2 uv,float j){
     float d=hash(floor(uv*vec2(604.*aspect,604.)));
     return floor(a*31.+d)/31.;
   }
+  float visibility=1.;
+  if(lensInfo.x>.5){
+    float dist=depthAt(uv);
+    float defocus=0.;
+    if(lensInfo.y>.0001)c=focusSample(source,uv,dist,c,defocus);
+    vec2 light=occlusion(uv,dist);
+    float ao=light.x*(1.-.82*defocus);
+    float foreground=1.-smoothstep(photo.z,photo.z*2.13,dist);
+    visibility=1.-min(.75,ao*(.74+.17*foreground));
+    c*=vec3(visibility,mix(visibility,1.,.045),mix(visibility,1.,.105));
+    c+=vec3(.139,.093,.042)*light.y;
+  }
   if(bloom>.5){
-    vec3 a=textureLod(source,uv,3.).rgb;
-    vec3 b=textureLod(source,uv,5.).rgb;
-    c+=max(vec3(0.),a-.74)*.125+max(vec3(0.),b-.52)*.16;
+    vec3 nearGlow=max(vec3(0.),textureLod(source,uv,2.15).rgb-.88);
+    vec3 middle=max(vec3(0.),textureLod(source,uv,4.1).rgb-.69);
+    vec3 wide=max(vec3(0.),textureLod(source,uv,6.).rgb-.49);
+    c+=nearGlow*.088+middle*.117+wide*vec3(.135,.124,.11);
   }
   float l=length((uv-.5)*vec2(.97,1.02));
-  c*=1.-smoothstep(.28,.76,l)*.31;
-  c+=vec3(.003,.007,.012);
-  vec3 o=film(c*.94);
+  c*=1.-smoothstep(.27,.78,l)*.32;
+  c+=vec3(.0018,.0039,.006);
+  vec3 o=film(c*.91);
   o+=(hash(uv*vec2(1680.,1040.)+fract(t))-.5)*grain;
   return o;
 }
@@ -60,5 +133,5 @@ void main(){
    float f=smoothstep(-.034,.034,k);
    c=mix(c,d,f)+vec3(.94,.85,.58)*(.48*exp(-abs(k)*152.)+.047*exp(-abs(k)*14.));
  }
- gl_FragColor=vec4(c,1.);
+ gl_FragColor=vec4(c,shutter.x);
 }

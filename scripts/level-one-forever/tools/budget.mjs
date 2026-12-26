@@ -41,7 +41,9 @@ try{
    const sort=a=>a.sort((x,y)=>x-y)
    const series=sort(frames.slice(2).map((a,i)=>a[0]-frames[i+1][0]))
    const cpu=sort(frames.slice(2).map(a=>a[1]))
-   return {x,px:[d.modernRT.width,d.modernRT.height],p50:+series[13].toFixed(1),p95:+series[26].toFixed(1),cpu:+cpu[13].toFixed(2),calls:frames[4][3],triangles:frames[4][2],meshes:r.info.memory.geometries,frames}
+   const maps=Object.values(d.stages[4].tex).filter(t=>t.isTexture&&t.name&&t.image?.height&&t.image?.width)
+   const colorMiB=+(maps.reduce((v,t)=>v+t.image.width*t.image.height,0)*16/3/1048576).toFixed(2)
+   return {x,colorMiB,px:[d.modernRT.width,d.modernRT.height],p50:+series[13].toFixed(1),p95:+series[26].toFixed(1),cpu:+cpu[13].toFixed(2),calls:frames[4][3],triangles:frames[4][2],meshes:r.info.memory.geometries,frames}
  }
  `,resolveDir:process.cwd()}})
  await p.addScriptTag({content:bundle.outputFiles[0].text})

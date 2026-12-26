@@ -29,7 +29,7 @@ if(typeof document==='undefined'){
         const t=performance.now()
         scene.draw(data.state,null)
         const delta=performance.now()-t
-        postMessage({op:'drawn',delta,stamp:data.stamp,width:scene.modernRT.width,height:scene.modernRT.height})
+        postMessage({op:'drawn',...(import.meta.env.DEV?{layers:scene.still.count}:{}),delta,stamp:data.stamp,width:scene.modernRT.width,height:scene.modernRT.height})
       }
     }catch(e){postMessage({op:'error',error:String(e)})}
   }

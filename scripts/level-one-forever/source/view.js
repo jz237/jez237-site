@@ -8,7 +8,12 @@ import {makeIsland,makeStacks} from './islands.js'
 import {landmarks} from './landmarks.js'
 import {fullV,Sea,Air} from './sea.js'
 import {Retro} from './retro.js'
+import {materialSet,skyPlates,landPlates} from './plates.js'
+import {botany} from './botany.js'
+import {geology} from './geology.js'
 import {Detail} from './detail.js'
+import {Negative,makeProbe,frameSun} from './photography.js'
+import {Still} from './still.js'
 import {Mirror} from './reflect.js'
 import composite from './composite.glsl'
 const {sin,cos,PI,abs,max,min,round}=Math
@@ -32,7 +37,7 @@ class Stage{
     if(!low){
       const d=this.sun
       d.castShadow=true
-      d.shadow.mapSize.setScalar(compact?1024:1536)
+      d.shadow.mapSize.setScalar(compact?1024:2048)
       d.shadow.bias=-.00032;d.shadow.normalBias=.026;d.shadow.radius=2.3
       Object.assign(d.shadow.camera,{left:-15,right:15,top:13,bottom:-13,near:.41,far:64})
       d.shadow.camera.updateProjectionMatrix()
@@ -40,6 +45,7 @@ class Stage{
       this.scene.environmentIntensity=.31
     }
     this.scene.fog=new T.Fog(low?'#b4d6d3':'#92acb5',5,85)
+    if(!low){geology(this);botany(this)}
     this.sea=new Sea(this)
     this.air=new Air(this)
     this.keeper=new Keeper(this);if(!low)this.detail.rig(this.keeper.rig);this.lantern=new Lantern(this)
@@ -69,15 +75,15 @@ class Stage{
     sun.position.set(x+11,y+18,-14);sun.target.position.set(x,y-1,0)
     const far=s.rise
     this.scene.fog.near=arm-1.65
-    this.scene.fog.far=arm+(low?59:97)+far*19
+    this.scene.fog.far=arm+(low?59:112)+far*19
     if(!low){
       this.scene.fog.color.copy(this.fogDay).lerp(this.fogNight,s.night)
       this.hemi.color.copy(this.skyDay).lerp(this.skyNight,s.night)
-      this.hemi.intensity=1.07-s.night*.19
-      this.fill.intensity=.79-.46*s.night
-      this.scene.environmentIntensity=.31-.18*s.night
+      this.hemi.intensity=.912-s.night*.19
+      this.fill.intensity=.784-.51*s.night
+      this.scene.environmentIntensity=(.48-.274*s.night)
       sun.intensity=lerp(5.05,4.12,far)*(1-.77*s.night)
-      this.sun.shadow.camera.updateProjectionMatrix()
+      frameSun(sun,v)
     }
     for(let {g,p} of this.islands){
       g.visible=abs(p.x-x)<max(v.width*(.81+abs(ax)),9)+p.w+4
@@ -85,7 +91,7 @@ class Stage{
     }
     for(let g of this.stacks)g.visible=abs(g.position.x-x)<v.width*1.45+66
     for(let g of this.marks)g.visible=abs(g.position.x-x)<v.width*.94+8
-    this.keeper.update(s);this.lantern.update(s)
+    this.keeper.update(s);this.lantern.update(s,v)
     this.sea.update(v,s);this.air.update(v,s);this.animal?.update(s,v)
     for(let fn of this.dynamic)fn(s,v)
   }
@@ -104,12 +110,14 @@ export class Director{
     this.hdr=r.extensions.has('EXT_color_buffer_float')
     const hdr=this.hdr?T.HalfFloatType:T.UnsignedByteType
     this.mirror=new Mirror(hdr)
+    this.still=new Still(this.lowPower,this.hdr)
     this.modernRT=new T.WebGLRenderTarget(32,32,{type:hdr,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,magFilter:T.LinearFilter,samples:0})
     this.earlyRT=new T.WebGLRenderTarget(32,32,{minFilter:T.NearestFilter,magFilter:T.NearestFilter})
     const q=this.u={
       front:{value:null},back:{value:null},frontKind:{value:0},backKind:{value:0},fade:{value:0},t:{value:0},aspect:{value:1},pixel:{value:new T.Vector2()},centre:{value:new T.Vector2()},
-      divider:{value:-1},grain:{value:.009},bloom:{value:1}
+      shutter:{value:new T.Vector4(1,.965926,.258819,0)},divider:{value:-1},grain:{value:.009},bloom:{value:1}
     }
+    this.negative=new Negative(this.modernRT,q,this.lowPower)
     this.retroTex=this.retro.map(p=>{
       const a=new T.CanvasTexture(p.canvas);a.colorSpace=T.NoColorSpace
       a.magFilter=a.minFilter=T.NearestFilter;a.generateMipmaps=false
@@ -121,26 +129,21 @@ export class Director{
   }
   async load(s,progress=()=>{}){
     if(!this.r)return
-    const loader=threaded?new T.ImageBitmapLoader().setOptions({imageOrientation:'flipY',premultiplyAlpha:'none'}):new T.TextureLoader()
     const tex={}
-    const load=async key=>{
-      const image=await loader.loadAsync('art/'+key+'.webp')
-      const v=threaded?new T.Texture(image):image
-      v.needsUpdate=true
-      v.colorSpace=T.SRGBColorSpace;v.wrapS=v.wrapT=T.MirroredRepeatWrapping
-      v.anisotropy=this.lowPower?2:6;tex[key]=v
-    }
     try{
-      await Promise.all(['sound','peak'].map(load))
+      await materialSet(skyPlates,tex,this.lowPower)
       this.loaded=1;progress(2)
       const first=new Stage(true,tex,this.lowPower)
       await first.assemble();this.stages[3]=first
       this.loaded=2;progress(3);await later()
-      await Promise.all(['moss','rock','cedar','bronze','whaleskin','paving','ivy'].map(load))
+      await materialSet(landPlates,tex,this.lowPower)
       this.loaded=3
-      tex.env=tex.sound.clone()
-      tex.env.mapping=T.EquirectangularReflectionMapping
-      tex.env.needsUpdate=true
+      if(this.hdr)tex.env=makeProbe(this.r,tex,this.lowPower)
+      else{
+        tex.env=tex.sound.clone()
+        tex.env.mapping=T.EquirectangularReflectionMapping
+        tex.env.needsUpdate=true
+      }
       await later()
       const last=new Stage(false,tex,this.lowPower)
       await last.assemble()
@@ -151,6 +154,8 @@ export class Director{
         for(const x of [196,5.5]){
           dummy.hero.x=x
           if(x===5.5){dummy.phase='reveal';dummy.t=9;dummy.tick(.01)}
+          dummy.hero.glide=x===196
+          stage.keeper.spread=x===196?1:0
           lens.frame(dummy,this.aspect,.016,true);stage.detail.update(lens,this.quality,this.scale);stage.update(dummy,lens)
           renderer.shadowMap.enabled=index===4&&this.quality!=='light'
           const rt=index===4?this.modernRT:this.earlyRT
@@ -160,7 +165,10 @@ export class Director{
           await work;await later()
           renderer.setRenderTarget(rt)
           renderer.render(stage.scene,stage.camera)
-          if(index===4&&x===196)this.mirror.paint(renderer,stage,lens,this.lowPower,this.quality!=='light')
+          if(index===4&&x===196){
+            this.negative.expose(renderer,this.ortho,stage,lens,dummy,this.quality!=='light')
+            this.mirror.paint(renderer,stage,lens,this.lowPower,this.quality!=='light')
+          }
           renderer.setRenderTarget(null)
           await later()
         }
@@ -179,11 +187,13 @@ export class Director{
     this.aspect=width/height
     const w=this.w=round(width*ratio),h=this.h=round(height*ratio)
     if(this.r){
+      this.still.reset()
       if(this.canvas.width!==w||this.canvas.height!==h)this.r.setSize(w,h,false);this.u.aspect.value=width/height;this.u.pixel.value.set(1/w,1/h)
       let ww=round(min(w,451*this.aspect))
       this.earlyRT.setSize(ww,round(ww/this.aspect))
       const quality=cheap?.68:this.quality==='fine'?1:this.scale*(this.lowPower?.83:1)
       this.modernRT.setSize(round(w*quality),round(h*quality))
+      this.negative.resize(this.modernRT)
       this.mirror.resize(this.modernRT.width,this.modernRT.height,this.lowPower)
       this.modernRT.samples=this.hdr&&!this.lowPower&&!cheap?2:0
     }else{this.canvas.width=w;this.canvas.height=h}
@@ -201,7 +211,9 @@ export class Director{
     stage.update(s,v)
     r.shadowMap.enabled=i===4&&this.quality!=='light'
     if(i===4)this.mirror.paint(r,stage,v,this.lowPower,this.quality!=='light'&&this.scale>.57)
+    if(i===4)this.still.sample(this,stage,s)
     r.setRenderTarget(rt);r.render(stage.scene,stage.camera)
+    if(i===4)this.negative.expose(r,this.ortho,stage,v,s,this.quality!=='light'&&this.scale>.57)
     return rt.texture
   }
   draw(s,dt,snap=false){
@@ -213,6 +225,7 @@ export class Director{
       c.drawImage(this.retro[min(2,round(t))].paint(s,v),0,0,this.w,this.h)
       return
     }
+    if(this.still.begin(this,s))return
     const u=this.u
     const p=this.paint(s,i)
     const q=frac>0?this.paint(s,j):p
@@ -220,6 +233,7 @@ export class Director{
     u.frontKind.value=i<3||this.stages[i]?i:2;u.backKind.value=j<3||this.stages[j]?j:2
     u.divider.value=v.compare?v.divider:-1
     u.fade.value=frac;u.t.value=s.time
+    if(this.still.active)return this.still.composite(this)
     this.r.setRenderTarget(null)
     this.r.render(this.scene,this.ortho)
   }

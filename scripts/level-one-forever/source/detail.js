@@ -1,5 +1,19 @@
 import * as T from 'three'
 import {shape} from './forms.js'
+// Concentrate triangles where the waves meet the causeway, and open up
+// the spacing gently toward the horizon. Maintain a broad off-axis view.
+export function seaMesh(compact=false){
+  const width=compact?102:154,depth=compact?78:121
+  const g=new T.PlaneGeometry(2,2,width,depth)
+  const v=g.attributes.position
+  for(let j=0;j<v.count;j++){
+    const x=v.getX(j),z=-v.getY(j)
+    const px=157*(x*.159+x*x*x*.841)
+    const pz=z<0?170*(z*.171+z*z*z*.829):54*(z*.511+z*z*z*.489)
+    v.setXYZ(j,px,0,pz+58)
+  }
+  return g
+}
 // Keep high-resolution originals for inspection. Alternate meshes share the
 // material, transform and animation, including the wake and the moving sea.
 export class Detail {
@@ -32,8 +46,6 @@ export class Detail {
     for(const item of this.hide)item.visible=!reduced
   }
   sea(object){
-    const g=new T.PlaneGeometry(314,224,this.mobile?112:132,this.mobile?84:99)
-    g.rotateX(-Math.PI/2)
-    this.add(object,g)
+    this.add(object,seaMesh(true))
   }
 }

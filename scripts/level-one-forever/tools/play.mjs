@@ -10,8 +10,17 @@ const base='qa/rounds/'+track+'/'+mode
 mkdirSync(base,{recursive:true})
 const web=serve('build',0)
 const c=await chromium.launch({headless:true,channel:'chrome',args:['--use-angle=d3d11','--disable-background-timer-throttling','--disable-renderer-backgrounding']})
-const size=portrait?{width:390,height:844}:mobile?{width:844,height:390}:{width:1440,height:900}
+const macro=mode.includes('macro')
+const size=portrait?{width:390,height:844}:mobile?{width:844,height:390}:macro?{width:1920,height:1080}:{width:1440,height:900}
 const p=await c.newPage({viewport:size,isMobile:mobile,hasTouch:mobile,deviceScaleFactor:mobile?1.5:1,ignoreHTTPSErrors:false})
+await p.addInitScript(()=>{
+  window.slowFrames=[]
+  if(PerformanceObserver.supportedEntryTypes.includes('long-animation-frame')){
+    new PerformanceObserver(list=>{
+      for(const e of list.getEntries())slowFrames.push(e.toJSON())
+    }).observe({type:'long-animation-frame',buffered:true})
+  }
+})
 if(controller)await p.addInitScript(()=>{
   const pad={axes:[0,0],buttons:Array.from({length:17},()=>({pressed:false})),mapping:'standard',connected:true}
   window.testPad=pad
@@ -21,7 +30,7 @@ const all=[],errors=[],log=[],network=[]
 p.on('console',m=>{if(['warning','error'].includes(m.type())){console.log(m.type(),m.text().slice(0,300));errors.push(m.text())}})
 p.on('pageerror',e=>{console.log('PAGE',e.stack?.slice(0,490));errors.push(String(e))})
 p.on('response',r=>network.push([r.url(),r.status()]))
-const snap=async name=>{await p.screenshot({path:base+'/'+name+'.jpg',quality:91})}
+const snap=async name=>{if(process.argv.includes('--pacing')&&name!=='stuck')return;await p.screenshot({path:base+'/'+name+'.jpg',quality:macro?96:91})}
 let down=new Set(),wait=ms=>p.waitForTimeout(ms)
 const key=async (id,on)=>{if(down.has(id)===!!on)return
  if(on){down.add(id);await p.keyboard.down(id)}else{down.delete(id);await p.keyboard.up(id)}
@@ -109,6 +118,7 @@ try{
    await wait(s.phase==='reveal'||s.phase==='return'?88:16)
  }
  const result=await data()
+ writeFileSync(base+'/slow.json',JSON.stringify(await p.evaluate(()=>window.slowFrames)))
  writeFileSync(base+'/progress.json',await p.evaluate(()=>localStorage.getItem('lof.progress')||'null'))
  if(modern&&all.some(a=>a.past!==4))throw Error('Unrequested change of era')
  const {rows,drawn,direct,frames}=await p.evaluate(()=>({rows:playtest.recent,drawn:playtest.r.history,direct:playtest.r.directReason,frames:playtest.r.rendered}))
@@ -140,15 +150,36 @@ try{
         if(a.x<-.1||a.right>innerWidth+.1||a.y<-.1||a.bottom>innerHeight+.1)problems.push('offscreen '+id)
         for(let [j,b] of boxes.slice(i+1))if(a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top)problems.push(id+' overlaps '+j)
       }
-      return {era:s.era,phase:s.phase,night:s.night,stars:s.stars,subject:v.subject,zoom:v.zoom,problems}
+      return {era:s.era,phase:s.phase,night:s.night,stars:s.stars,subject:v.subject,zoom:v.zoom,layers:playtest.r.layers,settled:v.settled,problems}
     })
     tour.push({name,...ui});await snap(name)
   }
   await look('recap')
+  if(macro)await wait(480)
   await button('#ride',310);await look('free')
   if(result.stars===31){await button('#lightSwitch',2570);await look('sunrise')}
   await button('#inspect',850);await look('eye')
-  for(let n of ['hero','beacon','village']){await button('#subject',787);await look(n)}
+  const study=async (n,steps=4)=>{
+    for(let i=0;i<steps;i++)await button('#lensMore',65)
+    await p.waitForFunction(()=>playtest.lens.settled&&
+      (playtest.r.scale<.64||playtest.r.layers>=(playtest.r.mobile?8:16)),null,{timeout:6000})
+    await wait(60);await look(n+'-macro')
+    const x=size.width*.558,y=size.height*.41
+    if(!mobile)await p.mouse.click(x,y)
+    else await p.touchscreen.tap(x,y)
+    if(!await p.evaluate(()=>playtest.lens.manualFocus))throw Error('Manual focus failed at '+n)
+    await wait(733);await look(n+'-focus')
+    if(!mobile){
+     await p.mouse.move(size.width*.5,size.height*.4);await p.mouse.down()
+     await p.mouse.move(size.width*.5+(n==='eye'?-91:121),size.height*.4+(n==='beacon'?56:-24),{steps:16});await p.mouse.up()
+     await wait(1540);await look(n+'-side')
+    }
+  }
+  if(macro)await study('eye',portrait?8:6)
+  for(let n of ['hero','beacon','village']){
+    await button('#subject',787);await look(n)
+    if(macro)await study(n,portrait?(n==='hero'?5:10):n==='hero'?4:8)
+  }
   await button('#compare',250);await look('then-now')
   await button('#timelineSwitch');await look('scrubber')
   for(let i of [0,1,2,3,4]){await button('.tick[data-id="'+i+'"]',610);await look('alt-'+i)}

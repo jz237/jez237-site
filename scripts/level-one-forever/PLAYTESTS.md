@@ -110,3 +110,65 @@ All nine physics tests passed. Three Chrome routes reached the ending with no fa
 5. Protected a stored adventure from a single accidental Start over at the title. Preserved collected stars when beginning Explore again and fixed camera dragging during title inspection.
 
 Keyboard and portrait touch collected all five stars. A landscape run used Borrow for all nine marked challenges with modern artwork. A virtual gamepad run reached the ending too. All four finished with zero falls and no browser errors. The modern 95th percentile was 16.8 ms on this PC. One immediate manual switch at startup in the landscape test took 66.6 ms. These measurements describe this machine running real browsers and do not predict a particular phone's speed.
+
+## 11 | Light, glass and focus
+
+I returned to the published version at 1920 × 1080. The keeper's boots merged into a flat pedestal, the silhouette of the headlamp disappeared against the sky, and every mountain was sharp even at full magnification.
+
+1. Added depth-based ambient occlusion to bring out joins between small parts. The radius scales with the size of the view.
+2. Concentrated the sun shadow on the inspection subject and snapped the light to its texel grid. A buckle or an eyelid now casts a shadow.
+3. Built a high dynamic range reflection probe from the two fjord panoramas, with a cool sky, a warm spot near the sun and an expanse of water below.
+4. Gave bright lamps a smoother falloff and a wider glow, preserving color in their highlights.
+5. Added a depth-aware inspection lens, tap-to-focus, a visible focus ring and a setting to disable blur. The aperture closes during regular play.
+
+The 1080p keyboard run found all five stars. Portrait touch kept modern art and used Borrow. Every inspection subject accepted tap-to-focus. Both ended with no falls or console errors. I saw multi-frame stalls during concurrent tests, including before 3D. A separate 1080p run through the entire level in modern view measured a 16.8 ms 95th percentile and 33.4 ms maximum in that era.
+
+## 12 | A working diver's suit
+
+The new lens exposed a square brass hood with a nearly flat black face, a largely untextured raincoat, stiff scarf, block-shaped shoes and a hose that ended above the helmet.
+
+1. Rebuilt the helmet in layers with chipped enamel, a bronze seam, a threaded lamp, slotted screws, vents and a connected breathing hose.
+2. Recessed a curved glass visor into a machined port. Two blinking bars shine through a fine emitter grid under the reflected sky.
+3. Sewed a folded coat and sleeves around the joints. Added a compass badge, working-scale zipper teeth and woven sailcloth.
+4. Replaced the mitten and rectangular boot shapes with fingers, curved heels and toes, crossed laces and stitched leather welts. The belt buckle, pouch, tanks and gauge have separate finishes.
+5. Refined the moving scarf with woven hems and a folded collar. Added a closer helmet view and a small-screen version of the hardware. Macro inspection brings back the tiny fasteners.
+
+The 1080p star hunt and 844 × 390 touch route completed the level with zero falls and no browser errors. The magnifier, camera subjects and repeat play all passed. Across the same seven phone-size views, smaller hardware reduced the mean from 376,565 triangles to 249,309. The previous release averaged 250,691.
+
+## 13 | A living eye
+
+The keeper's new visor made the painted yellow eye below the island look flat. In orbit the space between its rings opened up. Two tubes stood out across the jaw and pale marks hovered above the back.
+
+1. Refracted the line of sight through a curved cornea onto the iris underneath. Added individual radial fibers, a dark outer ring, a responsive pupil and the fjord reflected in the tear film.
+2. Rebuilt both lids as folded skin with a closing shape. The lid stays in contact all the way through a blink, even in profile. Inspection leaves the eye open.
+3. Carved the lip channel and throat grooves into the body and gave the ridges, lighter underside and dark recesses a shared path.
+4. Added mottling, salt scars and changes in surface gloss. Embedded the turquoise and amber points into the skin and modeled small colonies of hollow, ridged barnacles along the nose.
+5. Extended the wave through the flukes and flippers, gave the stroke a varying tempo and bent the normals and shadows along with the back.
+
+The desktop hunt and portrait Borrow runs both finished with no falls and no browser errors. At 1080p, the modern 95th percentile frame interval was 16.8 ms and the maximum was 17.2 ms. Portrait had the same 95th percentile with occasional stalls, including a 617 ms frame. A follow-up test without screenshots overshot the disc and kept jumping on its edge. I corrected the input script to walk back onto the plate, keeping the puzzle intact. The retry finished with one fall. I recorded this separately from the two inspection runs.
+
+## 14 | The lantern and the row of houses
+
+The Tower shortcut had become a close-up of a handrail. The lens was a white cylinder. I could see right through parts of the stair and the cottages had identical yellow windows and blocky planters.
+
+1. Fitted a barrel of refracting glass wedges, prismatic edges and a moving light source behind metal stays. Lifted the camera above the railing and moved focus to the glass.
+2. Added the inset compass, engraved intervals, square signal and a weathered walking surface directly below the keeper's boots. Preserved the original collision box.
+3. Rebuilt the spiral with supported treads and a continuous handrail, courses of salt-stained masonry, portholes and a bracketed gallery.
+4. Replaced flat window lights with a study, kitchen and hearth. The interiors, curtain folds, frames and reflections move by different amounts as the camera turns. Porch lanterns light the woodwork.
+5. Gave the houses their own siding, shingles, stepped chimneys, shutters, gutters, hooks and planted window boxes. Moved the grass and loose lightbulbs away from the front doors.
+
+The 1080p star hunt and landscape touch play finished without a fall. Both tours passed, including a close side view of the tower and the houses. Both 95th percentiles were 16.8 ms in modern. The longest modern frame intervals were 100 and 133 ms. I added a separate pacing option and long-frame records to the browser test.
+
+## 15 | From the causeway to the horizon
+
+After the lantern tour I went back to the jumps. The high wall had stretched stone, the footpath repeated every few steps, the grass looked spiky, the sail and bell were stiff, and a white line around the water seemed to hover above it. Looking down from the helmet also exposed raised nails and metalwork suspended just above the pavement.
+
+1. Projected granite at a consistent scale across steep faces, added a wet band at the waterline and shaped the distant headlands around the approaches to the bridges.
+2. Fitted irregular flagstones, inlaid brass following each slope and eroded masonry to the arches. The jetty has visible end grain, recessed fasteners and wound mooring lines.
+3. Replaced the triangular shrubs with sprays of needles, banks of fescue and patches of poppies. Grouped the trees into stands following the terrain and kept the leading edges of jumps clear.
+4. Gave the bronze bell an articulated clapper, embedded its bright diamonds in the casting and hung the keeper under a ribbed cloth sail with cords and seams.
+5. Concentrated water geometry along the shore, broke up the foam, added refracted ripples and sun glints, and gave the waterfall a spillway, separate falling streams and spray.
+
+At maximum magnification I could still see serrated edges on the helmet and streaks between the blurred leaves. A stationary inspection now combines up to 16 samples on desktop or eight on a small screen. The history clears on camera movement, focus, comparison and play. I added a reflection that follows the curve of the visor, extended portrait zoom and checked that a pinch, tap, rotation and return to play all preserve the correct state. The estimated memory for decoded color maps with mipmaps fell from 137.79 MiB to 68 MiB on the phone profile. This excludes geometry, render targets and the rest of the browser.
+
+The final Chrome checks included two five-star hunts at 1920 × 1080 and 844 × 390, a 390 × 844 route with modern graphics and borrowed moves, and a controller route. All four finished with no falls or console errors. All twelve close-ups across the first three runs resolved at the intended sample count. The modern 95th percentile frame interval was 16.8 ms in each run. The longest modern intervals were 17.8, 17.8, 83.3 and 166.7 ms respectively. These timings measure the browser animation loop on the test PC, including occasional stalls, with some tests running concurrently. They do not predict performance on phone hardware.
