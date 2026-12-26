@@ -30,6 +30,7 @@ export const PHYS = {
   safeFall: 4.6,                 // metres: no damage up to here
   hurtPer: 2.4,                  // one heart per this many metres beyond safeFall
   lethalFall: 10.5,              // and this kills outright (boots add +1.6 / +1.2 per level)
+  moonGrav: 10, moonJump: 9.4, moonFall: 8.5,   // a MOON DUST level: jumps of 4.4 m, slow falls, landings at two fifths
   inv: 1.3,                      // invulnerable after a hit
   knock: 5.5,
   pickT: 0.34, pickHitT: 0.12, pickReach: 1.05,

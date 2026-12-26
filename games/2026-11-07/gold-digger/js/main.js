@@ -187,6 +187,8 @@ function loadLevel() {
   // a scorched map from the store: one detour to the dragon, and then the level that was due
   const det = run.detour = !!run.map; run.map = false;
   const mods = det ? [] : [...(run.mods || []), ...(run.nextMods || [])]; if (!det) run.nextMods = null;
+  // now and then the whole level is full of moon dust (never for the AI, whose jumps are planned at normal weight)
+  if (!det && !run.auto && !run.solo && !run.daily && (run.mode === 'campaign' || run.mode === 'endless') && (run.mode === 'endless' ? run.endlessN % 5 !== 4 : run.level < LEVELS && run.depth + run.level > 0) && (levelSeed(run) >>> 7) % 8 === 0) mods.push('moon');
   const spec = det ? { seed: levelSeed(run) ^ 0xd4a6, mode: 'hoard', detour: true, diff: run.diff, depth: 0, level: LEVELS, endlessN: 0, carry: { ...run.carry, lives: 0, dog: null }, mods } : { seed: levelSeed(run), mode: ['endless', 'frost', 'hoard'].includes(run.mode) ? run.mode : 'campaign', diff: run.diff, depth: run.depth, level: run.level, endlessN: run.endlessN, carry: run.mode === 'hoard' ? { ...run.carry, lives: 0 } : run.carry, mods }, W = makeWorld(spec);
   { const g = store.get('ghost', null); G.ghost = run.daily ? new Ghost(g && g.k === run.daily && g.v === VERSION && g.d.length > 40 ? g : null, { ...spec, carry: JSON.parse(JSON.stringify(run.carry)) }, levelSeed(run)) : null; G.ghostSaid = 0; }
   G.W = W; G.way = null; G.news = new Set(); G.after = null; G.state = 'play'; G.paused = false; G.acc = 0; G.levelT = 0; G.slow = 1; G.slowT = 0; G.replay = null; G.clip = null;

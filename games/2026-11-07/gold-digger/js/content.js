@@ -59,6 +59,7 @@ export const SIGNS = ['MIND YOUR HEAD', 'NO SINGING NEAR THE STALACTITES', '312 
 // [key, text with # for the number, gold per unit scale, colour]
 export const JOBS = {
   smash: { t: 'Smash # crates, barrels or urns', g: 500 }, lamps: { t: 'Light # old lanterns', g: 700 }, critter: { t: 'Catch # cave critters', g: 700 },
+  zip: { t: 'Ride a zip line', g: 500 }, cups: { t: 'Pick the right cup at Pete\'s booth', g: 900 },
   gold: { t: 'Gather # gold in this level', g: 600 }, geode: { t: 'Crack # geodes', g: 700 }, chime: { t: 'Solve the singing crystals', g: 1200 },
   rat: { t: 'Rob the pack rat', g: 1000 }, streak: { t: 'Reach a gold streak of #', g: 800 }, explore: { t: 'Light up #% of the level', g: 900 },
   finds: { t: 'Make # discoveries', g: 900 }, kills: { t: 'See off # creatures', g: 700 }, cart: { t: 'Send the ore cart rolling', g: 600 },
@@ -80,6 +81,7 @@ export const EVENTS = {
 export const MODS = {
   richveins: { name: 'RICH VEINS', text: 'All gold is worth double', good: true }, swarm: { name: 'MENAGERIE', text: 'Three times the critters', good: true },
   powder: { name: 'POWDER DAY', text: 'Six sticks of dynamite and more in every crate', good: true }, tonic: { name: 'TONIC WATER', text: 'Power-ups last twice as long', good: true },
+  moon: { name: 'MOON DUST', text: 'You weigh next to nothing: jump twice as high, fall like a feather', good: true },
   glass: { name: 'GLASS MINER', text: 'One heart. No more, no fewer' }, thirsty: { name: 'THIRSTY LAMP', text: 'Your lamp burns twice as fast' },
   batty: { name: 'BATTY', text: 'Twice as many bats' }, haunted: { name: 'HAUNTED', text: 'Pale shades never stop coming' }, cracked: { name: 'LOOSE ROOF', text: 'Twice as many stalactites' },
 };

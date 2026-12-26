@@ -55,7 +55,7 @@ export function makeWorld(o) {
   // the player
   const P = makeBody(M.start.x, W.cage.y);
   Object.assign(P, {
-    id: 1, hp: Math.min(maxHp, c.hp ?? maxHp), maxHp, inv: 0, up, oilMax: TOOLS.oilMax + 30 * (up.lamp || 0),
+    moon: mods.includes('moon'), id: 1, hp: Math.min(maxHp, c.hp ?? maxHp), maxHp, inv: 0, up, oilMax: TOOLS.oilMax + 30 * (up.lamp || 0),
     dyn: mods.includes('powder') ? START.dynMax : c.dyn ?? START.dyn, buffs: {}, dynMax: START.dynMax + 2 * (up.satchel || 0), flares: c.flares ?? START.flares, flareMax: START.flareMax + 2 * (up.pouch || 0),
     helmet: (up.helmet ? 1 : 0) + (ramp.helmet >= 0.5 ? 1 : 0) + (c.hat || 0), keys: [], pickT: 0, pickCD: 0, pickAim: 0, throwT: 0, darkT: 0,
     dead: false, deadT: 0, cause: '', input: { mx: 0, my: 0, jump: false, pick: false, dyn: false, flare: false, use: false }, prev: {}, inCage: true, lastHitT: -9,
@@ -209,7 +209,7 @@ export function step(W, dt = STEP) {
     P.ice = P.ground && onIce(M, P);
     stepBody(M, P, inp, dt, plats, P.up.boots || 0);
     if (P.landed) {
-      const h = P.buffs.feather ? 0 : fallHurt(P.soft ? Math.max(0, P.landed - 5) : P.landed, P.up.boots || 0, P.perks.includes('surefoot') ? 1 : 0);
+      const h = P.buffs.feather ? 0 : fallHurt((P.soft ? Math.max(0, P.landed - 5) : P.landed) * (P.moon ? 0.4 : 1), P.up.boots || 0, P.perks.includes('surefoot') ? 1 : 0);
       ev(W, 'land', { x: P.x, y: P.y, v: P.landed });
       if (h > 0) hurt(W, P, h >= 99 ? 99 : h, h >= 99 ? 'a long fall' : 'a hard landing');
     }

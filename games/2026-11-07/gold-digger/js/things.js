@@ -220,7 +220,7 @@ function makeJobs(W) {
   if (cr >= 2) J('critter', Math.max(2, Math.round(cr * tr(W, 0.35, 0.6))), 1.2);
   if (ge >= 2) J('geode', Math.max(2, Math.round(ge * 0.6)));
   if (count('miner')) J('rescue', 1, 1.6); if (count('bell')) J('bell', 1, 1.1);
-  for (const k of ['chime', 'rat', 'cart', 'shrine', 'chute']) if (count(k === 'chime' ? 'chimes' : k)) J(k, 1, k === 'chime' ? 1.3 : 0.9);
+  for (const k of ['chime', 'rat', 'cart', 'shrine', 'chute', 'zip', 'cups']) if (count(k === 'chime' ? 'chimes' : k)) J(k, 1, k === 'chime' ? 1.3 : 0.9);
   if (count('rod')) J('fish', 1);
   const gold = W.loot.reduce((a, l) => a + (l.k === 'gold' || l.k === 'gem' ? l.v : l.k === 'chest' ? l.v : 0), 0);
   if (gold > 1500) J('gold', round50(gold * 0.8));

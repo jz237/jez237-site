@@ -130,11 +130,11 @@ export function stepBody(M, B, inp, dt, plats, bootFall = 0) {
     if (B.buffer > 0 && B.coyote > 0) {
       if (my < -0.5 && B.ground && oneWayT(M, Math.floor(B.x), Math.floor(B.y - 0.5)) && !solidT(M, Math.floor(B.x), Math.floor(B.y - 0.5))) {
         B.dropT = 0.25; B.ground = false;   // down + jump drops through a plank
-      } else { B.vy = P.jumpV; B.ground = false; B.coyote = 0; B.peakY = B.y; }
+      } else { B.vy = B.moon ? P.moonJump : P.jumpV; B.ground = false; B.coyote = 0; B.peakY = B.y; }
       B.buffer = 0;
     }
     if (!inp.jump && B.vy > 0 && !B.ground) B.vy -= B.vy * (1 - P.jumpCut) * Math.min(1, dt * 14);   // short hop when released
-    B.vy = Math.max(-P.maxFall, B.vy - P.grav * dt);
+    B.vy = Math.max(-(B.moon ? P.moonFall : P.maxFall), B.vy - (B.moon ? P.moonGrav : P.grav) * dt);
   }
 
   // move X

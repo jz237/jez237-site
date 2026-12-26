@@ -39,6 +39,8 @@ export class ThingViews {
 
   sync(W, dt, view) {
     const R = this.R, fx = R.fx, t = R.time, cx = R.cam.x, cy = R.cam.y, P = W.players[0], calm = CALM.on;
+    // moon dust: slow silver motes rising everywhere
+    if (P.moon && Math.random() < dt * (calm ? 8 : 26)) fx.glint(cx + (Math.random() - 0.5) * 22, cy + (Math.random() - 0.5) * 13, 0.3 + Math.random(), 0.45 + Math.random() * 0.55, [0.75, 1.0, 1.7]);
     for (const q of W.things || []) {
       if (q.k === 'zip' ? cx < Math.min(q.x, q.bx) - FARX || cx > Math.max(q.x, q.bx) + FARX || cy < q.by - FARY || cy > q.y + FARY : q.st === 'gone' || Math.abs(q.x - cx) > FARX || Math.abs(q.y - cy) > FARY) continue;
       const v = view('q' + q.id, () => ({ m: BUILD[q.k](q, R) })), m = v.m, g = v.root;

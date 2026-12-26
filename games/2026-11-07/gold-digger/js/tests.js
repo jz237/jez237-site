@@ -120,6 +120,11 @@ export async function run(ctx) {
       let n = 0, done = 0, hurtN = 0; for (let s = 0; s < 14; s++) { const W = makeWorld({ seed: 3000 + s * 7, depth: s % 5, level: 1, carry: { dog: null } }), P = W.players[0]; P.inCage = false; W.cage.state = 'up'; W.bats = []; W.crawlers = []; W.stalac = []; W.geysers = []; for (const q of W.things.filter((t) => t.k === 'zip')) { n++; P.x = q.x; P.y = q.y; P.vx = P.vy = 0; P.peakY = P.y; P.ground = true; P.state = 'walk'; for (let i = 0; i < 700; i++) { P.input = { use: i === 6 }; const z = P.zip; step(W); for (const e of drainEvents(W)) if (e.k === 'hurt') hurtN++; if (z && !P.zip) { if (z.u > 0.97) done++; break; } } } if (s % 5 === 4) await wait(); }
       res('zip lines: ridden end to end, nobody hurt', n >= 4 && done === n && !hurtN, `${done} of ${n}`);
     }
+    // moon dust: a jump goes about twice as high, and a drop that would hurt does not
+    {
+      const jump = (mods) => { const W = makeWorld({ seed: 77, depth: 1, level: 0, mods, carry: { dog: null } }), P = W.players[0]; P.inCage = false; W.cage.state = 'up'; W.bats = []; P.x = W.M.start.x; P.y = W.M.start.y; P.peakY = P.y; P.vx = P.vy = 0; for (let i = 0; i < 60; i++) { P.input = {}; step(W); } const y0 = P.y; let top = 0; for (let i = 0; i < 130; i++) { P.input = { jump: true }; step(W); top = Math.max(top, P.y - y0); } drainEvents(W); return top; }, a = jump([]), b = jump(['moon']);
+      res('moon dust: jumps go much higher', a > 1.9 && a < 2.6 && b > a * 1.6, `${a.toFixed(2)} m, then ${b.toFixed(2)} m`);
+    }
     // the cup game: follow the nugget and win three times; guess wrong and it is over
     {
       let n = 0, wins = 0, ends = 0; for (let s = 0; s < 18 && n < 5; s++) for (const bad of [false, true]) { const W = makeWorld({ seed: 4100 + s * 7, depth: 1 + s % 4, level: 1, carry: { dog: null } }), P = W.players[0], q = W.things.find((t) => t.k === 'cups'); if (!q) break; P.inCage = false; W.cage.state = 'up'; W.bats = []; W.crawlers = []; W.stalac = []; W.shades = []; W.geysers = []; if (!bad) n++; let was = 'idle', got = 0;
