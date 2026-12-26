@@ -211,6 +211,8 @@ export class ThingViews {
       case 'bellring': fx.ring(e.x, e.y, 0.1, 3.2, 0xffd070); burst(16, [1.6, 1.25, 0.5], 1, 1.4); R.flash(e.x, e.y, 1, 14, 0xffd080, 1.2, 12); R.kick(0.12); break;
       case 'bellwon': burst(30, [1.7, 1.3, 0.5], 1.3, 2.4); R.flash(e.x, e.y, 1.2, 18, 0xffd080, 1.6, 14); fx.ring(e.x, e.y, 0.2, 3.5, 0xffe0a0); break;
       case 'gilt': burst(30, [1.8, 1.3, 0.4], 1.3, 2); fx.debris(e.x, e.y, z, { gold: true, n: 16, speed: 6, size: 0.1 }); R.flash(e.x, e.y, 1, 16, 0xffc050, 1.2, 12); R.shake(0.2); break;
+      case 'hookfire': fx.dust(e.x, e.y, z, { n: 3, s0: 0.1, s1: 0.5, life: 0.4, a: 0.35 }); break;
+      case 'hookbite': burst(9, [1.8, 1.3, 0.6], 0.5, 0.7); fx.debris(e.x, e.y, z, { n: 7, speed: 2.6, size: 0.08 }); fx.dust(e.x, e.y, z, { n: 5, s0: 0.2, s1: 0.9, life: 0.8, a: 0.45 }); R.shake(0.1); break;
       case 'gift': burst(16, [[1.8, 0.5, 0.4], [0.5, 1.8, 0.8], [0.5, 0.9, 1.8], [1.5, 0.6, 1.8]][e.hue], 1, 1.2); fx.debris(e.x, e.y, z, { n: 8, speed: 3.5, size: 0.07 }); R.flash(e.x, e.y, 1, 9, 0xffe0a0, 0.8, 6); break;
       case 'giftall': burst(40, [1.8, 1.4, 0.5], 1.6, 2.4); break;
       case 'snowthrow': fx.dust(e.x, e.y, z, { n: 3, s0: 0.1, s1: 0.4, life: 0.5, a: 0.5, col: [0.9, 0.95, 1] }); break;

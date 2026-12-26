@@ -33,7 +33,7 @@ export function modRamp(ramp, mods) {
 export function placeThings(W, seed) {
   const M = W.M;
   W.trs = seed >>> 0; W.things = []; W.jobs = []; W.combo = 0; W.comboT = 0; W.comboBest = 0; W.prompt = null; W.purse = W.purse || 0;
-  W.tally = { smash: 0, lamps: 0, critter: 0, geode: 0, chime: 0, rat: 0, cart: 0, shrine: 0, fish: 0, chute: 0, bounce: 0, wares: 0, veins: 0, wisp: 0, stew: 0, buff: 0, jobGold: 0, rescue: 0, bell: 0, gilt: 0, mimic: 0, spider: 0, bore: 0, dog: 0, idol: 0, outrun: 0, gift: 0, snowman: 0, tree: 0, snowed: 0 };
+  W.tally = { smash: 0, lamps: 0, critter: 0, geode: 0, chime: 0, rat: 0, cart: 0, shrine: 0, fish: 0, chute: 0, bounce: 0, wares: 0, veins: 0, wisp: 0, stew: 0, buff: 0, jobGold: 0, rescue: 0, bell: 0, gilt: 0, mimic: 0, spider: 0, bore: 0, dog: 0, idol: 0, outrun: 0, gift: 0, snowman: 0, tree: 0, snowed: 0, hook: 0 };
   W.mate = null;
   W.levelEvent = null;
   const uid = () => W.uid++;

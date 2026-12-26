@@ -21,8 +21,8 @@ export class Recorder {
     this.inputs.set(W.n, W.players.map((p) => {
       const I = p.input;
       I.mx = r3(I.mx || 0); I.my = r3(I.my || 0);
-      const b = (I.jump ? 1 : 0) | (I.pick ? 2 : 0) | (I.dyn ? 4 : 0) | (I.flare ? 8 : 0) | (I.camp ? 16 : 0) | (I.use ? 32 : 0);
-      I.jump = !!(b & 1); I.pick = !!(b & 2); I.dyn = !!(b & 4); I.flare = !!(b & 8); I.camp = !!(b & 16); I.use = !!(b & 32);
+      const b = (I.jump ? 1 : 0) | (I.pick ? 2 : 0) | (I.dyn ? 4 : 0) | (I.flare ? 8 : 0) | (I.camp ? 16 : 0) | (I.use ? 32 : 0) | (I.hook ? 64 : 0);
+      I.jump = !!(b & 1); I.pick = !!(b & 2); I.dyn = !!(b & 4); I.flare = !!(b & 8); I.camp = !!(b & 16); I.use = !!(b & 32); if (b & 64) I.hook = true; else delete I.hook;
       return [p.id, I.mx, I.my, b];
     }));
   }
@@ -47,7 +47,7 @@ export class Replay {
     let n = 0;
     while (this.acc >= STEP && !this.done && n < 16) {
       const W = this.W, rec = this.inputs.get(W.n);
-      if (rec) for (const q of rec) { const p = W.players.find((x) => x.id === q[0]); if (p) p.input = { mx: q[1], my: q[2], jump: !!(q[3] & 1), pick: !!(q[3] & 2), dyn: !!(q[3] & 4), flare: !!(q[3] & 8), camp: !!(q[3] & 16), use: !!(q[3] & 32) }; }
+      if (rec) for (const q of rec) { const p = W.players.find((x) => x.id === q[0]); if (p) p.input = { mx: q[1], my: q[2], jump: !!(q[3] & 1), pick: !!(q[3] & 2), dyn: !!(q[3] & 4), flare: !!(q[3] & 8), camp: !!(q[3] & 16), use: !!(q[3] & 32), ...(q[3] & 64 ? { hook: true } : {}) }; }
       step(W, STEP);
       for (const e of drainEvents(W)) out.push(e);
       this.acc -= STEP; n++;

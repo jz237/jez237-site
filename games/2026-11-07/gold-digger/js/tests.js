@@ -108,6 +108,11 @@ export async function run(ctx) {
       const opts = { seed: 77, depth: 1, level: 1, carry: { dog: 0 } }, A1 = makeWorld(opts), g1 = new Ghost(null, { ...opts }, 5), a1 = new Autopilot('demo', 9); let far = 0; const xs = []; for (let i = 0; i < 120 * 20; i++) { A1.players[0].input = a1.control(A1); step(A1); g1.step(A1); drainEvents(A1); xs.push(A1.players[0].x); }
       const g2 = new Ghost(g1.save(A1), null, 0), dummy = makeWorld(opts); for (let i = 0; i < 120 * 19; i++) { g2.step(dummy); if (i % 60 === 0) far = Math.max(far, Math.abs(g2.pose(dummy.M, 1 / 60).x - xs[i])); } res('daily ghost: the foreman digs, and a saved run plays back where it was dug', g1.W.t > 19 && far < 0.8, `off by ${far.toFixed(2)} m at most`);
     }
+    // the grappling hook: it bites, hauls, lets go, and never leaves the digger in the rock
+    {
+      const W = makeWorld({ seed: 31, depth: 1, level: 1, carry: { dog: 0 } }), P = W.players[0]; let bites = 0, rock = 0, top = 0; P.hp = P.maxHp = 40; for (let i = 0; i < 120 * 40; i++) { const a = Math.floor(i / 90); P.input = { mx: [1, 0, -1, 1, 0, -1, 1][a % 7], my: a % 3 === 1 ? 1 : 0, hook: i % 70 === 0 }; const y0 = P.y; step(W); top = Math.max(top, P.hook && P.hook.st === 'pull' ? P.y - y0 : 0); for (const e of drainEvents(W)) if (e.k === 'hookbite') bites++; if (!P.inCage && !P.dead && W.M.tiles[Math.floor(P.y + 0.8) * W.M.w + Math.floor(P.x)] === 1) rock++; }
+      res('grappling hook: bites and hauls, never into the rock', bites > 8 && !rock && top > 0.05, `${bites} hauls`);
+    }
     // the runaway cart: the autopilot rides a bonus stretch to its end, a cart nobody steers does not get far; the camp and the ride draw
     {
       let ok = 0; for (let s = 1; s <= 6; s++) { const o = makeRide({ seed: s, len: 800, biome: s % 5 }); for (let i = 0; i < 120 * 90 && !o.over; i++) stepRide(o, 1 / 120, drive(o)); if (o.over === 'station') ok++; }

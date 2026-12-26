@@ -282,7 +282,7 @@ export const MEDALS = [
   ['bell3', 'RUNNING LATE', 'Win 3 gold runs'], ['gilt3', 'ALL THAT GLITTERS', 'See off 3 gilded creatures'], ['rush', 'FIVE FOR FIVE', 'Beat the Boss Rush'],
   ['mimic1', 'BITES BACK', 'Beat a chest with teeth'], ['spider15', 'LOOK UP', 'See off 15 cave spiders'],
   ['bore250', 'TUNNEL VISION', 'Bore through 250 blocks with a steam drill'],
-  ['outrun1', 'NOT A SCRATCH', 'Take an idol and get away from the boulder unhurt'], ['dog10', 'GOOD DOG', 'Dig up 10 buried treasures with your dog'],
+  ['hook50', 'SWINGING', 'Haul yourself up on the grappling hook 50 times'], ['outrun1', 'NOT A SCRATCH', 'Take an idol and get away from the boulder unhurt'], ['dog10', 'GOOD DOG', 'Dig up 10 buried treasures with your dog'],
   ['cartclean', 'WHITE KNUCKLES', 'Finish a cart ride without a bump'], ['cart2k', 'END OF THE LINE', 'Ride a runaway cart 2,000 metres'],
   ['camp6', 'FOUNDER', 'Put up all six buildings in your camp'], ['camp18', 'BOOM TOWN', 'Finish every building in your camp'],
   ['lamps50', 'LAMPLIGHTER', 'Light 50 old lanterns'], ['smash200', 'BULL IN A MINE', 'Smash 200 crates, barrels and urns'],

@@ -829,6 +829,14 @@ export class Renderer {
       pl.hurtNow = false;
     } else this.animOld(W, P, dt, climb);
     this.animPlayerTail(W, P, dt, climb);
+    this.drawHook(P);
+  }
+  // the grappling hook: a rope from the hands to a three-clawed iron
+  drawHook(P) {
+    let v = this.hookV; const h = P.hook;
+    if (!v) { v = this.hookV = new THREE.Group(); const rm = new THREE.MeshStandardMaterial({ color: 0xb08a55, roughness: 0.95 }), im = new THREE.MeshStandardMaterial({ color: 0x8a94a2, roughness: 0.35, metalness: 0.8 }), cy = new THREE.CylinderGeometry(0.028, 0.028, 1, 7); cy.translate(0, 0.5, 0); v.userData.rope = new THREE.Mesh(cy, rm); const k = v.userData.iron = new THREE.Group(), st = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.3, 8), im); k.add(st); for (let i = 0; i < 3; i++) { const g = new THREE.Group(), t = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.026, 7, 12, 2.5), im); t.position.set(0.13, 0.1, 0); t.rotation.z = 0.4; g.rotation.y = i * 2.094; g.add(t); k.add(g); } v.add(v.userData.rope, k); v.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; o.geometry.userData.shared = true; } }); this.scene.add(v); }
+    if (!h) { v.position.set(P.x, P.y - 50, 0); return; }
+    const x = P.x + P.face * 0.22, y = P.y + 1.22, dx = h.x - x, dy = h.y - y, d = Math.max(0.05, Math.hypot(dx, dy)), a = Math.atan2(-dx, dy); v.position.set(x, y, 0.18); v.userData.rope.scale.y = d; v.userData.rope.rotation.z = a; v.userData.iron.position.set(dx, dy, 0); v.userData.iron.rotation.set(0, 0, a); v.userData.iron.rotateY(this.time * (h.st === 'fly' ? 14 : 0));
   }
 
   animOld(W, P, dt, climb) {

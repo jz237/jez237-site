@@ -1,17 +1,17 @@
 // Input: every device resolves to one control { mx, my (-1..1), jump, pick, dyn, flare (held) } plus edge events
 // for menus, the map and pause.
 //   keyboard: A/D or ← → move, W/S or ↑ ↓ climb and aim, SPACE (or K, Z) jump, J (or X) pick, L (or C) dynamite,
-//             F (or V) flare, E (or I, ENTER) use, M or TAB map, ESC or P pause
-//   gamepad:  left stick / d-pad move, climb and aim; A jump; X or RB pick; B or RT dynamite; Y or LB flare; LT use;
+//             F (or V) flare, E (or I, ENTER) use, Q (or G, H) grappling hook, M or TAB map, ESC or P pause
+//   gamepad:  left stick / d-pad move, climb and aim; A jump; X or RB pick; B or RT dynamite; Y flare; LB hook; LT use;
 //             BACK/VIEW map; START pause
 //   touch:    a floating stick on the left (move, climb, aim) and four buttons on the right
-const JUMP = ['Space', 'KeyK', 'KeyZ'], PICK = ['KeyJ', 'KeyX', 'ControlLeft'], DYN = ['KeyL', 'KeyC'], FLARE = ['KeyF', 'KeyV'], USE = ['KeyE', 'KeyI', 'Enter'];
+const JUMP = ['Space', 'KeyK', 'KeyZ'], PICK = ['KeyJ', 'KeyX', 'ControlLeft'], DYN = ['KeyL', 'KeyC'], FLARE = ['KeyF', 'KeyV'], USE = ['KeyE', 'KeyI', 'Enter'], HOOK = ['KeyQ', 'KeyG', 'KeyH'];
 export class Input {
   constructor() {
     this.keys = new Set();
     this.taps = new Set();        // keys/buttons pressed since the last control() read: a quick tap is never lost
     this.stick = null;
-    this.tb = { jump: false, pick: false, dyn: false, flare: false, use: false };
+    this.tb = { jump: false, pick: false, dyn: false, flare: false, use: false, hook: false };
     this.handlers = { any: [], key: [], pause: [], confirm: [], back: [], tap: [], map: [] };
     this.isTouch = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
     this.padPrev = [{}, {}, {}, {}];
@@ -85,7 +85,8 @@ export class Input {
     if (b(0)) out.jump = true;
     if (b(2) || b(5)) out.pick = true;
     if (b(1) || rt > 0.4) out.dyn = true;
-    if (b(3) || b(4)) out.flare = true;
+    if (b(3)) out.flare = true;
+    if (b(4)) out.hook = true;
     if (b(6) || (g.buttons[6] && g.buttons[6].value > 0.4)) out.use = true;
   }
   control() {
@@ -99,6 +100,7 @@ export class Input {
     for (const k of DYN) if (K.has(k)) out.dyn = true;
     for (const k of FLARE) if (K.has(k)) out.flare = true;
     for (const k of USE) if (K.has(k)) out.use = true;
+    for (const k of HOOK) if (K.has(k)) out.hook = true;
     for (const g of this.pads()) this.padCtl(g, out);
     const s = this.stick;
     if (s) {
