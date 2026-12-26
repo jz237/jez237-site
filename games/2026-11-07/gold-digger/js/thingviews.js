@@ -4,6 +4,7 @@ import * as WV from './winterview.js?v=22';
 import * as THREE from '../vendor/three.module.min.js';
 import * as M2 from './models2.js?v=22';
 import * as MD from './models.js?v=22';
+import { zipAt } from './zip.js?v=22';
 import { CALM } from './fx.js?v=22';
 import { BUFFS, CRITTERS, MINERALS, FISH, FOLK, TRADES } from './content.js?v=22';
 
@@ -21,6 +22,7 @@ const BUILD = {
   trader: (t) => { const m = M2.trader(); m.wares = t.wares.map((w) => { const g = new THREE.Group(), i = obj(M2.ware(w.k)); g.add(i); g.position.set(w.x - t.x, 0.9, 0.08); m.group.add(g); return g; }); return m; },
   sign: (t) => M2.signpost(t.dir), cart: () => MD.cart(), geode: (t) => M2.geodeShut(MINERALS[t.sp][2], t.v), buff: (t) => M2.buffOrb(t.b, BUFFS[t.b].hex), bounce: () => M2.bounceCap(), wisp: () => M2.wisp(),
   miner: (t, R) => { const d = R.miner(t.who); return { group: d.root, dig: d }; }, bell: () => M2.bellPost(), mimic: () => M2.mimic(), dog: (t) => M2.mineDog(t.coat), sniff: () => obj3(), gift: (q) => ({ group: WV.gift(q.hue) }), snowman: () => WV.snowman(), xtree: () => WV.greatTree(), idol: () => M2.idol(), boulder: () => M2.boulder(), drill: () => M2.steamDrill(), spider: (t) => M2.spider(SPC[t.b]),
+  zip: (t) => M2.zipLine(Array.from({ length: 13 }, (_, i) => { const [x, y] = zipAt(t, i / 12); return [x - t.x, y - t.y, 0]; }), t.bx - t.x, t.by - t.y),
   rod: () => { const m = M2.rodStand(); m.bob = M2.bobber(); m.group.add(m.bob); return m; }, tnt: () => M2.tnt(),
 };
 const SPC = [0xffa040, 0x3dffb0, 0xd07aff, 0x5ac8ff, 0xff5a28];
@@ -36,7 +38,7 @@ export class ThingViews {
   sync(W, dt, view) {
     const R = this.R, fx = R.fx, t = R.time, cx = R.cam.x, cy = R.cam.y, P = W.players[0], calm = CALM.on;
     for (const q of W.things || []) {
-      if (q.st === 'gone' || Math.abs(q.x - cx) > FARX || Math.abs(q.y - cy) > FARY) continue;
+      if (q.k === 'zip' ? cx < Math.min(q.x, q.bx) - FARX || cx > Math.max(q.x, q.bx) + FARX || cy < q.by - FARY || cy > q.y + FARY : q.st === 'gone' || Math.abs(q.x - cx) > FARX || Math.abs(q.y - cy) > FARY) continue;
       const v = view('q' + q.id, () => ({ m: BUILD[q.k](q, R) })), m = v.m, g = v.root;
       g.position.set(q.x, q.y, Z[q.k] || 0);
       switch (q.k) {
@@ -55,6 +57,7 @@ export class ThingViews {
           m.armR.rotation.z = Math.sin(t * 1.6 + q.id) * 0.08 + w * 1.9 - th * 0.9; m.armL.rotation.z = Math.sin(t * 1.3 + q.id) * 0.1; m.top.rotation.z = w * 0.16 - th * 0.22 + Math.sin(t * 40) * hk * 0.12; m.head.rotation.y = Math.sin(t * 0.9 + q.id) * 0.2; m.head.rotation.z = w * 0.2; break;
         }
         case 'xtree': { const lit = q.st === 'lit'; m.lights.visible = lit; m.dark.visible = !lit; if (lit) { if (Math.random() < dt * 12) { const h = Math.random(); fx.glint(q.x + (Math.random() - 0.5) * 2.8 * (1 - h), q.y + 0.8 + h * 3.6, 0.3, 0.7, [[1.8, 0.5, 0.3], [1.8, 1.4, 0.5], [0.4, 1.4, 1.8], [0.6, 1.8, 0.7]][Math.floor(Math.random() * 4)]); } } break; }
+        case 'zip': { const on = P.zip && P.zip.id === q.id; v.u = on ? P.zip.u : Math.max(0, (v.u ?? 0) - dt * 0.35); const [x, y] = zipAt(q, v.u); m.car.position.set(x - q.x, y - q.y, 0); m.car.rotation.z = on ? 0.12 * -q.dir : 0; if (on && Math.random() < dt * 30) fx.sparks(x, y, 0.05, { n: 1, speed: 2.5, dir: Math.PI * (q.dir > 0 ? 1 : 0), cone: 0.8 }); break; }
         case 'idol': m.gold.visible = q.st === 'idle'; if (q.st === 'idle') { m.gold.rotation.y = Math.sin(t * 0.6) * 0.25; if (Math.random() < dt * 5) fx.glint(q.x + (Math.random() - 0.5) * 0.4, q.y + 1.1 + Math.random() * 0.6, 0, 0.6, [1.8, 1.4, 0.5]); } break;
         case 'boulder': {
           g.visible = q.st !== 'warn'; m.ball.rotation.z = q.ang; if (q.st === 'warn') { if (Math.random() < dt * 40) fx.debris(q.x + (Math.random() - 0.5) * 1.6, q.y0 - 0.1, 0.2, { n: 1, speed: 1.2, size: 0.1 }); if (Math.random() < dt * 16) fx.dust(q.x + (Math.random() - 0.5) * 1.5, q.y0 - 0.2, 0.2, { n: 1, s0: 0.3, s1: 1.2, life: 1, a: 0.5, up: -2 }); R.shake(0.07); }

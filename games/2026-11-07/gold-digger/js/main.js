@@ -281,7 +281,7 @@ function levelDone() {
   }, FIXED ? 0 : 900);
 }
 // everything a level earned goes into the lifetime records, once, whether it was finished or not
-const LIFE = ['smash', 'lamps', 'critter', 'geode', 'chime', 'rat', 'cart', 'shrine', 'fish', 'chute', 'bounce', 'wares', 'veins', 'wisp', 'stew', 'buff', 'rescue', 'bell', 'gilt', 'mimic', 'spider', 'bore', 'dog', 'idol', 'outrun', 'gift', 'snowman', 'tree', 'hook'];
+const LIFE = ['smash', 'lamps', 'critter', 'geode', 'chime', 'rat', 'cart', 'shrine', 'fish', 'chute', 'bounce', 'wares', 'veins', 'wisp', 'stew', 'buff', 'rescue', 'bell', 'gilt', 'mimic', 'spider', 'bore', 'dog', 'idol', 'outrun', 'gift', 'snowman', 'tree', 'hook', 'zip'];
 function bank(W, cleared) {
   const run = G.run; if (!run || run.auto || !W || G.banked === W) return; G.banked = W;
   const L = journal.life, add = (k, v) => { if (v) L[k] = (L[k] || 0) + v; }, t = W.tally || {}, jobs = (W.jobs || []).filter((j) => j.done).length;
@@ -293,7 +293,7 @@ function bank(W, cleared) {
   { const v = Math.round(W.stats.gold * 0.25) + (cleared ? journal.folk.length * 25 : 0) + (t.rescue || 0) * 300; if (v) { camp.fund += v; W.sent = v; run.sent = (run.sent || 0) + v; store.set('camp', camp); } }
   if (cleared && !W.endless && !run.solo) { const k = W.depth + '.' + W.level; journal.starsBy[k] = Math.max(journal.starsBy[k] || 0, jobs); journal.stars = Object.values(journal.starsBy).reduce((a, b) => a + b, 0); }
   saveJournal();
-  if (L.bell >= 3) award('bell3'); if (L.gilt >= 3) award('gilt3'); if (L.mimic) award('mimic1'); if (L.bore >= 250) award('bore250'); if (L.dog >= 10) award('dog10'); if (L.outrun) award('outrun1'); if (L.hook >= 50) award('hook50'); if (L.spider >= 15) award('spider15');
+  if (L.bell >= 3) award('bell3'); if (L.gilt >= 3) award('gilt3'); if (L.mimic) award('mimic1'); if (L.bore >= 250) award('bore250'); if (L.dog >= 10) award('dog10'); if (L.outrun) award('outrun1'); if (L.hook >= 50) award('hook50'); if (L.zip >= 10) award('zip10'); if (L.spider >= 15) award('spider15');
   if (W.sweep) award('sweep'); if (journal.jobs >= 25) award('jobs25'); if (journal.stars >= 45) award('stars45'); if (L.streak >= 25) award('streak25'); if (L.rat >= 5) award('ratking'); if (L.chime >= 5) award('maestro'); if (journal.lamps >= 50) award('lamps50'); if (L.smash >= 200) award('smash200');
 }
 function saveDaily(W, stars) {
@@ -734,7 +734,7 @@ const SND = { step: ['step', 0.32, 0.18], land: ['land', 0.5], jump: ['jump', 0.
   stew: ['potbreak', 0.4, 0, 0.7], lever: ['clang', 0.7], pour: ['rubble', 0.6], cartgo: ['cart', 0.7], cartcrash: ['rubble', 0.9], cast: ['swim', 0.5], bite: ['splash', 0.7], nobite: ['swim', 0.4], fish: ['splash', 0.8], shrine: ['relic', 0.7], bought: ['gold', 0.8], tremor: ['rumble', 0.9], chirp: ['tinkle', 0.45, 0.06, 1.9],
   lamplit: ['lamp', 0.6], alllamps: ['discover', 0.9], squeak: ['bat', 0.22, 0.12, 1.9], critter: ['tinkle', 0.8, 0.1, 1.4], bounce: ['jump', 0.8, 0.05, 1.5], wisp: ['tinkle', 0.5, 0, 0.8], wispdone: ['discover', 0.7], sign: ['woodknock', 0.4], mole: ['rustle', 0.6], buff: ['life', 0.7], buffend: ['shadefade', 0.4], sweep: ['medal', 0.8], job: ['checkpoint', 0.6], life: ['life', 0.8], projhit: ['splash', 0.5, 0, 1.2], bonk: ['land', 0.3, 0, 1.4], flareout: [null],
   snort: ['snort', 1], eye: ['growl', 0.5], inhale: ['snort', 0.8], dragonfire: ['flame', 1],
-  hookfire: ['zip', 0.55], hookbite: ['clang', 0.55],
+  hookfire: ['zip', 0.55], zipgo: ['zip', 0.9, 0, 0.6], hookbite: ['clang', 0.55],
   gift: ['bigloot', 0.6], giftall: ['discover', 0.9], snowthrow: ['throw', 0.6], snowhit: ['land', 0.9], snowland: ['land', 0.35], snowmanhit: ['land', 0.8], snowmandie: ['rubble', 0.7], icecrack: ['shatter', 0.7], treelit: ['discover', 1], treeno: ['uiback', 0.5],
   idol: ['bigloot', 0.8], boulderdrop: ['rubble', 1, 0, 0.6], boulderland: ['slam', 0.8, 0.1], boulderroll: ['rubble', 0.5, 0.12, 0.65], boulderhit: ['slam', 0.7], boulderend: ['rockbreak', 1, 0, 0.6],
   dogfind: ['bark', 0.5], doggrowl: ['growl', 0.55], dogfound: ['bark1', 0.5], dogpet: ['whine', 0.35], dogdig: ['dig', 0.35, 0.1, 1.5],
@@ -971,6 +971,7 @@ function tips(W) {
   || tip('gift', `<b>Gifts</b>: eight in every frozen level. Five light the <b>great tree</b>.`, !!W.frost && !W.boss && G.levelT > 3)
   || tip('snowman', `That snowman has an arm. Snowballs only shove you: get close and use the <b>PICK</b>.`, !!W.frost && (W.things || []).some((q) => q.k === 'snowman' && q.st === 'wind'))
   || tip('ghost', G.ghost && G.ghost.who === 'me' ? 'That blue <b>ghost</b> is your best run of the day. Beat it and it learns your new one.' : 'The <b>foreman\'s ghost</b> digs the same level beside you. Bring out more gold than it does!', !!G.ghost && G.levelT > 3)
+  || tip('zip', `A <b>zip line</b>: <kbd>${k.use}</kbd> at the top post rides it, <b>JUMP</b> lets go.`, (W.things || []).some((q) => q.k === 'zip' && Math.hypot(q.x - P.x, q.y - P.y) < 4))
   || tip('idol', `A <b>golden idol</b>, just standing there. Press <b>USE</b> to take it. What could go wrong?`, (W.things || []).some((q) => q.k === 'idol' && q.st === 'idle' && Math.hypot(q.x - P.x, q.y - P.y) < 5))
   || tip('boulder', `Run! Or <b>JUMP</b> over it when it is close, or get up a ladder.`, (W.things || []).some((q) => q.k === 'boulder' && q.st !== 'gone'))
   || tip('dog', `<b>${DOGS[(W.dog ?? 0)][0]}</b> comes along: fetches gold, finds buried treasure and growls at trouble.`, W.dog !== null && !W.isBoss && W.t > 7)

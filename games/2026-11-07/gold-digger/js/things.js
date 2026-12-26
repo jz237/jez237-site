@@ -5,6 +5,7 @@
 import { T, PHYS, LOOT } from './config.js?v=22';
 import { CRITTERS, CRITTERS_PER, MINERALS, FISH, BUFFS, BUFF_KEYS, WARES, SIGNS, MOLE_LINES, JOBS, EVENTS, COMBO_T, comboMul, FOLK } from './content.js?v=22';
 import { tileAt, solidT, standable, fallHurt } from './physics.js?v=22';
+import { placeZip, startZip } from './zip.js?v=22';
 import { placeWinter, stepWinter, snowmanHit, lightTree, FROZEN } from './winter.js?v=22';
 import { buildNav, search, pathTo, nodeAt, K_STAND } from './nav.js?v=22';
 
@@ -33,7 +34,7 @@ export function modRamp(ramp, mods) {
 export function placeThings(W, seed) {
   const M = W.M;
   W.trs = seed >>> 0; W.things = []; W.jobs = []; W.combo = 0; W.comboT = 0; W.comboBest = 0; W.prompt = null; W.purse = W.purse || 0;
-  W.tally = { smash: 0, lamps: 0, critter: 0, geode: 0, chime: 0, rat: 0, cart: 0, shrine: 0, fish: 0, chute: 0, bounce: 0, wares: 0, veins: 0, wisp: 0, stew: 0, buff: 0, jobGold: 0, rescue: 0, bell: 0, gilt: 0, mimic: 0, spider: 0, bore: 0, dog: 0, idol: 0, outrun: 0, gift: 0, snowman: 0, tree: 0, snowed: 0, hook: 0 };
+  W.tally = { smash: 0, lamps: 0, critter: 0, geode: 0, chime: 0, rat: 0, cart: 0, shrine: 0, fish: 0, chute: 0, bounce: 0, wares: 0, veins: 0, wisp: 0, stew: 0, buff: 0, jobGold: 0, rescue: 0, bell: 0, gilt: 0, mimic: 0, spider: 0, bore: 0, dog: 0, idol: 0, outrun: 0, gift: 0, snowman: 0, tree: 0, snowed: 0, hook: 0, zip: 0 };
   W.mate = null;
   W.levelEvent = null;
   const uid = () => W.uid++;
@@ -124,6 +125,8 @@ export function placeThings(W, seed) {
   // a golden idol on a pedestal, in a long straight gallery: take it, and run
   const lane = (x, y, s) => { let n = 0; while (n < 18 && clearRun(M, x, x + s * (n + 1), y)) n++; return n; }, gallery = (x, y, w) => { const l = lane(x + w / 2, y, -1), r = lane(x + w / 2, y, 1); return Math.min(l, r) >= 3 && Math.max(l, r) >= 6; };
   if (!first && trnd(W) < 0.6 && (p = take(mid, 3, { main: true, head: 4, fix: true, near: gallery }) || take(mid, 3, { head: 3, fix: true, near: gallery }))) add('idol', p.x, p.y, { dir: lane(p.x, p.y, 1) >= lane(p.x, p.y, -1) ? 1 : -1 });
+  // a zip line from a high floor to a low one, wherever the cave is open enough
+  if (first || trnd(W) < 0.8) { placeZip(W, { add, take, mid, open, rnd: () => trnd(W) }); if (d > 1 && trnd(W) < 0.4) placeZip(W, { add, take, mid, open, rnd: () => trnd(W) }); }
   // the old rod stands at the edge of deep enough water
   const nearWater = (x, y) => { for (const s of [-1, 1]) for (let k = 1; k <= 2; k++) if (at(x + s * k, y - 1) === T.WATER && at(x + s * k, y) !== T.ROCK) return true; return false; };
   for (let k = 0; k < 2; k++) if ((p = take(open, 1, { near: nearWater, fix: true }))) { let s = 1; for (const q of [-1, 1]) if (at(Math.floor(p.x) + q, p.y - 1) === T.WATER || at(Math.floor(p.x) + q * 2, p.y - 1) === T.WATER) s = q; add('rod', p.x, p.y, { side: s, left: 3, wx: p.x + s * 1.7 }); }
@@ -413,6 +416,7 @@ export function findPrompt(W, P) {
     if (t.k === 'chute' && t.st === 'idle') offer(t.x - 0.9, t.y, 1.5, { id: t.id, k: 'chute', text: 'PULL THE LEVER' });
     else if (t.k === 'cart' && t.st === 'idle') offer(t.x, t.y, 1.3, { id: t.id, k: 'cart', text: 'PUSH THE CART' });
     else if (t.k === 'xtree' && t.st === 'idle') offer(t.x, t.y, 1.7, { id: t.id, k: 'xtree', text: W.gifts >= FROZEN.tree ? 'LIGHT THE GREAT TREE' : `THE GREAT TREE · ${W.gifts}/${FROZEN.tree} GIFTS` });
+    else if (t.k === 'zip' && !P.zip) offer(t.x, t.y, 1.0, { id: t.id, k: 'zip', text: 'RIDE THE LINE' });
     else if (t.k === 'idol' && t.st === 'idle') offer(t.x, t.y, 1.2, { id: t.id, k: 'idol', text: 'TAKE THE IDOL' });
     else if (t.k === 'drill' && t.st === 'idle' && t.fuel > 0) offer(t.x, t.y, 1.7, { id: t.id, k: 'drill', text: 'DRIVE THE STEAM DRILL' });
     else if (t.k === 'shrine' && t.n < 3) offer(t.x, t.y, 1.2, { id: t.id, k: 'shrine', text: 'LEAVE AN OFFERING', cost: 300 * (t.n + 1) });
@@ -443,6 +447,7 @@ export function useThing(W, P, api) {
   }
   if (q.k === 'dog') { t.pet = 1; t.calm = 0; const h = P.hp < P.maxHp; if (h) P.hp++; else P.oil = Math.min(P.oilMax, P.oil + 15); api.ev(W, 'dogpet', { x: t.x, y: t.y + 0.7, heal: h, coat: t.coat }); }
   if (q.k === 'xtree') lightTree(W, t, P, api);
+  if (q.k === 'zip') startZip(W, P, t, api);
   if (q.k === 'idol') {
     t.st = 'empty'; t.t = 0; W.tally.idol++; const v = 1200 + 300 * Math.min(4, W.biome), pts = api.addScore(W, v, t.x, t.y + 1.4); W.purse += v; W.stats.gold += v;
     // it comes down behind you, on the short side of the gallery

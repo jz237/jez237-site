@@ -8,6 +8,7 @@ import { generate, bossArena, makeMap, hash, findName } from './levelgen.js?v=22
 import { validateLevel } from './nav.js?v=22';
 import { updateBoss, makeBoss, bossHit } from './boss.js?v=22';
 import { hoardArena, makeHoard, stepHoard, HOARD } from './dragon.js?v=22';
+import { stepZip } from './zip.js?v=22';
 import { stepHook } from './hook.js?v=22';
 import { onIce, snowHit, crackIce, FROZEN } from './winter.js?v=22';
 import { placeThings, updateThings, strikeThings, blastThings, loosen, useThing, goldGain, finishJobs, modRamp, lampNear } from './things.js?v=22';
@@ -161,7 +162,7 @@ function die(W, P, cause) {
 function respawn(W, P) {
   W.lives--;
   if (W.lives < 0) { W.lives = 0; W.over = true; ev(W, 'gameover', { n: W.n }); return; }
-  Object.assign(P, makeBody(W.cp.x, W.cp.y + 0.05), { dead: false, deadT: 0, hp: P.maxHp, inv: 2.2, darkT: 0, pickT: 0, throwT: 0, hook: null });
+  Object.assign(P, makeBody(W.cp.x, W.cp.y + 0.05), { dead: false, deadT: 0, hp: P.maxHp, inv: 2.2, darkT: 0, pickT: 0, throwT: 0, hook: null, zip: null });
   P.oil = Math.max(P.oil, P.oilMax * 0.6);
   P.dyn = Math.max(P.dyn, 1); P.flares = Math.max(P.flares, 1);
   // creatures near the checkpoint back off so the restart is fair
@@ -197,11 +198,11 @@ export function step(W, dt = STEP) {
   if (X) plats.push({ x0: M.exit.x - 1, x1: M.exit.x + 1, y: X.y, vy: X.vy });
 
   // --- the digger
-  if (P.dead || P.ride) P.hook = null;
+  if (P.dead || P.ride) P.hook = P.zip = null;
   if (P.ride && !P.dead) { P.vx = P.vy = 0; P.landed = P.splash = 0; P.bonk = false; P.ground = true; P.state = 'walk'; P.pickT = P.throwT = 0; }
   else if (!P.inCage && !P.dead && !(X && X.state === 'down')) {
     const inp = { mx: I.mx, my: I.my, jump: I.jump };
-    const hauled = stepHook(W, P, I, edge, dt, API); if (hauled) { inp.mx = inp.my = 0; inp.jump = false; }
+    const hauled = P.zip ? stepZip(W, P, edge, dt, API) : stepHook(W, P, I, edge, dt, API); if (hauled) { inp.mx = inp.my = 0; inp.jump = false; }
     if (W.hoard && P.ground && I.my < -0.5) inp.mx *= HOARD.tiptoe;   // on tiptoe past the dragon
     if (P.pickT > 0 && P.ground) inp.mx *= 0.25;   // planted while swinging
     const wasGround = P.ground;
@@ -230,7 +231,7 @@ export function step(W, dt = STEP) {
       if (!P.pickHit && P.pickT <= PHYS.pickT - PHYS.pickHitT) { P.pickHit = true; pickStrike(W, P); }
     }
     // back to the last camp (pause menu, or the autopilot when it is trapped): a recorded input, so replays agree
-    if (edge('camp') && !W.boss) { Object.assign(P, makeBody(W.cp.x, W.cp.y + 0.05), { inv: 1.5, pickT: 0, throwT: 0, hook: null }); ev(W, 'tocamp', { x: P.x, y: P.y }); P.prev = { ...I }; return; }
+    if (edge('camp') && !W.boss) { Object.assign(P, makeBody(W.cp.x, W.cp.y + 0.05), { inv: 1.5, pickT: 0, throwT: 0, hook: null, zip: null }); ev(W, 'tocamp', { x: P.x, y: P.y }); P.prev = { ...I }; return; }
     // dynamite and flares
     P.throwT = Math.max(0, P.throwT - dt);
     if (edge('dyn') && P.dyn > 0 && P.throwT <= 0) {

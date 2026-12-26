@@ -521,6 +521,14 @@ export function poseDog(m, v, dt, t, st, sp, o = {}) {
 }
 
 // ------------------------------------------------------------------ 2.2: the golden idol on its pedestal, and the boulder that goes with it
+// a zip line's two posts, its rope and the trolley: built for one line, in world shape around the top post
+export function zipLine(pts, dx, dy) {
+  const G = new THREE.Group(), post = make('v2zip', () => { const K = new Kit(), R = K.root; K.add(cyl(0.085, 0.11, 2.6, 10), 'rough', C.wood ?? 0x6a4a2c, [0, 1.3, 0], null, 1, R, { grime: 0.4 }); K.add(rbox(0.7, 0.13, 0.15, 0.03), 'rough', 0x5a3e24, [0, 2.38, 0.02], null, 1, R, { grime: 0.4 }); K.rod('rough', 0x5a3e24, [-0.42, 0.02, 0], [0, 1.25, 0], 0.05, R, 7); K.rod('rough', 0x5a3e24, [0.42, 0.02, 0], [0, 1.25, 0], 0.05, R, 7); K.add(tor(0.11, 0.03, 18, 8), 'metal', 0x9aa4b2, [0, 2.38, 0.14], null, 1, R); K.add(rbox(0.3, 0.2, 0.03, 0.02), 'rough', 0xd8b05a, [0, 1.62, 0.1], [0, 0, 0.06], 1, R); K.add(cone(0.07, 0.16, 3), 'rough', 0x7a2418, [0, 1.62, 0.125], [0, 0, Math.PI], 1, R); return K.build(); });
+  post.position.z = -0.35; const p2 = make('v2zip'); p2.position.set(dx, dy, -0.35); p2.scale.y = 0.84; G.add(post, p2);
+  const rope = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), 40, 0.024, 6), new THREE.MeshStandardMaterial({ color: 0xc09a62, roughness: 0.95 })); rope.castShadow = true; G.add(rope);
+  const car = new THREE.Group(), K = new Kit(); K.add(cyl(0.1, 0.1, 0.05, 16), 'metal', 0xb8c0cc, [0, 0.05, 0], [Math.PI / 2, 0, 0], 1, K.root); K.rod('metal', 0x7a828e, [0, 0.05, 0.04], [0, -0.3, 0.04], 0.02, K.root, 6); K.rod('rough', 0x5a3e24, [-0.24, -0.32, 0.04], [0.24, -0.32, 0.04], 0.032, K.root, 8); car.add(K.build()); G.add(car);
+  return { group: G, car };
+}
 export function idol() {
   const g = make('v2idol', () => {
     const K = new Kit(), R = K.root, st = 0x6f685b; K.add(roughen('id1', rbox(1.5, 0.18, 1.0, 0.04), 0.02, 4, 2), 'rough', st, [0, 0.09, 0], null, 1, R, { grime: 0.45 }); K.add(roughen('id2', rbox(1.05, 0.16, 0.75, 0.04), 0.018, 4, 3), 'rough', C.stone, [0, 0.26, 0], null, 1, R, { grime: 0.4 });
