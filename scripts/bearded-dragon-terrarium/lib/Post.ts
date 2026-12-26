@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {GTAOPass} from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import {UnrealBloomPass} from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import {FullScreenQuad} from 'three/examples/jsm/postprocessing/Pass.js';
+import {finished} from './Ahead';
 
 /**
  * Photographic post-processing:
@@ -12,6 +13,8 @@ import {FullScreenQuad} from 'three/examples/jsm/postprocessing/Pass.js';
 export interface PostSettings {
   ao: boolean; bloom: boolean; dof: boolean; bloomStrength: number;
   exposure: number; focus: number; aperture: number; maxBlur: number;
+  /** How much darker the picture's edge is, and its film grain. */
+  vignette: number; grain: number;
 }
 
 const dofShader = {
@@ -23,13 +26,13 @@ const dofShader = {
     uUseCloud: {value: 0},
     uPixel: {value: new THREE.Vector2()},
     uNear: {value: 0.01}, uFar: {value: 20},
-    uFocus: {value: 1.5}, uAperture: {value: 1}, uMaxBlur: {value: 10},
+    uFocus: {value: 1.5}, uAperture: {value: 1}, uMaxBlur: {value: 10}, uTaps: {value: 64},
   },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
   fragmentShader: /* glsl */ `
 precision highp float;
 uniform sampler2D tColor; uniform sampler2D tDepth; uniform sampler2D tCloud; uniform sampler2D tFocus; uniform vec2 uPixel;
-uniform float uNear, uFar, uFocus, uAperture, uMaxBlur, uUseCloud;
+uniform float uNear, uFar, uFocus, uAperture, uMaxBlur, uUseCloud, uTaps;
 float focusD, apertureK;
 varying vec2 vUv;
 float linDepth(vec2 uv){
@@ -57,8 +60,10 @@ void main(){
   float tot = 1.0;
   float rad = 0.9;
   float ang = 0.0;
-  for (int i = 0; i < 64; i++) {
-    if (rad >= uMaxBlur) break;
+  // (a wide blur on a tall picture: the same taps spread farther apart, so that they still reach its edge)
+  float grow = max(1.15, uMaxBlur * uMaxBlur / (2.0 * uTaps));
+  for (int i = 0; i < 256; i++) {
+    if (rad >= uMaxBlur || float(i) >= uTaps) break;
     vec2 tc = vUv + vec2(cos(ang), sin(ang)) * uPixel * rad;
     vec3 sc = texture2D(tColor, tc).rgb;
     float sd = linDepth(tc);
@@ -67,7 +72,7 @@ void main(){
     float m = smoothstep(rad - 0.5, rad + 0.5, ss);
     col += mix(col / tot, sc, m);
     tot += 1.0;
-    rad += 1.15 / rad;
+    rad += grow / rad;
     ang += GOLDEN;
   }
   gl_FragColor = vec4(col / tot, 1.0);
@@ -179,7 +184,7 @@ const distShader = {
   uniforms: {tDepth: {value: null as THREE.Texture | null}, uInvProj: {value: new THREE.Matrix4()}},
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
   fragmentShader: `precision highp float; uniform sampler2D tDepth; uniform mat4 uInvProj; varying vec2 vUv;
-void main(){ float z = texture2D(tDepth, vUv).x; vec4 v = uInvProj * vec4(vUv * 2.0 - 1.0, z * 2.0 - 1.0, 1.0); v /= v.w; gl_FragColor = vec4(z >= 1.0 ? 1e4 : length(v.xyz), 0.0, 0.0, 1.0); }`,
+void main(){ float z = texture2D(tDepth, vUv).x; vec4 v = uInvProj * vec4(vUv * 2.0 - 1.0, z * 2.0 - 1.0, 1.0); v /= v.w; float d = z >= 1.0 ? 1e4 : length(v.xyz), c = floor(d * 64.0) / 64.0; gl_FragColor = vec4(d, c, d - c, 1.0); }`,
 };
 
 /**
@@ -229,7 +234,7 @@ void main(){ gl_FragColor = vec4(cleanColor(tColor, vUv, uPixel), 1.0); }`,
 export class Post {
   readonly sceneRT: THREE.WebGLRenderTarget;
   readonly refractRT: THREE.WebGLRenderTarget;
-  /** Camera distance of the opaque scene, for clouds and fog in the glass pass. */
+  /** Camera distance of the opaque scene, for whatever is drawn over it: in red, and finer than a half float holds as green plus blue. */
   readonly distRT: THREE.WebGLRenderTarget;
   private distQuad = new FullScreenQuad(new THREE.ShaderMaterial(distShader));
   /** Opacity-weighted camera depth of the clouds (half size), for depth of field. */
@@ -256,8 +261,10 @@ export class Post {
   }));
   private cleanQuad = new FullScreenQuad(new THREE.ShaderMaterial(cleanShader));
   /** `focus` is a fixed distance (m), or 0 for autofocus on the middle of the picture. */
-  readonly settings: PostSettings = {ao: true, bloom: true, dof: true, bloomStrength: 0.22, exposure: 1.16, focus: 0, aperture: 0.6, maxBlur: 9};
+  readonly settings: PostSettings = {ao: true, bloom: true, dof: true, bloomStrength: 0.22, exposure: 1.16, focus: 0, aperture: 0.6, maxBlur: 9, vignette: 0.32, grain: 0.035};
   width = 1; height = 1;
+  /** Samples per pixel for the depth of field: more for a photograph. */
+  taps = 64;
 
   constructor(private renderer: THREE.WebGLRenderer, private scene: THREE.Scene, private camera: THREE.PerspectiveCamera, samples = 4) {
     const depth = new THREE.DepthTexture(1, 1);
@@ -283,6 +290,22 @@ export class Post {
   setSamples(n: number) {
     this.sceneRT.samples = n;
     this.sceneRT.dispose();
+  }
+
+  /** Has the shaders made that every picture needs. Resolves when it can be drawn without waiting for them. */
+  begin() {
+    const {gtao, bloom, settings} = this, blur = bloom as unknown as Record<'materialHighPassFilter' | 'compositeMaterial' | 'blendMaterial', THREE.Material> & {separableBlurMaterials: THREE.Material[]};
+    return Promise.all([this.make([this.cleanQuad.material, ...settings.ao ? [gtao.gtaoMaterial, gtao.pdMaterial, this.aoMulQuad.material] : [],
+      ...settings.bloom ? [blur.materialHighPassFilter, ...blur.separableBlurMaterials, blur.compositeMaterial, blur.blendMaterial] : []], this.bRT), this.make([this.finalQuad.material], null)]);
+  }
+  /** The same for what the first pictures do without: the depth of field, and the distances that water and mist want to know. */
+  prepare() {return this.make([this.dofQuad.material, this.distQuad.material], this.bRT, true);}
+
+  private make(materials: (THREE.Material | THREE.Material[])[], target: THREE.WebGLRenderTarget | null, gently = false) {
+    // On the triangle that is really drawn: a plane with normals would get a shader of its own, and leave these to be made in the middle of a picture.
+    const r = this.renderer; if (r.getContext().isContextLost()) return Promise.resolve();
+    const {geometry} = (this.finalQuad as unknown as {_mesh: THREE.Mesh})._mesh, all = new THREE.Group().add(...materials.map(m => new THREE.Mesh(geometry, m)));
+    r.setRenderTarget(target); const made = r.compile(all, this.camera); r.setRenderTarget(null); return finished(r, made, gently);
   }
 
   setSize(w: number, h: number, pixelRatio: number) {
@@ -395,6 +418,7 @@ export class Post {
       this.lastTime = time;
       m.uniforms.uFocus.value = s.focus > 0 ? s.focus : -1;
       m.uniforms.uAperture.value = s.aperture;
+      m.uniforms.uTaps.value = this.taps;
       m.uniforms.uMaxBlur.value = s.maxBlur * (this.height / 1080) * 1.4;
       const target = color === this.bRT ? this.aRT : this.bRT;
       r.setRenderTarget(target);
@@ -405,6 +429,7 @@ export class Post {
     f.uniforms.tColor.value = color.texture;
     f.uniforms.uExposure.value = s.exposure;
     f.uniforms.uTime.value = time;
+    f.uniforms.uVignette.value = s.vignette; f.uniforms.uGrain.value = s.grain;
     r.setRenderTarget(null);
     this.finalQuad.render(r);
   }

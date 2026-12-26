@@ -39,12 +39,16 @@ export class MeshQueries {
       ({bounds: new Float32Array(buffer), words: new Uint32Array(buffer), halves: new Uint16Array(buffer)}));
     const p = geometry.attributes.position, index = geometry.index, faces = (index ? index.count : p.count) / 3;
     this.corners = new Float64Array(faces * 9); this.edges = new Float64Array(faces * 9); this.normals = new Float64Array(faces * 3);
-    const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3();
+    const {corners: q, edges: e, normals: m} = this;
     for (let f = 0; f < faces; f++) {
-      [a, b, c].forEach((v, i) => v.fromBufferAttribute(p, index ? index.getX(f * 3 + i) : f * 3 + i).toArray(this.corners, f * 9 + i * 3));
-      THREE.Triangle.getNormal(a, b, c, n).toArray(this.normals, f * 3);
-      b.sub(a).toArray(this.edges, f * 9); c.sub(a).toArray(this.edges, f * 9 + 3);
-      n.crossVectors(b, c).toArray(this.edges, f * 9 + 6);
+      const k = f * 9;
+      for (let i = 0; i < 3; i++) {const v = index ? index.getX(f * 3 + i) : f * 3 + i; q[k + i * 3] = p.getX(v); q[k + i * 3 + 1] = p.getY(v); q[k + i * 3 + 2] = p.getZ(v);}
+      // (As THREE.Triangle.getNormal has it: from b, not from a.)
+      const cx = q[k + 6] - q[k + 3], cy = q[k + 7] - q[k + 4], cz = q[k + 8] - q[k + 5], ax = q[k] - q[k + 3], ay = q[k + 1] - q[k + 4], az = q[k + 2] - q[k + 5];
+      const nx = cy * az - cz * ay, ny = cz * ax - cx * az, nz = cx * ay - cy * ax, l = nx * nx + ny * ny + nz * nz;
+      if (l > 0) {const by = 1 / Math.sqrt(l); m[f * 3] = nx * by; m[f * 3 + 1] = ny * by; m[f * 3 + 2] = nz * by;}
+      for (let i = 0; i < 3; i++) {e[k + i] = q[k + 3 + i] - q[k + i]; e[k + 3 + i] = q[k + 6 + i] - q[k + i];}
+      e[k + 6] = e[k + 1] * e[k + 5] - e[k + 2] * e[k + 4]; e[k + 7] = e[k + 2] * e[k + 3] - e[k] * e[k + 5]; e[k + 8] = e[k] * e[k + 4] - e[k + 1] * e[k + 3];
     }
   }
 

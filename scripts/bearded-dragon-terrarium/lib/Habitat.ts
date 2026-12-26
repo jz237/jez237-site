@@ -28,10 +28,10 @@ function sandstone() {
   m.userData.photo=photo;m.userData.ready=loadPicture('./sandstone-v2.webp',photo);
   m.onBeforeCompile = (s) => {
     s.uniforms.uStonePhoto={value:photo};
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vStone; varying vec3 vStoneNormal;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvStone = position; vStoneNormal=normal;');
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float sandy; varying float vSandy; varying vec3 vStone; varying vec3 vStoneNormal;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvStone = position; vStoneNormal=normal; vSandy = sandy;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 varying vec3 vStone;
-varying vec3 vStoneNormal;
+varying vec3 vStoneNormal; varying float vSandy;
 uniform sampler2D uStonePhoto;
 float sh(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
 float sn(vec3 p){vec3 i=floor(p), f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(sh(i),sh(i+vec3(1,0,0)),f.x),mix(sh(i+vec3(0,1,0)),sh(i+vec3(1,1,0)),f.x),f.y),mix(mix(sh(i+vec3(0,0,1)),sh(i+vec3(1,0,1)),f.x),mix(sh(i+vec3(0,1,1)),sh(i+vec3(1,1,1)),f.x),f.y),f.z);}
@@ -44,6 +44,9 @@ diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.30,.16,.07),smoothstep(.86,.99,sn(
 vec3 sw=pow(abs(normalize(vStoneNormal)),vec3(4.));sw/=max(.001,sw.x+sw.y+sw.z);
 vec3 stonePhoto=texture2D(uStonePhoto,vStone.yz*4.).rgb*sw.x+texture2D(uStonePhoto,vStone.xz*4.).rgb*sw.y+texture2D(uStonePhoto,vStone.xy*4.).rgb*sw.z;
 diffuseColor.rgb=mix(diffuseColor.rgb,stonePhoto,.86);
+// Blown sand lies on the foot of the incline, thinning out upwards in the hollows of the stone.
+float blown = vSandy <= 0. ? 0. : smoothstep(.30, .62, vSandy + (sn(vStone*vec3(150.,0.,150.)) - .5)*.55 + (sn(vStone*vec3(620.,0.,620.)) - .5)*.30);
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.505, .312, .143)*(.62 + .50*sh(floor(vStone*1100.)) + .30*sn(vStone*420.)), blown);
 `).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 vec3 sx=dFdx(-vViewPosition), sy=dFdy(-vViewPosition);
 float bump=sn(vStone*330.)*.0011 + grain*.0001 + strata*.00016;
@@ -51,7 +54,7 @@ vec3 bx=cross(sy,normal), by=cross(normal,sx);
 float bd=dot(sx,bx);
 normal=normalize(abs(bd)*normal-sign(bd)*(dFdx(bump)*bx+dFdy(bump)*by));`);
   };
-  m.customProgramCacheKey = () => 'desert-sandstone-v1';
+  m.customProgramCacheKey = () => 'desert-sandstone-v2';
   return m;
 }
 
@@ -123,6 +126,8 @@ export class Habitat {
   readonly water: THREE.Mesh;
   readonly stonePhoto: THREE.Texture;
   readonly ready: Promise<void>;
+  /** The plain table and wall round the case, as the visitor sees them. */
+  readonly outside: THREE.Mesh[] = [];
   private ripples: THREE.Mesh[] = [];
 
   constructor() {
@@ -226,7 +231,7 @@ export class Habitat {
     const lcd=new THREE.Mesh(new THREE.PlaneGeometry(.074,.088),new THREE.MeshBasicMaterial({map:tex}));lcd.position.set(SIDE-.085,TANK.h-.119,FRONT-.003);g.add(lcd);this.drawReadout(41,24,34);
     // A simple neutral room and tabletop catch warm and cool reflections.
     const table=new THREE.Mesh(new THREE.PlaneGeometry(15,15),new THREE.MeshStandardMaterial({color:0x5b554e,roughness:.82}));table.rotation.x=-Math.PI/2;table.position.y=-.025;table.receiveShadow=true;g.add(table);
-    const wall=new THREE.Mesh(new THREE.PlaneGeometry(14,8),new THREE.MeshStandardMaterial({color:0x585753,roughness:1}));wall.position.set(0,3,-3);g.add(wall);
+    const wall=new THREE.Mesh(new THREE.PlaneGeometry(14,8),new THREE.MeshStandardMaterial({color:0x585753,roughness:1}));wall.position.set(0,3,-3);g.add(wall);this.outside.push(table,wall);
     this.ready=Promise.all([this.loadLog(),loadPlantReferences(),sceneryReady,rock.userData.ready]).then(()=>{});
   }
 

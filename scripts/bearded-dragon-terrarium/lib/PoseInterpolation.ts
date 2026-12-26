@@ -34,6 +34,9 @@ export class PoseInterpolation {
     f.seen=true;
   }
 
+  /** At the next capture this node stands where it is, without a way there: a cut. */
+  jump(node:THREE.Object3D){const f=this.frames.find(f=>f.node===node)??this.visitors.get(node);if(f)f.seen=false;}
+
   capture(display?: ReadonlyMap<THREE.Object3D, THREE.Matrix4>) {
     for(const f of this.frames)this.take(f,display?.get(f.node));
     const visitors=new Map<THREE.Object3D, Frame>();

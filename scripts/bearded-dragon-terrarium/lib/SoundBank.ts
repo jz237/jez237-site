@@ -123,6 +123,26 @@ function pulp(sr: number, r: Random, seconds: number) {
   return out;
 }
 
+/** Something without a shell is bitten through: it gives, is pressed out, and the jaws come away from it with a smack. */
+function squish(sr: number, r: Random, seconds: number) {
+  const out = new Float32Array(sr * seconds), length = between(r, .11, .16);
+  rush(out, sr, r, 0, .07, 210, .8, 1.5, swell(.35));
+  squelch(out, sr, r, .004, length, 1.5);
+  // What runs in between is heard as a few small bubbles closing.
+  for (let i = 0; i < 3 + r() * 4; i++) {const f = between(r, 520, 1300); ring(out, sr, .015 + length * r(), f, 5 / f, .16 * r());}
+  rush(out, sr, r, length + between(r, .015, .04), .04, between(r, 650, 1150), 1.3, between(r, .5, 1), swell(.45));
+  muffle(out, sr, 3600, 2300, length);
+  return out;
+}
+
+/** A cork ball against glass or stone: short, dull and round. */
+function tock(sr: number, r: Random, seconds: number) {
+  const out = new Float32Array(sr * seconds), size = between(r, .95, 1.06);
+  for (const [f, decay, a] of [[640, .0085, .9], [1180, .0048, .55], [1960, .0024, .3], [3100, .0011, .16]]) ring(out, sr, .0012, f * size * between(r, .98, 1.02), decay, a * between(r, .75, 1));
+  rush(out, sr, r, 0, .02, 380, .8, .5, swell(.1));
+  return out;
+}
+
 /** Leaves between the jaws: wetter, lower and rounder than a shell, no single crack. */
 function leaves(sr: number, r: Random, seconds: number) {
   const out = new Float32Array(sr * seconds), length = between(r, .09, .13);
@@ -144,6 +164,42 @@ function lap(sr: number, r: Random, seconds: number) {
   }
   grit(out, sr, r, 5, () => at + .012 + .03 * r(), 1800, 3600, .12);
   return out;
+}
+
+/** A bubble closing in shallow water: a short note that rises as it nears the surface. */
+function bubble(out: Samples, sr: number, at: number, f: number, decay: number, amp: number) {
+  let phase = 0;
+  for (let i = 0, from = Math.floor(at * sr); i < decay * 6 * sr && from + i < out.length; i++) {const t = i / sr; phase += 2 * Math.PI * f * (1 + t * 6) / sr; out[from + i] += amp * Math.sin(phase) * Math.exp(-t / decay) * (1 - Math.exp(-t / .0009));}
+}
+/** One stroke of a pump sprayer: the lever, water torn to mist at the nozzle, and the lever coming back. */
+function spray(sr: number, r: Random, seconds: number) {
+  const out = new Float32Array(sr * seconds), length = between(r, .19, .23), env = (u: number) => Math.min(1, u * 9) * (1 - u ** 3) * (.8 + .2 * Math.sin(u * 23));
+  snap(out, sr, r, .004, between(r, 900, 1300), .003, .5);
+  rush(out, sr, r, .018, length, 3300, .55, .8, env); rush(out, sr, r, .018, length, 6200, .7, .9, env); rush(out, sr, r, .022, length * .9, 1100, .9, .28, env);
+  snap(out, sr, r, length + .06, between(r, 650, 900), .004, .35); rush(out, sr, r, length + .05, .05, 800, 1.2, .12, swell(.5));
+  return out;
+}
+/** A paw or a belly going into water a finger deep. */
+function splash(sr: number, r: Random, seconds: number) {
+  const out = new Float32Array(sr * seconds), length = between(r, .10, .16);
+  rush(out, sr, r, 0, length, between(r, 520, 800), .8, 1.1, swell(.2)); rush(out, sr, r, .006, length * 1.3, between(r, 1700, 2500), .8, .5, swell(.3));
+  for (let i = 0, n = 7 + r() * 7; i < n; i++) {const u = r() ** 1.4; bubble(out, sr, .008 + .17 * u, between(r, 520, 2100), between(r, .005, .016), .24 * (1 - .5 * u) * (.3 + r()));}
+  return out;
+}
+/** A single drop. */
+function drip(sr: number, r: Random, seconds: number) {
+  const out = new Float32Array(sr * seconds);
+  rush(out, sr, r, 0, .008, 2400, .9, .3, swell(.2)); bubble(out, sr, between(r, .008, .016), between(r, 1000, 1900), between(r, .007, .013), .4);
+  return out;
+}
+
+/** A small camera: its blades open, and close again a twentieth of a second later. */
+function shutter(sr: number, r: Random, seconds: number) {
+  const out = new Float32Array(sr * seconds);
+  for (const [at, amp] of [[.002, 1], [.056, .72]]) {
+    snap(out, sr, r, at, 1500, .0040, 1.5 * amp); snap(out, sr, r, at + .0012, 3300, .0022, 1.7 * amp); snap(out, sr, r, at + .006, 620, .009, 1.2 * amp);
+  }
+  muffle(out, sr, 6500, 5200, seconds); return out;
 }
 
 /** Six light feet leaving or meeting the ground. */
@@ -168,8 +224,30 @@ function pulse(sr: number, r: Random, seconds: number) {
   return out;
 }
 
+/** The pad of a finger on a big pane held in a frame: it gives, and the glass
+ * answers low and short, with hardly any ring because the finger stays on it. */
+function knock(sr: number, r: Random, seconds: number) {
+  const out = new Float32Array(sr * seconds), low = between(r, 128, 150);
+  for (const [k, decay, amp] of [[1, .030, 1], [1.62, .024, .62], [2.45, .016, .40], [3.9, .010, .20], [6.3, .006, .10]]) ring(out, sr, .001 + .0012 * r(), low * k * between(r, .97, 1.03), decay * between(r, .85, 1.15), amp * between(r, .8, 1.2));
+  rush(out, sr, r, 0, .022, 420, .7, .5, swell(.2));
+  rush(out, sr, r, 0, .007, 1900, .8, .16, swell(.3));
+  // The second bounce of a loosely held finger, now and then.
+  if (r() < .4) ring(out, sr, between(r, .045, .07), low * 1.05, .02, .22);
+  return out;
+}
+/** Breath pressed through the narrowed throat and the open mouth: a soft, low hiss that swells, holds and dies away. */
+function hiss(sr: number, r: Random, seconds: number) {
+  const out = new Float32Array(sr * seconds), length = seconds * between(r, .82, .97), rough = between(r, 21, 27), rise = between(r, .16, .24);
+  const env = (u: number) => Math.min(1, u / rise) ** 1.4 * (u < .55 ? 1 : ((1 - u) / .45) ** 1.6) * (1 + .13 * Math.sin(2 * Math.PI * rough * u * length) + .09 * Math.sin(2 * Math.PI * 7.3 * u * length + 1));
+  rush(out, sr, r, 0, length, between(r, 1250, 1500), .55, 1, env);
+  rush(out, sr, r, 0, length, between(r, 2900, 3500), .8, .62, u => env(u) * (.6 + .4 * Math.sin(Math.PI * u)));
+  rush(out, sr, r, 0, length, 5600, .7, .22, env);
+  rush(out, sr, r, 0, length, 380, .6, .28, env);
+  return out;
+}
+
 /** `space`: silence after it (s), for what is repeated by going round. */
-export interface Recipe {seconds: number; takes: number; space?: number; make(sr: number, r: Random, seconds: number): Samples}
+export interface Recipe {seconds: number; takes: number; space?: number; /** Not made until something comes in that needs it. */ late?: boolean; make(sr: number, r: Random, seconds: number): Samples}
 export const TAKES = {
   sandFore: {seconds: .15, takes: 7, make: (sr, r, s) => sand(sr, r, s, false)},
   sandHind: {seconds: .19, takes: 7, make: (sr, r, s) => sand(sr, r, s, true)},
@@ -179,9 +257,17 @@ export const TAKES = {
   kick: {seconds: .40, takes: 5, make: (sr, r, s) => rake(sr, r, s, true)},
   shell: {seconds: .18, takes: 8, make: shell},
   pulp: {seconds: .24, takes: 8, make: pulp},
+  squish: {seconds: .26, takes: 7, late: true, make: squish},
+  tock: {seconds: .08, takes: 5, late: true, make: tock},
   leaves: {seconds: .20, takes: 6, make: leaves},
   lap: {seconds: .13, takes: 6, make: lap},
   patter: {seconds: .05, takes: 5, make: patter},
+  knock: {seconds: .20, takes: 5, make: knock},
+  hiss: {seconds: 1.15, takes: 4, make: hiss},
+  spray: {seconds: .36, takes: 4, make: spray},
+  splash: {seconds: .32, takes: 6, make: splash},
+  drip: {seconds: .10, takes: 4, make: drip},
+  shutter: {seconds: .13, takes: 2, make: shutter},
   // Shorter than the shortest pause between two pulses, so that one can follow the other.
   pulse: {seconds: PULSE.room, takes: 6, space: .19, make: pulse},
 } satisfies Record<string, Recipe>;
@@ -230,6 +316,8 @@ export const LOOPS = {
   room: {rate: 12000, seconds: 5.9, make: (sr, r, n) => air(sr, r, n)},
   /** The tail and the belly drawn over sand. */
   drag: {rate: 24000, seconds: 2.3, make: (sr, r, n) => {const out = new Float32Array(n); for (let i = 0; i < n / sr * 1900; i++) {const f = between(r, 1700, 5400); ring(out, sr, r() * n / sr, f, 1.4 / f, (.1 + r() ** 3) * (f / 1700) ** .2, true);} return out;}},
+  /** A light ball rolling over sand: grains pressed aside, and the hollow ball humming faintly with it. */
+  roll: {rate: 24000, seconds: 1.9, make: (sr, r, n) => {const out = new Float32Array(n); for (let i = 0; i < n / sr * 1300; i++) {const f = between(r, 700, 3600); ring(out, sr, r() * n / sr, f, 1.6 / f, (.1 + r() ** 3) * (f / 700) ** -.35, true);} return out;}},
 } satisfies Record<string, {rate: number; seconds: number; make(sr: number, r: Random, n: number): Samples}>;
 export type LoopKind = keyof typeof LOOPS;
 

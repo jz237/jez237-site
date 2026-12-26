@@ -14,20 +14,25 @@ export class DragonNeeds {
    * lets others be, unless they are as good as in its mouth, for minutes. */
   prey=1;
   preySated=false;
+  /** Interest in a ball: a few shoves use it up, and it is back after some minutes. */
+  play=1;
   update(dt:number,distance:number,resting:boolean){
     this.satiety=clamp(this.satiety-dt/2400);
     this.thirst=clamp(this.thirst+dt/1800+distance*.004);
     this.greens=clamp(this.greens+dt/(100+140*this.satiety));
     this.prey=clamp(this.prey+dt/480);
     if(this.prey>.6)this.preySated=false;
+    this.play=clamp(this.play+dt/300);
     this.fatigue=clamp(this.fatigue+distance*.035-(resting?dt/180:0));
   }
   eat(amount:number){this.satiety=clamp(this.satiety+amount);}
-  /** A cricket swallowed. */
-  catch(){this.eat(.14);this.prey=clamp(this.prey-.3);if(this.prey<.2)this.preySated=true;}
+  /** A cricket swallowed, or something worth more or less. */
+  catch(food=.14,appetite=.3){this.eat(food);this.prey=clamp(this.prey-appetite);if(this.prey<.2)this.preySated=true;}
   /** One mouthful of leaves: light food, so that room for a cricket remains. */
   graze(){this.eat(.012);this.greens=clamp(this.greens-.17);}
   drink(amount:number){this.thirst=clamp(this.thirst-amount);}
+  played(){this.play=clamp(this.play-.18);}
+  get wantsPlay(){return this.play>.45&&this.fatigue<.7;}
   get wantsGreens(){return this.greens>=1;}
   get wantsWater(){return this.thirst>.36;}
   get wantsPrey(){return this.satiety<.9&&this.fatigue<.85;}

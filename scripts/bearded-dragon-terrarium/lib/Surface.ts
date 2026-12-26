@@ -45,6 +45,18 @@ class Hardscape {
 
 export const enum SurfaceKind {Ground = 0, Rock = 1, Wood = 2, Water = 3, Cave = 4}
 
+/** What a solid covers where it stands: its place on the grid, and per cell its height and the normal there. */
+interface Fitting {box: THREE.Box3; own: Hardscape; tail: ReturnType<TailContacts['fit']>; cells: Map<number, [number, number, number, number]>; i0: number; j0: number; i1: number; j1: number}
+
+/** That, while it is being worked out. */
+export class Fit {
+  private done?: Fitting;
+  constructor(private work: Generator<void, Fitting>) {}
+  /** Goes on with it for `n` small pieces. */
+  go(n: number) {for (let i = 0; i < n && !this.done; i++) {const s = this.work.next(); if (s.done) this.done = s.value;}}
+  all() {while (!this.done) this.go(1); return this.done;}
+}
+
 /**
  * The surfaces inside the case, sampled on a grid by casting rays onto the
  * ground and hardscape. `height` is the floor something can stand on (under a
@@ -184,6 +196,76 @@ export class Surface {
       if (!sx && !sz) {normal[n] = b[n]; normal[n + 1] = b[n + 1]; normal[n + 2] = b[n + 2]; continue;}
       const x = b[n] / b[n + 1] + sx, z = b[n + 2] / b[n + 1] + sz, l = Math.hypot(x, 1, z);
       normal[n] = x / l; normal[n + 1] = 1 / l; normal[n + 2] = z / l;
+    }
+  }
+
+  /** What a solid will cover where it stands now (`matrixWorld`), for `place`: worked out a little at a time, or all at once when it is needed. */
+  fitting(mesh: THREE.Mesh) {return new Fit(this.fit(mesh));}
+
+  /** Things put in for a while: the cells each one covers, with its height and normal there. */
+  private visiting = new Map<THREE.Mesh, Fitting & {kind: SurfaceKind}>();
+  /** The ground as it is without any of them, for every cell that one of them covers: height, top, bare height, kind and the two normals. */
+  private bare = new Map<number, number[]>();
+
+  private *fit(mesh: THREE.Mesh): Generator<void, Fitting> {
+    mesh.updateMatrixWorld(true);
+    if (!mesh.geometry.boundsTree) {mesh.geometry.computeBoundsTree(); yield;}
+    const box = new THREE.Box3().setFromObject(mesh), {nx, nz, cell} = this, n = new THREE.Vector3();
+    const own = new Hardscape(mesh, box); yield;
+    const tail = this.tailContacts.fit(mesh), cells = new Map<number, [number, number, number, number]>(); yield;
+    const i0 = Math.max(0, Math.floor((box.min.x - this.x0) / cell)), i1 = Math.min(nx - 1, Math.ceil((box.max.x - this.x0) / cell));
+    const j0 = Math.max(0, Math.floor((box.min.z - this.z0) / cell)), j1 = Math.min(nz - 1, Math.ceil((box.max.z - this.z0) / cell));
+    for (let j = j0; j <= j1; j++) {
+      for (let i = i0; i <= i1; i++) {
+        const y = own.hit(this.x0 + i * cell, box.max.y + .01, this.z0 + j * cell, false, box.max.y - box.min.y + .02, n);
+        if (y === -Infinity) continue;
+        if (n.y < 0) n.negate();
+        n.normalize(); cells.set(j * nx + i, [y, n.x, n.y, n.z]);
+      }
+      yield;
+    }
+    return {box, own, tail, cells, i0, j0, i1, j1};
+  }
+
+  /**
+   * Puts something solid into the case for a while: feet, tail, sight and the
+   * height map treat it like the stones. Its place is final (`matrixWorld`) and
+   * it must not move until `remove`. `fit`: from `fitting`, if that was begun
+   * beforehand. (Only one such thing is meant to be in at a time, see Stage; but
+   * whatever overlaps, and whichever goes first, nothing of it stays behind.)
+   */
+  place(mesh: THREE.Mesh, kind: SurfaceKind = SurfaceKind.Rock, fit = this.fitting(mesh)) {
+    if (this.visiting.has(mesh)) return;
+    const fitting = fit.all();
+    this.visiting.set(mesh, {...fitting, kind});
+    for (const k of fitting.cells.keys()) this.rebuild(k);
+    this.meshes.push({mesh, kind, box: fitting.box}); this.hardscape.push(fitting.own); this.tailContacts.place(fitting.tail);
+    this.answers.fill(NaN);
+  }
+
+  /** Takes it out again; the sand is as it was, but for what was dug there meanwhile. */
+  remove(mesh: THREE.Mesh) {
+    const was = this.visiting.get(mesh);
+    if (!was) return;
+    this.visiting.delete(mesh);
+    for (const k of was.cells.keys()) this.rebuild(k);
+    const at = this.meshes.findIndex(m => m.mesh === mesh);
+    this.meshes.splice(at, 1); this.hardscape.splice(at, 1); this.tailContacts.remove(mesh);
+    this.answers.fill(NaN); this.followSand(was);
+  }
+
+  /** One cell anew: the ground, and on it whichever of the things standing there now is the highest. */
+  private rebuild(k: number) {
+    let bare = this.bare.get(k), best: [number, number, number, number] | undefined, kind = SurfaceKind.Ground;
+    let y = !bare ? this.height[k] : bare[3] === SurfaceKind.Ground ? bare[2] + this.sand.offset[k] : bare[0];
+    for (const v of this.visiting.values()) {const c = v.cells.get(k); if (c && c[0] > y) {best = c; y = c[0]; kind = v.kind;}}
+    if (best) {
+      if (!bare) this.bare.set(k, bare = [this.height[k], this.top[k], this.baseHeight[k], this.kind[k], ...this.normal.subarray(k * 3, k * 3 + 3), ...this.baseNormal.subarray(k * 3, k * 3 + 3)]);
+      this.height[k] = this.top[k] = this.baseHeight[k] = y; this.kind[k] = kind;
+      for (let i = 0; i < 3; i++) this.normal[k * 3 + i] = this.baseNormal[k * 3 + i] = best[i + 1];
+    } else if (bare) {
+      [this.height[k], this.top[k], this.baseHeight[k], this.kind[k]] = bare;
+      this.normal.set(bare.slice(4, 7), k * 3); this.baseNormal.set(bare.slice(7, 10), k * 3); this.bare.delete(k);
     }
   }
 

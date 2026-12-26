@@ -138,8 +138,15 @@ export class Nav {
       const d = dist[k];
       if (d < 3) this.cost[k] += (3 - d) * 1.2;
     }
+    this.region = new Int32Array(N);
+    this.connect();
+    this.heedPrey(null);
+  }
+
+  private connect() {
     // Connected regions; the largest is where the lizard lives.
-    this.region = new Int32Array(N).fill(-1);
+    const N = this.nx * this.nz;
+    this.region.fill(-1);
     let id = 0, best = 0;
     for (let s = 0; s < N; s++) {
       if (this.region[s] >= 0 || !Number.isFinite(this.cost[s])) continue;
@@ -164,7 +171,43 @@ export class Nav {
       if (size > best) {best = size; this.mainRegion = id;}
       id++;
     }
-    this.heedPrey(null);
+  }
+
+  private reserved = new Map<object, {area: {x0: number; x1: number; z0: number; z1: number}; cost: (x: number, z: number, was: number) => number | undefined}>();
+  /** What the cells of all reserved places cost without them. */
+  private bare = new Map<number, number>();
+  /** Regions anew after a change, counted with the side of the climbing stone open, as at first. */
+  private remap() {
+    const shut = this.lipCost;
+    if (shut) this.lip.forEach((k, n) => {this.cost[k] = shut[n];});
+    this.connect();
+    if (shut) for (const k of this.lip) this.cost[k] = Infinity;
+  }
+  /**
+   * For as long as something stands in the case: `cost` gives what a cell costs
+   * now (Infinity: no way through), or undefined to leave it as it is (`was`:
+   * without any of these things). Where two places overlap the dearer one
+   * counts, whichever came first. They must keep off the climbing stone.
+   */
+  reserve(owner: object, area: {x0: number; x1: number; z0: number; z1: number}, cost: (x: number, z: number, was: number) => number | undefined) {
+    this.reserved.delete(owner); this.reserved.set(owner, {area, cost}); this.clearUp();
+  }
+  release(owner: object) {if (this.reserved.delete(owner)) this.clearUp();}
+
+  /** The map as it is without anything, and then every reserved place that is left. */
+  private clearUp() {
+    for (const [k, c] of this.bare) this.cost[k] = c;
+    this.bare.clear();
+    const now = new Map<number, number>();
+    for (const {area: a, cost} of this.reserved.values())
+      for (let j = 0; j < this.nz; j++) for (let i = 0; i < this.nx; i++) {
+        const x = this.x0 + i * this.cell, z = this.z0 + j * this.cell, k = j * this.nx + i;
+        if (x < a.x0 || x > a.x1 || z < a.z0 || z > a.z1) continue;
+        const c = cost(x, z, this.cost[k]); this.bare.set(k, this.cost[k]);
+        if (c !== undefined) now.set(k, Math.max(c, now.get(k) ?? 0));
+      }
+    for (const [k, c] of now) this.cost[k] = c;
+    this.remap();
   }
 
   /** In what share of directions it could not stand here on four paws at about
@@ -243,7 +286,10 @@ export class Nav {
     for(let j=0;j<this.nz;j++)for(let i=0;i<this.nx;i++){
       const px=this.x0+i*this.cell,pz=this.z0+j*this.cell;
       const k=j*this.nx+i;
-      if(Math.hypot(px-cx,pz-cz)<.027 && Math.hypot(px-x,pz-z)>.025 && Number.isFinite(this.cost[k]))this.cost[k]=Math.max(this.cost[k],50);
+      if(Math.hypot(px-cx,pz-cz)>=.027 || Math.hypot(px-x,pz-z)<=.025 || !Number.isFinite(this.cost[k]))continue;
+      // (Where something stands for a while it may have been to blame: once it is gone that way is tried again.)
+      if(this.reserved.size && !this.bare.has(k) && !this.lip.includes(k))this.bare.set(k,this.cost[k]);
+      this.cost[k]=Math.max(this.cost[k],50);
     }
   }
 

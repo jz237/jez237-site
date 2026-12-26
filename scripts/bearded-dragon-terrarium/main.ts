@@ -28,9 +28,22 @@ import {Treads} from './lib/Treads';
 import {AdaptiveQuality,qualityLevels} from './lib/AdaptiveQuality';
 import {View} from './lib/View';
 import {Sound} from './lib/Sound';
+import {Tools, type Feature, type Touch} from './lib/Tools';
+import {Trust} from './lib/Trust';
+import {Notice} from './lib/Notice';
+import {Treats} from './lib/Treats';
+import {Mirror} from './lib/Mirror';
+import {HandVisit} from './lib/HandVisit';
+import {waterFeatures} from './lib/Water';
+import {Stage} from './lib/Stage';
+import {Watching} from './lib/Watching';
+import {Photo} from './lib/Photo';
+import {Ahead,Shaders} from './lib/Ahead';
 
 const params=new URLSearchParams(location.search);
 const $=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
+/** What the brain calls some of its moves, in a visitor's words. (Its own names stay: the seeded runs compare them.) */
+const PLAIN:Record<string,string>={'Settling a foot':'Finding its footing','Finding a firmer foothold':'Finding its footing','Finishing a supported climb':'Climbing',Fixating:'Taking aim'};
 if(params.get('ui')==='0') document.body.classList.add('no-ui');
 
 export class DesertTerrarium {
@@ -42,13 +55,34 @@ export class DesertTerrarium {
   readonly post:Post;
   readonly ready:Promise<void>;
   surface!:Surface; nav!:Nav; lizard!:LizardModel; rig!:LizardRig; brain!:LizardBrain; insects!:Insects; dish!:Dish; grains!:SandGrains; treads!:Treads;
-  hours=Number(params.get('hours')??11.5);time=0;readonly view:View;private room?:THREE.WebGLRenderTarget;dayRunning=false;feeding=false;frames=0;
+  hours=Number(params.get('hours')??11.5);time=0;readonly view:View;private room?:THREE.WebGLRenderTarget;dayRunning=false;frames=0;
   readonly sound=new Sound(this.camera);
+  readonly tools=new Tools();
+  /** `?trust=0..1` sets it for this visit only: nothing of it is read or kept. */
+  readonly trust=params.has('trust')?Object.assign(new Trust(null),{level:THREE.MathUtils.clamp(Number(params.get('trust'))||0,0,1)}):new Trust();
+  /** Everything a visitor can add to the case or do in it; each looks after itself (see Tools.ts). */
+  readonly features:Feature[]=[];
+  notice!:Notice;
+  /** What will be wanted sooner or later, made while there is time for it. */
+  readonly ahead=new Ahead();
+  private shaders:Shaders;
+  treats!:Treats;
+  watching!:Watching;
+  /** Room for one big thing at a time (a bath, two hands, a mirror), and a place in the queue. */
+  readonly stage=new Stage(this);
+  private photo!:Photo;
+  /** How far above its place in the simulation the dragon is shown (see HandVisit). */
+  readonly raised=new THREE.Vector3();
+  /** What the simulation's time runs at: below 1 is slow motion. */
+  pace=1;
+  /** Humidity (%) on top of the room's own, from water in the air. */
+  damp=0;
   private lastTime=0;private nextReadout=0;private toastTimer=0;private wasNight=false;private lap=0;
   // Biological and motion timings use real seconds; only the optional lamp
   // schedule accelerates the day. Rendering interpolates completed contact poses.
-  private simulationClock = new SimulationClock();
+  readonly simulationClock = new SimulationClock();
   private poseInterpolation?:PoseInterpolation;
+  private orbit!:()=>void;
   private playbackStats=params.has('profile')?new PlaybackStats():undefined;
   private animation?:FrameDriver;
   readonly quality=new AdaptiveQuality();
@@ -60,27 +94,29 @@ export class DesertTerrarium {
   private plantJointA = new THREE.Vector3(); private plantJointB = new THREE.Vector3(); private plantJointC = new THREE.Vector3();
   constructor() {
     const r=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance',preserveDrawingBuffer:params.has('capture')});
-    r.setPixelRatio(Math.min(devicePixelRatio,params.has('lite')?1:1.75));r.outputColorSpace=THREE.SRGBColorSpace;r.toneMapping=THREE.NoToneMapping;r.autoClear=false;r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFShadowMap;r.setClearColor(0x343633);this.renderer=r;
+    r.setPixelRatio(Math.min(devicePixelRatio,params.has('lite')?1:1.75));r.outputColorSpace=THREE.SRGBColorSpace;r.toneMapping=THREE.NoToneMapping;r.autoClear=false;r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFShadowMap;r.setClearColor(0x343633);this.renderer=r;this.shaders=new Shaders(r);
     $('scene').append(r.domElement);r.domElement.id='scene-canvas';
     this.lightRoom();this.scene.environmentIntensity=.32;
     this.scene.add(this.habitat.group,this.habitat.panes,this.ambient,this.fill);this.fill.position.set(-1,1.6,3);
     this.rim.position.set(1,1,-2);this.scene.add(this.rim);
     this.controls=new OrbitControls(this.camera,r.domElement);this.controls.enableDamping=true;this.controls.dampingFactor=.08;this.controls.minDistance=.14;this.controls.maxDistance=4.5;this.controls.minPolarAngle=.65;this.controls.maxPolarAngle=1.66;this.controls.minAzimuthAngle=-1.3;this.controls.maxAzimuthAngle=1.3;this.controls.zoomSpeed=.75;this.controls.enablePan=true;
-    this.view=new View(this.camera,this.controls.target);
+    this.view=new View(this.camera,this.controls.target);this.view.onCut=()=>this.poseInterpolation?.jump(this.camera);
+    // While another picture is shown, the controls go on working for the visitor's own place only (see View.move).
+    const orbit=this.controls.update.bind(this.controls);this.controls.update=dt=>!this.view.away&&orbit(dt);this.orbit=()=>{orbit();};
     this.post=new Post(r,this.scene,this.camera,params.has('lite')?0:4);this.post.settings.dof=false;this.post.settings.bloomStrength=.10;this.post.settings.exposure=1.05;
     if(params.has('lite')) this.post.settings.ao=false;
     this.resize();new ResizeObserver(()=>this.resize()).observe($('scene'));
     document.addEventListener('visibilitychange',()=>{this.lastTime=0;this.quality.resetWindow();});
-    r.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();this.stopAnimation();this.say('The display is paused while graphics recover…');});
+    r.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();this.stopAnimation();this.ahead.stop();this.say('The display is paused while graphics recover…');});
     r.domElement.addEventListener('webglcontextrestored',()=>{void this.ready.then(async()=>{
-      this.lightRoom();await this.compile(this.scene);this.lastTime=0;this.draw();
-      if(!Number(params.get('frames')))this.startAnimation();this.say('Display restored');
+      this.shaders.gently=false;this.lightRoom();await Promise.all([this.compile(this.scene),this.post.begin(),this.post.settings.dof&&this.post.prepare()]);this.lastTime=0;this.draw();
+      if(!Number(params.get('frames'))){this.startAnimation();this.shaders.gently=true;this.ahead.begin(1000);}this.say('Display restored');
     }).catch(e=>{console.error(e);this.fail('The graphics processor could not restore the display. Reload to reopen the terrarium.');});});
     this.ready=this.load();
   }
   private async load() {
     // Everything is fetched together, and the graphics card compiles what is there while the rest arrives and the ground is measured.
-    void this.compile(this.scene);
+    void this.compile(this.scene);const finish=this.post.begin();
     const [lizard]=await Promise.all([LizardModel.load('./lizard/').then(l=>{void this.compile(l.root);return l;}),this.habitat.ready]);
     void this.compile(this.scene);
     this.dish=new Dish({heightAt:groundHeight},FOOD_DISH.x,FOOD_DISH.z,this.habitat.stonePhoto);this.scene.add(this.dish.group);
@@ -88,35 +124,52 @@ export class DesertTerrarium {
     for(const root of this.habitat.roots)this.surface.sand.pin(root);
     for(const plant of this.habitat.plants)plant.constrainToHardscape((point,radius)=>this.surface.tailContacts.overlapsSolid(point,radius));
     this.nav=new Nav(this.surface,this.habitat.obstacles);
-    this.insects=new Insects(this.surface,this.nav);this.scene.add(this.insects.group);
+    this.insects=new Insects(this.surface,this.nav);this.insects.onNew=c=>this.reveal(c.group);this.scene.add(this.insects.group);
     this.lizard=lizard;this.lizard.setMorph(params.get('morph')??'normal');this.scene.add(this.lizard.root);
-    this.rig=new LizardRig(this.lizard,this.surface);this.brain=new LizardBrain(this.rig,this.nav,this.surface,this.insects);this.brain.dish=this.dish;
+    this.rig=new LizardRig(this.lizard,this.surface);this.lizard.partLips();this.brain=new LizardBrain(this.rig,this.nav,this.surface,this.insects);this.brain.dish=this.dish;
     this.grains=new SandGrains(this.surface,LOOSE_TOP);this.scene.add(this.grains.mesh);
     this.treads=new Treads(this.rig,this.surface,this.habitat.sand.settle(this.surface,this.trackBudget,this.habitat.stands));this.setSand();
     this.brain.plants=[...this.habitat.roots];this.brain.onDig=(at,dir,strength,count)=>{this.grains.spray(at,dir,strength,count);this.sound.dig(at,strength,count>9);};
-    this.poseInterpolation=new PoseInterpolation([...this.lizard.bones,this.camera],this.lizard.channels(),()=>[...this.insects.moving(),...this.dish.group.children.filter(o=>o.name==='mouthful')]);
+    this.poseInterpolation=new PoseInterpolation([...this.lizard.bones,this.camera],this.lizard.channels(),()=>[...this.insects.moving(),...this.dish.group.children.filter(o=>o.name==='mouthful'),...this.features.flatMap(f=>[...f.moving?.()??[]])]);
     this.brain.onLap=at=>{this.lap=1;this.sound.lap(at);};this.sound.listen(this);
-    this.bind();this.applyClimate(0);this.view.begin(this.rig.inputs.x);
+    this.addFeatures();this.bind();this.applyClimate(0);this.view.begin(this.rig.inputs.x);
     const sim=Number(params.get('sim')??0);for(let t=0;t<sim;t+=1/30)this.simulate(1/30);
     const c=params.get('cam')?.split(',').map(Number),tg=params.get('target')?.split(',').map(Number);
     if(c?.length===3||tg?.length===3)this.view.touched();if(c?.length===3)this.camera.position.set(c[0],c[1],c[2]);if(tg?.length===3)this.controls.target.set(tg[0],tg[1],tg[2]);this.controls.update();
     if(params.get('follow')==='1')this.setFollow(true);
-    await this.compile(this.scene);
+    await Promise.all([this.compile(this.scene),finish]);
     this.draw();document.body.classList.add('ready');Object.assign(window,{desertReady:true});
     const count=Number(params.get('frames')??0);
     if(count){for(let i=0;i<count;i++){this.simulate(1/30);this.drawPose(1);}return;}
     this.startAnimation();
+    this.ahead.add(()=>this.rehearse(this.insects.sample()),()=>{$('toast').animate({opacity:[.01,.01]},200);},()=>this.lizard.withBeard(()=>this.compile(this.lizard.mesh)),()=>this.notice.prepare(),...this.watching.pieces,...this.treats.pieces);
+    this.shaders.gently=true;this.ahead.begin(1500);
   }
-  /** Compiles for the target the scene is drawn into: a shader for the screen itself would be another one, never used. */
-  private compile(part:THREE.Object3D){
-    this.renderer.setRenderTarget(this.post.sceneRT);const done=this.renderer.compileAsync(part,this.camera,this.scene);
-    this.renderer.setRenderTarget(null);return done;
+  /** One line for each, so that every feature lives in a file of its own. */
+  private addFeatures(){
+    this.features.push(this.stage);
+    this.features.push(this.notice=new Notice(this));
+    this.features.push(this.treats=new Treats(this));
+    this.features.push(new Mirror(this));
+    this.features.push(new HandVisit(this));
+    this.features.push(...waterFeatures(this));
+    this.features.push(this.watching=new Watching(this));this.photo=new Photo(this);
   }
+  /** Compiles for the target the scene is drawn into: a shader for the screen itself would be another one, never used. `scene`: the one it is drawn in, whose lights are part of the shader. */
+  compile(part:THREE.Object3D,scene:THREE.Scene=this.scene){return this.shaders.make(part,this.camera,scene,this.post.sceneRT);}
+  /** Draws something once, too small to be seen: the graphics driver does its last share of a shader only then. */
+  private async rehearse(part:THREE.Object3D){
+    await this.compile(part);part.traverse(o=>{o.frustumCulled=false;});part.scale.setScalar(1e-5);this.habitat.group.add(part);
+    for(const n=this.frames;this.frames===n;)await new Promise(r=>setTimeout(r,30));
+    part.removeFromParent();part.traverse(o=>{if(o instanceof THREE.SkinnedMesh)o.skeleton.dispose();});
+  }
+  /** Something new comes into sight as soon as it can be drawn without holding up the picture: mostly at once, as its shaders have been made ahead. */
+  reveal(part:THREE.Object3D){part.visible=false;const show=()=>{part.visible=true;};void this.compile(part).then(show,show);}
   /** Texels of sand that can hold tracks: a phone's screen cannot show a finer print, nor need it store one. */
   private get trackBudget(){return this.modest?9e5:2.4e6;}
-  private get modest(){return params.has('lite')||Math.min(screen.width,screen.height)<600;}
+  get modest(){return params.has('lite')||Math.min(screen.width,screen.height)<600;}
   /** A slow or small display gets fewer grain samples, and a quarter of the sand's triangles: too small there to tell. */
-  private setSand(){const samples=params.has('lite')?0:qualityLevels[this.quality.level].samples;this.habitat.sand.fine=samples>0;this.habitat.sand.dense=samples>0&&!this.modest;}
+  setSand(){const samples=params.has('lite')?0:qualityLevels[this.quality.level].samples;this.habitat.sand.fine=samples>0;this.habitat.sand.dense=samples>0&&!this.modest;}
   private stopAnimation(){this.animation?.stop();this.lastTime=0;}
   private startAnimation(){this.stopAnimation();this.animation=new FrameDriver(ms=>{
     if(document.hidden){this.lastTime=0;return;}
@@ -144,17 +197,18 @@ export class DesertTerrarium {
     // A slow contact solve must not trigger nine more solves before the next
     // picture. Carry the time debt and give rendering a turn after `budget` ms.
     const start=performance.now();
-    this.simulationClock.advance(dt, step => this.simulationStep(step),()=>performance.now()-start<budget);
+    this.simulationClock.advance(dt*this.pace, step => this.simulationStep(step),()=>performance.now()-start<budget);
   }
   private simulationStep(dt:number) {
     this.time+=dt;
     if(this.dayRunning)this.hours=(this.hours+dt*.1)%24;
-    this.applyClimate(dt);this.insects.dragon=this.rig.snout;this.insects.update(dt);this.brain.cameraPos.copy(this.camera.position);this.brain.update(dt);this.updatePlants(dt);
+    this.applyClimate(dt);this.insects.dragon=this.rig.snout;this.insects.update(dt);this.brain.cameraPos.copy(this.view.visitor);this.brain.trust=this.trust.level;for(const f of this.features)f.before?.(dt);this.brain.update(dt);this.updatePlants(dt);
+    for(const f of this.features)f.after?.(dt);
     this.treads.step(dt);for(const c of this.insects.crickets)this.treads.insect(c);this.habitat.sand.tracks?.relax(dt);if(this.sound.on)this.sound.step(dt);
     // Hollows slump level in time, except where the animal is.
     this.surface.sand.relax(dt,{x:this.rig.inputs.x,z:this.rig.inputs.z,r:.18});this.grains.update(dt);
     this.lap=Math.max(0,this.lap-dt*.45);this.habitat.ripple(this.lap);
-    this.view.step(dt,this.rig.spinePoints()[2].clone().lerp(this.rig.snout,.3));this.controls.update();this.view.confine();this.camera.updateMatrixWorld();foliageUniforms.uKeyDirView.value.copy(this.habitat.warm.position).sub(this.habitat.warm.target.position).normalize().transformDirection(this.camera.matrixWorldInverse);
+    this.view.move(dt/this.pace,this.rig.spinePoints()[2].clone().lerp(this.rig.snout,.3).add(this.raised),this.orbit);this.camera.updateMatrixWorld();foliageUniforms.uKeyDirView.value.copy(this.habitat.warm.position).sub(this.habitat.warm.target.position).normalize().transformDirection(this.camera.matrixWorldInverse);
     foliageUniforms.uKeyColor.value.copy(this.habitat.warm.color);this.lizard.root.updateMatrixWorld(true);
     if(this.time>this.nextReadout){this.nextReadout=this.time+.5;this.updateUI();}
     this.poseInterpolation?.capture(this.rig.gaitPresentation());
@@ -196,54 +250,79 @@ export class DesertTerrarium {
     if(!night&&this.wasNight)this.dish.refill();
     this.wasNight=night;void dt;
   }
-  private drawPose(alpha:number) {
+  drawPose(alpha:number) {
     this.grains.present(alpha);
     this.poseInterpolation!.render(alpha,()=>this.draw(),()=>{
       this.lizard.syncAttachments();this.lizard.root.updateMatrixWorld(true);this.camera.updateMatrixWorld();
     });
   }
-  private draw(){this.habitat.sand.update(this.surface);this.habitat.sand.tracks?.upload(this.renderer);this.post.render(this.time);this.frames++;}
+  private draw(){for(const f of this.features)f.draw?.();this.habitat.sand.update(this.surface);this.habitat.sand.tracks?.upload(this.renderer);const over=this.features.filter(f=>f.overlay);this.post.render(this.time,over.length?(behind,far)=>{for(const f of over)f.overlay!(behind,far);}:undefined);for(const f of this.features)f.drawn?.();this.frames++;}
   private resize() {
     // A page opened in the background has no size yet; the observer calls again when it gets one.
     const w=innerWidth,h=innerHeight;if(!this.view.fit(w,h))return;
     this.renderer.setSize(w,h);this.post.setSize(w,h,this.renderer.getPixelRatio());
     this.controls.maxDistance=this.view.farthest;this.controls.update();
   }
-  private updateUI(){const day=this.brain.heat,warm=22+19*day,cool=21+3*day,rh=34+(1-day)*3;this.habitat.drawReadout(warm,cool,rh);$('warm').textContent=`${warm.toFixed(0)}°C`;$('cool').textContent=`${cool.toFixed(0)}°C`;$('rh').textContent=`${rh.toFixed(0)}%`;$('behavior').textContent=this.brain.status;const h=Math.floor(this.hours),m=Math.floor((this.hours-h)*60);$('time').textContent=`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;($('hours') as HTMLInputElement).value=String(this.hours);}
+  private updateUI(){const day=this.brain.heat,warm=22+19*day,cool=21+3*day,rh=34+(1-day)*3+this.damp;this.habitat.drawReadout(warm,cool,rh);$('warm').textContent=`${warm.toFixed(0)}°C`;$('cool').textContent=`${cool.toFixed(0)}°C`;$('rh').textContent=`${rh.toFixed(0)}%`;const {status}=this.brain;$('behavior').textContent=PLAIN[status]??status;this.showTrust();this.showHint();const h=Math.floor(this.hours),m=Math.floor((this.hours-h)*60);$('time').textContent=`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;($('hours') as HTMLInputElement).value=String(this.hours);}
+  private showTrust(){
+    const {level,stage}=this.trust,all=Math.round(level*100),word=$('trust'),bar=$('trust-bar');if(word.textContent===stage&&bar.dataset.at===String(all))return;
+    word.textContent=stage;bar.dataset.at=String(all);bar.style.setProperty('--at',`${all}%`);$('trusting').setAttribute('aria-label',`Trust: ${stage}, ${all} of 100`);
+  }
+  /** What the pointer does just now, in a line: with the thing in hand, in another's eyes, or by itself. */
+  private showHint(){
+    const own=()=>`Drag to look around · ${this.closer} to zoom${this.brain.night?'':this.trust.strokes?' · tap the dragon to stroke it':' · food wins its trust'}`;
+    const text=this.tools.active?.hint??(this.watching.hint||own()),hint=$('hint');if(hint.textContent!==text)hint.textContent=text;
+  }
   private get closer(){return matchMedia('(pointer:coarse)').matches?'pinch':'scroll';}
-  setFollow(on:boolean){this.view.follow(on);$('follow').setAttribute('aria-pressed',String(on));if(on)this.say(`Following the dragon · drag to look around · ${this.closer} for a closer view`);}
+  setFollow(on:boolean){this.view.follow(on);this.tools.refresh();if(on)this.say(`Following the dragon · drag to look around · ${this.closer} for a closer view`);}
   /** The room's soft light is drawn by the graphics card, so it is drawn again after the card has lost it. */
   private lightRoom(){this.room?.dispose();const pmrem=new THREE.PMREMGenerator(this.renderer);this.room=pmrem.fromScene(new RoomEnvironment(),.02);this.scene.environment=this.room.texture;pmrem.dispose();}
-  feed(at?:THREE.Vector3|null){const c=this.insects.release();const s=this.rig.snout;
-    // Beside its head; while it lies in the hide, out on the sand where both can be seen.
-    const target=at??(this.surface.roofed(s.x,s.z)?new THREE.Vector3(HIDE.x-.115,s.y,HIDE.z+.30):new THREE.Vector3(s.x+.09,s.y,s.z+.065));const p=this.nav.nearestWalkable(target.x,target.z,this.nav.mainRegion);if(p){c.pos.x=p[0];c.pos.z=p[1];}this.say('A cricket drops in. Watch the dragon notice, stalk and strike.');return c;}
+  /** Where something is dropped in: at a point, or beside its head; while it lies in the hide, out on the sand where both can be seen. */
+  besideHead(at?:THREE.Vector3|null,off=.09){const s=this.rig.snout;
+    const target=at??(this.surface.roofed(s.x,s.z)?new THREE.Vector3(HIDE.x-.115,s.y,HIDE.z+.30):new THREE.Vector3(s.x+off,s.y,s.z+.065));return this.nav.nearestWalkable(target.x,target.z,this.nav.mainRegion);}
+  feed(at?:THREE.Vector3|null){const c=this.insects.release(),p=this.besideHead(at);if(p){c.pos.x=p[0];c.pos.z=p[1];}this.treats.announce('cricket');return c;}
   private bind(){
-    $('follow').onclick=()=>this.setFollow(this.view.mode!=='follow');
-    $('reset').onclick=()=>{this.setFollow(false);this.view.reset();};
-    $('full').onclick=()=>{if(document.fullscreenElement)void document.exitFullscreen();else void document.documentElement.requestFullscreen?.();};
-    const hide=()=>{const on=document.body.classList.toggle('no-ui');$('show').hidden=!on;};$('hide').onclick=hide;$('show').onclick=hide;
+    $('full').hidden=!document.documentElement.requestFullscreen;$('full').onclick=()=>{if(document.fullscreenElement)void document.exitFullscreen();else void document.documentElement.requestFullscreen().catch(()=>{});};
+    // Hidden controls are out of the keyboard's way too: whoever was on one goes on to the button that brings them back.
+    const hide=()=>{const at=document.activeElement,on=document.body.classList.toggle('no-ui');this.tools.close();$('show').hidden=!on;if(on?at?.closest('.hud'):at===$('show'))$(on?'show':'hide').focus();};$('hide').onclick=hide;$('show').onclick=hide;
     $('sound').onclick=()=>{if(!this.sound.toggle())this.say('This browser cannot play sound here.');$('sound').setAttribute('aria-pressed',String(this.sound.on));};
-    const explore=`Drag to orbit · ${this.closer} to explore`;$('hint').textContent=explore;
-    const tool=(feeding:boolean)=>{this.feeding=feeding;$('feed').setAttribute('aria-pressed',String(feeding));$('observe').setAttribute('aria-pressed',String(!feeding));$('hint').textContent=feeding?'Tap inside to drop a cricket':explore;};
-    $('feed').onclick=()=>{tool(true);this.feed();};$('observe').onclick=()=>tool(false);
-    $('greens').onclick=()=>{this.dish.refill();this.say(`Fresh greens in the stone dish. ${{coming:'The dragon has noticed and comes to eat.',busy:'The dragon comes to eat when it has finished.',cold:'The dragon warms up first, then comes to eat.',asleep:'The dragon is asleep and will find them when it wakes.'}[this.brain.serveGreens()]}`);};
+    const {tools}=this;$('trusting').onclick=()=>this.say(this.notice.standing());
+    tools.changed=()=>{this.showHint();$('observe').setAttribute('aria-pressed',String(!tools.active));};
+    $('observe').onclick=()=>tools.pick(null);
+    tools.add({id:'cricket',group:'feed',label:'Cricket',key:'2',hint:'Tap inside to drop a cricket',
+      act:()=>{if(this.treats.room('cricket'))this.feed();},tap:t=>{if(t.point&&this.treats.room('cricket'))this.feed(t.point);return true;}},
+    ...this.treats.food,
+    {id:'greens',group:'feed',label:'Fresh greens',key:'6',act:()=>{this.dish.refill();this.say(`Fresh greens in the stone dish. ${{coming:'The dragon has noticed and comes to eat.',busy:'The dragon comes to eat when it has finished.',cold:'The dragon warms up first, then comes to eat.',asleep:'The dragon is asleep and will find them when it wakes.'}[this.brain.serveGreens()]}`);}},
+    {id:'follow',group:'view',label:'Follow dragon',key:'F',act:()=>this.setFollow(!!this.view.guest||this.view.mode!=='follow'),on:()=>!this.view.guest&&this.view.mode==='follow'},
+    {id:'reset',group:'view',label:'Reset view',key:'R',act:()=>{this.setFollow(false);this.view.reset();}});
     const morph=()=>{const order=['normal','red','citrus','hypo'],n=order[(order.indexOf(this.lizard.morph)+1)%order.length];this.lizard.setMorph(n);$('morph').textContent=`Colour · ${n[0].toUpperCase()+n.slice(1)}`;};$('morph').onclick=morph;
     $('hours').oninput=()=>{this.hours=Number(($('hours') as HTMLInputElement).value);this.applyClimate(0);this.updateUI();};
     $('play').onclick=()=>{this.dayRunning=!this.dayRunning;$('play').textContent=this.dayRunning?'Ⅱ':'▶';$('play').setAttribute('aria-pressed',String(this.dayRunning));};
-    addEventListener('keydown',e=>{if(e.target instanceof HTMLInputElement)return;const k=e.key.toLowerCase();if(k==='f')$('follow').click();if(k==='m')morph();if(k==='h')hide();if(k==='r')$('reset').click();if(k==='s'&&!e.repeat&&!e.ctrlKey&&!e.metaKey)$('sound').click();if(k==='1')tool(false);if(k==='2'){$('feed').click();}});
+    // Escape takes one step back at a time, whichever comes first.
+    addEventListener('keydown',e=>{if(e.key!=='Escape')return;e.stopImmediatePropagation();if(!e.repeat&&!this.photo.close()&&!tools.close(true)&&!this.watching.stop())tools.pick(null);},{capture:true});
+    // (The slider keeps the arrows; letters and digits mean the same everywhere.)
+    addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();if(k.length===1&&k!==' ')tools.close();if(k==='m')morph();if(k==='h')hide();if(k==='s'&&!e.repeat)$('sound').click();if(k==='1')tools.pick(null);if(!e.repeat)tools.key(k);});
     let down={x:0,y:0},ray=new THREE.Raycaster();
     const cast=(e:PointerEvent)=>{const b=this.renderer.domElement.getBoundingClientRect();ray.setFromCamera(new THREE.Vector2((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1),this.camera);};
     const canvas=this.renderer.domElement;
     canvas.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY};},{capture:true});
+    // Where a pointer is: the ray through it, and the ground, stone or wood it meets.
+    const touch=(e:PointerEvent):Touch=>{cast(e);const app=this;return {event:e,ray,get point(){return ray.intersectObjects([app.habitat.ground,...app.habitat.hard.filter(h=>h.mesh.parent).map(h=>h.mesh)],false)[0]?.point??null;}};};
     // A tap leaves the view alone; a drag, a pinch or the wheel takes it over.
-    const held=new Set<number>();let several=false;
+    const {held}=this;let several=false,busy=-1,last!:PointerEvent;
+    // A tool that is worked by dragging (a spray) holds on to its pointer; the view stays where it is.
+    const letGo=()=>{if(busy>=0){busy=-1;this.controls.enabled=this.watching.mode!=='eye';}};
     canvas.addEventListener('wheel',()=>this.view.touched(),{passive:true});
-    canvas.addEventListener('pointerdown',e=>{held.add(e.pointerId);several=held.size>1;if(several)this.view.touched();});
-    for(const end of ['pointerup','pointercancel'] as const)addEventListener(end,e=>held.delete(e.pointerId));
-    canvas.addEventListener('pointermove',e=>{if(held.has(e.pointerId)&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>5)this.view.touched();cast(e);const hit=ray.intersectObject(this.habitat.ground,false)[0];this.brain.pointer=hit?.point??null;});
-    canvas.addEventListener('pointerleave',()=>this.brain.pointer=null);
-    canvas.addEventListener('pointerup',e=>{if(e.button!==0||several||Math.hypot(e.clientX-down.x,e.clientY-down.y)>5)return;cast(e);if(this.feeding){const hit=ray.intersectObjects([this.habitat.ground,...this.habitat.hard.filter(h=>h.mesh.parent).map(h=>h.mesh)],false)[0];if(hit)this.feed(hit.point);return;}if([this.rig.snout,...this.rig.spinePoints()].some(p=>ray.ray.distanceToPoint(p)<.025)){this.brain.pet();this.say('The dragon closes its eyes.');}});
+    canvas.addEventListener('pointerdown',e=>{held.add(e.pointerId);several=held.size>1;if(several){if(busy>=0){tools.active?.release?.(null);letGo();this.pinch(last);}this.view.touched();}
+      else if(e.button===0&&tools.active?.press?.(touch(e))){busy=e.pointerId;last=e;this.controls.enabled=false;}},{capture:true});
+    for(const end of ['pointerup','pointercancel'] as const)addEventListener(end,e=>{held.delete(e.pointerId);if(e.pointerId===busy){tools.active?.release?.(end==='pointerup'?touch(e):null);letGo();}});
+    canvas.addEventListener('pointermove',e=>{if(e.pointerId===busy)last=e;if(e.pointerId===busy||!held.size)tools.active?.move?.(touch(e));if(e.pointerId!==busy&&held.has(e.pointerId)&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>5)this.view.touched();});
+    canvas.addEventListener('pointerup',e=>{if(e.button!==0||several||this.watching.woke||e.pointerId===busy||Math.hypot(e.clientX-down.x,e.clientY-down.y)>5)return;const t=touch(e);if(tools.active?.tap?.(t))return;this.notice.tap(t);});
+    tools.build();
   }
+  private held=new Set<number>();
+  /** A second finger has come down, so the first, which a tool or the ball had, belongs to the view after all. `first`: where that one was last. */
+  pinch(first:PointerEvent){this.held.add(first.pointerId);(this.controls as unknown as {_onPointerDown?(e:PointerEvent):void})._onPointerDown?.(first);}
   say(text:string){$('toast').textContent=text;$('toast').classList.add('on');clearTimeout(this.toastTimer);this.toastTimer=window.setTimeout(()=>$('toast').classList.remove('on'),5200);}
   fail(text:string){$('fatal').hidden=false;$('fatal').textContent=text;$('veil').remove();}
 }

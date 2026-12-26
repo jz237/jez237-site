@@ -7,16 +7,28 @@ const CLOSE = .92, WHOLE = TANK.w + .20;
 /** The dragon with its tail fills the picture's width when it is followed. */
 const DRAGON = .44;
 
+/** The visitor's own lens (vertical degrees). */
+const LENS = 33;
+/** How long the way back to the visitor's place takes (s). */
+const RETURN = .85;
+
 /** Critically damped: starts and stops softly and never overshoots. `time` is how far it trails something that keeps moving (s). */
-function glide(at: number, speed: number, goal: number, time: number, dt: number): [number, number] {
+export function glide(at: number, speed: number, goal: number, time: number, dt: number): [number, number] {
   const w = 2 / time, e = at - goal, k = Math.exp(-w * dt), push = (speed + w * e) * dt;
   return [goal + (e + push) * k, (speed - w * push) * k];
 }
+
+/** A picture from somewhere else than the visitor's place. */
+export interface Shown {position: THREE.Vector3; quaternion: THREE.Quaternion; fov: number}
 
 /**
  * Leads the camera. `home` shows the whole case, or on a tall screen a closer
  * part of it that drifts along with the dragon; `follow` keeps the dragon in the
  * middle while the visitor looks around it; `free` leaves everything to the visitor.
+ *
+ * Somebody else may be shown for a while (`lend`: the automatic camera, the
+ * dragon's eye). The visitor's own place is kept up all the while, with its mode
+ * and its limits, and is there again at once when the picture is given back.
  */
 export class View {
   mode: 'home' | 'follow' | 'free' = 'home';
@@ -33,6 +45,12 @@ export class View {
   private slack = 0;
   /** Where the dragon was last taken to be, along the case. */
   private along = 0;
+  /** Where something of the visitor's is at work, along the case: the drifting view takes it in as well. */
+  offered: number | null = null;
+  /** The same for a bath or a mirror that stands in the case. */
+  placed: number | null = null;
+  /** So long (s) it has been there: first it is shown wherever it is, later only while the dragon is about it. */
+  private placedFor = 0;
   private speed = new THREE.Vector3();
   private turning = new THREE.Vector3();
   /** Distance still to be reached after following began; the visitor's own zoom ends it. */
@@ -41,15 +59,74 @@ export class View {
   private wanted = new THREE.Spherical();
   private offset = new THREE.Vector3();
   private goal = new THREE.Vector3();
+  /** Whose picture is shown instead of the visitor's; what it says is read at every step. */
+  guest: Shown | null = null;
+  /** The visitor's own place while another is shown. */
+  private seat = new THREE.Vector3();
+  /** On the way back: from where, and how far along (0..1). */
+  private left = {position: new THREE.Vector3(), quaternion: new THREE.Quaternion(), fov: LENS};
+  private back = 1;
+  /** The picture jumps to another place with this step instead of moving there. */
+  onCut?: () => void;
+  /** Asked when the picture is given back: may the camera go there through the case, or must it be a cut? */
+  mayGlide: () => boolean = () => true;
+  /** The visitor takes hold of the picture while a guest is shown. */
+  onGrab?: () => void;
 
   constructor(private camera: THREE.PerspectiveCamera, private target: THREE.Vector3) {}
+
+  /** The camera is not, or not yet, where the visitor has put it. */
+  get away() {return !!this.guest || this.back < 1;}
+  /** Where the visitor is, whatever is shown. */
+  get visitor() {return this.away ? this.seat : this.camera.position;}
+
+  /** Shows what `guest` sees from the next step on, with a cut. */
+  lend(guest: Shown) {
+    if (!this.away) this.seat.copy(this.camera.position);
+    this.guest = guest; this.back = 1; this.put(guest); this.onCut?.();
+  }
+  /** Gives the picture back to the visitor: a soft move, or a cut if there is no clear way or no moves are wanted. */
+  giveBack(softly = !!this.guest && this.mayGlide()) {
+    if (!this.guest) return;
+    const {camera, left} = this;
+    left.position.copy(camera.position); left.quaternion.copy(camera.quaternion); left.fov = camera.fov;
+    this.guest = null; this.back = softly ? 0 : 1;
+    if (softly) return;
+    camera.position.copy(this.seat); camera.lookAt(this.target); this.zoom(LENS); this.onCut?.();
+  }
+  private put(s: Shown) {this.camera.position.copy(s.position); this.camera.quaternion.copy(s.quaternion); this.zoom(s.fov);}
+  private zoom(fov: number) {if (this.camera.fov !== fov) {this.camera.fov = fov; this.camera.updateProjectionMatrix();}}
+
+  /**
+   * One step of whatever is shown; `dt` in real time. `orbit` lets the orbit
+   * controls work, always on the visitor's own place: their limits do not touch
+   * a guest, and nothing is lost of a drag that brings the picture back.
+   */
+  move(dt: number, focus: THREE.Vector3, orbit: () => void) {
+    const {camera, guest, left, seat} = this;
+    if (!this.away) {this.step(dt, focus); orbit(); this.confine(); return;}
+    camera.position.copy(seat); this.step(dt, focus); orbit(); this.confine(); seat.copy(camera.position);
+    if (guest) return this.put(guest);
+    camera.lookAt(this.target);
+    this.back = Math.min(1, this.back + dt / RETURN);
+    const k = 1 - (1 - this.back) ** 3 * (1 + 3 * this.back);
+    if (this.back >= 1) return this.zoom(LENS);
+    camera.position.lerpVectors(left.position, seat, k); camera.quaternion.slerpQuaternions(left.quaternion, camera.quaternion.clone(), k);
+    this.zoom(THREE.MathUtils.lerp(left.fov, LENS, k));
+  }
 
   /** Fits the default view to the window. False while there is no window to fit it to. */
   fit(width: number, height: number) {
     if (!(width > 0 && height > 0)) return false;
+    if (!this.away) return this.adapt(width, height);
+    const shown = this.camera.position.clone();
+    this.camera.position.copy(this.seat); this.adapt(width, height); this.seat.copy(this.camera.position); this.camera.position.copy(shown);
+    return true;
+  }
+  private adapt(width: number, height: number) {
     const {camera, homeOffset, homeTarget} = this, first = !this.aspect, was = this.aspect;
     camera.aspect = this.aspect = width / height; camera.updateProjectionMatrix();
-    const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * this.aspect;
+    const half = Math.tan(THREE.MathUtils.degToRad(LENS / 2)) * this.aspect;
     // Close up to a phone's proportions, and from there evenly wider until the whole case fits.
     const span = THREE.MathUtils.clamp(CLOSE + (this.aspect - .60) * 2.85, CLOSE, WHOLE);
     this.drifting = span < WHOLE - .01;
@@ -73,6 +150,11 @@ export class View {
     return true;
   }
 
+  /** The default view as it would be now: from where, and what it looks at. */
+  home(position: THREE.Vector3, target: THREE.Vector3) {
+    target.copy(this.homeTarget); target.x = this.driftTo(this.along); position.copy(target).add(this.homeOffset);
+  }
+
   /** The default view, at once. */
   settle() {
     this.goal.copy(this.homeTarget); this.goal.x = this.driftTo(this.along);
@@ -84,19 +166,24 @@ export class View {
   begin(x: number) {this.along = x; if (this.mode === 'home') this.settle();}
 
   /** Glides back to the default view. */
-  reset() {this.enter('home');}
+  reset() {this.giveBack(); this.enter('home');}
 
   follow(on: boolean) {
+    this.giveBack();
     if (on) {
       this.enter('follow');
-      this.approach = THREE.MathUtils.clamp(DRAGON / 2 / (Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * this.camera.aspect), .42, 1.7);
+      this.approach = THREE.MathUtils.clamp(DRAGON / 2 / (Math.tan(THREE.MathUtils.degToRad(LENS / 2)) * this.camera.aspect), .42, 1.7);
     } else if (this.mode === 'follow') this.enter('free');
   }
 
   private enter(mode: View['mode']) {this.mode = mode; this.speed.set(0, 0, 0); this.turning.set(0, 0, 0); this.approach = null;}
 
   /** The visitor takes hold: the default view lets go at once, following goes on around the dragon. */
-  touched() {this.approach = null; if (this.mode === 'home') this.enter('free');}
+  touched() {
+    if (this.guest) this.onGrab?.();
+    if (this.guest) return;
+    this.approach = null; if (this.mode === 'home') this.enter('free');
+  }
 
   private driftTo(x: number) {return THREE.MathUtils.clamp(x, -this.range, this.range);}
 
@@ -118,8 +205,15 @@ export class View {
         offset.setLength(d); this.turning.x = v;
         if (Math.abs(d - this.approach) < .002) this.approach = null;
       }
+      // The visitor's arms come from the front: looked at from there the dragon is seen over them, not through a sleeve.
+      if (this.offered !== null && Math.abs(target.x + offset.x - this.offered) < .34 && offset.z > .1) {
+        const o = this.orbit.setFromVector3(offset);
+        if (o.phi > .92) {[o.phi, this.turning.y] = glide(o.phi, this.turning.y, .9, .5, dt); offset.setFromSpherical(o);}
+      }
     } else {
-      goal.copy(this.homeTarget); goal.x = this.driftTo(this.along);
+      this.placedFor = this.placed === null ? 0 : this.placedFor + dt;
+      const at = this.offered ?? (this.placedFor < 12 || Math.abs(this.along - this.placed!) < .7 ? this.placed : null);
+      goal.copy(this.homeTarget); goal.x = this.driftTo(at === null ? this.along : at + THREE.MathUtils.clamp((this.along - at) / 2, -.26, .26));
       const time = this.range ? .6 : .45;
       [target.x, speed.x] = glide(target.x, speed.x, goal.x, time, dt);
       [target.y, speed.y] = glide(target.y, speed.y, goal.y, .45, dt);

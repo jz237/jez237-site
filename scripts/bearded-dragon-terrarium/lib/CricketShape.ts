@@ -41,17 +41,17 @@ export const inverses = () => BONES.map(name => {
   const [x, y, z] = PIVOTS[name]; return m.makeTranslation(-x, -y, -z);
 });
 
-type V3 = [number, number, number];
-type Bind = number | [number, number, number]; // a bone, or two bones and the share of the second
-interface Paint {c: V3; rough?: number; thin?: number}
+export type V3 = [number, number, number];
+export type Bind = number | [number, number, number]; // a bone, or two bones and the share of the second
+export interface Paint {c: V3; rough?: number; thin?: number}
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
-const smooth = (a: number, b: number, x: number) => {const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t);};
-const mix = (a: number, b: number, t: number) => a + (b - a) * t;
-const blend = (a: V3, b: V3, t: number): V3 => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
-const bump = (x: number, at: number, w: number) => Math.exp(-(((x - at) / w) ** 2));
-const se = (v: number, p: number) => Math.sign(v) * Math.abs(v) ** p;
+export const smooth = (a: number, b: number, x: number) => {const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t);};
+export const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+export const blend = (a: V3, b: V3, t: number): V3 => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
+export const bump = (x: number, at: number, w: number) => Math.exp(-(((x - at) / w) ** 2));
+export const se = (v: number, p: number) => Math.sign(v) * Math.abs(v) ** p;
 /** Interpolates a profile given as [position, value, value...] rows. */
-const along = (rows: number[][], x: number) => {
+export const along = (rows: number[][], x: number) => {
   let i = 0; while (i < rows.length - 2 && x > rows[i + 1][0]) i++;
   const a = rows[i], b = rows[i + 1], t = smooth(0, 1, (x - a[0]) / (b[0] - a[0])) * .5 + clamp((x - a[0]) / (b[0] - a[0])) * .5;
   return a.slice(1).map((v, k) => mix(v, b[k + 1], t));
@@ -63,7 +63,7 @@ const rnd = () => (seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967
 const STRAW: V3 = [.56, .325, .125], TAN: V3 = [.39, .20, .066], BROWN: V3 = [.115, .05, .018], DARK: V3 = [.03, .015, .008], CREAM: V3 = [.62, .44, .22];
 const BLANK: [number, number] = [.985, .5]; // a white texel of the wing sheet, for all that is not wing
 
-class Sculpt {
+export class Sculpt {
   pos: number[] = []; nor: number[] = []; col: number[] = []; uv: number[] = []; joint: number[] = []; weight: number[] = []; aux: number[] = []; index: number[] = [];
   /** A sheet of nu by nv cells; `ring` joins its two long edges. */
   sheet(nu: number, nv: number, ring: boolean, at: (u: number, v: number) => V3, paint: (p: V3, u: number, v: number) => Paint, bind: Bind | ((p: V3, u: number) => Bind), uv?: (u: number, v: number) => [number, number]) {
@@ -312,22 +312,36 @@ function sculpt(male: boolean) {
 }
 export function cricketGeometry(male: boolean) {return sculpt(male);}
 
-/** A soft dark patch in the outline of trunk and thighs, laid on the ground beneath a standing cricket. */
-function contactShade() {
+/** A soft dark patch laid on the ground beneath something small, `size` by `depth` mm and `ahead` of the middle: blots given as x, y, half-width, half-height and darkness on a sheet of 128 by 64. */
+export function contactShade(blots: number[][], size: number, depth: number, ahead = 0) {
   const c = document.createElement('canvas'); c.width = 128; c.height = 64;
   const g = c.getContext('2d')!, blot = (x: number, y: number, rx: number, ry: number, dark: number) => {
     g.save(); g.translate(x, y); g.scale(rx, ry); const f = g.createRadialGradient(0, 0, 0, 0, 0, 1);
     for (const [at, k] of [[0, 1], [.35, .82], [.65, .36], [1, 0]]) f.addColorStop(at, `rgba(0,0,0,${dark * k})`); g.fillStyle = f; g.fillRect(-1, -1, 2, 2); g.restore();
   };
-  blot(66, 32, 46, 17, .62); blot(48, 20, 32, 8, .22); blot(48, 44, 32, 8, .22); blot(88, 32, 26, 15, .3);
-  const map = new THREE.CanvasTexture(c), geometry = new THREE.PlaneGeometry(26 * MM, 15 * MM).rotateX(-Math.PI / 2); geometry.translate(-1.5 * MM, .22 * MM, 0);
+  for (const [x, y, rx, ry, dark] of blots) blot(x, y, rx, ry, dark);
+  const map = new THREE.CanvasTexture(c), geometry = new THREE.PlaneGeometry(size * MM, depth * MM).rotateX(-Math.PI / 2); geometry.translate(ahead * MM, .22 * MM, 0);
   return {geometry, material: new THREE.MeshBasicMaterial({map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, toneMapped: false})};
+}
+
+/** Something small and the shade beneath it as they are drawn, though not the thing itself: for their shaders to be made ahead. */
+export function sample(look: {geometry: THREE.BufferGeometry; material: THREE.Material; shade: CricketShape['shade']}, bones: boolean) {
+  const all = new THREE.Group(), body = bones ? new THREE.SkinnedMesh(look.geometry, look.material) : new THREE.Mesh(look.geometry, look.material);
+  // (One bone will do; but three must not go looking for the others to find out how large it is.)
+  if (body instanceof THREE.SkinnedMesh) {body.bind(new THREE.Skeleton([new THREE.Bone()])); body.boundingSphere = new THREE.Sphere();}
+  body.castShadow = true; return all.add(body, new THREE.Mesh(look.shade.geometry, look.shade.material));
 }
 
 /** The shared sculpt and shell: made once, for every cricket. */
 export function cricketShape(): CricketShape {
   const uniforms: CricketUniforms = {uTint: {value: new THREE.Color(1, 1, 1)}, uJaws: {value: -1}, uPixel: {value: 0}};
   const material = new THREE.MeshPhysicalMaterial({vertexColors: true, ...wingSheet(), bumpScale: 1.1, roughness: 1, clearcoat: .2, clearcoatRoughness: .38, side: THREE.DoubleSide});
+  asShell(material, uniforms, 'cricket-v1');
+  return {male: sculpt(true), female: sculpt(false), material, uniforms, shade: contactShade([[66, 32, 46, 17, .62], [48, 20, 32, 8, .22], [48, 44, 32, 8, .22], [88, 32, 26, 15, .3]], 26, 15, -1.5)};
+}
+
+/** Makes a material an insect's shell: mottled and finely pitted, thin parts kept visible from afar, and cut off at the dragon's lips. */
+export function asShell(material: THREE.Material, uniforms: CricketUniforms, key: string) {
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>
@@ -356,6 +370,5 @@ diffuseColor.rgb *= uTint * (0.8 + 0.4 * mottle) * (1.0 - 0.3 * fine * smoothste
   if (abs(det) > 1e-14) normal = normalize(abs(det) * normal - grad);
 }`);
   };
-  material.customProgramCacheKey = () => 'cricket-v1';
-  return {male: sculpt(true), female: sculpt(false), material, uniforms, shade: contactShade()};
+  material.customProgramCacheKey = () => key;
 }

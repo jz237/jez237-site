@@ -15,6 +15,9 @@ function descent(u:number){
 }
 const topAt=(u:number,floor:number)=>THREE.MathUtils.lerp(.273,floor-.002,descent(u));
 
+/** Where it runs out flush into the sand: the middle of its last edge, and half that edge as a vector. */
+export const TOE={x:START.x+AXIS.x,z:START.y+AXIS.y,ax:RIGHT.x*halfWidth(1),az:RIGHT.y*halfWidth(1)};
+
 /** The slabs of the ledge are worn down where the incline runs out over them:
  * how high they may still stand at this place. */
 export function ledgeWear(x:number,z:number){
@@ -26,7 +29,7 @@ export function ledgeWear(x:number,z:number){
 
 /** A closed, worn sandstone incline joining the existing ledge to the sand. */
 export function climbingStoneGeometry(){
-  const along=64,across=20,positions:number[]=[],indices:number[]=[];
+  const along=64,across=20,positions:number[]=[],sandy:number[]=[],indices:number[]=[];
   for(let layer=0;layer<2;layer++)for(let i=0;i<=along;i++)for(let j=0;j<=across;j++){
     const u=i/along,v=j/across*2-1,width=halfWidth(u);
     const x=START.x+AXIS.x*u+RIGHT.x*v*width,z=START.y+AXIS.y*u+RIGHT.y*v*width;
@@ -34,6 +37,8 @@ export function climbingStoneGeometry(){
     const edge=Math.max(0,(Math.abs(v)-.82)/.18),wear=.00065*Math.sin(u*91+v*9)*Math.sin(u*35-v*7)*Math.sin(Math.PI*u);
     const surface=top+wear-edge*edge*Math.min(.008,(top-floor)*.35);
     positions.push(x,layer ? Math.max(.062,surface-.027) : surface,z);
+    // Sand has blown over it where it hardly stands out any more.
+    sandy.push(1-THREE.MathUtils.smoothstep(top-floor,.002,.021));
   }
   const row=across+1,layerSize=(along+1)*row;
   for(let i=0;i<along;i++)for(let j=0;j<across;j++){
@@ -46,5 +51,5 @@ export function climbingStoneGeometry(){
   for(let i=along-1;i>=0;i--)edge.push(i*row+across);
   for(let j=across-1;j>0;j--)edge.push(j);
   for(let i=0;i<edge.length;i++){const a=edge[i],b=edge[(i+1)%edge.length];indices.push(a,b,a+layerSize,b,b+layerSize,a+layerSize);}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setIndex(indices);g.computeVertexNormals();return g;
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setAttribute('sandy',new THREE.Float32BufferAttribute(sandy,1));g.setIndex(indices);g.computeVertexNormals();return g;
 }

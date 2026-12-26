@@ -3,6 +3,8 @@ import type {Channel} from './PoseInterpolation';
 import {voronoiChunk} from './ScaleShader';
 import {foliageUniforms} from './Foliage';
 import {gunzip, unpackMesh} from './MeshFile';
+import {inMouth, mouthLining} from './Mouth';
+import {beardChunk, beardMove, beardShadow} from './Beard';
 
 export interface LizardLimbData {
   kind: 'front' | 'hind'; side: number;
@@ -75,6 +77,7 @@ function irisTexture(): THREE.DataTexture {
   return tex;
 }
 
+
 export interface SkinUniforms {
   uProfile: {value: THREE.DataTexture};
   uDisplay: {value: number};
@@ -84,6 +87,8 @@ export interface SkinUniforms {
   uBeardDark: {value: number};
   uPal: {value: THREE.Color[]};
   uWet: {value: number};
+  /** Which parts are wet (see WetSkin): above, below, and drops on them; a single dry texel while none is. */
+  /** Where it is wet (see WetSkin); without a picture it is dry. */ uWetMap: {value: THREE.Texture | null}; uWetPlace: {value: THREE.Vector4};
   uDust: {value: number};
   uScaleMeters: {value: number};
   uScaleDir: {value: THREE.Vector3[]};
@@ -98,7 +103,7 @@ function skinMaterial(profileTex: THREE.DataTexture, scaleDirs: THREE.Vector3[],
     specularIntensity: 0.55,
   });
   const uniforms: SkinUniforms = {
-    uProfile: {value: profileTex}, uDisplay: {value: 0}, uTone: {value: 0}, uBeardDark: {value: 0}, uPal: {value: MORPHS.normal.map((c) => new THREE.Color(...c))}, uWet: {value: 0}, uDust: {value: 0.08},
+    uProfile: {value: profileTex}, uDisplay: {value: 0}, uTone: {value: 0}, uBeardDark: {value: 0}, uPal: {value: MORPHS.normal.map((c) => new THREE.Color(...c))}, uWet: {value: 0}, uWetMap: {value: null}, uWetPlace: {value: new THREE.Vector4(0, 0, 1, 1)}, uDust: {value: 0.08},
     uScaleMeters: {value: LIZARD_SCALE},
     uScaleDir: {value: scaleDirs},
     uEye: {value: eye},
@@ -113,7 +118,7 @@ function skinMaterial(profileTex: THREE.DataTexture, scaleDirs: THREE.Vector3[],
       .replace('#include <common>', `#include <common>
 attribute vec4 aux;
 uniform vec3 uScaleDir[${scaleDirs.length}];
-varying vec3 vRest; varying vec3 vRestN; varying vec4 vAux; varying mat3 vSkinN; varying vec3 vScaleDir; varying float vScaleK;`)
+varying vec3 vRest; varying vec3 vRestN; varying vec4 vAux; varying mat3 vSkinN; varying vec3 vScaleDir; varying float vScaleK; varying vec3 vPuffN;${beardChunk}`)
       .replace('#include <skinnormal_vertex>', `#include <skinnormal_vertex>
 #ifdef USE_SKINNING
   vSkinN = normalMatrix * mat3(skinMatrix);
@@ -121,7 +126,15 @@ varying vec3 vRest; varying vec3 vRestN; varying vec4 vAux; varying mat3 vSkinN;
   vSkinN = normalMatrix;
 #endif`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-vRest = position; vRestN = normal; vAux = aux;
+vRest = position; vRestN = normal; vAux = aux; vPuffN = vec3(0.0);
+if (uDisplay > 0.002 && position.x > 7.9 && position.x < 12.0 && abs(position.z) < 2.7) {
+  ${beardMove}
+  // The skin now faces where its neighbours on both sides have gone.
+  vec3 bn = normalize(normal), bt = normalize(abs(bn.x) < 0.8 ? cross(bn, vec3(1.0, 0.0, 0.0)) : cross(bn, vec3(0.0, 1.0, 0.0))), bb = cross(bn, bt);
+  float bs = beardSpine(aux);
+  vec3 turned = cross(beardPuff(position + bt * 0.03, bs) - beardPuff(position - bt * 0.03, bs), beardPuff(position + bb * 0.03, bs) - beardPuff(position - bb * 0.03, bs));
+  vPuffN = (normalize(turned) - bn) * (1.0 - aux.z);
+}
 #ifdef USE_SKINNING
 // the way the scales point (towards the free edges): down the limbs, back along the body
 vScaleDir = uScaleDir[int(skinIndex.x)] * skinWeight.x + uScaleDir[int(skinIndex.y)] * skinWeight.y + uScaleDir[int(skinIndex.z)] * skinWeight.z + uScaleDir[int(skinIndex.w)] * skinWeight.w;
@@ -134,7 +147,7 @@ vScaleK = 1.0;
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
 uniform vec3 uKeyDirView; uniform vec3 uKeyColor; uniform vec3 uNostril;
-uniform sampler2D uProfile; uniform vec3 uEye; uniform float uDisplay; uniform float uTone; uniform float uBeardDark; uniform vec3 uPal[8]; uniform float uWet; uniform float uDust; uniform float uScaleMeters;
+uniform sampler2D uProfile; uniform vec3 uEye; uniform float uDisplay; varying vec3 vPuffN; uniform float uTone; uniform float uBeardDark; uniform vec3 uPal[8]; uniform float uWet; uniform sampler2D uWetMap; uniform vec4 uWetPlace; uniform float uDust; uniform float uScaleMeters;
 varying vec3 vRest; varying vec3 vRestN; varying vec4 vAux; varying mat3 vSkinN; varying vec3 vScaleDir; varying float vScaleK;
 ${voronoiChunk}
 float lzNoise(vec3 p){
@@ -142,6 +155,15 @@ float lzNoise(vec3 p){
   float n000 = lzHash1(i), n100 = lzHash1(i+vec3(1,0,0)), n010 = lzHash1(i+vec3(0,1,0)), n110 = lzHash1(i+vec3(1,1,0));
   float n001 = lzHash1(i+vec3(0,0,1)), n101 = lzHash1(i+vec3(1,0,1)), n011 = lzHash1(i+vec3(0,1,1)), n111 = lzHash1(i+vec3(1,1,1));
   return mix(mix(mix(n000,n100,f.x), mix(n010,n110,f.x), f.y), mix(mix(n001,n101,f.x), mix(n011,n111,f.x), f.y), f.z);
+}
+// Distance to the nearest of a cloud of drops, and which one it is; g points away from it.
+vec2 lzDrop(vec3 p, out vec3 g){
+  vec3 ip = floor(p), fp = fract(p), m = vec3(0.0); float md = 8.0;
+  for(int k=-1;k<=1;k++) for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){
+    vec3 c = vec3(float(i), float(j), float(k)), r = fp - c - 0.5 - (lzHash3(ip + c) - 0.5) * 0.85;
+    float d = dot(r, r); if(d < md){ md = d; g = r; m = ip + c; }
+  }
+  md = sqrt(md); g /= max(md, 1e-4); return vec2(md, lzHash1(m));
 }
 float lzFbm(vec3 p){ return 0.55*lzNoise(p) + 0.3*lzNoise(p*2.03+7.1) + 0.15*lzNoise(p*4.1+3.3); }
 vec4 lzProfile(float x){ float u = ((clamp(x, -17.2, 13.3) + 17.2) / 0.5 + 0.5) / 62.0; return texture2D(uProfile, vec2(u, 0.5)); }
@@ -296,11 +318,16 @@ col = mix(col, col * vec3(1.05, 0.95, 0.85), headW * up * 0.5);
 col = mix(col, cCream * (0.78 + 0.22 * plate), lipBand * 0.42);
 // cream belly, faint grey barring
 col = mix(col, cBelly * (0.9 + 0.2 * mott) * (1.0 - 0.12 * smoothstep(0.4, 0.9, sin(P.x * 2.2))), belly);
-// beard: orange-tan, turning sooty black when displayed
+// beard: orange-tan
 float beard = smoothstep(8.7, 9.3, P.x) * (1.0 - smoothstep(10.8, 11.3, P.x)) * (1.0 - smoothstep(-0.6, -0.15, yn));
-float beardBlack = max(uDisplay, uBeardDark);
-vec3 cBeard = mix(mix(cMid * 1.5, cBelly * 0.75, 0.4), vec3(0.02, 0.018, 0.016), beardBlack);
-col = mix(col, cBeard, beard * (0.6 + 0.4 * beardBlack));
+// Darkened, it reaches from just below the lips to the front of the chest, and
+// its scales turn one after the other.
+float beardWide = smoothstep(8.2, 9.0, P.x) * (1.0 - smoothstep(11.2, 11.75, P.x)) * (1.0 - limb) * (1.0 - smoothstep(-0.1, 0.16, P.y - mix(2.62, 2.16, smoothstep(9.9, 10.7, P.x)) + 0.25 * (mott - 0.5)));
+float beardBlack = clamp(uBeardDark * 1.45 - 0.45 * fract(sCell.z * 7.7), 0.0, 1.0);
+vec3 cBeard = mix(cMid * 1.5, cBelly * 0.75, 0.4);
+col = mix(col, cBeard, beard * 0.6);
+beardBlack *= max(beard, beardWide);
+col = mix(col, vec3(0.013, 0.012, 0.012), beardBlack * 0.97);
 // limbs: tan with darker blotches and banding
 col = mix(col, mix(col, cMid, 0.4), limb * up * 0.6);
 col = mix(col, cDark * 1.4, limb * smoothstep(0.25, 0.75, sin((P.y + P.x * 0.4) * 5.0 + mott * 3.0)) * up * 0.6);
@@ -335,21 +362,40 @@ col = mix(col, col * (0.8 + 0.12 * lzNoise(P * 9.0)), (1.0 - detail) * 0.9);
 // paler than others (a uniform ivory reads as rows of white dots), and faintly
 // amber where the very tip is thin
 float spikePale = mix(0.3, 0.75, smoothstep(0.25, 0.75, lzNoise(P * 3.1 + 4.0)));
-col = mix(col, mix(col * 1.25, cCream * 0.92, 0.6), isSpike * smoothstep(0.1, 0.75, spikeT) * spikePale);
+col = mix(col, mix(col * 1.25, cCream * 0.92, 0.6), isSpike * smoothstep(0.1, 0.75, spikeT) * spikePale * (1.0 - 0.8 * beardBlack));
 // tubercles: dark brown over the back, where their rows make much of the pattern;
 // elsewhere the skin's own colour, a little paler and worn at the tip
 col = mix(col, col * 0.45, isTuber * back * smoothstep(0.1, 0.6, spikeT) * 0.75);
 col = mix(col, col * 1.18 + vec3(0.02, 0.015, 0.008), isTuber * (1.0 - back) * smoothstep(0.4, 1.0, spikeT) * 0.6);
-col = mix(col, vec3(0.42, 0.26, 0.12), isSpike * smoothstep(0.8, 1.0, spikeT) * 0.45);
+col = mix(col, vec3(0.42, 0.26, 0.12), isSpike * smoothstep(0.8, 1.0, spikeT) * 0.45 * (1.0 - 0.7 * beardBlack));
 // the ear opening
 col = mix(col, vec3(0.025, 0.016, 0.012), ear * 0.92);
 // Claws and mouth.
 vec3 claw = uPal[7];
 col = mix(col, claw, smoothstep(0.25, 0.6, vAux.y));
 float deep = (1.0 - smoothstep(0.15, 0.4, zn));
-col = mix(col, mix(vec3(0.07, 0.035, 0.03), vec3(0.5, 0.19, 0.16), deep), vAux.z);
+col = mix(col, mix(vec3(0.24, 0.10, 0.08), vec3(0.5, 0.19, 0.16), deep), vAux.z);
 // Dust on the dry skin.
-col = mix(col, vec3(0.45, 0.37, 0.27), uDust * up * (0.5 + 0.5 * lzNoise(P * 6.0)) * (1.0 - uWet));
+vec3 wetHere = texture2D(uWetMap, (P.xz - uWetPlace.xy) / uWetPlace.zw).rgb;
+// (what the light scales shed runs into the seams between them and stays there longest)
+float wet = clamp(max(uWet, mix(wetHere.g, wetHere.r, smoothstep(-0.35, 0.05, nR.y))) * 1.35 - 0.35 * sH * detail * (1.0 - wetHere.r), 0.0, 1.0);
+col = mix(col, vec3(0.45, 0.37, 0.27), uDust * up * (0.5 + 0.5 * lzNoise(P * 6.0)) * (1.0 - wet));
+// Wet skin is darker and deeper in colour.
+col = mix(col, col * col * 0.55 + col * vec3(0.52, 0.47, 0.43), wet * 0.85);
+// Drops standing on the scales: here and there a large one among many small.
+vec3 beadG = vec3(0.0); float bead = 0.0;
+if (wetHere.b > 0.01 && nR.y > -0.5) {
+  vec3 bg; vec2 size = vec2(5.2, 11.0);
+  for (int k = 0; k < 2; k++) {
+    float f = k == 0 ? size.x : size.y; vec2 b = lzDrop(P * f + 3.7 * float(k), bg);
+    float r = 0.40 * fract(b.y * 7.31) * smoothstep(0.0, 0.25, wetHere.b * 1.3 - fract(b.y * 3.77)) + 0.0001;
+    float in01 = b.x / r;
+    if (in01 < 1.0 && r > 0.10) {float s = sqrt(1.0 - in01 * in01); bead = max(bead, smoothstep(0.0, 0.25, 1.0 - in01)); beadG = bg * in01 / max(s, 0.35) ;}
+  }
+  bead *= 1.0 - smoothstep(0.35, 0.9, length(fwidth(P)) * 9.0);
+}
+// A drop gathers the light on its far side and looks dark where the light comes in.
+col *= 1.0 - 0.22 * bead;
 diffuseColor.rgb = col;
 `)
       .replace('#include <roughnessmap_fragment>', `
@@ -359,14 +405,17 @@ roughnessFactor = mix(roughnessFactor, 0.4, smoothstep(0.25, 0.6, vAux.y));
 roughnessFactor = mix(roughnessFactor, 0.28, vAux.z);
 roughnessFactor = mix(roughnessFactor, 0.48, isSpike);
 roughnessFactor = mix(roughnessFactor, 0.55, isTuber);
-roughnessFactor = mix(roughnessFactor, 0.22, uWet * 0.8);
+roughnessFactor = mix(roughnessFactor, 0.24, wet * 0.85);
+roughnessFactor = mix(roughnessFactor, 0.07, bead);
 `)
       .replace('#include <normal_fragment_maps>', `
 {
   // bump from the scale height field's gradient (rest space, cm)
-  vec3 nRest = normalize(vRestN);
+  vec3 nRest = normalize(vRestN + vPuffN);
   float amp = mix(0.011, 0.022, max(limb, tailW)) * mix(1.0, 0.7, belly * (1.0 - headK)) * mix(1.0, 1.5, headK) * mix(1.0, 0.8, lipBand);
   vec3 g = sGrad * amp * detail * (1.0 - clawK) * (1.0 - vAux.z) * (1.0 - ear);
+  // Water lies level across the smallest scales and rounds up into drops.
+  g *= 1.0 - 0.35 * wet; g = mix(g, beadG * 0.9, bead);
   vec3 nP = normalize(nRest - (g - dot(g, nRest) * nRest));
   normal = normalize(vSkinN * nP);
 }
@@ -378,6 +427,7 @@ roughnessFactor = mix(roughnessFactor, 0.22, uWet * 0.8);
   vec3 nV = normalize(normal);
   float backL = max(0.0, dot(-nV, uKeyDirView));
   float through = pow(max(0.0, dot(-normalize(vViewPosition), uKeyDirView)), 3.0);
+  if (bead > 0.0) {vec3 bn = normalize(vSkinN * normalize(beadG + 1e-4)); totalEmissiveRadiance += (diffuseColor.rgb * 1.2 + 0.02) * uKeyColor * bead * max(0.0, dot(bn, -uKeyDirView)) * smoothstep(0.25, 0.8, length(beadG)) * 0.5;}
   totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.62, 0.36) * uKeyColor * thin * (backL * 0.55 + through * 1.1) * 0.8;
 }`)
       .replace('#include <aomap_fragment>', `
@@ -390,7 +440,7 @@ roughnessFactor = mix(roughnessFactor, 0.22, uWet * 0.8);
 }
 `);
   };
-  material.customProgramCacheKey = () => 'lizard-skin-v11';
+  material.customProgramCacheKey = () => 'lizard-skin-v12';
   return {material, uniforms};
 }
 
@@ -578,8 +628,54 @@ export class LizardModel {
     ];
   }
 
+  /** Index entries of the whole skin, and of all but the bridges between the lips. */
+  private skins: [whole: number, parted: number] | null = null;
+  /** The sculpt's lips are one skin, which would stretch across an open mouth in
+   * strings. Its few bridges, and the flat fold behind them which `mouthLining` replaces,
+   * go to the end of the list, to be left out while the mouth is open, and what borders the gap belongs to one jaw or the other. */
+  partLips() {
+    const g = this.mesh.geometry, x = g.attributes.position as THREE.BufferAttribute, ids = g.attributes.skinIndex as THREE.BufferAttribute, w = g.attributes.skinWeight as THREE.BufferAttribute;
+    const head = this.bone('head'), jaw = this.bone('jaw'), index = g.index!.array as Uint32Array;
+    const side = new Uint8Array(x.count), aux = g.attributes.aux as THREE.BufferAttribute;
+    for (let i = 0; i < x.count; i++) {
+      if (x.getX(i) < 10.55) continue;
+      let h = -1, j = -1;
+      for (let k = 0; k < 4; k++) if (w.getComponent(i, k) > 0) {const b = ids.getComponent(i, k); if (b === head) h = k; else if (b === jaw) j = k;}
+      const wh = h < 0 ? 0 : w.getComponent(i, h), wj = j < 0 ? 0 : w.getComponent(i, j);
+      if (wh + wj < .5) continue;
+      side[i] = wj > wh ? 2 : 1;
+      if (h < 0 || j < 0) continue;
+      const own = THREE.MathUtils.clamp((x.getX(i) - 10.55) / .4, 0, 1), to = THREE.MathUtils.lerp(wj, wj > wh ? wh + wj : 0, own);
+      w.setComponent(i, j, to); w.setComponent(i, h, wh + wj - to);
+    }
+    const line = [...this.data.mouth].reverse(), inside = (i: number) => aux.getZ(i) > .12 || inMouth(line, x.getX(i), x.getY(i), x.getZ(i));
+    const kept: number[] = [], bridges: number[] = [];
+    for (let t = 0; t < index.length; t += 3) {
+      const a = index[t], b = index[t + 1], c = index[t + 2], sides = side[a] | side[b] | side[c];
+      (Math.min(x.getX(a), x.getX(b), x.getX(c)) > 10.75 && (sides === 3 || inside(a) && inside(b) && inside(c)) ? bridges : kept).push(a, b, c);
+    }
+    index.set(kept); index.set(bridges, kept.length);
+    g.index!.needsUpdate = w.needsUpdate = true; this.skins = [index.length, kept.length];
+    this.root.add(this.mouth = mouthLining(this, head, jaw));
+  }
+  private mouth?: THREE.Mesh;
+  private shadow?: THREE.Material;
+  /** What the skin shows of a gape and of a puffed beard. */
+  private showFace() {
+    const open = this.gape > .03;
+    if (this.skins) {this.mesh.geometry.setDrawRange(0, this.skins[open ? 1 : 0]); this.mouth!.visible = open;}
+    if (this.skin.uDisplay.value > .01) this.mesh.customDepthMaterial = this.beard;
+    else if (this.shadow) this.mesh.customDepthMaterial = undefined;
+  }
+  private get beard() {return this.shadow ??= beardShadow(this.skin.uDisplay);}
+  /** Does something with the mesh as it is while its beard is out: its shadow is then another one. */
+  withBeard<T>(what: () => T): T {const {mesh} = this, own = mesh.customDepthMaterial; mesh.customDepthMaterial = this.beard; try {return what();} finally {mesh.customDepthMaterial = own;}}
+  /** How far the jaws are apart, 0..1. */
+  gape = 0;
+
   /** Call after bone matrices change: follows the eyes, lids and tongue. */
   syncAttachments() {
+    this.showFace();
     const head = this.bone('head'), jaw = this.bone('jaw');
     // headWorld * inverse(headBind) maps sculpt-space positions on the head into the scene.
     const headM = this.tmp.copy(this.bones[head].matrix).multiply(this.tmp2.copy(this.bind[head]).invert());

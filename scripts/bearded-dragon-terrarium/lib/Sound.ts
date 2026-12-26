@@ -7,11 +7,12 @@ import {TANK} from './Case';
 type Place = {readonly x: number; readonly y: number; readonly z: number};
 /** What is listened to. Everything is only read, or calls back; nothing here moves anything. */
 export interface Heard {
-  brain: {heat: number; onCrunch?: (p: THREE.Vector3, strength: number, soft?: number) => void; onMunch?: (p: THREE.Vector3, strength: number) => void};
+  brain: {heat: number; onCrunch?: (p: THREE.Vector3, strength: number, soft?: number, wet?: boolean) => void; onMunch?: (p: THREE.Vector3, strength: number) => void};
   rig: {readonly motion: {speed: number}; onFootDown?: (p: THREE.Vector3, front: boolean) => void; tailPoint(i: number): THREE.Vector3};
   insects: {
     onChirp?: (c: {pos: THREE.Vector3}, pulses: number, period: number, strength: number) => void;
     onHop?: (c: {pos: THREE.Vector3}, strength: number) => void; onLand?: (c: {pos: THREE.Vector3}, strength: number) => void;
+    rolling?: () => {pos: THREE.Vector3; level: number} | null;
   };
   /** `kindAt` as Surface has it: 2 is wood; anything else standing above the sand is stone. */
   surface: {groundAt(x: number, z: number): number; kindAt(x: number, z: number): number};
@@ -19,10 +20,11 @@ export interface Heard {
 }
 
 /** How loud each thing is half a metre away; the takes themselves are all equally strong. */
-const LOUD: Record<TakeKind, number> = {sandFore: .13, sandHind: .18, stone: .15, wood: .15, scoop: .27, kick: .34, shell: .38, pulp: .20, leaves: .26, lap: .20, patter: .06, pulse: .36};
-const STEADY: Record<LoopKind, number> = {chorusLeft: .015, chorusRight: .015, hum: .020, room: .028, drag: .14};
+const LOUD: Record<TakeKind, number> = {sandFore: .13, sandHind: .18, stone: .15, wood: .15, scoop: .27, kick: .34, shell: .38, pulp: .20, leaves: .26, lap: .20, patter: .06, pulse: .36, knock: .30, hiss: .13, squish: .26, tock: .30, spray: .20, splash: .24, drip: .10, shutter: .16};
+const STEADY: Record<LoopKind, number> = {chorusLeft: .015, chorusRight: .015, hum: .020, room: .028, drag: .14, roll: .055};
 /** Sounds at once; the last few places are kept for the dragon's own. */
 const VOICES = 14, SMALL = 9;
+const P = new THREE.Vector3();
 const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
 
 /**
@@ -33,6 +35,8 @@ const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
 export class Sound {
   /** The visitor wants to hear it. */
   on = false;
+  /** What time runs at in the picture: in slow motion everything sounds lower, longer and a little farther off. */
+  pace = 1;
   private ctx?: AudioContext;
   private out!: GainNode;
   private takes = new Map<TakeKind, AudioBuffer[]>();
@@ -60,7 +64,7 @@ export class Sound {
   listen(to: Heard) {
     this.heard = to;
     const {brain, rig, insects} = to;
-    brain.onCrunch = (p, strength, soft = 0) => this.bite(p, strength, clamp(soft, 0, 1));
+    brain.onCrunch = (p, strength, soft = 0, wet = false) => wet ? this.play('squish', p, strength) : this.bite(p, strength, clamp(soft, 0, 1));
     brain.onMunch = (p, strength) => this.play('leaves', p, .4 + .6 * strength);
     rig.onFootDown = (p, front) => this.foot(p, front);
     insects.onChirp = (c, pulses, period, strength) => this.chirp(c, pulses, period, strength);
@@ -90,10 +94,20 @@ export class Sound {
     out.connect(limit); limit.connect(after); after.connect(ctx.destination);
     this.out = out; this.ctx = ctx;
     for (const kind of Object.keys(TAKES) as TakeKind[]) this.takes.set(kind, []);
+    for (const kind of this.wanted) this.prepare(kind);
     // One of each first, then the others.
-    for (let n = 0; n < 8; n++) for (const kind of Object.keys(TAKES) as TakeKind[]) if (n < TAKES[kind].takes) this.missing.push(() => this.make(kind, n));
+    for (let n = 0; n < 8; n++) for (const kind of Object.keys(TAKES) as TakeKind[]) if (n < TAKES[kind].takes && !this.wanted.has(kind) && !(TAKES[kind] as Recipe).late) this.missing.push(() => this.make(kind, n));
     document.addEventListener('visibilitychange', () => {if (this.on) document.hidden ? this.halt() : this.wake();});
   }
+
+  /** Asks for the sounds of something that is not always about, before it is heard for the first time. */
+  prepare(kind: TakeKind) {
+    if (this.ctx && this.takes.get(kind)!.length) return;
+    if (this.ctx && !this.made.has(kind)) {this.made.add(kind); for (let n = 0; n < TAKES[kind].takes; n++) this.missing.push(() => this.make(kind, n));}
+    this.wanted.add(kind);
+  }
+  private wanted = new Set<TakeKind>();
+  private made = new Set<TakeKind>();
 
   private make(kind: TakeKind, n: number) {
     const ctx = this.ctx!, sides = take(kind, n, ctx.sampleRate), {space = 0}: Recipe = TAKES[kind];
@@ -128,13 +142,15 @@ export class Sound {
     if (this.time >= this.nextAmbience) {this.nextAmbience = this.time + .1; this.ambience(heard);}
   }
 
-  private ambience({brain, rig}: Heard) {
+  private ambience({brain, rig, insects}: Heard) {
     const day = brain.heat, night = clamp(1 - day * 1.4, 0, 1), lamp = this.hear(this.lamp);
     this.hold('chorusLeft', night, -.75); this.hold('chorusRight', night, .75);
     this.hold('hum', day * lamp.gain, lamp.pan); this.hold('room', .35 + .65 * day, 0);
     const tail = this.hear(rig.tailPoint(5));
     // Slow dragging is silent: grains roll instead of rubbing.
     this.hold('drag', clamp((this.rubbing - .05) / .45, 0, 1) ** 1.3 * tail.gain, tail.pan, .05);
+    const round = insects.rolling?.(), way = round && this.hear(round.pos);
+    if (way || this.steady.has('roll')) this.hold('roll', way ? round!.level ** .8 * way.gain : 0, way ? way.pan : 0, .05);
   }
 
   /** Lets a steady sound glide to a level. It exists only while it can be heard. */
@@ -175,6 +191,9 @@ export class Sound {
     return node;
   }
 
+  /** How much lower a slowed sound is: by the full measure a bite would be nothing but a rumble. */
+  private get bass() {return this.pace < .999 ? Math.max(.4, this.pace ** .45) : 1;}
+
   /** A place for one more sound until `end`, if there is one. */
   private room(end: number, places = VOICES) {
     const now = this.ctx!.currentTime; this.busy = this.busy.filter(t => t > now);
@@ -184,6 +203,7 @@ export class Sound {
 
   private voice(buffer: AudioBuffer, p: Place, level: number, rate: number, seconds: number, start = this.at) {
     const ctx = this.ctx!, {gain, pan} = this.hear(p), source = ctx.createBufferSource(), g = ctx.createGain();
+    const {bass} = this; if (bass !== 1) {rate *= bass; seconds /= bass; level *= .55 + .45 * bass;}
     source.buffer = buffer; source.playbackRate.value = rate; g.gain.value = level * gain; source.connect(g);
     const side = this.aim(g, clamp(pan + (this.r() - .5) * .08, -.85, .85));
     source.onended = () => {source.disconnect(); g.disconnect(); side?.disconnect();};
@@ -211,8 +231,15 @@ export class Sound {
     if (wet > .06) this.play('pulp', p, wet);
   }
 
+  /** How high water stands at a place, while there is any to step into. */
+  water?: (x: number, z: number) => number;
+  spray(p: Place) {this.play('spray', p, 1);}
+  splash(p: Place, strength: number) {this.play('splash', p, strength, 1.25 - .35 * clamp(strength, 0, 1.4));}
+  drip(p: Place, strength = 1) {this.play('drip', p, strength);}
+
   private foot(p: THREE.Vector3, front: boolean) {
     if (!this.live || !this.heard) return;
+    if (this.water && p.y < this.water(p.x, p.z) - .002) {this.splash(p, front ? .45 : .6); return;}
     const {surface, rig} = this.heard, hurry = clamp(rig.motion.speed / .4, 0, 1.3), strength = .5 + .85 * hurry;
     if (p.y - surface.groundAt(p.x, p.z) < .0025) this.play(front ? 'sandFore' : 'sandHind', p, strength, 1 + .08 * hurry);
     else this.play(surface.kindAt(p.x, p.z) === 2 ? 'wood' : 'stone', p, strength * (front ? .8 : 1));
@@ -224,6 +251,15 @@ export class Sound {
     if (!same) this.play(kick ? 'kick' : 'scoop', p, .5 + .5 * clamp(strength, 0, 1.4));
   }
   lap(p: THREE.Vector3) {this.play('lap', p, 1);}
+  /** A fingertip on the pane. */
+  knock(p: THREE.Vector3) {this.play('knock', p, 1);}
+  /** The dragon's own breath, driven out hard. */
+  hiss(p: THREE.Vector3, strength: number) {this.play('hiss', p, strength);}
+  /** Something light and round against stone, wood or glass; and on sand. */
+  tock(p: THREE.Vector3, strength: number, rate = 1) {this.play('tock', p, strength, rate);}
+  patter(p: THREE.Vector3, strength: number) {this.play('patter', p, strength, .7);}
+  /** A photograph is taken: heard where the camera is, and at its own speed even while the picture is slowed. */
+  shutter() {if (!this.live) return; const {pace} = this; this.pace = 1; this.play('shutter', P.setFromMatrixPosition(this.camera.matrixWorld), 1); this.pace = pace;}
 
   private chirp(c: {pos: THREE.Vector3}, pulses: number, period: number, strength: number) {
     const takes = this.live && this.takes.get('pulse')!, n = clamp(Math.round(pulses), 1, 6);
@@ -235,9 +271,9 @@ export class Sound {
     let who = this.notes.get(c);
     if (who === undefined) this.notes.set(c, who = this.males++);
     const level = LOUD.pulse * clamp(strength, 0, 1.5);
-    const {source, g} = this.voice(takes[who % takes.length], c.pos, 0, 1, seconds), {gain} = this.hear(c.pos);
+    const {source, g} = this.voice(takes[who % takes.length], c.pos, 0, 1, seconds), {gain} = this.hear(c.pos), longer = 1 / this.bass;
     // One pulse and the pause after it, going round. The first is the faintest; the steps fall in the pauses.
     if (n > 1) {source.loop = true; source.loopEnd = every;}
-    for (let i = 0; i < n; i++) g.gain.setValueAtTime(level * gain * (n > 1 ? .7 + .3 * i / (n - 1) : 1) * (.94 + .12 * this.r()), this.at + (i ? i * every - .001 : 0));
+    for (let i = 0; i < n; i++) g.gain.setValueAtTime(level * gain * (n > 1 ? .7 + .3 * i / (n - 1) : 1) * (.94 + .12 * this.r()), this.at + (i ? i * every * longer - .001 : 0));
   }
 }

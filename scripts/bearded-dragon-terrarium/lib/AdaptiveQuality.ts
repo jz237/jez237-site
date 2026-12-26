@@ -1,8 +1,9 @@
+/** (mirror: how finely what is seen in a mirror is drawn, against the picture around it.) */
 export const qualityLevels=[
-  {name:'Full',ratio:1.75,samples:4,shadow:2048,ao:true,bloom:true},
-  {name:'Balanced',ratio:1.35,samples:2,shadow:1536,ao:true,bloom:true},
-  {name:'Smooth',ratio:1,samples:0,shadow:1024,ao:false,bloom:true},
-  {name:'Light',ratio:.8,samples:0,shadow:768,ao:false,bloom:false},
+  {name:'Full',ratio:1.75,samples:4,shadow:2048,ao:true,bloom:true,mirror:1},
+  {name:'Balanced',ratio:1.35,samples:2,shadow:1536,ao:true,bloom:true,mirror:.85},
+  {name:'Smooth',ratio:1,samples:0,shadow:1024,ao:false,bloom:true,mirror:.75},
+  {name:'Light',ratio:.8,samples:0,shadow:768,ao:false,bloom:false,mirror:.6},
 ] as const;
 
 /** Frame-pacing feedback changes graphics only, never the contact solver clock.

@@ -85,7 +85,7 @@ test('resting in the hide it stays put when startled, and does not turn back to 
   b.setMode('idle','Resting in the cave');b.faceHeading=Math.PI/2;b.boredom=1e6;
   b.startle(new THREE.Vector3(I.x,0,I.z-.12));
   assert.equal(b.mode,'idle','it is already in its refuge');
-  const cricket={state:'ground',pos:new THREE.Vector3(HIDE.x-.175,.02,HIDE.z+.3),vel:new THREE.Vector3(),alive:true};
+  const cricket={kind:'cricket',state:'ground',pos:new THREE.Vector3(HIDE.x-.175,.02,HIDE.z+.3),vel:new THREE.Vector3(),alive:true};
   b.startHunt(cricket);
   assert.equal(b.caveExit,-1,'back out first');assert.equal(b.faceHeading,null);
 });

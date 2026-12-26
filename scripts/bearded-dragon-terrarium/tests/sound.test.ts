@@ -224,3 +224,13 @@ test('the dragon walks exactly the same way whether it is listened to or not, an
   assert.deepEqual(heard.poses,quiet.poses);
   assert.ok((heard.kinds.get('stone')??0)>=4&&(heard.kinds.get('sandFore')??0)+(heard.kinds.get('sandHind')??0)>=4,JSON.stringify([...heard.kinds]));
 });
+
+test('in slow motion everything sounds lower, longer and fainter, except the camera, and is as before afterwards',()=>{
+  const s=set();s.sound.toggle();s.run(2);
+  const steps=(pace:number)=>{s.sound.pace=pace;let rate=0,level=0;for(let k=0;k<30;k++){s.heard.rig.onFootDown!(at(),true);const [source,gain]=s.ctx.nodes.slice(-3);rate+=source.playbackRate.value/30;level+=gain.gain.value/30;s.run(.3);}return {rate,level};};
+  const usual=steps(1),slow=steps(.2),after=steps(1);
+  assert.ok(slow.rate<usual.rate*.6&&slow.rate>usual.rate*.35&&slow.level<usual.level*.9);assert.ok(Math.abs(after.rate/usual.rate-1)<.05);
+  s.sound.pace=.2;s.heard.insects.onChirp!({pos:at()},3,.05,1);const [chirp,loud]=s.ctx.nodes.slice(-3),e=loud.gain.events;
+  assert.ok(Math.abs((e[1].at-e[0].at)*chirp.playbackRate.value-.05)<.003,'a slowed chirp still steps in its pauses');s.run(1);
+  s.sound.shutter();assert.ok(s.ctx.nodes.at(-3)!.playbackRate.value>.8,'the shutter is the visitor\'s own');assert.equal(s.sound.pace,.2);
+});

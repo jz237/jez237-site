@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {TANK} from './Case';
+import {TOE} from './ClimbingStone';
 import {dataTexture, mulberry32} from './Textures';
 
 /** Side of the repeating patch of grains (m) and its texels: grains of a third to three quarters of a millimetre. */
@@ -62,6 +63,8 @@ export function sandGrains(size = SIZE, seed = 9113) {
 export interface SandUniforms {
   [name: string]: {value: unknown};
   uTracks: {value: THREE.Texture | null}; uSite: {value: THREE.Texture | null};
+  /** Where water has fallen; a single dry texel until some has. */
+  uDamp: {value: THREE.Texture | null}; uDampSize: {value: THREE.Vector2};
   /** Origin and size of the track map, one texel in it, and of the site map. */
   uTrackMap: {value: THREE.Vector4}; uTrackTexel: {value: THREE.Vector2}; uSiteMap: {value: THREE.Vector4};
   /** 1 for the full blend of grain, 0 for a single copy of it on a slow graphics processor. */
@@ -79,7 +82,7 @@ export function sandMaterial(grains: ReturnType<typeof sandGrains>, cut = false)
   const material = new THREE.MeshStandardMaterial({color: 0xffffff, roughness: .96});
   const uniforms: SandUniforms = {
     uGrain: {value: grains.colour}, uGrainSlope: {value: grains.slope},
-    uTracks: {value: blank(0, 0, 0, 0)}, uSite: {value: blank(0, 0, 128, 128)},
+    uTracks: {value: blank(0, 0, 0, 0)}, uSite: {value: blank(0, 0, 128, 128)}, uDamp: {value: null}, uDampSize: {value: new THREE.Vector2(TANK.w, TANK.d)},
     uTrackMap: {value: new THREE.Vector4(-TANK.w / 2, -TANK.d / 2, TANK.w, TANK.d)}, uTrackTexel: {value: new THREE.Vector2(1, 1)},
     uSiteMap: {value: new THREE.Vector4(-TANK.w / 2, -TANK.d / 2, TANK.w, TANK.d)}, uFine: {value: 1},
   };
@@ -90,7 +93,7 @@ export function sandMaterial(grains: ReturnType<typeof sandGrains>, cut = false)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${cut ? 'vSand = vec2(position.x + position.z, position.y);' : 'vSand = position.xz;'} vSandUp = normal;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 varying vec2 vSand; varying vec3 vSandUp;
-uniform sampler2D uGrain, uGrainSlope, uTracks, uSite;
+uniform sampler2D uGrain, uGrainSlope, uTracks, uSite, uDamp; uniform vec2 uDampSize;
 uniform vec4 uTrackMap, uSiteMap; uniform vec2 uTrackTexel; uniform float uFine;
 vec3 sandSlope; float sandGlint, sandDamp;
 const float PATCH = ${(1 / PATCH).toFixed(4)};`)
@@ -133,9 +136,19 @@ sandSlope = sandSlope * (1. - .45 * worn) - vec3(slope.x, 0., slope.y) * 2.7;
 float dim = mix(smoothstep(.12, 1.25, low), 1. - exp(-1.9 * max(low - .03, 0.)), smoothstep(0., .25, worn));
 grain *= 1. - .60 * dim + .22 * smoothstep(.12, .7, -low);
 grain *= mix(vec3(1.), vec3(.80, .77, .73), worn * .75);
-sandDamp = site.r; grain *= mix(vec3(1.), vec3(.60, .555, .51), sandDamp);
+sandDamp = site.r;
+float fell = texture2D(uDamp, (vSand + vec2(${(TANK.w / 2).toFixed(3)}, ${(TANK.d / 2).toFixed(3)})) / uDampSize).r;
+// Fine drops first show as separate dark specks and run together as more of them fall.
+if (fell > .004) {
+  float speck = .55 * texture2D(uGrain, far * .42).g + .45 * texture2D(uGrain, far.yx * .19).g, edge = .16 + .25 * fell;
+  sandDamp = max(sandDamp, smoothstep(speck - edge, speck + edge, fell * 1.12) * smoothstep(0., .12, fell));
+}
+grain *= mix(vec3(1.), vec3(.60, .555, .51), sandDamp);
 // Hardly any sky reaches the crease where something stands in the sand.
 float crease = smoothstep(.62, 1., site.g);
+// (There is none where the incline runs out flush.)
+vec2 toe = vSand - vec2(${TOE.x.toFixed(4)}, ${TOE.z.toFixed(4)}), sill = vec2(${TOE.ax.toFixed(4)}, ${TOE.az.toFixed(4)});
+crease *= smoothstep(.022, .060, length(toe - sill * clamp(dot(toe, sill) / dot(sill, sill), -.96, .96)));
 grain *= (1. + .05 * site.g) * (1. - .42 * crease * crease);`}
 diffuseColor.rgb *= grain;`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
@@ -144,6 +157,6 @@ roughnessFactor = mix(roughnessFactor, .24, sandGlint * (1. - .6 * sandDamp)); r
 ${cut ? '' : `vec3 up = normalize(vSandUp); up = normalize(vec3(up.xz / max(up.y, .2) + sandSlope.xz, 1.).xzy);
 normal = normalize((viewMatrix * vec4(up, 0.)).xyz);`}`);
   };
-  material.customProgramCacheKey = () => cut ? 'desert-sand-cut-v1' : 'desert-sand-v2';
+  material.customProgramCacheKey = () => cut ? 'desert-sand-cut-v1' : 'desert-sand-v4';
   return material;
 }

@@ -4,7 +4,7 @@ A separate dry habitat for the dragon formerly in Weatherglass's rainforest. The
 
 - Live route: https://jez237.com/demos/bearded-dragon-terrarium/
 - Build: `npm ci && npm run build`
-- Controls: drag to orbit, scroll/pinch to zoom, Follow dragon, Feed cricket (then tap to place), Fresh greens, colour morphs, sound (off until switched on) and a lamp schedule. Keys F, M, H, R, S, 1 and 2. `?ui=0` hides the UI.
+- Controls: drag to orbit, scroll/pinch to zoom, tap the dragon to stroke it; the menus View, Feed and Play; colour morphs, sound (off until switched on), photo and a lamp schedule. The menus show the key of every entry; besides, M changes the colour, H hides the controls, S is sound, P a photo, 1 puts away what is in hand. Escape takes one step back at a time: photo card, open menu, film or dragon's eye, the thing in hand. `?ui=0` hides the UI.
 - Model: the user's existing procedural dragon from `scripts/terrarium/`, retained here with its baked binary. The page loads the same binary packed (`lib/MeshFile.ts`); it unpacks to the last byte.
 - Backdrop and sandstone texture: built-in ImageGen, with the user's image as the composition reference. The log uses CC0 Poly Haven Rough Wood maps on custom closed, displaced branches. Aloe, cacti and shrubs are 3D geometry guided by the [fal GPT Image 2 plant studies and prompts](references/plants/README.md). See [asset credits](public/ATTRIBUTION.md).
 - Habitat conditions are illustrative simulation values. Heat/light fade at night, and the dragon rests in the cool shelter. Its warm ledge, cool shaded hide, ventilation and internal UVB tube follow the broad layout principles in the [RSPCA bearded dragon guidance](https://www.rspca.org.uk/adviceandwelfare/pets/other/beardeddragon).
@@ -34,6 +34,23 @@ The Sound button (S) switches on what can be heard in the case. There are no aud
 
 Nothing of it exists before the first click, and off or in a hidden tab the audio thread stops. An event costs three nodes, at most fourteen sound at once, and a limiter keeps the total gentle. The sounds are only read off the simulation and have their own dice: listened to or not, the dragon moves identically (`tests/sound.test.ts`).
 
+## Mirror
+
+**Play → Mirror** (or **I**) stands a small mirror on a wooden foot in the open sand; a tap puts it elsewhere, and choosing it again takes it out. It shows a true reflection: the scene is drawn once more from behind the glass, into the same linear light as everything else, only for the part of the screen the pane covers and only while its face can be seen (`lib/Mirror.ts`; `lib/MirrorStand.ts` finds it a place and makes it solid).
+
+The dragon takes its image for another dragon (`lib/Rival.ts`). It notices it when it has it in view, comes near, and either draws itself up broadside with a black beard and bobs, a push-up of the forelegs on planted paws, or crouches and waves one arm slowly; the warier it is, the more likely that. After two or three bouts it has had enough, for some minutes. Prey, fright, cold, sleep and climbing come first.
+
+## The visitor's eye: automatic camera, dragon's eye, photo
+
+Three ways to see more of the animal than a fixed view of the case shows. All of them only look: the dragon goes on taking the visitor's own place for where the visitor is.
+
+- **Automatic camera** (View, key A). `lib/Director.ts` films what the dragon is doing, in some two dozen kinds of shot: the case, low on the sand with the animal coming, the eye, a paw, over its shoulder, the cricket's side of a hunt, the sleeper in its hide. It keeps to common rules of film editing: 5–14 s a shot (shorter in a hunt), a cut changes the angle by at least 30° or the size by 1.8, all of a hunt is seen from one side, the animal has room before its nose. A place is taken only if the camera stands clear of sand, stone, wood, plants and the animal, and sees its subject; if something comes between, it cuts (`lib/Sightlines.ts`). Close shots have a shallow depth of field. The strike is slowed to a fifth, with lower and longer sounds, and time is back to normal while the dragon chews. Night and the hide are exposed longer, as by a real camera, so they look lighter than in the visitor's view.
+- It starts by itself after 25 s without a touch; any input gives the view back, and one tap on its label keeps it off for the visit. It does not start by itself with `prefers-reduced-motion`, where, chosen by hand, it shows still shots only; nor with `?film=0`, `?ui=0` or a capture address.
+- **Dragon's eye** (View, key E). `lib/DragonEye.ts` stands on the brow, just clear of the skin. The head's quick flicks are softened and the horizon stays level; in a hunt the view stays with the prey. It is a picture from the dragon's place, not a claim about how it sees: a real one has eyes at the sides, a far wider field and colours we do not have. Through the front glass it sees a simple room (`lib/Room.ts`), which exists only in these two views.
+- **Photo** (key P). `lib/Photo.ts` draws the present view once more without the controls, at least twice as fine as the screen and up to 3840 px, with finer shadows and smoother edges, and offers it to save or share. Nothing leaves the device unless the visitor shares it.
+
+`lib/View.ts` keeps the visitor's place, mode and limits while another picture is shown. `tests/camera.test.ts` and `tests/camera-hunt.test.ts` film the dragon at rest, asleep, walking and hunting, and check every picture against the real meshes and the skin as it lies; `SEED=100` before the command makes other films. `tests/dragon-eye.test.ts` does the same for its own view.
+
 ## Movement research and scale
 
 The animal represents a central bearded dragon, *Pogona vitticeps*. The baked sculpt spans roughly 30 sculpt units, but its scene scale is **0.016 metres per unit**, giving an adult about **49 cm long**, including the tail. Cadence and reach use that scene scale; the old 30 cm description referred to the unscaled sculpt.
@@ -50,6 +67,9 @@ The animal represents a central bearded dragon, *Pogona vitticeps*. The baked sc
 | [Australian Museum](https://australian.museum/learn/animals/reptiles/central-bearded-dragon/) and [Taronga Zoo / NSW Education footage](https://nswdoe-prod65-04.adobecqms.net/teaching-and-learning/animals-in-schools/animals-in-schools-resources/videos-animal-care-and-management/bearded-dragon-videos). | Daytime basking, resting, shelter, shade and omnivorous feeding. Random head-bob/arm-wave performances are disabled for this solitary animal. |
 | Footage of real central bearded dragons, watched frame by frame: [running, stopping and turning](https://www.youtube.com/watch?v=y4Czt_xgJsg), [running](https://www.youtube.com/watch?v=OrMLzAe3NY4), [stalking](https://www.youtube.com/watch?v=71d8nE9VknA). | A run is one short burst at about 0.3–0.4 m/s that ends in a dead stop, chest high, for seconds. Coming about on open ground takes a second or two, with the trunk bent into a C. Timings are read off compressed video of a few animals. |
 | Footage of digging: [forepaws, then hind feet](https://www.youtube.com/watch?v=v9FggcxRvbg), [forepaw scoops](https://www.youtube.com/watch?v=TBRjm_1YUeY), [hind kicks](https://www.youtube.com/watch?v=y4Czt_xgJsg), and the habits described by [Animal Diversity Web](https://animaldiversity.org/accounts/Pogona/). | One forepaw scoops about twice a second, four to six times; the hind foot of the same side then kicks the loose sand back; it looks up for a few seconds and changes sides. |
+| Hornworm steps: [Trimmer & Issberner, 2007](https://pubmed.ncbi.nlm.nih.gov/17438205) and [crawling level and upright](https://pubmed.ncbi.nlm.nih.gov/19411539/). The claspers at the rear step first, then each pair of prolegs in front of them. | The worm's rings stand still or are carried forward in one wave from the rear. Its pace (about 3 mm/s) is chosen by eye. |
+| Reptiles and balls: a [soft-shelled turtle that pushed a ball about with its nose](https://nifplay.org/resources/library/problem-reptile-play-environmental-enrichment-play), and [monitors given a food ball](https://trace.tennessee.edu/utk_gradthes/5259). Neither is a bearded dragon. | The dragon looks, licks, pushes a few times with its snout and loses interest. It is a guess for this species. |
+| [Smith et al., 2016](https://pmc.ncbi.nlm.nih.gov/articles/PMC4920320/): in company the beard darkens within seconds to minutes; dominant animals bob the head, push up and darken, submissive ones wave an arm or flee. [Dickerson et al., 2020](https://doi.org/10.5061/dryad.fxpnvx0q3): the darker beard tends to win. [Frohnwieser et al., 2016](https://doi.org/10.1007/978-3-319-43488-9_2): head bobbing filmed by motion capture is highly stereotyped. | What the dragon shows its image in the mirror, and which of the two answers it gives. No timings of the bobs and no experiment with a mirror and *Pogona* were found: their rate (2 to 3 a second, slowing to 1), their height (about 12 mm) and how soon it tires of its image are estimates. |
 
 Visual references include the XROMM paper's two fluoroscope views and its looped forelimb reconstruction, plus Taronga's resting/perching and feeding presentation. Edited, slowed and looped footage is used for posture and limb sequencing; it is not treated as an unedited timing measurement. Speeds between the measured examples, acceleration, turning limits, tail stiffness, breathing and normalized internal drives remain engineering estimates. This is a behavior-informed animation, not a validated physiological model or husbandry guide.
 
@@ -62,6 +82,64 @@ The independent head solver checks an envelope of the actual head, neck and jaw 
 `DragonNeeds` tracks illustrative satiety, thirst and fatigue. Feeding and drinking change those drives; supported rest reduces fatigue. Temperature and environmental light retain their existing role. The simulation now runs in real seconds rather than applying a global 1.5× multiplier to physiology, behavior and gait together. Render interpolation remains separate from the 60 Hz contact solver and 120 Hz tail solver.
 
 The habitat tour and obstacle hunts sample rendered head, jaw, neck, trunk, feet and limbs in addition to controller targets. Separate tests cover lift-off continuity, different fore/hind duty factors, physical capture, gaze singularities, needs, tail stability and varied display cadence. `node --import tsx tools/measure-gait.ts` reports actual distance, cadence and support ratios on level ground; those values are simulation measurements, not additional biological evidence.
+
+### It notices you, 26 December 2026
+
+The pointer, or a finger on the screen, is a hand outside the front glass. The dragon sees it late (0.3 to 1.2 s), follows it with one eye in small jumps with holds between them, and turns its head only when the eye can no longer reach. It tires of a hand that waves on after half a minute or so, forgets one that rests, and is fresh again after a minute or two. Hunting, eating, climbing and sleep come first. `lib/Attention.ts` holds what it makes of the visitor, `lib/Notice.ts` turns pointer, taps and the key K into that, and `LizardBrain` does the moving. While nobody is about, `brain.guest` is null and nothing of this runs.
+
+How far it trusts the visitor shapes the answer. A wary dragon lies low, backs off or darts away from a fast hand, ducks from a stroke, and now and then waves a forepaw. One at ease tilts its head, comes to the glass where the hand rests, and looks out. A tap that hits neither dragon nor tool knocks on the pane: a dull sound, a fingerprint that fades, crickets that fall silent, a flick of the head. Several knocks in a short time make it warn: broadside, high on its legs, ribs spread, mouth open, the beard pushed out and black, a soft hiss. It holds that for some seconds, then calms down or goes to the hide; the black fades within about 25 s. Food it swallows and strokes it accepts build trust, pestering costs it.
+
+The beard is pushed out in the skin's vertex shader (`lib/Beard.ts`), and the open mouth has a lining and teeth of its own (`lib/Mouth.ts`); neither costs anything while the mouth is shut and the beard flat.
+
+| Evidence | Consequence for this simulation |
+| --- | --- |
+| [Australian Museum](https://australian.museum/learn/animals/reptiles/central-bearded-dragon/): faces an intruder with mouth wide open and beard puffed, swells its body and hisses; arm waving appeases. | The warning, the hiss as its only voice, and the wave of a wary animal. |
+| [Head and eye movements of *Pogona*](https://pmc.ncbi.nlm.nih.gov/articles/PMC13754232/): shifts in jumps, long holds, each eye often by itself, larger shifts with the head. | One eye fixes in jumps, the head follows more seldom. |
+| [Dickerson et al., 2020](https://doi.org/10.1016/j.anbehav.2020.10.014): how fast and how far the beard darkens predicts who wins a contest. | The beard blackens early in the warning. |
+
+No source gives the seconds of darkening and fading, of tiring, or the number of knocks it bears: about 2 s, 25 s and four or five knocks (many more once it trusts) are estimates.
+
+### Winning its trust
+
+Trust runs from 0 to 1, starts at .1 and is kept in this browser only (`lib/Trust.ts`). Under the word in the header a thin line in four lengths, one for each word, shows how far it has come; a tap on it says what helps just now.
+
+What a kindness is worth was set by simulated visits, not by observation of real animals. A cricket, hornworm or roach eaten counts .09, a blueberry .05, a meal of fresh greens .06 (once a minute), an accepted stroke .03 (every 20 s). Six insects fill it up for some minutes, so the rest of the way is greens and strokes. In eleven simulated visits with varied food, greens every two or three minutes and a stroke every 30 to 60 s (six of them with a blueberry still at .09), it went from .1 to .85 in 7 to 10 minutes in eight; the other three were stopped earlier, at .84 after 8 minutes and at .75 and .76 after 11. A second visit that begins hungry at .62 took about a minute. Up to .33 it ducks from a hand, and the page speaks of food instead of strokes. What the page says of anything dropped in depends on whether the dragon is asleep, full, tired or up on its ledge.
+
+`tests/controls.test.ts` checks those sentences, strokes, and what the pointer does with the ball; `tests/visiting.test.ts` checks how trust is kept.
+
+### Hornworm, roach, blueberry and a ball, 26 December 2026
+
+**Feed** also has a hornworm, a roach and a blueberry, and **Play** a cork ball. What the brain hunts is a `Prey` with a table entry for its kind (`lib/Prey.ts`): how it is spoken of, how big and how crisp it is, how many bites it takes. The hunt itself is the one for crickets, unchanged for them.
+
+- **Hornworm** (`Hornworm.ts`): thirteen rings on a trail, so that a ring that stands does not slide. It is no trouble to catch: jaws that close on any part of it have it. It takes a few large, wet bites, and hangs out of the mouth meanwhile. Left alone for some minutes it digs itself in.
+- **Roach** (`Roach.ts`, `Crannies.ts`): runs in bursts along edges to the nearest low roof, under the log or the ramp. The dragon looks where it vanished, waits, and goes about its day. The roach comes out again, bolder and slower each time, and digs itself in if it is never caught. How fast a dubia roach runs we found no measurement of: 0.34 m/s is chosen so that a dragon sometimes loses it.
+- **Blueberry** and **ball** (`Round.ts`, `Rolling.ts`): real rolling with weight, bounce, and drag in the sand. They give way to the dragon and never push back, so neither can block it. The ball is flicked by a tap or a short drag, or rolled past the dragon with N.
+
+At most three worms, three roaches and five berries are in the case at once. Their looks are made in idle moments after the start, or when first chosen if that comes sooner; in the case there is nothing of them before that.
+
+### Your hands, 26 December 2026
+
+*Play · Your hands* lays the visitor's two hands, palms up, in the open sand. What follows depends on trust. Wary, the dragon keeps some 40 cm away and watches; curious, it comes to the finger tips and tastes them; at ease, it lays its chin on them; trusting, it climbs across both palms, settles, is lifted 12 cm, looks about and at the visitor with its lids sinking, is let down again and walks off over the other side. A tap on the sand moves the hands, choosing them again or Escape takes them out, always after the animal has stepped off; asked to, it does so at once. Following it about with them, or pulling them away under it (a second tap within six seconds), costs trust. `?trust=0..1` sets the trust for one visit without saving it.
+
+Two hands, because one is too small for it: the dragon is 22 cm from snout to vent, a palm is 9 cm wide. Lying across two, little fingers touching, its four paws stand on the palms and only the tail hangs over, the whole body carried from below, and the animal free to come and go.
+
+- `lib/HandField.ts`: a hand 19 cm long as a distance field (rounded bones and pads, blended), meshed when it is first wanted by a worker beside the page (`HandWork.ts`), or, where there is none, in the page a little at a time (`HandShape.ts`). The solid the dragon stands on comes from the same field in coarser cells, with the furrows between the fingers bridged as a paw bridges them.
+- `lib/HandLook.ts`: skin (folds, veins, finger ridges, nails, light that comes out of the shade redder) and sleeves, which run on to the visitor's shoulders, leave by the edge of the picture and thin out softly close to the camera.
+- `lib/HandManners.ts`: what the dragon makes of it, as the brain's modes `hand` and `held`. Night, prey, meals and warming up come first, and it loses interest after each visit.
+- `lib/HandVisit.ts`: the tool, the hands' movements and the lift. The lift exists only in the picture: in the simulation hands and dragon stay on the sand, and both are drawn higher by the same movement just before each picture. Only the tail's floor sinks with it, so that the tail really hangs.
+
+`tests/hand.test.ts` and `tests/hand-manners.test.ts` run whole visits in the real case: every level of trust, nightfall in mid-air, hands torn away or asked to leave while it climbs, with the usual limits for paws, skin and leaps, and check that nothing is left behind in the ground or the maps.
+
+### Misting and a warm bath
+
+- **Mist** (menu *Play*, key W) stays in hand: press and hold to spray, a tap gives one puff. What is hit gets wet where it was hit: scales darken and carry beads, sand darkens and dries within minutes, drops hang on leaf tips and run down the front glass, and the humidity reading rises and falls back. The dragon shuts its eyes, lifts its head, licks its snout and drinks what gathers there, or a drop off a leaf nearby. A wary one, or one that has had enough, walks out of it. Asleep it sleeps on. Crickets hop away.
+- **Warm bath** (menu *Play*) sets a stoneware dish of 48 by 35 cm into the open sand, its rim 23 mm high, and takes it away again when chosen once more. The dragon looks, tastes the water, wades in and lies down for about a minute, laps, stirs a forepaw, climbs out with legs, flanks, tail and chin dark and glossy, the back drier, and leaves wet prints. It may also decline, and then the page says so. The dish never comes down on an animal or on a ball or berry, and is lifted only when the dragon is out of it; dismissed, it is climbed out of at once.
+- **How it is made.** The dish is a solid like the stones, and the dragon walks into it with the same foot contacts as everywhere. The water bends what lies in it, mirrors what stands over it and ripples where a leg or the tongue meets it. Nothing of this is built before its first use, and a case nobody sprays or bathes runs exactly as before.
+- **Sources.** Pet-care guides advise shallow water of about 85 to 92 °F for an adult, 1 to 2 inches deep ([Cuteness](https://cuteness.com/article/give-bearded-dragon-bath), [PangoVet](https://petcorner.pangovet.com/pet-health-wellness/bearded-dragons/how-to-bathe-bearded-dragons)); the Royal Veterinary College calls bathing [optional](https://rvc.ac.uk/Media/Default/Beaumont%20Sainsbury%20Animal%20Hospital/EXOTICS/Animal%20Care%20Factsheets/Bearded%20dragon%20care%202024%20jh.pdf). The dish here holds only 15 mm, less than those guides say, because the rim must stay low enough to be walked over. No study of how the animal behaves under a sprayer was found: that part, and all timings, are illustrative.
+
+### One big thing at a time
+
+Bath, hands and mirror share the open sand, so only one of them is in the case (`lib/Stage.ts`). Choosing another sends the first one away; the newcomer waits until nothing of it is left, and one sentence says so. A later choice takes the waiting one's place, and choosing the waiting one again calls it off. The dragon walks clear by itself, tail and all, within some ten seconds, a little longer if it has to be let down first or is on its way to bed. If a place does not come free, the page says so instead of waiting for ever. `tests/stage.test.ts`, `tests/stage-quick.test.ts` and `tests/stage-wait.test.ts` go through every change in the middle of tasting, lying, climbing, being held and bobbing, also with nightfall, sleep or a fright between, and compare ground and walking maps bit by bit with those before.
 
 ### Faster loading, sound and real crickets, 26 December 2026
 
@@ -79,6 +157,15 @@ The habitat tour and obstacle hunts sample rendered head, jaw, neck, trunk, feet
 The catch takes longer because the crickets walk about twice as much as before. Of twelve unscripted runs of 25 simulated minutes, 10 had no flagged issue; in the others a hind paw sank up to 3.2 mm into the crest of the ledge for a moment, 0.2 mm past the limit. All **267 regression tests** pass. See the [summary](references/validation/summary-2026-12-26.json).
 
 **What remains.** The sound was judged by measurement, not by ear, and neither it nor the loading has been tried on a real phone.
+
+### No halt at a first use, 26 December 2026
+
+Three.js makes a shader the moment something is first drawn with it, and the picture waits. The first cricket cost a frame of 240 to 370 ms that way, the start of the automatic camera up to 140 ms, the first flare of the beard 50 to 75 ms. `lib/Ahead.ts` now has the graphics card make them beforehand, beginning a second and a half after the first picture, one small piece at a time in idle moments: cricket, hornworm, roach, blueberry and its juice, ball, the beard's shadow, the print of a knock, and the depth of field.
+
+- **Shadows too.** `renderer.compile` leaves out the shaders that draw shadows. `Shaders` compiles a stand-in with the same mesh for every sort of shadow a part can throw, so nothing is left to be made when it appears. `Post.begin` and `Post.prepare` do the same for the finishing of the picture, on the triangle that is really drawn.
+- **Wanted sooner.** What is asked for before its turn is there and moves at once, but is not shown until it can be drawn; the automatic camera begins without its blur. The simulation knows nothing of either.
+- **Measured** (headless Chrome, one desktop computer that was busy with other work, high quality): some ten seconds after the start none of these first uses makes a new shader, and the first cricket's longest frame was 24 to 43 ms in most runs. Single longer frames remain in both versions, with no shader involved. Making it all costs one or two frames of 60 to 80 ms some two seconds after the first picture. Taking a photo still halts the picture for about 0.1 s.
+- **After a lost graphics card** everything is made anew, first what the picture needs, the rest in idle moments. Tried with the automatic camera running and with prey about. `tests/ahead.test.ts` covers the order, the waiting and the kinds of shadow.
 
 ### Up and down the ramp without halting, 25 December 2026
 

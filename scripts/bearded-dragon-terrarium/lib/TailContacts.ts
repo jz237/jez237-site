@@ -18,7 +18,9 @@ const ROOM = .008, FAR = .05;
 /** Static, world-space colliders. Contacts only push out; they never attract a tail to a surface. */
 export class TailContacts implements TailCollision {
   touchesSolid = false;
-  private solids: {mesh: MeshQueries; box: THREE.Box3;
+  /** The sand lies this much lower for the tail of an animal that has been lifted. */
+  sunk = 0;
+  private solids: {source: THREE.Mesh; mesh: MeshQueries; box: THREE.Box3;
     /** Per cell: a face near it, counted from 1 (0 is unvisited), and how far every point in it is known to be from the surface. */
     faces: Int32Array; clearances: Float64Array; nx: number; ny: number}[];
   /** Bounds of every solid: min x, y, z, max x, y, z. */
@@ -50,20 +52,33 @@ export class TailContacts implements TailCollision {
   private segmentNormal = new THREE.Vector3();
 
   constructor(meshes: THREE.Mesh[], private floor: (x: number, z: number) => number, private floorCeiling=Infinity) {
-    this.solids = meshes.map(mesh => {
-      mesh.updateMatrixWorld(true);
-      const geometry = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld);
-      const tree = new MeshBVH(geometry);
-      geometry.computeBoundingBox();
-      const box = geometry.boundingBox!.clone();
-      const [nx, ny, nz] = box.getSize(this.axisPoint).toArray().map(size => Math.ceil(size/CELL)+1), cells = nx*ny*nz;
-      return {mesh: new MeshQueries(tree, geometry), box, faces: new Int32Array(cells), clearances: new Float64Array(cells), nx, ny};
-    });
-    this.extents = Float64Array.from(this.solids.flatMap(({box}) => [...box.min.toArray(), ...box.max.toArray()]));
+    this.solids = meshes.map(mesh => this.fit(mesh));
+    this.extents = this.measured();
     this.rooms = this.solids.reduce((all, {box}) => all.union(box), new THREE.Box3()).expandByScalar(FAR);
     const [nx, ny, nz] = this.rooms.isEmpty() ? [0, 0, 0] : this.rooms.getSize(this.axisPoint).toArray().map(size => Math.ceil(size/ROOM)+1);
     this.roomsX = nx; this.roomsY = ny; this.room = new Float32Array(nx*ny*nz).fill(NaN);
   }
+
+  /** A solid as the tail feels it, for `place`. */
+  fit(mesh: THREE.Mesh) {
+    mesh.updateMatrixWorld(true);
+    const geometry = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld);
+    const tree = new MeshBVH(geometry);
+    geometry.computeBoundingBox();
+    const box = geometry.boundingBox!.clone();
+    const [nx, ny, nz] = box.getSize(this.axisPoint).toArray().map(size => Math.ceil(size/CELL)+1), cells = nx*ny*nz;
+    return {source: mesh, mesh: new MeshQueries(tree, geometry), box, faces: new Int32Array(cells), clearances: new Float64Array(cells), nx, ny};
+  }
+  private measured() {return Float64Array.from(this.solids.flatMap(({box}) => [...box.min.toArray(), ...box.max.toArray()]));}
+
+  /** Something put into the case for a while; it must not move while it is in. */
+  place(solid: ReturnType<TailContacts['fit']>) {this.solids.push(solid); this.changed();}
+  remove(mesh: THREE.Mesh) {
+    const at = this.solids.findIndex(s => s.source === mesh);
+    if (at >= 0) {this.solids.splice(at, 1); this.changed();}
+  }
+  /** What was known of the room round the solids no longer holds. */
+  private changed() {this.extents = this.measured(); this.room.fill(NaN);}
 
   beginStep() {this.touchesSolid = false;}
 
@@ -126,7 +141,7 @@ export class TailContacts implements TailCollision {
       this.candidate.set(mesh.x, mesh.y, mesh.z).addScaledVector(this.hitNormal, margin);
       // A side exit can sit just beneath uneven sand. Lift that exit onto the
       // floor and verify it is free instead of ejecting to a distant rock top.
-      this.candidate.y=Math.max(this.candidate.y,this.floor(this.candidate.x,this.candidate.z)+margin);
+      this.candidate.y=Math.max(this.candidate.y,this.floor(this.candidate.x,this.candidate.z)-this.sunk+margin);
       if(this.contains(mesh,this.candidate))continue;
       const distance = point.distanceToSquared(this.candidate);
       if (distance >= shortest) continue;
@@ -213,7 +228,7 @@ export class TailContacts implements TailCollision {
       this.candidate.copy(point).addScaledVector(this.direction, amount);
       // A buried rock/log base is not an available exit. Resolve into free space
       // beside it instead of fighting the sand with alternating down/up pushes.
-      if (inside && this.candidate.y < this.floorCeiling + margin && this.candidate.y < this.floor(this.candidate.x, this.candidate.z) + margin && this.exitAboveFloor(solid.mesh, point, margin)) {
+      if (inside && this.candidate.y < this.floorCeiling + margin && this.candidate.y < this.floor(this.candidate.x, this.candidate.z)-this.sunk + margin && this.exitAboveFloor(solid.mesh, point, margin)) {
         point.copy(this.bestPoint); this.direction.copy(this.bestNormal);
       } else point.addScaledVector(this.direction, amount);
       normal.add(this.direction); contact = true;
@@ -223,7 +238,7 @@ export class TailContacts implements TailCollision {
     // Noise-based sand height is expensive. Its known upper bound rejects
     // elevated limb/tail samples without changing any possible ground contact.
     if(point.y < this.floorCeiling + margin){
-      const ground = this.floor(point.x, point.z) + margin;
+      const ground = this.floor(point.x, point.z)-this.sunk + margin;
       if (point.y < ground) {point.y = ground; normal.y += 1; contact = true;}
     }
     return contact;

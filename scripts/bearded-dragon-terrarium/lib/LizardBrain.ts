@@ -3,7 +3,8 @@ import type {LizardRig} from './LizardRig';
 import type {Nav} from './Nav';
 import type {Surface} from './Surface';
 import {SurfaceKind} from './Surface';
-import type {Insects, Cricket} from './Insects';
+import type {Insects} from './Insects';
+import {NATURE, type Prey} from './Prey';
 import type {Dish} from './Dish';
 import {POOL, poolDistance, WATER_LEVEL, CAVE} from './Ground';
 import {TANK} from './Case';
@@ -12,6 +13,8 @@ import {touchesPrey} from './PreyContact';
 import {DragonNeeds} from './DragonNeeds';
 import {RestTransition} from './RestTransition';
 import {PreyObservation} from './PreyObservation';
+import type {Attention} from './Attention';
+import type {Rival} from './Rival';
 
 /**
  * Behaviour for the bearded dragon. Lizards move in short bursts and freeze,
@@ -20,7 +23,7 @@ import {PreyObservation} from './PreyObservation';
  * signal with head bobs and slow arm waves, and sleep flat at night.
  * Timings are illustrative, not measured ethology.
  */
-type Mode = 'bask' | 'idle' | 'travel' | 'drink' | 'hunt' | 'sleep' | 'display' | 'startle' | 'petted' | 'soak' | 'shelter' | 'graze' | 'sip' | 'dig';
+type Mode = 'bask' | 'idle' | 'travel' | 'drink' | 'hunt' | 'sleep' | 'display' | 'startle' | 'petted' | 'soak' | 'shelter' | 'graze' | 'sip' | 'dig' | 'hand' | 'held' | 'water';
 /** Facing straight out of the cave mouth (towards the glass). */
 const FACE_OUT = -Math.PI / 2;
 /** Where the chest rests in the hide: nose just short of the back wall, hips
@@ -75,20 +78,28 @@ export class LizardBrain {
   private cruise = 0.1;
   private speed = 0;
   private turn = 0;
-  private after: Mode = 'idle';
+  after: Mode = 'idle';
   private lookT = 0;
-  private lookPoint = new THREE.Vector3();
-  private looking = false;
+  readonly lookPoint = new THREE.Vector3();
+  looking = false;
   private pose: Pose = {clearance: 0.1, chestLift: 2.3, headPitch: 0.45, lid: 1, breath: 1};
-  private poseGoal: Pose = {clearance: 0.1, chestLift: 2.3, headPitch: 0.45, lid: 1, breath: 1};
+  poseGoal: Pose = {clearance: 0.1, chestLift: 2.3, headPitch: 0.45, lid: 1, breath: 1};
   private faceHeading: number | null = null;
-  private prey: Cricket | null = null;
-  private huntPhase: 'notice' | 'approach' | 'fix' | 'strike' | 'grip' | 'chew' | 'swallow' | 'lick' = 'notice';
+  private prey: Prey | null = null;
+  private huntPhase: 'notice' | 'approach' | 'fix' | 'strike' | 'grip' | 'chew' | 'swallow' | 'lick' | 'shove' = 'notice';
   private bites = 0;
   private biteT = 0;
   private preySide = 1;
+  /** The side of the mouth its head is shown at: where it lay when it was caught, until it is swallowed. (`preySide` is only drawn when the jaws have shut, and would let it leap across.) */
+  private shownSide = 1;
   private phaseT = 0;
   private captureWith: 'mouth' | 'tongue' | null = null;
+  /** This time it shoves it with its snout, and how often it has done so. */
+  private shoving = false;
+  private shoves = 0;
+  private watchFor = 0;
+  /** Where its jaws met on something big, which is then drawn up to them. */
+  private seized = {pos: new THREE.Vector3(), turn: new THREE.Quaternion()};
   private strikeScale=1;
   private lapCount = 0;
   private drinkPitch = -0.55;
@@ -109,7 +120,10 @@ export class LizardBrain {
   private lap = {phase: 0, period: .56, reach: 1, left: 7, pause: 0};
   private chew = {rate: 13, time: 3.2};
   private chewNod = 0;
-  private displayKind: 'bob' | 'wave' = 'bob';
+  /** What it is showing off for: a rival in the mirror, or the visitor. */
+  displayKind: 'rival' | 'wave' | 'warn' = 'rival';
+  /** Its own image in a mirror, taken for another dragon (see Rival). */
+  rival: Rival | null = null;
   private boredom = 0;
   private goal: [number, number] | null = null;
   private replans = 0;
@@ -129,7 +143,8 @@ export class LizardBrain {
   private retreatSide=0;
   private pivotRecovery:{direction:number;remaining:number;time:number;depart?:number}|null=null;
   private climbBacking=false;
-  private lateralRequest=0;
+  /** Sideways pace asked for, to its right (m/s). */
+  lateralRequest=0;
   /** How far it still means to turn (rad), and whether the tail is on its way over. */
   private turnAhead=0;
   private tailCrossing=false;
@@ -182,7 +197,7 @@ export class LizardBrain {
   private leadT = 0;
   private lickT = 0;
   private tmp2: [number, number] = [0, 0];
-  private ignorePrey = new WeakMap<Cricket, number>();
+  private ignorePrey = new WeakMap<Prey, number>();
   /** When it next compares the crickets it can see, and when it last changed its mind. */
   private preyT = 0;
   private switchedAt = -10;
@@ -194,7 +209,7 @@ export class LizardBrain {
   private huntPlace=new THREE.Vector2();
   private huntIdleT=0;
   private huntGap=0;
-  private leftPrey: Cricket | null = null;
+  private leftPrey: Prey | null = null;
   private huntNearT=0;
   private huntSides=0;
   /** The shortest way to this prey so far (m): if it gets much longer again, the prey has got away. */
@@ -231,8 +246,16 @@ export class LizardBrain {
   private lastSip = -60;
   private lastMist = -60;
   private snoutLickT = 0;
+  /** What it does with water a visitor has brought, step by step, while its mode is 'water' (see Bathing and Showered). */
+  water: {step(dt: number): {speed: number; turn: number}; /** Lying or standing still, not about to move. */ readonly still: boolean; /** Stroked meanwhile. */ stroke?(): void} | null = null;
   /** Each lick at a wet leaf. */
   onSip?: (p: THREE.Vector3) => void;
+  /** The visitor's hand in the case (see HandManners): in the modes 'hand' and 'held' it says what to do next, or null when that is over. */
+  guide: {act(dt: number): {speed: number; turn: number} | null; stroke?(): void} | null = null;
+  /** What it is doing, in one word; a hunt with its stage: 'bask', 'travel', 'hunt:strike' … */
+  get act(): string {return this.mode === 'hunt' ? 'hunt:' + this.huntPhase : this.mode;}
+  /** How far it trusts the visitor, 0 wary .. 1 trusting (see Trust); .5 where nobody is about. */
+  trust = .5;
   night = false;
   raining = false;
   heat = 1;
@@ -246,14 +269,17 @@ export class LizardBrain {
   /** 0..1 alarm (storms, lightning, sudden movement); fades over about twenty seconds. */
   stress = 0;
   cameraPos = new THREE.Vector3();
-  pointer: THREE.Vector3 | null = null;
-  private pointerPrev = new THREE.Vector3();
+  /** The visitor as it sees them, while somebody is about. */
+  guest: Attention | null = null;
   private baskSpot: [number, number, number] = [LEDGE.x + .06, LEDGE.z + .085, 0];
   private sleepSpot: [number, number, number] = [HIDE.x, DEN.z, Math.PI / 2];
   onLap?: (p: THREE.Vector3) => void;
-  /** Each bite through a cricket's shell. */
-  /** The jaws close on a cricket; `soft` (0..1) is how far it has been chewed already. */
-  onCrunch?: (p: THREE.Vector3, strength: number, soft?: number) => void;
+  /** The jaws close on a cricket; `soft` (0..1) is how far it has been chewed already, `wet` that it never had a shell. */
+  onCrunch?: (p: THREE.Vector3, strength: number, soft?: number, wet?: boolean) => void;
+  /** It has finished a meal of greens somebody had just put out. (Prey: see Insects.onEaten.) */
+  onGrazed?: () => void;
+  /** A low hiss through the open mouth. */
+  onHiss?: (p: THREE.Vector3, strength: number) => void;
   /** Each time its jaws close on leaves. */
   onMunch?: (p: THREE.Vector3, strength: number) => void;
 
@@ -323,14 +349,15 @@ export class LizardBrain {
 
   /** At lights-out, finish a mouthful and move to the shaded shelter. */
   restInHide() {
-    if (this.prey?.caught && !this.prey.eaten) return;
+    // (In the visitor's hands it waits until it is let down.)
+    if (this.prey?.caught && !this.prey.eaten || this.mode === 'held') return;
     if (!this.goTo(this.sleepSpot[0], this.sleepSpot[1], 'sleep', 0.08)) {
       this.setMode('sleep', 'Falling asleep');
       this.posePreset('sleep');
     }
   }
 
-  private posePreset(kind: 'bask' | 'alert' | 'lookout' | 'walk' | 'rest' | 'sleep' | 'drink') {
+  posePreset(kind: 'bask' | 'alert' | 'lookout' | 'walk' | 'rest' | 'sleep' | 'drink') {
     const p: Record<string, Pose> = {
       bask: {clearance: 0.05, chestLift: 2.3, headPitch: 0.45, lid: 0.85, breath: 1},
       alert: {clearance: 0.35, chestLift: 0.9, headPitch: 0.12, lid: 1, breath: 1},
@@ -346,7 +373,7 @@ export class LizardBrain {
 
   /** Plans a route; returns false if there is no way there. */
   // A normal walk between pauses; prey pursuit and startles still use bursts.
-  private goTo(x: number, z: number, then: Mode, cruise = 0.16) {
+  goTo(x: number, z: number, then: Mode, cruise = 0.16) {
     const I = this.rig.inputs;
     const path = this.nav.path(I.x, I.z, x, z);
     if (!path || path.length < 2) return false;
@@ -526,7 +553,7 @@ export class LizardBrain {
     if (!m.served || m.seen || this.tooColdToEat || this.modeT < .4) return;
     const r = this.rig, onRoute = this.caveExit || this.bowlExit || this.foodExit || this.caveEntering || r.traversing || !r.canRedirect;
     if (this.mode === 'travel' ? this.after === 'shelter' || onRoute
-      : this.mode === 'dig' ? r.digging || this.dig.phase !== 'look' : !['idle', 'bask', 'soak', 'display'].includes(this.mode)) return;
+      : this.mode === 'dig' ? r.digging || this.dig.phase !== 'look' : !['idle', 'bask', 'soak'].includes(this.mode)) return;
     m.seen = true;
     this.path = []; this.faceHeading = null;
     this.setMode('idle', 'Noticing the fresh greens');
@@ -648,6 +675,7 @@ export class LizardBrain {
   }
 
   private finishMeal() {
+    if (this.meal?.served && this.grazeBites) this.onGrazed?.();
     this.meal = null;
     if (!this.grazeBites) this.needs.greens = Math.min(this.needs.greens, .5);
     this.setMode('idle', this.dish?.remaining || !this.grazeBites ? 'Content' : 'The dish is empty');
@@ -678,10 +706,11 @@ export class LizardBrain {
       if (p.y - this.surface.heightAt(p.x, p.z) < 0.02) continue;
       for (let k = 0; k < 8; k++) {
         const a = (k / 8) * Math.PI * 2;
-        const x = p.x + Math.cos(a) * 0.066, z = p.z + Math.sin(a) * 0.066;
+        // Its mouth is this far ahead of its middle.
+        const x = p.x + Math.cos(a) * 0.125, z = p.z + Math.sin(a) * 0.125;
         // the tip must be at head height from where it stands (not down off a log)
         const h = p.y - this.surface.heightAt(x, z);
-        if (h < 0.03 || h > 0.06) continue;
+        if (h < 0.03 || h > 0.07) continue;
         if (!this.nav.reachable(x, z) || this.nav.isWet(x, z)) continue;
         const score = dc + Math.hypot(x - I.x, z - I.z) * 0.5 + rnd() * 0.05;
         if (score < bs) {bs = score; best = [x, z, Math.atan2(-(p.z - z), p.x - x)]; this.sipTip.copy(p);}
@@ -758,8 +787,8 @@ export class LizardBrain {
       const p = this.nav.randomPoint(rnd, {x0: GREENS.x + 0.2, x1: WATER.x - 0.2, z0: FRONT - 0.18, z1: FRONT - 0.135});
       if (p && Math.hypot(p[0] - I.x, p[1] - I.z) > .3 && this.goTo(p[0], p[1], 'idle')) {this.faceHeading = -Math.PI / 2 + (rnd() - 0.5) * 0.6; return;}
     }
-    // Head bobs and arm waves are social signals. This solitary animal has no
-    // conspecific stimulus, so they are not scheduled as random idle decoration.
+    // Head bobs and arm waves are social signals. This solitary animal shows them
+    // only to its own image in a mirror (see Rival), never as idle decoration.
     // explore: favour places it has not been lately, so it roams the whole case
     const options: [number, number, number][] = [];
     for (let k = 0; k < 12; k++) {
@@ -849,9 +878,10 @@ export class LizardBrain {
   }
 
   /** Can it get within striking distance of this cricket? (Remembers the ones it cannot.) */
-  private canHunt(c: Cricket, atMouth = false) {
+  private canHunt(c: Prey, atMouth = false) {
     if(this.t<this.huntReassessUntil)return false;
-    if(this.rig.needsRecovery||!atMouth&&!this.needs.wantsPrey||this.bodyTemp<.2)return false;
+    if(this.rig.needsRecovery||!atMouth&&!NATURE[c.kind].toy&&!this.needs.wantsPrey||this.bodyTemp<.2)return false;
+    if(NATURE[c.kind].toy&&(this.night||!c.tempting||!this.needs.wantsPlay))return false;
     // One in the middle of a hop is judged again once it is down.
     if(c.airborne&&c.pos.y-this.surface.heightAt(c.pos.x,c.pos.z)>=.05)return false;
     if(!this.surface.visibleFrom(this.rig.snout.clone().add(new THREE.Vector3(0,.009,0)),c.pos.clone().add(new THREE.Vector3(0,.006,0))))return false;
@@ -864,7 +894,7 @@ export class LizardBrain {
   }
 
   /** Every cricket about. (A stand-in may know only the nearest.) */
-  private crickets(): Cricket[] {
+  private crickets(): Prey[] {
     if (this.insects.available) return this.insects.available();
     const c = this.insects.nearest(this.rig.snout);
     return c ? [c] : [];
@@ -872,7 +902,7 @@ export class LizardBrain {
 
   /** What catching a cricket would take, in metres of open, level ground: the way
    * to it, and the turning, detours, climbing and hops that come on top. */
-  private preyCost(c: Cricket) {
+  private preyCost(c: Prey) {
     const I = this.rig.inputs, m = this.rig.mouth, dx = c.pos.x - I.x, dz = c.pos.z - I.z, far = Math.hypot(dx, dz);
     const aside = Math.abs(wrap(Math.atan2(-dz, dx) - I.heading));
     let cost = Math.hypot(c.pos.x - m.x, c.pos.z - m.z) + .1 * Math.max(0, aside - .35) + (aside > 1.9 ? .12 : 0);
@@ -882,11 +912,13 @@ export class LizardBrain {
     const k = Math.max(0, 1 - .1 / Math.max(far, .1));
     if (!this.nav.lineClear(I.x, I.z, I.x + dx * k, I.z + dz * k, Infinity)) cost += .2 + far * .6;
     if (c.airborne) cost += .12;
+    // Food comes before a ball.
+    if (NATURE[c.kind].toy) cost += .4;
     return cost;
   }
 
   /** The cricket that is easiest to catch, among those that can be caught at all. */
-  private bestPrey(limit = Infinity, reach = Infinity): Cricket | null {
+  private bestPrey(limit = Infinity, reach = Infinity): Prey | null {
     const options = this.crickets().filter(c => c.pos.distanceTo(this.rig.snout) < reach).map(c => ({c, cost: this.preyCost(c)}))
       .filter(p => p.cost < limit).sort((a, b) => a.cost - b.cost);
     return options.find(p => this.canHunt(p.c))?.c ?? null;
@@ -902,7 +934,7 @@ export class LizardBrain {
   private get strikeRange() {return this.rig.reach * 1.13;}
 
   /** Lets the prey go: it stands and looks after it, and does not go for it again for a while. */
-  private leavePrey(c: Cricket, status = 'Watching escaped prey') {
+  private leavePrey(c: Prey, status = 'Watching escaped prey') {
     this.ignorePrey.set(c, this.t + 25); this.prey = null; this.path = []; this.faceHeading = null;
     this.setMode('idle', status);
     this.lookPoint.copy(c.pos); this.looking = true; this.lookT = 2 + rnd() * 2;
@@ -910,9 +942,17 @@ export class LizardBrain {
     return {speed: 0, turn: 0};
   }
 
+  /** It has gone where the dragon cannot see it: it stays by the place for a while, looking there. */
+  private waitFor(c: Prey) {
+    this.leavePrey(c, `Waiting for the ${NATURE[c.kind].noun} to come out`);
+    this.ignorePrey.set(c, this.t + 1); this.boredom = 0;
+    this.lookPoint.copy(this.observation.position); this.holdFor = this.lookT = 12 + rnd() * 16;
+    return {speed: 0, turn: 0};
+  }
+
   /** Right in front of the mouth, for the taking. */
-  private atMouth(c: Cricket) {
-    if (c.airborne || c.caught) return false;
+  private atMouth(c: Prey) {
+    if (c.airborne || c.caught || NATURE[c.kind].toy) return false;
     const to = c.pos.clone().sub(this.rig.mouth), d = to.length(), f = this.rig.headForward;
     return d < .055 && (d < .015 || Math.abs(wrap(Math.atan2(-to.z, to.x) - Math.atan2(-f.z, f.x))) < .9);
   }
@@ -939,13 +979,13 @@ export class LizardBrain {
   }
 
   /** Takes up another cricket on the run: the gaze goes first, the feet follow. */
-  private switchPrey(c: Cricket, phase: 'approach' | 'fix') {
+  private switchPrey(c: Prey, phase: 'approach' | 'fix') {
     const I = this.rig.inputs, leaving = this.huntDeparture || this.caveExit || this.bowlExit || this.foodExit;
     this.leftPrey = this.prey; this.prey = c; this.switchedAt = this.t;
     this.observation.reset(); this.observation.update(.1, c.pos, true); this.sightT = 0; this.preyVisible = true;
     this.lastPreyPosition.copy(c.pos); this.huntElapsed = this.huntDistance = this.huntNoProgress = this.preyHiddenT = this.huntReplanT = 0;
     this.huntProgressAt.set(I.x, I.z, I.heading);
-    this.huntGoal = this.huntPrey = null; this.standTries = this.misses = this.huntSides = 0;
+    this.huntGoal = this.huntPrey = null; this.standTries = this.misses = this.shoves = this.huntSides = 0;
     this.huntPlace.set(I.x, I.z); this.huntIdleT = this.backT = this.huntNearT = 0; this.huntWay = Infinity;
     this.huntGap = Math.hypot(c.pos.x - I.x, c.pos.z - I.z);
     if (leaving) return;
@@ -956,7 +996,7 @@ export class LizardBrain {
   }
 
   /** A reachable spot from which the head points at the prey, nearest the lizard first. */
-  private standPoint(c: Cricket, target=c.pos): [number, number] | null {
+  private standPoint(c: Prey, target=c.pos): [number, number] | null {
     const I = this.rig.inputs;
     const start=this.nav.nearestWalkable(I.x,I.z,this.nav.mainRegion);
     const region = start ? this.nav.region[this.nav.idx(...start)] : -1;
@@ -996,7 +1036,9 @@ export class LizardBrain {
       const velocity=this.observation.velocity;
       const intercept=this.observation.age<.25&&velocity.length()>.025
         ? -(dx*velocity.x+dz*velocity.z)*.18 : 0;
-      const score = Math.hypot(sx - I.x, sz - I.z) + this.nav.costAt(sx, sz) * 0.02+intercept+stanceSpread*4;
+      const score = Math.hypot(sx - I.x, sz - I.z) + this.nav.costAt(sx, sz) * 0.02+intercept+stanceSpread*4
+        // A long body is best taken across.
+        +(c.kind==='hornworm'?.09*Math.abs(dx*Math.cos(c.heading)-dz*Math.sin(c.heading)):0);
       if (score < bestScore) {bestScore = score; best = [sx, sz];}
     }
     return best;
@@ -1012,7 +1054,7 @@ export class LizardBrain {
   }
   private visitedAt(x: number, z: number) {return this.visited[this.visitedCell(x, z)] / 60;}
 
-  startHunt(c: Cricket) {
+  startHunt(c: Prey) {
     this.nav.heedPrey(c.pos);
     if (this.prey?.caught && !this.prey.eaten) return; // one mouthful at a time
     const finishClimb=this.mode==='travel'&&this.rig.traversing&&!this.rig.canRedirect&&this.pathI<this.path.length;
@@ -1046,10 +1088,10 @@ export class LizardBrain {
       && (c.pos.x>GREENS.x+.23||this.surface.heightAt(c.pos.x,c.pos.z)>.15);
     if(this.foodExit){this.path=this.nav.path(I.x,I.z,DISH_OUT.x,DISH_OUT.z)??[];this.pathI=1;this.goal=null;}
     this.stallRef.set(I.x,I.z);this.stallHeading=I.heading;
-    this.misses=0;
+    this.misses=this.shoves=0;
     this.huntPhase = 'notice';
     this.phaseT = 0;
-    this.setMode('hunt', 'Spotted a cricket');
+    this.setMode('hunt', `Spotted ${NATURE[c.kind].a}`);
     this.posePreset('alert');
   }
 
@@ -1105,11 +1147,163 @@ export class LizardBrain {
     this.rig.inputs.display = Math.max(this.rig.inputs.display, 0.5 * strength);
   }
 
-  /** Called when the pointer touches the lizard with the hand tool. */
-  pet() {
-    if (this.mode === 'sleep' || this.mode === 'hunt') return;
-    this.stress = Math.max(0, this.stress - 0.3);
-    this.setMode('petted', 'Enjoying the attention');
+  /** A hand strokes it. Says how it takes that; a wary one ducks. */
+  pet(wary = false): 'calm' | 'ducks' | 'no' {
+    if (this.mode === 'held') {this.guide?.stroke?.(); return 'calm';}
+    // (In its bath, or on its way into it, it goes on with that.)
+    if (this.water?.stroke && (this.mode === 'water' || this.mode === 'travel' && this.after === 'water')) {this.water.stroke(); return 'calm';}
+    if (this.mode === 'sleep' || this.mode === 'hunt' || this.mode === 'graze' && !!this.dish?.inJaws || this.rig.traversing) return 'no';
+    this.ducking = wary;
+    if (!wary) this.stress = Math.max(0, this.stress - 0.3);
+    this.setMode('petted', wary ? 'Ducking from your hand' : 'Enjoying the attention');
+    return wary ? 'ducks' : 'calm';
+  }
+  private ducking = false;
+
+  // --- The visitor: what Attention may ask of it --------------------------------
+
+  /** Awake and at rest, with nothing better to do. */
+  get calm() {
+    return (['idle', 'bask', 'soak', 'shelter'].includes(this.mode) || this.mode === 'display' && this.displayKind === 'wave' && this.modeT > 3.4)
+      && !this.night && !this.prey?.caught && !this.dish?.inJaws && !this.rig.needsRecovery;
+  }
+  /** Walking on open, level ground, where it may stop at any step. */
+  private get mayStop() {
+    return this.mode === 'travel' && !this.hurry && !this.caveExit && !this.caveEntering && !this.bowlExit && !this.foodExit && !this.climbBacking && !this.about && !this.tailCrossing
+      && !this.pivotRecovery && this.retreatT <= 0 && !this.rig.traversing && this.rig.canRedirect && this.surface.heightAt(this.rig.inputs.x, this.rig.inputs.z) < .12;
+  }
+  /** Free to turn its head to the visitor. */
+  get heeds() {
+    if (this.inDen && Math.sin(this.rig.inputs.heading) > 0 || this.rig.needsRecovery) return false;
+    return this.calm && !(this.mode === 'idle' && this.meal?.served) || this.mode === 'travel' && this.pauseT > .1 && this.lickT <= 0 && !this.hurry;
+  }
+  /** Whether something out there is in its view: hardly any of it is out of sight but what lies behind its own back, or behind a stone. */
+  sees(p: THREE.Vector3) {
+    const {inputs: I, snout} = this.rig, away = Math.hypot(p.x - snout.x, p.z - snout.z);
+    if (away > 1.9 || this.inDen && Math.sin(I.heading) > 0) return false;
+    if (away > .08 && Math.abs(wrap(Math.atan2(-(p.z - I.z), p.x - I.x) - I.heading)) > 2.75) return false;
+    const target = new THREE.Vector3(clamp(p.x, -SIDE + .02, SIDE - .02), Math.max(p.y, this.surface.heightAt(p.x, p.z) + .01), clamp(p.z, -FRONT + .02, FRONT - .02));
+    return this.surface.visibleFrom(snout.clone().add(new THREE.Vector3(0, .009, 0)), target);
+  }
+  /** Stops for a look, if it is walking where it can; stays where it is otherwise. */
+  halt(seconds: number) {
+    if (this.mayStop) {this.pauseT = Math.max(this.pauseT, seconds); this.lickT = 0;} else this.stay(seconds);
+  }
+  /** Does not get up for so long yet. */
+  stay(seconds: number) {
+    if (this.meal || this.night) return;
+    if (this.mode === 'idle') this.holdFor = Math.max(this.holdFor, this.modeT + seconds);
+    else if (this.mode === 'bask' && this.bodyTemp < .76) this.baskFor = Math.max(this.baskFor, this.modeT + seconds);
+  }
+  /** Changes how it holds itself, for this step. */
+  hold(part: Partial<Pose>) {Object.assign(this.poseGoal, part);}
+  blink() {this.pose.lid = .1;}
+
+  /** Darts off a little way. */
+  shyAway(from: THREE.Vector3) {
+    if (!this.calm || this.rig.motion.transferring || this.surface.heightAt(this.rig.inputs.x, this.rig.inputs.z) > .12) return false;
+    this.startle(from); return this.mode === 'startle';
+  }
+  /** Walks off to where the hand is farther away, and looks back. */
+  withdraw(from: THREE.Vector3) {
+    const I = this.rig.inputs;
+    if (!this.calm || this.surface.heightAt(I.x, I.z) > .12) return false;
+    const away = Math.atan2(-(I.z - Math.min(from.z, FRONT)), I.x - from.x);
+    for (const turn of [0, .6, -.6, 1.2, -1.2]) {
+      const p = this.nav.nearestWalkable(I.x + Math.cos(away + turn) * .30, I.z - Math.sin(away + turn) * .30, this.nav.mainRegion);
+      if (!p || Math.hypot(p[0] - I.x, p[1] - I.z) < .16 || atHide(p[0], p[1], .11) || Math.hypot(p[0] - from.x, p[1] - from.z) < Math.hypot(I.x - from.x, I.z - from.z) + .08 || this.surface.heightAt(p[0], p[1]) > .12) continue;
+      if (this.goTo(p[0], p[1], 'idle')) {this.faceHeading = null; this.status = 'Keeping its distance'; return true;}
+    }
+    return false;
+  }
+  /** Comes to the front glass at `x`, nose out to the room. */
+  comeTo(x: number) {
+    const I = this.rig.inputs;
+    if (!this.calm || this.mode === 'shelter' || this.meal || this.bodyTemp < .4 || this.needs.wantsWater) return false;
+    const p = this.nav.nearestWalkable(clamp(x, GREENS.x + .22, WATER.x - .22), FRONT - .155, this.nav.mainRegion);
+    if (!p || p[1] < FRONT - .2) return false;
+    const face = -Math.PI / 2 + (rnd() - .5) * .5;
+    if (Math.hypot(p[0] - I.x, p[1] - I.z) < .10) {this.setMode('idle', 'Watching'); this.faceHeading = face;}
+    else {if (!this.goTo(p[0], p[1], 'idle')) return false; this.faceHeading = face; this.status = 'Coming to see you';}
+    this.holdFor = Math.max(this.holdFor, 24);
+    return true;
+  }
+  /** Lifts a forepaw and waves it slowly: no threat, no challenge. */
+  wave() {
+    const I = this.rig.inputs;
+    if (!this.calm || this.mode === 'shelter' || this.inDen || this.rig.motion.transferring || Math.abs(this.speed) > .002 || this.surface.heightAt(I.x, I.z) > .12) return false;
+    // With the paw on the side the hand is on, where it can be seen.
+    const at = this.guest?.at;
+    I.waveSide = at && wrap(Math.atan2(-(at.z - I.z), at.x - I.x) - I.heading) < 0 ? 1 : -1;
+    this.displayKind = 'wave'; this.setMode('display', 'Waving a forepaw: it means no harm');
+    return true;
+  }
+
+  /** Pestered, it makes itself big: high on its legs and broadside on, ribs spread,
+   * mouth open, the beard pushed out and black. */
+  warning: {from: THREE.Vector3; until: number; most: number; hissAt: number; knocks: number; again(): void} | null = null;
+  warn(from: THREE.Vector3) {
+    if (!(this.calm || this.mode === 'petted' || this.mayStop || this.mode === 'dig' && !this.rig.digging) || this.inDen || this.rig.motion.transferring) return false;
+    this.path = []; this.faceHeading = null; this.displayKind = 'warn';
+    this.setMode('display', 'Warning you to keep off');
+    const w = this.warning = {from: from.clone(), until: 6 + rnd() * 3, most: 24, hissAt: 1 + rnd() * .5, knocks: 0,
+      again: () => {w.knocks++; w.until = Math.max(w.until, this.modeT + 4.5 + rnd() * 2); w.hissAt = Math.min(w.hissAt, this.modeT + .25 + rnd() * .5);}};
+    this.stress = Math.max(this.stress, .7);
+    return true;
+  }
+  private warnOff(dt: number) {
+    const w = this.warning!, I = this.rig.inputs, t = this.modeT, on = smoothstep01((t - .25) / 1.1);
+    const at = Math.atan2(-(w.from.z - I.z), w.from.x - I.x), flank = Math.sin(at - I.heading) >= 0 ? 1 : -1; // (+1: it is to its left)
+    this.posePreset('alert');
+    Object.assign(this.poseGoal, {clearance: .95, chestLift: 1.6, headPitch: .17, breath: 1.5});
+    I.display = Math.max(I.display, on); this.guest!.black = Math.min(1, this.guest!.black + dt / 1.9); this.guest!.flat = on;
+    I.sideLean = damp(I.sideLean, -flank * .10 * on, 3, dt);
+    // The mouth opens after the beard, wider with each hiss.
+    const hiss = clamp(1 - Math.abs(t - w.hissAt - .55) / .65, 0, 1);
+    I.jaw = Math.max(I.jaw, .40 * smoothstep01((t - .7) / .8) + .10 * hiss);
+    if (t >= w.hissAt + 1.2) w.hissAt = t + 2.2 + rnd() * 2.6;
+    else if (t >= w.hissAt && t - dt < w.hissAt) this.onHiss?.(this.rig.mouth.clone(), .7 + .3 * rnd());
+    this.status = 'Warning you to keep off';
+    this.lookPoint.copy(w.from); I.look = this.lookPoint;
+    if (t > w.until || t > w.most) {
+      this.warning = null;
+      // Left alone it calms down where it is; pestered on, or a stranger to its visitor, it goes.
+      const go = w.knocks > 2 || rnd() < .55 - .5 * this.trust;
+      if (go && !this.night && this.seekShelter(false)) {this.clearT = -18 - rnd() * 16; this.status = 'Withdrawing to the hide'; return 0;}
+      this.setMode('idle', 'Calming down'); this.holdFor = 20 + rnd() * 9;
+      return 0;
+    }
+    // Broadside on it looks biggest. It turns on open sand only, and only if it has to.
+    const broad = wrap(at - flank * Math.PI / 2);
+    return t > .2 && t < 5 && this.surface.heightAt(I.x, I.z) < .12 && Math.abs(wrap(broad - I.heading)) > .3 ? this.turnToward(broad) : 0;
+  }
+
+  /** Lowers its head until the mouth meets water at this level, then laps, stopping now and then to swallow. */
+  private lapAt(level: number, drinking: boolean, dt: number) {
+    const I = this.rig.inputs, lap = this.lap;
+    if (lap.pause <= 0) this.drinkPitch = clamp(this.drinkPitch - (this.rig.mouth.y - (level + 0.002)) * 22 * dt, -1.1, 0.2);
+    this.poseGoal.headPitch = this.drinkPitch;
+    if (drinking) {
+      if (lap.pause > 0) {
+        // tongue in, the throat works the water down
+        lap.pause -= dt;
+        I.swallow = Math.max(I.swallow, 0.22);
+      } else {
+        const before = lap.phase;
+        lap.phase += dt / lap.period;
+        I.tongue = lap.phase < 0.35 ? Math.sin((lap.phase / 0.35) * Math.PI) * lap.reach : 0;
+        I.jaw = Math.max(I.jaw, I.tongue * 0.18);
+        if (before <= 0.15 && lap.phase > 0.15) {
+          this.needs.drink(.03);
+          this.onLap?.(this.rig.mouth.clone());
+        }
+        if (lap.phase >= 1) {
+          // No two strokes are alike, and after several it stops to swallow.
+          lap.phase = 0; lap.period = 0.5 * (0.8 + 0.4 * rnd()); lap.reach = 0.75 + 0.25 * rnd();
+          if (--lap.left <= 0) {lap.left = 5 + Math.floor(rnd() * 5); lap.pause = 0.6 + rnd() * 0.8;}
+        }
+      }
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -1131,7 +1325,8 @@ export class LizardBrain {
     if (this.mode !== 'hunt' || this.huntPhase !== 'strike') I.tongueReach = damp(I.tongueReach, 0, 20, dt);
     I.swallow = damp(I.swallow, 0, 3, dt);
     I.bob = damp(I.bob, 0, 20, dt);
-    I.wave = damp(I.wave, 0, 3, dt);
+    I.wave = 0;
+    if (I.paddle) I.paddle = I.paddle < .012 ? 0 : damp(I.paddle, 0, 3, dt);
     this.chewNod = 0;
     if (this.mode !== 'bask') {
       // Leaving the lamp ends a gape; the mouth closes as slowly as it opened.
@@ -1151,18 +1346,12 @@ export class LizardBrain {
     this.bodyTemp += (this.envTemp - this.bodyTemp) * (1 - Math.exp(-dt / 32));
     this.stress = Math.max(this.storm > 0.4 ? 0.45 * this.storm : 0, this.stress - dt / 18);
     I.tone = damp(I.tone, clamp((0.5 - this.bodyTemp) * 2.4, -1, 1), 0.4, dt);
-    I.beardDark = damp(I.beardDark, smoothstep01((this.stress - 0.25) / 0.5), 1.5, dt);
+    I.beardDark = damp(I.beardDark, Math.max(smoothstep01((this.stress - 0.25) / 0.5), this.guest?.black ?? 0), 1.5, dt);
     const flatGoal = this.mode === 'bask' ? clamp((0.9 - this.bodyTemp) * 2.2, 0.25, 1) * Math.min(1, 0.3 + this.lampOnIt) : this.mode === 'soak' || this.mode === 'sleep' ? 0.25 : 0;
-    I.flatten = damp(I.flatten, flatGoal, 1.2, dt);
+    I.flatten = damp(I.flatten, Math.max(flatGoal, this.guest?.flat ?? 0), 1.2, dt);
 
-    // Sudden close movement of the pointer near the head makes it flinch away.
-    // (not with a cricket in its jaws: it finishes the mouthful first)
-    if (this.pointer && this.mode !== 'sleep' && this.mode !== 'startle' && this.mode !== 'petted' && !this.prey?.caught) {
-      const pv = this.pointer.distanceTo(this.pointerPrev) / Math.max(dt, 1e-3);
-      const close = this.pointer.distanceTo(this.rig.snout) < 0.06;
-      if (close && pv > 0.8 && rnd() < 0.25) this.startle(this.pointer);
-      this.pointerPrev.copy(this.pointer);
-    }
+    this.guest?.before(dt);
+    if (this.mode !== 'display') {this.warning = null; I.sideLean = damp(I.sideLean, 0, 3, dt);}
     // A cricket in the jaws is always finished off, whatever interrupted the meal
     // (and after a long while it is simply swallowed, so one is never carried for ever).
     if (this.prey?.caught && !this.prey.eaten) {
@@ -1180,7 +1369,7 @@ export class LizardBrain {
     // A storm sends it to the cave.
     const stormy = this.storm > 0.42 || (this.raining && this.storm > 0.25);
     if (stormy && !this.sheltering && this.mode !== 'startle' && this.modeT > 0.5) this.seekShelter(false);
-    if (!this.night && !this.sheltering && this.mode !== 'hunt' && this.mode !== 'startle' && !this.dish?.inJaws && (this.preyT -= dt) <= 0) {
+    if (!this.night && !this.sheltering && this.mode !== 'hunt' && this.mode !== 'startle' && this.mode !== 'display' && this.mode !== 'held' && !this.dish?.inJaws && (this.preyT -= dt) <= 0) {
       this.preyT = .15;
       const near = this.mode !== 'sleep' ? this.preyAtMouth() : null;
       if (near) {
@@ -1193,10 +1382,16 @@ export class LizardBrain {
         const prey = climbing ? null : this.bestPrey(this.temptation, .6);
         const seen = prey ?? this.insects.nearest(this.rig.snout);
         if (prey && !prey.airborne) this.startHunt(prey);
-        else if (seen && this.mode !== 'travel' && this.mode !== 'graze') {this.lookPoint.copy(seen.pos); this.looking = true; this.lookT = 0.8;}
+        else if (seen && this.mode !== 'travel' && this.mode !== 'graze') {
+          this.lookPoint.copy(seen.pos); this.looking = true; this.lookT = 0.8;
+        }
+        // (Only for as long as it rolls.)
+        if (seen?.moving && this.mode === 'idle' && this.modeT > 1) this.status = 'Watching the ball';
+        else if (this.mode === 'idle' && this.status === 'Watching the ball') this.status = 'Watching';
       }
     }
     this.noticeGreens();
+    this.rival?.heed(this, dt);
 
     // Lights out: wind down promptly.
     if (this.night && (this.mode === 'bask' || this.mode === 'idle' || this.mode === 'display' || this.mode === 'dig') && this.modeT > 2.5) this.chooseActivity();
@@ -1250,19 +1445,16 @@ export class LizardBrain {
         break;
       }
       case 'display': {
-        this.posePreset('alert');
-        if (this.displayKind === 'bob') {
-          const k = this.modeT;
-          if (k > 0.4 && k < 2.2) {
-            I.bob = 0.9 * Math.max(0, Math.sin((k - 0.4) * 15));
-            I.display = Math.max(I.display, 0.6);
-          }
-          this.lookAtCamera();
-        } else {
-          if (this.modeT > 0.3 && this.modeT < 3.2) I.wave = 1;
-          this.poseGoal.headPitch = -0.05;
+        if (this.displayKind === 'warn' && this.warning) {targetTurn = this.warnOff(dt); break;}
+        if (this.displayKind === 'wave') {
+          this.posePreset('alert'); this.poseGoal.headPitch = -.05;
+          I.wave = this.modeT > .4 && this.modeT < 3.6 ? 1 : 0;
+          if (this.modeT > 4 && !this.rig.digging || this.modeT > 9) this.setMode('idle', 'Watching');
+          break;
         }
-        if (this.modeT > 4) this.setMode('idle', 'Watching');
+        if (!this.rival) {this.setMode('idle', 'Watching'); break;}
+        const r = this.rival.act(this, dt);
+        targetSpeed = r.speed; targetTurn = r.turn;
         break;
       }
       case 'travel': {
@@ -1279,31 +1471,7 @@ export class LizardBrain {
         this.posePreset('drink');
         this.status = 'Drinking';
         this.rig.inputs.look = null;
-        // lower the head until the mouth meets the water
-        const lap = this.lap;
-        if (lap.pause <= 0) this.drinkPitch = clamp(this.drinkPitch - (this.rig.mouth.y - (WATER_LEVEL + 0.002)) * 22 * dt, -1.1, 0.2);
-        this.poseGoal.headPitch = this.drinkPitch;
-        if (this.modeT > 0.8) {
-          if (lap.pause > 0) {
-            // tongue in, the throat works the water down
-            lap.pause -= dt;
-            I.swallow = Math.max(I.swallow, 0.22);
-          } else {
-            const before = lap.phase;
-            lap.phase += dt / lap.period;
-            I.tongue = lap.phase < 0.35 ? Math.sin((lap.phase / 0.35) * Math.PI) * lap.reach : 0;
-            I.jaw = Math.max(I.jaw, I.tongue * 0.18);
-            if (before <= 0.15 && lap.phase > 0.15) {
-              this.needs.drink(.03);
-              this.onLap?.(this.rig.mouth.clone());
-            }
-            if (lap.phase >= 1) {
-              // No two strokes are alike, and after several it stops to swallow.
-              lap.phase = 0; lap.period = 0.5 * (0.8 + 0.4 * rnd()); lap.reach = 0.75 + 0.25 * rnd();
-              if (--lap.left <= 0) {lap.left = 5 + Math.floor(rnd() * 5); lap.pause = 0.6 + rnd() * 0.8;}
-            }
-          }
-        }
+        this.lapAt(WATER_LEVEL, this.modeT > 0.8, dt);
         // A visit is about twenty laps with the head held still.
         if (this.modeT > 13 + rnd() * 90 * dt) {this.drinkPitch = -0.55; this.setMode('idle', 'Watching');}
         break;
@@ -1401,6 +1569,18 @@ export class LizardBrain {
         if (this.modeT > 5 + rnd() * 60 * dt) {this.lapCount = 0; this.lastSip = this.t; this.setMode('idle', 'Watching');}
         break;
       }
+      case 'hand':
+      case 'held': {
+        const r = this.guide?.act(dt);
+        if (!r) {this.setMode('idle', 'Watching'); break;}
+        targetSpeed = r.speed; targetTurn = r.turn;
+        break;
+      }
+      case 'water': {
+        const r = this.water?.step(dt);
+        if (r) {targetSpeed = r.speed; targetTurn = r.turn;} else this.setMode('idle', 'Watching');
+        break;
+      }
       case 'dig': {
         this.status = 'Digging a hollow in the sand';
         const r = this.digging(dt);
@@ -1412,10 +1592,15 @@ export class LizardBrain {
         this.poseGoal.lid = 0.15;
         this.poseGoal.headPitch = -0.1;
         I.look = null;
-        if (this.modeT > 3) this.setMode('idle', 'Watching');
+        if (this.ducking) {
+          // Flat to the ground, head drawn away, eyes open: it lets it pass, and does not like it.
+          Object.assign(this.poseGoal, {clearance: -.08, chestLift: -.15, headPitch: -.30, lid: .7});
+          if (this.modeT > 1.8) {this.ducking = false; this.setMode('idle', 'Watching you');}
+        } else if (this.modeT > 3) this.setMode('idle', 'Watching');
         break;
       }
     }
+    this.guest?.after(dt);
     const sand=this.throwing;
     if(sand){
       // Moved and thrown over the same few ticks, so that no hollow or heap pops up at once.
@@ -1423,7 +1608,7 @@ export class LizardBrain {
       this.onDig?.(sand.at,sand.dir,sand.strength,sand.count);sand.at.addScaledVector(sand.dir,sand.strength*.007);if(--sand.left<=0)this.throwing=null;
     }
     // Whatever calls it away, the working paw goes down first.
-    if(this.mode!=='dig'&&this.rig.digging)this.rig.endDig();
+    if(this.mode!=='dig'&&this.mode!=='display'&&this.rig.digging)this.rig.endDig();
     // Losing interest in prey does not cancel an unfinished physical recovery.
     // Keep the supported withdrawal active through a resting activity, and
     // defer new prey until the paw has landed. Otherwise idle froze the root
@@ -1443,7 +1628,7 @@ export class LizardBrain {
       if (this.mode !== 'hunt') I.tongue = Math.max(I.tongue, ph > 0.6 ? Math.sin(((ph - 0.6) / 0.4) * Math.PI) * 0.7 : 0);
     }
 
-    const resting=['idle','bask','sleep','shelter','petted'].includes(this.mode)&&Math.abs(targetSpeed)<.005&&Math.abs(targetTurn)<.1&&!this.lateralRequest;
+    const resting=(['idle','bask','sleep','shelter','petted','held'].includes(this.mode)||this.mode==='water'&&!!this.water?.still)&&Math.abs(targetSpeed)<.005&&Math.abs(targetTurn)<.1&&!this.lateralRequest;
     const transition=this.restTransition.update(dt,resting,this.rig.motion.transferring,this.rig.motion.speed,this.rig.motion.turnRate);
     targetSpeed*=transition.advance;
     I.restAdjustment=transition.adjust;
@@ -1500,7 +1685,7 @@ export class LizardBrain {
     p.lid = damp(p.lid, g.lid, this.mode === 'sleep' ? 0.6 : 5, dt);
     p.breath = damp(p.breath, g.breath, transition.breathRate, dt);
     I.clearance = p.clearance + (Math.abs(this.speed) > 0.02 ? 0.2 : 0);
-    I.chestLift = p.chestLift;
+    I.chestLift = p.chestLift + I.bob;
     I.headPitch = p.headPitch + this.chewNod;
     I.lid = p.lid;
     I.breath = p.breath;
@@ -1514,7 +1699,7 @@ export class LizardBrain {
     const previousMouth=this.rig.mouth.clone(),previousTongue=this.rig.model.tongueTip.clone();
     this.rig.update(dt);
     // (A chest the supports kept down goes on from there, and does not spring up when let go.)
-    p.chestLift = I.chestLift;
+    p.chestLift = I.chestLift - I.bob;
     // A valid planted-foot pivot can temporarily block translation at a grid
     // corner. Count only an actually blocked stance toward route retries,
     // rather than exhausting them while the accepted heading is advancing.
@@ -1525,10 +1710,15 @@ export class LizardBrain {
     // pose. An intended lunge which terrain prevents cannot catch anything.
     if(this.captureWith&&this.prey&&!this.prey.caught){
       const tongue=this.captureWith==='tongue',c=this.prey;
-      const preyCentre=c.pos.clone();preyCentre.y+=.004;
+      const n=NATURE[c.kind],preyCentre=c.pos.clone();preyCentre.y+=n.middle;
       if(touchesPrey(preyCentre,tongue?previousTongue:previousMouth,
-        tongue?this.rig.model.tongueTip:this.rig.mouth,tongue?.011:.018,this.surface.tailContacts)){
-        c.caught=true;c.airborne=false;this.onTongue=tongue;
+        tongue?this.rig.model.tongueTip:this.rig.mouth,tongue?.011:.018,this.surface.tailContacts)
+        // The jaws, as wide as they are, shut on whatever part of a long body lies between them.
+        ||!tongue&&c.line?.some(p=>touchesPrey(p,this.rig.mouth,this.rig.snout,.014,this.surface.tailContacts))){
+        if(n.toy||this.shoving)c.startle(this.rig.mouth);
+        else{c.caught=true;c.airborne=false;this.onTongue=tongue;this.seized.pos.copy(c.pos);this.seized.turn.copy(c.group.quaternion);
+          const {line}=c,lies=line?line[0].clone().sub(line[line.length-1]):new THREE.Vector3(1,0,0).applyQuaternion(c.group.quaternion);
+          this.shownSide=lies.dot(new THREE.Vector3().crossVectors(this.rig.headForward,new THREE.Vector3(0,1,0)))<0?-1:1;}
       }
     }
     // Measure accepted motion, including turns. A stuck airborne foot must
@@ -1583,18 +1773,24 @@ export class LizardBrain {
       const fwd = this.rig.headForward;
       const lat = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize().multiplyScalar(this.preySide);
       const upH = new THREE.Vector3().crossVectors(lat, fwd).normalize().multiplyScalar(this.preySide);
-      const out = (0.006 + 0.004 * (1 - c.consumed)) * (1 - c.consumed * 0.7);
+      const out = (0.006 + 0.004 * (1 - c.consumed)) * (1 - c.consumed * 0.7) * NATURE[c.kind].side;
       c.jaws = out;
       c.pos.copy(this.rig.mouth).addScaledVector(lat, out).addScaledVector(upH, -0.0022);
-      c.group.position.copy(c.pos);
+      if (this.shownSide !== this.preySide) {lat.negate(); upH.crossVectors(lat, fwd).normalize().multiplyScalar(this.shownSide);}
+      c.group.position.copy(this.rig.mouth).addScaledVector(lat, out).addScaledVector(upH, -0.0022);
       // the cricket's head points out of the side of the mouth, its back up
       const m = new THREE.Matrix4().makeBasis(lat, upH, new THREE.Vector3().crossVectors(lat, upH));
       c.group.quaternion.setFromRotationMatrix(m);
       c.group.rotation.order = 'XYZ';
+      if (NATURE[c.kind].big && this.caughtT < .12) {
+        // What is this long or broad is seen to be drawn to the lips.
+        const k = smoothstep01(this.caughtT / .12); c.pos.lerpVectors(this.seized.pos, c.pos, k); c.group.position.lerpVectors(this.seized.pos, c.group.position, k);
+        c.group.quaternion.copy(this.seized.turn.clone().slerp(c.group.quaternion, k));
+      }
     }
   }
 
-  private turnToward(h: number) {
+  turnToward(h: number) {
     const e = this.turnAhead = this.clearTurnError(h);
     const pace = Math.max(1.25, this.turnPace(e));
     return Math.abs(e) < 0.06 ? 0 : clamp(e * 3.2, -pace, pace);
@@ -1731,8 +1927,7 @@ export class LizardBrain {
     if (this.lookT < 0) {
       this.lookT = this.restTransition.settled>2?2.5+rnd()*5:0.8 + rnd() * 3;
       const r = rnd();
-      if (this.pointer && this.pointer.distanceTo(this.rig.snout) < 0.3) {this.lookPoint.copy(this.pointer); this.looking = true;}
-      else if (r < cameraBias && this.cameraPos.distanceTo(this.rig.snout) < 3.3) {this.lookPoint.copy(this.cameraPos); this.looking = true;}
+      if (r < cameraBias && this.cameraPos.distanceTo(this.rig.snout) < 3.3) {this.lookPoint.copy(this.cameraPos); this.looking = true;}
       else if (r < cameraBias + 0.35) {
         this.lookPoint.set(I.x + (rnd() - 0.5) * 0.6, this.rig.snout.y + (rnd() - 0.3) * 0.15, I.z + (rnd() - 0.5) * 0.4);
         this.looking = true;
@@ -1746,7 +1941,28 @@ export class LizardBrain {
     this.rig.inputs.look = this.lookPoint;
   }
 
-  private startle(from: THREE.Vector3) {
+  /** Free to turn to something new: awake, on open footing, and with nothing more pressing in hand. */
+  get attentive() {
+    const r = this.rig;
+    if (this.night || this.sheltering || this.inDen || this.meal?.served || this.prey?.caught || this.dish?.inJaws || this.bodyTemp < .33 || this.modeT < .8) return false;
+    if (this.caveExit || this.bowlExit || this.foodExit || this.caveEntering || r.traversing || !r.canRedirect || r.needsRecovery || r.digging) return false;
+    return this.mode === 'idle' || this.mode === 'bask' || this.mode === 'dig' && this.dig.phase === 'look'
+      || this.mode === 'travel' && (this.after === 'idle' || this.after === 'bask' || this.after === 'dig');
+  }
+  /** Stops whatever it was about, for the other dragon; and turns from it again. */
+  attend(status: string) {this.path = []; this.displayKind = 'rival'; this.faceHeading = null; this.setMode('display', status);}
+  dismiss(status: string) {this.path = []; this.faceHeading = null; this.setMode('idle', status); this.holdFor = 4 + rnd() * 8;}
+  /** Walks off to somewhere else on the sand. */
+  stroll() {
+    const I = this.rig.inputs;
+    for (let k = 0; k < 14; k++) {
+      const p = this.nav.randomPoint(rnd);
+      if (p && Math.hypot(p[0] - I.x, p[1] - I.z) > .45 && this.surface.heightAt(p[0], p[1]) < .12 && this.goTo(p[0], p[1], 'idle')) return true;
+    }
+    return false;
+  }
+
+  startle(from: THREE.Vector3) {
     const I = this.rig.inputs;
     this.stress = Math.min(1, this.stress + 0.35);
     // Already in its refuge, it flinches and stays put.
@@ -2245,9 +2461,11 @@ export class LizardBrain {
     this.sightT-=dt;
     if(!c.caught&&this.sightT<=0){
       this.sightT=.075;
-      this.preyVisible=this.surface.visibleFrom(this.rig.snout.clone().add(new THREE.Vector3(0,.009,0)),c.pos.clone().add(new THREE.Vector3(0,.006,0)));
+      this.preyVisible=!c.hidden&&this.surface.visibleFrom(this.rig.snout.clone().add(new THREE.Vector3(0,.009,0)),c.pos.clone().add(new THREE.Vector3(0,.006,0)));
     }
     this.observation.update(dt,c.pos,this.preyVisible&&!c.caught);
+    const n=NATURE[c.kind];
+    if(c.hidden&&!c.caught&&!this.huntDeparture&&!this.rig.needsRecovery&&(this.observation.age>7||this.observation.age>.7&&(this.huntNoProgress>1.2||this.rig.snout.distanceTo(this.observation.position)<.075)))return this.waitFor(c);
     if(Math.hypot(I.x-this.huntProgressAt.x,I.z-this.huntProgressAt.y)>.004
       ||Math.abs(wrap(I.heading-this.huntProgressAt.z))>.06||this.huntPhase!=='approach'&&!this.huntDeparture){
       this.huntNoProgress=0;this.huntProgressAt.set(I.x,I.z,I.heading);
@@ -2327,7 +2545,7 @@ export class LizardBrain {
     }
     switch (this.huntPhase) {
       case 'notice':
-        this.status = 'Spotted a cricket';
+        this.status = `Spotted ${n.a}`;
         // Finish a transfer already in progress before pursuit takes ownership
         // of the root and starts steering toward a new target.
         if(this.rig.motion.transferring&&this.phaseT<1.2){
@@ -2340,7 +2558,7 @@ export class LizardBrain {
         if (this.phaseT > (flat < .13 ? .22 : .5) + rnd() * 0.02) {this.huntPhase = 'approach'; this.phaseT = 0;}
         return {speed: 0, turn: this.rig.canRedirect&&!this.caveExit&&!this.bowlExit&&Math.abs(err) > 0.6 ? this.turnToward(want) : 0};
       case 'approach': {
-        this.status = this.preyVisible?'Chasing a cricket':'Checking where the cricket disappeared';
+        this.status = !this.preyVisible?`Checking where the ${n.noun} disappeared`:n.toy&&this.shoves?'Following the ball':n.going;
         this.posePreset('walk');
         // Finish leaving a confined stance before fixation, steering or a
         // strike can take control. The tail and hind feet must clear it too.
@@ -2384,7 +2602,7 @@ export class LizardBrain {
         // stall and 45 s moving-prey limits still end futile pursuits early.
         if (this.huntElapsed > 90) return this.leavePrey(c, 'Lost interest');
         // Rush across open ground, then close the last stretch at a careful walk.
-        this.cruise=flat>.30?.30:flat>.20?.24:flat>.07?.17:.12;
+        this.cruise=(flat>.30?.30:flat>.20?.24:flat>.07?.17:.12)*n.haste;
         this.huntReplanT=Math.max(0,this.huntReplanT-dt);
         // Plan a route to a stand-off spot near the prey; replan if it moves.
         const moved = !this.huntPrey || Math.hypot(this.huntPrey[0] - target.x, this.huntPrey[1] - target.z) > 0.03;
@@ -2453,7 +2671,7 @@ export class LizardBrain {
         return r;
       }
       case 'fix': {
-        this.status = 'Fixating';
+        this.status = n.toy ? 'Looking at the ball' : 'Fixating';
         // The gaze target already pitches the head down to the insect. Adding
         // another downward angle buried the jaw and aimed the tongue into sand.
         this.posePreset('walk');this.poseGoal.headPitch=0;
@@ -2476,7 +2694,12 @@ export class LizardBrain {
           this.huntPhase = 'strike'; this.phaseT = 0;
           // close prey is often picked up with a flick of the sticky tongue
           const reach=seen.distanceTo(this.rig.mouth);
-          this.tongueStrike = reach < .045;
+          this.tongueStrike = reach < .045 && !n.big || n.toy;
+          // A ball is licked first, as everything new is, and then pushed about; a berry only slips away now and then.
+          this.shoving = n.toy ? this.shoves > 0 && rnd() < .8 : n.shove > 0 && this.shoves < 2 && rnd() < n.shove;
+          this.watchFor = n.toy ? 1.2 + rnd() * 2.4 : .8;
+          if (this.shoving) {this.huntPhase = 'shove'; return {speed: 0, turn: 0};}
+          c.yielding = true;
           this.strikeScale=clamp(reach/.055,.25,1);
           this.onTongue = false;
           // and a cricket that sees it coming may hop clear
@@ -2488,20 +2711,22 @@ export class LizardBrain {
           :!aligned&&this.phaseT>.6?clamp(wrap(aim-headAim)*2,-.7,.7):0};
       }
       case 'strike': {
-        this.status = 'Strike!';
+        this.status = n.toy ? 'Licking the ball' : c.kind === 'blueberry' ? 'Picking it up' : 'Strike!';
         const k = this.phaseT;
         if (this.tongueStrike) {
           // Short muscular prehension: extend deliberately, retract faster.
           // Zghikh et al. 2014 measured ~.05 m/s protrusion and .40 m/s
           // retraction; our ~2 cm excursion and timing are model-scale estimates.
           I.lunge = k < .20 ? smoothstep01(k/.20)*.35 : Math.max(0,.35*(1-(k-.24)/.16));
-          I.jaw = k < .34 ? .42 : I.jaw;
+          I.jaw = k < .34 ? n.toy ? .2 : .42 : I.jaw;
           I.tongueReach = .6*(k<.24?smoothstep01(k/.24):1-smoothstep01((k-.27)/.07));
           if(k>.08&&k<.32)this.captureWith='tongue';
           if (k > .34) this.onTongue = false;
           if (k > .40) {
             I.tongueReach = 0;
             this.phaseT = 0;
+            c.yielding = false;
+            if (n.toy) {this.huntPhase = 'shove'; return {speed: 0, turn: 0};}
             if (c.caught) {this.huntPhase = 'grip'; this.preySide = Math.random() < 0.5 ? -1 : 1; c.consumed = 0;} else {this.misses++; this.huntPhase='approach';this.path=[];this.huntPrey=null;this.status='Missed';}
             if (this.misses > 5) {this.misses = 0; this.boredom = 8; this.leavePrey(c, 'Missed');}
           }
@@ -2517,20 +2742,34 @@ export class LizardBrain {
         if (k > 0.06 && k < 0.20) this.captureWith='mouth';
         if (k > 0.3) {
           this.phaseT = 0;
+          c.yielding = false;
           if (c.caught) {this.huntPhase = 'grip'; this.preySide = Math.random() < 0.5 ? -1 : 1; c.consumed = 0;} else {this.misses++;this.huntPhase='approach';this.path=[];this.huntPrey=null;}
           if (this.misses > 5) {this.misses = 0; this.boredom = 8; this.leavePrey(c, 'Missed');}
         }
         return {speed: k < 0.1 ? 0.32*this.strikeScale : 0, turn: 0};
       }
+      case 'shove': {
+        // Mouth shut, its snout goes against it and pushes on; then it watches where it goes.
+        const k = this.phaseT;
+        this.status = k > .55 ? n.toy ? 'Watching the ball' : 'It rolled away' : n.toy ? 'Pushing the ball' : `Nudging ${n.a}`;
+        this.posePreset('walk'); this.poseGoal.headPitch = 0;
+        I.lunge = Math.max(I.lunge, k < .18 ? smoothstep01(k / .18) * .8 : Math.max(0, .8 * (1 - (k - .18) / .3)));
+        if (k > this.watchFor) {
+          this.shoving = false; this.shoves++; this.phaseT = 0; this.path = []; this.huntPrey = null; this.huntPhase = 'approach';
+          this.huntElapsed = this.huntDistance = this.huntNearT = this.huntIdleT = this.huntSides = 0; this.huntWay = Infinity;
+          if (n.toy) {this.needs.played(); if (this.needs.play < .15 || rnd() < .15) return this.leavePrey(c, 'Had enough of the ball');}
+        }
+        return {speed: k < .4 ? .09 : 0, turn: 0};
+      }
       case 'grip': {
         // clamp down; a cricket is too small to need thrashing
-        this.status = 'Caught it!';
+        this.status = n.got;
         I.look = null;
-        I.jaw = 0.12;
+        I.jaw = Math.max(0.12, n.girth);
         c.struggle = 1;
         // Heard when the jaws meet on it, not once they are at rest.
-        if (this.phaseT > 0.04 && this.phaseT - dt <= 0.04) this.onCrunch?.(this.rig.mouth, 0.8);
-        if (this.phaseT > 0.75) {this.huntPhase = 'chew'; this.phaseT = 0; this.bites = 0; this.biteT = 0;}
+        if (this.phaseT > 0.04 && this.phaseT - dt <= 0.04) this.onCrunch?.(this.rig.mouth, 0.8, n.crisp ? 0 : 1, !n.crisp);
+        if (this.phaseT > n.grip) {this.huntPhase = 'chew'; this.phaseT = 0; this.bites = 0; this.biteT = 0;}
         return {speed: 0, turn: 0};
       }
       case 'chew': {
@@ -2539,20 +2778,22 @@ export class LizardBrain {
         I.look = null;
         this.biteT += dt;
         // Quick, even chews, three or four a second, with a slight nod to each.
-        const dur = 0.29 + 0.05 * Math.sin(this.bites * 1.7);
+        const dur = n.beat + 0.05 * Math.sin(this.bites * 1.7);
         this.poseGoal.headPitch = 0.12;
         this.chewNod = 0.05 * Math.sin(this.biteT / dur * Math.PI * 2);
         const k = this.biteT / dur;
         I.jaw = k < 0.45 ? 0.12 + 0.3 * Math.sin((k / 0.45) * Math.PI * 0.5) : 0.42 * Math.max(0, 1 - (k - 0.45) / 0.12) + 0.08;
+        // What is thick keeps the jaws apart until it has been worked down.
+        if (n.girth) I.jaw = Math.max(I.jaw, n.girth * (1 - c.consumed) * (k > .5 && k < .8 ? .55 : 1));
         // The visible jaw follows a moment behind, and meets the cricket here.
-        if (this.biteT > dur * 0.5 + 0.03 && this.biteT - dt <= dur * 0.5 + 0.03) this.onCrunch?.(this.rig.mouth, 1 - this.bites * 0.025, Math.min(1, this.bites / 11));
+        if (this.biteT > dur * 0.5 + 0.03 && this.biteT - dt <= dur * 0.5 + 0.03) this.onCrunch?.(this.rig.mouth, 1 - this.bites * 0.025, n.crisp ? Math.min(1, this.bites / n.crisp) : 1, !n.crisp);
         c.struggle = Math.max(0.05, 1 - this.bites * 0.12);
         if (k >= 1) {
           this.biteT = 0;
           this.bites++;
-          c.consumed = Math.min(0.85, c.consumed + 0.045);
+          c.consumed = Math.min(0.85, c.consumed + n.gain);
         }
-        if (this.bites >= 20) {this.huntPhase = 'swallow'; this.phaseT = 0;}
+        if (this.bites >= n.bites) {this.huntPhase = 'swallow'; this.phaseT = 0;}
         return {speed: 0, turn: 0};
       }
       case 'swallow': {
@@ -2565,7 +2806,7 @@ export class LizardBrain {
         c.consumed = Math.min(1, c.consumed + dt * 0.9);
         c.struggle = 0;
         if (this.phaseT > 0.35) c.group.visible = false;
-        if (this.phaseT > 1.0) {c.eaten = true; this.needs.catch(); this.misses = 0; this.huntPhase = 'lick'; this.phaseT = 0; this.poseGoal.lid = 1;}
+        if (this.phaseT > 1.0) {c.eaten = true; this.needs.catch(n.food, n.appetite); this.misses = 0; this.huntPhase = 'lick'; this.phaseT = 0; this.poseGoal.lid = 1;}
         return {speed: 0, turn: 0};
       }
       case 'lick': {

@@ -130,3 +130,33 @@ test('inside the case the camera stays above the sand',()=>{
   assert.ok(camera.position.y>groundHeight(.3,.4)+.01);
   camera.position.set(0,.03,2);view.confine();assert.ok(Math.abs(camera.position.y-.03)<1e-9,'outside it may look from table height');
 });
+
+test('another picture is shown and taken back without the visitor losing the place, whatever limits, turns of the phone and drags come meanwhile',()=>{
+  for(const mode of ['home','follow','free'] as const)for(const softly of [true,false]){
+    const {camera,target,view}=set(1280,800),dragon=at(.1);let cuts=0,orbits=0;view.onCut=()=>cuts++;view.mayGlide=()=>softly;
+    // Controls that would push a camera out of the case again, as the real ones do.
+    const orbit=()=>{orbits++;const o=camera.position.clone().sub(target);camera.position.copy(target).add(o.clampLength(.5,4.5));};
+    if(mode==='follow')view.follow(true);if(mode==='free')view.touched();
+    for(let i=0;i<240;i++)view.move(DT,dragon,orbit);
+    if(mode==='free'){camera.position.set(.4,.6,1.4);for(let i=0;i<10;i++)view.move(DT,dragon,orbit);}
+    const place=camera.position.clone(),looked=target.clone();
+    const guest={position:new THREE.Vector3(.2,.10,.1),quaternion:new THREE.Quaternion().setFromEuler(new THREE.Euler(.2,1,0,'YXZ')),fov:60};
+    view.lend(guest);assert.equal(cuts,1);assert.equal(view.mode,mode);
+    for(let i=0;i<120;i++){guest.position.x+=.001;view.move(DT,dragon,orbit);
+      assert.ok(camera.position.distanceTo(guest.position)<1e-9,'no limit touches the guest');assert.equal(camera.fov,60);assert.ok(view.visitor.distanceTo(place)<.02,'the dragon looks at the visitor, not at the film camera');}
+    if(mode!=='free'){view.fit(700,900);view.fit(1280,800);assert.ok(camera.position.distanceTo(guest.position)<1e-9);for(let i=0;i<240;i++)view.move(DT,dragon,orbit);}
+    view.giveBack();assert.equal(cuts,softly?1:2);assert.equal(view.away,softly);
+    let last=camera.position.clone(),fastest=0;
+    for(let i=0;i<90;i++){view.move(DT,dragon,orbit);fastest=Math.max(fastest,camera.position.distanceTo(last));last=camera.position.clone();}
+    if(softly)assert.ok(fastest<.16,`flies ${fastest} m in one step`);
+    assert.equal(view.away,false);assert.equal(camera.fov,33);assert.equal(view.mode,mode);assert.ok(orbits>200);
+    assert.ok(camera.position.distanceTo(place)<.03&&target.distanceTo(looked)<.03,`${mode}: back at the same place`);
+  }
+});
+
+test('taking hold ends the film, but not a picture that only looks aside; reset and follow always give the view back',()=>{
+  const guest={position:at(0),quaternion:new THREE.Quaternion(),fov:50};
+  const a=set(1280,800);a.view.lend(guest);a.view.touched();assert.ok(a.view.guest,'the guest decides');assert.equal(a.view.mode,'home');
+  a.view.onGrab=()=>a.view.giveBack(true);a.view.touched();assert.equal(a.view.guest,null);assert.equal(a.view.mode,'free');
+  for(const act of [(v:View)=>v.reset(),(v:View)=>v.follow(true)]){const b=set(1280,800);b.view.lend(guest);act(b.view);assert.equal(b.view.guest,null);}
+});

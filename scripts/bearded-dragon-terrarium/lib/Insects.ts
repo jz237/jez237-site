@@ -4,7 +4,8 @@ import type {Nav} from './Nav';
 import {TANK} from './Case';
 import {WATER_LEVEL, poolDistance} from './Ground';
 import {CricketPose} from './CricketPose';
-import {cricketShape, type CricketShape} from './CricketShape';
+import {cricketShape, sample, type CricketShape} from './CricketShape';
+import type {Prey, Visitor} from './Prey';
 
 const rnd = () => Math.random();
 /** The same turn, the short way round. */
@@ -19,7 +20,8 @@ const UNEASY = 35;
  * short bouts, stands feeling about, sometimes hops, and if it is a male sings,
  * until it is caught. This class moves it; CricketPose gives it a body.
  */
-export class Cricket {
+export class Cricket implements Prey {
+  readonly kind = 'cricket';
   readonly group = new THREE.Group();
   readonly pos = new THREE.Vector3();
   readonly vel = new THREE.Vector3();
@@ -191,36 +193,52 @@ export class Cricket {
 export class Insects {
   readonly group = new THREE.Group();
   readonly crickets: Cricket[] = [];
-  private shape = cricketShape();
+  /** Whatever else was dropped in (see Prey.ts). */
+  readonly others: Visitor[] = [];
   /** The dragon's snout: a cricket falls silent when that comes near. */
   dragon: THREE.Vector3 | null = null;
 
-  constructor(private surface: Surface, private nav: Nav) {}
+  /** `shape`: null for a simulation without pictures. */
+  constructor(private surface: Surface, private nav: Nav, private shape: CricketShape | null = cricketShape()) {}
 
   onSplash?: (x: number, z: number) => void;
+  /** A cricket is let in; it moves the same whether it is shown yet or not. */
+  onNew?: (c: Cricket) => void;
   /** A singing male begins a chirp: so many strokes, so many seconds apart. */
   onChirp?: (c: {pos: THREE.Vector3}, pulses: number, period: number, strength: number) => void;
   /** Take-off and landing, by speed in m/s. */
   onHop?: (c: {pos: THREE.Vector3}, strength: number) => void;
   onLand?: (c: {pos: THREE.Vector3}, strength: number) => void;
+  /** Swallowed. */
+  onEaten?: (c: Prey) => void;
+  /** Something round is rolling: where, and how loudly (0..1). */
+  rolling?: () => {pos: THREE.Vector3; level: number} | null;
 
   /** Crickets near a point (a lightning strike, a tap) jump away. */
   scatter(p: THREE.Vector3, r: number) {
     for (const c of this.crickets) if (c.pos.distanceTo(p) < r) c.startle(p);
+    // (A hornworm would only rear up and stay where it is.)
+    for (const c of this.others) if (c.kind !== 'hornworm' && c.pos.distanceTo(p) < r) c.startle(p);
   }
 
   release(): Cricket {
     const x = (Math.random() - 0.5) * (TANK.w * 0.6), z = (Math.random() - 0.5) * (TANK.d * 0.4) + 0.04;
-    const c = new Cricket(new THREE.Vector3(x, TANK.h - 0.03, z), this.shape);
+    const c = new Cricket(new THREE.Vector3(x, TANK.h - 0.03, z), this.shape ?? undefined);
     this.crickets.push(c);
-    this.group.add(c.group);
+    this.group.add(c.group); this.onNew?.(c);
     return c;
   }
+
+  /** What is drawn of a cricket, without the cricket: for its shaders to be made ahead. */
+  sample() {const {male: geometry, material, shade} = this.shape!; return sample({geometry, material, shade}, true);}
+
+  add<T extends Visitor>(c: T): T {this.others.push(c); this.group.add(c.group); return c;}
 
   /** What moves besides the crickets themselves; with a crowd about, limbs are not smoothed between steps. */
   *moving() {
     yield* this.group.children;
     if (this.crickets.length < 7) for (const c of this.crickets) if (c.pose && c.group.visible) yield* c.pose.bones;
+    for (const c of this.others) yield* c.moves();
   }
 
   update(dt: number) {
@@ -233,18 +251,26 @@ export class Insects {
       if (c.chirped) this.onChirp?.(c, SONG.pulses, SONG.period, 1);
     }
     for (let i = this.crickets.length - 1; i >= 0; i--) if (this.crickets[i].eaten) {
-      const [c] = this.crickets.splice(i, 1); this.group.remove(c.group); c.pose?.dispose();
+      const [c] = this.crickets.splice(i, 1); this.group.remove(c.group); c.pose?.dispose(); this.onEaten?.(c);
+    }
+    for (const c of this.others) c.update(dt, this.surface, this.nav, this.dragon);
+    for (let i = this.others.length - 1; i >= 0; i--) if (this.others[i].eaten) {
+      const [c] = this.others.splice(i, 1); this.group.remove(c.group); c.dispose(); if (c.caught) this.onEaten?.(c);
     }
   }
 
-  /** Every free cricket on the ground, or not far off it. */
-  available() {return this.crickets.filter((c) => !c.caught && !(c.airborne && c.pos.y > 0.4));}
+  /** Everything free on the ground, or not far off it, that does not hide. */
+  available(): Prey[] {
+    const free = (c: Prey) => !c.caught && !(c.airborne && c.pos.y > 0.4);
+    const all: Prey[] = [...this.crickets, ...this.others];
+    return all.filter(c => free(c) && !c.hidden && (c.kind === 'cricket' || !c.eaten));
+  }
 
-  /** Nearest free cricket on the ground. */
+  /** Nearest of them; a ball counts only while it rolls. */
   nearest(p: THREE.Vector3) {
-    let best: Cricket | null = null, bd = Infinity;
+    let best: Prey | null = null, bd = Infinity;
     for (const c of this.available()) {
-      const d = c.pos.distanceTo(p);
+      const d = c.kind === 'ball' && !c.moving ? Infinity : c.pos.distanceTo(p);
       if (d < bd) {bd = d; best = c;}
     }
     return best;

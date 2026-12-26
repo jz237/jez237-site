@@ -156,3 +156,12 @@ test('the trunk is shown at least as evenly as the contacts settle it, over sand
     assert.ok(shown<=solved*1.02+.008,`${climb?'climb':'walk'}: shown ${shown.toFixed(3)} mm, solved ${solved.toFixed(3)} mm from tick to tick`);
   }}finally{Math.random=random;}
 });
+
+test('at a cut the camera stands at its new place at once instead of flying there',()=>{
+  const camera=new THREE.Object3D(),other=new THREE.Object3D(),shown:number[]=[],poses=new PoseInterpolation([camera,other]);
+  const frame=()=>poses.render(.5,()=>shown.push(camera.position.x,other.position.x));
+  poses.capture();camera.position.x=1;other.position.x=1;poses.capture();frame();
+  camera.position.x=5;other.position.x=5;poses.jump(camera);poses.capture();frame();
+  camera.position.x=6;other.position.x=6;poses.capture();frame();
+  assert.deepEqual(shown,[.5,.5,5,3,5.5,5.5]);
+});
