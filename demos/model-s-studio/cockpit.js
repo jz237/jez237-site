@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {MeshoptDecoder} from './vendor/meshopt_decoder.module.js';
-import {finishMaterial,studioEnvironment} from './materials.js?v=2';
+import {finishMaterial,studioEnvironment} from './materials.js?v=3';
+import {buildOverlook} from './landscape.js';
 import {installSteeringYoke} from './steering-yoke.js?v=1';
 import {refineInterior,interiorDetails} from './interior-realism.js?v=1';
 import {CockpitDisplay} from './cockpit-display.js';
 const $=id=>document.getElementById(id),host=$('cockpit-viewport'),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let scene,renderer,camera,model,screenTexture,instrumentTexture,centerScreen,instrumentScreen,sky,fill,beam,airflow,software,view='driver',yaw=0,pitch=-.18,fov=65,transition=null,last=performance.now(),ready=false,cabinLight,sun,displayGlow,detailStats={};
+let setLandscape,scene,renderer,camera,model,screenTexture,instrumentTexture,centerScreen,instrumentScreen,sky,fill,beam,airflow,software,view='driver',yaw=0,pitch=-.18,fov=65,transition=null,last=performance.now(),ready=false,cabinLight,sun,displayGlow,detailStats={};
 const presets={driver:{position:[.38,1.14,-.15],target:[.05,.91,1.2],fov:65,caption:'The view from behind the yoke.'},display:{position:[.02,1.02,.02],target:[0,.929,.59],fov:41,caption:'The center touchscreen. Click a control, or open the full display.'},yoke:{position:[.41,1.07,-.12],target:[.38,.87,.61],fov:43,caption:'The sculpted yoke and illuminated instruments.'},passenger:{position:[-.34,1.16,-.25],target:[.1,.86,.76],fov:72,caption:'Across the dashboard, console and front cabin.'}};
 Object.assign(presets,{seats:{position:[.02,1.2,.48],target:[.38,.82,-.18],fov:57,caption:'Seat bolsters, headrest and upholstery seams.'},door:{position:[.32,1.02,-.03],target:[.76,.78,.35],fov:52,caption:'Driver’s door: armrest, trim and stitched surfaces.'},pedals:{position:[.32,.70,.10],target:[.42,.37,.77],fov:49,caption:'A closer look into the driver’s footwell.'},console:{position:[.33,1.02,-.1],target:[0,.67,.30],fov:49,caption:'The center console, storage surfaces and armrest.'}});
 if(new URLSearchParams(location.search).has('tour'))document.documentElement.classList.add('tour-embed');
@@ -16,7 +17,7 @@ try{init();await load();}catch(error){console.error(error);$('cockpit-loading').
 function init(){
  scene=new THREE.Scene();scene.background=new THREE.Color('#b6c9d4');scene.fog=new THREE.Fog('#b6c9d4',18,65);
  renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;host.append(renderer.domElement);
- camera=new THREE.PerspectiveCamera(65,1,.012,100);scene.environment=studioEnvironment(renderer);scene.environmentIntensity=.6;
+ camera=new THREE.PerspectiveCamera(65,1,.012,300);scene.environment=studioEnvironment(renderer);scene.environmentIntensity=.6;
  sky=new THREE.HemisphereLight('#edf6ff','#54616c',1.8);scene.add(sky);fill=new THREE.PointLight('#f1f5ff',2.1,3.2,0);fill.position.set(.1,1.23,-.05);scene.add(fill);
  sun=new THREE.DirectionalLight('#ffeed4',2.1);sun.position.set(-8,12,10);scene.add(sun);beam=new THREE.SpotLight('#c5defb',0,25,.6,.7,1);beam.position.set(0,.75,2.5);beam.target.position.set(0,0,12);scene.add(beam,beam.target);
  cabinLight=new THREE.SpotLight('#fff6ea',1.6,3.5,1.35,.85,1.5);cabinLight.position.set(.12,1.34,.12);cabinLight.target.position.set(0,.5,-.2);cabinLight.castShadow=true;cabinLight.shadow.mapSize.set(1024,1024);cabinLight.shadow.camera.near=.025;cabinLight.shadow.camera.far=4;cabinLight.shadow.bias=-.00015;cabinLight.shadow.normalBias=.0012;cabinLight.shadow.radius=3;scene.add(cabinLight,cabinLight.target);displayGlow=new THREE.PointLight('#b9dfff',.04,1.1,2);displayGlow.position.set(0,.94,.47);scene.add(displayGlow);
@@ -25,15 +26,7 @@ function init(){
  new ResizeObserver(resize).observe(host);resize();bind();renderer.setAnimationLoop(tick);
 }
 function environment(){
- const pavement=new THREE.Mesh(new THREE.PlaneGeometry(160,160),new THREE.MeshStandardMaterial({color:'#687780',roughness:1}));pavement.rotation.x=-Math.PI/2;pavement.position.y=-.045;scene.add(pavement);
- const road=new THREE.Mesh(new THREE.PlaneGeometry(7,85),new THREE.MeshStandardMaterial({color:'#34414b',roughness:1}));road.rotation.x=-Math.PI/2;road.position.set(0,-.04,33);scene.add(road);
- for(let z=7;z<55;z+=5){const stripe=new THREE.Mesh(new THREE.BoxGeometry(.09,.006,2.3),new THREE.MeshBasicMaterial({color:'#d9decf'}));stripe.position.set(0,-.026,z);scene.add(stripe);}
- for(let i=0;i<12;i++){
-  const side=i%2?1:-1,z=7+Math.floor(i/2)*7,x=side*(5.3+(i%3)*.3);
-  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.11,.16,2.6,10),new THREE.MeshStandardMaterial({color:'#5b5145',roughness:1}));trunk.position.set(x,1.3,z);scene.add(trunk);
-  for(let j=0;j<14;j++){const a=j*2.39996+i,r=.8*Math.sqrt((j+1)/14),height=2.7+Math.sin(j*1.9+i)*.65;const foliage=new THREE.Mesh(new THREE.IcosahedronGeometry(.68,2),new THREE.MeshStandardMaterial({color:new THREE.Color().setHSL(.30+(j%3)*.013,.16,.25+(j%5)*.022),roughness:1}));foliage.position.set(x+Math.cos(a)*r,height,z+Math.sin(a)*r);foliage.scale.set(1,1.25,1);scene.add(foliage);}
- }
- for(const x of [-11,11]){const wall=new THREE.Mesh(new THREE.BoxGeometry(.4,2,44),new THREE.MeshStandardMaterial({color:'#a0aaac',roughness:.8}));wall.position.set(x,.97,18);scene.add(wall);}
+ setLandscape=buildOverlook(scene);
  airflow=new THREE.Group();for(let i=0;i<16;i++){const m=new THREE.Mesh(new THREE.CylinderGeometry(.0014,.0024,.034,5),new THREE.MeshBasicMaterial({color:'#a5eaff',transparent:true,opacity:.25,depthWrite:false}));m.rotation.x=Math.PI/2;m.userData={phase:i/16,x:(i%8-3.5)*.11};airflow.add(m);}scene.add(airflow);
 }
 async function load(){
@@ -62,7 +55,7 @@ function drawCluster(s){
 }
 function applySoftware(s){
  if(screenTexture)screenTexture.needsUpdate=true;drawCluster(s);$('battery-stat').innerHTML=`${Math.floor(s.battery)}<small>%</small>`;
- if(!scene)return;scene.background.set(s.night?'#111f31':'#b6c9d4');scene.fog.color.copy(scene.background);sky.intensity=s.night?.16:.95;fill.intensity=s.night?.12:.45;scene.environmentIntensity=s.night?.14:.5;cabinLight.intensity=s.night?.16:1.6;sun.intensity=s.night?.035:2.1;displayGlow.intensity=(s.night?.18:.035)*s.brightness/100;beam.intensity=s.lights==='On'||(s.lights==='Auto'&&s.night)?18:0;
+ if(!scene)return;setLandscape(s.night);sky.intensity=s.night?.16:.95;fill.intensity=s.night?.2:.45;scene.environmentIntensity=s.night?.14:.5;cabinLight.intensity=s.night?.33:1.6;sun.intensity=s.night?.035:2.1;displayGlow.intensity=(s.night?.18:.035)*s.brightness/100;beam.intensity=s.lights==='On'||(s.lights==='Auto'&&s.night)?42:0;
  if(centerScreen)centerScreen.material.color.setScalar(.35+s.brightness*.0065);if(instrumentScreen)instrumentScreen.material.color.setScalar(s.night?.6:1);
  $('day-night').textContent=s.night?'☾ Night cabin':'☼ Daylight cabin';$('day-night').setAttribute('aria-pressed',s.night);
 }

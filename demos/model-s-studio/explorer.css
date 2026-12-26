@@ -167,3 +167,15 @@
  .studio .pin-number {width:23px;height:23px}
  .studio .piece-row,.studio .selection-actions button {min-height:44px}
 }
+
+.studio .illumination .eyebrow {color:var(--mint);font-size:10px}
+.lighting-presets {display:grid;grid-template-columns:repeat(2,1fr);gap:7px}
+.lighting-presets button {display:flex;align-items:center;gap:8px;min-height:42px;padding:6px 10px;font-size:12px}
+.lighting-presets button::before {content:'';width:17px;height:17px;border-radius:50%;display:block;background:linear-gradient(160deg,#f0f6fc,#6b8396 50%,#203044);border:1px solid #b0cac933}
+.lighting-presets [data-light=showroom]::before {background:linear-gradient(160deg,#fff,#b9d4e7)}
+.lighting-presets [data-light=sunset]::before {background:linear-gradient(160deg,#875387,#fc975f,#ffe7b7)}
+.lighting-presets [data-light=night]::before {background:linear-gradient(160deg,#030415,#122f63,#6593ee)}
+.studio:not(.board-mode)[data-lighting=showroom] .hero :is(h1,em,span),.studio[data-lighting=showroom] .scene-badge {color:#0a2236}
+.studio[data-lighting=showroom] .gesture-hint {background:#0a1729ce;padding:6px 11px;border-radius:5px}
+.studio[data-lighting=showroom] .scene-badge .dot {background:#137457}
+.studio[data-lighting=sunset] .hero,.studio[data-lighting=sunset] .scene-badge {text-shadow:0 2px 7px #24152a}

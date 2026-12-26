@@ -17,19 +17,21 @@ function projectedUV(mesh,materialName){
  g.setAttribute('uv',new THREE.BufferAttribute(uv,2));
 }
 export function finishMaterial(mesh,part,paint){
- const name=part.material,group=part.group;let mat=mesh.material;
+ const group=part.group,name=mesh.name.match(/^Surface_29[4-7]$/)?'tires':part.material;let mat=mesh.material;
  if(group==='Body'){
-  projectedUV(mesh,name);mat=new THREE.MeshPhysicalMaterial({color:paint,metalness:.88,roughness:.27,clearcoat:1,clearcoatRoughness:.14,envMapIntensity:.8,bumpMap:grain,bumpScale:.00005});
+  projectedUV(mesh,name);mat=new THREE.MeshPhysicalMaterial({color:paint,metalness:.79,roughness:.285,clearcoat:1,clearcoatRoughness:.13,envMapIntensity:.88,bumpMap:grain,bumpScale:.00005});
  }else if(group==='Glass'){
   // The panoramic pane is a separate surface in the source model.
   const roof=mesh.name==='Surface_128';
-  mat=new THREE.MeshPhysicalMaterial({color:roof?'#526b76':'#7d9ca8',metalness:0,roughness:.09,clearcoat:1,clearcoatRoughness:.04,transparent:true,opacity:roof?.55:.43,side:THREE.DoubleSide,depthWrite:false,envMapIntensity:1.2});
+  mat=new THREE.MeshPhysicalMaterial({color:roof?'#526b76':'#7d9ca8',metalness:0,roughness:.09,clearcoat:1,clearcoatRoughness:.04,transparent:true,opacity:roof?.48:.34,side:THREE.DoubleSide,depthWrite:false,envMapIntensity:1.2});
  }else if(/tires/.test(name)){
-  projectedUV(mesh,name);mat=new THREE.MeshStandardMaterial({color:'#121519',roughness:.94,metalness:.01,bumpMap:rubber,bumpScale:.0012,envMapIntensity:.22});
+  projectedUV(mesh,name);mat=new THREE.MeshStandardMaterial({color:'#151920',roughness:.82,metalness:.025,bumpMap:rubber,bumpScale:.0025,envMapIntensity:.28});
  }else if(/Rims|ceramic_brake|gris__/.test(name)){
   projectedUV(mesh,name);mat=new THREE.MeshStandardMaterial({color:/Rims/.test(name)?'#8c97a3':'#595d65',metalness:.9,roughness:/Rims/.test(name)?.24:.46,bumpMap:grain,bumpScale:.00007,envMapIntensity:.85});
  }else if(/Interior|koja|alc__|carpet|Stitch|carbon/.test(name)){
   projectedUV(mesh,name);mat=new THREE.MeshStandardMaterial({color:/carbon/.test(name)?'#1a2025':/koja|Interior/.test(name)?'#272c30':'#171c21',roughness:/carbon/.test(name)?.42:.85,metalness:/carbon/.test(name)?.35:0,bumpMap:/carbon/.test(name)?weave:grain,bumpScale:/carbon/.test(name)?.0002:.0007,envMapIntensity:.4});
+ }else if(/fara_pered/.test(name)){
+  mat=new THREE.MeshPhysicalMaterial({color:'#668393',clearcoat:1,clearcoatRoughness:.08,roughness:.12,metalness:.16,opacity:.48,transparent:true,depthWrite:false,side:THREE.DoubleSide});
  }else if(/scrn|speedomet/.test(name)){
   mat.color.set('#061217');mat.emissive.set('#243d48');mat.emissiveIntensity=.3;mat.roughness=.18;mat.metalness=.12;
  }
