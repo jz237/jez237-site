@@ -28,3 +28,11 @@ Test hooks: `window.__gd` (`tick(n, dt, draw)`, `startCampaign(depth, {level, au
 - Supplies and geode bets use the run's purse; the grubstake jar pays into the next expedition's purse only.
 - `js/drips.js` (2.1) grows the big stalactites, stalagmites and the falling ones out of the drawn rock, in the rock material; they roll their own dice so other dressing never moves.
 - AI playthrough (2.1): `run.watch` marks a watched run, `run.hands` that a person has taken over; `run.auto` stays set throughout, so nothing in it reaches scores, best times or the journal.
+
+## 2.2: the big batch
+
+- One file per attraction, sim side only, drawn elsewhere from its state: `hook.js` (grappling hook), `zip.js` (zip lines), `cups.js` (cup game), `winter.js`/`winterview.js` (Frozen Mine, Snow King), `dragon.js`/`hoardview.js` (Dragon's Hoard), `ghost.js` (Daily Dig ghost; dropped when `VERSION` changes, because levels do).
+- The Dragon's Hoard is `mode: 'hoard'`. A scorched map from the store sets `run.map`; the next `loadLevel` is then a detour (`run.detour`), pays about a third, and returns to the level that was due.
+- `loot.ex` marks gold that an attraction adds, so contracts and level totals can tell it apart.
+- The dog, the dragon and the hook's line are synthesised in `audio.js` (`voiceDog`, `voiceDragon`); there are no files for them.
+- Difficulty lives in `RAMP` only, and a self-test insists that every threat rises from depth to depth. Judge the last depth on 120 trials, not 40: the clear rate moves by 7 points either way.

@@ -2,11 +2,11 @@
 // same level beside you, step for step (a second world with the autopilot in it). After that it is your own best run.
 // Nothing here touches your world: the ghost is drawn, never met.
 import * as THREE from '../vendor/three.module.min.js';
-import { makeWorld, step, drainEvents } from './sim.js?v=22';
-import { Autopilot } from './ai.js?v=22';
-import { T, PHYS } from './config.js?v=22';
-import { Digger, cloneBody } from './digger.js?v=22';
-import * as MD from './models.js?v=22';
+import { makeWorld, step, drainEvents } from './sim.js?v=23';
+import { Autopilot } from './ai.js?v=23';
+import { T, PHYS } from './config.js?v=23';
+import { Digger, cloneBody } from './digger.js?v=23';
+import * as MD from './models.js?v=23';
 
 const EVERY = 15, MAX = 6000 * 4;                          // one sample every 15 steps (8 a second), at most 12.5 minutes
 const COL = { me: 0x59d8ff, foreman: 0xffb347 };

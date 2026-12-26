@@ -12,8 +12,8 @@
 // Rigid bodies: point contacts (each body's hull points) against the drawn floor (Cave.vray, memoised until the rock
 // changes) and the tile walls, sequential impulses with friction and a little bounce, sleep when still.
 import * as THREE from '../vendor/three.module.min.js';
-import { T } from './config.js?v=22';
-import { BITES } from './cavemesh.js?v=22';
+import { T } from './config.js?v=23';
+import { BITES } from './cavemesh.js?v=23';
 
 const GRAV = 15;
 const H = 1 / 120;                 // physics substep

@@ -1,22 +1,22 @@
 // Gold Digger: the game shell. Fixed-step simulation (sim.js) + renderer (render.js), level flow, the general store,
 // the journal of discoveries, tips, cinematics, the attract demo, the AI playthrough, scores and menus.
-import { VERSION, STEP, T, BIOMES, LEVELS, DEPTHS, UPGRADES, TYPICAL_UP, DIFFICULTY, MEDALS, RELICS, FOSSILS, WONDERS, NOTES, CREATURES, RANKS, START, STRATA, REWARDS, MAX_PERKS, variantOf } from './config.js?v=22';
-import { makeWorld, step, drainEvents, cloneWorld, carryOut } from './sim.js?v=22';
-import { hash, findName } from './levelgen.js?v=22';
-import { Autopilot } from './ai.js?v=22';
-import { Renderer, pickQuality, LOOKS } from './render.js?v=22';
-import { CALM } from './fx.js?v=22';
-import { Audio } from './audio.js?v=22';
-import { Input } from './input.js?v=22';
-import { Scores, NO_POST } from './scores.js?v=22';
-import { Recorder, Replay } from './replay.js?v=22';
-import { FROZEN } from './winter.js?v=22';
-import { Ghost, drawGhost, hideGhost } from './ghost.js?v=22';
-import { CRITTERS, MINERALS, FISH, BUFFS, MODS, MOLE_LINES, SIGNS, comboMul, FOLK, TRADES, BUILDINGS, BUILD_COST, DOGS } from './content.js?v=22';
-import { loadRide, rideFrame, rideEvent } from './cart.js?v=22';
-import { makeRide, stepRide, drive } from './ride.js?v=22';
-import { loadCamp, campFrame, campBuilt as campShow, STOPS } from './camp.js?v=22';
-import { Hub, inject, dailyOf, dayKey } from './hub.js?v=22';
+import { VERSION, STEP, T, BIOMES, LEVELS, DEPTHS, UPGRADES, TYPICAL_UP, DIFFICULTY, MEDALS, RELICS, FOSSILS, WONDERS, NOTES, CREATURES, RANKS, START, STRATA, REWARDS, MAX_PERKS, variantOf } from './config.js?v=23';
+import { makeWorld, step, drainEvents, cloneWorld, carryOut } from './sim.js?v=23';
+import { hash, findName } from './levelgen.js?v=23';
+import { Autopilot } from './ai.js?v=23';
+import { Renderer, pickQuality, LOOKS } from './render.js?v=23';
+import { CALM } from './fx.js?v=23';
+import { Audio } from './audio.js?v=23';
+import { Input } from './input.js?v=23';
+import { Scores, NO_POST } from './scores.js?v=23';
+import { Recorder, Replay } from './replay.js?v=23';
+import { FROZEN } from './winter.js?v=23';
+import { Ghost, drawGhost, hideGhost } from './ghost.js?v=23';
+import { CRITTERS, MINERALS, FISH, BUFFS, MODS, MOLE_LINES, SIGNS, comboMul, FOLK, TRADES, BUILDINGS, BUILD_COST, DOGS } from './content.js?v=23';
+import { loadRide, rideFrame, rideEvent } from './cart.js?v=23';
+import { makeRide, stepRide, drive } from './ride.js?v=23';
+import { loadCamp, campFrame, campBuilt as campShow, STOPS } from './camp.js?v=23';
+import { Hub, inject, dailyOf, dayKey } from './hub.js?v=23';
 
 inject();   // the version 2 screens and HUD, added to the page before anything looks them up
 
@@ -1323,7 +1323,7 @@ async function boot() {
   checkUnlocks(true); applyLoadout();
   toTitle();
   $('loading').style.opacity = 0; setTimeout(() => $('loading').remove(), 700);
-  if (Q.has('test')) { const T2 = await import('./tests.js?v=22'); T2.run({ G, R, startCampaign, startEndless, toTitle, tick, makeWorld, step }); return; }
+  if (Q.has('test')) { const T2 = await import('./tests.js?v=23'); T2.run({ G, R, startCampaign, startEndless, toTitle, tick, makeWorld, step }); return; }
   if (Q.has('autoplay')) startCampaign(+(Q.get('depth') || 0), { mode: 'autoplay', auto: 'demo', level: +(Q.get('level') || 0) });
   if (Q.has('playthrough')) startCampaign(+(Q.get('depth') || 0), { mode: 'playthrough', auto: 'demo', level: +(Q.get('level') || 0) });
   requestAnimationFrame(raf);

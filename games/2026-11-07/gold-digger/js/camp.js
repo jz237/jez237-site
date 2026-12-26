@@ -1,11 +1,11 @@
 // Your camp on the surface: a snowy clearing at the mine mouth, with six buildings that go up in stages as you pay for
 // them, the miners you brought home going about their evening, and a fire in the middle. Presentation only.
 import * as THREE from '../vendor/three.module.min.js';
-import * as MD from './models.js?v=22';
-import { hdr, Kit, protoMake as make, by, PAL as C, modelRng as rng, modelFbm as fbm, box, cyl, sph, hemi, tor, cone, rbox, lathe, tube, plate, lump } from './models.js?v=22';
-import { mineDog, poseDog } from './models2.js?v=22';
-import { BUILDINGS, FOLK } from './content.js?v=22';
-import { CALM } from './fx.js?v=22';
+import * as MD from './models.js?v=23';
+import { hdr, Kit, protoMake as make, by, PAL as C, modelRng as rng, modelFbm as fbm, box, cyl, sph, hemi, tor, cone, rbox, lathe, tube, plate, lump } from './models.js?v=23';
+import { mineDog, poseDog } from './models2.js?v=23';
+import { BUILDINGS, FOLK } from './content.js?v=23';
+import { CALM } from './fx.js?v=23';
 
 export const STOPS = ['smithy', 'powder', 'lamps', 'fire', 'cook', 'assay', 'doctor'];
 const GAP = 11, P2 = Math.PI / 2, SNOW = 0xdfe9fa, WARM = [1, 0.62, 0.28], X = (k) => STOPS.indexOf(k) * GAP;

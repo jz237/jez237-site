@@ -1,7 +1,7 @@
 // The Dragon's Hoard, drawn: the dragon (one chain of joints for the neck, one for the tail), her gold, and her fire.
 import * as THREE from '../vendor/three.module.min.js';
-import { hdr, Kit, protoMake as make, by, cyl, sph, cone, rbox, tor } from './models.js?v=22';
-import { CALM } from './fx.js?v=22';
+import { hdr, Kit, protoMake as make, by, cyl, sph, cone, rbox, tor } from './models.js?v=23';
+import { CALM } from './fx.js?v=23';
 
 const HIDE = 0x3f1410, DARK = 0x1c0a0a, BELLY = 0x8a5c28, HORN = 0xb8a680, NECK = 8, TAIL = 9, SEG = 0.8, TS = 0.86;
 // neck angles from the hips to the head, above the horizon, for each mood

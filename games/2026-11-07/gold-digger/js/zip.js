@@ -1,7 +1,7 @@
 // Zip lines: a rope from a high floor down to a lower one across open air, with gold hung along it. USE at the top post to
 // ride; JUMP lets go. The line only goes where a hanging digger clears every rock on the way.
-import { T } from './config.js?v=22';
-import { tileAt, solidT, standable } from './physics.js?v=22';
+import { T } from './config.js?v=23';
+import { tileAt, solidT, standable } from './physics.js?v=23';
 export const ZIP = { top: 2.35, end: 1.95, hang: 1.78 };
 export const zipAt = (t, u) => [t.x + (t.bx - t.x) * u, t.y + ZIP.top + (t.by + ZIP.end - t.y - ZIP.top) * u - 0.9 * u * (1 - u)];
 

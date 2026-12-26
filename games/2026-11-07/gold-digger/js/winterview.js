@@ -1,10 +1,10 @@
 // THE FROZEN MINE, the drawing half: sheets of ice, drifts of snow, flakes in the lamplight, strings of coloured bulbs, and
 // the models for the gifts, the snowmen and the great tree.
 import * as THREE from '../vendor/three.module.min.js';
-import { hdr, Kit, protoMake as make, by, box, cyl, sph, cone, rbox, tor, hemi } from './models.js?v=22';
-import { CALM } from './fx.js?v=22';
-import { solidT, tileAt } from './physics.js?v=22';
-import { T } from './config.js?v=22';
+import { hdr, Kit, protoMake as make, by, box, cyl, sph, cone, rbox, tor, hemi } from './models.js?v=23';
+import { CALM } from './fx.js?v=23';
+import { solidT, tileAt } from './physics.js?v=23';
+import { T } from './config.js?v=23';
 
 const P2 = Math.PI / 2, SNOW = 0xa3b0c6, COLS = [0xff4a3a, 0xffc040, 0x5ad0ff, 0x8aff7a, 0xff8ad8];
 const PALE = { crust: [0.42, 0.48, 0.56], crustA: 0.55, stain: [0.4, 0.47, 0.54], stainA: 0.3, rubble: [0.4, 0.45, 0.52], spark: [0.6, 0.7, 0.85] };

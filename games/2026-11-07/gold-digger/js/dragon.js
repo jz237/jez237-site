@@ -1,6 +1,6 @@
 // The Dragon's Hoard: a cave full of gold with its owner asleep on top. Noise wakes her: running, landing hard, swinging the
 // pick. Now and then she opens an eye, and then only a digger standing still goes unseen. If she wakes, run for the lift.
-import { solidT } from './physics.js?v=22';
+import { solidT } from './physics.js?v=23';
 export const HOARD = { quiet: 2.75, tiptoe: 0.58, crown: 6000 };
 
 export function hoardArena(makeMap, setT, T, LEVELS, seed) {

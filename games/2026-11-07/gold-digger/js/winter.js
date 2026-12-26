@@ -1,7 +1,7 @@
 // THE FROZEN MINE, the sim half: ice you slide on, eight wrapped gifts a level, snowmen with a good arm, and a great dark
 // tree that wants five gifts before it lights. Deterministic like the rest of the sim; winterview.js draws it.
-import { T } from './config.js?v=22';
-import { tileAt, solidT, standable } from './physics.js?v=22';
+import { T } from './config.js?v=23';
+import { tileAt, solidT, standable } from './physics.js?v=23';
 
 export const FROZEN = { levels: ['THE ICE STAIR', 'THE GIFT HALLS', 'THE WINTER HEART', 'THE THRONE OF ICE'], boss: 'king', bossName: 'THE SNOW KING', gifts: 8, tree: 5 };
 const D2 = (x, y, X, Y) => (x - X) ** 2 + (y - Y) ** 2;

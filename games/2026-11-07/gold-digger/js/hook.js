@@ -1,6 +1,6 @@
 // The grappling hook: fired up and ahead (straight up with UP held, level with DOWN held), it bites on the first rock it
 // meets and hauls the digger there. JUMP lets go with a hop. On its way it knocks bats down and brings loose gold back.
-import { solidT } from './physics.js?v=22';
+import { solidT } from './physics.js?v=23';
 export const HOOK = { speed: 36, range: 9.5, pull: 13, cd: 0.45 };
 const S = Math.SQRT1_2;
 
