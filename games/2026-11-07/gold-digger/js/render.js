@@ -1259,6 +1259,7 @@ export class Renderer {
       dist = aspect < 1 ? 19 : aspect < 1.4 ? 17 : 15.5;
       if (W.hoard) { dist = aspect < 1 ? 27 : 23; tx = Math.max(aspect < 1 ? 9 : 16, Math.min(aspect < 1 ? 47 : 41, P.x + (aspect < 1 ? 2.5 : 4) * (W.hoard.x > P.x ? 1 : -1))); ty = W.M.arena.floorY + (aspect < 1 ? 3 : 4.6); } else
       tx = P.x + P.face * 1.4 + P.vx * 0.25; if (!W.hoard) ty = P.y + 1.3 + (P.state === 'climb' ? P.vy * 0.3 : 0);
+      const cg = (W.things || []).find((q) => q.k === 'cups' && (q.st === 'show' || q.st === 'mix' || q.st === 'pick' || q.st === 'reveal') && Math.abs(q.x - P.x) < 3 && Math.abs(q.y - P.y) < 2); if (cg) { tx = cg.x; ty = cg.y + 0.9; dist = aspect < 1 ? 13.5 : 11.5; }   // lean in for the cup game
     }
     if (C.cine) {
       C.cine.t += dt;

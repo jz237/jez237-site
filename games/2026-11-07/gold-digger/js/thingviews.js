@@ -4,6 +4,7 @@ import * as WV from './winterview.js?v=22';
 import * as THREE from '../vendor/three.module.min.js';
 import * as M2 from './models2.js?v=22';
 import * as MD from './models.js?v=22';
+import { cupPose } from './cups.js?v=22';
 import { zipAt } from './zip.js?v=22';
 import { CALM } from './fx.js?v=22';
 import { BUFFS, CRITTERS, MINERALS, FISH, FOLK, TRADES } from './content.js?v=22';
@@ -22,14 +23,15 @@ const BUILD = {
   trader: (t) => { const m = M2.trader(); m.wares = t.wares.map((w) => { const g = new THREE.Group(), i = obj(M2.ware(w.k)); g.add(i); g.position.set(w.x - t.x, 0.9, 0.08); m.group.add(g); return g; }); return m; },
   sign: (t) => M2.signpost(t.dir), cart: () => MD.cart(), geode: (t) => M2.geodeShut(MINERALS[t.sp][2], t.v), buff: (t) => M2.buffOrb(t.b, BUFFS[t.b].hex), bounce: () => M2.bounceCap(), wisp: () => M2.wisp(),
   miner: (t, R) => { const d = R.miner(t.who); return { group: d.root, dig: d }; }, bell: () => M2.bellPost(), mimic: () => M2.mimic(), dog: (t) => M2.mineDog(t.coat), sniff: () => obj3(), gift: (q) => ({ group: WV.gift(q.hue) }), snowman: () => WV.snowman(), xtree: () => WV.greatTree(), idol: () => M2.idol(), boulder: () => M2.boulder(), drill: () => M2.steamDrill(), spider: (t) => M2.spider(SPC[t.b]),
+  cups: () => M2.cupTable(),
   zip: (t) => M2.zipLine(Array.from({ length: 13 }, (_, i) => { const [x, y] = zipAt(t, i / 12); return [x - t.x, y - t.y, 0]; }), t.bx - t.x, t.by - t.y),
   rod: () => { const m = M2.rodStand(); m.bob = M2.bobber(); m.group.add(m.bob); return m; }, tnt: () => M2.tnt(),
 };
 const SPC = [0xffa040, 0x3dffb0, 0xd07aff, 0x5ac8ff, 0xff5a28];
-const Z = { gift: 0.1, snowman: -0.15, xtree: -1.0, idol: -0.45, boulder: 0.05, dog: 0.3, sniff: 0.1, drill: 0, mimic: 0.1, spider: 0.15, bell: -0.6, lamp: -0.75, chimes: -0.55, chute: -0.75, shrine: -1.0, trader: -0.75, sign: -0.7, rod: -0.3, crate: -0.15, barrel: -0.15, urn: -0.15, cart: 0, geode: 0.05, critter: 0.35, rat: 0.25, buff: 0.2, bounce: 0, wisp: 0.5, tnt: 0 };
+const Z = { cups: -0.85, gift: 0.1, snowman: -0.15, xtree: -1.0, idol: -0.45, boulder: 0.05, dog: 0.3, sniff: 0.1, drill: 0, mimic: 0.1, spider: 0.15, bell: -0.6, lamp: -0.75, chimes: -0.55, chute: -0.75, shrine: -1.0, trader: -0.75, sign: -0.7, rod: -0.3, crate: -0.15, barrel: -0.15, urn: -0.15, cart: 0, geode: 0.05, critter: 0.35, rat: 0.25, buff: 0.2, bounce: 0, wisp: 0.5, tnt: 0 };
 
 // creatures you meet all of a sudden: their models are made while the level loads
-export function prebuild(W) { for (const q of W.things || []) if (q.k === 'mimic' || q.k === 'spider' || q.k === 'drill' || q.k === 'dog' || q.k === 'idol' || q.k === 'snowman' || q.k === 'xtree' || q.k === 'gift') { BUILD[q.k](q); if (q.k === 'idol') BUILD.boulder(q); } }
+export function prebuild(W) { for (const q of W.things || []) if (q.k === 'mimic' || q.k === 'spider' || q.k === 'drill' || q.k === 'dog' || q.k === 'cups' || q.k === 'idol' || q.k === 'snowman' || q.k === 'xtree' || q.k === 'gift') { BUILD[q.k](q); if (q.k === 'idol') BUILD.boulder(q); } }
 
 export class ThingViews {
   constructor(R) { this.R = R; this.canary = null; this.cy = null; }
@@ -57,6 +59,10 @@ export class ThingViews {
           m.armR.rotation.z = Math.sin(t * 1.6 + q.id) * 0.08 + w * 1.9 - th * 0.9; m.armL.rotation.z = Math.sin(t * 1.3 + q.id) * 0.1; m.top.rotation.z = w * 0.16 - th * 0.22 + Math.sin(t * 40) * hk * 0.12; m.head.rotation.y = Math.sin(t * 0.9 + q.id) * 0.2; m.head.rotation.z = w * 0.2; break;
         }
         case 'xtree': { const lit = q.st === 'lit'; m.lights.visible = lit; m.dark.visible = !lit; if (lit) { if (Math.random() < dt * 12) { const h = Math.random(); fx.glint(q.x + (Math.random() - 0.5) * 2.8 * (1 - h), q.y + 0.8 + h * 3.6, 0.3, 0.7, [[1.8, 0.5, 0.3], [1.8, 1.4, 0.5], [0.4, 1.4, 1.8], [0.6, 1.8, 0.7]][Math.floor(Math.random() * 4)]); } } break; }
+        case 'cups': {
+          for (let i = 0; i < 3; i++) { const [x, z, up] = cupPose(q, i); const hot = q.st === 'pick' && W.prompt && W.prompt.k === 'cup' && W.prompt.i === q.at[i]; m.cups[i].position.set(x, M2.CUP_Y + up + (hot ? 0.03 + Math.abs(Math.sin(t * 7)) * 0.05 : 0), z); m.cups[i].rotation.x = -up * 1.1; if (i === q.ball) { m.nug.position.set(x, M2.CUP_Y + 0.07, z); m.nug.visible = up > 0.02; } }
+          const busy = q.st === 'mix', won = q.st === 'reveal' && q.guess === q.ball, lost = (q.st === 'reveal' && !won) || (q.st === 'done' && !q.all); m.body.position.y = Math.abs(Math.sin(t * (busy ? 15 : lost ? 11 : 2.4))) * (busy ? 0.03 : lost ? 0.05 : 0.012); m.rat.rotation.y = -Math.PI / 2 + (busy ? Math.sin(t * 11) * 0.3 : Math.max(-0.7, Math.min(0.7, (q.x - P.x) * 0.25))); m.body.rotation.z = q.st === 'done' && q.all ? -0.22 : 0; break;
+        }
         case 'zip': { const on = P.zip && P.zip.id === q.id; v.u = on ? P.zip.u : Math.max(0, (v.u ?? 0) - dt * 0.35); const [x, y] = zipAt(q, v.u); m.car.position.set(x - q.x, y - q.y, 0); m.car.rotation.z = on ? 0.12 * -q.dir : 0; if (on && Math.random() < dt * 30) fx.sparks(x, y, 0.05, { n: 1, speed: 2.5, dir: Math.PI * (q.dir > 0 ? 1 : 0), cone: 0.8 }); break; }
         case 'idol': m.gold.visible = q.st === 'idle'; if (q.st === 'idle') { m.gold.rotation.y = Math.sin(t * 0.6) * 0.25; if (Math.random() < dt * 5) fx.glint(q.x + (Math.random() - 0.5) * 0.4, q.y + 1.1 + Math.random() * 0.6, 0, 0.6, [1.8, 1.4, 0.5]); } break;
         case 'boulder': {
@@ -224,6 +230,8 @@ export class ThingViews {
       case 'snowmandie': fx.dust(e.x, e.y, z, { n: 26, s0: 0.25, s1: 1.7, life: 1.4, a: 0.7, col: [0.9, 0.95, 1] }); burst(18, [0.9, 1.1, 1.4], 1, 1.4); fx.debris(e.x, e.y, z, { n: 12, speed: 4, size: 0.14 }); R.shake(0.2); break;
       case 'icecrack': if (R.winter) R.winter.crack(e.x0, e.y); for (let k = 0; k < e.w; k++) { fx.debris(e.x0 + k + 0.5, e.y + 0.1, z, { n: 4, speed: 2.5, size: 0.1 }); fx.glint(e.x0 + k + Math.random(), e.y + 0.2, 0.4, 0.8, [0.7, 1.2, 1.8]); } break;
       case 'treelit': R.flash(e.x, e.y, 1.6, 30, 0xffd890, 2.4, 18); R.shake(0.3); for (let k = 0; k < 70; k++) fx.glint(e.x + (Math.random() - 0.5) * 6, e.y + Math.random() * 4 - 1, 0.4, 1 + Math.random() * 1.6, [[1.8, 0.5, 0.3], [1.8, 1.4, 0.5], [0.4, 1.4, 1.8], [0.6, 1.8, 0.7]][k % 4]); break;
+      case 'cupwin': burst(12 + e.n * 8, [1.8, 1.4, 0.5], 0.8, 1.2); fx.debris(e.x, e.y, z, { gold: true, n: 6 + e.n * 5, speed: 3.6, size: 0.08 }); R.flash(e.x, e.y, 1, 9, 0xffd070, 0.8, 7); break;
+      case 'cupall': burst(34, [1.8, 1.4, 0.5], 1.5, 2.2); R.flash(e.x, e.y, 1.2, 16, 0xffd070, 1.4, 11); break;
       case 'idol': burst(26, [1.8, 1.4, 0.5], 1.2, 1.4); R.flash(e.x, e.y, 1, 14, 0xffd070, 1.2, 10); R.shake(0.35); break;
       case 'boulderdrop': fx.dust(e.x, e.y, z, { n: 14, s0: 0.5, s1: 2.4, life: 1.4, a: 0.55 }); fx.debris(e.x, e.y, z, { n: 16, speed: 4, size: 0.16 }); R.shake(0.4); break;
       case 'boulderland': fx.dust(e.x, e.y + 0.1, z, { n: 12, s0: 0.4, s1: 2.2, life: 1.1, a: 0.5 }); R.shake(Math.min(0.6, e.v * 0.045)); break;

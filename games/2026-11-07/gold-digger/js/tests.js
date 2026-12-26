@@ -120,6 +120,13 @@ export async function run(ctx) {
       let n = 0, done = 0, hurtN = 0; for (let s = 0; s < 14; s++) { const W = makeWorld({ seed: 3000 + s * 7, depth: s % 5, level: 1, carry: { dog: null } }), P = W.players[0]; P.inCage = false; W.cage.state = 'up'; W.bats = []; W.crawlers = []; W.stalac = []; W.geysers = []; for (const q of W.things.filter((t) => t.k === 'zip')) { n++; P.x = q.x; P.y = q.y; P.vx = P.vy = 0; P.peakY = P.y; P.ground = true; P.state = 'walk'; for (let i = 0; i < 700; i++) { P.input = { use: i === 6 }; const z = P.zip; step(W); for (const e of drainEvents(W)) if (e.k === 'hurt') hurtN++; if (z && !P.zip) { if (z.u > 0.97) done++; break; } } } if (s % 5 === 4) await wait(); }
       res('zip lines: ridden end to end, nobody hurt', n >= 4 && done === n && !hurtN, `${done} of ${n}`);
     }
+    // the cup game: follow the nugget and win three times; guess wrong and it is over
+    {
+      let n = 0, wins = 0, ends = 0; for (let s = 0; s < 18 && n < 5; s++) for (const bad of [false, true]) { const W = makeWorld({ seed: 4100 + s * 7, depth: 1 + s % 4, level: 1, carry: { dog: null } }), P = W.players[0], q = W.things.find((t) => t.k === 'cups'); if (!q) break; P.inCage = false; W.cage.state = 'up'; W.bats = []; W.crawlers = []; W.stalac = []; W.shades = []; W.geysers = []; if (!bad) n++; let was = 'idle', got = 0;
+        for (let i = 0; i < 120 * 40 && q.st !== 'done'; i++) { P.x = q.st === 'pick' ? q.x + ((bad ? (q.at[q.ball] + 1) % 3 : q.at[q.ball]) - 1) * 0.86 : q.x; P.y = q.y; P.peakY = P.y; P.vx = P.vy = 0; P.hp = P.maxHp; P.oil = P.oilMax; W.shades = []; const pr = W.prompt; P.input = { use: i % 20 === 0 && !!pr && (pr.k === 'cups' || (pr.k === 'cup' && pr.i === (bad ? (q.at[q.ball] + 1) % 3 : q.at[q.ball]))) }; step(W); drainEvents(W); was = q.st; }
+        got = W.tally.cups; if (!bad && got === 3 && q.all) wins++; if (bad && got === 0 && q.st === 'done') ends++; if (bad) await wait(); }
+      res('the cup game: three right cups win, one wrong cup ends it', n >= 3 && wins === n && ends === n, `${wins} won, ${ends} lost, of ${n}`);
+    }
     // the grappling hook: it bites, hauls, lets go, and never leaves the digger in the rock
     {
       const W = makeWorld({ seed: 31, depth: 1, level: 1, carry: { dog: 0 } }), P = W.players[0]; let bites = 0, rock = 0, top = 0; P.hp = P.maxHp = 40; for (let i = 0; i < 120 * 40; i++) { const a = Math.floor(i / 90); P.input = { mx: [1, 0, -1, 1, 0, -1, 1][a % 7], my: a % 3 === 1 ? 1 : 0, hook: i % 70 === 0 }; const y0 = P.y; step(W); top = Math.max(top, P.hook && P.hook.st === 'pull' ? P.y - y0 : 0); for (const e of drainEvents(W)) if (e.k === 'hookbite') bites++; if (!P.inCage && !P.dead && W.M.tiles[Math.floor(P.y + 0.8) * W.M.w + Math.floor(P.x)] === 1) rock++; }

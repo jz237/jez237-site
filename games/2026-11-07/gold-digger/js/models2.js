@@ -521,6 +521,26 @@ export function poseDog(m, v, dt, t, st, sp, o = {}) {
 }
 
 // ------------------------------------------------------------------ 2.2: the golden idol on its pedestal, and the boulder that goes with it
+// the cup game: a little striped theatre. The stage stands above a digger's head, so the cups are never hidden by whoever plays
+export const CUP_Y = 2.02;
+export function cupTable() {
+  const g = make('v2cups', () => {
+    const K = new Kit(), R = K.root, wood = 0x6a4628, dark = 0x4a2f1a, red = 0x9a2a26, cream = 0xdcc99c, Y = CUP_Y;
+    for (let k = 0; k < 9; k++) K.add(rbox(0.325, Y - 0.12, 0.05, 0.012), 'rough', k % 2 ? cream : red, [-1.3 + k * 0.325, (Y - 0.12) / 2, 0.1], null, 1, R, { grime: 0.4, freq: 7 });
+    K.add(rbox(3.02, 0.12, 0.09, 0.02), 'rough', dark, [0, 0.07, 0.11], null, 1, R, { grime: 0.4 }); K.add(rbox(3.1, 0.09, 0.86, 0.02), 'rough', wood, [0, Y - 0.06, -0.12], null, 1, R, { grime: 0.3 }); K.add(rbox(2.9, 0.014, 0.7, 0.004), 'rough', 0x1f6a48, [0, Y - 0.008, -0.12], null, 1, R);
+    K.add(rbox(3.12, 0.05, 0.03, 0.01), 'polish', 0xd8a640, [0, Y - 0.06, 0.32], null, 1, R);
+    for (const s of [-1, 1]) { K.add(cyl(0.05, 0.06, 3.5, 10), 'rough', dark, [s * 1.52, 1.75, -0.42], null, 1, R, { grime: 0.4 }); K.add(sph(0.085, 14, 10), 'polish', 0xd8a640, [s * 1.52, 3.55, -0.42], null, 1, R); K.add(rbox(0.32, 1.3, 0.04, 0.02), 'rough', red, [s * 1.34, Y + 0.72, -0.4], [0, 0, s * 0.05], 1, R, { grime: 0.25 }); }
+    K.add(rbox(3.0, 1.45, 0.03, 0.01), 'rough', 0x3a1c3a, [0, Y + 0.7, -0.62], null, 1, R, { grime: 0.3 });
+    for (let k = 0; k < 9; k++) { const x = -1.4 + k * 0.35, col = k % 2 ? cream : red; K.add(rbox(0.348, 0.03, 0.85, 0.008), 'skin', col, [x, 3.42, -0.18], [0.24, 0, 0], 1, R, { grime: 0.25 }); K.add(cyl(0.172, 0.172, 0.025, 14), 'skin', col, [x, 3.31, 0.235], [P2, 0, 0], 1, R, { grime: 0.25 }); }
+    for (let k = 0; k < 8; k++) K.add(sph(0.034, 10, 8), 'glow', hdr(0xffc870, 3.2), [-1.225 + k * 0.35, 3.2, 0.25], null, 1, R);
+    for (let i = 0; i < 3; i++) { const p = K.group('cup' + i, R, 0, Y, 0); K.add(lathe('tincup', [[0.0, 0.3], [0.1, 0.3], [0.115, 0.28], [0.15, 0.02], [0.165, 0.0], [0.15, 0.0]], 28), 'metal', 0xc2cad4, [0, 0, 0], null, 1.35, p); for (const y of [0.09, 0.3]) K.add(tor(0.198 - y * 0.12, 0.012, 26, 6), 'metal', 0x8e98a6, [0, y, 0], [P2, 0, 0], 1, p); }
+    const n = K.group('nug', R, 0, Y + 0.07, 0); K.add(lump('cupn', 0.1, 2, 0.3, 3, 2), 'polish', C.gold, [0, 0, 0], null, 1, n);
+    return K.build();
+  });
+  const rat = packRat(), hat = make('v2cuphat', () => { const K = new Kit(); K.add(cyl(0.17, 0.17, 0.016, 22), 'rough', 0x24201c, [0, 0, 0], null, 1, K.root); K.add(cyl(0.1, 0.115, 0.17, 20), 'rough', 0x24201c, [0, 0.09, 0], null, 1, K.root); K.add(cyl(0.117, 0.117, 0.035, 20), 'rough', 0xb8322a, [0, 0.035, 0], null, 1, K.root); return K.build(); });
+  hat.position.set(0.26, 0.5, 0); hat.rotation.z = -0.14; rat.body.add(hat); rat.group.scale.setScalar(1.55); rat.group.position.set(0, CUP_Y - 0.02, -0.72); rat.group.rotation.y = -P2 + 0.25; g.add(rat.group);
+  return { group: g, cups: [0, 1, 2].map((i) => by(g, 'cup' + i)), nug: by(g, 'nug'), rat: rat.group, body: rat.body };
+}
 // a zip line's two posts, its rope and the trolley: built for one line, in world shape around the top post
 export function zipLine(pts, dx, dy) {
   const G = new THREE.Group(), post = make('v2zip', () => { const K = new Kit(), R = K.root; K.add(cyl(0.085, 0.11, 2.6, 10), 'rough', C.wood ?? 0x6a4a2c, [0, 1.3, 0], null, 1, R, { grime: 0.4 }); K.add(rbox(0.7, 0.13, 0.15, 0.03), 'rough', 0x5a3e24, [0, 2.38, 0.02], null, 1, R, { grime: 0.4 }); K.rod('rough', 0x5a3e24, [-0.42, 0.02, 0], [0, 1.25, 0], 0.05, R, 7); K.rod('rough', 0x5a3e24, [0.42, 0.02, 0], [0, 1.25, 0], 0.05, R, 7); K.add(tor(0.11, 0.03, 18, 8), 'metal', 0x9aa4b2, [0, 2.38, 0.14], null, 1, R); K.add(rbox(0.3, 0.2, 0.03, 0.02), 'rough', 0xd8b05a, [0, 1.62, 0.1], [0, 0, 0.06], 1, R); K.add(cone(0.07, 0.16, 3), 'rough', 0x7a2418, [0, 1.62, 0.125], [0, 0, Math.PI], 1, R); return K.build(); });

@@ -116,7 +116,7 @@ export class Autopilot {
       if (!(q.k === 'crate' || q.k === 'barrel' || q.k === 'urn' || q.k === 'geode') || q.st === 'gone') continue;
       const dx = q.x - P.x; if (Math.abs(dx) < 1.35 && Math.abs(q.y - P.y) < 0.9 && (dx * P.face > 0 || Math.abs(dx) < 0.3)) { out.pick = true; break; }
     }
-    const q = W.prompt; if (T2 && q && !q.cost && q.k !== 'chimes' && q.k !== 'rod' && q.k !== 'zip') out.use = true;
+    const q = W.prompt; if (T2 && q && !q.cost && q.k !== 'chimes' && q.k !== 'rod' && q.k !== 'zip' && q.k !== 'cups' && q.k !== 'cup') out.use = true;
   }
   finish(out, P) {
     // the pick fires on a press: never hold it two ticks running

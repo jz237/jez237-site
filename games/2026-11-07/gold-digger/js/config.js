@@ -48,28 +48,28 @@ export const TOOLS = {
 export const RAMP = {
   //                 D1 Copper    D2 Glowroot   D3 Geode      D4 Drowned    D5 Ember
   rooms:      [[3, 2, 4, 2], [4, 2, 4, 3], [4, 3, 4, 3], [4, 3, 5, 3], [5, 3, 5, 3]],  // [w0,h0,w1,h1] rooms per level
-  bats:       [[0.0, 0.25], [0.55, 0.8], [0.8, 0.92], [0.92, 1.0], [1.0, 1.08]],     // bats per room
-  batSpeed:   [[2.6, 3.0], [3.1, 3.5], [3.6, 4.0], [4.0, 4.3], [4.3, 4.45]],
-  batWarn:    [[2.0, 1.8], [1.7, 1.5], [1.4, 1.2], [1.1, 0.95], [0.9, 0.7]],         // wing-unfold before a swoop
-  crawlers:   [[0.15, 0.35], [0.45, 0.6], [0.75, 0.9], [0.9, 1.0], [1.0, 1.1]],
+  bats:       [[0.0, 0.25], [0.55, 0.8], [0.8, 0.92], [0.92, 1.0], [1.0, 1.0]],     // bats per room
+  batSpeed:   [[2.6, 3.0], [3.1, 3.5], [3.6, 4.0], [4.0, 4.3], [4.3, 4.35]],
+  batWarn:    [[2.0, 1.8], [1.7, 1.5], [1.4, 1.2], [1.1, 0.95], [0.95, 0.9]],         // wing-unfold before a swoop
+  crawlers:   [[0.15, 0.35], [0.45, 0.6], [0.75, 0.9], [0.9, 1.0], [1.0, 1.0]],
   crawlSpeed: [[0.9, 1.1], [1.1, 1.3], [1.3, 1.5], [1.5, 1.7], [1.7, 1.9]],
-  stalac:     [[0.15, 0.3], [0.4, 0.55], [0.6, 0.72], [0.72, 0.8], [0.8, 0.88]],     // falling stalactites per room
-  stalWarn:   [[2.0, 1.8], [1.7, 1.5], [1.4, 1.2], [1.1, 0.95], [0.9, 0.7]],
-  geysers:    [[0.0, 0.1], [0.2, 0.3], [0.3, 0.4], [0.4, 0.45], [0.45, 0.55]],
-  geyWarn:    [[2.2, 2.0], [1.9, 1.7], [1.6, 1.4], [1.3, 1.1], [1.0, 0.75]],
+  stalac:     [[0.15, 0.3], [0.4, 0.55], [0.6, 0.72], [0.72, 0.8], [0.8, 0.8]],     // falling stalactites per room
+  stalWarn:   [[2.0, 1.8], [1.7, 1.5], [1.4, 1.2], [1.1, 0.95], [0.95, 0.9]],
+  geysers:    [[0.0, 0.1], [0.2, 0.3], [0.3, 0.4], [0.4, 0.45], [0.45, 0.45]],
+  geyWarn:    [[2.2, 2.0], [1.9, 1.7], [1.6, 1.4], [1.3, 1.1], [1.1, 1.0]],
   geyPeriod:  [[7.0, 6.5], [6.4, 6.0], [5.8, 5.4], [5.2, 4.8], [4.6, 4.2]],
-  shadeEvery: [[0, 0], [80, 66], [64, 54], [46, 38], [36, 30]],                       // seconds between shades (0 = none)
+  shadeEvery: [[0, 0], [80, 66], [64, 54], [46, 38], [38, 34]],                       // seconds between shades (0 = none)
   shadeSpeed: [[0, 0], [0.9, 1.0], [1.05, 1.15], [1.2, 1.3], [1.35, 1.5]],
-  shadeWarn:  [[2.2, 2.2], [2.0, 1.8], [1.7, 1.5], [1.4, 1.2], [1.1, 0.8]],
+  shadeWarn:  [[2.2, 2.2], [2.0, 1.8], [1.7, 1.5], [1.4, 1.2], [1.2, 1.0]],
   eels:       [[0, 0], [0, 0], [0, 0.1], [0.3, 0.45], [0.2, 0.3]],                   // per water room
   eelWarn:    [[2, 2], [2, 2], [1.5, 1.4], [1.3, 1.1], [1.0, 0.8]],
-  spikes:     [[0.0, 0.1], [0.15, 0.25], [0.25, 0.35], [0.35, 0.45], [0.45, 0.55]],
-  crumble:    [[0.0, 0.15], [0.2, 0.3], [0.3, 0.4], [0.4, 0.5], [0.5, 0.6]],
-  crumbleT:   [[1.3, 1.2], [1.1, 1.0], [0.95, 0.85], [0.8, 0.7], [0.65, 0.55]],      // standing time before it falls
+  spikes:     [[0.0, 0.1], [0.15, 0.25], [0.25, 0.35], [0.35, 0.45], [0.45, 0.45]],
+  crumble:    [[0.0, 0.15], [0.2, 0.3], [0.3, 0.4], [0.4, 0.5], [0.5, 0.5]],
+  crumbleT:   [[1.3, 1.2], [1.1, 1.0], [0.95, 0.85], [0.8, 0.7], [0.7, 0.62]],      // standing time before it falls
   oilDrain:   [[0.3, 0.36], [0.46, 0.52], [0.56, 0.6], [0.6, 0.64], [0.66, 0.72]],    // per second
-  oilCans:    [[1.0, 0.9], [0.85, 0.75], [0.7, 0.65], [0.6, 0.55], [0.5, 0.45]],     // per path room
-  lava:       [[0, 0], [0, 0], [0, 0.05], [0, 0.05], [0.35, 0.5]],
-  hurtMul:    [[1, 1], [1, 1], [1, 1], [1, 1.2], [1.3, 1.45]],                      // stalactite/geyser/boss damage scale
+  oilCans:    [[1.0, 0.9], [0.85, 0.75], [0.7, 0.65], [0.6, 0.55], [0.55, 0.52]],     // per path room
+  lava:       [[0, 0], [0, 0], [0, 0.05], [0, 0.05], [0.25, 0.35]],
+  hurtMul:    [[1, 1], [1, 1], [1, 1], [1, 1.2], [1.2, 1.25]],                      // stalactite/geyser/boss damage scale
   bossHP:     [[16, 16], [22, 22], [38, 38], [44, 44], [46, 46]],
   bossRate:   [[0.75, 0.75], [0.95, 0.95], [1.05, 1.05], [1.12, 1.12], [1.2, 1.2]], // attack tempo
   bossWarn:   [[2.0, 2.0], [1.6, 1.6], [1.3, 1.3], [1.0, 1.0], [0.75, 0.75]],
@@ -282,7 +282,7 @@ export const MEDALS = [
   ['bell3', 'RUNNING LATE', 'Win 3 gold runs'], ['gilt3', 'ALL THAT GLITTERS', 'See off 3 gilded creatures'], ['rush', 'FIVE FOR FIVE', 'Beat the Boss Rush'],
   ['mimic1', 'BITES BACK', 'Beat a chest with teeth'], ['spider15', 'LOOK UP', 'See off 15 cave spiders'],
   ['bore250', 'TUNNEL VISION', 'Bore through 250 blocks with a steam drill'],
-  ['hoard1', 'LIGHT FINGERS', 'Leave the Dragon\'s Hoard with 10,000 gold or more'], ['hoard2', 'NOT A SOUND', 'Take the king\'s chest and leave without waking the dragon'], ['zip10', 'WHEEE', 'Ride 10 zip lines'], ['hook50', 'SWINGING', 'Haul yourself up on the grappling hook 50 times'], ['outrun1', 'NOT A SCRATCH', 'Take an idol and get away from the boulder unhurt'], ['dog10', 'GOOD DOG', 'Dig up 10 buried treasures with your dog'],
+  ['hoard1', 'LIGHT FINGERS', 'Leave the Dragon\'s Hoard with 10,000 gold or more'], ['hoard2', 'NOT A SOUND', 'Take the king\'s chest and leave without waking the dragon'], ['cupall', 'SHARP EYES', 'Win all three rounds of the cup game'], ['cups12', 'PETE\'S RUIN', 'Find the nugget 12 times'], ['zip10', 'WHEEE', 'Ride 10 zip lines'], ['hook50', 'SWINGING', 'Haul yourself up on the grappling hook 50 times'], ['outrun1', 'NOT A SCRATCH', 'Take an idol and get away from the boulder unhurt'], ['dog10', 'GOOD DOG', 'Dig up 10 buried treasures with your dog'],
   ['cartclean', 'WHITE KNUCKLES', 'Finish a cart ride without a bump'], ['cart2k', 'END OF THE LINE', 'Ride a runaway cart 2,000 metres'],
   ['camp6', 'FOUNDER', 'Put up all six buildings in your camp'], ['camp18', 'BOOM TOWN', 'Finish every building in your camp'],
   ['lamps50', 'LAMPLIGHTER', 'Light 50 old lanterns'], ['smash200', 'BULL IN A MINE', 'Smash 200 crates, barrels and urns'],
