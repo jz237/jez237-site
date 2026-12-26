@@ -254,7 +254,7 @@ function levelDone() {
   }, FIXED ? 0 : 900);
 }
 // everything a level earned goes into the lifetime records, once, whether it was finished or not
-const LIFE = ['smash', 'lamps', 'critter', 'geode', 'chime', 'rat', 'cart', 'shrine', 'fish', 'chute', 'bounce', 'wares', 'veins', 'wisp', 'stew', 'buff', 'rescue', 'bell', 'gilt'];
+const LIFE = ['smash', 'lamps', 'critter', 'geode', 'chime', 'rat', 'cart', 'shrine', 'fish', 'chute', 'bounce', 'wares', 'veins', 'wisp', 'stew', 'buff', 'rescue', 'bell', 'gilt', 'mimic', 'spider', 'bore'];
 function bank(W, cleared) {
   const run = G.run; if (!run || run.auto || !W || G.banked === W) return; G.banked = W;
   const L = journal.life, add = (k, v) => { if (v) L[k] = (L[k] || 0) + v; }, t = W.tally || {}, jobs = (W.jobs || []).filter((j) => j.done).length;
@@ -266,7 +266,7 @@ function bank(W, cleared) {
   { const v = Math.round(W.stats.gold * 0.25) + (cleared ? journal.folk.length * 25 : 0) + (t.rescue || 0) * 300; if (v) { camp.fund += v; W.sent = v; run.sent = (run.sent || 0) + v; store.set('camp', camp); } }
   if (cleared && !W.endless && !run.solo) { const k = W.depth + '.' + W.level; journal.starsBy[k] = Math.max(journal.starsBy[k] || 0, jobs); journal.stars = Object.values(journal.starsBy).reduce((a, b) => a + b, 0); }
   saveJournal();
-  if (L.bell >= 3) award('bell3'); if (L.gilt >= 3) award('gilt3');
+  if (L.bell >= 3) award('bell3'); if (L.gilt >= 3) award('gilt3'); if (L.mimic) award('mimic1'); if (L.bore >= 250) award('bore250'); if (L.spider >= 15) award('spider15');
   if (W.sweep) award('sweep'); if (journal.jobs >= 25) award('jobs25'); if (journal.stars >= 45) award('stars45'); if (L.streak >= 25) award('streak25'); if (L.rat >= 5) award('ratking'); if (L.chime >= 5) award('maestro'); if (journal.lamps >= 50) award('lamps50'); if (L.smash >= 200) award('smash200');
 }
 function saveDaily(W, stars) {
@@ -694,6 +694,8 @@ const SND = { step: ['step', 0.32, 0.18], land: ['land', 0.5], jump: ['jump', 0.
   mineral: ['shatter', 0.7], tntlit: ['fuse', 0.8], geodehit: ['pick', 0.6, 0.05, 1.5], chimebad: ['pebble', 0.7], chimedone: ['discover', 0.8], rathit: ['bat', 0.6, 0.1, 1.5], ratrobbed: ['bigloot', 0.8], ratrun: ['bat', 0.5, 0.05, 1.7], ratgone: ['shadefade', 0.5], poor: ['uiback', 0.6], noneed: ['uiback', 0.6],
   stew: ['potbreak', 0.4, 0, 0.7], lever: ['clang', 0.7], pour: ['rubble', 0.6], cartgo: ['cart', 0.7], cartcrash: ['rubble', 0.9], cast: ['swim', 0.5], bite: ['splash', 0.7], nobite: ['swim', 0.4], fish: ['splash', 0.8], shrine: ['relic', 0.7], bought: ['gold', 0.8], tremor: ['rumble', 0.9], chirp: ['tinkle', 0.45, 0.06, 1.9],
   lamplit: ['lamp', 0.6], alllamps: ['discover', 0.9], squeak: ['bat', 0.22, 0.12, 1.9], critter: ['tinkle', 0.8, 0.1, 1.4], bounce: ['jump', 0.8, 0.05, 1.5], wisp: ['tinkle', 0.5, 0, 0.8], wispdone: ['discover', 0.7], sign: ['woodknock', 0.4], mole: ['rustle', 0.6], buff: ['life', 0.7], buffend: ['shadefade', 0.4], sweep: ['medal', 0.8], job: ['checkpoint', 0.6], life: ['life', 0.8], projhit: ['splash', 0.5, 0, 1.2], bonk: ['land', 0.3, 0, 1.4], flareout: [null],
+  drillgo: ['cart', 0.9, 0, 0.7], drillgrind: ['rubble', 0.28, 0.12, 1.5], drillstop: ['clang', 0.8], drilloff: ['cart', 0.5, 0, 1.3], drillland: ['rubble', 0.9, 0, 0.7],
+  mimicwake: ['bossroar', 0.45, 0, 2.1], mimichop: ['woodknock', 0.5, 0.1, 0.8], mimichit: ['hitflesh', 0.7], mimicbite: ['potbreak', 0.6], mimicdead: ['bigloot', 0.9], spiderwarn: ['shade', 0.5, 0.05, 1.7], spiderdrop: ['swing', 0.5, 0, 0.8], spiderhit: ['hitflesh', 0.7, 0.05, 1.3], spiderdead: ['batdie', 0.8, 0.05, 0.8],
   minercall: ['woodknock', 0.7, 0.05, 1.2], minerjoin: ['checkpoint', 0.9], minerhelp: ['tinkle', 0.7], minerhop: ['step', 0.6], rescued: ['medal', 0.9], bellring: ['clang', 1, 0, 0.62], belltick: ['woodknock', 0.55, 0, 1.6], bellwon: ['bigloot', 0.9], belllost: ['shadefade', 0.6], gilt: ['bigloot', 0.9] };
 function onEvent(e) {
   const W = G.W, P = W.players[0];
@@ -779,6 +781,9 @@ function onThing(e, W) {
     case 'belllost': caption(`${e.n} OF ${e.of} · ${e.left ? 'RING AGAIN: ' + e.left + (e.left > 1 ? ' TRIES' : ' TRY') + ' LEFT' : 'THE BELL FALLS SILENT'}`); break;
     case 'bellwon': popBanner('GOLD RUN WON', `EVERY PIECE · +${e.v.toLocaleString()}`); break;
     case 'gilt': popBanner('SOLID GOLD', `A GILDED CREATURE BURSTS OPEN · +${e.v.toLocaleString()}`); break;
+    case 'drillgo': caption('LEFT AND RIGHT STEER · HOLD UP OR DOWN TO BORE AT A SLANT · JUMP TO GET OFF'); break;
+    case 'drilloff': if (e.why === 'empty') caption('OUT OF STEAM'); break;
+    case 'mimicdead': popBanner('BITTEN BACK', `+${e.v.toLocaleString()} · AND EVERYTHING IT HAD EATEN`); break;
     case 'tremor': caption('THE MOUNTAIN SHAKES · GOLD FALLS FROM THE ROOF'); if (!G.run.auto) I.rumble(0.7, 0.7, 500); break;
     case 'stew': caption('HOT STEW · ONE HEART AND A SURPRISE'); break;
     case 'streakend': if (e.n >= 8) caption(`STREAK OF ${e.n} · GOLD WAS WORTH ×${comboMul(e.n).toFixed(2)}`); break;
@@ -899,6 +904,9 @@ function tips(W) {
   || tip('wisp', `A blue <b>wisp</b>. Follow it and see where it goes.`, thing(7, 'wisp'))
   || tip('miner', `A <b>lost miner</b>! Press <kbd>${k.use}</kbd> beside them. They follow you to the lift, and their trade helps you on the way.`, thing(7, 'miner'))
   || tip('bell', `The foreman's <b>bell</b>. Ring it with <kbd>${k.use}</kbd>, then grab every piece of gold before the clock runs out.`, thing(5, 'bell'))
+  || tip('drill', `A <b>steam drill</b>! Stand on it and press <b>USE</b>. It goes through rock as if it were cheese.`, (W.things || []).some((q) => q.k === 'drill' && q.st === 'idle' && Math.hypot(q.x - P.x, q.y - P.y) < 5))
+  || tip('mimic', `That is no chest! Hit it with the <b>PICK</b>. It is full of gold.`, (W.things || []).some((q) => q.k === 'mimic' && (q.st === 'wake' || q.st === 'hunt') && Math.hypot(q.x - P.x, q.y - P.y) < 6))
+  || tip('spider', `A <b>cave spider</b> drops on whoever walks under it. Step aside when the dust falls, then hit it.`, (W.things || []).some((q) => q.k === 'spider' && ['warn', 'drop', 'hang'].includes(q.st) && Math.hypot(q.x - P.x, q.y - P.y) < 9))
   || tip('gilt', `A <b>gilded</b> creature. It is quick, and it is solid gold.`, [...W.crawlers, ...W.bats].some((c) => c.gilt === 1 && Math.hypot(c.x - P.x, c.y - P.y) < 9))
   || tip('use', `Press <kbd>${k.use}</kbd> to use what is in front of you.`, !!W.prompt)
   || tip('map', `Press <kbd>${k.map}</kbd> for the map of everywhere your lamp has been.`, G.levelT > 50);

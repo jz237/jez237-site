@@ -275,6 +275,8 @@ export const MEDALS = [
   ['ratking', 'RAT CATCHER', 'Rob 5 pack rats'], ['maestro', 'MAESTRO', 'Solve 5 singing crystals'], ['angler', 'ANGLER', 'Land 5 kinds of fish'], ['daily3', 'REGULAR', 'Dig the Daily Dig 3 days running'],
   ['rescue1', 'NOT ALONE', 'Lead a lost miner to the lift'], ['rescue8', 'SEARCH PARTY', 'Bring home 8 different miners'], ['rescue15', 'NOBODY LEFT BEHIND', 'Bring home all 15 lost miners'],
   ['bell3', 'RUNNING LATE', 'Win 3 gold runs'], ['gilt3', 'ALL THAT GLITTERS', 'See off 3 gilded creatures'], ['rush', 'FIVE FOR FIVE', 'Beat the Boss Rush'],
+  ['mimic1', 'BITES BACK', 'Beat a chest with teeth'], ['spider15', 'LOOK UP', 'See off 15 cave spiders'],
+  ['bore250', 'TUNNEL VISION', 'Bore through 250 blocks with a steam drill'],
   ['cartclean', 'WHITE KNUCKLES', 'Finish a cart ride without a bump'], ['cart2k', 'END OF THE LINE', 'Ride a runaway cart 2,000 metres'],
   ['camp6', 'FOUNDER', 'Put up all six buildings in your camp'], ['camp18', 'BOOM TOWN', 'Finish every building in your camp'],
   ['lamps50', 'LAMPLIGHTER', 'Light 50 old lanterns'], ['smash200', 'BULL IN A MINE', 'Smash 200 crates, barrels and urns'],

@@ -32,7 +32,7 @@ export function modRamp(ramp, mods) {
 export function placeThings(W, seed) {
   const M = W.M;
   W.trs = seed >>> 0; W.things = []; W.jobs = []; W.combo = 0; W.comboT = 0; W.comboBest = 0; W.prompt = null; W.purse = W.purse || 0;
-  W.tally = { smash: 0, lamps: 0, critter: 0, geode: 0, chime: 0, rat: 0, cart: 0, shrine: 0, fish: 0, chute: 0, bounce: 0, wares: 0, veins: 0, wisp: 0, stew: 0, buff: 0, jobGold: 0, rescue: 0, bell: 0, gilt: 0 };
+  W.tally = { smash: 0, lamps: 0, critter: 0, geode: 0, chime: 0, rat: 0, cart: 0, shrine: 0, fish: 0, chute: 0, bounce: 0, wares: 0, veins: 0, wisp: 0, stew: 0, buff: 0, jobGold: 0, rescue: 0, bell: 0, gilt: 0, mimic: 0, spider: 0, bore: 0 };
   W.mate = null;
   W.levelEvent = null;
   const uid = () => W.uid++;
@@ -114,6 +114,9 @@ export function placeThings(W, seed) {
   }
   if (trnd(W) < 0.55 && (p = big(3, 3))) add('shrine', p.x, p.y, { n: 0 });
   if (trnd(W) < 0.7 && (p = big(6, 2))) add('cart', p.x - 1.5, p.y, { dir: 1, v: 0, load: 8 });
+  // the steam drill, on a flat piece of floor, its nose toward the longer way
+  const ways = new Map(), way = (x, y, w) => { const k = y * M.w + x; if (!ways.has(k)) ways.set(k, Math.max(runway(W, x + w / 2, y, 1), runway(W, x + w / 2, y, -1))); return ways.get(k) >= 20; };
+  if (!first && trnd(W) < 0.6 && (p = take(mid, 4, { main: true, head: 3, fix: true, near: way }) || take(mid, 3, { fix: true, near: way }))) add('drill', p.x, p.y, { dir: runway(W, p.x, p.y, 1) >= runway(W, p.x, p.y, -1) ? 1 : -1, fuel: 13, v: 0, vy: 0 });
   // the old rod stands at the edge of deep enough water
   const nearWater = (x, y) => { for (const s of [-1, 1]) for (let k = 1; k <= 2; k++) if (at(x + s * k, y - 1) === T.WATER && at(x + s * k, y) !== T.ROCK) return true; return false; };
   for (let k = 0; k < 2; k++) if ((p = take(open, 1, { near: nearWater, fix: true }))) { let s = 1; for (const q of [-1, 1]) if (at(Math.floor(p.x) + q, p.y - 1) === T.WATER || at(Math.floor(p.x) + q * 2, p.y - 1) === T.WATER) s = q; add('rod', p.x, p.y, { side: s, left: 3, wx: p.x + s * 1.7 }); }
@@ -165,6 +168,12 @@ export function placeThings(W, seed) {
     const run = goldRun(M, p.x, p.y); if (run) add('bell', p.x, p.y, { run: run.pts, lim: run.lim, n: 0, sw: 0 });
   }
   if (!first && trnd(W) < (E === 'goldrush' ? 0.8 : 0.35)) { const pool = [...W.crawlers, ...W.bats]; if (pool.length) pickOf(W, pool).gilt = 1; }
+  // chests that bite, and spiders on a thread over the walkways (never in the first level)
+  if (!first && trnd(W) < 0.6 && (p = take(shuffled(mid), 3, { main: true }) || take(mid, 3) || take(mid, 2, { main: true }) || take(mid, 2))) add('mimic', p.x, p.y, { hp: 3, vx: 0, vy: 0, cd: 0, hop: 0, dir: 1 });
+  if (!first) for (const c of shuffled(mid).slice(0, 1 + ti(W, 2) + (d === 1 ? 1 : 0))) if ((p = take([c], 1, { head: 4 }))) {
+    const x = Math.floor(p.x); let h = p.y + 4; while (h < p.y + 10 && at(x, h) === T.AIR) h++;
+    if (h < p.y + 10 && at(x, h) === T.ROCK) add('spider', p.x, h - 0.5, { st: 'up', b: d, top: h, bot: p.y, hp: 2, cd: 0, ty: p.y });
+  }
   if (E === 'tremor') W.tremorT = 14;
   makeJobs(W);
 }
@@ -314,6 +323,8 @@ export function strikeThings(W, P, sx, sy, api) {
       if (!hit && D2(t.x, t.y + 0.35, sx, sy) < reach * reach) { t.hp -= 1 + (P.up.pick ? 1 : 0) + (P.buffs.drill ? 2 : 0); hit = true; api.ev(W, 'geodehit', { x: t.x, y: t.y + 0.4 }); if (t.hp <= 0) crack(W, t, api); }
     } else if (t.k === 'tnt') { if (D2(t.x, t.y + 0.45, sx, sy) < reach * reach) { lightTnt(W, t, api, 1.7); hit = true; } }
     else if (t.k === 'rat') { if (D2(t.x, t.y + 0.3, sx, sy) < (reach + 0.35) ** 2 && t.cd <= 0) { ratHit(W, t, P, api, 3); hit = true; } }
+    else if (t.k === 'mimic') { if (D2(t.x, t.y + 0.35, sx, sy) < (reach + 0.3) ** 2 && !(t.stun > 0.12)) { mimicHit(W, t, P, api, 1 + (P.up.pick ? 1 : 0) + (P.buffs.drill ? 2 : 0)); hit = true; } }
+    else if (t.k === 'spider') { if (t.st !== 'up' && D2(t.x, t.y, sx, sy) < (reach + 0.4) ** 2) { spiderHit(W, t, api, 1 + (P.up.pick ? 1 : 0)); hit = true; } }
     else if (t.k === 'chimes' && t.st !== 'done') {
       for (let i = 0; i < 3; i++) if (!hit && Math.abs(t.xs[i] - sx) < 0.75 && sy > t.y - 0.3 && sy < t.y + 2) { hit = true; ringChime(W, t, i, api); }
     }
@@ -345,6 +356,16 @@ function ratHit(W, t, P, api, n) {
     api.ev(W, 'ratrobbed', { x: t.x, y: t.y + 0.4 });
   }
 }
+// a chest that is not a chest
+function mimicHit(W, t, P, api, n) {
+  if (t.st === 'idle') { t.st = 'wake'; t.t = 0.2; api.ev(W, 'mimicwake', { x: t.x, y: t.y + 0.5 }); }
+  t.hp -= n; t.stun = 0.35; t.vx = (t.x > P.x ? 1 : -1) * 2.6; t.vy = 2.4; t.air = true; api.ev(W, 'mimichit', { x: t.x, y: t.y + 0.4 });
+  if (t.hp <= 0) { t.st = 'gone'; t.t = 0; W.tally.mimic++; const pts = api.addScore(W, 800, t.x, t.y); spill(W, t.x, t.y + 0.2, 9, 110 + 20 * Math.min(4, W.biome), 7); gemDrop(W, t.x, t.y + 0.2); api.ev(W, 'mimicdead', { x: t.x, y: t.y + 0.4, v: pts }); }
+}
+function spiderHit(W, t, api, n) {
+  t.hp -= n; api.ev(W, 'spiderhit', { x: t.x, y: t.y }); if (t.hp > 0) { t.st = 'climb'; t.t = 0; return; }
+  t.st = 'gone'; t.t = 0; W.tally.spider++; W.stats.kills++; api.addScore(W, 300, t.x, t.y); spill(W, t.x, t.y, 4, 60 + 12 * Math.min(4, W.biome), 4); api.ev(W, 'spiderdead', { x: t.x, y: t.y });
+}
 // dynamite nearby
 export function blastThings(W, x, y, r, api) {
   if (!W.things) return;
@@ -354,26 +375,29 @@ export function blastThings(W, x, y, r, api) {
     else if (t.k === 'geode') crack(W, t, api);
     else if (t.k === 'tnt') { if (t.st === 'idle') lightTnt(W, t, api, 0.18); else t.t = Math.min(t.t, 0.1); }
     else if (t.k === 'rat') ratHit(W, t, W.players[0], api, 5);
+    else if (t.k === 'mimic') mimicHit(W, t, W.players[0], api, 4);
+    else if (t.k === 'spider') spiderHit(W, t, api, 3);
     else if (t.k === 'cart' && t.st === 'idle') { t.st = 'roll'; t.dir = t.x > x ? 1 : -1; t.v = 3; }
   }
 }
 // the floor under it was dug away
 export function loosen(W, x, y) {
   if (!W.things) return;
-  for (const t of W.things) if ((BREAKS[t.k] || t.k === 'geode' || t.k === 'tnt') && t.st !== 'gone' && !t.fall && Math.floor(t.x) === x && Math.floor(t.y + 0.01) - 1 === y) { t.fall = true; t.vy = 0; }
+  for (const t of W.things) if ((BREAKS[t.k] || t.k === 'geode' || t.k === 'tnt' || (t.k === 'mimic' && t.st === 'idle')) && t.st !== 'gone' && !t.fall && Math.floor(t.x) === x && Math.floor(t.y + 0.01) - 1 === y) { t.fall = true; t.vy = 0; }
 }
 // lit lanterns keep pale shades off
 export const lampNear = (W, x, y, r) => { if (W.things) for (const t of W.things) if ((t.k === 'lamp' && t.lit && D2(t.x, t.y + 1.4, x, y) < r * r) || (t.k === 'miner' && t.st === 'follow' && W.mate === 'fiddle' && D2(t.x, t.y + 1, x, y) < 20)) return true; return false; };
 
 // ------------------------------------------------------------------ what USE would do right now
 export function findPrompt(W, P) {
-  if (P.dead || P.inCage || W.clear || P.state === 'climb') return null;
+  if (P.dead || P.inCage || P.ride || W.clear || P.state === 'climb') return null;
   let best = null, bd = 9;
   const offer = (x, y, r, o) => { const dx = Math.abs(P.x - x), dy = Math.abs(P.y - y); if (dx < r && dy < 1.2 && dx + dy < bd) { bd = dx + dy; best = { x, y, ...o }; } };
   for (const t of W.things) {
     if (t.st === 'gone') continue;
     if (t.k === 'chute' && t.st === 'idle') offer(t.x - 0.9, t.y, 1.5, { id: t.id, k: 'chute', text: 'PULL THE LEVER' });
     else if (t.k === 'cart' && t.st === 'idle') offer(t.x, t.y, 1.3, { id: t.id, k: 'cart', text: 'PUSH THE CART' });
+    else if (t.k === 'drill' && t.st === 'idle' && t.fuel > 0) offer(t.x, t.y, 1.7, { id: t.id, k: 'drill', text: 'DRIVE THE STEAM DRILL' });
     else if (t.k === 'shrine' && t.n < 3) offer(t.x, t.y, 1.2, { id: t.id, k: 'shrine', text: 'LEAVE AN OFFERING', cost: 300 * (t.n + 1) });
     else if (t.k === 'trader') { for (let i = 0; i < 3; i++) { const w = t.wares[i]; if (!w.sold) offer(w.x, t.y, 0.72, { id: t.id, k: 'ware', i, text: 'BUY ' + WARES[w.k].name, cost: w.cost }); } }
     else if (t.k === 'rod' && t.left > 0) offer(t.x, t.y, 1.2, { id: t.id, k: 'rod', text: t.st === 'idle' ? 'CAST A LINE' : t.st === 'bite' ? 'PULL!' : 'WAIT FOR A BITE…', hot: t.st === 'bite' });
@@ -399,6 +423,7 @@ export function useThing(W, P, api) {
     t.st = 'run'; t.t = t.lim; t.n = 0; t.sw = 1; for (const [x, y] of t.run) W.loot.push({ id: W.uid++, k: 'gold', x, y, v: 60 + 10 * Math.min(4, W.biome), got: false, fly: false, ex: 1, bell: t.id });
     api.ev(W, 'bellring', { x: t.x, y: t.y + 1.7, n: t.run.length, lim: t.lim });
   }
+  if (q.k === 'drill') { t.st = 'ride'; t.f = null; t.v = 0; t.vy = 0; t.jh = true; t.bl = 0; P.ride = t.id; api.ev(W, 'drillgo', { x: t.x, y: t.y + 0.8 }); }
   if (q.k === 'cart') { t.st = 'roll'; t.dir = Math.abs(P.x - t.x) > 0.25 ? (t.x > P.x ? 1 : -1) : P.face; t.v = 1.2; W.tally.cart++; api.ev(W, 'cartgo', { x: t.x, y: t.y + 0.4 }); }
   if (q.k === 'chimes') { t.st = 'show'; t.t = -0.2; t.step = -1; t.prog = 0; }
   if (q.k === 'rod') {
@@ -483,6 +508,53 @@ function dropDown(W, t, dt) {
   if (solidT(M, cx, Math.floor(ny)) || ny < 1) { t.y = Math.floor(ny) + 1; t.fall = false; const v = t.vy; t.vy = 0; return v; }
   t.y = ny; return 0;
 }
+// ------------------------------------------------------------------ the steam drill: bores a tunnel two cells high, one column at a time
+const openT = (t) => t === T.AIR || t === T.LADDER || t === T.ROPE || t === T.PLANK || t === T.CRUMBLE;
+const boreable = (M, x, y) => { if (x < 1 || y < 1 || x >= M.w - 1 || y >= M.h - 1) return false; const t = tileAt(M, x, y); return openT(t) || ((t === T.SOFT || t === T.HARD || t === T.VEIN || t === T.GEMV || t === T.FOSSIL || t === T.ROCK) && !M.bed[y * M.w + x]); };
+const holds = (M, x, y) => solidT(M, x, y) || tileAt(M, x, y) === T.PLANK || tileAt(M, x, y) === T.LADDER;
+function boreColumn(W, t, my, api) {
+  const M = W.M, c = t.head, n = c + t.dir, f = t.f[c], flat = t.f[c - t.dir] === undefined || t.f[c - t.dir] === f, up = my > 0.5 && flat ? 1 : my < -0.5 && flat ? -1 : 0;
+  for (const s of up ? [up, 0, -up, 2] : flat ? [0, 1, -1, 2] : [0, 1, 2]) {   // as steered; blocked, it noses up or down by itself
+    const fy = f + s, cells = [[n, fy], [n, fy + 1]]; if (s > 0) cells.push([c, f + 2]); if (s > 1) cells.push([c, f + 3]); if (s < 0) cells.push([n, fy + 2]);
+    if (!cells.every(([x, y]) => boreable(M, x, y))) continue;
+    let low = fy; while (low > fy - 14 && !holds(M, n, low - 1)) { low--; if (!openT(tileAt(M, n, low)) || low < 2) return false; }   // over a drop: down it goes, never into water, lava or spikes
+    if (low <= fy - 14) return false;
+    if (boreable(M, n, fy + 2) && !openT(tileAt(M, n, fy + 2)) && fy + 3 < M.h - 1 && tileAt(M, n, fy + 3) !== T.WATER) cells.push([n, fy + 2]);   // a little headroom where the rock allows
+    if (api) for (const [x, y] of cells) if (solidT(M, x, y)) { api.breakTile(W, x, y, 'drill'); W.tally.bore++; t.hard = 0.32; }
+    t.head = n; t.f[n] = low; return true;
+  }
+  return false;
+}
+// how many columns it could go this way from here (nothing is dug)
+function runway(W, x, y, dir, max = 26) { const t = { dir, head: Math.floor(x), f: { [Math.floor(x)]: y } }; let n = 0; while (n < max && boreColumn(W, t, 0, null)) n++; return n; }
+function stepDrill(W, t, P, dt, api) {
+  const M = W.M, I = P.input;
+  const off = (why) => { t.st = t.fuel > 0 ? 'idle' : 'spent'; t.v = 0; t.y = t.f ? (t.f[Math.floor(t.x)] ?? Math.round(t.y)) : t.y; P.ride = 0; P.x = t.x; P.y = t.y + 0.15; P.vx = -t.dir * 1.5; P.vy = why === 'jump' ? 8 : 4; P.ground = false; P.peakY = P.y; P.inv = Math.max(P.inv, 1); api.ev(W, 'drilloff', { x: t.x, y: t.y + 0.8, why }); };
+  if (P.dead) { P.ride = 0; t.st = 'idle'; return; }
+  t.fuel -= dt; if (t.fuel <= 0) return off('empty');
+  if (I.jump && !t.jh) return off('jump'); t.jh = !!I.jump;
+  const want = I.mx > 0.4 ? 1 : I.mx < -0.4 ? -1 : 0;
+  if (!t.f || (want && want !== t.dir)) { if (want) t.dir = want; t.head = Math.floor(t.x); t.f = { [t.head]: Math.round(t.y) }; t.v *= 0.2; t.bl = 0; }
+  let ok = true; for (let k = 0; k < 3 && ok && (Math.floor(t.x + t.dir * 1.8) - t.head) * t.dir > 0; k++) ok = boreColumn(W, t, I.my, api);
+  t.hard = Math.max(0, (t.hard || 0) - dt);
+  if (!ok) { t.v = 0; t.bl += dt; if (t.bl - dt <= 0) api.ev(W, 'drillstop', { x: t.x + t.dir * 1.7, y: t.y + 0.9 }); if (t.bl > 1.1) { t.dir = -t.dir; t.f = null; t.bl = 0; } }
+  else { t.bl = 0; const top = t.hard > 0 ? 3.1 : 5; t.v += Math.max(-9 * dt, Math.min(6 * dt, top - t.v)); t.x += t.dir * t.v * dt; }
+  if (t.f) {                                             // it follows the floor it cut: up the steps, down the drops
+    const u = t.x - 0.5, i = Math.floor(u), h = t.f[Math.floor(t.x)] ?? t.y, a = t.f[i] ?? h, b = t.f[i + 1] ?? h, ty = Math.abs(a - b) <= 1 ? a + (b - a) * (u - i) : h;
+    if (t.y > ty + 0.3 || (t.vy < 0 && t.y > ty)) { t.vy -= PHYS.grav * dt; t.y += t.vy * dt; if (t.y <= ty) { t.y = ty; if (t.vy < -7) api.ev(W, 'drillland', { x: t.x, y: t.y }); t.vy = 0; } } else { t.vy = 0; t.y += Math.max(-7 * dt, Math.min(7 * dt, ty - t.y)); }
+  }
+  P.x = t.x; P.y = t.y + 0.15; P.face = t.dir; P.peakY = P.y;
+  t.gr = (t.gr || 0) - dt; if (t.gr <= 0) { t.gr = 0.17; api.ev(W, 'drillgrind', { x: t.x + t.dir * 1.6, y: t.y + 0.9, hard: t.hard > 0 }); }
+  // whatever is in the way
+  const fx = t.x + t.dir * 1.2, fy = t.y + 0.8, hit = (o, r = 1.15) => D2(o.x, o.y + 0.3, fx, fy) < r * r;
+  for (const o of W.things) {
+    if (o === t || o.st === 'gone' || !hit(o, 1.25)) continue;
+    if (BREAKS[o.k]) smash(W, o, 'cart', api); else if (o.k === 'geode') crack(W, o, api); else if (o.k === 'tnt') lightTnt(W, o, api, 0.5); else if (o.k === 'rat' && o.cd <= 0) ratHit(W, o, P, api, 3);
+    else if (o.k === 'mimic' && !(o.stun > 0)) mimicHit(W, o, P, api, 3); else if (o.k === 'spider' && o.st !== 'up') spiderHit(W, o, api, 3);
+  }
+  for (const c of W.crawlers) if (!c.dead && hit(c)) { c.dead = true; W.stats.kills++; api.addScore(W, LOOT.kill.crawler, c.x, c.y); api.ev(W, 'kill', { what: 'crawler', x: c.x, y: c.y + 0.3 }); }
+  for (const b of W.bats) if (b.st !== 'dead' && hit(b)) api.killBat(W, b, P);
+}
 export function updateThings(W, dt, P, api) {
   if (!W.things) return;
   const M = W.M, alive = !P.dead && !P.inCage, px = P.x, py = P.y;
@@ -560,6 +632,32 @@ export function updateThings(W, dt, P, api) {
         if (Math.floor(t.run / 1.1) !== Math.floor((t.run - dt) / 1.1)) spill(W, t.x - t.dir * 0.4, t.y, 1, 45, 2.5);
         if (alive && Math.abs(dx) < 0.6 && Math.abs(dy) < 0.9 && t.cd <= 0) ratHit(W, t, P, api, 2);
         if (t.st !== 'gone' && t.run > 20) { t.st = 'gone'; t.t = 0; api.ev(W, 'ratgone', { x: t.x, y: t.y + 0.2 }); }
+        break;
+      }
+      case 'drill': if (t.st === 'ride') stepDrill(W, t, P, dt, api); break;
+      case 'mimic': {
+        t.t += dt; t.cd = Math.max(0, t.cd - dt); t.stun = Math.max(0, (t.stun || 0) - dt);
+        if (t.st === 'idle') { if (alive && Math.abs(dx) < 1.45 && Math.abs(dy) < 1) { t.st = 'wake'; t.t = 0; t.dir = dx > 0 ? 1 : -1; api.ev(W, 'mimicwake', { x: t.x, y: t.y + 0.5 }); } break; }
+        if (t.st === 'wake') { if (t.t > 0.55) { t.st = 'hunt'; t.t = 0; t.hop = 0; } if (!t.air) break; }
+        if (t.air) {                                     // in the air: knocked back, or hopping after you
+          const nx = t.x + t.vx * dt, fy = Math.floor(t.y + 0.05); if (solidT(M, Math.floor(nx + Math.sign(t.vx) * 0.4), fy)) t.vx = 0; else t.x = nx;
+          if (dropDown(W, t, dt)) { t.air = false; t.vx = 0; api.ev(W, 'mimichop', { x: t.x, y: t.y }); }
+        } else if ((t.hop -= dt) <= 0 && t.stun <= 0) {
+          t.hop = 0.42; if (!near) { if (t.t > 12) { t.st = 'idle'; t.t = 0; } break; } t.t = Math.min(t.t, 6);
+          t.dir = dx > 0 ? 1 : -1; const v = Math.min(3.5, 1.2 + Math.abs(dx) * 1.3), tx = Math.floor(t.x + t.dir * (v * 0.36 + 0.5)), fy = Math.floor(t.y + 0.01), ok = !solidT(M, tx, fy) && tileAt(M, tx, fy) === T.AIR && (solidT(M, tx, fy - 1) || solidT(M, tx, fy - 2)) && tileAt(M, tx, fy - 1) !== T.SPIKES;
+          t.vx = ok ? t.dir * v : 0; t.vy = 4.4; t.air = true;
+        }
+        if (alive && t.cd <= 0 && t.stun <= 0 && Math.abs(dx) < 0.72 && dy > -1.2 && dy < 0.75) { t.cd = 1.6; if (api.hurt(W, P, 1, 'a hungry chest', t.x, t.y)) api.ev(W, 'mimicbite', { x: t.x, y: t.y + 0.5 }); }
+        break;
+      }
+      case 'spider': {
+        t.t += dt; t.cd = Math.max(0, t.cd - dt);
+        if (t.st === 'up') { t.y = t.top - 0.5; if (alive && t.cd <= 0 && Math.abs(dx) < 1.05 && py < t.y - 1.5 && py > t.bot - 1.3) { t.st = 'warn'; t.t = 0; api.ev(W, 'spiderwarn', { x: t.x, y: t.y }); } break; }
+        if (t.st === 'warn') { if (t.t > 0.55) { t.st = 'drop'; t.t = 0; t.ty = Math.max(t.bot + 0.75, Math.min(t.y, py + 0.8)); api.ev(W, 'spiderdrop', { x: t.x, y: t.y }); } break; }
+        if (t.st === 'drop') { t.y -= 10.5 * dt; if (t.y <= t.ty) { t.y = t.ty; t.st = 'hang'; t.t = 0; } }
+        else if (t.st === 'hang') { if (t.t > 1.4) { t.st = 'climb'; t.t = 0; } }
+        else { t.y += 2.1 * dt; if (t.y >= t.top - 0.5) { t.st = 'up'; t.cd = 2.4; } }
+        if (alive && t.cd <= 0 && Math.abs(dx) < 0.62 && Math.abs(py + 0.85 - t.y) < 0.95) { t.cd = 1.3; api.hurt(W, P, 1, 'a cave spider', t.x, t.y); }
         break;
       }
       case 'chimes':

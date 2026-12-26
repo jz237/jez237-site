@@ -2,6 +2,7 @@
 // and his stall, signposts, the pack rat, powder barrels, bounce caps, power-ups, critters, minerals, fish and the pit
 // canary. Same kit, same shared materials and the same conventions as models.js (metres, +Y up, faces +X, feet at 0).
 import * as THREE from '../vendor/three.module.min.js';
+import * as MD from './models.js?v=22';
 import { hdr, relic, oilCan, dynamite, flare, canteen, keg, Kit, protoMake as make, by, PAL as C, modelRng as rng, box, cyl, sph, hemi, cap, tor, cone, octa, rbox, lathe, tube, plate, lump, roughen, prism } from './models.js?v=22';
 import { CRITTERS, MINERALS, FISH } from './content.js?v=22';
 
@@ -432,4 +433,53 @@ export function bellPost() {
     return K.build();
   });
   return { group: g, bell: by(g, 'bell'), clap: by(g, 'clap') };
+}
+
+// ------------------------------------------------------------------ 2.2: a chest with teeth, and a spider on a thread
+export function mimic() {
+  const base = MD.chest(), g = new THREE.Group(), box0 = base.group || base; g.add(box0); let lid = null; box0.traverse((o) => { if (o.name === 'lid') lid = o; });
+  const low = make('v2mimic_low', () => { const K = new Kit(), R = K.root; K.add(box(0.8, 0.02, 0.5), 'rough', 0x4a0f14, [0, 0.4, 0], null, 1, R, { grime: 0.1 }); for (let k = 0; k < 8; k++) K.add(cone(0.042, 0.15 + (k % 3) * 0.03, 7), 'gloss', 0xf4ecd2, [-0.37 + k * 0.106, 0.45, 0.27], [0.12, 0, 0], 1, R, { grime: 0.1 }); for (const s of [-1, 1]) for (let k = 0; k < 4; k++) K.add(cone(0.036, 0.12, 7), 'gloss', 0xf4ecd2, [s * 0.41, 0.44, -0.18 + k * 0.12], null, 1, R, { grime: 0.1 }); return K.build(); });
+  const tongue = make('v2mimic_tongue', () => { const K = new Kit(), R = K.root; K.add(tube('mtongue', [[0, 0.42, -0.1], [0.02, 0.5, 0.16], [0.03, 0.42, 0.36], [0, 0.24, 0.44], [-0.03, 0.12, 0.42]], 0.055, 26, 10), 'gloss', 0xd8465a, null, null, [1.5, 1, 1], R, { grime: 0.1 }); return K.build(); });
+  const up = make('v2mimic_up', () => { const K = new Kit(), R = K.root; for (let k = 0; k < 7; k++) K.add(cone(0.042, 0.17, 7), 'gloss', 0xf4ecd2, [-0.33 + k * 0.11, -0.07, 0.57], [Math.PI, 0, 0], 1, R, { grime: 0.1 }); for (const s of [-1, 1]) { K.add(sph(0.085, 16, 12), 'glow', hdr(0xffd020, 2.2), [s * 0.17, -0.02, 0.3], null, [1, 0.8, 0.6], R); K.add(sph(0.04, 12, 8), 'rough', 0x050302, [s * 0.165, -0.025, 0.355], null, [0.5, 1.3, 0.5], R, { grime: 0 }); } return K.build(); });
+  g.add(low, tongue); if (lid) lid.add(up); return { group: g, lid, low, tongue, up };
+}
+export function spider(hex = 0x3dffb0) {
+  const g = make('v2spider' + hex.toString(16), () => {
+    const K = new Kit(), R = K.root, b = K.group('body', R, 0, 0, 0);
+    K.add(sph(0.3, 24, 18), 'gloss', 0x1c1a22, [0, 0.24, -0.04], null, [1, 1.22, 1], b, { grime: 0.3, freq: 10 }); K.add(sph(0.17, 20, 14), 'gloss', 0x24222c, [0, -0.13, 0.03], null, [1, 0.95, 1], b, { grime: 0.3, freq: 12 });
+    for (let k = 0; k < 4; k++) K.add(rbox(0.16 - k * 0.026, 0.035, 0.05, 0.012), 'glow', hdr(hex, 2.3), [0, 0.42 - k * 0.1, 0.235 + (k === 1 || k === 2 ? 0.02 : -0.01)], [0, 0, 0], 1, b); for (const s of [-1, 1]) { for (let k = 0; k < 3; k++) K.add(sph(0.026 - k * 0.005, 8, 6), 'glow', hdr(hex, 2), [s * (0.17 + k * 0.025), 0.4 - k * 0.12, 0.17], null, 1, b); K.add(sph(0.034, 12, 8), 'glow', hdr(0xff4030, 3), [s * 0.06, -0.2, 0.165], null, 1, b); K.add(sph(0.02, 10, 7), 'glow', hdr(0xff4030, 2.4), [s * 0.115, -0.16, 0.13], null, 1, b); K.add(cone(0.024, 0.13, 7), 'gloss', 0xc8b89a, [s * 0.05, -0.32, 0.11], [Math.PI, 0, s * 0.2], 1, b); }
+    for (let k = 0; k < 26; k++) K.add(cone(0.006, 0.09, 4), 'rough', 0x3a3644, [Math.cos(k * 2.4) * 0.27, 0.12 + (k % 7) * 0.06, Math.sin(k * 2.4) * 0.27 - 0.04], [Math.sin(k * 2.4) * 1.3, 0, -Math.cos(k * 2.4) * 1.3], 1, b); K.add(cyl(0.02, 0.05, 0.08, 8), 'gloss', 0x2a2832, [0, 0.62, -0.04], null, 1, b);
+    for (let i = 0; i < 8; i++) { const s = i % 2 ? 1 : -1, q = Math.floor(i / 2), a = 0.75 - q * 0.5, l = K.group('leg' + i, R, s * 0.12, -0.1 + q * 0.03, 0.02), ex = s * (0.36 + (q === 1 || q === 2 ? 0.05 : 0)), up1 = 0.3 - q * 0.14, z = 0.24 - q * 0.16; K.add(tube('sf' + i, [[0, 0, 0], [ex * 0.55, up1 * 0.9, z * 0.5], [ex, up1, z]], 0.028, 10, 6), 'gloss', 0x2a2833, null, null, 1, l); K.add(sph(0.032, 8, 6), 'glow', hdr(hex, 0.9), [ex, up1, z], null, 1, l); K.add(tube('st' + i, [[ex, up1, z], [ex * 1.45, up1 - 0.16, z * 1.3], [ex * 1.55, up1 - 0.55, z * 1.5]], 0.017, 10, 5), 'gloss', 0x1c1a22, null, null, 1, l); }
+    return K.build();
+  });
+  const line = new THREE.Mesh(SILK, MD.MATS.ghost); const G = new THREE.Group(); G.add(g, line); return { group: G, sp: g, line, body: by(g, 'body'), legs: [0, 1, 2, 3, 4, 5, 6, 7].map((i) => by(g, 'leg' + i)) };
+}
+const SILK = (() => { const g = new THREE.CylinderGeometry(0.011, 0.011, 1, 5, 1, true); g.translate(0, 0.5, 0); const c = new Float32Array(g.attributes.position.count * 3).fill(0.75); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.userData.shared = true; return g; })();
+
+// ------------------------------------------------------------------ 2.2: the steam drill (nose toward +x, driver's platform in the middle)
+export function steamDrill() {
+  const g = make('v2drill', () => {
+    const K = new Kit(), R = K.root, red = 0x9c2f22, blk = 0x24262a, Zx = [0, 0, -P2];
+    // two tracks with their wheels, and the frame between them
+    for (const s of [-1, 1]) { K.add(rbox(1.75, 0.34, 0.2, 0.15), 'rough', 0x1c1b1a, [0.05, 0.18, s * 0.42], null, 1, R, { grime: 0.5, freq: 12 }); for (let k = 0; k < 5; k++) { K.add(cyl(0.12, 0.12, 0.05, 16), 'metal', 0x5c5348, [-0.6 + k * 0.32, 0.18, s * 0.525], [P2, 0, 0], 1, R, { grime: 0.4 }); K.add(cyl(0.04, 0.04, 0.07, 8), 'polish', C.brass, [-0.6 + k * 0.32, 0.18, s * 0.53], [P2, 0, 0], 1, R); } for (let k = 0; k < 13; k++) K.add(box(0.05, 0.03, 0.22), 'metal', 0x3c3833, [-0.72 + k * 0.128, 0.355, s * 0.42], null, 1, R); }
+    K.add(rbox(1.5, 0.12, 0.7, 0.02), 'metal', blk, [0.05, 0.2, 0], null, 1, R, { grime: 0.4 }); K.add(rbox(0.95, 0.04, 0.72, 0.01), 'rough', C.wood, [-0.2, 0.28, 0], null, 1, R, { grime: 0.4, freq: 12 });
+    // behind the driver: coal box and a rail
+    K.add(rbox(0.26, 0.42, 0.66, 0.03), 'rough', red, [-0.68, 0.5, 0], null, 1, R, { grime: 0.45, freq: 8 }); for (let k = 0; k < 9; k++) K.add(lump('dcoal' + (k % 3), 0.07, 1, 0.3, 3, k), 'gloss', 0x141416, [-0.75 + (k % 3) * 0.07, 0.73, -0.22 + Math.floor(k / 3) * 0.2], null, 1, R);
+    // the boiler, banded in brass, with rivets, a firebox door, a steam dome and the stack
+    K.add(cyl(0.4, 0.4, 0.62, 28), 'metal', red, [0.72, 0.86, 0], Zx, 1, R, { grime: 0.4, freq: 7 }); for (const x of [0.44, 0.72, 1.0]) K.add(tor(0.405, 0.024, 30, 8), 'polish', C.brass, [x, 0.86, 0], [0, P2, 0], 1, R); K.add(cyl(0.38, 0.4, 0.05, 28), 'metal', blk, [0.39, 0.86, 0], Zx, 1, R);
+    for (let k = 0; k < 14; k++) K.add(sph(0.016, 6, 5), 'polish', 0xd8b060, [0.58, 0.86 + Math.sin(k / 14 * 6.283) * 0.4, Math.cos(k / 14 * 6.283) * 0.4], null, 1, R);
+    K.add(cyl(0.12, 0.12, 0.03, 18), 'glow', hdr(0xff7a20, 2.6), [0.36, 0.76, 0], Zx, 1, R); K.add(tor(0.13, 0.02, 18, 6), 'metal', 0x4a4640, [0.355, 0.76, 0], [0, P2, 0], 1, R);
+    K.add(sph(0.13, 18, 10), 'polish', C.brass, [0.6, 1.24, 0], null, [1, 1.1, 1], R); K.add(cyl(0.085, 0.075, 0.5, 18), 'metal', blk, [0.88, 1.45, 0], null, 1, R, { grime: 0.4 }); K.add(cyl(0.13, 0.085, 0.13, 18), 'polish', C.brass, [0.88, 1.74, 0], null, 1, R);
+    K.add(tube('dpipe', [[0.6, 1.3, 0.05], [0.7, 1.42, 0.24], [0.95, 1.25, 0.36], [1.08, 0.95, 0.38]], 0.028, 20, 8), 'polish', 0xb87444, null, null, 1, R); K.add(tube('dlever', [[0.3, 0.3, 0.16], [0.26, 0.7, 0.18], [0.2, 0.98, 0.18]], 0.018, 10, 6), 'metal', 0x8a8478, null, null, 1, R); K.add(sph(0.045, 12, 8), 'gloss', 0xc02a20, [0.2, 1.0, 0.18], null, 1, R);
+    // a headlamp, and the steam gauge the size of a dinner plate
+    K.add(cyl(0.1, 0.07, 0.12, 16), 'polish', C.brass, [1.06, 1.3, 0.2], Zx, 1, R); K.add(sph(0.075, 14, 10), 'glow', hdr(0xffe0a0, 4), [1.12, 1.3, 0.2], null, [0.5, 1, 1], R);
+    K.add(cyl(0.2, 0.2, 0.05, 26), 'polish', C.brass, [0.72, 0.9, 0.4], [P2, 0, 0], 1, R); K.add(cyl(0.17, 0.17, 0.055, 26), 'rough', 0xf0e6cc, [0.72, 0.9, 0.402], [P2, 0, 0], 1, R, { grime: 0.1 }); for (let k = 0; k < 7; k++) { const a = -0.9 + k * 0.83 - 0.8; K.add(box(0.012, 0.035, 0.008), 'rough', k < 2 ? 0xc02a20 : 0x22201c, [0.72 - Math.sin(a) * 0.135, 0.9 + Math.cos(a) * 0.135, 0.434], [0, 0, a], 1, R, { grime: 0 }); }
+    const nd = K.group('needle', R, 0.72, 0.9, 0.44); K.add(box(0.018, 0.14, 0.01), 'rough', 0xc02a20, [0, 0.055, 0], null, 1, nd, { grime: 0 }); K.add(sph(0.022, 10, 6), 'polish', C.brass, [0, 0, 0], null, 1, nd);
+    // the bit: a stepped cone with a spiral of teeth, turning about x
+    const b = K.group('bit', R, 1.05, 0.9, 0); K.add(cyl(0.62, 0.52, 0.14, 26), 'metal', 0x4a4844, [0.07, 0, 0], Zx, 1, b, { grime: 0.35 }); K.add(cone(0.6, 0.98, 30), 'metal', 0x9a968c, [0.62, 0, 0], Zx, 1, b, { grime: 0.3, freq: 9 });
+    const sp = [], at = (a, r, x) => [x, Math.cos(a) * r, Math.sin(a) * r]; for (let k = 0; k <= 60; k++) { const u = k / 60; sp.push(at(u * 19, 0.62 * (1 - u) + 0.01, 0.13 + u * 0.98)); } K.add(tube('dspiral', sp, 0.045, 160, 7), 'polish', 0xd8d2c2, null, null, 1, b, { grime: 0.2 });
+    for (let k = 0; k < 24; k++) { const u = k / 25, a = u * 19, r = 0.62 * (1 - u) + 0.05; K.add(octa(0.055), 'polish', 0xe8c060, at(a, r, 0.13 + u * 0.98), [a, 0, 0], [1.5, 1, 1], b); }
+    return K.build();
+  });
+  return { group: g, bit: by(g, 'bit'), needle: by(g, 'needle') };
 }

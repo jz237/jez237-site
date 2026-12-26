@@ -17,7 +17,7 @@ import { buildDetail } from './detail.js?v=22';
 import { buildLiving } from './living.js?v=22';
 import { buildLoose } from './loose.js?v=22';
 import { protos as rockProtos } from './detail.js?v=22';
-import { ThingViews, Portraits } from './thingviews.js?v=22';
+import { prebuild, ThingViews, Portraits } from './thingviews.js?v=22';
 import * as M2 from './models2.js?v=22';
 import { spikeMesh } from './drips.js?v=22';
 
@@ -325,6 +325,7 @@ export class Renderer {
     // the digger
     if (!this.player) this.makePlayer();
     for (const q of W.things || []) if (q.k === 'miner') this.miner(q.who);
+    prebuild(W);
     if (this.loadout) this.setLoadout(this.loadout);
     // the lift cages
     this.startCage = obj(make('cage')); this.level.add(this.startCage);
@@ -705,7 +706,7 @@ export class Renderer {
     if (this.loose) this.loose.event(e, W);   // before a re-mesh: the dents on a broken cell are dropped first
     switch (e.k) {
       case 'break': {
-        this.cave.rebuildAround(Math.floor(e.x), Math.floor(e.y));
+        this.cave.markAround(Math.floor(e.x), Math.floor(e.y));
         const key = Math.floor(e.y) * this.M.w + Math.floor(e.x), g = this.breakProps.get(key);
         if (g) { g.visible = false; }
         fx.debris(e.x, e.y, z, { n: e.t === T.HARD ? 16 : 9, speed: e.how === 'blast' ? 7 : 3.5, size: 0.17 });
@@ -787,6 +788,7 @@ export class Renderer {
     if (this.decor && this.decor.update) this.decor.update(t, dt, P, this.fx);
     if (this.detail && this.detail.update) this.detail.update(t, dt, P, this.fx, this.emitters);
     if (this.living) this.living.update(t, dt, P, W, this.lamp);
+    if (this.cave) this.cave.flush();
     if (this.loose) this.loose.update(t, dt, P, W);
     // post
     for (const s of this.shocks) s.t += dt;

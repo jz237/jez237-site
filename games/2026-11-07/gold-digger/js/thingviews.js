@@ -18,10 +18,14 @@ const BUILD = {
   lamp: () => M2.lampPost(), critter: (t) => M2.critter(t.sp), rat: () => M2.packRat(), chimes: () => M2.chimes(), chute: () => M2.chute(), shrine: () => M2.shrine(),
   trader: (t) => { const m = M2.trader(); m.wares = t.wares.map((w) => { const g = new THREE.Group(), i = obj(M2.ware(w.k)); g.add(i); g.position.set(w.x - t.x, 0.9, 0.08); m.group.add(g); return g; }); return m; },
   sign: (t) => M2.signpost(t.dir), cart: () => MD.cart(), geode: (t) => M2.geodeShut(MINERALS[t.sp][2], t.v), buff: (t) => M2.buffOrb(t.b, BUFFS[t.b].hex), bounce: () => M2.bounceCap(), wisp: () => M2.wisp(),
-  miner: (t, R) => { const d = R.miner(t.who); return { group: d.root, dig: d }; }, bell: () => M2.bellPost(),
+  miner: (t, R) => { const d = R.miner(t.who); return { group: d.root, dig: d }; }, bell: () => M2.bellPost(), mimic: () => M2.mimic(), drill: () => M2.steamDrill(), spider: (t) => M2.spider(SPC[t.b]),
   rod: () => { const m = M2.rodStand(); m.bob = M2.bobber(); m.group.add(m.bob); return m; }, tnt: () => M2.tnt(),
 };
-const Z = { bell: -0.6, lamp: -0.75, chimes: -0.55, chute: -0.75, shrine: -1.0, trader: -0.75, sign: -0.7, rod: -0.3, crate: -0.15, barrel: -0.15, urn: -0.15, cart: 0, geode: 0.05, critter: 0.35, rat: 0.25, buff: 0.2, bounce: 0, wisp: 0.5, tnt: 0 };
+const SPC = [0xffa040, 0x3dffb0, 0xd07aff, 0x5ac8ff, 0xff5a28];
+const Z = { drill: 0, mimic: 0.1, spider: 0.15, bell: -0.6, lamp: -0.75, chimes: -0.55, chute: -0.75, shrine: -1.0, trader: -0.75, sign: -0.7, rod: -0.3, crate: -0.15, barrel: -0.15, urn: -0.15, cart: 0, geode: 0.05, critter: 0.35, rat: 0.25, buff: 0.2, bounce: 0, wisp: 0.5, tnt: 0 };
+
+// creatures you meet all of a sudden: their models are made while the level loads
+export function prebuild(W) { for (const q of W.things || []) if (q.k === 'mimic' || q.k === 'spider' || q.k === 'drill') BUILD[q.k](q); }
 
 export class ThingViews {
   constructor(R) { this.R = R; this.canary = null; this.cy = null; }
@@ -43,6 +47,26 @@ export class ThingViews {
           break;
         }
         case 'critter': this.critter(q, v, dt, t); break;
+        case 'drill': {
+          const on = q.st === 'ride'; if (!v.set) { v.set = true; v.yaw = q.dir > 0 ? 0 : Math.PI; } v.yaw += ((q.dir > 0 ? 0 : Math.PI) - v.yaw) * Math.min(1, dt * 11); g.rotation.y = v.yaw;
+          v.sp = (v.sp || 0) + ((on ? 15 : 0) - (v.sp || 0)) * Math.min(1, dt * 3); m.bit.rotation.x += dt * v.sp; const f = Math.max(0, q.fuel / 13); m.needle.rotation.z = 2.2 - f * 4.4 + (on ? Math.sin(t * 40) * 0.05 : 0);
+          const sl = q.f && on ? ((q.f[Math.floor(q.x + q.dir)] ?? 0) - (q.f[Math.floor(q.x)] ?? 0)) : 0; v.tilt = (v.tilt || 0) + (Math.max(-1, Math.min(1, q.f?.[Math.floor(q.x + q.dir)] === undefined ? 0 : sl)) * 0.34 - (v.tilt || 0)) * Math.min(1, dt * 8); g.rotation.z = v.tilt * q.dir + (on ? Math.sin(t * 61) * 0.008 : 0); g.position.y += on ? Math.abs(Math.sin(t * 47)) * 0.018 : 0;
+          if (on) { if (Math.random() < dt * (q.fuel < 3 ? 9 : 20)) fx.dust(q.x + q.dir * 0.88, q.y + 1.85, -0.1, { n: 1, s0: 0.2, s1: 1.1, life: 1.1, a: 0.4, up: 1.6 }); if (q.hard > 0) { if (Math.random() < dt * 30) fx.debris(q.x + q.dir * 1.7, q.y + 0.4 + Math.random() * 1.1, 0.4, { n: 1, speed: 4, size: 0.1 }); if (Math.random() < dt * 14) fx.sparks(q.x + q.dir * 1.8, q.y + 0.9, 0.5, { n: 2, speed: 5 }); R.shake(0.05); } }
+          else if (q.st === 'idle' && q.fuel > 0 && Math.random() < dt * 1.4) fx.dust(q.x + q.dir * 0.88, q.y + 1.85, -0.1, { n: 1, s0: 0.12, s1: 0.6, life: 1.6, a: 0.22, up: 0.7 });
+          break;
+        }
+        case 'mimic': {
+          // asleep it is a chest, only now and then the lid lifts a crack and something looks out
+          const awake = q.st !== 'idle', peek = !awake && Math.sin(t * 0.9 + q.id * 1.7) > 0.93 ? 0.16 : 0, chew = q.st === 'hunt' ? 0.5 + Math.abs(Math.sin(t * 11)) * 0.55 : q.st === 'wake' ? 1.25 : peek; v.lid = (v.lid || 0) + (chew - (v.lid || 0)) * Math.min(1, dt * (awake ? 20 : 7));
+          m.lid.rotation.x = -v.lid; m.up.visible = v.lid > 0.05; m.low.visible = m.tongue.visible = awake; m.tongue.rotation.x = Math.sin(t * 9) * 0.1; m.tongue.scale.setScalar(awake ? 1 : 0.01);
+          const want = awake ? (q.dir > 0 ? 0.75 : -0.75) : 0; g.rotation.y += (want - g.rotation.y) * Math.min(1, dt * 12); const st2 = q.air ? 1.1 : 1 - Math.max(0, 0.16 - (q.hop > 0.26 ? 0 : 0.12)) * (awake ? 1 : 0); g.scale.set(1.12 / Math.sqrt(st2), 1.12 * st2, 1.12); g.rotation.z = q.st === 'wake' ? Math.sin(t * 50) * 0.06 : q.stun > 0 ? 0.25 * -q.dir : 0;
+          break;
+        }
+        case 'spider': {
+          const h = q.top - q.y - 0.6, up = q.st === 'up', tw = q.st === 'warn', sw = up ? 0 : Math.sin(t * 2.6 + q.id) * Math.min(0.09, h * 0.02); g.rotation.z = sw; m.line.position.y = 0.6; m.line.scale.y = Math.max(0.01, h); m.line.visible = h > 0.05;
+          const cu = up || tw ? 0.5 : q.st === 'drop' ? -0.35 : 0.05; v.cu = (v.cu ?? 0.5) + (cu - (v.cu ?? 0.5)) * Math.min(1, dt * 12); m.legs.forEach((l, i) => { const s = i % 2 ? 1 : -1; l.rotation.z = s * (v.cu * -1.5 + Math.sin(t * (q.st === 'climb' ? 15 : tw ? 40 : 2.2) + i * 1.9) * (q.st === 'climb' ? 0.25 : 0.05)); }); m.sp.rotation.y = Math.sin(t * 0.7 + q.id) * 0.35; const k = 1.15 + (tw ? Math.sin(t * 38) * 0.03 : 0); m.sp.scale.setScalar(k); if (tw && Math.random() < dt * 22) fx.dust(q.x + (Math.random() - 0.5) * 0.6, q.y - 0.2, 0.3, { n: 1, s0: 0.05, s1: 0.25, life: 0.7, a: 0.5, up: -1.6 });
+          break;
+        }
         case 'rat': {
           const run = q.st === 'run' && !(q.stun > 0);
           g.rotation.y += ((q.dir > 0 ? 0 : Math.PI) - g.rotation.y) * Math.min(1, dt * 14);
@@ -162,6 +186,16 @@ export class ThingViews {
       case 'bellring': fx.ring(e.x, e.y, 0.1, 3.2, 0xffd070); burst(16, [1.6, 1.25, 0.5], 1, 1.4); R.flash(e.x, e.y, 1, 14, 0xffd080, 1.2, 12); R.kick(0.12); break;
       case 'bellwon': burst(30, [1.7, 1.3, 0.5], 1.3, 2.4); R.flash(e.x, e.y, 1.2, 18, 0xffd080, 1.6, 14); fx.ring(e.x, e.y, 0.2, 3.5, 0xffe0a0); break;
       case 'gilt': burst(30, [1.8, 1.3, 0.4], 1.3, 2); fx.debris(e.x, e.y, z, { gold: true, n: 16, speed: 6, size: 0.1 }); R.flash(e.x, e.y, 1, 16, 0xffc050, 1.2, 12); R.shake(0.2); break;
+      case 'drillgo': fx.dust(e.x, e.y, z, { n: 12, s0: 0.4, s1: 2, life: 1.5, a: 0.5 }); R.kick(0.18); break;
+      case 'drilloff': fx.dust(e.x, e.y, z, { n: 10, s0: 0.3, s1: 1.7, life: 1.4, a: 0.45 }); break;
+      case 'drillstop': fx.sparks(e.x, e.y, z + 0.4, { n: 18, speed: 6 }); R.kick(0.2); break;
+      case 'drillland': fx.dust(e.x, e.y, z, { n: 12, s0: 0.4, s1: 2, life: 1.2, a: 0.5 }); R.shake(0.3); break;
+      case 'mimicwake': burst(8, [1.7, 1.2, 0.3], 0.8, 0.8); fx.dust(e.x, e.y - 0.4, z, { n: 7, s0: 0.3, s1: 1.3, life: 0.9, a: 0.45 }); R.kick(0.14); break;
+      case 'mimichop': fx.dust(e.x, e.y, z, { n: 3, s0: 0.2, s1: 0.8, life: 0.7, a: 0.35 }); R.kick(0.04); break;
+      case 'mimichit': fx.debris(e.x, e.y, z, { n: 6, speed: 4, size: 0.09 }); fx.sparks(e.x, e.y, z + 0.3, { n: 6, speed: 4 }); R.kick(0.1); break;
+      case 'mimicdead': fx.debris(e.x, e.y, z, { n: 18, speed: 5.5, size: 0.14 }); burst(24, [1.8, 1.3, 0.4], 1.2, 1.8); fx.dust(e.x, e.y, z, { n: 8, s0: 0.4, s1: 1.8, life: 1.3, a: 0.5 }); R.flash(e.x, e.y, 1, 14, 0xffc050, 1, 11); R.shake(0.22); break;
+      case 'spiderhit': fx.debris(e.x, e.y, z, { n: 4, speed: 3, size: 0.05 }); fx.sparks(e.x, e.y, z + 0.3, { n: 5, speed: 3, r: 0.6, g: 1, b: 0.8 }); break;
+      case 'spiderdead': burst(14, rgb(SPC[Math.min(4, W.biome || 0)], 1.6), 0.9, 1.2); fx.dust(e.x, e.y, z, { n: 7, s0: 0.2, s1: 1.1, life: 1, a: 0.45 }); R.kick(0.1); break;
       case 'tntlit': fx.sparks(e.x, e.y + 0.4, z, { n: 14, speed: 4 }); break;
       case 'chime': burst(6, CHIMC[e.i].map((c) => c * 1.7), 0.9, 0.8); fx.ring(e.x, e.y, 0.2, 1.1, M2.CHIME_COL[e.i]); break;
       case 'chimedone': burst(24, [1.4, 1.2, 0.7], 1.1, 3); R.flash(e.x, e.y + 0.6, 1.2, 16, 0xffe0a0, 1.4, 12); fx.ring(e.x, e.y, 0.2, 3.5, 0xffe0a0); break;

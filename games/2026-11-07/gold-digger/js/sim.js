@@ -128,7 +128,7 @@ export function addScore(W, v, x, y) {
 const setTile = (W, x, y, t) => { const M = W.M; if (x < 0 || y < 0 || x >= M.w || y >= M.h) return; M.tiles[y * M.w + x] = t; M.hp[y * M.w + x] = 0; W.tilesDirty = (W.tilesDirty || 0) + 1; };
 
 export function hurt(W, P, n, cause, sx, sy) {
-  if (P.dead || P.inv > 0 || P.inCage || W.clear) return false;
+  if (P.dead || P.inv > 0 || P.inCage || P.ride || W.clear) return false;
   if (P.helmet > 0 && n < 50) {
     P.helmet--; P.inv = PHYS.inv * 0.8;
     ev(W, 'helmet', { x: P.x, y: P.y + 1.6 });
@@ -192,7 +192,8 @@ export function step(W, dt = STEP) {
   if (X) plats.push({ x0: M.exit.x - 1, x1: M.exit.x + 1, y: X.y, vy: X.vy });
 
   // --- the digger
-  if (!P.inCage && !P.dead && !(X && X.state === 'down')) {
+  if (P.ride && !P.dead) { P.vx = P.vy = 0; P.landed = P.splash = 0; P.bonk = false; P.ground = true; P.state = 'walk'; P.pickT = P.throwT = 0; }
+  else if (!P.inCage && !P.dead && !(X && X.state === 'down')) {
     const inp = { mx: I.mx, my: I.my, jump: I.jump };
     if (P.pickT > 0 && P.ground) inp.mx *= 0.25;   // planted while swinging
     const wasGround = P.ground;
@@ -766,7 +767,7 @@ function updatePickups(W, dt, P) {
 }
 
 // what the boss module needs from here
-const API = { hurt, ev, rnd, rr, addScore, explode, litBy, killBat, bossCleared, D2, spawnBat: (W, x, y) => W.bats.push({ id: W.uid++, x, y, hx: x, hy: y + 3, vx: 0, vy: 0, st: 'wake', t: 0, hp: 1, tx: 0, ty: 0, face: 1 }) };
+const API = { breakTile, hurt, ev, rnd, rr, addScore, explode, litBy, killBat, bossCleared, D2, spawnBat: (W, x, y) => W.bats.push({ id: W.uid++, x, y, hx: x, hy: y + 3, vx: 0, vy: 0, st: 'wake', t: 0, hp: 1, tx: 0, ty: 0, face: 1 }) };
 
 // a run's carry-over into the next level
 export function carryOut(W) {

@@ -36,6 +36,13 @@ export class Autopilot {
     this.t += STEP;
     if (P.dead || P.inCage || W.clear || W.over) { this.plan = []; this.exec = null; return out; }
     if (W.exitCage && W.exitCage.state === 'down') return out;
+    // on the steam drill: let it run toward the lift for a while, then hop off and think again
+    if (P.ride) {
+      const q = W.things.find((x) => x.id === P.ride), dx = W.M.exit.x - P.x, dy = W.M.exit.y - P.y; this.rideT = (this.rideT || 0) + STEP; this.plan = []; this.exec = null; this.goal = null; this.stuckT = 0;
+      if (this.rideT < 0.5 && Math.abs(dx) > 3) out.mx = Math.sign(dx); out.my = dy < -5 ? -1 : dy > 5 ? 1 : 0;
+      if (this.rideT > 8 || (q && q.bl > 0.7)) out.jump = Math.floor(this.t * 8) % 2 === 0; return out;
+    }
+    this.rideT = 0;
     if (this.r() < 0.002 && this.human) this.late = 0.25 + this.r() * 0.2;
     if (this.late > 0) this.late = Math.max(0, this.late - STEP * 0.5);
     const nav = this.ensureNav(W);
@@ -344,6 +351,16 @@ export class Autopilot {
       }
     }
     if (close >= 2 && P.flares > 0 && this.t - this.lastFlare > 6 && P.ground) { out.flare = true; out.my = -1; this.lastFlare = this.t; return true; }
+    // a chest with teeth, a spider on its thread: hit it if it is in reach, step out from under one that is about to drop
+    for (const q of W.things || []) {
+      if (q.k === 'spider' && q.st === 'warn' && this.sees(q.t) && Math.abs(q.x - px) < 1.1 && q.y > py && P.ground) { out.mx = this.escapeDir(W, P, q.x); return true; }
+      const bad = (q.k === 'mimic' && (q.st === 'hunt' || (q.st === 'wake' && this.sees(q.t)))) || (q.k === 'spider' && (q.st === 'hang' || q.st === 'climb')); if (!bad || q.st === 'gone') continue;
+      if (D2(q.x, q.y + (q.k === 'mimic' ? 0.4 : 0), px, py + 0.8) < 1.9 * 1.9 && P.state !== 'climb') {
+        const dir = Math.sign(q.x - px) || P.face; if (P.face !== dir) { out.mx = dir * 0.4; return true; }
+        if (this.human) { if (this.t < (this.swingWait || 0)) return true; this.swingWait = this.t + 0.6 + this.r() * 0.2; }
+        out.pick = true; out.my = q.y > py + 1.7 ? 1 : 0; return true;
+      }
+    }
     // shades: light a flare when one drifts close
     for (const s of W.shades) {
       if (s.dead || s.st !== 'drift') continue;

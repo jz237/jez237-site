@@ -1,6 +1,6 @@
 // The cave itself. The tile map is turned into a 3D density field — rock tiles are solid from deep behind the play
 // plane out to a ragged front face near the camera; open tiles are hollow down to a back wall that recedes further
-// in big chambers — and the surface is extracted with naive surface nets in 16x16-tile chunks. Floors stay exactly
+// in big chambers — and the surface is extracted with naive surface nets in 8x8-tile chunks. Floors stay exactly
 // where the physics has them (no noise near the play plane on upward faces); walls, ceilings and the depths get
 // layered noise so the rock reads as rock. Every vertex carries ambient occlusion, a biome colour and material
 // weights (gold vein, wetness, glow, rubble/cracks) that the triplanar rock shader uses.
@@ -13,7 +13,7 @@ import { T } from './config.js?v=22';
 export const S = 0.5;                  // sample spacing (m)
 export const Z0 = -15, Z1 = 5;         // depth range (camera side is +z)
 const NZ = Math.round((Z1 - Z0) / S) + 1;
-export const CH = 16;                  // chunk size in tiles
+export const CH = 8;                   // chunk size in tiles (small, so digging re-meshes little)
 
 // 3D value noise (deterministic per level)
 // how each depth's rock is sculpted when fine detail is on (variants pick their own in render.js VARIANTS shape.style)
@@ -65,7 +65,7 @@ export class Cave {
     this.buildColumns();
     const cw = Math.ceil(M.w / CH), chh = Math.ceil(M.h / CH);
     this.cw = cw; this.chh = chh;
-    for (let cy = -1; cy <= chh; cy++) for (let cx = -1; cx <= cw; cx++) this.buildChunk(cx, cy);
+    const ax = Math.ceil(this.mx / CH), ay = Math.ceil(this.my / CH); for (let cy = -ay; cy < chh + ay; cy++) for (let cx = -ax; cx < cw + ax; cx++) this.buildChunk(cx, cy);
   }
   tile(x, y) {
     const M = this.M;
@@ -159,6 +159,16 @@ export class Cave {
       this.buildColumnsLocal(tx, ty);
       this.buildChunk(cx, cy);
     }
+  }
+  // the same, but only noted: the sections are rebuilt once each, a few milliseconds' worth a frame (flush), so a blast
+  // or the steam drill, breaking several cells at once, never stops the picture
+  markAround(tx, ty) {
+    this.buildColumnsLocal(tx, ty); this.todo ||= new Map();
+    for (const dx of [0, -2, 2]) for (const dy of [0, -2, 2]) { const cx = Math.floor((tx + dx) / CH), cy = Math.floor((ty + dy) / CH), k = this.chunkKey(cx, cy); if (!this.todo.has(k)) this.todo.set(k, [cx, cy]); }
+  }
+  flush(ms = 7) {
+    if (!this.todo || !this.todo.size) return; const t0 = performance.now();
+    for (const [k, [cx, cy]] of this.todo) { this.todo.delete(k); this.buildChunk(cx, cy); if (performance.now() - t0 > ms) break; }
   }
   buildColumnsLocal(tx, ty) {
     // refresh the solidity samples around a changed tile (rubble gone: the hole opens)
