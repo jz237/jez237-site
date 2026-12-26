@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { describe, inSystem } from './catalog.js';
+import { createInspector } from './inspector.js';
 import { makeFraming } from './framing.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
@@ -10,8 +12,22 @@ import { MeshoptDecoder } from './vendor/meshopt_decoder.module.js';
 const $ = id => document.getElementById(id);
 if(new URLSearchParams(location.search).has('tour'))document.documentElement.classList.add('tour-embed');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const state = { ready:false, amount:0, target:0, sequence:false, sequenceTime:0, selected:null, isolated:false, system:'all', cabin:false, labels:false, paint:'#aeb7c2', view:'hero', board:false };
-const parts = [], landmarks = [], raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2();
+const state = { ready:false, amount:0, target:0, sequence:false, sequenceTime:0, selected:null, isolated:false, system:'all', cabin:false, labels:false, paint:'#aeb7c2', view:'hero', board:false, pins:true, ghost:false, placing:null };
+let inspector;
+const highlight=new THREE.Color('#41dcb0');
+// A Fresnel silhouette keeps the body legible without compounding the original
+// materials' alpha tests, glass and reflective coatings over an internal part.
+const ghostSurface=new THREE.ShaderMaterial({
+ transparent:true,depthWrite:false,side:THREE.FrontSide,
+ vertexShader:`varying vec3 n; varying vec3 eye;
+ void main(){vec4 p=modelViewMatrix*vec4(position,1.); n=normalMatrix*normal; eye=-p.xyz; gl_Position=projectionMatrix*p;}`,
+ fragmentShader:`varying vec3 n; varying vec3 eye;
+ void main(){
+  float rim=pow(1.-abs(dot(normalize(n),normalize(eye))),3.);
+  gl_FragColor=vec4(.44,.71,.85,.024+rim*.19);
+ }`
+});
+const parts = [], raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2();
 let renderer, controls, camera, scene, model, last=performance.now(), pointerStart=null, viewTween=null, lastAppliedAmount=-1,explodeTween=null;
 let board, carCamera, carControls, boardControls, studioObjects=[], studioFog,boardKey='';
 const baseTarget = new THREE.Vector3(0,.7,0);
@@ -35,41 +51,6 @@ function category(material) {
  if(/Interior|Stitch|carpet|button|pedal|speaker|scrn|speedomet|koja|alc__|carbon/.test(material)) return 'Cabin';
  return 'Trim';
 }
-function componentName(material, center, size) {
- const side = center.x > .2 ? 'Left' : center.x < -.2 ? 'Right' : 'Center';
- const end = center.z > .75 ? 'front' : center.z < -.75 ? 'rear' : 'cabin';
- if(/tires/.test(material))return `${side} ${end} tire`;
- if(/Rims/.test(material))return `${side} ${end} wheel detail`;
- if(/ceramic_brake/.test(material))return `${side} ${end} brake disc`;
- if(/gris__/.test(material))return `${side} ${end} brake hardware`;
- if(/midfntscrn/.test(material))return 'Center touchscreen';
- if(/rearmidscrn/.test(material))return 'Rear passenger display';
- if(/speedomet/.test(material))return 'Instrument panel';
- if(/Windows/.test(material))return center.y>1.36?'Panoramic roof glass':`${side} ${end} glazing`;
- if(/Pearl_White/.test(material)){
-  if(center.z>1.45&&center.y>.65&&size.x>1)return 'Sculpted hood surface';
-  if(center.z>1.9)return 'Front fascia surface';
-  if(center.z<-1.9)return 'Rear fascia surface';
-  if(center.z<-1.4&&center.y>.85&&size.x>1)return 'Rear liftgate surface';
-  return `${side} ${end} body panel`;
- }
- if(/tires|Rims/.test(material))return `${side} ${end} wheel surface`;
- if(/RedMain|shader_brake/.test(material))return 'Rear light surface';
- if(/gls_turn|fara_/.test(material))return `${side} ${end} lamp lens`;
- if(/Reflectors/.test(material))return 'Rear reflector';
- if(/speaker/.test(material))return `${side} cabin speaker surface`;
- if(/koja/.test(material))return `${side} upholstery surface`;
- if(/Interior/.test(material))return `${side} ${end} interior surface`;
- if(/carbon/.test(material))return `${side} carbon trim`;
- if(/alc__/.test(material))return `${side} cabin lining`;
- if(/carpet/.test(material))return 'Cabin floor covering';
- if(/pedal/.test(material))return 'Pedal surface';
- if(/Stitch/.test(material))return 'Upholstery stitching';
- if(/button/.test(material))return `${side} cabin switch surface`;
- if(/License/.test(material))return 'License plate surfaces';
- return `${side} ${end} ${category(material)==='Lighting'?'lighting':'trim'} surface`;
-}
-
 function fail(error) {
  console.error(error);$('loading').hidden=true;$('error').hidden=false;$('scene-status').textContent='STUDIO UNAVAILABLE';
  $('error-message').textContent='The 3D model could not load. Check your connection and that WebGL 2 / hardware acceleration is enabled, then try again.';
@@ -105,9 +86,13 @@ function init() {
  carCamera=camera;carControls=controls;studioFog=scene.fog;studioObjects=scene.children.filter(o=>o.isMesh||o.isLineSegments);
  const resize=()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h);carCamera.aspect=w/h;carCamera.updateProjectionMatrix();if(state.ready){if(state.board)reflowBoard(true);else if(state.isolated)focusSelected();else setView(state.view,true);}};new ResizeObserver(resize).observe(host);resize();
  renderer.domElement.addEventListener('webglcontextlost',event=>{event.preventDefault();fail(new Error('WebGL context lost'));});
- renderer.domElement.addEventListener('pointerdown',e=>pointerStart={x:e.clientX,y:e.clientY});
- renderer.domElement.addEventListener('pointerup',e=>{if(pointerStart&&Math.hypot(e.clientX-pointerStart.x,e.clientY-pointerStart.y)<6){const hit=pick(e);if(hit)selectPart(hit.userData.part);}pointerStart=null;});
- renderer.domElement.addEventListener('pointermove',e=>{if(e.buttons||!state.ready){$('tooltip').hidden=true;return;}const hit=pick(e);renderer.domElement.style.cursor=hit?'pointer':'grab';$('tooltip').hidden=!hit;if(hit){const r=host.getBoundingClientRect();$('tooltip').textContent=hit.userData.part.label;$('tooltip').style.left=`${Math.min(e.clientX-r.left+15,r.width-220)}px`;$('tooltip').style.top=`${e.clientY-r.top+18}px`;}});
+ renderer.domElement.addEventListener('pointerdown',e=>{
+  $('tooltip').hidden=true;
+  pointerStart=e.isPrimary&&e.button===0?{x:e.clientX,y:e.clientY}:null;
+ });
+ renderer.domElement.addEventListener('pointercancel',()=>pointerStart=null);
+ renderer.domElement.addEventListener('pointerup',e=>{if(!state.placing&&pointerStart&&Math.hypot(e.clientX-pointerStart.x,e.clientY-pointerStart.y)<6){const hit=pick(e);if(hit)selectPart(hit.userData.part);}pointerStart=null;});
+ renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerType==='touch'||e.buttons||!state.ready||state.placing){$('tooltip').hidden=true;return;}const hit=pick(e);renderer.domElement.style.cursor=hit?'pointer':'grab';$('tooltip').hidden=!hit;if(hit){const r=host.getBoundingClientRect();$('tooltip').textContent=hit.userData.part.label;$('tooltip').style.left=`${Math.min(e.clientX-r.left+15,r.width-220)}px`;$('tooltip').style.top=`${e.clientY-r.top+18}px`;}});
  renderer.domElement.addEventListener('pointerleave',()=>{$('tooltip').hidden=true;pointerStart=null;});
  bindControls();renderer.setAnimationLoop(tick);
 }
@@ -118,24 +103,25 @@ async function loadModel() {
  model=new THREE.Group();model.name='Model S visual components';scene.add(model);gltf.scene.updateMatrixWorld(true);
  const meshes=[];gltf.scene.traverse(o=>{if(o.isMesh)meshes.push(o);});
  for(const mesh of createBatteryParts()){scene.add(mesh);meshes.push(mesh);}
- const counts={};
+
  for(const mesh of meshes){
   model.attach(mesh);mesh.geometry.computeBoundingBox();const box=new THREE.Box3().setFromObject(mesh),center=box.getCenter(new THREE.Vector3()),size=box.getSize(new THREE.Vector3());
-  const original=mesh.material,material=original.name,group=category(material),name=mesh.userData.battery?.name??componentName(material,center,size);
+  const original=mesh.material,material=original.name,group=category(material),name=mesh.userData.battery?.name??mesh.name;
   mesh.material=original.clone();
-  const index=parts.length;counts[name]=(counts[name]||0)+1;
+  const index=parts.length;
   const part={id:index,mesh,group,name,label:`${name} · ${String(index+1).padStart(3,'0')}`,base:mesh.position.clone(),center,size,material,schematic:!!mesh.userData.battery,description:mesh.userData.battery?.description};
+  describe(part);
   const mat=finishMaterial(mesh,part,state.paint);
   if(/RedMain|shader_brake/.test(material)){mat.emissive.set('#a00a18');mat.emissiveIntensity=.9;}
   if(/gls_turn/.test(material)){mat.emissive.set('#d9f4ff');mat.emissiveIntensity=.8;}
-  part.opacity=mat.opacity;part.transparent=mat.transparent;part.depthWrite=mat.depthWrite;part.emissive=mat.emissive.clone();part.emissiveIntensity=mat.emissiveIntensity;
+  part.finish=mat;part.emissive=mat.emissive.clone();part.emissiveIntensity=mat.emissiveIntensity;
   mesh.castShadow=group!=='Glass';mesh.receiveShadow=true;mesh.userData.part=part;
   // Spatial separation first; additional spreading only at the end of the slider.
   const side=center.x>=0?1:-1;
   let offset=new THREE.Vector3(center.x*1.05,center.y*.95,center.z*.65);
   if(group==='Body')offset.add(new THREE.Vector3(Math.abs(center.x)>.4?side*.55:0,.35,0));
   if(group==='Glass')offset.add(new THREE.Vector3(side*.1,1.2,0));
-  if(group==='Wheels')offset.set(side*1.35,.12,center.z*.25);
+  if(part.group==='Wheels')offset.set(side*1.35,.12,center.z*.25);
   if(group==='Cabin')offset.add(new THREE.Vector3(0,.45,0));
   if(group==='Battery')offset.fromArray(mesh.userData.battery.offset);
   part.offset=offset;
@@ -148,25 +134,22 @@ async function loadModel() {
  $('part-count').textContent=parts.length;state.ready=true;document.body.dataset.ready='true';$('loading').hidden=true;
  board=new PartsBoard(parts);scene.add(board.group);
  for(const id of ['explode','explode-button','animate','reset','all-parts','battery-view'])$(id).disabled=false;
- for(const group of ['Body','Glass','Wheels','Cabin','Battery']){
-  const part=parts.filter(p=>p.group===group).sort((a,b)=>b.size.length()-a.size.length())[0];
-  if(part){const el=document.createElement('span');el.className='landmark';el.textContent=group==='Glass'?'PANORAMIC GLAZING':group==='Wheels'?'WHEEL ASSEMBLIES':group==='Body'?'SCULPTED BODY':group==='Battery'?'BATTERY · SCHEMATIC':'PASSENGER CABIN';$('labels').append(el);landmarks.push({el,part});}
- }
- updateList();updateUI();setView('hero',true);
+ inspector=createInspector(parts,state,selectPart);
+  updateList();updateUI();setView('hero',true);
  // Tour controls and diagnostics for geometry and interaction validation.
- window.modelSStudio={getState:()=>({view:state.view,ready:state.ready,pieces:parts.length,visible:parts.filter(p=>p.mesh.visible).length,amount:state.amount,target:state.target,selected:state.selected?.label??null,isolated:state.isolated,system:state.system,cabin:state.cabin,board:state.board,paint:state.paint,triangles:renderer.info.render.triangles,drawCalls:renderer.info.render.calls}),getParts:()=>parts.map(p=>({id:p.id,name:p.name,group:p.group,position:p.mesh.position.toArray(),base:p.base.toArray(),schematic:p.schematic})),getBoardRectangles:()=>board.rectangles(),showTourView:name=>{if(!['exterior','exploded','battery'].includes(name))return false;reset();document.querySelector('[data-color="#aeb7c2"]').click();if(name==='exploded')setAmount(1);if(name==='battery')$('battery-view').click();return true;}};
+ window.modelSStudio={getState:()=>({view:state.view,ready:state.ready,pieces:parts.length,visible:parts.filter(p=>p.mesh.visible).length,amount:state.amount,target:state.target,selected:state.selected?.label??null,ghost:state.ghost,placing:!!state.placing,pins:state.pins,isolated:state.isolated,system:state.system,cabin:state.cabin,board:state.board,paint:state.paint,triangles:renderer.info.render.triangles,drawCalls:renderer.info.render.calls}),getParts:()=>parts.map(p=>({id:p.id,name:p.name,group:p.group,position:p.mesh.position.toArray(),base:p.base.toArray(),schematic:p.schematic})),getBoardRectangles:()=>board.rectangles(),showTourView:name=>{if(!['exterior','exploded','battery'].includes(name))return false;reset();document.querySelector('[data-color="#aeb7c2"]').click();if(name==='exploded')setAmount(1);if(name==='battery')$('battery-view').click();return true;}};
  const initialView=new URLSearchParams(location.search).get('view');if(initialView==='parts')toggleBoard(true);if(initialView==='battery')$('battery-view').click();
 }
 
 function pick(e){const rect=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1);raycaster.setFromCamera(pointer,camera);const meshes=state.board?board.visible.flatMap(e=>[e.mesh,e.plane]):parts.filter(p=>p.mesh.visible).map(p=>p.mesh);return raycaster.intersectObjects(meshes,false)[0]?.object;}
 function reflowBoard(force=false){if(!board)return;const key=parts.filter(p=>p.mesh.visible).map(p=>p.id).join(',');if(force||key!==boardKey){boardKey=key;board.layout($('viewport').clientWidth,$('viewport').clientHeight,p=>p.mesh.visible);boardControls?.target.set(0,0,0);if(state.board)window.scrollTo(0,0);}$('board-count').textContent=`${board.visible.length} / ${parts.length} PIECES`;}
 function toggleBoard(on){
- if(!state.ready)return;stopSequence();viewTween=null;state.board=on;document.body.classList.toggle('board-mode',on);$('all-parts').setAttribute('aria-pressed',on);$('board-header').hidden=!on;model.visible=!on;board.group.visible=on;studioObjects.forEach(o=>o.visible=!on);scene.fog=on?null:studioFog;controls.enabled=false;
+ if(!state.ready)return;stopSequence();cancelPlacement();viewTween=null;state.board=on;state.ghost=false;$('tooltip').hidden=true;document.body.classList.toggle('board-mode',on);$('all-parts').setAttribute('aria-pressed',on);$('board-header').hidden=!on;model.visible=!on;board.group.visible=on;studioObjects.forEach(o=>o.visible=!on);scene.fog=on?null:studioFog;controls.enabled=false;
  if(on){
   camera=board.camera;if(!boardControls){boardControls=new OrbitControls(camera,renderer.domElement);boardControls.enableRotate=false;boardControls.screenSpacePanning=true;boardControls.mouseButtons.LEFT=THREE.MOUSE.PAN;boardControls.minZoom=.65;boardControls.maxZoom=20;boardControls.enableDamping=false;}controls=boardControls;controls.enabled=true;
   controls.autoRotate=false;board.select(state.selected);reflowBoard(true);window.scrollTo(0,0);
  }else{camera=carCamera;controls=carControls;controls.enabled=true;setView(state.view,true);}
- updateUI();
+ inspector.refresh();updateUI();
 }
 function setView(name,immediate=false){
  if(state.board){toggleBoard(false);}
@@ -177,7 +160,7 @@ function setView(name,immediate=false){
  document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===name));
 }
 function setAmount(value,{fit=true,manual=true,animate=false}={}){
- if(!state.ready)return;if(state.board)toggleBoard(false);if(manual)stopSequence();
+ if(!state.ready)return;if(state.board)toggleBoard(false);if(manual){stopSequence();cancelPlacement();if(state.isolated)selectPart(null);}
  state.target=THREE.MathUtils.clamp(value,0,1);
  // A deliberate button press plays a visible separation, including a gentler reduced-motion version.
  const duration=reducedMotion?1600:3200;
@@ -193,30 +176,35 @@ function updateUI(){
  $('amount').textContent=percent+'%';
  $('assembly-state').textContent=explodeTween?(state.target>state.amount?'Separating…':'Reassembling…'):state.target<.01?'Assembled':state.target<1?'Layers':'Fully exploded';
  $('explode-button').textContent=state.target>.5?'Reassemble':'Explode model';
- $('scene-status').textContent=state.board?'ALL-PARTS BOARD':state.isolated?'ISOLATED COMPONENT':state.cabin?'CABIN STUDY':state.system!=='all'?`${state.system.toUpperCase()} STUDY`:state.target>.01?'EXPLODED STUDY':'LIVE 3D / MODEL S PLAID';
+ $('scene-status').textContent=state.board?'ALL-PARTS BOARD':state.ghost&&!state.isolated?'X-RAY / IN CONTEXT':state.isolated?'ISOLATED COMPONENT':state.cabin?'CABIN STUDY':state.system!=='all'?`${state.system.toUpperCase()} STUDY`:state.target>.01?'EXPLODED STUDY':'LIVE 3D / MODEL S PLAID';
 }
-function updateList(){
- const search=$('search').value.toLowerCase();const options=parts.filter(p=>(state.system==='all'||p.group===state.system)&&(!state.cabin||!['Body','Glass'].includes(p.group))&&`${p.label} ${p.group}`.toLowerCase().includes(search));
- $('part-list').replaceChildren(new Option(options.length?'Select a component…':'No matching components',''),...options.map(p=>new Option(`${p.group} / ${p.label}`,p.id)));
- $('part-list').value=state.selected?String(state.selected.id):'';
-}
+function updateList(){inspector?.refresh(true)}
 function updateVisibility(){
- for(const p of parts){const selected=p===state.selected,mat=p.mesh.material;
-  p.mesh.visible=(state.system==='all'||p.group===state.system)&&(!state.cabin||!['Body','Glass'].includes(p.group))&&(!state.isolated||selected);
-  mat.opacity=p.opacity;mat.transparent=p.transparent;mat.depthWrite=p.depthWrite;
-  mat.emissive.copy(selected?new THREE.Color('#49c8a3'):p.emissive);mat.emissiveIntensity=selected?.45:p.emissiveIntensity;
+ for(const p of parts){const selected=p===state.selected,mat=p.finish;
+  p.mesh.visible=inSystem(p,state)&&(!state.isolated||selected);
+  const fade=state.ghost&&!selected&&!state.isolated&&!!state.selected&&!state.board;
+  p.mesh.material=fade?ghostSurface:mat;
+  p.mesh.castShadow=!fade&&p.group!=='Glass';p.mesh.renderOrder=selected?2:0;
+  mat.emissive.copy(selected?highlight:p.emissive);mat.emissiveIntensity=selected?(state.ghost?.86:.42):p.emissiveIntensity;
  }
  $('isolate').disabled=!state.selected;$('clear').disabled=!state.selected;$('isolate').textContent=state.isolated?'Show surrounding pieces':'Isolate piece';$('isolate').setAttribute('aria-pressed',state.isolated);
- updateUI();
+ inspector?.refresh();updateUI();
  if(state.board){board.select(state.selected);reflowBoard();}
 }
 function selectPart(part){
- const wasIsolated=state.isolated;state.selected=part??null;if(!part)state.isolated=false;
+ cancelPlacement();
+ const wasIsolated=state.isolated||controls.minDistance<1;
+ state.selected=part??null;
+ if(!part)state.isolated=false;
+ state.ghost=!!part&&!state.board&&state.system==='all'&&state.amount<.18&&
+   (part.schematic||part.group==='Cabin'&&!state.cabin||part.name.includes('brake'));
+ if(part){stopSequence();controls.autoRotate=false;$('rotate').setAttribute('aria-pressed','false');}
+ $('tooltip').hidden=true;
  $('part-category').textContent=part?`${part.group.toUpperCase()} / PIECE ${String(part.id+1).padStart(3,'0')}`:'NO PIECE SELECTED';
  $('part-title').textContent=part?part.name:'Curiosity starts with a click.';
  $('part-description').textContent=part?(part.description??descriptions[part.group]):'Select directly on the car or choose from the list. Each piece can be viewed on its own.';
  $('part-meta').textContent=part?`${part.schematic?'Added schematic':'Artist mesh'} · model bounds ${part.size.toArray().map(v=>Math.round(v*1000)).join(' × ')} mm · ${Math.round((part.mesh.geometry.index?.count??part.mesh.geometry.attributes.position.count)/3).toLocaleString()} triangles`:'';
- $('part-list').value=part?String(part.id):'';updateVisibility();
+ updateVisibility();inspector?.reveal();
  if(state.isolated)focusSelected();else if(wasIsolated&&!state.board){controls.minDistance=2.5;setView(state.view);}
 }
 function focusSelected(){
@@ -225,10 +213,52 @@ function focusSelected(){
  const box=new THREE.Box3().setFromObject(state.selected.mesh),center=box.getCenter(new THREE.Vector3()),size=box.getSize(new THREE.Vector3());
  const radius=Math.max(.12,size.length()/2),distance=radius/Math.sin(THREE.MathUtils.degToRad(camera.fov/2))*Math.max(1,1/camera.aspect)*1.15;
  const direction=camera.position.clone().sub(controls.target).normalize();controls.minDistance=.15;
- viewTween={start:performance.now(),from:camera.position.clone(),to:center.clone().addScaledVector(direction,distance),fromTarget:controls.target.clone(),toTarget:center};
+ moveCamera(center.clone().addScaledVector(direction,distance),center);
+}
+function moveCamera(to,target,duration=900){
+ viewTween=null;followSeparation=false;
+ if(reducedMotion){camera.position.copy(to);controls.target.copy(target);return}
+ viewTween={start:performance.now(),from:camera.position.clone(),to,fromTarget:controls.target.clone(),toTarget:target,duration};
+}
+function cancelPlacement(){
+ if(!state.placing)return;
+ state.placing=null;lastAppliedAmount=-1;inspector.refresh();
+}
+function locatePart(){
+ const part=state.selected;if(!part||state.placing)return;
+ if(state.board)toggleBoard(false);
+ stopSequence();state.system='all';state.cabin=false;state.isolated=false;state.ghost=true;
+ $('system').value='all';$('cabin').setAttribute('aria-pressed','false');
+ const amount=state.amount;
+ const travel=part.mesh.position.clone().sub(part.base);
+ if(travel.length()<.25){
+  travel.copy(part.offset).normalize().multiplyScalar(Math.min(1.3,.45+part.size.length()*.36));
+ }
+ state.placing={start:performance.now(),amount,travel};
+ state.target=0;
+ controls.minDistance=.15;
+ const look=part.center.clone().multiplyScalar(.77).addScaledVector(baseTarget,.23);
+ const dir=new THREE.Vector3(part.center.x<-.1?-4:4,2.65,part.center.z<-.6?-4.5:4.5).normalize();
+ const distance=Math.max(3.5,Math.min(7,part.size.length()*2.1))*Math.max(1,1/camera.aspect);
+ moveCamera(look.clone().addScaledVector(dir,distance),look,1200);
+ updateList();updateVisibility();
+}
+function placeFrame(now){
+ const track=state.placing;if(!track)return;
+ const u=reducedMotion?1:THREE.MathUtils.clamp((now-track.start)/1900,0,1);
+ state.amount=track.amount*(1-THREE.MathUtils.smoothstep(u,0,.46));
+ for(const p of parts){
+  if(p===state.selected){
+   const rise=track.amount<.15?THREE.MathUtils.smoothstep(u,0,.30):1;
+   p.mesh.position.copy(p.base).addScaledVector(track.travel,rise*(1-THREE.MathUtils.smoothstep(u,.36,1)));
+  }else p.mesh.position.copy(p.base).addScaledVector(p.offset,state.amount).addScaledVector(p.spread,THREE.MathUtils.smoothstep(state.amount,.55,1));
+ }
+ lastAppliedAmount=state.amount;
+ if(u===1){state.placing=null;inspector.refresh()}
+ updateUI();
 }
 function stopSequence(){explodeTween=null;state.sequence=false;$('animate').textContent='▷ Play sequence';}
-function reset(){if(state.board)toggleBoard(false);stopSequence();controls.minDistance=2.5;state.target=0;state.system='all';state.cabin=false;state.isolated=false;state.labels=false;state.view='hero';controls.autoRotate=false;$('system').value='all';$('search').value='';for(const id of ['cabin','rotate','label-toggle'])$(id).setAttribute('aria-pressed','false');selectPart(null);updateList();updateUI();setView('hero');}
+function reset(){if(state.board)toggleBoard(false);stopSequence();controls.minDistance=2.5;state.target=0;state.system='all';state.cabin=false;state.isolated=false;state.labels=false;state.pins=true;$('pins').setAttribute('aria-pressed','true');state.view='hero';controls.autoRotate=false;$('system').value='all';$('search').value='';for(const id of ['cabin','rotate','label-toggle'])$(id).setAttribute('aria-pressed','false');selectPart(null);updateList();updateUI();setView('hero');}
 function bindControls(){
  $('explode').addEventListener('input',e=>setAmount(Number(e.target.value)/100));
  $('explode-button').onclick=()=>setAmount(state.target>.5?0:1,{animate:true});
@@ -239,24 +269,26 @@ function bindControls(){
  $('battery-view').onclick=()=>{if(state.board)toggleBoard(false);state.system='Battery';state.cabin=false;state.isolated=false;$('system').value='Battery';$('cabin').setAttribute('aria-pressed','false');setAmount(1);selectPart(parts.find(p=>p.name==='Battery · sealed upper cover'));updateList();setTimeout(()=>{if(state.system==='Battery'&&!state.board){model.updateMatrixWorld(true);const b=new THREE.Box3();parts.filter(p=>p.group==='Battery').forEach(p=>b.expandByObject(p.mesh));const center=b.getCenter(new THREE.Vector3()),radius=b.getSize(new THREE.Vector3()).length()/2,distance=radius/Math.sin(THREE.MathUtils.degToRad(camera.fov/2))*Math.max(1,1/camera.aspect)*1.1;viewTween={start:performance.now(),from:camera.position.clone(),to:center.clone().addScaledVector(new THREE.Vector3(3.5,3.3,4.5).normalize(),distance),fromTarget:controls.target.clone(),toTarget:center};}},900);};
  $('reset').onclick=reset;
  document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>setView(b.dataset.view));
- document.querySelectorAll('[data-color]').forEach(b=>b.onclick=()=>{state.paint=b.dataset.color;parts.filter(p=>p.group==='Body').forEach(p=>p.mesh.material.color.set(state.paint));if(state.board)board.select(state.selected);$('paint-name').textContent=b.getAttribute('aria-label');document.querySelectorAll('[data-color]').forEach(s=>{s.classList.toggle('active',s===b);s.setAttribute('aria-pressed',s===b);});});
+ document.querySelectorAll('[data-color]').forEach(b=>b.onclick=()=>{state.paint=b.dataset.color;parts.filter(p=>p.group==='Body').forEach(p=>p.finish.color.set(state.paint));if(state.board)board.select(state.selected);$('paint-name').textContent=b.getAttribute('aria-label');document.querySelectorAll('[data-color]').forEach(s=>{s.classList.toggle('active',s===b);s.setAttribute('aria-pressed',s===b);});});
  $('system').onchange=e=>{state.system=e.target.value;state.cabin=false;$('cabin').setAttribute('aria-pressed','false');selectPart(null);updateList();};
- $('search').oninput=updateList;
- $('part-list').onchange=e=>selectPart(e.target.value===''?null:parts[Number(e.target.value)]);
- $('isolate').onclick=()=>{state.isolated=!state.isolated;updateVisibility();if(state.board)return;if(state.isolated)focusSelected();else{controls.minDistance=2.5;setView(state.view);}};$('clear').onclick=()=>selectPart(null);
+ $('pins').onclick=()=>{state.pins=!state.pins;$('pins').setAttribute('aria-pressed',state.pins)};
+ $('locate').onclick=locatePart;
+ $('ghost').onclick=()=>{state.ghost=!state.ghost;updateVisibility()};
+ $('isolate').onclick=()=>{cancelPlacement();state.isolated=!state.isolated;updateVisibility();if(state.board)return;if(state.isolated)focusSelected();else{controls.minDistance=2.5;setView(state.view);}};$('clear').onclick=()=>selectPart(null);
  $('cabin').onclick=()=>{state.cabin=!state.cabin;state.system='all';$('system').value='all';$('cabin').setAttribute('aria-pressed',state.cabin);selectPart(null);updateList();};
  $('rotate').onclick=()=>{if(state.board)toggleBoard(false);controls.autoRotate=!controls.autoRotate;$('rotate').setAttribute('aria-pressed',controls.autoRotate);};
- $('label-toggle').onclick=()=>{state.labels=!state.labels;$('label-toggle').setAttribute('aria-pressed',state.labels);};
+ $('label-toggle').onclick=()=>{state.labels=!state.labels;if(state.labels){state.pins=true;$('pins').setAttribute('aria-pressed','true')}$('label-toggle').setAttribute('aria-pressed',state.labels);};
  $('fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{ $('fullscreen').textContent='Fullscreen unavailable'; }};
  document.addEventListener('fullscreenchange',()=>{$('fullscreen').textContent=document.fullscreenElement?'⛶ Exit fullscreen':'⛶ Fullscreen';});
- document.addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey||!state.ready)return;if(e.key.toLowerCase()==='e')setAmount(state.target>.5?0:1,{animate:true});if(e.key.toLowerCase()==='r')reset();if(e.key==='Escape')selectPart(null);});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&state.selected){selectPart(null);return}if(/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey||!state.ready)return;if(e.key.toLowerCase()==='e')setAmount(state.target>.5?0:1,{animate:true});if(e.key.toLowerCase()==='r')reset();});
 }
 function tick(now){
  const dt=Math.min((now-last)/1000,.05);last=now;
  if(state.sequence){state.sequenceTime+=dt;const t=state.sequenceTime;const v=t<1?0:t<6?(t-1)/5:t<9?1:t<14?1-(t-9)/5:0;state.target=v;updateUI();if(t>=15)stopSequence();
   followSeparation=true;
  }
- if(explodeTween){const t=Math.min(1,(now-explodeTween.start)/explodeTween.duration),ease=t*t*(3-2*t);state.amount=THREE.MathUtils.lerp(explodeTween.from,explodeTween.to,ease);if(t===1){state.amount=explodeTween.to;explodeTween=null;}updateUI();}
+ if(state.placing)placeFrame(now);
+ else if(explodeTween){const t=Math.min(1,(now-explodeTween.start)/explodeTween.duration),ease=t*t*(3-2*t);state.amount=THREE.MathUtils.lerp(explodeTween.from,explodeTween.to,ease);if(t===1){state.amount=explodeTween.to;explodeTween=null;}updateUI();}
  else{state.amount=THREE.MathUtils.damp(state.amount,state.target,reducedMotion?1000:5,dt);if(Math.abs(state.amount-state.target)<.0001)state.amount=state.target;}
  if(state.ready&&lastAppliedAmount!==state.amount){for(const p of parts){
   const t=state.amount;const spread=THREE.MathUtils.smoothstep(t,.55,1);
@@ -269,6 +301,6 @@ function tick(now){
  }
  if(viewTween){const t=Math.min(1,(now-viewTween.start)/(viewTween.duration||900)),s=t*t*(3-2*t);camera.position.lerpVectors(viewTween.from,viewTween.to,s);controls.target.lerpVectors(viewTween.fromTarget,viewTween.toTarget,s);if(t===1)viewTween=null;}
  controls.update(dt);
- for(const {el,part} of landmarks){el.hidden=state.board||(!state.labels&&!(part.group==='Battery'&&state.amount>.35))||!part.mesh.visible;if(el.hidden)continue;const p=part.center.clone().add(part.mesh.position).sub(part.base).project(camera);el.hidden=Math.abs(p.x)>.92||Math.abs(p.y)>.92||p.z>1;el.style.left=`${(p.x*.5+.5)*renderer.domElement.clientWidth}px`;el.style.top=`${(-p.y*.5+.5)*renderer.domElement.clientHeight}px`;}
  renderer.render(scene,camera);
+ if(state.ready)inspector.updateMarkers(camera,document.documentElement.classList.contains('tour-embed'));
 }

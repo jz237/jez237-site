@@ -45,7 +45,7 @@ export class PartsBoard {
   this.camera.left=-halfHeight*aspect;this.camera.right=halfHeight*aspect;this.camera.top=halfHeight;this.camera.bottom=-halfHeight;this.camera.zoom=1;this.camera.position.set(0,0,80);this.camera.lookAt(0,0,0);this.camera.updateProjectionMatrix();this.camera.updateMatrixWorld();
  }
  select(part){for(const e of this.entries){
-  const selected=e.part===part,mat=e.mesh.material;mat.color.copy(e.part.mesh.material.color);
+  const selected=e.part===part,mat=e.mesh.material;mat.color.copy(e.part.finish.color);
   if(Math.max(mat.color.r,mat.color.g,mat.color.b)<.065)mat.color.setRGB(.065,.075,.09);
   mat.emissive.copy(selected?new THREE.Color('#49c8a3'):mat.color);mat.emissiveIntensity=selected?.45:.14;
   e.plane.material.color.set(selected?'#245649':'#15212d');
