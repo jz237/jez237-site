@@ -23,6 +23,7 @@ struct Uni {
   misc: vec4f,   // lava viscosity, ash settle, lava cooling, quality
   vents: array<vec4f, 8>, // x, z, rate, radius
   bombs: array<vec4f, 16>, // xyz, strength
+  pl: array<vec4f, 3>, // planet view: flash, time, front arc, - | vent direction, vent activity | front activity, plume height, plume width, plume amount
 };
 const PI = 3.14159265;
 const L = 16.0; const BX = 14.0; const BY = 10.0;

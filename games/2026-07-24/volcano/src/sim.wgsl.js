@@ -156,7 +156,7 @@ fn q11(x: f32, r: f32) -> f32 { return min(floor(clamp(x, 0.0, 1.0) * 2048.0 + r
 @compute @workgroup_size(8, 8) fn main(@builtin(global_invocation_id) id: vec3u) {
   let c = vec2i(id.xy); let n = vec2i(textureDimensions(tA)); let s = textureLoad(tA, c, 0); let B = textureLoad(tB, c, 0);
   let p = ((vec2f(id.xy) + 0.5) / vec2f(n) - 0.5) * L; let dt = U.wind.z / U.mouse.z; let first = U.wind.w;
-  let k = textureLoad(tK, c, 0).x; let y = yl(s.z);
+  let k = textureLoad(tK, c, 0).x; let y = yl(s.z); let cell = L / f32(n.x); var slump = 0.0;
   var ou = 0.0; var inn = 0.0; var heat = 0.0; var flow = vec2f(0.0); var nearHot = 0.0;
   for (var i = 0; i < 8; i++) {
     let q = clamp(c + NB[i], vec2i(0), n - 1); let t = textureLoad(tA, q, 0); let kn = textureLoad(tK, q, 0).x;
@@ -164,8 +164,13 @@ fn q11(x: f32, r: f32) -> f32 { return min(floor(clamp(x, 0.0, 1.0) * 2048.0 + r
     let o = max(0.0, dsurf - y) * wt(i) * k; let a = max(0.0, -dsurf - yl(t.z)) * wt(i) * kn;
     ou += o; inn += a; heat += a * t.z; flow += dir * (o - a);
     nearHot = max(nearHot, step(0.002, t.y) * t.z);
+    // while the summit falls in, rock steeper than it can stand slides to the lower cell. Both cells judge the pair at its midpoint, so none is lost
+    if (U.coll.x > 0.0) {
+      let m = p + vec2f(NB[i]) * cell * 0.5; let rk = 1.0 - smoothstep(U.coll.y * 1.10, U.coll.y * 1.45, length(m)); let dh = s.x - t.x;
+      if (rk > 0.0) { let lim = cell * select(1.414, 1.0, i < 4) * (0.70 + 1.1 * smoothstep(-0.05, 0.30, gn(m * 1.9 + 7.0))); slump += sign(dh) * max(abs(dh) - lim, 0.0) * rk * min(0.05, dt * 12.0); }
+    }
   }
-  var h = s.x; var T = s.z; var fresh = s.w;
+  var h = s.x - slump; var T = s.z; var fresh = s.w;
   let keep = max(s.y - ou, 0.0); var d = keep + inn;
   if (d > 1e-7) { T = (keep * s.z + heat) / d; }
   // magma supply
@@ -185,15 +190,15 @@ fn q11(x: f32, r: f32) -> f32 { return min(floor(clamp(x, 0.0, 1.0) * 2048.0 + r
   }
   // caldera collapse
   if (U.coll.x > 0.0) {
-    let r = length(p) + gn(p * 3.0) * 0.16 + gn(p * 9.0) * 0.05; let fault = smoothstep(U.coll.y, U.coll.y * 0.74, r);
-    let floorh = 0.72 + gn(p * 2.3) * 0.16 + gn(p * 8.0) * 0.05;
+    let r = length(p) * (1.0 + gn(normalize(p + 1e-4) * 1.7 + 3.0) * 0.45) + gn(p * 3.0) * 0.13 + gn(p * 9.0) * 0.04; let fault = smoothstep(U.coll.y, U.coll.y * 0.80, r);
+    let floorh = 0.72 + gn(p * 2.3) * 0.16 + gn(p * 8.0) * 0.05 + 0.26 * smoothstep(0.72, 0.78, r) + 0.24 * smoothstep(0.92, 0.98, r); // two slumped terraces under the wall
     let drop = min(max(h - floorh, 0.0), U.coll.x * dt * (0.8 + 0.4 * gn(p * 5.0)) * fault);
     h -= drop; 
   }
   // cooling
   let sea = h + d < 0.004;
   if (d > 1e-6) {
-    T -= dt * U.misc.z * (0.052 * T * T * T * (0.012 / (d + 0.012)) + 0.0035 * 0.01 / (d + 0.01));
+    T -= dt * U.misc.z * (0.064 * T * T * T * (0.012 / (d + 0.012)) + 0.0035 * 0.01 / (d + 0.01));
     if (sea) { T -= dt * 0.9; }
     if (U.mouse.w > 0.0) { T -= dt * 0.05 * U.mouse.w; }
     if (T < 0.40) { let q = min(d, d * dt * 1.6 + 2e-6); h += q; d -= q; fresh = min(1.0, fresh + q * 420.0); }
@@ -203,7 +208,8 @@ fn q11(x: f32, r: f32) -> f32 { return min(floor(clamp(x, 0.0, 1.0) * 2048.0 + r
   let ash = clamp(B.y + dt * (plume(p) * 0.055 * U.misc.y - 0.0011 - U.mouse.w * 0.04), 0.0, 1.0);
   let sg = textureSampleLevel(tS, sL, huv(p), 0.0);
   let scorch = clamp(max(B.x, max(smoothstep(0.3, 0.9, nearHot * step(0.002, d + inn) + step(0.002, d)), smoothstep(0.015, 0.06, sg.x) * sg.y * 1.6)) - dt * 0.0012, 0.0, 1.0);
-  let v = mix(B.zw, flow / (d + 0.0025), 0.12);
+  // speed as drawn: the same whatever the frame rate, playback speed or grid
+  let v = mix(B.zw, flow / (d + 0.0025) * f32(n.x) / 1024.0 / (60.0 * max(U.wind.z, 1e-4)), 0.12);
   textureStore(oA, c, vec4f(h, d, clamp(T, 0.0, 1.2), fresh));
   // small steps vanish in half floats, so round to 1/2048 at random
   let rq = h3(vec3u(id.xy, u32(U.wind.w))).xy;
@@ -325,8 +331,10 @@ fn C(c: vec3i) -> f32 { return textureLoad(tC, clamp(c, vec3i(0), vec3i(textureD
   // wind, stronger aloft
   let wi = vec3f(U.wind.x, 0.0, U.wind.y) * (0.25 + 0.75 * smoothstep(1.0, 7.0, p.y));
   v += (wi - v) * dt * vec3f(0.22, 0.05, 0.22) * (1.0 + 2.0 * (1.0 - sat(q.x * 3.0)));
-  // the vent jet
   let d = p - vec3f(U.vent.x, max(U.vent.y, ground(U.vent.xyz)), U.vent.z); let r = length(d.xz) / U.vent.w;
+  // where a big column runs out of lift it spreads sideways as an umbrella
+  let ul = (p.y - 7.9) / 0.8; let ud = length(d.xz) + 0.01; v += vec3f(d.x, 0.0, d.z) / ud * smoothstep(1.5, 2.2, U.er.z) * exp(-ul * ul) * smoothstep(0.04, 0.3, q.x) * smoothstep(0.1, 1.2, ud) * smoothstep(6.5, 3.5, ud) * dt * 1.6;
+  // the vent jet
   if (U.er.x > 0.0 && abs(d.y - 0.18) < 0.34 && r < 1.8) {
     let t = U.cam.w; let puff = 0.62 + 0.75 * textureSampleLevel(tNo, sR, vec3f(p.xz * 0.9, t * 0.31), 0.0).z + 0.4 * sin(t * 2.7) * sin(t * 1.13 + 2.0);
     let k = exp(-r * r) ;
@@ -336,7 +344,7 @@ fn C(c: vec3i) -> f32 { return textureLoad(tC, clamp(c, vec3i(0), vec3i(textureD
   for (var i = 0; i < 16; i++) { let b = U.bombs[i]; if (b.w > 0.0) { let e = p - b.xyz; let l = dot(e, e); if (l < 0.04) { v.y += dt * 2.0; } } }
   // surge couples to the air above it
   let near = p.y - h;
-  if (near < 0.55) { let s = textureSampleLevel(tS, sL, huv(p.xz), 0.0); let k = smoothstep(0.002, 0.02, s.x) * smoothstep(0.12 + s.x * 3.0, 0.0, near); v = mix(v, vec3f(s.z, 0.18, s.w), k * 0.5); }
+  if (near < 0.55) { let s = textureSampleLevel(tS, sL, huv(p.xz), 0.0); let k = smoothstep(0.002, 0.02, s.x) * smoothstep(0.12 + s.x * 3.0, 0.0, near); let tp = sat(near / (0.12 + s.x * 3.0)); let rl = textureSampleLevel(tNo, sR, p * 0.9 - vec3f(0.0, U.cam.w * 0.10, 0.0), 0.0).z - 0.5; v = mix(v, vec3f(s.z * (0.7 + 0.7 * tp), 0.10 + rl * 0.9 * tp, s.w * (0.7 + 0.7 * tp)), k * 0.5); }
   // blast wave shoves everything outward
   if (U.shock.y > 0.0) { let l = length(d); let sx = (l - U.shock.x) / 0.28; let k = exp(-sx * sx) * U.shock.y; v += normalize(d + 1e-4) * k * dt * 5.0; }
   let ed = min(min(g.x, 1.0 - g.x), min(g.z, 1.0 - g.z)); v *= mix(0.96, 1.0, smoothstep(0.0, 0.06, min(ed, (1.0 - g.y))));
@@ -399,13 +407,13 @@ export const DYE_B = AIR + /* wgsl */`
   for (var i = 0; i < 8; i++) { let t = textureLoad(tD, clamp(b + vec3i(i & 1, (i >> 1) & 1, i >> 2), vec3i(0), vec3i(n) - 1), 0); mn = min(mn, t); mx = max(mx, t); }
   q = clamp(q, mn, mx);
   // stratified atmosphere: rising parcels lose buoyancy, so the column tops out into an umbrella
-  q.y -= dt * v.y * 0.225 * smoothstep(0.02, 0.2, q.x + q.z + abs(q.y));
+  q.y -= dt * v.y * (0.225 + 0.55 * smoothstep(6.0, 8.0, p.y)) * smoothstep(0.02, 0.2, q.x + q.z + abs(q.y));
   q *= exp(-dt * (vec4f(0.012 + 0.03 * (1.0 - sat(q.x * 4.0)), 0.045, 0.16, 1.5) + U.misc.w * vec4f(1.0, 0.6, 1.0, 0.0)));
   // vent
   let d = p - vec3f(U.vent.x, max(U.vent.y, ground(U.vent.xyz)), U.vent.z); let r = length(d.xz) / U.vent.w;
   if (abs(d.y - 0.14) < 0.24 && r < 1.7) {
     let k = sat(exp(-r * r * 1.3) * 1.3) * sat(dt * 9.0); let nz = 0.55 + 0.9 * textureSampleLevel(tNo, sR, vec3f(p.xz * 1.2, U.cam.w * 0.4), 0.0).x;
-    q = vec4f(mix(q.x, U.er.y * nz, k), mix(q.y, U.er.z * nz, k), mix(q.z, 0.12, k), mix(q.w, min(1.0, U.er.x * 0.5) * nz, k));
+    q = vec4f(mix(q.x, U.er.y * nz, k), mix(q.y, U.er.z * nz, k), mix(q.z, mix(0.36, 0.12, smoothstep(0.12, 0.40, U.er.y)), k), mix(q.w, min(1.0, U.er.x * 0.5) * nz, k));
   }
   for (var i = 0; i < 16; i++) { let m = U.bombs[i]; if (m.w > 0.0) { let e = p - m.xyz; let l = dot(e, e); if (l < 0.05) { let k = exp(-l * 160.0) * m.w * dt; q += vec4f(9.0, 0.7, 1.0, 14.0) * k; } } }
   // lava fume, ocean-entry steam, surge clouds
@@ -415,11 +423,14 @@ export const DYE_B = AIR + /* wgsl */`
     q.z += dt * (min(e.a * 9.0, 2.4) + e.r * 0.035); q.y += dt * (min(e.a, 0.3) * 2.2 + e.r * 0.05);
   }
   if (near < 0.7) {
-    let s2 = textureSampleLevel(tS, sL, huv(p.xz), 0.0); let top = 0.10 + s2.x * 3.4;
-    let k = smoothstep(0.002, 0.018, s2.x) * smoothstep(top, top * 0.3, near) * sat(dt * 5.0);
-    q.x = mix(q.x, max(q.x, 1.15), k); q.y = mix(q.y, max(q.y, 0.16 + 0.22 * s2.y), k); q.w = max(q.w, k * s2.y * 0.35);
+    // the flat sheet becomes a ragged, rolling front: noise shifts its edge and height, and the nose tapers
+    let rn = textureSampleLevel(tNo, sR, p * vec3f(0.8, 1.1, 0.8) - vec3f(U.cam.w * 0.05, U.cam.w * 0.12, 0.0), 0.0); let s2 = textureSampleLevel(tS, sL, huv(p.xz + (rn.zw - 0.5) * 0.45), 0.0);
+    let top = (0.10 + s2.x * 3.4) * (0.35 + 1.3 * rn.y) * smoothstep(0.0, 0.06, s2.x) + max(0.02, cell * 0.7); let sp = length(s2.zw);
+    let k = smoothstep(0.002, 0.018, s2.x) * smoothstep(top, top * 0.3, near) * smoothstep(0.01, 0.10, 0.5 - length(g.xz - 0.5)) * sat(dt * 5.0);
+    q.x = mix(q.x, max(q.x, 0.65 + 0.8 * rn.x), k); q.y = mix(q.y, max(q.y, mix(0.30, 0.08, smoothstep(0.15, 0.7, sp))), k); q.w = max(q.w, k * s2.y * 0.35);
+    if (h < 0.001) { q.z = mix(q.z, max(q.z, 0.8), k * 0.5 * smoothstep(max(0.12, cell * 1.2), 0.0, near)); }
   }
-  let ed = min(min(g.x, 1.0 - g.x), min(g.z, 1.0 - g.z)); q *= 1.0 - (1.0 - smoothstep(0.0, 0.07, min(ed, 1.0 - g.y))) * min(1.0, dt * 2.2);
+  let ed = 0.5 - length(g.xz - 0.5); q *= 1.0 - (1.0 - smoothstep(0.0, 0.07, min(ed, 1.0 - g.y))) * min(1.0, dt * 2.2);
   textureStore(o3, id, max(q, vec4f(0.0, -0.6, 0.0, 0.0)));
 }`;
 // per-voxel lighting: key light transmittance, overhead column, crater glow, occupancy

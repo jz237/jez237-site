@@ -39,11 +39,11 @@ button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulati
 .head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:-4px 2px 6px}#note{margin:0;color:var(--dim);font-size:12.5px;line-height:1.35}
 #defend{flex:none;height:36px;font-size:12.5px;color:var(--sulfur);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}#defend:hover{color:#f4e59b}
 .dockrow{display:flex;gap:10px;align-items:stretch}
-#scale{display:grid;grid-template-columns:repeat(6,1fr);flex:1;gap:2px}
+#scale{display:grid;grid-template-columns:repeat(7,1fr);flex:1;gap:2px}
 #scale button{display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;gap:6px;min-height:62px;padding:6px 4px 2px;border-radius:3px;font-size:12px;color:var(--dim);transition:background .15s,color .15s}
 #scale i{display:block;background:#6d5f57;border-radius:1px;transition:background .2s}
 #scale button:hover{background:rgba(236,230,220,.07);color:var(--bone)}
-#scale button[aria-pressed=true]{color:var(--bone)}#scale button[aria-pressed=true] i{background:var(--sulfur)}
+#scale button[data-k=doom] i{background:#8d3a22}#scale button[aria-pressed=true]{color:var(--bone)}#scale button[aria-pressed=true] i{background:var(--sulfur)}
 #erupt{flex:0 0 86px;border-radius:3px;background:var(--sulfur);color:#1b1506;font-weight:700;font-size:15px;transition:background .15s}#erupt:hover{background:#f4e59b}#erupt:active{background:var(--hot)}
 
 /* tools */
@@ -69,6 +69,7 @@ button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulati
 #toast{position:fixed;left:50%;bottom:172px;transform:translateX(-50%);z-index:7;background:var(--bone);color:var(--ink);padding:9px 16px;border-radius:3px;font-size:13.5px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:calc(100vw - 32px);text-align:center}#toast.on{opacity:1}.bare #toast{display:none}
 
 .mission #dock{display:none}
+#on-orbit,.orbit #on-isle,.orbit #tools,.orbit #defend,.orbit #panel .isl{display:none!important}.orbit #on-orbit{display:grid!important}
 .mission #tools button[data-t=lava],.mission #tools button[data-t=vent]{display:none}
 
 /* opening */
@@ -85,15 +86,17 @@ button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulati
   #bar2 button{padding:0 9px}#bar2 .wide{display:none}
   #tools{top:auto;bottom:174px;left:16px;right:16px;transform:none;flex-direction:row;overflow-x:auto;scrollbar-width:none}#tools button{min-width:0;flex:1;padding:0 9px;text-align:center;height:40px}
   #panel{background:rgba(17,13,14,.96);z-index:6}
-  #dock{width:calc(100vw - 32px);padding:8px}#scale button{font-size:10.5px;padding-inline:1px;min-height:56px}#erupt{flex-basis:62px;font-size:14px}.dockrow{gap:6px}#toast{bottom:232px}
+  #dock{width:calc(100vw - 32px);padding:8px}#scale{grid-template-columns:repeat(7,auto)}#scale button{font-size:10.5px;padding-inline:1px;min-height:56px}#erupt{flex-basis:62px;font-size:14px}.dockrow{gap:6px}#toast{bottom:232px}
   #mission{top:calc(max(16px,env(safe-area-inset-top)) + 58px);gap:14px;padding:8px 12px;white-space:nowrap}#mission .rock{width:86px}
 }
 @media(max-width:520px){#read{top:calc(max(16px,env(safe-area-inset-top)) + 54px)}.mission #read{display:none}}@media(max-width:420px){#scale button{font-size:9.5px;letter-spacing:-.02em}#tools button{padding:0 6px;font-size:12px}}
 @media(min-width:821px) and (max-width:1080px){#mission{top:74px;gap:14px;padding:10px 12px}#mission .rock{width:96px}}
 @media(max-height:640px) and (min-width:861px){#tools{top:204px;transform:none}}
 @media(max-height:560px){#tools{top:auto;bottom:156px;transform:none;flex-direction:row}#tools button{min-width:0}#note{display:none}.head{justify-content:flex-end;margin:-6px 2px 0}#read .opt,#seis{display:none}#toast{bottom:210px}.mission #read{display:none}#mission{left:var(--pad);top:max(16px,env(safe-area-inset-top));transform:none}}
-@media(max-width:365px){.dockrow{flex-wrap:wrap}#scale,#erupt{flex:1 0 100%}#erupt{height:40px}#tools{bottom:220px}#toast{bottom:278px}}
-@media(max-width:365px) and (max-height:560px){#tools{bottom:200px}#toast{bottom:258px}}
+@media(max-width:520px){.dockrow{flex-wrap:wrap}#scale,#erupt{flex:1 0 100%}#erupt{height:40px}#tools{bottom:220px}#toast{bottom:278px}}
+@media(max-width:520px) and (max-height:560px){#tools{bottom:200px}#toast{bottom:258px}#mission{top:calc(max(16px,env(safe-area-inset-top)) + 58px)}}
+@media(max-width:365px){#scale{grid-template-columns:repeat(4,1fr)}#scale button{min-height:38px;gap:4px}#scale i{max-height:14px}#tools{bottom:242px}#toast{bottom:300px}}
+@media(max-width:365px) and (max-height:560px){#tools{bottom:222px}#toast{bottom:280px}}
 @media(prefers-reduced-motion:reduce){*{transition-duration:.01ms!important}}
 </style>
 <!-- Google tag (gtag.js) -->
@@ -112,7 +115,8 @@ button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulati
 <section id="read" class="ui" aria-label="Island readings">
   <h1>Volcano</h1>
   <canvas id="seis" width="416" height="80" aria-hidden="true"></canvas>
-  <dl><dt class="opt">Summit</dt><dd id="h-top" class="opt">–</dd><dt class="opt">Molten lava</dt><dd id="h-lava" class="opt">–</dd><dt>New land</dt><dd id="h-land">–</dd><dt>Homes</dt><dd id="h-home">–</dd></dl>
+  <dl id="on-isle"><dt class="opt">Summit</dt><dd id="h-top" class="opt">–</dd><dt class="opt">Molten lava</dt><dd id="h-lava" class="opt">–</dd><dt>New land</dt><dd id="h-land">–</dd><dt>Homes</dt><dd id="h-home">–</dd></dl>
+  <dl id="on-orbit"><dt>Surface lost</dt><dd id="g-lost">0%</dd><dt>Cities still lit</dt><dd id="g-city">100%</dd><dt class="opt">Under ash</dt><dd id="g-ash" class="opt">0%</dd><dt class="opt">Blast front</dt><dd id="g-front" class="opt">0 km</dd><dt class="opt">Elapsed</dt><dd id="g-time" class="opt">0 h 00 min</dd></dl>
 </section>
 
 <nav id="tools" class="ui" aria-label="Tools">
@@ -123,15 +127,15 @@ button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulati
   <button id="cinema" aria-pressed="true" title="Automatic camera (C)">Camera</button><button id="sound" aria-pressed="true" title="Sound (M)">Sound</button><button id="pause" aria-pressed="false" title="Pause (Space)">Pause</button><button id="photo" class="wide" title="Save a photo (P)">Photo</button><button id="more" aria-expanded="false" aria-controls="panel">Settings</button>
 </div>
 <aside id="panel" class="ui" aria-label="Settings">
-  <label><span>Time of day</span><span id="hour-v">16:42</span><input id="hour" type="range" min="0" max="24" step="0.02" value="16.7"></label>
+  <label class="isl"><span>Time of day</span><span id="hour-v">16:42</span><input id="hour" type="range" min="0" max="24" step="0.02" value="16.7"></label>
   <label><span>Speed</span><span id="speed-v">1.0×</span><input id="speed" type="range" min="0.15" max="1.5" step="0.05" value="1"></label>
-  <label><span>Wind</span><span id="wind-v">25 km/h</span><input id="wind" type="range" min="-1.3" max="1.3" step="0.02" value="0.42"></label>
-  <label><span>Lava</span><span id="visc-v">Normal</span><input id="visc" type="range" min="0.3" max="2" step="0.05" value="1"></label>
-  <label><span>Cooling rain</span><span id="rain-v">Off</span><input id="rain" type="range" min="0" max="1" step="0.05" value="0"></label>
-  <label><span>Tool size</span><span id="size-v">240 m</span><input id="size" type="range" min="0.08" max="0.6" step="0.01" value="0.24"></label>
+  <label class="isl"><span>Wind</span><span id="wind-v">25 km/h</span><input id="wind" type="range" min="-1.3" max="1.3" step="0.02" value="0.42"></label>
+  <label class="isl"><span>Lava</span><span id="visc-v">Normal</span><input id="visc" type="range" min="0.3" max="2" step="0.05" value="1"></label>
+  <label class="isl"><span>Cooling rain</span><span id="rain-v">Off</span><input id="rain" type="range" min="0" max="1" step="0.05" value="0"></label>
+  <label class="isl"><span>Tool size</span><span id="size-v">240 m</span><input id="size" type="range" min="0.08" max="0.6" step="0.01" value="0.24"></label>
   <label><span>Quality</span><span id="fps"></span><select id="quality"><option value="low">Low</option><option value="med">Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select></label>
   <button id="story" class="pbtn" hidden>Replay the whole night</button><button id="reset" class="pbtn">Restore the island</button><button id="bare" class="pbtn">Hide controls</button>
-  <p id="keys">Drag to orbit, Shift-drag to move, scroll to zoom. Arrow keys orbit, + and − zoom. With a tool selected, right-drag orbits. Keys: 1–6 eruption, E blast, C camera, P photo, H hide controls.</p>
+  <p id="keys">Drag to orbit, Shift-drag to move, scroll to zoom. Arrow keys orbit, + and − zoom. With a tool selected, right-drag orbits. Keys: 1–7 eruption, E blast, C camera, P photo, H hide controls.</p>
 </aside>
 
 <div id="dock" class="ui"><div class="head"><p id="note">Gas and steam. The lake in the crater stays molten.</p><button id="defend">Defend the town</button></div><div class="dockrow"><div id="scale" role="group" aria-label="Eruption strength"></div><button id="erupt">Erupt</button></div></div>
