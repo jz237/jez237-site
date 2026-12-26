@@ -7,7 +7,7 @@ import {TANK} from './Case';
 type Place = {readonly x: number; readonly y: number; readonly z: number};
 /** What is listened to. Everything is only read, or calls back; nothing here moves anything. */
 export interface Heard {
-  brain: {heat: number; onCrunch?: (p: THREE.Vector3, strength: number) => void; onMunch?: (p: THREE.Vector3, strength: number) => void};
+  brain: {heat: number; onCrunch?: (p: THREE.Vector3, strength: number, soft?: number) => void; onMunch?: (p: THREE.Vector3, strength: number) => void};
   rig: {readonly motion: {speed: number}; onFootDown?: (p: THREE.Vector3, front: boolean) => void; tailPoint(i: number): THREE.Vector3};
   insects: {
     onChirp?: (c: {pos: THREE.Vector3}, pulses: number, period: number, strength: number) => void;
@@ -19,7 +19,7 @@ export interface Heard {
 }
 
 /** How loud each thing is half a metre away; the takes themselves are all equally strong. */
-const LOUD: Record<TakeKind, number> = {sandFore: .13, sandHind: .18, stone: .15, wood: .15, scoop: .27, kick: .34, shell: .38, leaves: .26, lap: .20, patter: .06, pulse: .36};
+const LOUD: Record<TakeKind, number> = {sandFore: .13, sandHind: .18, stone: .15, wood: .15, scoop: .27, kick: .34, shell: .38, pulp: .20, leaves: .26, lap: .20, patter: .06, pulse: .36};
 const STEADY: Record<LoopKind, number> = {chorusLeft: .015, chorusRight: .015, hum: .020, room: .028, drag: .14};
 /** Sounds at once; the last few places are kept for the dragon's own. */
 const VOICES = 14, SMALL = 9;
@@ -60,7 +60,7 @@ export class Sound {
   listen(to: Heard) {
     this.heard = to;
     const {brain, rig, insects} = to;
-    brain.onCrunch = (p, strength) => this.play('shell', p, .45 + .55 * strength);
+    brain.onCrunch = (p, strength, soft = 0) => this.bite(p, strength, clamp(soft, 0, 1));
     brain.onMunch = (p, strength) => this.play('leaves', p, .4 + .6 * strength);
     rig.onFootDown = (p, front) => this.foot(p, front);
     insects.onChirp = (c, pulses, period, strength) => this.chirp(c, pulses, period, strength);
@@ -202,6 +202,13 @@ export class Sound {
     if (!this.room(this.at + seconds, kind === 'patter' ? SMALL : VOICES)) return;
     this.last.set(kind, n);
     this.voice(buffer, p, LOUD[kind] * clamp(strength, 0, 2) * (.8 + .4 * this.r()), own, seconds);
+  }
+
+  /** The first bites are all shell; then it is more and more the wet that is heard, with now and then a piece that still cracks. */
+  private bite(p: THREE.Vector3, strength: number, soft: number) {
+    const crisp = strength * (1 - soft) ** 1.3 * (soft ? .55 + .7 * this.r() : 1), wet = strength * soft ** .6;
+    if (crisp > .06) this.play('shell', p, crisp);
+    if (wet > .06) this.play('pulp', p, wet);
   }
 
   private foot(p: THREE.Vector3, front: boolean) {

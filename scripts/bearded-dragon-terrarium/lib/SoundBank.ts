@@ -81,17 +81,45 @@ function rake(sr: number, r: Random, seconds: number, kick: boolean) {
   return out;
 }
 
-/** A cricket's shell between the jaws: one hard crack and a crackle after it, over a little that is soft. */
+/** Something thin gives way: a burst of noise that is gone at once. It has no note of its own, or a bite sounds like ticking glass. */
+const snap = (out: Samples, sr: number, r: Random, at: number, f: number, decay: number, amp: number) =>
+  rush(out, sr, r, at, decay * 6, f, .75, amp / Math.sqrt(decay * f), u => Math.min(1, u * 40) * Math.exp(-u * 6));
+/** Flesh and lips lie over what breaks inside a closed mouth: from `from` to `to` (Hz) as the jaws press together. */
+function muffle(x: Samples, sr: number, from: number, to: number, seconds: number) {
+  let a = 0, b = 0;
+  for (let i = 0; i < x.length; i++) {const f = from * (to / from) ** Math.min(1, i / sr / seconds), k = 1 - Math.exp(-2 * Math.PI * f / sr); a += (x[i] - a) * k; b += (a - b) * k; x[i] = b;}
+}
+/** What is wet is pressed out and lets go again and again, never evenly. */
+function squelch(out: Samples, sr: number, r: Random, at: number, seconds: number, amp: number) {
+  for (let t = 0; t < seconds; t += between(r, .006, .02)) {
+    const u = t / seconds;
+    rush(out, sr, r, at + t, between(r, .012, .034), between(r, 420, 1500), 1.6, amp * (.25 + r()) * Math.sin(Math.PI * (.12 + .88 * u)), swell(between(r, .15, .6)));
+  }
+}
+
+/** A bite through a cricket: the shell gives way in one or two places, crumbles while the jaws close on it, and what is inside is soft. */
 function shell(sr: number, r: Random, seconds: number) {
-  const out = new Float32Array(sr * seconds);
-  const crack = (at: number, amp: number) => {
-    const f = between(r, 1700, 3300);
-    ring(out, sr, at, f, .0013, amp); ring(out, sr, at, f * between(r, 1.5, 1.9), .0008, amp * .8); ring(out, sr, at + .0002, f * between(r, 2.2, 2.9), .0004, amp * .45);
-    grit(out, sr, r, 9, () => at + .004 * r(), 2200, 7200, amp * .3);
-  };
-  crack(.002, .9);
-  for (let i = 0, at = .006; i < 11 + r() * 7 && at < .095; i++, at += between(r, .0025, .013)) crack(at, .62 * (.12 + r() ** 2) * (1 - at / .13));
-  rush(out, sr, r, .004, .09, 620, 1.1, .7, swell(.3));
+  const out = new Float32Array(sr * seconds), length = between(r, .075, .115), breaks = r() < .55 ? 2 : 1;
+  rush(out, sr, r, 0, .05, 270, .8, 1.1, swell(.2));
+  for (let b = 0, at = .003; b < breaks; b++, at += between(r, .018, .045)) {
+    const amp = b ? between(r, .5, .85) : 1;
+    snap(out, sr, r, at, between(r, 750, 1150), .0075, 2.6 * amp); snap(out, sr, r, at, between(r, 1900, 2900), .0036, 3.4 * amp); snap(out, sr, r, at + .0006, between(r, 3900, 5200), .0014, 1.5 * amp);
+  }
+  // Mostly small pieces, close together at first.
+  for (let i = 0, n = 34 + r() * 16; i < n; i++) {const u = r() ** 1.5, f = between(r, 900, 4600); snap(out, sr, r, .004 + u * length, f, between(r, 2.5, 7) / f, 2.4 * (.1 + r() ** 3) * (1 - .6 * u));}
+  squelch(out, sr, r, .012, length, .55);
+  muffle(out, sr, 7600, 3300, length);
+  return out;
+}
+
+/** The same cricket some bites later: wet and dull, a few last bits of shell in it, and now and then a small smack as the jaws part again. */
+function pulp(sr: number, r: Random, seconds: number) {
+  const out = new Float32Array(sr * seconds), length = between(r, .085, .125);
+  rush(out, sr, r, 0, .06, 230, .8, 1.2, swell(.3));
+  squelch(out, sr, r, .002, length, 1.3);
+  for (let i = 0; i < 6 + r() * 8; i++) {const f = between(r, 1100, 3400); snap(out, sr, r, .004 + length * r(), f, between(r, 3, 7) / f, 1.1 * (.12 + r() ** 2));}
+  if (r() < .5) rush(out, sr, r, length + between(r, .02, .04), .034, between(r, 800, 1400), 1.2, between(r, .4, .8), swell(.4));
+  muffle(out, sr, 5200, 3000, length);
   return out;
 }
 
@@ -149,7 +177,8 @@ export const TAKES = {
   wood: {seconds: .11, takes: 7, make: (sr, r, s) => claws(sr, r, s, true)},
   scoop: {seconds: .26, takes: 5, make: (sr, r, s) => rake(sr, r, s, false)},
   kick: {seconds: .40, takes: 5, make: (sr, r, s) => rake(sr, r, s, true)},
-  shell: {seconds: .16, takes: 6, make: shell},
+  shell: {seconds: .18, takes: 8, make: shell},
+  pulp: {seconds: .24, takes: 8, make: pulp},
   leaves: {seconds: .20, takes: 6, make: leaves},
   lap: {seconds: .13, takes: 6, make: lap},
   patter: {seconds: .05, takes: 5, make: patter},

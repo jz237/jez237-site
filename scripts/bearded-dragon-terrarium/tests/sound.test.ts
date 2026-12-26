@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {Sound,type Heard} from '../lib/Sound';
 import {TAKES,LOOPS,TAKE_LEVEL,PULSE,loudest,loop,take,type LoopKind,type TakeKind} from '../lib/SoundBank';
+import {Cricket} from '../lib/Insects';
 import {habitat} from './locomotion-fixture';
 import {sand,ledge} from './places';
 
@@ -124,6 +125,19 @@ test('voices are few however much happens at once, and small ones leave room for
   t.heard.brain.onCrunch!(at(),1);assert.equal(t.ctx.sources.filter(n=>n.start0>=0&&n.stop0<Infinity).length,small+1);
 });
 
+test('a cricket is crisp at the first bites and wet at the last, and is heard at every bite just as the jaws meet',()=>{
+  const heard=(soft:number)=>{const s=set(),kinds:string[]=[];s.sound.toggle();s.run(2);const play=(s.sound as any).play.bind(s.sound);(s.sound as any).play=(kind:string,...rest:unknown[])=>{kinds.push(kind);play(kind,...rest);};s.heard.brain.onCrunch!(at(),1,soft);return kinds.join();};
+  assert.equal(heard(0),'shell');assert.equal(heard(.4),'shell,pulp');assert.equal(heard(1),'pulp');
+  const a=habitat(),b=a.brain as any,rig=a.rig as any,I=rig.inputs,c=new Cricket(new THREE.Vector3(I.x,0,I.z)) as any;c.caught=true;
+  b.setMode('hunt','Caught it!');Object.assign(b,{prey:c,huntPhase:'grip',phaseT:0});rig.jawOpen=I.jaw=.6;
+  const open:number[]=[.6],bites:{widest:number;at:number;soft:number}[]=[];
+  b.onCrunch=(_:unknown,strength:number,soft=0)=>{assert.ok(strength>.4&&strength<=1);bites.push({widest:Math.max(...open.slice(-8)),at:-1,soft});};
+  for(let i=0;i<10*60&&!c.eaten;i++){const last=bites.at(-1);b.update(DT);if(last&&last.at<0)last.at=rig.jawOpen;open.push(rig.jawOpen);}
+  assert.ok(c.eaten);assert.equal(bites.length,21,'the catch and twenty bites');
+  for(const {widest,at} of bites){assert.ok(widest>.33,`the jaws were open (${widest})`);assert.ok(at<.25,`and have just met (${at})`);}
+  assert.equal(bites[0].soft,0);assert.equal(bites.at(-1)!.soft,1);for(let i=1;i<bites.length;i++)assert.ok(bites[i].soft>=bites[i-1].soft);
+});
+
 test('each sound costs three nodes, never the same take twice running, and is heard from where it is',()=>{
   const s=set();s.sound.toggle();s.run(2);
   const from=s.ctx.nodes.length;let last:any=null;const speeds=new Set<number>();
@@ -183,8 +197,8 @@ test('a pulse is a nearly pure note about 4.75 kHz, some 18 ms long, and the sha
     const e:number[]=[];for(let i=0;i+48<=x.length;i+=48)e.push(Math.hypot(...x.subarray(i,i+48)));const top=Math.max(...e);
     const loud=e.filter(v=>v>top*.3).length;assert.ok(loud>=12&&loud<=PULSE.seconds*1000+3,`${loud} ms`);assert.ok(e.findIndex(v=>v>top*.6)<=4,'quickly there');
   }
-  const s=mean('sandFore'),stone=mean('stone'),wood=mean('wood'),leaves=mean('leaves'),shell=mean('shell');
-  assert.ok(s>1800&&s<3600,`sand ${s}`);assert.ok(stone>2400&&stone<4500,`stone ${stone}`);assert.ok(wood<stone*.65,`wood ${wood}`);assert.ok(leaves<shell*.75,`leaves ${leaves}, shell ${shell}`);
+  const s=mean('sandFore'),stone=mean('stone'),wood=mean('wood'),leaves=mean('leaves'),shell=mean('shell'),pulp=mean('pulp');
+  assert.ok(s>1800&&s<3600,`sand ${s}`);assert.ok(stone>2400&&stone<4500,`stone ${stone}`);assert.ok(wood<stone*.65,`wood ${wood}`);assert.ok(leaves<shell*.8,`leaves ${leaves}, shell ${shell}`);assert.ok(shell>1500&&shell<2500,`shell ${shell}`);assert.ok(pulp<shell*.65,`pulp ${pulp}, shell ${shell}`);
 });
 
 test('the dragon walks exactly the same way whether it is listened to or not, and its paws tell sand from stone',()=>{

@@ -252,7 +252,8 @@ export class LizardBrain {
   private sleepSpot: [number, number, number] = [HIDE.x, DEN.z, Math.PI / 2];
   onLap?: (p: THREE.Vector3) => void;
   /** Each bite through a cricket's shell. */
-  onCrunch?: (p: THREE.Vector3, strength: number) => void;
+  /** The jaws close on a cricket; `soft` (0..1) is how far it has been chewed already. */
+  onCrunch?: (p: THREE.Vector3, strength: number, soft?: number) => void;
   /** Each time its jaws close on leaves. */
   onMunch?: (p: THREE.Vector3, strength: number) => void;
 
@@ -2527,7 +2528,8 @@ export class LizardBrain {
         I.look = null;
         I.jaw = 0.12;
         c.struggle = 1;
-        if (this.phaseT > 0.4 && this.phaseT - dt <= 0.4) this.onCrunch?.(this.rig.mouth, 0.7);
+        // Heard when the jaws meet on it, not once they are at rest.
+        if (this.phaseT > 0.04 && this.phaseT - dt <= 0.04) this.onCrunch?.(this.rig.mouth, 0.8);
         if (this.phaseT > 0.75) {this.huntPhase = 'chew'; this.phaseT = 0; this.bites = 0; this.biteT = 0;}
         return {speed: 0, turn: 0};
       }
@@ -2542,12 +2544,13 @@ export class LizardBrain {
         this.chewNod = 0.05 * Math.sin(this.biteT / dur * Math.PI * 2);
         const k = this.biteT / dur;
         I.jaw = k < 0.45 ? 0.12 + 0.3 * Math.sin((k / 0.45) * Math.PI * 0.5) : 0.42 * Math.max(0, 1 - (k - 0.45) / 0.12) + 0.08;
+        // The visible jaw follows a moment behind, and meets the cricket here.
+        if (this.biteT > dur * 0.5 + 0.03 && this.biteT - dt <= dur * 0.5 + 0.03) this.onCrunch?.(this.rig.mouth, 1 - this.bites * 0.025, Math.min(1, this.bites / 11));
         c.struggle = Math.max(0.05, 1 - this.bites * 0.12);
         if (k >= 1) {
           this.biteT = 0;
           this.bites++;
           c.consumed = Math.min(0.85, c.consumed + 0.045);
-          if (this.bites % 3 === 1) this.onCrunch?.(this.rig.mouth, Math.max(0.35, 1 - this.bites * 0.05));
         }
         if (this.bites >= 20) {this.huntPhase = 'swallow'; this.phaseT = 0;}
         return {speed: 0, turn: 0};
