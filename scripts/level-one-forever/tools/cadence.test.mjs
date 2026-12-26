@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
 import {Prints,splitId} from '../source/prints.js'
-import {Cadence,PresentationClock,Recovery,Delivery,handoff} from '../source/cadence.js'
+import {Cadence,PresentationClock,Recovery,Delivery,TransferCheck,handoff} from '../source/cadence.js'
 test('Temporarily reuse projections after a missed frame, never in Inspect',()=>{
   const r=new Recovery()
   assert.equal(r.step(16,16.7,false,4,true),false)
@@ -103,4 +103,57 @@ test('A cancelled print discards late pieces instead of displaying a partial fra
   }
   assert.equal(prints.wall,null)
   assert.equal(closed,3)
+})
+
+test('The four mixed frames suffice on a clearly fast or slow display',()=>{
+  const slow=new TransferCheck(),fast=new TransferCheck()
+  for(const [draw,wait] of [[5,49],[14,39],[10,4],[6,48]]){
+    slow.observe(draw,wait);fast.observe(draw,4)
+  }
+  assert.ok(slow.limited&&!slow.uncertain)
+  assert.ok(!fast.limited&&!fast.uncertain)
+})
+test('A cold mixed frame prompts a cheap confirmation without counting compilation as a transfer',()=>{
+  const probe=new TransferCheck()
+  for(const [draw,wait] of [[4,48],[29,51],[10,39],[6,4]])probe.observe(draw,wait)
+  assert.ok(probe.uncertain&&!probe.limited)
+  probe.observe(2,270)
+  assert.equal(probe.slow,2)
+  probe.observe(1,45)
+  assert.ok(probe.limited&&!probe.uncertain)
+})
+test('Two long transfers in a busy warm-up cannot permanently lower resolution',()=>{
+  const probe=new TransferCheck()
+  for(const delay of [45,39,6,4])probe.observe(7,delay)
+  assert.equal(probe.uncertain,true)
+  probe.observe(1,4)
+  assert.equal(probe.uncertain,false)
+  assert.equal(probe.limited,false)
+})
+
+test('Quick UHD frames between intermittent delays keep the same buffers',()=>{
+  const q=new Cadence()
+  q.step=1000/30
+  for(let i=0;i<450;i++){
+    const slip=i%4===0
+    assert.equal(q.observe(q.step,true,slip,slip?18:4,slip?39:16),undefined)
+  }
+  assert.equal(q.rank,0)
+  // A real workload with no slack still calls for a smaller surface.
+  for(let i=0;i<56;i++)q.observe(q.step,true,i%4===0,19,31)
+  assert.equal(q.rank,1)
+})
+
+test('Deep UHD reductions recover promptly when draw and delivery have spare time',()=>{
+  const q=new Cadence()
+  for(let i=0;i<90;i++)q.observe(33,true,true,20,33)
+  assert.equal(q.rank,3)
+  for(let i=0;i<270;i++)q.observe(16.67,true,false,2.5,4)
+  assert.equal(q.rank,2)
+  for(let i=0;i<250;i++)q.observe(16.67,true,false,2.5,4)
+  assert.equal(q.rank,1)
+  for(let i=0;i<230;i++)q.observe(16.67,true,false,2.5,4)
+  assert.equal(q.rank,1)
+  for(let i=0;i<310;i++)q.observe(16.67,true,false,2.5,4)
+  assert.equal(q.rank,0)
 })

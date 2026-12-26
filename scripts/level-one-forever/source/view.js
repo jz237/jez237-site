@@ -19,7 +19,7 @@ import {prime,drained} from './preflight.js'
 import {Mirror} from './reflect.js'
 import {Lookout} from './lookout.js'
 import {aimAt} from './pin.js'
-import {handoff} from './cadence.js'
+import {handoff,TransferCheck} from './cadence.js'
 import {placeScene} from './dispatch.js'
 import composite from './composite.glsl'
 const {sin,cos,PI,abs,max,min,round}=Math
@@ -206,19 +206,29 @@ export class Director{
       }
       // The accelerated era dial exercises mixed retro/3D frames, too.
       const check=threaded&&!this.lowPower&&this.quality==='auto'&&this.w*this.h>4590000
-      let slow=0
-      for(let i of [.5,1.5,2.5,3.5]){
+      const probe=check?new TransferCheck():null
+      for(let i=0;i<8;i++){
+        if(i>=4&&!probe?.uncertain)break
+        const demo=new Journey()
+        if(i<4){demo.start();demo.era=i+.5}
         const start=performance.now()
-        const demo=new Journey();demo.start();demo.era=i
         this.draw(demo,0,true)
-        if(check){
+        if(probe){
           const stamp=performance.now()
           await later()
-          const transfer=performance.now()-stamp
-          if(transfer>22&&transfer<102&&stamp-start<16)slow++
+          let previous=performance.now(),transfer=previous-stamp
+          // The browser can run a short timer before it hands the canvas
+          // to the compositor. On an uncertain result sample through one
+          // full 30 Hz refresh, without submitting another picture.
+          while(i>=4&&transfer<=22&&previous-stamp<36){
+            await later()
+            const now=performance.now()
+            transfer=max(transfer,now-previous);previous=now
+          }
+          probe.observe(stamp-start,transfer)
         }
       }
-      if(slow>=3){
+      if(probe?.limited){
         this.limitTransfers()
         // Warm the exact surface used on the crossing. Fix the dimensions
         // before input begins, including the high-detail bell and harbour.

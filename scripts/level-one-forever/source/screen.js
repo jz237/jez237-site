@@ -30,6 +30,7 @@ export class Screen{
     this.prints?.clear()
     this.width=Math.max(1,width);this.height=Math.max(1,height)
     this.aspect=this.width/this.height
+    this.large=this.width*this.height*(devicePixelRatio||1)**2>4590000
     if(this.worker)this.worker.postMessage({op:'size',...this.options()})
     if(this.local){this.local.quality=this.quality;this.local.scale=this.scale;this.local.size(this.width,this.height)}
   }
@@ -91,7 +92,8 @@ export class Screen{
           if(data.part&&prints.accept(data.part,this.view)===false)worker.postMessage({op:'flat'})
           if(prints.wall&&!data.printing)prints.clear()
           this.cost=data.delta
-          if(this.delivery.observe(performance.now()-data.stamp,data.delta,data.outputPixels,
+          this.turnaround=performance.now()-data.stamp
+          if(this.delivery.observe(this.turnaround,data.delta,data.outputPixels,
             this.quality==='auto'&&!this.view.fixed&&!data.inspect&&!document.hidden)){
             this.cadence.clear()
             worker.postMessage({op:'handoff'})
@@ -127,7 +129,8 @@ export class Screen{
   }
   draw(s,dt,snap=false,elapsed=dt){
     if(this.quality==='auto'&&elapsed>0&&!this.view.fixed){
-      const scale=this.cadence.observe(elapsed*1000,this.presented&&s.era>3.48,this.pending>0,this.cost)
+      const scale=this.cadence.observe(elapsed*1000,this.presented&&s.era>3.48,this.pending>0,this.cost,
+        this.large?this.turnaround:0)
       if(scale&&scale!==this.scale){
         this.scale=scale
         this.size(this.width,this.height)

@@ -139,20 +139,23 @@ export function lightWaves(c,W,H,y,X,t,P){
   }
   c.globalAlpha=1
 }
-function rim(c,x,y,r,b,colors){
-  for(let j=-I(r);j<=I(r);j++){
+function rim(c,x,y,r,b,colors,frame){
+  for(let j=max(-I(r),frame.top);j<=min(I(r),frame.bottom-1);j++){
     let width=I(Math.sqrt(max(0,r*r-j*j))),n=I(Math.sqrt(max(0,(r-b)**2-j*j)))
     const col=j<-r*.7?colors[2]:j>r*.7?colors[0]:colors[1]
-    rect(c,x-width,y+j,width-n+1,1,col);rect(c,x+n,y+j,width-n+1,1,col)
+    c.fillStyle=col
+    if(x-n>=frame.left&&x-width<frame.right)c.fillRect(x-width,y+j,width-n+1,1)
+    if(x+width>=frame.left&&x+n<frame.right)c.fillRect(x+n,y+j,width-n+1,1)
   }
 }
 export function waterwheel(c,k,x,y,r,a,P){
   const b=k===2?['#2a223e','#7c3e48','#ef9061']:P.bridge
+  const frame={left:-I(x),right:c.canvas.width-I(x),top:-I(y),bottom:c.canvas.height-I(y)}
   c.save();c.translate(I(x),I(y))
   if(k===2)c.globalAlpha=.95
   for(let i of [-1,1]){
     for(let j of [-.41,.41]){
-      line(c,i*.65*r,j*r,0,r,b[0],I(r*.045))
+      line(c,i*.65*r,j*r,0,r,b[0],I(r*.045),frame)
       rect(c,i*.63*r,-.51*r,.061*r,1.81*r,b[0])
       rect(c,i*.63*r,-.51*r,.024*r,1.81*r,b[1])
     }
@@ -160,17 +163,17 @@ export function waterwheel(c,k,x,y,r,a,P){
   for(let j=0;j<16;j++){
     const theta=a+PI*j/8,f=cos(theta),g=sin(theta),u=I(.86*r*f),v=I(.86*r*g)
     if(j%2===0){
-      line(c,0,0,u,v,b[0],max(2,I(r*.089)))
-      line(c,0,0,u,v,b[1],max(1,I(r*.05)))
+      line(c,0,0,u,v,b[0],max(2,I(r*.089)),frame)
+      line(c,0,0,u,v,b[1],max(1,I(r*.05)),frame)
     }
     const x1=r*f-.106*r*g,x2=r*f+.106*r*g,y1=r*g+.106*r*f,y2=r*g-.106*r*f
-    line(c,u,v,x1,y1,b[0],max(1,I(r*.046)))
-    line(c,u,v,x2,y2,b[0],max(1,I(r*.046)))
-    line(c,x1,y1,x2,y2,b[0],max(2,I(r*.064)))
-    line(c,x1,y1,x2,y2,b[1],max(1,I(r*.047)))
-    line(c,x1,y1,x2,y2,b[2])
+    line(c,u,v,x1,y1,b[0],max(1,I(r*.046)),frame)
+    line(c,u,v,x2,y2,b[0],max(1,I(r*.046)),frame)
+    line(c,x1,y1,x2,y2,b[0],max(2,I(r*.064)),frame)
+    line(c,x1,y1,x2,y2,b[1],max(1,I(r*.047)),frame)
+    line(c,x1,y1,x2,y2,b[2],1,frame)
   }
-  rim(c,0,0,r*.88,r*.09,b);rim(c,0,0,r*.73,r*.026,b)
+  rim(c,0,0,r*.88,r*.09,b,frame);rim(c,0,0,r*.73,r*.026,b,frame)
   for(let i=0;i<16;i++){
     const q=a+PI*i/8
     rect(c,r*.84*cos(q),r*.84*sin(q),max(1,r*.035),max(1,r*.035),P.spark)

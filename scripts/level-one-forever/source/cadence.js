@@ -3,13 +3,13 @@
 // hitches and adjust resolution only after a sustained shortfall.
 export class Cadence{
   constructor(){
-    this.step=1000/60;this.probe=[];this.rank=0;this.clean=0;this.unsteady=0
+    this.step=1000/60;this.probe=[];this.rank=0;this.clean=0;this.unsteady=0;this.spare=0
     this.clear()
   }
   clear(){
-    this.count=0;this.shortfall=0;this.pressure=0;this.time=0
+    this.count=0;this.shortfall=0;this.pressure=0;this.time=0;this.early=0
   }
-  observe(milliseconds,active,late,cost){
+  observe(milliseconds,active,late,cost,delivery=0){
     if(milliseconds<3||milliseconds>170)return
     if(!active){
       if(milliseconds<45){
@@ -20,13 +20,14 @@ export class Cadence{
         }
       }
       this.clear()
-      this.unsteady=0
+      this.unsteady=0;this.spare=0
       return
     }
     this.time+=milliseconds
     this.count++
     if(milliseconds>this.step*1.38||late)this.shortfall++
     if(cost>this.step*.89||late)this.pressure++
+    if(!late&&delivery>0&&delivery<this.step*.68&&cost<this.step*.47&&milliseconds<this.step*1.24)this.early++
     if(this.time<810||this.count<16)return
     const ratio=this.shortfall/this.count
     let before=this.rank
@@ -34,12 +35,18 @@ export class Cadence{
     // One short burst of OS scheduling delays shouldn't cause a new set
     // of GPU buffers. Respond quickly to a consistently overloaded renderer.
     const work=this.pressure/this.count
-    this.unsteady=ratio>.19||work>.55?this.unsteady+1:0
+    // A renderer delivering most frames well ahead of the next refresh
+    // has room for the current scene. Don't allocate smaller buffers for
+    // a few dropped callbacks. Return from deep reductions sooner once
+    // both drawing and delivery consistently fit in the available time.
+    const slack=this.early/this.count
+    this.spare=slack>.81&&ratio<.07?this.spare+this.time:0
+    this.unsteady=(ratio>.19||work>.55)&&slack<.55?this.unsteady+1:0
     if(this.unsteady>=2||work>.72||ratio>.69)this.rank=Math.min(3,this.rank+1)
-    else if(this.clean>11500)this.rank=Math.max(0,this.rank-1)
+    else if(this.clean>11500||this.spare>(this.rank>1?3400:7100))this.rank=Math.max(0,this.rank-1)
     this.clear()
     if(before===this.rank)return
-    this.clean=0;this.unsteady=0
+    this.clean=0;this.unsteady=0;this.spare=0
     return [1,.85,.7,.55][this.rank]
   }
 }
@@ -71,6 +78,21 @@ export class PresentationClock{
     this.lead+=delta
     return delta
   }
+}
+
+// A cold load can leave one or two expensive mixed-era draws. Ignore
+// those CPU times. If the four existing warm-up frames disagree, try up
+// to four cheap monochrome frames before committing to an output size.
+export class TransferCheck{
+  slow=0
+  fast=0
+  observe(draw,delay){
+    if(draw>=16||delay<0)return
+    if(delay>22&&delay<102)this.slow++
+    else if(delay<=16)this.fast++
+  }
+  get limited(){return this.slow>=3}
+  get uncertain(){return !this.limited&&this.fast<3}
 }
 
 // On some compositors, the cost of passing a large OffscreenCanvas back to

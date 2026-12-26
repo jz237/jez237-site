@@ -7,15 +7,16 @@ import {mkdirSync,writeFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 const [track='20-before',where='build',device='desktop']=process.argv.slice(2)
 const touch=device==='phone'||device==='landscape'
-const [width,height]=device==='phone'?[390,844]:device==='landscape'?[844,390]:device==='4k'?[3840,2160]:[1920,1080]
+const dpi=touch?3:Number(process.argv.find(f=>f.startsWith('--dpi='))?.slice(6)||1)
+const [width,height]=device==='phone'?[390,844]:device==='landscape'?[844,390]:device==='4k'?[3840/dpi,2160/dpi]:[1920,1080]
 const dir='qa/rounds/'+track+'/inspector'+(device==='desktop'?'':'-'+device)+'/'
 mkdirSync(dir,{recursive:true})
 const live=where.startsWith('https://')
 const w=live?null:serve(where,0)
 if(w&&!w.listening)await new Promise(done=>w.once('listening',done))
 const url=live?where+'/demos/level-one-forever/':'http://127.0.0.1:'+w.address().port+'/'
-const browser=await chromium.launch({channel:'chrome',headless:true,args:['--use-angle=d3d11','--disable-background-timer-throttling','--disable-renderer-backgrounding']})
-const p=await browser.newPage({viewport:{width,height},hasTouch:touch,isMobile:touch,deviceScaleFactor:touch?3:1})
+const browser=await chromium.launch({channel:process.argv.includes('--edge')?'msedge':'chrome',headless:true,args:['--use-angle=d3d11','--disable-background-timer-throttling','--disable-renderer-backgrounding']})
+const p=await browser.newPage({viewport:{width,height},hasTouch:touch,isMobile:touch,deviceScaleFactor:dpi})
 const cdp=await p.context().newCDPSession(p)
 const finger=(type,pts)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:pts.map(([x,y],i)=>({x,y,id:i+1}))})
 const errors=[]

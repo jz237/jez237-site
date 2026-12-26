@@ -3,6 +3,7 @@ const PI=Math.PI, sin=Math.sin, cos=Math.cos, I=Math.round
 import {sheet,rect,circle,line,poly,star} from './ink.js'
 import {Harbour,waterwheel,lightWaves,plantBed} from './harbour.js'
 import {pixelWhale,homeLights,beacon} from './pixelending.js'
+const grassInk=new Uint32Array(new Uint8Array([0x10,0x17,0x31,255]).buffer)[0]
 const palettes=[
   {sky:['#000','#000'],peaks:['#000','#000','#000'],sun:'#fff',rays:'#fff',water:['#000','#000','#000','#000'],stones:['#fff','#000','#000','#fff','#fff','#fff'],grass:['#fff','#000','#fff'],leaf:['#fff','#000','#fff'],bridge:['#fff','#000','#000'],spark:'#fff'},
   {sky:['#101437','#252377','#3044bc','#518ee8','#8ec6eb','#f5c299'],peaks:['#6475cc','#424bb7','#293381','#1b2154'],sun:'#ffe17a',rays:'#fff7b5',water:['#3da6e9','#2367ca','#273b9c','#142563'],stones:['#1b1544','#311f64','#503080','#894790','#ce7284','#f4a664'],grass:['#126c89','#00b69a','#8dfa84'],leaf:['#143369','#007b89','#36dfa3'],bridge:['#58234f','#aa455d','#ffc072'],spark:'#ffbf46'},
@@ -240,6 +241,35 @@ export class Retro {
     const r=seedRandom(86)
     this.stars=Array.from({length:112},()=>[r(),r(),r()*8,r()])
   }
+  // All the swaying grasses use one opaque ink. Rasterize the 2 × 2
+  // nibs in a reusable transparent strip, then composite that strip once.
+  reeds(c,W,H,t,left){
+    if(this.grass?.canvas.width!==W){
+      this.grass=sheet(W,40)
+      this.mask=this.grass.createImageData(W,40)
+      this.dots=new Uint32Array(this.mask.data.buffer)
+    }
+    const dots=this.dots,color=grassInk
+    dots.fill(0)
+    for(let n=0;n<7;n++){
+      const x=I(((n*123-left*1.25+W*25)%(W+140)+(W+140))%(W+140)-70)
+      if(x+21<0||x-20>=W)continue
+      for(let i=0;i<21;i++){
+        const height=I(22+16*sin(i*.8+n*15)),b=x+i-10
+        const tip=b+10*sin(n+i*.4+t*.35)
+        const steps=I(Math.max(Math.abs(tip-b),height))
+        for(let j=0;j<=steps;j++){
+          const f=j/steps,u=I(lerp(b,tip,f))
+          if(u< -1||u>=W)continue
+          const index=(I(lerp(H-3,H-3-height,f))-H+41)*W+u
+          if(u>=0)dots[index]=dots[index+W]=color
+          if(u+1<W)dots[index+1]=dots[index+1+W]=color
+        }
+      }
+    }
+    this.grass.putImageData(this.mask,0,0)
+    c.drawImage(this.grass.canvas,0,H-41)
+  }
   paint(s,v){
     const {c,k,p:P}=this
     // Keep the GPU canvas allocation fixed during zoom, lead changes and the ending.
@@ -446,13 +476,7 @@ export class Retro {
         rect(c,x,y,i%3?1:2,1,i%3?'#fffdb2':'#feab76')
       }
       c.globalAlpha=1
-      if(s.rise<.35&&v.zoom<=1.59)for(let n=0;n<7;n++){
-        let x=I(((n*123-v.x*U*1.25+W*25)%(W+140)+(W+140))%(W+140)-70),y=H-3
-        for(let i=0;i<21;i++){
-          const ht=I(22+16*sin(i*.8+n*15)),b=x+i-10
-          line(c,b,y,b+10*sin(n+i*.4+t*.35),y-ht,'#101731',2)
-        }
-      }
+      if(s.rise<.35&&v.zoom<=1.59)this.reeds(c,W,H,t,v.x*U)
     }
     return this.canvas
   }

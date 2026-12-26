@@ -21,6 +21,9 @@ if(typeof document==='undefined'){
         await scene.load(beginning,n=>postMessage({op:'progress',n}))
         scene.draw(beginning,0,true)
         if(scene.error)throw new Error(scene.error)
+        // Finish the first canvas handoff while the playable Mono layer
+        // is still visible. Input should not queue behind a startup swap.
+        if(scene.limitedTransfer)await new Promise(done=>setTimeout(done,36))
         postMessage({op:'ready',limited:!!scene.limitedTransfer,gpu:ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):null})
       }else if(op==='aim'){
         const pin=scene.aim(data.key,data.side)
