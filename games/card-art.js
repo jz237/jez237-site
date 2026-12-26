@@ -41,7 +41,7 @@
     'Fluid Lab':['fluid','#ee87ad','#65d9e1',0],
     'Particle Graphics Cat':['cat','#79dcea','#d89ce4',0],
     'Stellar Drift':['space','#ebaf68','#9ec5eb',2],
-    'SUPER STAR TREK':['trek','#e5b875','#8fbdeb',0],
+    'Bellwether':['bellship','#f0b64a','#ff7a3c',0],
     'Lunar Lander':['lander','#e7ca87','#9fc5de',0],
     'Skyhold 2026':['skyhold','#8fd8ff','#ffc25a',0],
     'Sini 2026':['sini','#52ffd8','#ffb347',0],
@@ -76,7 +76,7 @@
 
   function atmosphere(type,a,b,id){
     const water=['aquarium','submarine','eddy','primordia'].includes(type);
-    const space=['space','trek','lander','gravity','vector'].includes(type);
+    const space=['space','lander','gravity','vector'].includes(type);
     const embers=['volcano','commando','tank','robot','fighter'].includes(type);
     const specks=repeat(7,i=>group(circle(7+(i*29)%87,10+(i*17)%49,.25+(i%3)*.13,i%2?a:b,'',1,'opacity=".65"'),' ',water?'ca-water-mote':embers?'ca-ember':'ca-dust',`style="--lag:${-i*.83}s"`));
     const rays=water?group(path('M18 0 7 68H19L28 0ZM53 0 41 68H47L59 0Z',`url(#${id}-rays)`),'','ca-light-water'):'';
@@ -160,7 +160,19 @@
       case 'invaders': return stars+floor+repeat(12,i=>group(path('M-5-4H5V-1H8V4H5V6H2V3H-2V6H-5V4H-8V-1H-5Z',i<4?b:a)+rect(-4,-1,2,2,'#0b1a23')+rect(2,-1,2,2,'#0b1a23'),`translate(${18+(i%4)*21} ${12+Math.floor(i/4)*13}) scale(.7)`,'ca-invader',`style="--lag:${-i*.11}s"`))+path('M41 62V55H47V49H53V55H59V62Z',metal,a,.5)+group(path('M50 46V38M28 43v8','none',b,1.2),'','ca-bolt');
       case 'fluid': return stars+ellipse(48,35,38,27,haze)+group(path('M17 41C-2 1 82-7 83 27S9 67 25 35 79 28 64 46 40 57 36 46','none',a,8,'opacity=".42" stroke-linecap="round"')+path('M15 30C29 2 97 28 65 53S0 44 35 23 81 17 74 33','none',b,5,'opacity=".62" stroke-linecap="round"')+path('M21 39C12 9 72 0 80 26S18 60 29 38 71 31 60 44','none','#e8d5e6',.8),'','ca-current')+repeat(12,i=>blink(circle(16+(i*23)%71,11+(i*13)%48,.65,i%2?a:b),-i*.4));
       case 'cat': return stars+ellipse(50,55,33,8,haze)+path('M29 52Q25 31 31 19L31 8 42 20Q49 17 58 20L70 9 69 31Q75 50 62 56H37Z','#132c3c',a,.7)+path('M64 52Q92 57 82 40','none',a,2)+path('M33 12 36 25M67 13 63 25M43 38 49 43 55 38','none',b,.8)+blink(path('M35 31q5-4 9 0M56 31q5-4 9 0','none','#dcffcb',1.7))+path('M48 38h4l-2 3ZM42 40 20 35M42 43 18 43M58 40 79 35M58 43 83 43',b,b,.6)+repeat(68,i=>{const x=32+(i*17)%36,y=22+(i*11)%31;return blink(circle(x,y,.45,i%3?a:b),-i*.17)});
-      case 'trek': return stars+circle(82,44,20,'#253342',b,.5)+path('M67 37q20-8 32 4M65 45q20-7 34 5','none','#8ba1b2',.7,'opacity=".4"')+group(ellipse(0,0,21,6,metal,a,.6)+ellipse(0,-1,15,3,'#587087',a,.5)+circle(0,-2,4,'#d8e6eb')+path('M-3 3 0 18 13 22 17 18 3 11Z',metal)+path('M-10 5-17 17M10 5 23 13','none',metal,3)+rect(-25,14,23,4,metal,2)+rect(15,10,20,4,metal,2)+circle(-23,16,1.3,a)+circle(33,12,1.3,a),'translate(43 26) rotate(-12)','ca-hover')+rect(8,58,26,3,b,1)+rect(37,58,15,3,a,1);
+      case 'bellship': {
+        const ring=(x,y,r,i)=>group(ellipse(0,0,r,r*.3,'none',a)+ellipse(0,0,r*.9,r*.27,'none',a,'opacity=".35"'),`translate(${x} ${y})`,'ca-shock',`style="--lag:${-i*1.6}s"`);
+        const seams=path('M62 42 68 50 63 58 53 60M68 50 80 48 86 40M80 48 82 60M63 58 68 68M70 33 72 40 68 50M72 40 80 48M53 60 45 66','none',b,1.3);
+        const ribs=repeat(7,i=>path(`M${-14+i*4.4} ${9-Math.abs(3-i)*.7}Q${-19+i*6} 1 ${-15+i*4.8} ${-6-(i%2)}`,'none','#7d5f74',1.5,'stroke-linecap="round"'));
+        const bell=group(path('M-5 3Q-3.4 1-3.2-3 -3-7 0-7.4 3-7 3.2-3 3.4 1 5 3Z',`url(#${id}-paint)`,'#ffe9b4',.4)+circle(0,4,1.1,'#ffe9b4'),'translate(0 1)','ca-swing');
+        const flag=(x,y,l,c,i)=>group(path(`M0 0Q${-l*.35}-2.2 ${-l*.65} .2T${-l} 0L${-l+2} 1.4 ${-l} 2.8Q${-l*.7} 1.8 ${-l*.45} 2.6T0 2.6Z`,c),`translate(${x} ${y})`,'ca-current',`style="--lag:${-i*2.2}s"`);
+        const hull=path('M-20 3Q-15 13-2 14T19 3Q8 6-2 6T-20 3Z','#3a2836','#c98f55',.6)+path('M-16 4Q-2 8 15 4','none',a,1.4,'stroke-dasharray="1 1"')+ribs+path('M17 4Q24 2 23-3T18-5 20-1','none','#d9a06a',1.8,'stroke-linecap="round"')+path('M-20 3Q-26 1-27-2M-20 3Q-26 3-28 2','none','#4f9b86',1.2,'stroke-linecap="round"')+path('M-10 4V-19M9 4V-15M-10-19 0-10 9-15','none','#c98f55',.6);
+        const scrap=(x,y,i)=>group(path('M-2-1.4 1.6-2 2 1.2-1 2Z','#e9e2cf'),`translate(${x} ${y}) rotate(${i*50})`,'ca-drift',`style="--lag:${-i*1.3}s"`);
+        return stars+ellipse(70,52,44,24,haze)+circle(68,54,21,'#1b1a24','#4a4256',.6)+`<g class="ca-motion ca-glimmer">${seams}</g>`+path('M0 62Q30 54 47 60T100 60V68H0Z','#0d1430','',1,'opacity=".82"')+path('M0 63Q30 56 47 61T100 61','none',a,.5,'opacity=".6"')
+          +ring(36,38,17,0)+ring(36,38,26,1)+ring(36,38,36,2)
+          +group(flag(-10,-19,17,'#c9372c',0)+flag(9,-15,13,'#e7b04a',1)+hull+bell+blink(circle(-17,-1,1.4,'#fff0b8'),-1),'translate(38 28)','ca-hover')
+          +repeat(6,i=>scrap(8+(i*31)%86,8+(i*17)%34,i));
+      }
       case 'craterrun': {
         const wheel=(x)=>circle(x,0,3.1,'#0b1219','#9aa6ad',.8)+circle(x,0,1.2,'#3a4650');
         const rover=group(rect(-11,-9,22,5,'#d9dcdf',1.2,'#5d646b')+rect(-4,-13,8,4,'#cfd4d8',1,'#5d646b')+rect(-10,-11,6,2,'#c9932f',.4)+path('M-9-13V-19','none','#aab3b9',.6)+circle(-9,-19.5,1.4,'none','#e6eaed',.5)+path('M2-13 6-19','none','#3a4046',1.2)+rect(10,-8,4,1.4,'#ffe2a6',.5)+wheel(-8)+wheel(0)+wheel(8),'translate(34 52)','ca-hover');
