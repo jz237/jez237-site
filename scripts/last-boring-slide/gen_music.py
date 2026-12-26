@@ -23,7 +23,7 @@ TAIL = 'instrumental, no vocals, no spoken words'
 
 # scene id: (seconds, prompt). The ids are the deck's scene ids, in running order.
 TRACKS = {
-    # A deliberately dull title slide and agenda, read out flatly.
+    # A deliberately dull title slide and agenda.
     'office': (60, 'Bland corporate hold music, 96 BPM, soft electric piano, polite nylon guitar, light brushed drums and a timid shaker, a pleasant melody that goes nowhere, slightly thin like a conference room speaker, harmless and forgettable'),
     # The slide becomes a billboard on a salt flat; the chart of AI task length climbs out of its frame.
     'tower': (80, 'Cinematic electronic score, 100 BPM, begins as a single soft pulsing synth note over a wide warm pad, layers join one at a time, a rising arpeggio that keeps climbing an octave higher, growing low strings, awe and unease at something growing faster than expected'),
@@ -35,8 +35,6 @@ TRACKS = {
     'swarm': (80, 'Shimmering electronic piece, 120 BPM, one quiet plucked synth voice that multiplies into dozens of overlapping staccato arpeggios, granular glittering textures, a deep steady bass pulse arriving halfway, vast and busy like a hive seen from far above'),
     # Thirty dominoes, each one and a half times bigger than the last.
     'dominoes': (75, 'Tense percussive build, 90 BPM, starts with tiny dry woodblock clicks, each phrase adds a bigger and lower drum, hand drums then toms then huge deep cinematic drums, low brass swells under the final phrases, the same simple rhythm throughout, inevitable'),
-    # The 2027 wall calendar, with days resized by how much happens in them.
-    'calendar': (75, 'Uneasy ticking minimal score, 110 BPM, a dry clock tick and a soft muted piano ostinato, high string harmonics, the pattern slowly crowds and tightens with faster inner notes, time running short, restrained and anxious'),
     # One lantern in the dark, then eight billion, then sunrise.
     'lamp': (90, 'Slow luminous ambient piece, 60 BPM, begins nearly silent with one soft warm bell-like tone in a huge dark space, gentle strings and a distant wordless-sounding synth choir pad join slowly, opens into a wide radiant major chord like sunrise over a plain, wonder and humility'),
     # Machines that build machines, out to the scale of the Sun.

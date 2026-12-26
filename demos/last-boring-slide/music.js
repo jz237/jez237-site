@@ -26,7 +26,6 @@
     'swarm',
     'tuesday',
     'dominoes',
-    'calendar',
     'lamp',
     'selectall',
     'aim',
@@ -147,7 +146,13 @@
   // its own clock so pausing, seeking and replaying cannot duplicate the storm.
   function weatherAt(id, jumped) {
     const ctx = engine.ctx;
-    const time = id === 'swarm' ? LBS.musicTime - 41 : id === 'tuesday' ? 17 + LBS.musicTime : -1;
+    const rainStart = LBS.data.swarm.slice(0, -1).reduce((t, cue) => t + cue[0], 0);
+    const time =
+      id === 'swarm'
+        ? LBS.musicTime - rainStart
+        : id === 'tuesday'
+          ? LBS.data.swarm.at(-1)[0] + LBS.musicTime
+          : -1;
     const inRange = time >= 0 && time < 26.9;
     if ((id === 'swarm' || inRange) && !weatherBuffer && !weatherLoading) {
       weatherLoading = true;
@@ -456,7 +461,6 @@
       air(c, 0.4, 1050, 84, 0.4, 2.86, 0.47);
     }
     if (scene === 'dominoes' && i === 1 && at(13.8)) note(c, 43, 0.075, 3, 0);
-    if (scene === 'calendar' && i === 3 && at(0.21)) __deck.audio.hit('paper', { gain: 0.75 });
     if (scene === 'tuesday' && i === 0) {
       if (at(1.38)) {
         air(c, 0, 3200, 560, 0.06, 0.96, 0.06);
@@ -503,7 +507,6 @@
       }
       if (at(5.17)) __deck.audio.hit('paper', { gain: 0.34, pitch: 1.21 });
     }
-    if (scene === 'tuesday' && i === 3 && t < 7) cyc(0.625, () => note(c, 810, 0.024, 0.33, 0.12));
     if (scene === 'lamp' && i === 2 && t >= 5 && t < 15)
       cyc(0.86, (n) => {
         const scale = [110, 164.81, 220, 277.18, 329.63, 440, 659.25];

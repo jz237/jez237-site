@@ -455,7 +455,7 @@
       const q = ramp(5.45, 8.84, t),
         lift = sin(PI * q),
         withdraw = ramp(8.92, 10.62, t);
-      const show = b === 4;
+      const show = b === 2;
       adult.body.position.x = show ? 0.01 - 0.31 * q : -0.6;
       adult.body.position.z = show ? -0.744 : -0.94;
       adult.torso.rotation.x = show ? 0.286 - 0.117 * withdraw : 0;

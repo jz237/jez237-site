@@ -329,15 +329,15 @@ body {
 #notice,
 #evidence {
   color: white;
-  background: rgba(9, 14, 23, 0.91);
+  background: rgba(9, 14, 23, 0.94);
   box-shadow: 0 3px 16px #0c173315;
   border-radius: 5px;
 }
 #caption {
-  font-size: clamp(16px, 1.42vw, 26px);
-  font-weight: 470;
+  font-size: clamp(17px, 1.63vw, 32px);
+  font-weight: 500;
   padding: 0.45em 0.85em;
-  max-width: 60ch;
+  max-width: 54ch;
   text-wrap: balance;
   text-align: center;
   line-height: 1.35;
@@ -421,18 +421,12 @@ body {
 #evidence i {
   height: 10px;
   background:
-    linear-gradient(to right, transparent 20%, #ffcc74 20% 22%, transparent 22%),
+    linear-gradient(to right, transparent 20.65%, #ffd885 20.65% 21.65%, transparent 21.65%),
     linear-gradient(#91baff, #91baff) center / 100% 2px no-repeat;
   border-inline: 2px solid #91baff;
 }
 #evidence small {
   color: #bbc8dd;
-}
-#player[data-scene='calendar'] #evidence {
-  left: 3%;
-  top: 13%;
-  max-width: none;
-  padding: 6px 12px;
 }
 #player dialog {
   border: 1px solid #343d50;
@@ -518,12 +512,12 @@ body {
 }
 #chapters {
   display: grid;
-  gap: 18px;
-  grid-template-columns: repeat(auto-fit, minmax(min(215px, 100%), 1fr));
+  gap: 13px;
+  grid-template-columns: repeat(auto-fit, minmax(min(198px, 100%), 1fr));
 }
 #player #chapters button {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 7px 5px;
   text-align: left;
   padding: 6px;
@@ -848,8 +842,12 @@ body {
     background: white;
   }
   #player:not(.running) #frame {
-    top: 25%;
-    height: min(68vh, 85vw);
+    top: 42%;
+    height: 56.25vw;
+    transform: translateY(-50%);
+  }
+  #player:not(.running):has(#opening:not(.deep)) #frame {
+    transform: translateY(-50%) scale(1.19);
   }
   #player:not(.running) #stage {
     clip-path: inset(0 0 4% 0);
@@ -864,7 +862,7 @@ body {
     color: #5b6371;
   }
   #opening .launch {
-    bottom: 13%;
+    bottom: max(13%, calc(8.3% + 42px));
   }
   #player #tools {
     top: max(7%, env(safe-area-inset-top));
@@ -887,9 +885,6 @@ body {
   }
   #player #evidence i {
     height: 4px;
-  }
-  #player[data-scene='calendar'] #evidence {
-    top: 0;
   }
   #player #finale.write {
     background: white;
@@ -995,13 +990,6 @@ body {
     max-width: 48%;
     padding: 4px;
   }
-  #player.running[data-scene='calendar'] #evidence {
-    top: 0;
-    left: 0;
-    bottom: auto;
-    max-width: 100%;
-    font-size: 11px;
-  }
   #player.running[data-scene='questions'] #frame:has(#finale.write:not([hidden])) {
     height: 75%;
     top: 12%;
@@ -1053,51 +1041,9 @@ body.idle:has(#player:focus-within) {
   touch-action: pan-y;
 }
 @media (orientation: landscape) {
-  #player.running[data-scene='calendar'] #frame {
-    inset: 0 0 auto;
-    height: calc(100% - var(--bar) - clamp(54px, 9vh, 100px));
-    width: min(100%, calc((100dvh - var(--bar) - clamp(54px, 9vh, 100px)) * 16 / 9));
-  }
-  #player.running[data-scene='calendar'] #evidence {
-    left: 0;
-    top: 22%;
-    font-size: clamp(11px, 1.1vw, 18px);
-    max-width: 32%;
-  }
-  #player.running[data-scene='calendar'] #tools {
-    right: var(--gap);
-    top: auto;
-    bottom: calc(var(--bar) + 8px);
-    z-index: 1;
-  }
-  #player.running[data-scene='calendar'] #words {
-    padding-right: clamp(210px, 20vw, 285px);
-    bottom: calc(var(--bar) + 7px);
-  }
-  #player.running[data-scene='calendar'].idle #tools {
-    bottom: 7%;
-  }
-  #player.running[data-scene='calendar'].idle #words {
-    bottom: 7%;
-  }
-  #player.running[data-scene='calendar'] #caption {
-    font-size: clamp(14px, 1.3vw, 23px);
-  }
   #player.running #question {
     top: 60%;
     gap: 5px;
-  }
-}
-@media (max-width: 920px) and (orientation: landscape) {
-  #player.running[data-scene='calendar'] #words {
-    padding-right: 171px;
-  }
-  #player.running[data-scene='calendar'] #tools {
-    font-size: 12px;
-    right: 8px;
-  }
-  #player.running[data-scene='calendar'] #caption {
-    font-size: 13px;
   }
 }
 @media (max-height: 650px) and (orientation: landscape) {
@@ -1491,10 +1437,6 @@ body.idle:has(#player:focus-within) {
   padding: 5px 12px;
 }
 @media (orientation: portrait) {
-  #player.compatible #frame {
-    top: 32%;
-    bottom: auto;
-  }
   #player.compatible.closing #frame {
     inset: 0;
     height: 100dvh;

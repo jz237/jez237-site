@@ -312,11 +312,10 @@
   function experiment(g, id, beat, t) {
     const growth = id === 'dominoes' && L.ratio !== 1.5;
     const angle = id === 'aim' && L.angle !== 1;
-    const calendar = id === 'calendar' && L.timeline !== 0;
-    if (!growth && !angle && !calendar) return;
+    if (!growth && !angle) return;
     g.save();
     const ground = g.createLinearGradient(0, 20, 0, H);
-    const dark = calendar ? '#162337' : growth ? '#303634' : '#101831';
+    const dark = growth ? '#303634' : '#101831';
     ground.addColorStop(0, dark);
     ground.addColorStop(1, '#050b19');
     g.fillStyle = ground;
@@ -381,26 +380,6 @@
       g.arc(86 + end * dx, y - dy * end, 7, 0, PI * 2);
       g.fill();
       title('Illustration with an enlarged angle', 82, 436, 18, '#acc5df');
-    } else {
-      title(L.timeline === 1 ? 'Steady progress' : 'Slower acceleration', 48, 79);
-      title('One year, 365 days', 51, 119, 24, '#9ddcfa');
-      for (let m = 0; m < 12; m++) {
-        const days = new Date(2027, m + 1, 0).getDate();
-        const width = 906 / 12;
-        const f = fade(0, 4, t);
-        const vol = L.timeline === 2 ? 0.32 + 0.68 * (m / 11) ** 2 : 0.73;
-        const h = 220 * (0.54 + f * (vol - 0.54));
-        for (let j = 0; j < days; j++) {
-          g.fillStyle = 'hsl(' + (192 + m * 2) + ' 75% ' + (45 + j * 0.94) + '%)';
-          g.fillRect(
-            55 + m * width + (j % 5) * 13.8,
-            405 - h + (Math.floor(j / 5) * h) / 7,
-            11.9,
-            h / 7 - 2,
-          );
-        }
-        title('JFMAMJJASOND'[m], 79 + width * m, 438, 18, '#c9efff');
-      }
     }
     g.restore();
   }
@@ -461,6 +440,7 @@
         keep = [id];
       let side = null;
       if (id === 'futures') {
+        if (i === 2) L.shoreAt(t);
         side = medium('riverbank');
         keep.push('riverbank');
         if (i === 0) L.cityPosition = L.city ?? 0.497 + 0.143 * sin(time * 0.24 - 0.35);
@@ -545,7 +525,7 @@
   }
 
   // Keep the deck interface narrow. Cut, scrub and automatic playback all
-  // consult the exact same 50 cues as the native renderer.
+  // consult the exact same cues as the native renderer.
   function flatDeck(audio, initial) {
     const callbacks = new Set(),
       scenes = L.scenes;

@@ -83,7 +83,9 @@ async function test(mode) {
     if (mode === 'film') {
       // Emulate a driver reporting a moving clock with no new pictures.
       await p.evaluate(() => {
-        const v = [...document.querySelectorAll('video')].find((v) => v.currentTime > 21);
+        const v = [...document.querySelectorAll('video')].find(
+          (v) => v.readyState >= 2 && Math.abs(v.currentTime - __deck.media.time) < 0.2,
+        );
         if (!v) throw Error('Missing boat decoder');
         v.getVideoPlaybackQuality = () => ({ totalVideoFrames: 38, droppedVideoFrames: 0 });
       });
@@ -98,7 +100,9 @@ async function test(mode) {
       console.log('PASS decoder stall recovered through timed pictures');
       await visit('tower', 1, 6);
       await p.evaluate(() => {
-        const v = [...document.querySelectorAll('video')].find((v) => v.readyState >= 2 && v.currentTime > 1);
+        const v = [...document.querySelectorAll('video')].find(
+          (v) => v.readyState >= 2 && v.currentTime > 1,
+        );
         if (!v) throw Error('Missing tower decoder');
         Object.defineProperties(v, { videoWidth: { value: 1 }, videoHeight: { value: 1 } });
         LBS.redraw();
@@ -113,7 +117,7 @@ async function test(mode) {
       assert(colors > 30, 'Missing picture detail after a one-pixel placeholder');
       console.log('PASS single-pixel decoder output replaced by a complete picture');
     }
-    await visit('tuesday', 4, 17.1);
+    await visit('tuesday', 2, 17.1);
     await visit('selectall', 2, 19.46);
     await visit('selectall', 3, 22.35);
     await visit('selectall', 3, 37);
@@ -125,13 +129,16 @@ async function test(mode) {
     await visit('futures', 2, 12);
     assert.equal(await p.evaluate(() => LBS.river.at(0.5)), ink);
     await visit('futures', 2, 20);
-    await p.mouse.move(stage.width / 2, stage.height / 2);
+    const split = await p.evaluate(() => LBS.split);
+    assert(split > 0.61);
+    await p.mouse.move(stage.x + stage.width * split, stage.y + stage.height / 2);
     await p.mouse.down();
     await p.mouse.move(stage.width * 0.73, stage.height / 2);
     await p.mouse.up();
     assert(Math.abs((await p.evaluate(() => LBS.split)) - 0.73) < 0.01);
     await visit('futures', 2, 55);
     await visit('futures', 2, 69);
+    assert(Math.abs((await p.evaluate(() => LBS.split)) - 0.73) < 0.01);
     console.log(mode, 'drawing, gaze, remembered river and draggable shoreline');
     await visit('questions', 2, 10);
     await p.click('[data-act=skip]');

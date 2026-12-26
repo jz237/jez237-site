@@ -110,7 +110,7 @@ const motion = async () => {
             d.test.draw();
           };
           window.advanceMovie(0, 24);
-          if (j === 12) await new Promise((done) => setTimeout(done, 800));
+          if (d.R[j].def.id === 'pile') await new Promise((done) => setTimeout(done, 800));
         },
         { j, side, ending },
       );

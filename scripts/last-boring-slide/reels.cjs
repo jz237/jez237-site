@@ -16,12 +16,11 @@ const range = {
   loop: [3, 2.6, 3.6],
   swarm: [1, 1.2, 5.1],
   dominoes: [2, 1.9, 9.5],
-  calendar: [1, 1.2, 4.6],
   lamp: [2, 4, 6],
   selectall: [2, 14.13, 9.24],
   aim: [2, 6, 4.5],
   futures: [2, 61.67, 9.29],
-  tuesday: [4, 14.42, 16.51],
+  tuesday: [2, 14.42, 16.51],
 };
 async function render() {
   fs.mkdirSync(out, { recursive: true });

@@ -81,7 +81,7 @@
     }
     if (!current()) return warm(row);
   };
-  // A filmstrip per chapter avoids replaying twelve WebGL scenes in the last shot.
+  // A filmstrip per chapter avoids replaying eleven WebGL scenes in the last shot.
   L.wall = (ctx, id) => {
     if (L.headless && !window.captureWall) return;
     if (!films.has(id)) {
@@ -107,9 +107,9 @@
     return {
       update() {},
       render(out, s) {
-        if (s.beat === 4 && s.since(4) >= 11) return (ctx.beamRun ??= L.foundry(ctx))(out, s.since(4) - 11);
-        if (s.beat === 5 && s.since(5) > 10.35)
-          return L.dockMemory(ctx, out, s, Math.min(3.649, s.since(5) - 10.35));
+        if (s.beat === 2 && s.since(2) >= 11) return (ctx.beamRun ??= L.foundry(ctx))(out, s.since(2) - 11);
+        if (s.beat === 3 && s.since(3) > 10.35)
+          return L.dockMemory(ctx, out, s, Math.min(3.649, s.since(3) - 10.35));
         if (s.beat === 1 && s.since(1) >= 7.2) {
           ctx.lesson ??= L.lesson(ctx);
           return ctx.lesson(out, s.since(1) - 7.2);
@@ -221,12 +221,10 @@
     scene.add(fill);
     const set = group(scene),
       home = group(scene),
-      clinic = group(scene),
       evening = group(scene);
     const room = group(home),
       breakfast = group(home),
       books = group(home),
-      plumbing = group(home),
       desk = group(home);
     function bridge(p, x, y, z, s) {
       let model = group(p, x, y, z);
@@ -368,72 +366,6 @@
       block(books, j % 2 ? teal : rust, -0.61, 0.9 + j * 0.06, 0.12, 0.55, 0.058, 0.41).rotation.y =
         j * 0.17;
     // A doctor's light box with three successive scans.
-    const exam = group(clinic);
-    block(exam, 0xb2d2ce, 0, 1, -1.1, 13, 6, 0.14);
-    block(exam, 0xe1ece6, 0, -0.05, 0, 12, 0.1, 10);
-    block(exam, slate, 0, 1.57, -0.94, 2.8, 1.44, 0.13);
-    const scans = screen(exam, 0, 1.57, -0.862, 2.69, 1.33, (g, w, h, t) => {
-      g.fillStyle = '#142636';
-      g.fillRect(0, 0, w, h);
-      for (let i = 0; i < 3; i++) {
-        const x = 110 + i * 210;
-        g.font = '22px monospace';
-        g.fillStyle = '#b3e0dc';
-        g.fillText(['2026', '2028', '2030'][i], x - 27, 52);
-        for (let j = 0; j < 25; j++) {
-          g.beginPath();
-          g.ellipse(x, 160, 80 - j * 2, 99 - j * 2.6, 0, 0, TAU);
-          g.strokeStyle = 'rgba(189,233,232,' + (0.27 + 0.14 * cos(j * 2)) + ')';
-          g.lineWidth = 3;
-          g.stroke();
-        }
-        for (let k of [-1, 1]) {
-          g.beginPath();
-          g.ellipse(x + k * 24, 162, 16, 29, k * 0.15, 0, TAU);
-          g.fillStyle = '#203445';
-          g.fill();
-        }
-        g.beginPath();
-        g.arc(x + 39, 116, 3 + 4 * i, 0, TAU);
-        g.fillStyle = '#efffe5';
-        g.fill();
-        if (i === 2) {
-          g.strokeStyle = '#ffb854';
-          g.lineWidth = 4;
-          g.beginPath();
-          g.arc(x + 39, 116, 24 + 2 * sin(t * 2), 0, TAU * ease(t / 3));
-          g.stroke();
-        }
-      }
-      g.fillStyle = '#66dfce';
-      g.fillRect(0, 287, w * clamp(t / 6), 2);
-    });
-    const doc = human(clinic, 1.52, 0, -0.04, 1.18, white, 0x804736);
-    doc.body.rotation.y = -1.98;
-    const patient = human(clinic, -1.19, 0, 0.63, 1.08, rust, 0xb86c47, true);
-    patient.body.rotation.y = 2.6;
-    const robot = group(plumbing, 0, 0, 0);
-    for (let side of [-1, 1]) cyl(robot, slate, side * 0.32, 0.16, 0, 0.15, 0.09).rotation.z = PI / 2;
-    block(robot, cream, 0, 0.21, 0, 0.59, 0.25, 0.42);
-    cyl(robot, teal, 0, 0.41, 0, 0.12, 0.28);
-    block(robot, cream, 0, 0.58, 0, 0.47, 0.25, 0.32);
-    block(robot, slate, 0, 0.58, 0.16, 0.4, 0.17, 0.03);
-    for (let x of [-1, 1]) oval(robot, glow(0x42ffdb, 2), x * 0.09, 0.58, 0.183, 0.039);
-    cable(
-      plumbing,
-      0xb78351,
-      [
-        [0.85, 0.82, -0.31],
-        [0.85, 0.38, -0.31],
-        [1.14, 0.36, -0.31],
-        [1.14, 0.8, -0.31],
-      ],
-      0.041,
-    );
-    const drip = oval(plumbing, 0x47cdec, 0.99, 0.3, -0.31, 0.023, 0.046, 0.023);
-    const arm = group(robot, 0.27, 0.32, 0);
-    rod(arm, slate, [0, 0, 0], [0.29, 0.05, 0], 0.04);
-    ring(arm, gold, 0.31, 0.07, 0, 0.06, 0.015);
     const blue = group(desk, 0, 0.88, 0.03);
     block(blue, 0x2b6085, 0, 0.01, 0, 2, 0.02, 1.15);
     for (let j = -4; j <= 4; j++) block(blue, 0x95bcbf, 0, 0.024, j * 0.12, 1.92, 0.004, 0.004);
@@ -468,12 +400,9 @@
     bake(room);
     bake(breakfast);
     bake(model);
-    bake(exam);
     const shots = [
       [-2.26, 1.65, 3.43, 0, 1.23, -0.51, 35],
       [1.59, 1.73, 2.26, 0.31, 1.39, -0.16, 35],
-      [-0.24, 1.85, 3.86, 0, 1.43, -0.64, 34],
-      [0.17, 0.44, 1.87, 0.58, 0.36, -0.19, 31],
       [1.38, 1.89, 2.55, 0, 1.36, 0, 34],
       [-0.88, 1.8, 5.1, 0, 1.21, -1.32, 37],
     ];
@@ -482,36 +411,24 @@
         const b = s.beat,
           t = b === 0 ? L.weatherTime(s.since(0)) : s.since(b),
           p = s.p[b];
-        home.visible = b !== 2 && b !== 5;
-        clinic.visible = b === 2;
-        evening.visible = b === 5;
+        home.visible = b !== 3;
+        evening.visible = b === 3;
         breakfast.visible = b === 0;
         breakfastCopy.visible = b === 0;
         const cupShot = liftCup(b, t);
         const designZoom = moveBay(b, t);
         books.visible = b === 1;
-        plumbing.visible = b === 3;
-        desk.visible = b === 4;
-        adult.body.visible = b !== 3;
+        desk.visible = b === 2;
         kid.body.visible = b < 2;
         bus.position.x = -4 + t * 0.87;
-        adult.head.rotation.y = b === 4 ? -0.12 : 0.19 * sin(t * 0.9);
-        adult.head.rotation.x = b === 4 ? 0.54 : 0.21 + 0.08 * sin(t * 1.35);
+        adult.head.rotation.y = b === 2 ? -0.12 : 0.19 * sin(t * 0.9);
+        adult.head.rotation.x = b === 2 ? 0.54 : 0.21 + 0.08 * sin(t * 1.35);
         kid.head.rotation.x = 0.25 + 0.13 * cos(t * 1.5);
         kid.arms[0][0].rotation.x = -0.9 - 0.18 * sin(t);
         kid.arms[0][1].rotation.x = -0.35;
         adult.arms[1][0].rotation.x = -0.64;
         adult.arms[1][1].rotation.x = -0.51 + 0.22 * sin(t * 2);
-        doc.arms[1][0].rotation.x = -1.17 + 0.1 * sin(t);
-        doc.arms[1][1].rotation.x = -0.37;
-        doc.head.rotation.y = 0.31 * sin(t * 0.65);
-        patient.head.rotation.x = 0.08 * cos(t);
         if (b === 1) tutor.refresh(t);
-        if (b === 2) scans.refresh(t);
-        robot.position.set(-0.7 + ease(t / 5) * 1.15, 0.006, -0.22);
-        arm.rotation.z = 0.1 + 0.45 * sin(t * 2);
-        drip.position.y = 0.31 - 0.33 * ((t * 1.6) % 1) ** 2;
-        drip.visible = t < 7;
         model.scale.y = 0.52 * ease((t - 1) / 6) + 0.003;
         pen.position.set(-0.53, 0.926, 0.41);
         pen.rotation.x = PI / 2;
@@ -520,10 +437,10 @@
         shore.head.rotation.y = 0.22 * cos(t * 0.4);
         sunset.position.y = 3.27 - p * 0.45;
         const [x, y, z, tx, ty, tz, fov] = shots[b];
-        const warm = b === 5;
-        scene.background.set(warm ? 0xff9569 : b === 2 ? 0xc6e8ec : 0xffd9a2);
+        const warm = b === 3;
+        scene.background.set(warm ? 0xff9569 : 0xffd9a2);
         scene.fog.color.copy(scene.background);
-        scene.fog.density = b === 2 ? 0.04 : 0.062;
+        scene.fog.density = 0.062;
         shade.intensity = warm ? 0.68 : 1.55;
         sun.intensity = warm ? 1.7 : 3.6;
         const enter = b === 0 ? 1 - ease(t / 5.6) : 0;
@@ -1554,6 +1471,7 @@
     );
     return {
       draw(out, s, t) {
+        L.shoreAt(t);
         if (t >= 50) {
           (ctx.worksRoad ??= L.twilight(ctx, true))(a, t - 50);
           (ctx.sunsetRoad ??= L.twilight(ctx, false))(b, t - 50);

@@ -80,10 +80,6 @@
     L.cues.find((c) => c.index === (deck.trans?.to ?? deck.cur) && c.i === deck.info().beat);
   const target = (c) => deck.R[c.index].s;
   function captionText(c) {
-    if (c.id === 'calendar' && L.timeline && c.i > 0)
-      return L.timeline === 1
-        ? 'With steadier progress the months take up similar amounts of space. The milestones have no fixed dates.'
-        : 'A slower ramp leaves more room for spring. This comparison does not assign dates to breakthroughs.';
     if (c.id === 'dominoes' && c.i === 2)
       return 'At ' + L.ratio.toFixed(2) + '× growth, the thirtieth piece stands ' + L.lastHeight + ' tall.';
     if (c.id === 'aim' && c.i === 2)
@@ -174,6 +170,7 @@
   function sync() {
     L.audioActive = active();
     const auto = L.audioActive && mode === 'film' && !reduced;
+    L.autoShore = started && !reduced && mode === 'film';
     L.keepShore = mode !== 'film' || comparing !== null;
     if (deck.auto !== auto) deck.setAuto(auto);
     if (!L.audioActive || reduced) L.freezeMovies?.();
@@ -262,7 +259,6 @@
       return -1;
     }
     const dt = clamp(ms / 1000, 0, 0.25) * L.rate;
-    L.bend += ([1, 0, 0.45][L.timeline] - L.bend) * (1 - Math.exp(-5 * dt));
     if (reduced) {
       staticTime += dt;
       if (staticTime >= now.length && mode === 'film' && now !== L.cues[L.cues.length - 1]) {
@@ -349,7 +345,7 @@
                   '] ' +
                   (c.kind ? c.kind + '  ' : '') +
                   [
-                    c.text ? c.text.replaceAll('/', ' ').trim() : L.descriptions[c.id][c.i],
+                    c.text ? c.text.split('/').filter(Boolean).join(' ') : L.descriptions[c.id][c.i],
                     L.visuals[c.id + '-' + c.i],
                   ]
                     .filter(Boolean)
@@ -359,7 +355,7 @@
           );
         })
         .join('\n\n') +
-      '\n\nHow precisely would you have to explain that to something more intelligent than you?\n\nAfter several seconds of darkness, the original white slide returns. It reads “The Future of Humanity” and “An Overview”. The river from the drawing underlines “Humanity” in blue. A pointer approaches the bend. A straight guide appears and then fades. The pointer moves away. The line stays crooked.\n\nSOURCES\n' +
+      '\n\nIf you got exactly what you asked for, what might you lose?\n\nThe camera pulls back through a projector beam. Beyond the auditorium, the first slide is open on a laptop beside the boy’s drawing. A hand wearing a familiar gold watch reaches for the mouse. Mara’s grown son has been giving the presentation. The white slide returns. It reads “The Future of Humanity” and “An Overview”. The river from the drawing underlines “Humanity” in blue. A pointer approaches the bend. A straight guide appears and then fades. The pointer moves away. The line stays crooked.\n\nSOURCES\n' +
       L.research
         .map(([title, text, links]) => [title, text, ...links.map((a) => a.join('  '))].join('\n'))
         .join('\n\n')
@@ -420,9 +416,7 @@
               '" aria-current="' +
               (i === now.index) +
               '"><img alt="" src="' +
-              (['dominoes', 'selectall', 'futures'].includes(s.id)
-                ? L.asset('assets/thumb-' + s.id + '.jpg')
-                : deck.ctx.asset('thumb-' + s.id + '.jpg')) +
+              L.asset('assets/thumb-' + s.id + '.jpg') +
               '"><span>' +
               s.title +
               '</span><small>' +
@@ -508,7 +502,6 @@
     link.searchParams.set('at', Math.floor(filmTime - now.start));
     if (now.id === 'dominoes') link.searchParams.set('ratio', L.ratio);
     if (now.id === 'aim') link.searchParams.set('angle', L.angle);
-    if (now.id === 'calendar') link.searchParams.set('timeline', L.timeline);
     if (now.id === 'futures' && now.i === 2) link.searchParams.set('split', L.split);
     if (now.id === 'futures' && now.i === 0) link.searchParams.set('split', L.cityPosition ?? 0.5);
     closePanel();
@@ -530,8 +523,6 @@
       html = `<label>Growth <input type="range" id="growth" min="1.1" max="2" step=".01" value="${L.ratio}"><output></output></label><button data-act="fall">Tip the first</button>`;
     if (c.id === 'aim')
       html = `<label>Aim <input type="range" id="angle" min=".01" max="5" step=".01" value="${L.angle}"><output></output></label><button data-act="fire">Trace the miss</button>`;
-    if (c.id === 'calendar')
-      html = `<label>2027 <select id="path"><option value="0">Rapid takeoff</option><option value="2">Slower growth</option><option value="1">Steady pace</option></select></label>`;
     if (c.id === 'futures' && c.i === 0)
       html =
         '<label>Compare cities <input type="range" id="city" min="0" max="1" step=".01" value="' +
@@ -546,7 +537,6 @@
     if (box.dataset.id !== c.id || c.id === 'boat' || c.id === 'futures') box.innerHTML = html;
     box.dataset.id = c.id;
     box.hidden = false;
-    if ($('#path')) $('#path').value = L.timeline;
     updateTool();
   }
   function updateTool() {
@@ -563,7 +553,6 @@
     reduced = on;
     $('#openingMotion').checked = on;
     root.classList.toggle('reduced', on);
-    L.bend = [1, 0, 0.45][L.timeline];
     place(now, filmTime - now.start, false);
     sync();
   }
@@ -632,8 +621,7 @@
         L.dropLandscape?.();
         L.ratio = 1.5;
         L.angle = 1;
-        L.timeline = 0;
-        L.bend = 1;
+        L.manualShore = false;
         L.split = 0.5;
         L.city = null;
         if ($('#ui .notes')) L.toggleNotes();
@@ -786,19 +774,8 @@
         L.angle = n;
         updateTool();
         break;
-      case 'path':
-        L.timeline = n;
-        L.refreshNotes();
-        if (reduced || paused) L.bend = [1, 0, 0.45][n];
-        dirty = true;
-        if (now.i === 0 || now.i === 3)
-          place(
-            L.cues.find((c) => c.id === 'calendar' && c.i === 1),
-            0,
-            true,
-          );
-        break;
       case 'shore':
+        L.manualShore = true;
         L.split = n;
         dirty = true;
         break;
@@ -987,6 +964,7 @@
       if (e.pointerId !== comparing) return;
       e.stopImmediatePropagation();
       const rect = stage.getBoundingClientRect();
+      L.manualShore = true;
       L.split = clamp((e.clientX - rect.left) / rect.width);
       const slider = $('#shore');
       if (slider) slider.value = L.split;
@@ -1060,22 +1038,29 @@
     }
     const shore = c.id === 'futures' && c.i === 2 && state.since(2) >= 16.44;
     root.classList.toggle('shore', shore);
-    if ($('#shore')) $('#tools').hidden = !shore;
+    const slider = $('#shore');
+    if (slider) {
+      $('#tools').hidden = !shore;
+      if (shore && !L.manualShore && L.autoShore) slider.value = L.split;
+    }
     const city = $('#city');
     if (city && L.city == null) city.value = L.cityPosition ?? 0.5;
     if (!dragging) rail(c);
     const cards = captionText(c).split('/');
     const starts = {
       'tuesday-0': [8.48],
-      'tuesday-1': [7.2, 11.2, 20.55],
-      'tuesday-4': [5.16, 11, 16.09],
-      'selectall-2': [10.5, 17.45, 25.12],
+      'tuesday-1': [7.2, 11.2, 20.55, 25.8],
+      'tuesday-2': [5.16, 11, 16.09, 26.2],
+      'tuesday-3': [5.66],
+      'selectall-2': [8.46, 14.85, 25.12],
       'selectall-3': [7.2, 14.4, 20],
-      'boat-1': [5.76, 14.94],
-      'futures-2': [9.48, 16.44, 25.3, 38.5, 50, 59.75, 65.21],
+      'boat-1': [6.35, 14.94],
+      'aim-3': [4.4],
+      'futures-2': [7.15, 11.54, 17.2, 23.6, 30.9, 35.5, 41.7, 49.15, 55.8, 58.56, 65.21],
     }[c.id + '-' + c.i];
     const part = starts ? starts.filter((at) => at <= t).length : Math.floor((t / c.length) * cards.length);
-    const cap = cards[clamp(part, 0, cards.length - 1)];
+    const cap =
+      cards[clamp(part, 0, cards.length - 1)] || (reduced ? L.lastMatching(cards, Boolean) || '' : '');
     const pencil = started && c.id === 'tuesday' && c.i === 1 && (reduced || (t >= 11.2 && t < 20.15));
     root.classList.toggle('sketching', pencil);
     $('#drawHint').hidden = !pencil || !!L.river.drawing || L.river.changed;
@@ -1086,7 +1071,7 @@
     if (!L.tracking) L.gaze();
     root.classList.toggle('selected', watching);
     const gesture =
-      (c.id === 'futures' && c.i === 2 && t < 7.15) || (c.id === 'tuesday' && c.i === 5 && t >= 10.35);
+      (c.id === 'futures' && c.i === 2 && t < 7.15) || (c.id === 'tuesday' && c.i === 3 && t >= 10.35);
     const visible = cc && started && !(d.trans?.p < 0.52) && !$('#ui .notes') && !eclipse && !gesture;
     const line = visible ? cap : '';
     if (line !== lastCaption) {
@@ -1095,18 +1080,12 @@
     }
     root.classList.toggle('reading', !!line);
     $('#sub').setAttribute('aria-pressed', String(cc));
-    const kind = c.id === 'calendar' && L.timeline ? 'Illustration' : c.kind;
-    set(
-      $('#kind'),
-      eclipse || gesture || (c.id === 'selectall' && (!cap || (c.i === 3 && t > 19.75))) ? '' : kind,
-    );
+    set($('#kind'), line ? c.kind : '');
     const title =
       c.id === 'tuesday'
         ? [
             '06:15   Tuesday, 2030',
             t > 7.2 ? '07:43   The river bend' : '07:40   Fractions',
-            '10:25   A second look',
-            '13:05   The leak',
             t > 11 ? 'The eighth span' : '16:30   The bridge',
             '19:10   The empty shift',
           ][c.i]
@@ -1117,21 +1096,11 @@
           : '';
     set($('#timeplace'), title);
     const note = $('#evidence');
-    if (c.id === 'tower' && c.i === 2 && t > 5) {
+    if (c.id === 'tower' && c.i === 2 && t > 3.8) {
       if (!note.querySelector('strong'))
         note.innerHTML =
-          '<strong>40 hours</strong><span>95% interval, 13 to 2,645 hours</span><i></i><small>METR estimate on TH1.1, log scale</small>';
-    } else
-      set(
-        note,
-        c.id === 'calendar' && c.i >= 1
-          ? [
-              'One simulation from the AI Futures Project',
-              'Constant progress per day',
-              'A slower illustrative trajectory',
-            ][L.timeline]
-          : '',
-      );
+          '<strong>95% confidence interval</strong><span>13 to 2,645 hours</span><i></i><small>METR · TH1.1 + TH2 · log scale</small>';
+    } else set(note, '');
     L.accents?.(c, t, reduced);
     if (started) L.perform(c, t, reduced);
     else L.clearActor();
@@ -1166,10 +1135,9 @@
     const q = new URLSearchParams(location.search);
     if (q.has('ratio')) L.ratio = clamp(Number(q.get('ratio')) || 1.5, 1.1, 2);
     if (q.has('angle')) L.angle = clamp(Number(q.get('angle')) || 1, 0.01, 5);
-    if (q.has('timeline')) L.timeline = clamp(Math.round(Number(q.get('timeline')) || 0), 0, 2);
-    L.bend = [1, 0, 0.45][L.timeline];
     const split = q.has('split') ? clamp(+q.get('split') || 0) : null;
     L.city = location.hash === '#futures' ? split : null;
+    L.manualShore = L.city === null && split !== null;
     L.split = L.city === null ? (split ?? 0.5) : 0.5;
     const modes =
       '<option value="film">Cinematic</option><option value="presenter">Presenter</option><option value="explore">Explore</option>';
@@ -1194,10 +1162,10 @@
           <form id="question" autocomplete="off">
             <label for="answer">What do you want?</label>
             <textarea id="answer" maxlength="500" rows="2" placeholder="Write your answer here…" spellcheck="false"></textarea>
-            <p>Only you can see this. Your answer stays on this screen.</p>
-            <div><button type="button" data-act="skip">Think it over</button><button type="submit">Continue</button></div>
+            <p>Writing is optional. Your words stay on this screen and clear when you continue.</p>
+            <div><button type="button" data-act="skip">Skip writing</button><button type="submit">Continue</button></div>
           </form>
-          <p tabindex="-1" id="reflection">How precisely would you have to explain that to something more intelligent than you?</p>
+          <p tabindex="-1" id="reflection">If you got exactly what you asked for, what might you lose?</p>
           <span class="sr" id="choiceDescription" role="status"></span>
           <div tabindex="-1" id="afterTitle"><h1>The Future of <span id="humanity">Humanity</span></h1><p>An Overview</p><canvas id="lastStroke" aria-hidden="true"></canvas></div>
           <button id="again" data-act="restart">${icon('replay')} Watch again</button>
@@ -1205,7 +1173,7 @@
         <canvas id="actor" aria-hidden="true"></canvas>
       </div>
       <section id="opening">
-        <header><span class="mark"><i></i>The Last Boring Slide</span><span>${time(L.total)} &nbsp; / &nbsp; 14 chapters</span></header>
+        <header><span class="mark"><i></i>The Last Boring Slide</span><span>${time(L.total)} &nbsp; / &nbsp; ${L.scenes.length} chapters</span></header>
         <div class="launch"><label><span class="sr">Playback mode</span><select id="pick">${modes}</select></label>
           <button data-act="start" id="beginBtn">${icon('play')}<span id="begin">Play presentation</span></button>
           ${btn('sound', 'Music and sound effects')}
@@ -1214,7 +1182,7 @@
         <div class="orientation">Turn your phone sideways for a larger view.</div>
       </section>
       <div id="tools"></div>
-      <div id="words"><button data-act="sources" id="kind"></button><div id="caption" aria-live="polite"></div></div>
+      <div id="words"><button data-act="sources" title="Open evidence and assumptions" id="kind"></button><div id="caption" aria-live="polite"></div></div>
       <nav id="bar" aria-label="Playback">
         <div id="rail">${markers}<input id="seek" aria-label="Seek in presentation" type="range" min="0" max="${L.total}" step=".1" value="0"></div>
         <div id="buttons">

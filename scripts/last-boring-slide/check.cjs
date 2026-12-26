@@ -58,7 +58,7 @@ async function check() {
     console.log('Ready');
     assert.deepEqual(
       await page.evaluate(() => [LBS.scenes.length, LBS.cues.length, LBS.total]),
-      [14, 50, 825],
+      [13, 44, 686],
     );
     await page.evaluate(() => {
       window.cueAudio = [];
@@ -104,7 +104,7 @@ async function check() {
     await page.waitForFunction(() =>
       [...document.querySelectorAll('#chapters img')].every((img) => img.naturalWidth > 0),
     );
-    assert.equal(await $('#chapters button').count(), 14);
+    assert.equal(await $('#chapters button').count(), 13);
     await click('#chapters button:nth-child(6)');
     await page.waitForFunction(
       () => __deck.info().scene === 'tuesday' && LBS.engine.ctx.state === 'running',
@@ -112,7 +112,7 @@ async function check() {
     await press('c');
     assert.equal(await $('#sub').getAttribute('aria-pressed'), 'false');
     await press('c');
-    assert.match(await $('#caption').textContent(), /raindrop hits Mara/);
+    assert.match(await $('#caption').textContent(), /drop to fall/);
     console.log('PASS  offline launch, playback, pause, resume, mute, chapter art, captions');
     await press('n');
     assert.match(await $('#ui .notes p').textContent(), /Mara/);
@@ -135,12 +135,12 @@ async function check() {
     const text = await $('dialog pre').textContent();
     assert(text.includes('The slide tilts by one degree.') && !text.includes('Say it flatly'));
     for (const phrase of [
-      'Thirty thousand computer clicks',
-      'original drawing',
+      'clatter of keyboards',
+      'The pointer pauses over the bend',
       '4,096 identical paper boats',
       'coffee ring',
       'sunken paper boats',
-      'Robots weld it',
+      'Robots weld the brace',
       'rotating panels',
       'reflected in the eye',
       'delivery driver',
@@ -148,14 +148,19 @@ async function check() {
       'projector beam',
       'The Future of Humanity',
     ])
-      assert(text.includes(phrase));
-    assert.equal((text.match(/\[\d+:\d+\]/g) || []).length, 50);
+      assert(text.includes(phrase), phrase);
+    assert.equal((text.match(/\[\d+:\d+\]/g) || []).length, 44);
+    assert.doesNotMatch(
+      text,
+      /April 12|plumbing|Riemann|spare washer|At the clinic|superintelligence|3.6 months/,
+    );
+    assert.match(text, /TH1.1 and TH2/);
     const download = page.waitForEvent('download');
     await click('#download');
     assert.equal((await download).suggestedFilename(), 'The Last Boring Slide.txt');
     await press('Escape');
     await click('#kind');
-    assert((await $('dialog.sources a').count()) >= 9);
+    assert((await $('dialog.sources a').count()) >= 8);
     await press('Escape');
     console.log('PASS  notes, separate presenter window, source panel, text download');
     await seek('boat', 1, 5);
@@ -239,11 +244,14 @@ async function check() {
     assert.equal(await page.evaluate(() => LBS.angle), 5);
     await click('[data-act=fire]');
     await page.waitForFunction(() => __deck.info().beat === 1);
-    await seek('calendar', 2, 4);
-    for (const v of ['2', '1', '0']) {
-      await $('#path').selectOption(v);
-      assert.equal(await page.evaluate(() => LBS.timeline), +v);
-    }
+    await seek('tuesday', 2, 13.8);
+    assert.match(await $('#timeplace').textContent(), /eighth span/);
+    await seek('tuesday', 3, 3);
+    assert.match(await $('#caption').textContent(), /yard no longer/);
+    await seek('futures', 2, 21.8);
+    await page.waitForFunction(() => LBS.split > 0.75);
+    await seek('futures', 2, 28.2);
+    await page.waitForFunction(() => LBS.split < 0.22);
     await seek('futures', 2, 2);
     await page.waitForFunction(() => document.querySelector('#timeplace').textContent.includes('2030'));
     await page.waitForFunction(() => document.querySelector('#timeplace').textContent.includes('2050'));
@@ -255,12 +263,19 @@ async function check() {
     await page.mouse.move(rect.width * 0.75, rect.height * 0.5, { steps: 4 });
     await page.mouse.up();
     assert(Math.abs((await page.evaluate(() => LBS.split)) - 0.75) < 0.01);
-    console.log('PASS  anchor, domino range, angle range, three calendar models, drag on the 3D shoreline');
+    await seek('futures', 2, 68.8);
+    assert(
+      Math.abs((await page.evaluate(() => LBS.split)) - 0.75) < 0.01,
+      'Dragging the shoreline must override the camera.',
+    );
+    console.log(
+      'PASS  anchor, domino and angle ranges, bridge edit, automatic comparison and manual override',
+    );
     await seek('pile', 0, 8);
     await page.waitForFunction(
-      () => Object.keys(LBS_ASSETS).filter((k) => k.startsWith('reel/')).length === 12,
+      () => Object.keys(LBS_ASSETS).filter((k) => k.startsWith('reel/')).length === 11,
     );
-    await page.waitForFunction(() => __deck.info().scene === 'pile' && __deck.R[12].s.since(0) > 9);
+    await page.waitForFunction(() => __deck.info().scene === 'pile' && __deck.R[__deck.cur].s.since(0) > 9);
     await click('[data-act=menu]');
     await $('#motion').check();
     await $('#rate').selectOption('0.5');
@@ -302,7 +317,7 @@ async function check() {
       ),
       false,
     );
-    assert.match(await $('#reflection').textContent(), /How precisely/);
+    assert.match(await $('#reflection').textContent(), /what might you lose/);
     await $('#finale.theater').waitFor({ timeout: 23000 });
     await page.waitForFunction(() => LBS.coda?.choice === 'theater' && LBS.coda.elapsed >= 13.65);
     assert.equal(await page.evaluate(() => LBS.engine.ctx.state), 'suspended');
