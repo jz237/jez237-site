@@ -1,21 +1,23 @@
-# Volcano — Living Eruption v2
+# Volcano: a living island (v3)
 
-GPT Image supplied a clean photographic background (`assets/landscape-clean-v2.webp`) by removing the static eruption from the earlier landscape. The original generated ash photograph is no longer loaded by the renderer. The mountain and background stay stationary.
+A 16 km volcanic island simulated and rendered live in WebGPU. No engine, no libraries, no build step. `index.html` loads `src/main.js`.
 
-## Live rendering
+Browsers without WebGPU are offered `classic.html`, the September 2026 photographic version, which still uses the files in `assets/` and `eruption-shaders.js`.
 
-- A 64-sample emission history advects new ash up a three-dimensional density field. The fragment shader integrates transmittance along the view ray, with three light-direction density probes for self-shadowing, cool ambient illumination and localized orange crater light.
-- Three scales of advected volume noise provide billowing shapes and evolving smaller turbulence. Wind changes the column trajectory. Turning intensity off allows the existing material to leave the frame; restart clears its history.
-- The volume renders to a bounded intermediate target: 56 ray steps on desktop, 32 on narrow screens. A deterministic 64-cubed R8 noise texture occupies 256 KiB. No video, external image API or runtime generation is used.
-- Lava channels are extracted from the background color within the mountain region. A flow front advances downhill while hot material and dark cooling crust travel within the fixed channels. The underlying photographic rock stays stationary.
-- Live embers, cooling ballistic bombs, terrain collisions, flank ash, sound, heat refraction and restrained bloom remain active.
+## What is simulated
 
-This is a fixed-view photographic terrain and procedural volumetric eruption, not an orbitable 3D terrain or a scientific eruption forecast.
+- **Terrain:** a 1024² height field with slope-aligned erosion gullies, generated in one compute pass.
+- **Lava:** viscous flow over that height field with yield strength and temperature. It cools, solidifies and raises the ground, so later flows take new routes. Entering the sea it quenches and makes steam.
+- **Air:** a 3D fluid grid (up to 188×136×188) with MacCormack transport, buoyancy, stratification, wind and a pressure solve. Umbrella clouds come from the stratification.
+- **Pyroclastic surges:** a depth-averaged density current that runs downhill, crosses water and feeds ash into the 3D grid above it.
+- **Also:** ballistic particles that land as lava, branching lightning that lights the cloud, a blast shell, caldera collapse with a tsunami ring, ash fall, 236 homes that burn.
 
-## Controls
+Rates and scales are tuned for spectacle. This is not a hazard model.
 
-Click/tap or **Erupt** adds a blast. Drag horizontally for wind; scroll or use the panel to zoom. **Space/Pause** freezes and mutes, **Sound** toggles audio, **P** opens controls, **R** restarts, **H** hides the interface and **D** shows diagnostics. `?qa` exposes rendering/simulation hooks for regression checks.
+## Rendering
 
-## Image provenance
+Physically based sky table, ray-marched ash with a lighting volume, water reflections marched through terrain and plume, temporal anti-aliasing, bloom, ACES tone mapping. Four quality tiers are picked from a short GPU timing at load; resolution then adapts. Force one with `?q=low|med|high|ultra`.
 
-The clean plate was edited using the built-in GPT Image tool on September 26, 2026. Source: the earlier generated erupting volcano. The edit preserves the camera, mountain, lava channels and twilight environment while removing all airborne smoke and ejecta. Original dimensions: 1672 × 941. Encoded as WebP at quality 94. Full prompt: `assets/landscape-clean-v2-prompt.txt`.
+## Files
+
+`src/engine.js` GPU resources and frame graph, `src/sim.wgsl.js` simulation, `src/render.wgsl.js` rendering, `src/main.js` eruption director, camera, tools, defend mode and interface, `src/audio.js` sound. `?qa` exposes `window.__v`; `?qa&manual` stops the clock so tests can step it.
