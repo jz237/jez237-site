@@ -33,6 +33,6 @@ Test hooks: `window.__gd` (`tick(n, dt, draw)`, `startCampaign(depth, {level, au
 
 - One file per attraction, sim side only, drawn elsewhere from its state: `hook.js` (grappling hook), `zip.js` (zip lines), `cups.js` (cup game), `winter.js`/`winterview.js` (Frozen Mine, Snow King), `dragon.js`/`hoardview.js` (Dragon's Hoard), `ghost.js` (Daily Dig ghost; dropped when `VERSION` changes, because levels do).
 - The Dragon's Hoard is `mode: 'hoard'`. A scorched map from the store sets `run.map`; the next `loadLevel` is then a detour (`run.detour`), pays about a third, and returns to the level that was due.
-- `loot.ex` marks gold that an attraction adds, so contracts and level totals can tell it apart.
+- `loot.ex` marks gold that an attraction adds; it scores and spends as usual but is left out of the level's "gold found" count (`stats.goldGot`).
 - The dog, the dragon and the hook's line are synthesised in `audio.js` (`voiceDog`, `voiceDragon`); there are no files for them.
 - Difficulty lives in `RAMP` only, and a self-test insists that every threat rises from depth to depth. Judge the last depth on 120 trials, not 40: the clear rate moves by 7 points either way.

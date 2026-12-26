@@ -279,6 +279,9 @@ export class Renderer {
   warmMats() {
     if (this.warmed) return; this.warmed = new THREE.Group(); const g = new THREE.TetrahedronGeometry(0.001); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3), 3));
     for (const k in MD.MATS) for (const s of [false, true]) { const m = new THREE.Mesh(g, MD.MATS[k]); m.frustumCulled = false; m.castShadow = s; m.receiveShadow = true; this.warmed.add(m); }
+    // and the plain ones that ropes, snow, sparks and markers use, which would otherwise compile the first time one shows up
+    const V3 = THREE, plain = [[new V3.MeshStandardMaterial({ roughness: 0.95 }), false], [new V3.MeshStandardMaterial({ roughness: 0.6, side: V3.DoubleSide }), false], [new V3.MeshStandardMaterial({ roughness: 0.95 }), true], [new V3.MeshBasicMaterial({ color: 0 }), false], [new V3.MeshBasicMaterial({ map: this.tex.glow, transparent: true, opacity: 0.01, depthWrite: false }), false], [new V3.MeshBasicMaterial({ map: this.tex.glow, transparent: true, opacity: 0.01, depthWrite: false, toneMapped: false }), false], [new V3.MeshBasicMaterial({ transparent: true, opacity: 0.01, depthWrite: false, toneMapped: false }), false]];
+    for (const [mt, rs] of plain) { const m = new THREE.Mesh(g, mt); m.frustumCulled = false; m.receiveShadow = rs; this.warmed.add(m); }
     this.scene.add(this.warmed);
   }
   load(W) {
