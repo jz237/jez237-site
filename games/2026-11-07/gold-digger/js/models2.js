@@ -4,7 +4,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import * as MD from './models.js?v=22';
 import { hdr, relic, oilCan, dynamite, flare, canteen, keg, Kit, protoMake as make, by, PAL as C, modelRng as rng, box, cyl, sph, hemi, cap, tor, cone, octa, rbox, lathe, tube, plate, lump, roughen, prism } from './models.js?v=22';
-import { CRITTERS, MINERALS, FISH } from './content.js?v=22';
+import { CRITTERS, MINERALS, FISH, DOGS } from './content.js?v=22';
 
 const P2 = Math.PI / 2;
 const mix = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), t);
@@ -482,4 +482,40 @@ export function steamDrill() {
     return K.build();
   });
   return { group: g, bit: by(g, 'bit'), needle: by(g, 'needle') };
+}
+
+// ------------------------------------------------------------------ 2.2: the mine dog (nose toward +x)
+export function mineDog(coat = 0) {
+  const [, back, belly, ear, collar] = DOGS[coat] || DOGS[0], g = make('v2dog' + coat, () => {
+    const K = new Kit(), R = K.root, fr = { grime: 0.22, freq: 20 }, b = K.group('body', R, 0, 0.4, 0);
+    K.add(cap(0.125, 0.3, 14), 'rough', back, [-0.02, 0, 0], [0, 0, P2], [1, 1, 0.92], b, fr); K.add(sph(0.15, 20, 14), 'rough', back, [0.15, 0.005, 0], null, [1.05, 1.12, 0.92], b, fr); K.add(sph(0.13, 18, 12), 'rough', back, [-0.2, 0.0, 0], null, [1, 1.05, 0.95], b, fr);
+    K.add(sph(0.12, 18, 12), 'rough', belly, [0.2, -0.045, 0], null, [0.92, 1.05, 0.8], b, fr); K.add(cap(0.09, 0.22, 10), 'rough', belly, [0, -0.06, 0], [0, 0, P2], [1, 1, 0.9], b, fr);
+    if (coat === 3) for (const [x, y, s, r] of [[-0.08, 0.06, 1, 0.075], [0.1, 0.07, -1, 0.07], [-0.22, 0.05, -1, 0.06], [0.05, 0.02, 1, 0.05]]) K.add(sph(r, 14, 10), 'rough', ear, [x, y, s * 0.085], null, [1.1, 0.9, 0.55], b, fr);
+    // a little saddlebag each side with a rolled blanket on top
+    for (const s of [-1, 1]) { K.add(rbox(0.17, 0.13, 0.06, 0.02), 'rough', 0x7a5a30, [-0.04, -0.01, s * 0.135], null, 1, b, { grime: 0.4 }); K.add(rbox(0.175, 0.05, 0.066, 0.015), 'gloss', C.leather, [-0.04, 0.045, s * 0.136], null, 1, b); K.add(sph(0.013, 8, 6), 'polish', C.brass, [-0.04, 0.015, s * 0.172], null, 1, b); }
+    K.add(cyl(0.05, 0.05, 0.26, 14), 'rough', 0x8a3a30, [-0.04, 0.155, 0], [P2, 0, 0], 1, b, fr); for (const s of [-1, 1]) K.add(cyl(0.052, 0.052, 0.02, 14), 'gloss', C.leather, [-0.04, 0.155, s * 0.07], [P2, 0, 0], 1, b);
+    // neck and head: broad skull, blunt snout, soft ears, a miner's cap with a lamp
+    const h = K.group('head', b, 0.25, 0.09, 0); K.add(cap(0.085, 0.12, 12), 'rough', back, [0.01, 0.03, 0], [0, 0, -0.75], 1, h, fr); K.add(tor(0.092, 0.018, 20, 8), 'gloss', collar, [0.0, 0.035, 0], [P2, -0.75, 0], 1, h); K.add(sph(0.028, 12, 8), 'polish', C.gold, [0.075, -0.035, 0], null, 1, h);
+    K.add(sph(0.12, 22, 16), 'rough', back, [0.1, 0.15, 0], null, [1.02, 0.95, 0.95], h, fr); K.add(cap(0.058, 0.09, 12), 'rough', belly, [0.215, 0.115, 0], [0, 0, P2 - 0.08], [1, 1, 1.05], h, fr); K.add(sph(0.03, 12, 8), 'gloss', 0x0c0a0a, [0.293, 0.137, 0], null, [0.8, 0.85, 1.15], h, { grime: 0 });
+    const jaw = K.group('jaw', h, 0.15, 0.085, 0); K.add(cap(0.036, 0.085, 10), 'rough', belly, [0.055, -0.005, 0], [0, 0, P2 - 0.08], [1, 1, 1.05], jaw, fr); K.add(rbox(0.085, 0.012, 0.045, 0.005), 'gloss', 0xe0667a, [0.075, 0.016, 0], null, 1, jaw, { grime: 0 });
+    for (const s of [-1, 1]) {
+      K.add(sph(0.024, 14, 10), 'gloss', 0x120a06, [0.19, 0.185, s * 0.056], null, 1, h, { grime: 0 }); K.add(sph(0.007, 6, 5), 'glow', hdr(0xffffff, 2.2), [0.21, 0.195, s * 0.06], null, 1, h); K.add(sph(0.022, 10, 6), 'rough', belly, [0.185, 0.222, s * 0.055], null, [1, 0.5, 1], h, fr);
+      const e = K.group(s > 0 ? 'earR' : 'earL', h, 0.07, 0.225, s * 0.095); K.add(sph(0.06, 14, 10), 'rough', ear, [-0.012, -0.05, s * 0.02], [s * 0.25, 0, 0.15], [0.75, 1.35, 0.32], e, fr);
+    }
+    K.add(hemi(0.105, 18), 'gloss', 0xe0a020, [0.075, 0.215, 0], [0, 0, 0.12], [1.1, 0.8, 1], h, { grime: 0.3 }); K.add(cyl(0.125, 0.125, 0.012, 20), 'gloss', 0xc88a18, [0.085, 0.215, 0], [0, 0, 0.12], [1.12, 1, 1], h); K.add(cyl(0.028, 0.034, 0.035, 12), 'polish', C.brass, [0.178, 0.25, 0], [0, 0, -P2 + 0.12], 1, h); K.add(sph(0.024, 12, 8), 'glow', hdr(0xffe0a0, 5), [0.197, 0.252, 0], null, [0.5, 1, 1], h);
+    // tail, legs with paws
+    const tl = K.group('tail', b, -0.31, 0.06, 0); K.add(tube('dogtail', [[0, 0, 0], [-0.09, 0.07, 0], [-0.13, 0.17, 0], [-0.1, 0.27, 0]], 0.033, 18, 8), 'rough', back, null, null, 1, tl, fr); K.add(sph(0.036, 12, 8), 'rough', belly, [-0.1, 0.275, 0], null, [0.9, 1.3, 0.9], tl, fr);
+    for (const [n, x, s] of [['fR', 0.16, 1], ['fL', 0.16, -1], ['bR', -0.21, 1], ['bL', -0.21, -1]]) { const f = n[0] === 'f', l = K.group(n, b, x, -0.06, s * 0.08); K.add(cap(f ? 0.043 : 0.056, 0.1, 10), 'rough', back, [0, -0.05, 0], [0, 0, f ? 0 : 0.2], 1, l, fr); const k = K.group(n + 'k', l, f ? 0 : -0.025, -0.14, 0); K.add(cap(0.033, 0.12, 10), 'rough', belly, [0, -0.07, 0], [0, 0, f ? 0 : -0.12], 1, k, fr); K.add(sph(0.045, 12, 8), 'rough', belly, [0.02, -0.165, 0], null, [1.25, 0.75, 1], k, fr); }
+    return K.build();
+  });
+  const q = (n) => by(g, n); return { group: g, body: q('body'), head: q('head'), jaw: q('jaw'), tail: q('tail'), ears: [q('earL'), q('earR')], legs: ['fR', 'fL', 'bR', 'bL'].map((n) => [q(n), q(n + 'k')]) };
+}
+// how it moves: st 'run' | 'sit' | 'stand' | 'dig' | 'pack', sp = speed, h = how glad it is (0..1)
+export function poseDog(m, v, dt, t, st, sp, o = {}) {
+  const e = (k, to, r = 12) => (v[k] = (v[k] ?? to) + (to - (v[k] ?? to)) * Math.min(1, dt * r)), run = st === 'run', gal = sp > 4.5; v.ph = (v.ph || 0) + dt * (run ? 5 + sp * 2.1 : 0); const s = Math.sin, p = v.ph;
+  const sit = e('sit', st === 'sit' || st === 'pack' ? 1 : 0, 7), dig = e('dig', st === 'dig' ? 1 : 0), mv = e('mv', run ? 1 : 0), air = e('air', o.air ? 1 : 0);
+  m.body.position.y = 0.4 - sit * 0.075 - dig * 0.04 + mv * Math.abs(s(p)) * (gal ? 0.07 : 0.025); m.body.position.x = -sit * 0.03; m.body.rotation.z = sit * 0.62 - dig * 0.38 + mv * (gal ? s(p + 0.6) * 0.16 : 0) + air * 0.18; m.body.rotation.x = dig * s(t * 22) * 0.04;
+  m.legs.forEach(([l, k], i) => { const f = i < 2, off = gal ? (f ? 0 : 2.4) + (i % 2) * 0.5 : [0, Math.PI, Math.PI, 0][i], w = s(p + off), amp = gal ? 0.95 : 0.55; l.rotation.z = mv * w * amp * (1 - air) + air * (f ? 0.9 : -0.8) + sit * (f ? -0.62 : 0.55) + dig * (f ? 0.75 + s(t * 26 + (i % 2) * Math.PI) * 0.6 : 0.42); k.rotation.z = mv * Math.max(0, -Math.cos(p + off)) * (f ? -0.9 : 0.75) * (1 - air) + sit * (f ? 0 : -1.5) + dig * (f ? -0.5 : -0.1); });
+  const pant = o.quiet ? 0 : Math.max(0, s(t * 0.7 + 1)) > 0.35 || run ? 1 : 0; m.jaw.rotation.z = -(o.bark ? 0.55 : 0.05 + pant * (0.16 + s(t * 15) * 0.06)); m.head.rotation.z = -sit * 0.5 + dig * 0.1 - mv * s(p + 1) * 0.07 + (o.grr ? -0.18 : 0) + (st === 'sit' ? s(t * 0.9) * 0.05 : 0); m.head.rotation.y = (st === 'sit' ? 0.5 + s(t * 0.43) * 0.45 : st === 'stand' ? s(t * 0.8) * 0.25 : 0) + (o.look || 0); m.head.rotation.x = o.tilt || 0;
+  const gl = o.glad ?? 0.5; m.tail.rotation.x = o.grr ? 0 : s(t * (9 + gl * 13)) * (0.25 + gl * 0.5); m.tail.rotation.z = (o.grr ? -0.5 : 0) - sit * 0.3 + mv * 0.35; m.ears.forEach((x, i) => { x.rotation.x = (i ? 1 : -1) * (0.08 + mv * 0.35 * Math.abs(s(p))) ; x.rotation.z = mv * (0.5 + s(p * 1.0) * 0.3) + (o.grr ? 0.6 : 0); });
 }

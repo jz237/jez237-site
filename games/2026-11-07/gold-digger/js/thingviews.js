@@ -6,6 +6,7 @@ import * as MD from './models.js?v=22';
 import { CALM } from './fx.js?v=22';
 import { BUFFS, CRITTERS, MINERALS, FISH, FOLK, TRADES } from './content.js?v=22';
 
+const obj3 = () => ({ group: new THREE.Group() });
 const FARX = 24, FARY = 16;                       // further from the camera than this a thing is not drawn (never on screen)
 const rgb = (hex, k = 1) => { const c = new THREE.Color(hex); return [c.r * k, c.g * k, c.b * k]; };
 const obj = (x) => (x && x.group) ? x.group : x;
@@ -18,14 +19,14 @@ const BUILD = {
   lamp: () => M2.lampPost(), critter: (t) => M2.critter(t.sp), rat: () => M2.packRat(), chimes: () => M2.chimes(), chute: () => M2.chute(), shrine: () => M2.shrine(),
   trader: (t) => { const m = M2.trader(); m.wares = t.wares.map((w) => { const g = new THREE.Group(), i = obj(M2.ware(w.k)); g.add(i); g.position.set(w.x - t.x, 0.9, 0.08); m.group.add(g); return g; }); return m; },
   sign: (t) => M2.signpost(t.dir), cart: () => MD.cart(), geode: (t) => M2.geodeShut(MINERALS[t.sp][2], t.v), buff: (t) => M2.buffOrb(t.b, BUFFS[t.b].hex), bounce: () => M2.bounceCap(), wisp: () => M2.wisp(),
-  miner: (t, R) => { const d = R.miner(t.who); return { group: d.root, dig: d }; }, bell: () => M2.bellPost(), mimic: () => M2.mimic(), drill: () => M2.steamDrill(), spider: (t) => M2.spider(SPC[t.b]),
+  miner: (t, R) => { const d = R.miner(t.who); return { group: d.root, dig: d }; }, bell: () => M2.bellPost(), mimic: () => M2.mimic(), dog: (t) => M2.mineDog(t.coat), sniff: () => obj3(), drill: () => M2.steamDrill(), spider: (t) => M2.spider(SPC[t.b]),
   rod: () => { const m = M2.rodStand(); m.bob = M2.bobber(); m.group.add(m.bob); return m; }, tnt: () => M2.tnt(),
 };
 const SPC = [0xffa040, 0x3dffb0, 0xd07aff, 0x5ac8ff, 0xff5a28];
-const Z = { drill: 0, mimic: 0.1, spider: 0.15, bell: -0.6, lamp: -0.75, chimes: -0.55, chute: -0.75, shrine: -1.0, trader: -0.75, sign: -0.7, rod: -0.3, crate: -0.15, barrel: -0.15, urn: -0.15, cart: 0, geode: 0.05, critter: 0.35, rat: 0.25, buff: 0.2, bounce: 0, wisp: 0.5, tnt: 0 };
+const Z = { dog: 0.3, sniff: 0.1, drill: 0, mimic: 0.1, spider: 0.15, bell: -0.6, lamp: -0.75, chimes: -0.55, chute: -0.75, shrine: -1.0, trader: -0.75, sign: -0.7, rod: -0.3, crate: -0.15, barrel: -0.15, urn: -0.15, cart: 0, geode: 0.05, critter: 0.35, rat: 0.25, buff: 0.2, bounce: 0, wisp: 0.5, tnt: 0 };
 
 // creatures you meet all of a sudden: their models are made while the level loads
-export function prebuild(W) { for (const q of W.things || []) if (q.k === 'mimic' || q.k === 'spider' || q.k === 'drill') BUILD[q.k](q); }
+export function prebuild(W) { for (const q of W.things || []) if (q.k === 'mimic' || q.k === 'spider' || q.k === 'drill' || q.k === 'dog') BUILD[q.k](q); }
 
 export class ThingViews {
   constructor(R) { this.R = R; this.canary = null; this.cy = null; }
@@ -47,6 +48,17 @@ export class ThingViews {
           break;
         }
         case 'critter': this.critter(q, v, dt, t); break;
+        case 'sniff': if (P.up.canary && Math.random() < dt * 0.8) fx.glint(q.x, q.y + 0.1, 0.4, 0.3, [1.2, 1, 0.5]); break;
+        case 'dog': {
+          const pk = q.st === 'pack', cage = q.st === 'cage' || q.st === 'lift', cl = pk && P.state === 'climb', sp = Math.hypot(q.vx, q.vy), air = q.md === 3 && !pk && !cage && Math.abs(q.vy) > 0.6; v.idle = sp > 0.4 || pk ? 0 : (v.idle || 0) + dt;
+          const st = q.st === 'dig' ? 'dig' : pk ? 'pack' : cage ? 'sit' : sp > 0.4 ? 'run' : v.idle > 1.6 && !q.grr ? 'sit' : 'stand', yaw = pk ? (cl ? -0.75 : q.face > 0 ? -0.35 : Math.PI + 0.35) : q.face > 0 ? (st === 'sit' ? -0.55 : -0.12) : Math.PI + (st === 'sit' ? 0.55 : 0.12);
+          if (v.yaw === undefined) v.yaw = yaw; let dy = yaw - v.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2; v.yaw += dy * Math.min(1, dt * 13); g.rotation.y = v.yaw;
+          v.z = (v.z ?? 0.3) + ((cl ? 0.42 : pk ? -0.08 : cage ? 0.25 : 0.34) - (v.z ?? 0.3)) * Math.min(1, dt * 10); g.position.z = v.z; if (pk) g.position.y -= 0.12; else if (!air && !cage && R.cave) { const gy = R.cave.groundY(q.x, q.y + 0.4, 0.3, 0.6), w = gy === null ? 0 : Math.max(-0.16, Math.min(0.05, gy - q.y)); v.fy = (v.fy || 0) + (w - (v.fy || 0)) * Math.min(1, dt * 14); g.position.y += v.fy; }
+          v.bark = Math.max(0, (v.bark || 0) - dt); if (v.happy) v.happy = Math.max(0, v.happy - dt); g.scale.setScalar(1.12);
+          M2.poseDog(m, v, dt, t, st, sp, { air, quiet: !!q.has, bark: v.bark > 0 && Math.sin(t * 30) > -0.2, grr: q.grr > 0, glad: v.happy ? 1 : q.pet ? 0.65 : 0.4 }); if (v.happy && st !== 'run') m.body.position.y += Math.abs(Math.sin(t * 11)) * 0.07;
+          if (sp > 6 && Math.random() < dt * 8) fx.dust(q.x - q.face * 0.3, q.y + 0.04, 0.3, { n: 1, s0: 0.08, s1: 0.4, life: 0.5, a: 0.22, up: 0.2 });
+          break;
+        }
         case 'drill': {
           const on = q.st === 'ride'; if (!v.set) { v.set = true; v.yaw = q.dir > 0 ? 0 : Math.PI; } v.yaw += ((q.dir > 0 ? 0 : Math.PI) - v.yaw) * Math.min(1, dt * 11); g.rotation.y = v.yaw;
           v.sp = (v.sp || 0) + ((on ? 15 : 0) - (v.sp || 0)) * Math.min(1, dt * 3); m.bit.rotation.x += dt * v.sp; const f = Math.max(0, q.fuel / 13); m.needle.rotation.z = 2.2 - f * 4.4 + (on ? Math.sin(t * 40) * 0.05 : 0);
@@ -186,6 +198,12 @@ export class ThingViews {
       case 'bellring': fx.ring(e.x, e.y, 0.1, 3.2, 0xffd070); burst(16, [1.6, 1.25, 0.5], 1, 1.4); R.flash(e.x, e.y, 1, 14, 0xffd080, 1.2, 12); R.kick(0.12); break;
       case 'bellwon': burst(30, [1.7, 1.3, 0.5], 1.3, 2.4); R.flash(e.x, e.y, 1.2, 18, 0xffd080, 1.6, 14); fx.ring(e.x, e.y, 0.2, 3.5, 0xffe0a0); break;
       case 'gilt': burst(30, [1.8, 1.3, 0.4], 1.3, 2); fx.debris(e.x, e.y, z, { gold: true, n: 16, speed: 6, size: 0.1 }); R.flash(e.x, e.y, 1, 16, 0xffc050, 1.2, 12); R.shake(0.2); break;
+      case 'dogfind': case 'doggrowl': case 'dogfound': case 'dogpet': case 'dogbark': {
+        const D = (W.things || []).find((q) => q.k === 'dog'), dv = D && R.views && R.views.get && R.views.get('q' + D.id); if (dv) { dv.bark = e.k === 'dogpet' ? 0 : 0.5; if (e.k === 'dogpet' || e.k === 'dogfound') dv.happy = e.k === 'dogpet' ? 3 : 1.4; }
+        if (e.k === 'dogpet') for (let i = 0; i < 9; i++) fx.glint(e.x + (Math.random() - 0.5) * 0.9, e.y + Math.random() * 0.7, 0.8, 0.8, [1.8, 0.5, 0.75]); if (e.k === 'dogfound') { burst(16, [1.7, 1.3, 0.5], 1, 1.2); fx.debris(e.x, e.y - 0.4, z, { n: 12, speed: 4, size: 0.1 }); R.flash(e.x, e.y, 1, 9, 0xffd080, 0.8, 8); } break;
+      }
+      case 'dogdig': fx.debris(e.x, e.y + 0.05, z, { n: 4, speed: 3.4, size: 0.07 }); fx.dust(e.x, e.y + 0.05, z, { n: 3, s0: 0.15, s1: 0.7, life: 0.8, a: 0.4 }); break;
+      case 'doghop': fx.dust(e.x, e.y, z, { n: 3, s0: 0.15, s1: 0.6, life: 0.6, a: 0.25 }); break;
       case 'drillgo': fx.dust(e.x, e.y, z, { n: 12, s0: 0.4, s1: 2, life: 1.5, a: 0.5 }); R.kick(0.18); break;
       case 'drilloff': fx.dust(e.x, e.y, z, { n: 10, s0: 0.3, s1: 1.7, life: 1.4, a: 0.45 }); break;
       case 'drillstop': fx.sparks(e.x, e.y, z + 0.4, { n: 18, speed: 6 }); R.kick(0.2); break;

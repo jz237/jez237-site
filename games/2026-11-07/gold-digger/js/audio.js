@@ -57,7 +57,25 @@ export class Audio {
       return b;
     } catch { return null; }
   }
+  // the dog is synthesised: a throat (a falling buzz) through a mouth (two moving resonances) with some breath in it
+  voiceDog() {
+    const sr = this.ctx.sampleRate, mk = (name, len, f) => { const b = this.ctx.createBuffer(1, Math.ceil(sr * len), sr), d = b.getChannelData(0); f(d, sr); let m = 0; for (const v of d) m = Math.max(m, Math.abs(v)); for (let i = 0; i < d.length; i++) d[i] *= 0.85 / (m || 1); this.buf.set(name, b); };
+    const throat = (d, i0, n, pitch, env, f1, f2, breath) => {
+      let ph = 0, a1 = 0, a2 = 0, b1 = 0, b2 = 0, r = 1234567;
+      for (let i = 0; i < n && i0 + i < d.length; i++) {
+        const u = i / n; ph += pitch(u) / sr; ph -= Math.floor(ph); r = (r * 16807) % 2147483647; const src = (1 - 2 * ph) * (ph < 0.5 ? 1 : 0.55) + (r / 1073741823.5 - 1) * breath;
+        const res = (x1, x2, f, q) => { const w = 2 * Math.PI * f / sr, k = Math.exp(-w / (2 * q)); return [2 * k * Math.cos(w), -k * k]; };
+        const [p, q] = res(0, 0, f1(u), 3.2), y1 = src + p * a1 + q * a2; a2 = a1; a1 = y1; const [p2, q3] = res(0, 0, f2(u), 5), y2 = src + p2 * b1 + q3 * b2; b2 = b1; b1 = y2;
+        d[i0 + i] += Math.tanh((y1 * 0.22 + y2 * 0.12) * 1.6) * env(u);
+      }
+    };
+    const woof = (d, at, k) => throat(d, Math.floor(at * sr), Math.floor(0.17 * sr), (u) => k * (190 + 260 * Math.sin(Math.PI * Math.min(1, u * 1.5 + 0.18))), (u) => Math.min(1, u * 22) * (1 - u) ** 1.6, (u) => 520 + 620 * Math.sin(Math.PI * Math.min(1, u * 1.3)), (u) => 1500 + 500 * Math.sin(Math.PI * u), 0.5);
+    mk('bark', 0.5, (d) => { woof(d, 0, 1.05); woof(d, 0.25, 0.98); }); mk('bark1', 0.2, (d) => woof(d, 0, 1.1));
+    mk('growl', 0.95, (d) => throat(d, 0, d.length, (u) => 78 + 9 * Math.sin(u * 40), (u) => Math.min(1, u * 5) * Math.min(1, (1 - u) * 4) * (0.65 + 0.35 * Math.sin(u * 150)), () => 430, () => 1050, 0.9));
+    mk('whine', 0.6, (d) => throat(d, 0, d.length, (u) => 620 + 330 * Math.sin(Math.PI * u) + 14 * Math.sin(u * 60), (u) => Math.min(1, u * 8) * (1 - u), () => 950, () => 1900, 0.06));
+  }
   async loadAll() {
+    try { this.voiceDog(); } catch (e) { console.warn('dog', e); }
     const jobs = [];
     for (const n of SFX) jobs.push([n, `${this.base}audio/${n}.mp3${V}`]);
     for (const n of VOICE) jobs.push(['v_' + n, `${this.base}voice/v_${n}.mp3${V}`]);

@@ -32,7 +32,7 @@ export function modRamp(ramp, mods) {
 export function placeThings(W, seed) {
   const M = W.M;
   W.trs = seed >>> 0; W.things = []; W.jobs = []; W.combo = 0; W.comboT = 0; W.comboBest = 0; W.prompt = null; W.purse = W.purse || 0;
-  W.tally = { smash: 0, lamps: 0, critter: 0, geode: 0, chime: 0, rat: 0, cart: 0, shrine: 0, fish: 0, chute: 0, bounce: 0, wares: 0, veins: 0, wisp: 0, stew: 0, buff: 0, jobGold: 0, rescue: 0, bell: 0, gilt: 0, mimic: 0, spider: 0, bore: 0 };
+  W.tally = { smash: 0, lamps: 0, critter: 0, geode: 0, chime: 0, rat: 0, cart: 0, shrine: 0, fish: 0, chute: 0, bounce: 0, wares: 0, veins: 0, wisp: 0, stew: 0, buff: 0, jobGold: 0, rescue: 0, bell: 0, gilt: 0, mimic: 0, spider: 0, bore: 0, dog: 0 };
   W.mate = null;
   W.levelEvent = null;
   const uid = () => W.uid++;
@@ -175,6 +175,11 @@ export function placeThings(W, seed) {
     if (h < p.y + 10 && at(x, h) === T.ROCK) add('spider', p.x, h - 0.5, { st: 'up', b: d, top: h, bot: p.y, hp: 2, cd: 0, ty: p.y });
   }
   if (E === 'tremor') W.tremorT = 14;
+  // the mine dog, and what lies buried where only a dog would look
+  if (W.dog !== null) {
+    for (let k = 0; k < 3; k++) if ((p = take(shuffled(mid).slice(0, 3), 1) || take(mid, 1))) add('sniff', p.x, p.y, {});
+    add('dog', M.start.x - 0.45, M.start.y, { st: 'cage', coat: W.dog, face: 1, vx: 0, vy: 0, md: 0, tr: [], seen: [] });
+  }
   makeJobs(W);
 }
 
@@ -405,6 +410,7 @@ export function findPrompt(W, P) {
     else if (t.k === 'bell' && t.st === 'idle') offer(t.x, t.y, 1.2, { id: t.id, k: 'bell', text: 'RING FOR A GOLD RUN' });
     else if (t.k === 'chimes' && t.st === 'play') offer(t.x, t.y, 2.6, { id: t.id, k: 'chimes', text: 'HEAR THE TUNE AGAIN' });
   }
+  if (!best) for (const t of W.things) if (t.k === 'dog' && !t.pet && t.calm > 1.1 && t.st === 'follow') offer(t.x, t.y, 1.5, { id: t.id, k: 'dog', text: 'GOOD DOG!' });
   if (W.camps) for (const c of W.camps) if (c.lit && !c.stew) offer(c.x, c.y, 1.5, { id: c.id, k: 'camp', text: 'COOK A STEW' });
   return best;
 }
@@ -423,6 +429,7 @@ export function useThing(W, P, api) {
     t.st = 'run'; t.t = t.lim; t.n = 0; t.sw = 1; for (const [x, y] of t.run) W.loot.push({ id: W.uid++, k: 'gold', x, y, v: 60 + 10 * Math.min(4, W.biome), got: false, fly: false, ex: 1, bell: t.id });
     api.ev(W, 'bellring', { x: t.x, y: t.y + 1.7, n: t.run.length, lim: t.lim });
   }
+  if (q.k === 'dog') { t.pet = 1; t.calm = 0; const h = P.hp < P.maxHp; if (h) P.hp++; else P.oil = Math.min(P.oilMax, P.oil + 15); api.ev(W, 'dogpet', { x: t.x, y: t.y + 0.7, heal: h, coat: t.coat }); }
   if (q.k === 'drill') { t.st = 'ride'; t.f = null; t.v = 0; t.vy = 0; t.jh = true; t.bl = 0; P.ride = t.id; api.ev(W, 'drillgo', { x: t.x, y: t.y + 0.8 }); }
   if (q.k === 'cart') { t.st = 'roll'; t.dir = Math.abs(P.x - t.x) > 0.25 ? (t.x > P.x ? 1 : -1) : P.face; t.v = 1.2; W.tally.cart++; api.ev(W, 'cartgo', { x: t.x, y: t.y + 0.4 }); }
   if (q.k === 'chimes') { t.st = 'show'; t.t = -0.2; t.step = -1; t.prog = 0; }
@@ -494,6 +501,59 @@ function stepMiner(W, t, P, dt, api) {
     for (const b of W.bats) if (b.st !== 'dead' && b.st !== 'hang' && D2(b.x, b.y, t.x, t.y + 1.1) < 3.2) { api.killBat(W, b, P); t.cd = 3; t.hit = 0.34; return; }
     for (const c of W.crawlers) if (!c.dead && D2(c.x, c.y, t.x, t.y) < 2.4) { c.dead = true; W.stats.kills++; api.addScore(W, LOOT.kill.crawler, c.x, c.y); api.ev(W, 'kill', { what: 'crawler', x: c.x, y: c.y + 0.3 }); t.cd = 3; t.hit = 0.34; return; }
   }
+}
+// ------------------------------------------------------------------ the mine dog: runs in your footsteps, rides on your back up ladders and through
+// water, fetches gold that lies near, digs where something is buried, and growls at what is not what it seems
+function clearRun(M, x0, x1, y) {
+  const a = Math.floor(Math.min(x0, x1)), b = Math.floor(Math.max(x0, x1)), fy = Math.floor(y + 0.05);
+  for (let x = a; x <= b; x++) { const t = tileAt(M, x, fy), u = tileAt(M, x, fy - 1); if (solidT(M, x, fy) || t === T.SPIKES || t === T.WATER || t === T.LAVA || !(solidT(M, x, fy - 1) || u === T.PLANK || u === T.LADDER) || u === T.CRUMBLE) return false; }
+  return true;
+}
+function stepDog(W, t, P, dt, api) {
+  const M = W.M, X = W.exitCage; t.t += dt; t.calm = Math.abs(P.vx) < 0.3 && P.ground && !P.pickT && Math.abs(P.x - t.x) < 1.6 ? (t.calm || 0) + dt : 0;
+  if (X && X.state === 'down') { t.st = 'lift'; t.x += (M.exit.x + 0.62 - t.x) * Math.min(1, dt * 6); t.y = X.y; t.vx = 0; t.face = -1; return; }
+  if (P.inCage) { t.st = 'cage'; t.x = P.x - 0.62; t.y = P.y; t.face = 1; return; }
+  if (P.dead) { t.vx = t.vy = 0; return; }
+  if (t.st === 'cage') { t.st = 'follow'; t.tr.length = 0; }
+  const hop = () => { t.st = 'follow'; t.tr.length = 0; t.x = P.x - P.face * 0.4; if (solidT(M, Math.floor(t.x), Math.floor(P.y + 0.1))) t.x = P.x; t.y = P.y; t.md = 0; };
+  // on your back: ladders, ropes, water, long jumps
+  const up = P.state === 'climb' || P.inWater, d2 = D2(t.x, t.y, P.x, P.y);
+  if (t.st === 'pack') {
+    const k = Math.min(1, dt * 14); t.x += (P.x - P.face * (P.state === 'climb' ? 0 : 0.24) - t.x) * k; t.y += (P.y + 0.92 - t.y) * k; t.face = P.face; t.vx = P.vx;
+    t.off = !up && P.ground ? (t.off || 0) + dt : 0; if (t.off > 0.12) { hop(); api.ev(W, 'doghop', { x: t.x, y: t.y }); } return;
+  }
+  const carry = t.has ? W.loot.find((l) => l.id === t.has && !l.got) : null; if (!carry) t.has = 0;
+  const x0 = t.x, y0 = t.y, runTo = (x, sp) => { const dx = x - t.x, s = Math.min(Math.abs(dx), sp * dt); t.x += Math.sign(dx) * s; return Math.abs(dx) - s < 0.05; };
+  if (t.st === 'go' || t.st === 'dig') {
+    const q = t.st === 'go' && t.gk === 'loot' ? W.loot.find((l) => l.id === t.goal && !l.got) : W.things.find((o) => o.id === t.goal && o.st !== 'gone');
+    if (!q || D2(q.x, q.y, P.x, P.y) > 110 || (t.st === 'go' && t.t > 3)) t.st = 'back';
+    else if (t.st === 'go') { if (runTo(q.x, 7.2)) { if (t.gk === 'loot') { t.has = q.id; t.st = 'back'; } else { t.st = 'dig'; t.t = 0; api.ev(W, 'dogfind', { x: t.x, y: t.y + 0.8, coat: t.coat }); } } }
+    else {
+      if (Math.floor(t.t / 0.24) !== Math.floor((t.t - dt) / 0.24)) api.ev(W, 'dogdig', { x: t.x + t.face * 0.35, y: t.y });
+      if (t.t > 1.5) { q.st = 'gone'; q.t = 0; t.st = 'back'; t.t = 0; W.tally.dog++; const pts = api.addScore(W, 300, t.x, t.y); spill(W, t.x + t.face * 0.3, t.y + 0.2, 6, 80 + 18 * Math.min(4, W.biome), 6); if (trnd(W) < 0.45) gemDrop(W, t.x, t.y + 0.2); if (trnd(W) < 0.3) W.loot.push({ id: W.uid++, k: 'heart', x: t.x, y: t.y + 0.4, vx: tr(W, -1, 1), vy: 5, fly: true, got: false, t: 0 }); api.ev(W, 'dogfound', { x: t.x, y: t.y + 0.6, v: pts, coat: t.coat }); }
+    }
+    t.tr.length = 0;
+  } else if (t.st === 'back') {
+    t.tr.length = 0; if (Math.abs(P.y - t.y) < 0.6 && clearRun(M, t.x, P.x, t.y)) { if (runTo(P.x - Math.sign(P.x - t.x) * 0.5, 7.6)) { t.st = 'follow'; t.md = 0; } } else if (P.ground || up) { hop(); api.ev(W, 'doghop', { x: t.x, y: t.y }); }
+  } else {
+    const q0 = t.tr, L = q0.length ? q0[q0.length - 1] : null, mode = P.ground ? 0 : 3;
+    if (up && d2 < 5) { t.st = 'pack'; t.off = 0; q0.length = 0; api.ev(W, 'doghop', { x: t.x, y: t.y }); return; }
+    if ((L && D2(L[0], L[1], P.x, P.y) > 9) || d2 > 140) { hop(); return; }
+    if (!L || D2(L[0], L[1], P.x, P.y) > 0.06) q0.push([Math.round(P.x * 1000) / 1000, Math.round(P.y * 1000) / 1000, up ? 1 : mode]);
+    const lag = q0.length * 0.25; let go = lag > 1.0 || (t.md === 3 && q0.length) ? Math.min(13, 3 + Math.max(0, lag - 1) * 2.6) * dt : 0;
+    while (go > 0 && q0.length) { const q = q0[0], dx = q[0] - t.x, dy = q[1] - t.y, d = Math.hypot(dx, dy); if (d <= go) { t.x = q[0]; t.y = q[1]; t.md = q[2]; q0.shift(); go -= d + 1e-4; } else { t.x += dx / d * go; t.y += dy / d * go; go = 0; } }
+    if (t.md === 1 && up) { t.st = 'pack'; t.off = 0; q0.length = 0; return; }
+    // anything worth running for?
+    if (W.n % 24 === 0 && t.md === 0 && P.ground && !P.ride && lag < 5) {
+      let b = null, bd = 7;
+      for (const o of W.things) { if (o.k === 'sniff' && o.st !== 'gone' && Math.abs(o.y - t.y) < 0.6 && Math.abs(o.x - t.x) < bd && clearRun(M, t.x, o.x, t.y)) { b = o; t.gk = 'sniff'; bd = Math.abs(o.x - t.x); } else if (((o.k === 'mimic' && o.st === 'idle') || (o.k === 'spider' && o.st === 'up' && o.bot < t.y + 1)) && !t.seen.includes(o.id) && Math.abs(o.x - t.x) < 5 && Math.abs((o.k === 'mimic' ? o.y : o.bot) - t.y) < 2) { t.seen.push(o.id); t.grr = 1.3; t.face = o.x > t.x ? 1 : -1; api.ev(W, 'doggrowl', { x: t.x, y: t.y + 0.8, tx: o.x, what: o.k, coat: t.coat }); } }
+      if (!b) for (const l of W.loot) if (!l.got && !l.fly && !l.bell && (l.k === 'gold' || l.k === 'gem') && Math.abs(l.y - t.y) < 0.75 && Math.abs(l.x - P.x) > 1.6 && Math.abs(l.x - t.x) < Math.min(bd, 5) && clearRun(M, t.x, l.x, t.y)) { b = l; t.gk = 'loot'; bd = Math.abs(l.x - t.x); }
+      if (b) { t.goal = b.id; t.st = 'go'; t.t = 0; }
+    }
+  }
+  t.grr = Math.max(0, (t.grr || 0) - dt); t.vx = (t.x - x0) / dt; t.vy = (t.y - y0) / dt;
+  if (Math.abs(t.vx) > 0.4) t.face = t.vx > 0 ? 1 : -1; else if (t.st === 'follow' && !t.grr && Math.abs(P.x - t.x) > 0.4) t.face = P.x > t.x ? 1 : -1;
+  if (carry && t.has) { carry.x = t.x + t.face * 0.42; carry.y = t.y + 0.12; carry.fly = false; }
 }
 // ------------------------------------------------------------------ step
 // walk along a floor, turning at walls, gaps, spikes and water; returns true when it had to turn
@@ -634,6 +694,7 @@ export function updateThings(W, dt, P, api) {
         if (t.st !== 'gone' && t.run > 20) { t.st = 'gone'; t.t = 0; api.ev(W, 'ratgone', { x: t.x, y: t.y + 0.2 }); }
         break;
       }
+      case 'dog': stepDog(W, t, P, dt, api); break;
       case 'drill': if (t.st === 'ride') stepDrill(W, t, P, dt, api); break;
       case 'mimic': {
         t.t += dt; t.cd = Math.max(0, t.cd - dt); t.stun = Math.max(0, (t.stun || 0) - dt);

@@ -35,7 +35,7 @@ export function makeWorld(o) {
   const up = c.up || {};
   const maxHp = mods.includes('glass') ? 1 : Math.max(1, START.hearts + (up.heart || 0) + D.hearts);
   const W = {
-    v: 1, seed, rs: hash(seed, depth, level, n, 99), n: 0, t: 0, mode: o.mode || 'campaign', diff, endless, depth, level, endlessN: n, biome, isBoss, mods, purse: c.purse || 0, camp: c.camp || null,
+    v: 1, seed, rs: hash(seed, depth, level, n, 99), n: 0, t: 0, mode: o.mode || 'campaign', diff, endless, depth, level, endlessN: n, biome, isBoss, mods, purse: c.purse || 0, camp: c.camp || null, dog: c.dog ?? null,
     ramp, M, ev: [], over: false, clear: false, clearT: 0, score: c.score || 0, lifePts: c.lifePts || 0,
     lives: c.lives ?? Math.max(1, START.lives + D.lives), cp: { x: M.start.x, y: M.start.y }, cpIdx: -1,
     stats: { gold: 0, gems: 0, kills: 0, secrets: 0, finds: 0, hits: 0, deaths: 0, time: 0, goldGot: 0, seen: 0, chests: 0 },

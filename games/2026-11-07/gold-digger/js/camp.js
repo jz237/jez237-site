@@ -3,6 +3,7 @@
 import * as THREE from '../vendor/three.module.min.js';
 import * as MD from './models.js?v=22';
 import { hdr, Kit, protoMake as make, by, PAL as C, modelRng as rng, modelFbm as fbm, box, cyl, sph, hemi, tor, cone, rbox, lathe, tube, plate, lump } from './models.js?v=22';
+import { mineDog, poseDog } from './models2.js?v=22';
 import { BUILDINGS, FOLK } from './content.js?v=22';
 import { CALM } from './fx.js?v=22';
 
@@ -213,7 +214,7 @@ function put(R, key) {
   g.add(s); Cp.G.add(g); const at = (Cp.at[key] = { g, m, wheel: by(m, 'wheel'), beacon: by(m, 'beacon'), smoke: b.smoke.map((p) => [p[0] + x, p[1], p[2] - 2.6]), fires: b.fires.map((p) => [p[0] + x, p[1], p[2] - 2.6, p[3]]), lights: b.lights.map((p) => ({ x: p[0] + x, y: p[1], z: p[2] - 2.6, col: p[3], int: p[4], range: p[5] })) });
   if (at.beacon) for (const q of [0, Math.PI]) { const c = new THREE.Mesh(new THREE.ConeGeometry(1.5, 13, 24, 1, true), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'varying float vY; varying vec3 vN, vV; void main(){ vY = uv.y; vec4 p = modelViewMatrix * vec4(position,1.); vN = normalMatrix * normal; vV = -p.xyz; gl_Position = projectionMatrix * p; }', fragmentShader: 'varying float vY; varying vec3 vN, vV; void main(){ float e = min(1., abs(dot(vN, vV)) / max(1e-4, length(vN) * length(vV))); gl_FragColor = vec4(vec3(1.,.82,.5) * pow(clamp(vY, 0., 1.), 2.2) * e * e * .34, 1.); }' })); c.rotation.z = P2; c.position.x = -6.7; const h = new THREE.Group(); h.rotation.y = q; h.add(c); at.beacon.add(h); }
 }
-export function loadCamp(R, lv, folk) {
+export function loadCamp(R, lv, folk, coat = 0) {
   if (R.living) { R.living.dispose(); R.living = null; } if (R.loose) { R.loose.dispose(); R.loose = null; }
   for (const c of [...R.level.children]) { R.level.remove(c); c.traverse?.((o) => { if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose(); }); }
   R.views.clear(); R.emitters = []; R.fx.clear(); R.boss = null; R.cave = null; R.M = null;
@@ -239,6 +240,7 @@ export function loadCamp(R, lv, folk) {
   { const N = CALM.on ? 260 : 950, g = new THREE.BufferGeometry(), p = new Float32Array(N * 3); for (let i = 0; i < N; i++) { p[i * 3] = (r() - 0.5) * 26; p[i * 3 + 1] = r() * 9; p[i * 3 + 2] = -9 + r() * 17; } g.setAttribute('position', new THREE.BufferAttribute(p, 3)); Cp.flakes = new THREE.Points(g, new THREE.PointsMaterial({ map: R.tex.glow, color: new THREE.Color(0.75, 0.85, 1.05), size: 0.1, transparent: true, opacity: 0.8, depthWrite: false })); Cp.flakes.frustumCulled = false; G.add(Cp.flakes); }
   // who lives here: each keeps near the building of their trade, the rest round the fire
   folk.forEach((w, i) => { const F = FOLK[w], key = F && HOME[F[1]]; if (!key) return; const k = lv[key] || key === 'fire' ? key : 'fire', hx = X(k), d = R.miner(w); if (!d.body) return; G.add(d.root); Cp.folk.push({ w, d, key: k, hx, x: hx + (i % 2 ? 1 : -1) * (1.6 + (i * 0.63) % 1.5), z: 1.1 + (i * 0.47) % 1.2, tx: 0, tz: 0, t: 1 + i * 0.7 % 4, go: 0, face: i % 2 ? -1 : 1, hit: 0 }); });
+  { const m = mineDog(coat); m.group.traverse((o) => { if (o.isMesh) o.castShadow = true; }); m.group.scale.setScalar(1.2); G.add(m.group); Cp.dog = { m, v: {}, x: Cp.digX + 1.1, yaw: -0.5, idle: 0 }; }
   if (!R.player) R.makePlayer(); R.player.root.visible = true; R.player.root.traverse((o) => { if (o.isMesh) o.visible = true; });
 }
 // a stage has just gone up: swap the model, with a shower of dust, sparks and a bit of a bounce
@@ -258,6 +260,8 @@ export function campFrame(R, dt, stop) {
   { const p = Cp.flakes.geometry.attributes.position; for (let i = 0; i < p.count; i++) { let y = p.getY(i) - dt * (0.55 + (i % 7) * 0.09), xx = p.getX(i) + dt * (0.28 + Math.sin(t * 0.7 + i) * 0.3); if (y < 0) y += 9; if (xx > 13) xx -= 26; p.setXYZ(i, xx, y, p.getZ(i)); } p.needsUpdate = true; Cp.flakes.position.x = cx; }
   // you, walking over to whatever you are looking at
   const pl = R.player, want = x - (stop === 'fire' ? 3.0 : 3.45), walk = Math.abs(want - Cp.digX) > 0.05; const v = Math.max(-5.2, Math.min(5.2, (want - Cp.digX) * 3)); if (walk) Cp.digX += v * dt; if (pl.dig) pl.dig.update(dt, { x: Cp.digX, y: 0, z: 1.15, yaw: walk ? (v > 0 ? 0 : Math.PI) : -0.7, face: v > 0 ? 1 : -1, vx: walk ? v : 0, vy: 0, ground: true, pickF: -1, throwF: -1, aim: 0 }); for (const m of pl.mats) m.emissive.setRGB(0, 0, 0);
+  // the dog, at your heel
+  { const D = Cp.dog, wx = Cp.digX + (walk ? (v > 0 ? -1.15 : 1.15) : 1.05), d = wx - D.x, s = Math.max(-7, Math.min(7, d * 4)), run = Math.abs(d) > 0.06; if (run) D.x += s * dt; D.idle = run ? 0 : D.idle + dt; const yaw = run ? (s > 0 ? 0 : -Math.PI) : -0.55; let dy = yaw - D.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2; D.yaw += dy * Math.min(1, dt * 11); D.m.group.rotation.y = D.yaw; D.m.group.position.set(D.x, 0, 1.5); poseDog(D.m, D.v, dt, t, run && Math.abs(s) > 0.3 ? 'run' : D.idle > 0.9 ? 'sit' : 'stand', Math.abs(s), { glad: 0.7 }); }
   // the miners, about their evening
   for (const f of Cp.folk) {
     const on = Math.abs(f.x - cx) < 13; f.d.root.visible = on; if (!on) continue; f.t -= dt;

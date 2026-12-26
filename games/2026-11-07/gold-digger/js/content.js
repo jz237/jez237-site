@@ -128,3 +128,6 @@ export const BUILDINGS = [
   { key: 'doctor', name: 'INFIRMARY', col: '#ff9ac0', stages: ['A tent with two cots', 'A cabin with clean sheets', 'A small hospital with a garden'], fx: (n) => (n >= 3 ? 'Two hearts mend on every ride down, and you start with an extra life' : `${n === 1 ? 'A heart mends' : 'Two hearts mend'} on every ride down`) },
 ];
 export const BUILD_COST = [800, 2400, 5600];
+
+// ------------------------------------------------------------------ 2.2: the mine dog. [name, back, belly, ears, collar]
+export const DOGS = [['NUGGET', 0xb8742e, 0xe8c890, 0x7a4420, 0xc0302a], ['COAL', 0x26221f, 0xa8642c, 0x181513, 0xe0a030], ['SNOWBALL', 0x9c9a98, 0xb8b4ae, 0x5e5a58, 0x2f6fc0], ['DOMINO', 0xa29c92, 0xaaa49a, 0x1c1a19, 0x2f9a4a]];

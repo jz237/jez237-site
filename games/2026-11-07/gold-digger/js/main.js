@@ -10,7 +10,7 @@ import { Audio } from './audio.js?v=22';
 import { Input } from './input.js?v=22';
 import { Scores, NO_POST } from './scores.js?v=22';
 import { Recorder, Replay } from './replay.js?v=22';
-import { CRITTERS, MINERALS, FISH, BUFFS, MODS, MOLE_LINES, SIGNS, comboMul, FOLK, TRADES, BUILDINGS, BUILD_COST } from './content.js?v=22';
+import { CRITTERS, MINERALS, FISH, BUFFS, MODS, MOLE_LINES, SIGNS, comboMul, FOLK, TRADES, BUILDINGS, BUILD_COST, DOGS } from './content.js?v=22';
 import { loadRide, rideFrame, rideEvent } from './cart.js?v=22';
 import { makeRide, stepRide, drive } from './ride.js?v=22';
 import { loadCamp, campFrame, campBuilt as campShow, STOPS } from './camp.js?v=22';
@@ -168,6 +168,7 @@ function startEndless(o = {}) {
   if (!run.auto) { journal.life.runs = (journal.life.runs || 0) + 1; store.set('journal', journal); }
   loadLevel();
 }
+const dogCoat = () => { const r = loadout.dog && unlocks.includes(loadout.dog) ? rewardOf(loadout.dog) : null; return r ? r.coat : 0; };
 function levelSeed(run) { return hash(run.seed, run.depth, run.level, run.endlessN) >>> 0; }
 function loadLevel() {
   const run = G.run;
@@ -175,6 +176,7 @@ function loadLevel() {
   run.carry.camp = run.camp || null;
   if (run.camp && run.camp.doctor && run.carry.hp !== undefined) run.carry.hp += Math.min(2, run.camp.doctor);   // the infirmary: a heart or two mends on the ride down
   run.carry.perks = run.auto || run.solo ? [] : loadout.perks.slice();
+  run.carry.dog = loadout.dog === 'none' && !run.auto && !run.solo ? null : run.solo || run.auto ? 0 : dogCoat();
   run.carry.purse = run.purse;
   const mods = [...(run.mods || []), ...(run.nextMods || [])]; run.nextMods = null;
   const W = makeWorld({ seed: levelSeed(run), mode: run.mode === 'endless' ? 'endless' : 'campaign', diff: run.diff, depth: run.depth, level: run.level, endlessN: run.endlessN, carry: run.carry, mods });
@@ -254,7 +256,7 @@ function levelDone() {
   }, FIXED ? 0 : 900);
 }
 // everything a level earned goes into the lifetime records, once, whether it was finished or not
-const LIFE = ['smash', 'lamps', 'critter', 'geode', 'chime', 'rat', 'cart', 'shrine', 'fish', 'chute', 'bounce', 'wares', 'veins', 'wisp', 'stew', 'buff', 'rescue', 'bell', 'gilt', 'mimic', 'spider', 'bore'];
+const LIFE = ['smash', 'lamps', 'critter', 'geode', 'chime', 'rat', 'cart', 'shrine', 'fish', 'chute', 'bounce', 'wares', 'veins', 'wisp', 'stew', 'buff', 'rescue', 'bell', 'gilt', 'mimic', 'spider', 'bore', 'dog'];
 function bank(W, cleared) {
   const run = G.run; if (!run || run.auto || !W || G.banked === W) return; G.banked = W;
   const L = journal.life, add = (k, v) => { if (v) L[k] = (L[k] || 0) + v; }, t = W.tally || {}, jobs = (W.jobs || []).filter((j) => j.done).length;
@@ -266,7 +268,7 @@ function bank(W, cleared) {
   { const v = Math.round(W.stats.gold * 0.25) + (cleared ? journal.folk.length * 25 : 0) + (t.rescue || 0) * 300; if (v) { camp.fund += v; W.sent = v; run.sent = (run.sent || 0) + v; store.set('camp', camp); } }
   if (cleared && !W.endless && !run.solo) { const k = W.depth + '.' + W.level; journal.starsBy[k] = Math.max(journal.starsBy[k] || 0, jobs); journal.stars = Object.values(journal.starsBy).reduce((a, b) => a + b, 0); }
   saveJournal();
-  if (L.bell >= 3) award('bell3'); if (L.gilt >= 3) award('gilt3'); if (L.mimic) award('mimic1'); if (L.bore >= 250) award('bore250'); if (L.spider >= 15) award('spider15');
+  if (L.bell >= 3) award('bell3'); if (L.gilt >= 3) award('gilt3'); if (L.mimic) award('mimic1'); if (L.bore >= 250) award('bore250'); if (L.dog >= 10) award('dog10'); if (L.spider >= 15) award('spider15');
   if (W.sweep) award('sweep'); if (journal.jobs >= 25) award('jobs25'); if (journal.stars >= 45) award('stars45'); if (L.streak >= 25) award('streak25'); if (L.rat >= 5) award('ratking'); if (L.chime >= 5) award('maestro'); if (journal.lamps >= 50) award('lamps50'); if (L.smash >= 200) award('smash200');
 }
 function saveDaily(W, stars) {
@@ -536,6 +538,7 @@ function drawLocker() {
     const eq = kind === 'perk' ? loadout.perks : [loadout[kind]];
     let h = `<h3>${title}</h3><div class="lgrid">`;
     if (def) h += `<button class="lock-it${!loadout[kind] ? ' on' : ''}" data-eq="${kind}:"><b>${def[0]}</b><small>${def[1]}</small><em>${!loadout[kind] ? 'EQUIPPED' : 'TAP TO EQUIP'}</em></button>`;
+    if (kind === 'dog') h += `<button class="lock-it${loadout.dog === 'none' ? ' on' : ''}" data-eq="dog:none"><b>NO DOG</b><small>It will wait by the campfire</small><em>${loadout.dog === 'none' ? 'EQUIPPED' : 'TAP TO EQUIP'}</em></button>`;
     for (const r of list) {
       const got = unlocks.includes(r.key), [hv, n] = r.need(journal), on = eq.includes(r.key);
       const sw = r.col ? `<i style="background:#${r.col.toString(16).padStart(6, '0')}"></i>` : r.mat ? `<i style="background:#${r.mat.color.toString(16).padStart(6, '0')}"></i>` : '';
@@ -545,7 +548,7 @@ function drawLocker() {
     return h + '</div>';
   };
   $('lk-sum').textContent = `${unlocks.length} OF ${REWARDS.length} UNLOCKED · PERKS ${loadout.perks.length} / ${MAX_PERKS}`;
-  $('lk-body').innerHTML = sec('lamp', 'LAMP COLOUR', ['MINER\'S AMBER', 'The old warm flame']) + sec('pick', 'PICK', ['STEEL PICK', 'Plain and honest']) + sec('perk', `PERKS · EQUIP UP TO ${MAX_PERKS}`);
+  $('lk-body').innerHTML = sec('lamp', 'LAMP COLOUR', ['MINER\'S AMBER', 'The old warm flame']) + sec('pick', 'PICK', ['STEEL PICK', 'Plain and honest']) + sec('dog', 'MINE DOG', ['NUGGET', 'Has been here longer than you']) + sec('perk', `PERKS · EQUIP UP TO ${MAX_PERKS}`);
 }
 function equip(kind, key) {
   if (kind === 'perk') {
@@ -597,7 +600,7 @@ function openCamp() {
   if (G.state !== 'title') return;
   A.unlock(); G.state = 'basecamp'; G.mode = 'title'; if (G.campSel == null) G.campSel = 3;
   $('hud').classList.add('hidden'); $('demo-badge').classList.add('hidden');
-  loadCamp(R, camp.lv, journal.folk); show('basecamp'); drawCamp(); A.playMusic('title'); if (A.ctx) A.setBed('amb', 'amb4', 0.16);
+  loadCamp(R, camp.lv, journal.folk, loadout.dog === 'none' ? 0 : dogCoat()); show('basecamp'); drawCamp(); A.playMusic('title'); if (A.ctx) A.setBed('amb', 'amb4', 0.16);
 }
 function campGo(d) { G.campSel = (G.campSel + d + STOPS.length) % STOPS.length; A.play('uimove', { vol: 0.5 }); drawCamp(); }
 function drawCamp() {
@@ -694,6 +697,7 @@ const SND = { step: ['step', 0.32, 0.18], land: ['land', 0.5], jump: ['jump', 0.
   mineral: ['shatter', 0.7], tntlit: ['fuse', 0.8], geodehit: ['pick', 0.6, 0.05, 1.5], chimebad: ['pebble', 0.7], chimedone: ['discover', 0.8], rathit: ['bat', 0.6, 0.1, 1.5], ratrobbed: ['bigloot', 0.8], ratrun: ['bat', 0.5, 0.05, 1.7], ratgone: ['shadefade', 0.5], poor: ['uiback', 0.6], noneed: ['uiback', 0.6],
   stew: ['potbreak', 0.4, 0, 0.7], lever: ['clang', 0.7], pour: ['rubble', 0.6], cartgo: ['cart', 0.7], cartcrash: ['rubble', 0.9], cast: ['swim', 0.5], bite: ['splash', 0.7], nobite: ['swim', 0.4], fish: ['splash', 0.8], shrine: ['relic', 0.7], bought: ['gold', 0.8], tremor: ['rumble', 0.9], chirp: ['tinkle', 0.45, 0.06, 1.9],
   lamplit: ['lamp', 0.6], alllamps: ['discover', 0.9], squeak: ['bat', 0.22, 0.12, 1.9], critter: ['tinkle', 0.8, 0.1, 1.4], bounce: ['jump', 0.8, 0.05, 1.5], wisp: ['tinkle', 0.5, 0, 0.8], wispdone: ['discover', 0.7], sign: ['woodknock', 0.4], mole: ['rustle', 0.6], buff: ['life', 0.7], buffend: ['shadefade', 0.4], sweep: ['medal', 0.8], job: ['checkpoint', 0.6], life: ['life', 0.8], projhit: ['splash', 0.5, 0, 1.2], bonk: ['land', 0.3, 0, 1.4], flareout: [null],
+  dogfind: ['bark', 0.5], doggrowl: ['growl', 0.55], dogfound: ['bark1', 0.5], dogpet: ['whine', 0.35], dogdig: ['dig', 0.35, 0.1, 1.5],
   drillgo: ['cart', 0.9, 0, 0.7], drillgrind: ['rubble', 0.28, 0.12, 1.5], drillstop: ['clang', 0.8], drilloff: ['cart', 0.5, 0, 1.3], drillland: ['rubble', 0.9, 0, 0.7],
   mimicwake: ['bossroar', 0.45, 0, 2.1], mimichop: ['woodknock', 0.5, 0.1, 0.8], mimichit: ['hitflesh', 0.7], mimicbite: ['potbreak', 0.6], mimicdead: ['bigloot', 0.9], spiderwarn: ['shade', 0.5, 0.05, 1.7], spiderdrop: ['swing', 0.5, 0, 0.8], spiderhit: ['hitflesh', 0.7, 0.05, 1.3], spiderdead: ['batdie', 0.8, 0.05, 0.8],
   minercall: ['woodknock', 0.7, 0.05, 1.2], minerjoin: ['checkpoint', 0.9], minerhelp: ['tinkle', 0.7], minerhop: ['step', 0.6], rescued: ['medal', 0.9], bellring: ['clang', 1, 0, 0.62], belltick: ['woodknock', 0.55, 0, 1.6], bellwon: ['bigloot', 0.9], belllost: ['shadefade', 0.6], gilt: ['bigloot', 0.9] };
@@ -781,6 +785,10 @@ function onThing(e, W) {
     case 'belllost': caption(`${e.n} OF ${e.of} · ${e.left ? 'RING AGAIN: ' + e.left + (e.left > 1 ? ' TRIES' : ' TRY') + ' LEFT' : 'THE BELL FALLS SILENT'}`); break;
     case 'bellwon': popBanner('GOLD RUN WON', `EVERY PIECE · +${e.v.toLocaleString()}`); break;
     case 'gilt': popBanner('SOLID GOLD', `A GILDED CREATURE BURSTS OPEN · +${e.v.toLocaleString()}`); break;
+    case 'dogpet': hub.bubble(DOGS[e.coat][0], e.heal ? 'Woof! (You feel better already.)' : 'Woof! (Your lamp burns brighter.)', dogAt(W), 2600); break;
+    case 'dogfind': hub.bubble(DOGS[e.coat][0], ['Sniff sniff… WOOF!', 'Woof! Here! Here!', 'Snff. Snff. DIG!'][Math.floor(Math.random() * 3)], dogAt(W), 1800); break;
+    case 'doggrowl': hub.bubble(DOGS[e.coat][0], e.what === 'mimic' ? 'Grrrr. (That chest smells wrong.)' : 'Grrrr. (Something is up there.)', dogAt(W), 2800); break;
+    case 'dogfound': caption(`${DOGS[e.coat][0]} DUG SOMETHING UP · +${e.v.toLocaleString()}`); break;
     case 'drillgo': caption('LEFT AND RIGHT STEER · HOLD UP OR DOWN TO BORE AT A SLANT · JUMP TO GET OFF'); break;
     case 'drilloff': if (e.why === 'empty') caption('OUT OF STEAM'); break;
     case 'mimicdead': popBanner('BITTEN BACK', `+${e.v.toLocaleString()} · AND EVERYTHING IT HAD EATEN`); break;
@@ -789,6 +797,7 @@ function onThing(e, W) {
     case 'streakend': if (e.n >= 8) caption(`STREAK OF ${e.n} · GOLD WAS WORTH ×${comboMul(e.n).toFixed(2)}`); break;
   }
 }
+const dogAt = (W) => () => { const t = (W.things || []).find((q) => q.k === 'dog'); return t ? [t.x, t.y + 1.05] : [0, 0]; };
 const minerAt = (W) => () => { const m = W.things.find((t) => t.k === 'miner'); return m ? [m.x, m.y + 2.05] : [0, 0]; };
 function onFind(e) {
   const W = G.W, run = G.run;
@@ -904,6 +913,7 @@ function tips(W) {
   || tip('wisp', `A blue <b>wisp</b>. Follow it and see where it goes.`, thing(7, 'wisp'))
   || tip('miner', `A <b>lost miner</b>! Press <kbd>${k.use}</kbd> beside them. They follow you to the lift, and their trade helps you on the way.`, thing(7, 'miner'))
   || tip('bell', `The foreman's <b>bell</b>. Ring it with <kbd>${k.use}</kbd>, then grab every piece of gold before the clock runs out.`, thing(5, 'bell'))
+  || tip('dog', `<b>${DOGS[(W.dog ?? 0)][0]}</b> comes along: fetches gold, finds buried treasure and growls at trouble.`, W.dog !== null && !W.isBoss && W.t > 7)
   || tip('drill', `A <b>steam drill</b>! Stand on it and press <b>USE</b>. It goes through rock as if it were cheese.`, (W.things || []).some((q) => q.k === 'drill' && q.st === 'idle' && Math.hypot(q.x - P.x, q.y - P.y) < 5))
   || tip('mimic', `That is no chest! Hit it with the <b>PICK</b>. It is full of gold.`, (W.things || []).some((q) => q.k === 'mimic' && (q.st === 'wake' || q.st === 'hunt') && Math.hypot(q.x - P.x, q.y - P.y) < 6))
   || tip('spider', `A <b>cave spider</b> drops on whoever walks under it. Step aside when the dust falls, then hit it.`, (W.things || []).some((q) => q.k === 'spider' && ['warn', 'drop', 'hang'].includes(q.st) && Math.hypot(q.x - P.x, q.y - P.y) < 9))
@@ -993,7 +1003,8 @@ function toTitle() {
   G.state = 'title'; G.mode = 'title'; G.run = null; G.replay = null;
   $('hud').classList.add('hidden'); $('bossbar').classList.add('hidden'); $('demo-badge').classList.add('hidden'); $('letterbox').classList.add('hidden'); $('find').classList.add('hidden'); $('tut').classList.add('hidden');
   // a quiet scene behind the title: the copper workings in lamp light
-  const W = makeWorld({ seed: 1234, mode: 'campaign', diff: 'normal', depth: 0, level: 0 });
+  const W = makeWorld({ seed: 1234, mode: 'campaign', diff: 'normal', depth: 0, level: 0, carry: { dog: loadout.dog === 'none' ? null : dogCoat() } });
+  { const D = W.things.find((t) => t.k === 'dog'); if (D) { D.x = W.M.start.x + 3.4; D.y = W.M.start.y; D.st = 'follow'; D.face = -1; } }
   W.cage.state = 'landed'; W.players[0].inCage = false; W.players[0].y = W.M.start.y;
   G.W = W; R.load(W);
   G.idleT = 0;
