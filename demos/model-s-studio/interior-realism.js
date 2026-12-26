@@ -56,6 +56,15 @@ export function interiorDetails(model){
  if(armrest)for(const x of [-.094,.094])for(let z=-.074;z<.22;z+=.0042){ray.set(new THREE.Vector3(x,1.1,z),new THREE.Vector3(0,-1,0));const hit=ray.intersectObject(armrest,false)[0];if(hit)points.push({p:hit.point.clone().add(new THREE.Vector3(0,.001,0)),direction:new THREE.Vector3(0,0,1)});}
  const pedals=model.getObjectByName('Surface_023'),grip=new THREE.MeshStandardMaterial({color:'#111519',roughness:.95});let grips=0;
  if(pedals)for(const [x,width,y0,y1] of [[.444,.073,.413,.478],[.28,.022,.409,.51]])for(let y=y0;y<y1;y+=.012){ray.set(new THREE.Vector3(x,y,.6),new THREE.Vector3(0,0,1));const hit=ray.intersectObject(pedals,false)[0];if(hit){const n=hit.face.normal.clone().transformDirection(pedals.matrixWorld);const strip=new THREE.Mesh(new THREE.BoxGeometry(width,.0038,.0018),grip);strip.position.copy(hit.point).addScaledVector(n,.0015);strip.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),n);group.add(strip);grips++;}}
- const stitches=new THREE.InstancedMesh(dash,thread,points.length);points.forEach(({p,direction},i)=>{q.setFromUnitVectors(up,direction);matrix.compose(p,q,new THREE.Vector3(1,1,1));stitches.setMatrixAt(i,matrix);});stitches.instanceMatrix.needsUpdate=true;group.add(stitches);
+ // Keep the two moving seats independent of the stationary armrest.
+ for(const side of [-1,0,1]){
+  const row=points.filter(({p})=>(Math.abs(p.x)<.12?0:Math.sign(p.x))===side);
+  const stitches=new THREE.InstancedMesh(dash,thread,row.length);
+  stitches.name=['passengerSeat seams','armrest seams','driverSeat seams'][side+1];
+  row.forEach(({p,direction},i)=>{
+   q.setFromUnitVectors(up,direction);matrix.compose(p,q,new THREE.Vector3(1,1,1));stitches.setMatrixAt(i,matrix);
+  });
+  stitches.instanceMatrix.needsUpdate=true;group.add(stitches);
+ }
  model.add(group);return {group,stitches:points.length,grips};
 }

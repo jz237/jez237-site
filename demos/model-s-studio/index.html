@@ -8,7 +8,7 @@
 <link rel="canonical" href="https://jez237.com/demos/model-s-studio/">
 <link rel="stylesheet" href="studio.css?v=2"><link rel="stylesheet" href="enhancements.css?v=5">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
-<link rel="stylesheet" href="polish.css?v=2"><link rel="stylesheet" href="explorer.css?v=1"><link rel="stylesheet" href="responsive.css"><link rel="stylesheet" href="tour-embed.css?v=2"></head>
+<link rel="stylesheet" href="polish.css?v=2"><link rel="stylesheet" href="explorer.css?v=1"><link rel="stylesheet" href="responsive.css"><link rel="stylesheet" href="operation.css"><link rel="stylesheet" href="tour-embed.css?v=2"></head>
 <body class="studio">
 <a class="skip-link" href="#studio-controls">Skip to studio controls</a><header class="topbar"><a class="brand" href="../">JEZ237 <span>/ MODEL S STUDIO</span></a><nav class="studio-nav" aria-label="Model S views"><a href="./" aria-current="page">Exterior</a><a href="cockpit">Interior</a><a href="tour">Tour</a><a href="infographic">Infographic</a><a href="manual">Manual</a></nav></header><noscript><style>.workspace{display:none}</style><p class="static-fallback">The 3D studio needs JavaScript. <a class="fallback-link" href="infographic">View the Model S infographic →</a></p></noscript>
 <main class="workspace">
@@ -35,6 +35,10 @@
  </section>
  <aside id="studio-controls" tabindex="-1" class="inspector" aria-label="Studio controls">
   <div class="dock-header">
+   <div class="studio-modes" role="group" aria-label="Explore the car">
+    <button data-mode="inspect" aria-pressed="true" aria-controls="panel-inspect" disabled>Inspect</button>
+    <button data-mode="operate" aria-pressed="false" aria-controls="panel-operate" disabled>Operate</button>
+   </div>
    <button id="panel-toggle" type="button" aria-controls="panel-scroll" aria-expanded="true" aria-label="Collapse controls"><span></span></button>
   </div>
   <div id="panel-scroll" class="panel-scroll">
@@ -74,6 +78,9 @@
     </div>
     <span class="pack-credit"><a href="manual#battery">11 schematic battery pieces ↗</a></span>
    </section>
+  </div>
+  <div id="panel-operate" class="panel-body" hidden></div>
+  <div class="shared-tools">
    <section class="control-section illumination"><h3 class="eyebrow">Lighting</h3>
     <div class="lighting-presets" role="group" aria-label="Studio lighting">
      <button type="button" data-light="studio" aria-pressed="true">Studio</button>

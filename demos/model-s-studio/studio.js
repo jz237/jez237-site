@@ -6,6 +6,9 @@ import { OrbitControls } from './vendor/OrbitControls.js';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { PartsBoard } from './parts-board.js';
 import { finishMaterial } from './materials.js?v=3';
+import {createRig} from './vehicle-rig.js';
+import {createVehicle} from './vehicle-state.js';
+import {attachVehicleControls} from './vehicle-controls.js';
 import { createLighting } from './lighting.js';
 import { createBatteryParts } from './battery.js';
 import { MeshoptDecoder } from './vendor/meshopt_decoder.module.js';
@@ -13,8 +16,10 @@ import { MeshoptDecoder } from './vendor/meshopt_decoder.module.js';
 const $ = id => document.getElementById(id);
 if(new URLSearchParams(location.search).has('tour'))document.documentElement.classList.add('tour-embed');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const state = { ready:false, amount:0, target:0, sequence:false, sequenceTime:0, selected:null, isolated:false, system:'all', cabin:false, labels:false, paint:'#aeb7c2', view:'hero', board:false, pins:true, ghost:false, placing:null };
-let inspector, lighting, dirty=true;
+const state = { mode:'inspect',ready:false, amount:0, target:0, sequence:false, sequenceTime:0, selected:null, isolated:false, system:'all', cabin:false, labels:false, paint:'#aeb7c2', view:'hero', board:false, pins:true, ghost:false, placing:null };
+const embedded=document.documentElement.classList.contains('tour-embed');
+const vehicle=createVehicle({independent:embedded});
+let inspector, lighting, dirty=true,rig,vehicleControls,rigPose='',lastFocus='';
 const highlight=new THREE.Color('#41dcb0');
 // A Fresnel silhouette keeps the body legible without compounding the original
 // materials' alpha tests, glass and reflective coatings over an internal part.
@@ -79,8 +84,8 @@ function init() {
   pointerStart=e.isPrimary&&e.button===0?{x:e.clientX,y:e.clientY}:null;
  });
  renderer.domElement.addEventListener('pointercancel',()=>pointerStart=null);
- renderer.domElement.addEventListener('pointerup',e=>{if(!state.placing&&pointerStart&&Math.hypot(e.clientX-pointerStart.x,e.clientY-pointerStart.y)<6){const hit=pick(e);if(hit)selectPart(hit.userData.part);}pointerStart=null;});
- renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerType==='touch'||e.buttons||!state.ready||state.placing){$('tooltip').hidden=true;return;}const hit=pick(e);renderer.domElement.style.cursor=hit?'pointer':'grab';$('tooltip').hidden=!hit;if(hit){const r=host.getBoundingClientRect();$('tooltip').textContent=hit.userData.part.label;$('tooltip').style.left=`${Math.min(e.clientX-r.left+15,r.width-220)}px`;$('tooltip').style.top=`${e.clientY-r.top+18}px`;}});
+ renderer.domElement.addEventListener('pointerup',e=>{if(!state.placing&&pointerStart&&Math.hypot(e.clientX-pointerStart.x,e.clientY-pointerStart.y)<6){const hit=pick(e);if(hit){if(state.mode==='operate')vehicleControls.activate(hit.userData.action);else selectPart(hit.userData.part);}}pointerStart=null;});
+ renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerType==='touch'||e.buttons||!state.ready||state.placing){$('tooltip').hidden=true;return;}const hit=pick(e);renderer.domElement.style.cursor=hit?'pointer':'grab';$('tooltip').hidden=!hit;if(hit){const r=host.getBoundingClientRect();$('tooltip').textContent=hit.userData.label||hit.userData.part?.label||'';$('tooltip').style.left=`${Math.min(e.clientX-r.left+15,r.width-220)}px`;$('tooltip').style.top=`${e.clientY-r.top+18}px`;}});
  renderer.domElement.addEventListener('pointerleave',()=>{$('tooltip').hidden=true;pointerStart=null;});
  for(const type of ['click','input','change','keydown','pointerup'])document.addEventListener(type,()=>{dirty=true},true);
  bindControls();renderer.setAnimationLoop(tick);
@@ -124,13 +129,19 @@ async function loadModel() {
  board=new PartsBoard(parts);scene.add(board.group);
  for(const id of ['explode','explode-button','animate','reset','all-parts','battery-view'])$(id).disabled=false;
  inspector=createInspector(parts,state,selectPart);
+ setupModes();
   updateList();updateUI();setView('hero',true);
  // Tour controls and diagnostics for geometry and interaction validation.
- window.modelSStudio={getState:()=>({view:state.view,lighting:lighting.mode,ready:state.ready,pieces:parts.length,visible:parts.filter(p=>p.mesh.visible).length,amount:state.amount,target:state.target,selected:state.selected?.label??null,ghost:state.ghost,placing:!!state.placing,pins:state.pins,isolated:state.isolated,system:state.system,cabin:state.cabin,board:state.board,paint:state.paint,triangles:renderer.info.render.triangles,drawCalls:renderer.info.render.calls}),getParts:()=>parts.map(p=>({id:p.id,name:p.name,group:p.group,position:p.mesh.position.toArray(),base:p.base.toArray(),schematic:p.schematic})),getBoardRectangles:()=>board.rectangles(),showTourView:name=>{if(!['exterior','exploded','battery'].includes(name))return false;reset();document.querySelector('[data-color="#aeb7c2"]').click();if(name==='exploded')setAmount(1);if(name==='battery')$('battery-view').click();return true;}};
- const initialView=new URLSearchParams(location.search).get('view');if(initialView==='parts')toggleBoard(true);if(initialView==='battery')$('battery-view').click();
+ window.modelSStudio={setMode,operate:(name,value)=>{setMode('operate');vehicle.set({[name]:value});focusMechanism(name)},getState:()=>({mode:state.mode,vehicle:vehicle.get(),motion:rig?.read(),view:state.view,lighting:lighting.mode,ready:state.ready,pieces:parts.length,visible:parts.filter(p=>p.mesh.visible).length,amount:state.amount,target:state.target,selected:state.selected?.label??null,ghost:state.ghost,placing:!!state.placing,pins:state.pins,isolated:state.isolated,system:state.system,cabin:state.cabin,board:state.board,paint:state.paint,triangles:renderer.info.render.triangles,drawCalls:renderer.info.render.calls}),getParts:()=>parts.map(p=>({id:p.id,name:p.name,group:p.group,position:p.mesh.position.toArray(),base:p.base.toArray(),schematic:p.schematic})),getBoardRectangles:()=>board.rectangles(),showTourView:name=>{if(!['exterior','exploded','battery'].includes(name))return false;reset();document.querySelector('[data-color="#aeb7c2"]').click();if(name==='exploded')setAmount(1);if(name==='battery')$('battery-view').click();return true;}};
+ const initialView=new URLSearchParams(location.search).get('view');if(initialView==='operate')setMode('operate');if(initialView==='parts')toggleBoard(true);if(initialView==='battery')$('battery-view').click();
 }
 
-function pick(e){const rect=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1);raycaster.setFromCamera(pointer,camera);const meshes=state.board?board.visible.flatMap(e=>[e.mesh,e.plane]):parts.filter(p=>p.mesh.visible).map(p=>p.mesh);return raycaster.intersectObjects(meshes,false)[0]?.object;}
+function pick(e){const rect=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1);raycaster.setFromCamera(pointer,camera);
+ if(state.mode==='operate'){
+  const m=raycaster.intersectObjects(rig.pickables,false)[0]?.object;
+  return m?.userData.action?m:null;
+ }
+ const meshes=state.board?board.visible.flatMap(e=>[e.mesh,e.plane]):parts.filter(p=>p.mesh.visible).map(p=>p.mesh);return raycaster.intersectObjects(meshes,false)[0]?.object;}
 function reflowBoard(force=false){if(!board)return;const key=parts.filter(p=>p.mesh.visible).map(p=>p.id).join(',');if(force||key!==boardKey){boardKey=key;board.layout($('viewport').clientWidth,$('viewport').clientHeight,p=>p.mesh.visible);boardControls?.target.set(0,0,0);if(state.board)window.scrollTo(0,0);}$('board-count').textContent=`${board.visible.length} / ${parts.length} PIECES`;}
 function toggleBoard(on){
  if(!state.ready)return;stopSequence();cancelPlacement();viewTween=null;state.board=on;state.ghost=false;$('tooltip').hidden=true;document.body.classList.toggle('board-mode',on);$('all-parts').setAttribute('aria-pressed',on);$('board-header').hidden=!on;model.visible=!on;board.group.visible=on;studioObjects.forEach(o=>o.visible=!on);scene.fog=on?null:studioFog;controls.enabled=false;
@@ -140,16 +151,78 @@ function toggleBoard(on){
  }else{camera=carCamera;controls=carControls;controls.enabled=true;setView(state.view,true);}
  inspector.refresh();updateUI();
 }
+function setupModes(){
+ document.body.dataset.mode='inspect';
+ for(const b of document.querySelectorAll('button[data-mode]')){
+  b.disabled=false;b.onclick=()=>{inspector.setExpanded(true);setMode(b.dataset.mode)};
+ }
+ vehicleControls=attachVehicleControls($('panel-operate'),vehicle,focusMechanism);
+ vehicle.subscribe(s=>{
+  if((lighting.mode==='night')!==s.night)lighting.apply(s.night?'night':'studio');
+  rig?.sync(s);dirty=true;
+ });
+}
+function setMode(next){
+ if(!['inspect','operate'].includes(next))return false;
+ if(state.mode===next)return true;
+ if(state.board)toggleBoard(false);
+ stopSequence();cancelPlacement();viewTween=null;followSeparation=false;
+ controls.autoRotate=false;controls.minDistance=2.5;
+ state.amount=state.target=0;lastAppliedAmount=-1;
+ state.mode=next;state.view='hero';state.cabin=state.isolated=state.ghost=false;
+ state.system=$('system').value='all';$('search').value='';
+ for(const id of ['cabin','rotate'])$(id).setAttribute('aria-pressed','false');
+ selectPart(null);updateList();updateUI();rigPose=lastFocus='';
+ document.body.dataset.mode=next;
+ for(const b of document.querySelectorAll('button[data-mode]')){
+  b.setAttribute('aria-pressed',b.dataset.mode===next);
+  $(b.getAttribute('aria-controls')).hidden=b.dataset.mode!==next;
+ }
+ $('panel-scroll').scrollTop=0;$('tooltip').hidden=true;
+ model.visible=next==='inspect';
+ if(next==='operate'){
+  if(!rig){rig=createRig({parts,reduce:reducedMotion});scene.add(rig.root)}
+  rig.sync(vehicle.get());vehicleControls.group('access',false);
+ }
+ if(rig)rig.root.visible=next==='operate';
+ setView('hero');dirty=true;
+ return true;
+}
+function focusMechanism(key){
+ if(state.mode!=='operate')return;
+ if(key===lastFocus&&/Seat|Glass|steering/.test(key))return;
+ lastFocus=key;
+ rigPose={
+  passengerDoor:'passenger',passengerSeat:'passenger',passengerGlass:'passenger',
+  rightRear:'rightRear',rightGlass:'rightRear',leftRear:'leftRear',leftGlass:'leftRear',
+  hatch:'leftRear',brake:'leftRear',port:'charge',connected:'charge',charging:'charge',charge:'charge',limit:'charge'
+ }[key]||'hero';
+ setView('hero');
+}
+function operatingView(name){
+ const custom=name==='hero'&&rigPose;
+ if(custom==='charge'){
+  const target=new THREE.Vector3(1.17,.82,-1.81);
+  const to=new THREE.Vector3(2.9,1.2,-2.15).multiplyScalar(Math.max(1.03,1.18/camera.aspect)).add(target);
+  return {to,target};
+ }
+ const {to,target}=frameCar(custom||name,0);
+ const scale=name==='top'?1.07:name==='side'?1.1:name==='front'?1.86:1.27;
+ target.y+=.18;
+ to.sub(target).multiplyScalar(scale).add(target);to.y+=.45;
+ return {to,target};
+}
 function setView(name,immediate=false){
  dirty=true;
  if(state.board){toggleBoard(false);}
  state.view=name;
- const {to:destination,target}=frameCar(name,state.amount);
+ const {to:destination,target}=state.mode==='operate'?operatingView(name):frameCar(name,state.amount);
  followSeparation=Math.abs(state.amount-state.target)>.00001;
- if(immediate||reducedMotion){camera.position.copy(destination);controls.target.copy(target);viewTween=null;}else viewTween={start:performance.now(),from:camera.position.clone(),to:destination,fromTarget:controls.target.clone(),toTarget:target};
+ if(immediate||reducedMotion){camera.position.copy(destination);controls.target.copy(target);viewTween=null;}else viewTween={start:performance.now(),from:camera.position.clone(),to:destination,fromTarget:controls.target.clone(),toTarget:target,orbit:true};
  document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===name));
 }
 function setAmount(value,{fit=true,manual=true,animate=false}={}){
+ if(state.mode!=='inspect')setMode('inspect');
  if(!state.ready)return;if(state.board)toggleBoard(false);if(manual){stopSequence();cancelPlacement();if(state.isolated)selectPart(null);}
  state.target=THREE.MathUtils.clamp(value,0,1);
  // A deliberate button press plays a visible separation, including a gentler reduced-motion version.
@@ -167,7 +240,7 @@ function updateUI(){
  $('amount').textContent=percent+'%';
  $('assembly-state').textContent=explodeTween?(state.target>state.amount?'Separating…':'Reassembling…'):state.target<.01?'Assembled':state.target<1?'Layers':'Fully exploded';
  $('explode-button').textContent=state.target>.5?'Reassemble':'Explode model';
- $('scene-status').textContent=state.board?'ALL-PARTS BOARD':state.ghost&&!state.isolated?'X-RAY / IN CONTEXT':state.isolated?'ISOLATED COMPONENT':state.cabin?'CABIN STUDY':state.system!=='all'?`${state.system.toUpperCase()} STUDY`:state.target>.01?'EXPLODED STUDY':'LIVE 3D / MODEL S PLAID';
+ $('scene-status').textContent=state.mode==='operate'?'VEHICLE CONTROLS':state.board?'ALL-PARTS BOARD':state.ghost&&!state.isolated?'X-RAY / IN CONTEXT':state.isolated?'ISOLATED COMPONENT':state.cabin?'CABIN STUDY':state.system!=='all'?`${state.system.toUpperCase()} STUDY`:state.target>.01?'EXPLODED STUDY':'LIVE 3D / MODEL S PLAID';
 }
 function updateList(){inspector?.refresh(true)}
 function updateVisibility(){
@@ -255,18 +328,20 @@ function sequenceButton(playing){
  button.title=label;button.setAttribute('aria-label',label);button.setAttribute('aria-pressed',playing);
 }
 function stopSequence(){explodeTween=null;state.sequence=false;sequenceButton(false);}
-function reset(){if(state.board)toggleBoard(false);stopSequence();controls.minDistance=2.5;state.target=0;state.system='all';state.cabin=false;state.isolated=false;state.labels=false;state.pins=true;$('pins').setAttribute('aria-pressed','true');state.view='hero';controls.autoRotate=false;$('system').value='all';$('search').value='';for(const id of ['cabin','rotate','label-toggle'])$(id).setAttribute('aria-pressed','false');selectPart(null);updateList();updateUI();setView('hero');}
+function reset(){
+ if(state.mode==='operate'){vehicle.reset();rigPose=lastFocus='';vehicleControls.group('access',false);setView('hero');return}
+ if(state.board)toggleBoard(false);stopSequence();controls.minDistance=2.5;state.target=0;state.system='all';state.cabin=false;state.isolated=false;state.labels=false;state.pins=true;$('pins').setAttribute('aria-pressed','true');state.view='hero';controls.autoRotate=false;$('system').value='all';$('search').value='';for(const id of ['cabin','rotate','label-toggle'])$(id).setAttribute('aria-pressed','false');selectPart(null);updateList();updateUI();setView('hero');}
 function bindControls(){
- for(const el of document.querySelectorAll('[data-light]'))el.onclick=()=>{if(state.board)toggleBoard(false);lighting.apply(el.dataset.light)};
+ for(const el of document.querySelectorAll('[data-light]'))el.onclick=()=>{if(state.board)toggleBoard(false);lighting.apply(el.dataset.light);vehicle.set({night:el.dataset.light==='night'})};
  $('explode').addEventListener('input',e=>setAmount(Number(e.target.value)/100));
  $('explode-button').onclick=()=>setAmount(state.target>.5?0:1,{animate:true});
- $('animate').onclick=()=>{if(state.board)toggleBoard(false);if(state.sequence){stopSequence();return;}explodeTween=null;state.sequence=true;state.sequenceTime=0;state.isolated=false;selectPart(null);sequenceButton(true);};
+ $('animate').onclick=()=>{setMode('inspect');if(state.board)toggleBoard(false);if(state.sequence){stopSequence();return;}explodeTween=null;state.sequence=true;state.sequenceTime=0;state.isolated=false;selectPart(null);sequenceButton(true);};
  $('all-parts').onclick=()=>{if(!state.board){state.system='all';state.cabin=false;state.isolated=false;$('system').value='all';$('cabin').setAttribute('aria-pressed','false');selectPart(null);updateList();}toggleBoard(!state.board);};
  $('fit-parts').onclick=()=>{board.fit();controls.target.set(0,0,0);window.scrollTo(0,0);};
  $('return-car').onclick=()=>toggleBoard(false);
  $('battery-view').onclick=()=>{if(state.board)toggleBoard(false);state.system='Battery';state.cabin=false;state.isolated=false;$('system').value='Battery';$('cabin').setAttribute('aria-pressed','false');setAmount(1);selectPart(parts.find(p=>p.name==='Battery · sealed upper cover'));updateList();setTimeout(()=>{if(state.system==='Battery'&&!state.board){model.updateMatrixWorld(true);const b=new THREE.Box3();parts.filter(p=>p.group==='Battery').forEach(p=>b.expandByObject(p.mesh));const center=b.getCenter(new THREE.Vector3()),radius=b.getSize(new THREE.Vector3()).length()/2,distance=radius/Math.sin(THREE.MathUtils.degToRad(camera.fov/2))*Math.max(1,1/camera.aspect)*1.1;viewTween={start:performance.now(),from:camera.position.clone(),to:center.clone().addScaledVector(new THREE.Vector3(3.5,3.3,4.5).normalize(),distance),fromTarget:controls.target.clone(),toTarget:center};}},900);};
  $('reset').onclick=reset;
- document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>setView(b.dataset.view));
+ document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{rigPose=lastFocus='';setView(b.dataset.view)});
  document.querySelectorAll('[data-color]').forEach(b=>b.onclick=()=>{state.paint=b.dataset.color;parts.filter(p=>p.group==='Body').forEach(p=>p.finish.color.set(state.paint));if(state.board)board.select(state.selected);$('paint-name').textContent=b.getAttribute('aria-label');document.querySelectorAll('[data-color]').forEach(s=>{s.classList.toggle('active',s===b);s.setAttribute('aria-pressed',s===b);});});
  $('system').onchange=e=>{state.system=e.target.value;state.cabin=false;$('cabin').setAttribute('aria-pressed','false');selectPart(null);updateList();};
  $('pins').onclick=()=>{state.pins=!state.pins;$('pins').setAttribute('aria-pressed',state.pins)};
@@ -279,6 +354,23 @@ function bindControls(){
  $('fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{ $('fullscreen').textContent='Fullscreen unavailable'; }};
  document.addEventListener('fullscreenchange',()=>{$('fullscreen').textContent=document.fullscreenElement?'⛶ Exit fullscreen':'⛶ Fullscreen';});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&state.selected){selectPart(null);return}if(/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey||!state.ready)return;if(e.key.toLowerCase()==='e')setAmount(state.target>.5?0:1,{animate:true});if(e.key.toLowerCase()==='r')reset();});
+}
+// Interpolate the shortest azimuth around the car. A straight camera chord
+// can pass through the roof when switching from a front to a rear angle.
+const orbitA=new THREE.Spherical(),orbitB=new THREE.Spherical(),path=new THREE.Vector3();
+function advanceCamera(now){
+ const v=viewTween,t=THREE.MathUtils.clamp((now-v.start)/(v.duration||900),0,1);
+ const s=t*t*(3-2*t);
+ controls.target.lerpVectors(v.fromTarget,v.toTarget,s);
+ if(v.orbit){
+  orbitA.setFromVector3(path.subVectors(v.from,v.fromTarget));
+  orbitB.setFromVector3(path.subVectors(v.to,v.toTarget));
+  const delta=orbitB.theta-orbitA.theta;
+  camera.position.setFromSphericalCoords(THREE.MathUtils.lerp(orbitA.radius,orbitB.radius,s),
+   THREE.MathUtils.lerp(orbitA.phi,orbitB.phi,s),
+   orbitA.theta+Math.atan2(Math.sin(delta),Math.cos(delta))*s).add(controls.target);
+ }else camera.position.lerpVectors(v.from,v.to,s);
+ if(t===1)viewTween=null;
 }
 function tick(now){
  const changing=lastAppliedAmount!==state.target||!!state.placing||state.sequence||!!explodeTween;
@@ -299,13 +391,15 @@ function tick(now){
   controls.target.copy(pose.target);camera.position.copy(pose.to);
   if(state.amount===state.target&&!state.sequence)followSeparation=false;
  }
- if(viewTween){const t=Math.min(1,(now-viewTween.start)/(viewTween.duration||900)),s=t*t*(3-2*t);camera.position.lerpVectors(viewTween.from,viewTween.to,s);controls.target.lerpVectors(viewTween.fromTarget,viewTween.toTarget,s);if(t===1)viewTween=null;}
+ if(viewTween)advanceCamera(now);
+ vehicle.tick(now);
+ const mechanical=state.mode==='operate'&&rig.update(dt,now);
  const moved=controls.update(dt);
  if(!state.ready)return;
- if(!dirty&&!moved&&!changing&&!transitioning&&!controls.autoRotate)return;
+ if(!dirty&&!moved&&!mechanical&&!changing&&!transitioning&&!controls.autoRotate)return;
  dirty=false;
  camera.updateMatrixWorld();
- lighting.update({state,time:now,moving:moved||changing||transitioning,changed:changing});
+ lighting.update({state,time:now,moving:moved||changing||transitioning||mechanical,changed:changing,mechanical});
  renderer.render(scene,camera);
  inspector.updateMarkers(camera,document.documentElement.classList.contains('tour-embed'));
 }

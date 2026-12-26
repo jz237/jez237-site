@@ -144,7 +144,7 @@ export function createInspector(parts,state,select){
  const v=new THREE.Vector3(),direction=new THREE.Vector3();
  function updateMarkers(camera,hidden){
   const area=$('labels');
-  const hide=hidden||!state.pins||state.board||state.isolated||!!state.selected||state.system!=='all'||state.cabin;
+  const hide=hidden||state.mode!=='inspect'||!state.pins||state.board||state.isolated||!!state.selected||state.system!=='all'||state.cabin;
   if(area.hidden!==hide)area.hidden=hide;
   if(hide)return;
   const w=area.clientWidth,h=area.clientHeight;

@@ -1,6 +1,7 @@
 /** Original, locally rendered interface study. No Tesla firmware, maps, or vehicle API. */
 export class CockpitDisplay {
- constructor(host,onChange=()=>{}){
+ constructor(host,onChange,vehicle){
+  this.vehicle=vehicle;
   this.canvas=document.createElement('canvas');this.canvas.width=1200;this.canvas.height=760;host.append(this.canvas);this.ctx=this.canvas.getContext('2d');
   this.map=document.createElement('canvas');this.map.width=940;this.map.height=620;
   this.map.setAttribute('aria-hidden','true');
@@ -13,11 +14,23 @@ export class CockpitDisplay {
   this.commands=document.createElement('div');this.commands.className='screen-commands';
   this.controlsPane.append(this.map,this.summary,this.commands);
   this.overlay.append(this.apps,this.controlsPane);
-  this.state={tab:'navigation',temperature:72,fan:3,auto:true,ac:true,seatHeat:0,battery:78,limit:85,charging:false,locked:true,lights:'Auto',night:false,brightness:85,route:null};this.onChange=onChange;this.targets=[];this.elapsed=0;this.render();
+  this.state={tab:'navigation',temperature:72,fan:3,auto:true,ac:true,seatHeat:0,battery:78,limit:85,charging:false,locked:true,lights:'Auto',night:false,brightness:85,route:null};this.onChange=onChange;this.targets=[];
+  vehicle.subscribe(snapshot=>{
+   Object.assign(this.state,snapshot);this.render();
+  });
  }
  getState(){return {...this.state};}
  tab(name){this.state.tab=name;this.render();}
- change(fn){fn(this.state);this.render();}
+ change(fn){
+  const before={...this.state};
+  fn(this.state);
+  const patch={};
+  for(const key of ['locked','night','lights','battery','limit','charging']){
+   if(before[key]!==this.state[key])patch[key]=this.state[key];
+  }
+  if(Object.keys(patch).length)this.vehicle.set(patch);
+  else this.render();
+ }
  text(value,x,y,size=20,color=this.ink,weight=400){const c=this.ctx;c.fillStyle=color;c.font=`${weight} ${size}px Arial, sans-serif`;c.fillText(value,x,y);}
  rect(x,y,w,h,fill,r=12){const c=this.ctx;c.fillStyle=fill;c.beginPath();c.roundRect(x,y,w,h,r);c.fill();}
  line(points,color,width=3){const c=this.ctx;c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.strokeStyle=color;c.lineWidth=width;c.lineJoin='round';c.lineCap='round';c.stroke();}
@@ -99,7 +112,7 @@ export class CockpitDisplay {
   this.rect(298,183,500,188,this.tile,22);this.rect(312,197,472*s.battery/100,160,'#409a78',15);this.rect(798,244,17,64,this.tile,4);this.text(`${s.battery.toFixed(1)}%`,339,299,61,s.battery>60?'#fff':this.ink,500);
   this.text('CHARGE LIMIT',866,210,18,this.muted,600);this.text(`${s.limit}%`,861,284,52);this.button('− Limit',846,320,131,51,()=>this.change(s=>{s.limit=Math.max(50,s.limit-5);if(s.battery>=s.limit)s.charging=false;}),{small:true});this.button('+ Limit',995,320,140,51,()=>this.change(s=>s.limit=Math.min(100,s.limit+5)),{small:true});
   this.button(s.charging?'Stop charging demo':'Start charging demo',297,421,476,73,()=>this.change(s=>s.charging=!s.charging&&s.battery<s.limit),{active:s.charging});this.button('Reset sample to 78%',801,421,334,73,()=>this.change(s=>{s.battery=78;s.charging=false;}),{small:true});
-  this.text(s.battery>=s.limit?'Limit reached — increase the limit to continue.':s.charging?'Simulated charging is active. Watch both displays.':'Ready to simulate. No charger connection is required.',299,549,23,this.ink,500);this.text('Sample state only. The animation is faster than real charging.',299,594,19,this.muted);
+  this.text(s.battery>=s.limit?'Limit reached — increase the limit to continue.':s.charging?'Simulated charging is active. Watch both displays.':'Start the demo to connect the simulated charging cable.',299,549,23,this.ink,500);this.text('Sample state only. The animation is faster than real charging.',299,594,19,this.muted);
  }
  controls(){
   const s=this.state;this.text('Vehicle controls',298,109,36,this.ink,500);this.text('Explore a few familiar touchscreen functions.',298,144,19,this.muted);
@@ -110,5 +123,4 @@ export class CockpitDisplay {
   this.text('MODEL S STUDIO / SOFTWARE STUDY 1.0',300,627,17,this.muted);
  }
  activateUV(uv){const x=uv.x*1200,y=(1-uv.y)*760,t=this.targets.find(t=>x>=t.x&&x<=t.x+t.w&&y>=t.y&&y<=t.y+t.h);if(t)t.action();return !!t;}
- tick(dt){if(!this.state.charging)return;this.elapsed+=dt;if(this.elapsed<.4)return;this.state.battery=Math.min(this.state.limit,this.state.battery+this.elapsed*.35);this.elapsed=0;if(this.state.battery>=this.state.limit)this.state.charging=false;this.render();}
 }

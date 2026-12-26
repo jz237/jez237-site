@@ -1,0 +1,40 @@
+.studio .dock-header {gap:6px;border-bottom:1px solid var(--line);padding:6px 14px}
+.studio-modes {display:flex;align-items:center;gap:8px;flex:1;min-width:0}
+.studio-modes button {flex:1;min-height:44px;background:none;border:0;font-size:13px;color:#b7c7d5;padding:6px 4px}
+.studio-modes button[aria-pressed=true],.operation button[aria-pressed=true] {color:var(--mint);background:#1b3833}
+.studio .panel-scroll {padding-top:15px}
+.studio #panel-toggle {padding:0}
+.studio:not([data-mode=inspect]) #pins {display:none}
+.studio:not([data-mode=inspect]) .view-toolbar {grid-template-columns:1.6fr repeat(4,1fr)}
+.operation {min-width:0}
+.operation .rig-menu,.operation .switch-choices {display:flex;align-items:stretch;gap:4px}
+.rig-menu {margin-bottom:18px}
+.operation :is(.rig-menu,.switch-choices) button {min-width:0;flex:1;padding:6px 2px;font-size:12px}
+.operation button {padding:7px;font-size:13px;min-height:44px;line-height:1.25;touch-action:manipulation}
+.operation .rig-buttons {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin:8px 0}
+.operation section h3,.cockpit-body .operation section h3 {
+ margin:18px 0 9px;font:500 18px/1.3 'Space Grotesk',sans-serif;letter-spacing:-.025em;color:#e4f0f5
+}
+.operation section p {font-size:12px;color:#b7cbd6;line-height:1.55}
+.operation .rig-defaults {width:100%;background:transparent;margin:5px 0 16px}
+.operation .rig-slider {display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 10px;color:#cddde6;font-size:13px;margin:13px 0 0}
+.operation .rig-slider output {color:var(--mint);font-variant-numeric:tabular-nums;font-size:15px}
+.operation input[type=range] {grid-column:1/-1;display:block;width:100%;height:38px;margin:0;accent-color:var(--mint);touch-action:pan-y}
+.operation .charge-meter {display:flex;gap:15px;align-items:center;color:var(--mint);margin:15px 0;font-variant-numeric:tabular-nums}
+.charge-meter progress {accent-color:var(--mint);flex:1;min-width:0;height:18px}
+#cabin-tools {border-block:1px solid var(--line);margin:8px 0 24px}
+#cabin-tools summary {padding-block:14px;color:var(--mint);font-size:14px;cursor:pointer}
+#cabin-tools .operation {margin-block:10px}
+@media(max-width:920px) {
+ .studio .dock-header {padding:3px 9px}
+ .studio .studio-modes {gap:3px}
+ .studio .panel-scroll {padding-top:12px}
+ .operation :is(.rig-menu,.switch-choices) button {font-size:11px}
+ .operation button {font-size:12px}
+ .studio .studio-modes button {font-size:12px}
+ .operation .rig-menu {margin-bottom:10px}
+ .operation section h3 {margin:10px 0 6px}
+}
+@media(max-width:690px) and (orientation:landscape) {
+ .operation .rig-menu {display:grid;grid-template-columns:1fr 1fr}
+}
