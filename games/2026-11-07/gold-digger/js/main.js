@@ -10,6 +10,8 @@ import { Audio } from './audio.js?v=22';
 import { Input } from './input.js?v=22';
 import { Scores, NO_POST } from './scores.js?v=22';
 import { Recorder, Replay } from './replay.js?v=22';
+import { FROZEN } from './winter.js?v=22';
+import { Ghost, drawGhost, hideGhost } from './ghost.js?v=22';
 import { CRITTERS, MINERALS, FISH, BUFFS, MODS, MOLE_LINES, SIGNS, comboMul, FOLK, TRADES, BUILDINGS, BUILD_COST, DOGS } from './content.js?v=22';
 import { loadRide, rideFrame, rideEvent } from './cart.js?v=22';
 import { makeRide, stepRide, drive } from './ride.js?v=22';
@@ -69,7 +71,7 @@ const boards = {};
 const board = (endless, diff) => { const k = 'gold-digger' + (endless ? '-endless' : '') + (diff === 'normal' ? '' : '-' + diff); return boards[k] || (boards[k] = new Scores(k)); };
 const G = { state: 'boot', screen: 'title', mode: 'title', W: null, run: null, acc: 0, slow: 1, slowT: 0, replay: null, clip: null, idleT: 0, demoT: 0, ap: null, paused: false, tipT: 0, findT: 0, transT: 0, levelT: 0, newMedals: [] };
 window.__gd = { G, R, A, I, VERSION, settings, journal };
-const hub = new Hub({ G, R, A, I, store, settings, journal, discoveries: () => discoveries(), unlocks: () => unlocks, medals: () => medals, bests: () => bests, openTo: (d) => openTo(d), startAt(d, l) { A.play('uiok'); startCampaign(d, { level: l }); }, findName,
+const hub = new Hub({ ghost: () => G.state === 'play' ? G.ghost : null, G, R, A, I, store, settings, journal, discoveries: () => discoveries(), unlocks: () => unlocks, medals: () => medals, bests: () => bests, openTo: (d) => openTo(d), startAt(d, l) { A.play('uiok'); startCampaign(d, { level: l }); }, findName,
   camp: () => camp, campBuilt: () => campBuilt(), rushOpen: () => rushOpen(),
   supply: (k) => supply(k), buySupply: (k) => buySupply(k), stoneCost: () => stoneCost(), betList: () => betList(), jar: () => jar(), addJar: (v) => addJar(v), pansLeft: () => pansLeft(), usePan: () => usePan(), takings: () => takings() });
 
@@ -137,7 +139,7 @@ function refreshTitle() {
 const randSeed = () => (Q.has('seed') ? +Q.get('seed') : (Date.now() ^ (Math.random() * 1e9)) >>> 0);
 function startCampaign(depth = 0, o = {}) {
   A.unlock();
-  const up = { ...(TYPICAL_UP[depth] || {}) };
+  const up = { ...(TYPICAL_UP[o.mode === 'frost' ? 1 : depth] || {}) };
   const run = { mode: o.mode || 'campaign', diff: o.diff || settings.diff, depth, level: o.level || 0, endlessN: 0, seed: o.seed ?? randSeed(), purse: o.purse ?? (o.auto || o.mode === 'daily' ? 0 : takeJar()), up, carry: { up }, mods: o.mods || [], daily: o.daily || null, route: [], items: [],
     auto: o.auto || null, watch: o.mode === 'playthrough', startDepth: depth, medals: [], noHitLevel: true, finds: 0, gold: 0 };
   if (depth > 0) { const D = DIFFICULTY[run.diff]; run.carry.dyn = START.dyn + 2 * (up.satchel || 0); run.carry.flares = START.flares + 2 * (up.pouch || 0); }
@@ -148,13 +150,15 @@ function startCampaign(depth = 0, o = {}) {
 }
 // what the camp sends you out with (never on the Daily Dig, the Guardian Rush or an AI run: those are the same for everyone)
 function outfit(run) {
-  run.solo = !!run.daily || run.mode === 'rush'; run.camp = run.auto || run.solo ? null : { ...camp.lv }; if (!run.camp) return;
+  run.solo = !!run.daily || run.mode === 'rush' || run.mode === 'frost'; run.camp = run.auto || run.solo ? null : { ...camp.lv }; if (!run.camp) return;
   const c = run.carry, L = run.camp; if (L.powder) c.dyn = (c.dyn ?? START.dyn) + L.powder; if (L.lamps) c.flares = (c.flares ?? START.flares) + L.lamps;
   if (L.doctor >= 3) c.lives = Math.max(1, START.lives + (DIFFICULTY[run.diff] || DIFFICULTY.normal).lives) + 1;
 }
 // all five guardians in a row: set gear, a clock, and a few hearts back in between
 const rushOpen = () => reached >= 1 || medals.includes('first-depth');
 function startRush() { if (rushOpen()) startCampaign(0, { level: LEVELS, mode: 'rush', purse: 0 }); }
+// the holiday special: three frozen levels of its own
+function startFrost() { startCampaign(2, { mode: 'frost', purse: 0 }); }
 // one fixed level a day, with a good twist and a bad one
 function startDaily() {
   const D = dailyOf(dayKey());
@@ -176,10 +180,11 @@ function loadLevel() {
   run.carry.camp = run.camp || null;
   if (run.camp && run.camp.doctor && run.carry.hp !== undefined) run.carry.hp += Math.min(2, run.camp.doctor);   // the infirmary: a heart or two mends on the ride down
   run.carry.perks = run.auto || run.solo ? [] : loadout.perks.slice();
-  run.carry.dog = loadout.dog === 'none' && !run.auto && !run.solo ? null : run.solo || run.auto ? 0 : dogCoat();
+  run.carry.dog = run.mode === 'frost' && !run.auto ? (loadout.dog === 'none' ? null : dogCoat()) : loadout.dog === 'none' && !run.auto && !run.solo ? null : run.solo || run.auto ? 0 : dogCoat();
   run.carry.purse = run.purse;
   const mods = [...(run.mods || []), ...(run.nextMods || [])]; run.nextMods = null;
-  const W = makeWorld({ seed: levelSeed(run), mode: run.mode === 'endless' ? 'endless' : 'campaign', diff: run.diff, depth: run.depth, level: run.level, endlessN: run.endlessN, carry: run.carry, mods });
+  const spec = { seed: levelSeed(run), mode: run.mode === 'endless' || run.mode === 'frost' ? run.mode : 'campaign', diff: run.diff, depth: run.depth, level: run.level, endlessN: run.endlessN, carry: run.carry, mods }, W = makeWorld(spec);
+  { const g = store.get('ghost', null); G.ghost = run.daily ? new Ghost(g && g.k === run.daily && g.v === VERSION && g.d.length > 40 ? g : null, { ...spec, carry: JSON.parse(JSON.stringify(run.carry)) }, levelSeed(run)) : null; G.ghostSaid = 0; }
   G.W = W; G.way = null; G.news = new Set(); G.after = null; G.state = 'play'; G.paused = false; G.acc = 0; G.levelT = 0; G.slow = 1; G.slowT = 0; G.replay = null; G.clip = null;
   rec.reset();
   R.load(W);
@@ -193,12 +198,12 @@ function loadLevel() {
   $('bossbar').classList.toggle('hidden', !W.boss);
   if (W.boss) $('boss-name').textContent = BIOMES[W.depth].bossName;
   const B = BIOMES[W.biome];
-  const dname = W.endless ? `${STRATA[Math.floor(W.endlessN / 3) % STRATA.length]} ${B.name.split(' ').pop()}` : B.name;
+  const dname = W.frost ? 'THE FROZEN MINE' : W.endless ? `${STRATA[Math.floor(W.endlessN / 3) % STRATA.length]} ${B.name.split(' ').pop()}` : B.name;
   $('depth-name').textContent = dname;
-  $('level-name').textContent = run.daily ? `DAILY DIG · ${run.daily}` : run.mode === 'rush' ? `BOSS RUSH · ${W.depth + 1} OF ${DEPTHS}` : W.endless ? `THE ENDLESS DEEP · LEVEL ${W.endlessN + 1}` : W.boss ? `DEPTH ${W.depth + 1} · THE GUARDIAN` : `DEPTH ${W.depth + 1} · LEVEL ${W.level + 1}`;
+  $('level-name').textContent = run.daily ? `DAILY DIG · ${run.daily}` : run.mode === 'rush' ? `BOSS RUSH · ${W.depth + 1} OF ${DEPTHS}` : W.frost ? `${FROZEN.levels[W.level]} · ${W.level + 1} OF 3` : W.endless ? `THE ENDLESS DEEP · LEVEL ${W.endlessN + 1}` : W.boss ? `DEPTH ${W.depth + 1} · THE GUARDIAN` : `DEPTH ${W.depth + 1} · LEVEL ${W.level + 1}`;
   const hi = board(W.endless, run.diff).best();
   $('hiscore').textContent = hi.toLocaleString();
-  descendCard(dname, W.boss ? BIOMES[W.depth].bossName : W.endless ? `LEVEL ${W.endlessN + 1}` : `LEVEL ${W.level + 1} OF ${LEVELS}`, W.boss ? 'Something is waiting at the bottom of the shaft.' : (B.levels[variantOf(W.M)] || B.sub).charAt(0) + (B.levels[variantOf(W.M)] || B.sub).slice(1).toLowerCase());
+  descendCard(dname, W.boss ? BIOMES[W.depth].bossName : W.endless ? `LEVEL ${W.endlessN + 1}` : `LEVEL ${W.level + 1} OF ${LEVELS}`, W.boss ? 'Something is waiting at the bottom of the shaft.' : W.frost ? ['Mind the ice. It minds nobody.', 'Somebody has been wrapping.', 'One more tree to light.'][W.level] : (B.levels[variantOf(W.M)] || B.sub).charAt(0) + (B.levels[variantOf(W.M)] || B.sub).slice(1).toLowerCase());
   // music and the old prospector (rarely)
   A.playMusic(W.endless ? 'deep' : B.music);
   if (A.ctx) A.setBed('amb', B.amb, 0.32);
@@ -247,7 +252,7 @@ function levelDone() {
   if (run.bet) { bet = { text: run.bet.text, pay: run.bet.pay, won: !!run.bet.test(W) }; if (bet.won) run.purse += bet.pay; run.bet = null; }
   run.bets = null;
   if (run.daily) { saveDaily(W, stars); logRun(W); }
-  const next = run.daily ? 'Back to the title' : run.mode === 'rush' ? (W.depth >= DEPTHS - 1 ? 'That was all of them' : `${BIOMES[W.depth + 1].bossName} is next · ${fmtT(run.rushT)} so far`) : W.endless ? ((W.endlessN + 1) % 3 === 0 ? 'A trading post is close' : `On to level ${W.endlessN + 2}`) : W.boss ? (W.depth >= DEPTHS - 1 ? 'See what is under the mountain' : 'To the general store') : W.level + 1 >= LEVELS ? 'The guardian is waiting' : `${BIOMES[W.depth].name} · level ${W.level + 2}`;
+  const next = run.daily ? 'Back to the title' : W.frost ? (W.level >= LEVELS - 1 ? 'Up to the snow and the stars' : `On to ${FROZEN.levels[W.level + 1].toLowerCase()}`) : run.mode === 'rush' ? (W.depth >= DEPTHS - 1 ? 'That was all of them' : `${BIOMES[W.depth + 1].bossName} is next · ${fmtT(run.rushT)} so far`) : W.endless ? ((W.endlessN + 1) % 3 === 0 ? 'A trading post is close' : `On to level ${W.endlessN + 2}`) : W.boss ? (W.depth >= DEPTHS - 1 ? 'See what is under the mountain' : 'To the general store') : W.level + 1 >= LEVELS ? 'The guardian is waiting' : `${BIOMES[W.depth].name} · level ${W.level + 2}`;
   G.state = 'report'; G.after = run.daily ? toTitle : nextLevel;
   setTimeout(() => {
     if (G.state !== 'report') return;
@@ -256,7 +261,7 @@ function levelDone() {
   }, FIXED ? 0 : 900);
 }
 // everything a level earned goes into the lifetime records, once, whether it was finished or not
-const LIFE = ['smash', 'lamps', 'critter', 'geode', 'chime', 'rat', 'cart', 'shrine', 'fish', 'chute', 'bounce', 'wares', 'veins', 'wisp', 'stew', 'buff', 'rescue', 'bell', 'gilt', 'mimic', 'spider', 'bore', 'dog', 'idol', 'outrun'];
+const LIFE = ['smash', 'lamps', 'critter', 'geode', 'chime', 'rat', 'cart', 'shrine', 'fish', 'chute', 'bounce', 'wares', 'veins', 'wisp', 'stew', 'buff', 'rescue', 'bell', 'gilt', 'mimic', 'spider', 'bore', 'dog', 'idol', 'outrun', 'gift', 'snowman', 'tree'];
 function bank(W, cleared) {
   const run = G.run; if (!run || run.auto || !W || G.banked === W) return; G.banked = W;
   const L = journal.life, add = (k, v) => { if (v) L[k] = (L[k] || 0) + v; }, t = W.tally || {}, jobs = (W.jobs || []).filter((j) => j.done).length;
@@ -273,6 +278,10 @@ function bank(W, cleared) {
 }
 function saveDaily(W, stars) {
   const D = store.get('daily', {}), k = G.run.daily; D.days = D.days || {}; const r = D.days[k] || { s: 0, j: 0 };
+  if (G.ghost) {
+    if (W.score > r.s && W.score > 0) store.set('ghost', { k, v: VERSION, ...G.ghost.save(W) });
+    if (G.ghost.who === 'foreman' && W.clear && W.score > G.ghost.score) award('foreman1'); if (W.clear && W.score > G.ghost.score) { journal.life.ghost = (journal.life.ghost || 0) + 1; store.set('journal', journal); }
+  }
   r.s = Math.max(r.s, W.score); r.j = Math.max(r.j, stars); D.days[k] = r;
   if (D.last !== k) { D.streak = D.last === dayKey(new Date(Date.now() - 864e5)) ? (D.streak || 0) + 1 : 1; D.last = k; }
   for (const old of Object.keys(D.days).sort().slice(0, -30)) delete D.days[old];
@@ -281,7 +290,7 @@ function saveDaily(W, stars) {
 // the last few expeditions, for the scores screen
 function logRun(W) {
   const run = G.run; if (!run || run.auto || run.logged || !W || !W.score) return; run.logged = true;
-  const w = run.daily ? 'DAILY DIG' : run.mode === 'rush' ? `BOSS RUSH · ${run.won ? 'ALL FIVE' : W.depth + ' DOWN'}` : W.endless ? `ENDLESS · LEVEL ${W.endlessN + 1}` : run.won ? 'REACHED THE HEART' : `DEPTH ${W.depth + 1} · ${W.isBoss ? 'GUARDIAN' : 'LEVEL ' + (W.level + 1)}`;
+  const w = run.daily ? 'DAILY DIG' : run.mode === 'rush' ? `BOSS RUSH · ${run.won ? 'ALL FIVE' : W.depth + ' DOWN'}` : W.frost ? `FROZEN MINE · ${run.won ? 'ALL THREE' : 'LEVEL ' + (W.level + 1)}` : W.endless ? `ENDLESS · LEVEL ${W.endlessN + 1}` : run.won ? 'REACHED THE HEART' : `DEPTH ${W.depth + 1} · ${W.isBoss ? 'GUARDIAN' : 'LEVEL ' + (W.level + 1)}`;
   store.set('runs', [{ d: dayKey().slice(5), w, s: W.score }, ...store.get('runs', [])].slice(0, 8));
 }
 function nextLevel() {
@@ -297,6 +306,7 @@ function nextLevel() {
     if (W.depth >= DEPTHS - 1) { victory(); return; }
     run.depth++; run.up = { ...TYPICAL_UP[run.depth] }; const c = run.carry; c.hp = (c.hp || 1) + 2; c.oil = 999; c.dyn = Math.max(c.dyn || 0, 4); c.flares = Math.max(c.flares || 0, 3); transition(); return;
   }
+  if (run.mode === 'frost' && W.level >= LEVELS - 1) { victory(); return; }
   if (W.boss) {
     if (W.depth >= DEPTHS - 1) { victory(); return; }
     run.depth++; run.level = 0;
@@ -490,9 +500,11 @@ function showResults(won) {
   if (!won) { A.sting('over'); say('v_gameover', 1.2); } else A.sting('clear');
   const rush = run.mode === 'rush';
   if (rush && won && !run.auto) { const r = store.get('rush', null), t = Math.round(run.rushT * 10) / 10; run.rushBest = !r || t < r.t; if (run.rushBest) store.set('rush', { t, s: Math.max(W.score, r ? r.s : 0) }); award('rush'); }
-  $('res-title').textContent = won ? (rush ? 'FIVE GUARDIANS DOWN' : 'THE HEART OF THE MOUNTAIN') : 'THE MOUNTAIN WINS';
-  $('res-sub').textContent = won ? (rush ? `ALL FIVE IN ${fmtT(run.rushT)}${run.rushBest ? ' · YOUR BEST TIME' : ''}` : 'YOU REACHED THE BOTTOM OF THE WORLD') : (W.players[0].cause ? 'TAKEN BY ' + W.players[0].cause.toUpperCase() : '');
-  const st = [['SCORE', W.score.toLocaleString()], ['REACHED', W.endless ? `LEVEL ${W.endlessN + 1}` : `DEPTH ${W.depth + 1}${W.boss ? ' GUARDIAN' : ' · LEVEL ' + (W.level + 1)}`], ['DISCOVERIES', String(run.finds || 0)], ['RANK', rankName()]];
+  const frost = run.mode === 'frost', gifts = (run.tally && run.tally.gift) || 0;
+  if (frost && !run.auto) { const r = store.get('frost', { s: 0, g: 0, w: 0 }); store.set('frost', { s: Math.max(r.s, W.score), g: Math.max(r.g, gifts), w: r.w + (won ? 1 : 0) }); if (won) award('frost1'); if (gifts >= 24) award('gifts24'); }
+  $('res-title').textContent = won ? (frost ? 'A WHITE CHRISTMAS' : rush ? 'FIVE GUARDIANS DOWN' : 'THE HEART OF THE MOUNTAIN') : 'THE MOUNTAIN WINS';
+  $('res-sub').textContent = won ? (frost ? `${gifts} OF 24 GIFTS · ${(run.tally && run.tally.tree) || 0} OF 3 TREES LIT` : rush ? `ALL FIVE IN ${fmtT(run.rushT)}${run.rushBest ? ' · YOUR BEST TIME' : ''}` : 'YOU REACHED THE BOTTOM OF THE WORLD') : (W.players[0].cause ? 'TAKEN BY ' + W.players[0].cause.toUpperCase() : '');
+  const st = [['SCORE', W.score.toLocaleString()], ['REACHED', W.frost ? FROZEN.levels[W.level] : W.endless ? `LEVEL ${W.endlessN + 1}` : `DEPTH ${W.depth + 1}${W.boss ? ' GUARDIAN' : ' · LEVEL ' + (W.level + 1)}`], ['DISCOVERIES', String(run.finds || 0)], ['RANK', rankName()]];
   $('res-stats').innerHTML = st.map(([a, b]) => `<div class="stat"><span>${a}</span><b>${b}</b></div>`).join('');
   if (W.score >= 100000 && !run.auto) award('rich');
   $('res-medals').innerHTML = G.newMedals.map((k) => { const m = MEDALS.find((x) => x[0] === k); return m ? `<span class="medal on new">★ ${m[1]}</span>` : ''; }).join('');
@@ -697,6 +709,7 @@ const SND = { step: ['step', 0.32, 0.18], land: ['land', 0.5], jump: ['jump', 0.
   mineral: ['shatter', 0.7], tntlit: ['fuse', 0.8], geodehit: ['pick', 0.6, 0.05, 1.5], chimebad: ['pebble', 0.7], chimedone: ['discover', 0.8], rathit: ['bat', 0.6, 0.1, 1.5], ratrobbed: ['bigloot', 0.8], ratrun: ['bat', 0.5, 0.05, 1.7], ratgone: ['shadefade', 0.5], poor: ['uiback', 0.6], noneed: ['uiback', 0.6],
   stew: ['potbreak', 0.4, 0, 0.7], lever: ['clang', 0.7], pour: ['rubble', 0.6], cartgo: ['cart', 0.7], cartcrash: ['rubble', 0.9], cast: ['swim', 0.5], bite: ['splash', 0.7], nobite: ['swim', 0.4], fish: ['splash', 0.8], shrine: ['relic', 0.7], bought: ['gold', 0.8], tremor: ['rumble', 0.9], chirp: ['tinkle', 0.45, 0.06, 1.9],
   lamplit: ['lamp', 0.6], alllamps: ['discover', 0.9], squeak: ['bat', 0.22, 0.12, 1.9], critter: ['tinkle', 0.8, 0.1, 1.4], bounce: ['jump', 0.8, 0.05, 1.5], wisp: ['tinkle', 0.5, 0, 0.8], wispdone: ['discover', 0.7], sign: ['woodknock', 0.4], mole: ['rustle', 0.6], buff: ['life', 0.7], buffend: ['shadefade', 0.4], sweep: ['medal', 0.8], job: ['checkpoint', 0.6], life: ['life', 0.8], projhit: ['splash', 0.5, 0, 1.2], bonk: ['land', 0.3, 0, 1.4], flareout: [null],
+  gift: ['bigloot', 0.6], giftall: ['discover', 0.9], snowthrow: ['throw', 0.6], snowhit: ['land', 0.9], snowland: ['land', 0.35], snowmanhit: ['land', 0.8], snowmandie: ['rubble', 0.7], icecrack: ['shatter', 0.7], treelit: ['discover', 1], treeno: ['uiback', 0.5],
   idol: ['bigloot', 0.8], boulderdrop: ['rubble', 1, 0, 0.6], boulderland: ['slam', 0.8, 0.1], boulderroll: ['rubble', 0.5, 0.12, 0.65], boulderhit: ['slam', 0.7], boulderend: ['rockbreak', 1, 0, 0.6],
   dogfind: ['bark', 0.5], doggrowl: ['growl', 0.55], dogfound: ['bark1', 0.5], dogpet: ['whine', 0.35], dogdig: ['dig', 0.35, 0.1, 1.5],
   drillgo: ['cart', 0.9, 0, 0.7], drillgrind: ['rubble', 0.28, 0.12, 1.5], drillstop: ['clang', 0.8], drilloff: ['cart', 0.5, 0, 1.3], drillland: ['rubble', 0.9, 0, 0.7],
@@ -786,6 +799,11 @@ function onThing(e, W) {
     case 'belllost': caption(`${e.n} OF ${e.of} · ${e.left ? 'RING AGAIN: ' + e.left + (e.left > 1 ? ' TRIES' : ' TRY') + ' LEFT' : 'THE BELL FALLS SILENT'}`); break;
     case 'bellwon': popBanner('GOLD RUN WON', `EVERY PIECE · +${e.v.toLocaleString()}`); break;
     case 'gilt': popBanner('SOLID GOLD', `A GILDED CREATURE BURSTS OPEN · +${e.v.toLocaleString()}`); break;
+    case 'gift': caption(`GIFT ${e.n} OF ${FROZEN.gifts} · ${{ gold: '+' + e.v.toLocaleString(), dyn: '2 STICKS OF DYNAMITE', flare: '2 FLARES', heart: 'A HEART', oil: 'A FULL LAMP' }[e.has]}`); break;
+    case 'giftall': popBanner('EVERY GIFT', `ALL ${FROZEN.gifts} UNWRAPPED · +${e.v.toLocaleString()}`); break;
+    case 'treelit': popBanner('LET THERE BE LIGHT', `THE GREAT TREE SHINES · +${e.v.toLocaleString()} · HEARTS AND LAMP FULL`); break;
+    case 'treeno': caption(`THE TREE WANTS ${FROZEN.tree} GIFTS · YOU HAVE ${e.n}`); break;
+    case 'snowmandie': caption(`SNOWMAN DOWN · +${e.v}`); break;
     case 'idol': popBanner('RUN!', `THE IDOL IS YOURS · +${e.v.toLocaleString()} · THE ROOF IS NOT HAPPY`); break;
     case 'boulderend': if (e.clean) popBanner('NOT A SCRATCH', `YOU OUTRAN THE BOULDER · +${e.v.toLocaleString()}`); break;
     case 'dogpet': hub.bubble(DOGS[e.coat][0], e.heal ? 'Woof! (You feel better already.)' : 'Woof! (Your lamp burns brighter.)', dogAt(W), 2600); break;
@@ -916,6 +934,10 @@ function tips(W) {
   || tip('wisp', `A blue <b>wisp</b>. Follow it and see where it goes.`, thing(7, 'wisp'))
   || tip('miner', `A <b>lost miner</b>! Press <kbd>${k.use}</kbd> beside them. They follow you to the lift, and their trade helps you on the way.`, thing(7, 'miner'))
   || tip('bell', `The foreman's <b>bell</b>. Ring it with <kbd>${k.use}</kbd>, then grab every piece of gold before the clock runs out.`, thing(5, 'bell'))
+  || tip('ice', `<b>Ice!</b> You run faster on it and stop slower. Let go early.`, !!W.frost && !!P.ice)
+  || tip('gift', `<b>Gifts</b>: eight in every frozen level. Five light the <b>great tree</b>.`, !!W.frost && G.levelT > 3)
+  || tip('snowman', `That snowman has an arm. Snowballs only shove you: get close and use the <b>PICK</b>.`, !!W.frost && (W.things || []).some((q) => q.k === 'snowman' && q.st === 'wind'))
+  || tip('ghost', G.ghost && G.ghost.who === 'me' ? 'That blue <b>ghost</b> is your best run of the day. Beat it and it learns your new one.' : 'The <b>foreman\'s ghost</b> digs the same level beside you. Bring out more gold than it does!', !!G.ghost && G.levelT > 3)
   || tip('idol', `A <b>golden idol</b>, just standing there. Press <b>USE</b> to take it. What could go wrong?`, (W.things || []).some((q) => q.k === 'idol' && q.st === 'idle' && Math.hypot(q.x - P.x, q.y - P.y) < 5))
   || tip('boulder', `Run! Or <b>JUMP</b> over it when it is close, or get up a ladder.`, (W.things || []).some((q) => q.k === 'boulder' && q.st !== 'gone'))
   || tip('dog', `<b>${DOGS[(W.dog ?? 0)][0]}</b> comes along: fetches gold, finds buried treasure and growls at trouble.`, W.dog !== null && !W.isBoss && W.t > 7)
@@ -1026,6 +1048,7 @@ function tick(dt) {
   const playing = G.state === 'play' && !G.paused;
   // slow motion
   if (G.slowT > 0) { G.slowT -= dt; if (G.slowT <= 0) { G.slow = 1; if (A.ctx) A.setRate(1); } }
+  if (G.state === 'museum' || G.state === 'basecamp' || R.ride || G.replay) hideGhost(R);
   if (G.state === 'museum') { R.museumFrame(dt, G.museumSel); return; }
   if (G.state === 'basecamp') { campFrame(R, dt, STOPS[G.campSel]); return; }
   if (R.ride && (G.state === 'cart' || G.state === 'cartend' || G.state === 'shop' || G.state === 'between')) { cartTick(dt); return; }
@@ -1046,6 +1069,7 @@ function tick(dt) {
       if (G.campPress > 0) { P.input.camp = G.campPress === 2; G.campPress--; }
       rec.tick(W); rec.input(W);
       step(W, STEP);
+      if (G.ghost) G.ghost.step(W);
       for (const e of drainEvents(W)) onEvent(e);
       G.run.purse = W.purse;
       G.acc -= STEP; n++;
@@ -1063,6 +1087,11 @@ function tick(dt) {
     if (G.findT > 0) { G.findT -= dt; if (G.findT <= 0) $('find').classList.add('hidden'); }
     if (Math.floor(G.levelT * 10) !== Math.floor((G.levelT - dt) * 10)) tips(W);
     hud(W);
+    if (G.ghost) {
+      const g = G.ghost, d = W.score - g.score, side = d >= 0 ? 1 : -1, n = g.who === 'me' ? 'YOUR BEST' : 'THE FOREMAN';
+      if (g.done && !g.told) { g.told = 1; caption(g.done === 'over' ? `${n} FELL HERE WITH ${g.score.toLocaleString()}` : `${n} IS OUT WITH ${g.score.toLocaleString()}`); }
+      if (G.ghostSaid && side !== G.ghostSaid && G.levelT - (G.ghostAt || -9) > 6) { G.ghostAt = G.levelT; caption(side > 0 ? `YOU TAKE THE LEAD` : `${n} TAKES THE LEAD`); if (side > 0) A.play('bigloot', { vol: 0.5 }); G.ghostSaid = side; } else if (!G.ghostSaid && Math.abs(d) > 200) G.ghostSaid = side;
+    }
     if (A.ctx) {
       A.setListener(R.camera);
       const fl = W.flares.find((f) => !f.dead);
@@ -1074,6 +1103,7 @@ function tick(dt) {
   }
   // draw the world as it is NOW (the tick may have just started a new level, e.g. the demo into a guardian lair)
   const Wn = G.W;
+  if (G.ghost && (G.state === 'play' || G.state === 'between') && Wn && !G.paused) drawGhost(R, G.ghost, Wn, dt, G.levelT); else if (!G.paused) hideGhost(R);
   const titleCam = G.state === 'title' ? { x: Wn.M.start.x + 3, y: Wn.M.start.y + 1.5, d: 12 } : null;
   R.frame(Wn, playing ? dt * aiSpeed() : dt, { title: titleCam, desat: G.state === 'results' ? 0.4 : 0 });
 }
@@ -1143,6 +1173,7 @@ function act(a, el) {
     case 'camp-build': campBuild(); break;
     case 'camp-jar': campJar(); break;
     case 'rush': startRush(); break;
+    case 'frost': startFrost(); break;
     case 'cart': if (G.state === 'title' || G.state === 'cartend') startCart({ biome: Math.floor(Math.random() * (Math.min(DEPTHS - 1, reached) + 1)) }); break;
     case 'cart-pause': cartPause(); break;
     case 'cart-out': G.ridePaused = false; A.muffle(false); $('cart-pause').classList.add('hidden'); if (G.ride) { G.ride.over = 'out'; cartOver(); } break;

@@ -7,6 +7,7 @@ import { tileAt, solidT, makeBody, stepBody, fallHurt, boxOverlapsTile, EPS } fr
 import { generate, bossArena, hash, findName } from './levelgen.js?v=22';
 import { validateLevel } from './nav.js?v=22';
 import { updateBoss, makeBoss, bossHit } from './boss.js?v=22';
+import { onIce, snowHit, crackIce, FROZEN } from './winter.js?v=22';
 import { placeThings, updateThings, strikeThings, blastThings, loosen, useThing, goldGain, finishJobs, modRamp, lampNear } from './things.js?v=22';
 
 export { STEP };
@@ -23,19 +24,20 @@ export function makeWorld(o) {
   const endless = o.mode === 'endless';
   const depth = o.depth || 0, level = o.level || 0, n = o.endlessN || 0;
   const biome = endless ? (n === 0 ? 0 : (Math.floor(n / 3)) % 5) : depth;
-  const base = endless ? endlessRamp(n) : rampAt(depth, Math.min(level, LEVELS - 1));
+  const frost = o.mode === 'frost';   // the Frozen Mine: quartz caverns with the hazards of the first three depths
+  const base = endless ? endlessRamp(n) : frost ? rampAt(level, 1) : rampAt(depth, Math.min(level, LEVELS - 1));
   const mods = o.mods || [], ramp = modRamp(applyDiff(base, diff), mods);
   const seed = (o.seed >>> 0) || 1;
   const isBoss = !endless && level >= LEVELS;
   const M = isBoss ? bossArena(BIOMES[depth].boss, depth, seed)
     : generate({ seed, depth: endless ? 5 + n : depth, level: endless ? n % 3 : level, ramp, biome, endless, n, validate: validateLevel });
-  M.biome = biome;
+  M.biome = biome; if (frost) M.frost = level + 1;
   M.bed = bedrock(M, isBoss);
   const c = o.carry || {};
   const up = c.up || {};
   const maxHp = mods.includes('glass') ? 1 : Math.max(1, START.hearts + (up.heart || 0) + D.hearts);
   const W = {
-    v: 1, seed, rs: hash(seed, depth, level, n, 99), n: 0, t: 0, mode: o.mode || 'campaign', diff, endless, depth, level, endlessN: n, biome, isBoss, mods, purse: c.purse || 0, camp: c.camp || null, dog: c.dog ?? null,
+    v: 1, seed, rs: hash(seed, depth, level, n, 99), n: 0, t: 0, mode: o.mode || 'campaign', diff, endless, depth, level, endlessN: n, biome, isBoss, frost, mods, purse: c.purse || 0, camp: c.camp || null, dog: c.dog ?? null,
     ramp, M, ev: [], over: false, clear: false, clearT: 0, score: c.score || 0, lifePts: c.lifePts || 0,
     lives: c.lives ?? Math.max(1, START.lives + D.lives), cp: { x: M.start.x, y: M.start.y }, cpIdx: -1,
     stats: { gold: 0, gems: 0, kills: 0, secrets: 0, finds: 0, hits: 0, deaths: 0, time: 0, goldGot: 0, seen: 0, chests: 0 },
@@ -197,6 +199,7 @@ export function step(W, dt = STEP) {
     const inp = { mx: I.mx, my: I.my, jump: I.jump };
     if (P.pickT > 0 && P.ground) inp.mx *= 0.25;   // planted while swinging
     const wasGround = P.ground;
+    P.ice = P.ground && onIce(M, P);
     stepBody(M, P, inp, dt, plats, P.up.boots || 0);
     if (P.landed) {
       const h = P.buffs.feather ? 0 : fallHurt(P.landed, P.up.boots || 0, P.perks.includes('surefoot') ? 1 : 0);
@@ -403,6 +406,7 @@ function breakTile(W, x, y, how) {
   if (!BLASTABLE[t] && t !== T.DOOR && !(t === T.ROCK && !M.bed[y * M.w + x])) return;
   setTile(W, x, y, T.AIR);
   ev(W, 'break', { x: x + 0.5, y: y + 0.5, t, how });
+  { const r = crackIce(W, x, y); if (r) ev(W, 'icecrack', { x: r[0] + r[2] / 2, y: r[1], x0: r[0], w: r[2] }); }
   // what slept on it, walked on it or lay on it comes loose: a roosting bat wakes, beetles and loose loot drop
   for (const b of W.bats) if (b.st === 'hang' && Math.floor(b.hx) === x && Math.floor(b.hy) + 1 === y) { b.st = 'wake'; b.t = 0; ev(W, 'batwake', { x: b.x, y: b.y }); }
   for (const c of W.crawlers) if (!c.dead && Math.floor(c.x) === x && Math.floor(c.y + 0.01) - 1 === y) { c.fall = true; c.vy = 0; }
@@ -670,6 +674,10 @@ function updateProj(W, dt, P) {
     if (p.dead) continue;
     p.t = (p.t || 0) + dt;
     p.vy -= (p.grav ?? 20) * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+    if (p.kind === 'snow') {
+      if (!P.dead && !P.inCage && D2(p.x, p.y, P.x, P.y + 0.8) < (p.r + 0.4) ** 2) { snowHit(W, P, p, API); p.dead = true; } else if (p.t > 0.1 && solidT(M, Math.floor(p.x), Math.floor(p.y)) || p.t > 6) { p.dead = true; ev(W, 'snowland', { x: p.x, y: p.y }); }
+      continue;
+    }
     if (!P.dead && D2(p.x, p.y, P.x, P.y + 0.8) < (p.r + 0.4) ** 2) { hurt(W, P, p.dmg || 1, p.cause || 'a falling rock', p.x); p.dead = true; ev(W, 'projhit', { x: p.x, y: p.y, kind: p.kind }); continue; }
     if (p.t > 0.1 && (solidT(M, Math.floor(p.x), Math.floor(p.y)) || p.y < 0)) { p.dead = true; ev(W, 'projhit', { x: p.x, y: p.y, kind: p.kind }); }
     if (p.t > 8) p.dead = true;

@@ -5,6 +5,7 @@
 import { T, PHYS, LOOT } from './config.js?v=22';
 import { CRITTERS, CRITTERS_PER, MINERALS, FISH, BUFFS, BUFF_KEYS, WARES, SIGNS, MOLE_LINES, JOBS, EVENTS, COMBO_T, comboMul, FOLK } from './content.js?v=22';
 import { tileAt, solidT, standable, fallHurt } from './physics.js?v=22';
+import { placeWinter, stepWinter, snowmanHit, lightTree, FROZEN } from './winter.js?v=22';
 import { buildNav, search, pathTo, nodeAt, K_STAND } from './nav.js?v=22';
 
 const trnd = (W) => { W.trs = (W.trs + 0x6D2B79F5) >>> 0; let t = W.trs; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -32,7 +33,7 @@ export function modRamp(ramp, mods) {
 export function placeThings(W, seed) {
   const M = W.M;
   W.trs = seed >>> 0; W.things = []; W.jobs = []; W.combo = 0; W.comboT = 0; W.comboBest = 0; W.prompt = null; W.purse = W.purse || 0;
-  W.tally = { smash: 0, lamps: 0, critter: 0, geode: 0, chime: 0, rat: 0, cart: 0, shrine: 0, fish: 0, chute: 0, bounce: 0, wares: 0, veins: 0, wisp: 0, stew: 0, buff: 0, jobGold: 0, rescue: 0, bell: 0, gilt: 0, mimic: 0, spider: 0, bore: 0, dog: 0, idol: 0, outrun: 0 };
+  W.tally = { smash: 0, lamps: 0, critter: 0, geode: 0, chime: 0, rat: 0, cart: 0, shrine: 0, fish: 0, chute: 0, bounce: 0, wares: 0, veins: 0, wisp: 0, stew: 0, buff: 0, jobGold: 0, rescue: 0, bell: 0, gilt: 0, mimic: 0, spider: 0, bore: 0, dog: 0, idol: 0, outrun: 0, gift: 0, snowman: 0, tree: 0, snowed: 0 };
   W.mate = null;
   W.levelEvent = null;
   const uid = () => W.uid++;
@@ -98,6 +99,8 @@ export function placeThings(W, seed) {
   const mid = open.filter((c) => c.kind !== 'start' && c.kind !== 'exit');
   const any = () => [pickOf(W, open)];
   const shuffled = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = ti(W, i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+  if (W.frost) placeWinter(W, { add, take, mid, any, rnd: () => trnd(W) });
 
   // --- the big set pieces first, on main floors, at most one to a room where possible
   const free = shuffled(mid);
@@ -331,6 +334,7 @@ export function strikeThings(W, P, sx, sy, api) {
       if (!hit && D2(t.x, t.y + 0.35, sx, sy) < reach * reach) { t.hp -= 1 + (P.up.pick ? 1 : 0) + (P.buffs.drill ? 2 : 0); hit = true; api.ev(W, 'geodehit', { x: t.x, y: t.y + 0.4 }); if (t.hp <= 0) crack(W, t, api); }
     } else if (t.k === 'tnt') { if (D2(t.x, t.y + 0.45, sx, sy) < reach * reach) { lightTnt(W, t, api, 1.7); hit = true; } }
     else if (t.k === 'rat') { if (D2(t.x, t.y + 0.3, sx, sy) < (reach + 0.35) ** 2 && t.cd <= 0) { ratHit(W, t, P, api, 3); hit = true; } }
+    else if (t.k === 'snowman') { if (D2(t.x, t.y + 0.7, sx, sy) < (reach + 0.4) ** 2) { snowmanHit(W, t, api, 1 + (P.up.pick ? 1 : 0)); hit = true; } }
     else if (t.k === 'mimic') { if (D2(t.x, t.y + 0.35, sx, sy) < (reach + 0.3) ** 2 && !(t.stun > 0.12)) { mimicHit(W, t, P, api, 1 + (P.up.pick ? 1 : 0) + (P.buffs.drill ? 2 : 0)); hit = true; } }
     else if (t.k === 'spider') { if (t.st !== 'up' && D2(t.x, t.y, sx, sy) < (reach + 0.4) ** 2) { spiderHit(W, t, api, 1 + (P.up.pick ? 1 : 0)); hit = true; } }
     else if (t.k === 'chimes' && t.st !== 'done') {
@@ -383,6 +387,7 @@ export function blastThings(W, x, y, r, api) {
     else if (t.k === 'geode') crack(W, t, api);
     else if (t.k === 'tnt') { if (t.st === 'idle') lightTnt(W, t, api, 0.18); else t.t = Math.min(t.t, 0.1); }
     else if (t.k === 'rat') ratHit(W, t, W.players[0], api, 5);
+    else if (t.k === 'snowman') snowmanHit(W, t, api, 9);
     else if (t.k === 'mimic') mimicHit(W, t, W.players[0], api, 4);
     else if (t.k === 'boulder' && t.st !== 'warn') { t.turns = 9; t.st = 'gone'; t.t = 0; api.ev(W, 'boulderend', { x: t.x, y: t.y + 0.85, how: 'cut', clean: false, v: 0 }); }
     else if (t.k === 'spider') spiderHit(W, t, api, 3);
@@ -406,6 +411,7 @@ export function findPrompt(W, P) {
     if (t.st === 'gone') continue;
     if (t.k === 'chute' && t.st === 'idle') offer(t.x - 0.9, t.y, 1.5, { id: t.id, k: 'chute', text: 'PULL THE LEVER' });
     else if (t.k === 'cart' && t.st === 'idle') offer(t.x, t.y, 1.3, { id: t.id, k: 'cart', text: 'PUSH THE CART' });
+    else if (t.k === 'xtree' && t.st === 'idle') offer(t.x, t.y, 1.7, { id: t.id, k: 'xtree', text: W.gifts >= FROZEN.tree ? 'LIGHT THE GREAT TREE' : `THE GREAT TREE · ${W.gifts}/${FROZEN.tree} GIFTS` });
     else if (t.k === 'idol' && t.st === 'idle') offer(t.x, t.y, 1.2, { id: t.id, k: 'idol', text: 'TAKE THE IDOL' });
     else if (t.k === 'drill' && t.st === 'idle' && t.fuel > 0) offer(t.x, t.y, 1.7, { id: t.id, k: 'drill', text: 'DRIVE THE STEAM DRILL' });
     else if (t.k === 'shrine' && t.n < 3) offer(t.x, t.y, 1.2, { id: t.id, k: 'shrine', text: 'LEAVE AN OFFERING', cost: 300 * (t.n + 1) });
@@ -435,6 +441,7 @@ export function useThing(W, P, api) {
     api.ev(W, 'bellring', { x: t.x, y: t.y + 1.7, n: t.run.length, lim: t.lim });
   }
   if (q.k === 'dog') { t.pet = 1; t.calm = 0; const h = P.hp < P.maxHp; if (h) P.hp++; else P.oil = Math.min(P.oilMax, P.oil + 15); api.ev(W, 'dogpet', { x: t.x, y: t.y + 0.7, heal: h, coat: t.coat }); }
+  if (q.k === 'xtree') lightTree(W, t, P, api);
   if (q.k === 'idol') {
     t.st = 'empty'; t.t = 0; W.tally.idol++; const v = 1200 + 300 * Math.min(4, W.biome), pts = api.addScore(W, v, t.x, t.y + 1.4); W.purse += v; W.stats.gold += v;
     // it comes down behind you, on the short side of the gallery
@@ -529,7 +536,7 @@ function stepBoulder(W, t, P, dt, api) {
     else if (t.gnd || !solidT(M, ax, ay) || t.vy < 0) { if (++t.turns > 2) return end('wall'); api.ev(W, 'boulderhit', { x: nx + s * R, y: t.y + R }); t.dir = -s; t.vx = -s * 1.6; }
   } else { t.ang -= (nx - t.x) / R; t.x = nx; }
   if (alive2(P) && t.cd <= 0 && D2(P.x, P.y + 0.75, t.x, t.y + R) < 1.4) { t.cd = 1.5; if (api.hurt(W, P, 1, 'a rolling boulder', t.x, t.y)) t.hitP = 1; }
-  for (const o of W.things) { if (o === t || o.st === 'gone' || D2(o.x, o.y + 0.4, t.x, t.y + R) > 1.7) continue; if (BREAKS[o.k]) smash(W, o, 'cart', api); else if (o.k === 'tnt') lightTnt(W, o, api, 0.3); else if (o.k === 'mimic') mimicHit(W, o, P, api, 4); else if (o.k === 'geode') crack(W, o, api); }
+  for (const o of W.things) { if (o === t || o.st === 'gone' || D2(o.x, o.y + 0.4, t.x, t.y + R) > 1.7) continue; if (BREAKS[o.k]) smash(W, o, 'cart', api); else if (o.k === 'tnt') lightTnt(W, o, api, 0.3); else if (o.k === 'mimic') mimicHit(W, o, P, api, 4); else if (o.k === 'snowman') snowmanHit(W, o, api, 9); else if (o.k === 'geode') crack(W, o, api); }
   for (const c of W.crawlers) if (!c.dead && D2(c.x, c.y + 0.3, t.x, t.y + R) < 1.5) { c.dead = true; W.stats.kills++; api.addScore(W, LOOT.kill.crawler, c.x, c.y); api.ev(W, 'kill', { what: 'crawler', x: c.x, y: c.y + 0.3 }); }
   t.gr = (t.gr || 0) - dt; if (t.gr <= 0 && t.gnd) { t.gr = 0.2; api.ev(W, 'boulderroll', { x: t.x, y: t.y }); }
 }
@@ -726,6 +733,7 @@ export function updateThings(W, dt, P, api) {
         if (t.st !== 'gone' && t.run > 20) { t.st = 'gone'; t.t = 0; api.ev(W, 'ratgone', { x: t.x, y: t.y + 0.2 }); }
         break;
       }
+      case 'gift': case 'snowman': stepWinter(W, t, P, dt, api); break;
       case 'boulder': stepBoulder(W, t, P, dt, api); break;
       case 'dog': stepDog(W, t, P, dt, api); break;
       case 'drill': if (t.st === 'ride') stepDrill(W, t, P, dt, api); break;

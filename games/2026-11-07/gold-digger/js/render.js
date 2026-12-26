@@ -3,6 +3,7 @@
 // Lights are a FIXED set (helmet spot with shadows, a fill, a hemisphere and a pool of point lights that are
 // re-aimed every frame at the nearest flares, fires, lanterns, crystals and lava): their number never changes,
 // so no material ever recompiles mid-game.
+import { buildWinter, FROST_LOOKS } from './winterview.js?v=22';
 import * as THREE from '../vendor/three.module.min.js';
 import { T, SOLID, PHYS, TOOLS, GEMS, BIOMES, variantOf } from './config.js?v=22';
 import { Cave, rockMaterial } from './cavemesh.js?v=22';
@@ -102,7 +103,8 @@ export const VARIANTS = [
 const ROCKFX = { caus: [[0.05, 0.05, 0.04], [0.08, 0.22, 0.2], [0.05, 0.05, 0.04], [0.13, 0.26, 0.3], [0, 0, 0]], strata: [1, 0.6, 0.45, 0.55, 0.85],
   spark: [[0.55, 0.42, 0.22], [0.25, 0.5, 0.45], [0.85, 0.7, 1.0], [0.35, 0.45, 0.5], [0.7, 0.28, 0.08]] };
 // endless strata: the level's look with a hue twist so every stratum looks new
-function strataLook(i, n, vi = 0) {
+function strataLook(i, n, vi = 0, frost = 0) {
+  if (frost) return { ...LOOKS[2], ...VARIANTS[2][1], ...FROST_LOOKS[frost - 1] };
   const v = (VARIANTS[i] || [])[vi];
   const b = v ? { ...LOOKS[i], ...v } : LOOKS[i];
   if (!n) return b;
@@ -288,7 +290,7 @@ export class Renderer {
     for (const c of [...this.level.children]) { this.level.remove(c); c.traverse?.((o) => { if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose(); }); }
     this.views.clear(); this.emitters = []; this.things.reset();
     this.fx.clear();
-    const look = this.look = strataLook(M.biome, W.endless ? Math.floor(W.endlessN / 5) : 0, variantOf(M));
+    const look = this.look = strataLook(M.biome, W.endless ? Math.floor(W.endlessN / 5) : 0, variantOf(M), M.frost);
     Object.assign(this.rockMat.userData.U.uGlow.value, new THREE.Color().fromArray(look.glow));
     this.rockMat.userData.U.uMoss.value.fromArray(look.mossCol || [0.1, 0.3, 0.2]);
     const RU = this.rockMat.userData.U, b5 = M.biome % 5;
@@ -322,6 +324,7 @@ export class Renderer {
     this.emitters.push(...(this.detail.emitters || []));
     this.loose = buildLoose(M, look, W, { cave: this.cave, rockMat: this.rockMat, fx: this.fx, protos: rockProtos, props: [...(D.props || []), ...(this.detail.props || [])], rocks: this.detail.rocks || [], worms: D.worms, sfx: (n, o) => { if (this.sfx) this.sfx(n, o); } });
     this.level.add(this.loose.group);
+    this.winter = W.frost ? buildWinter(this, W) : null;
     // the digger
     if (!this.player) this.makePlayer();
     for (const q of W.things || []) if (q.k === 'miner') this.miner(q.who);
@@ -706,7 +709,7 @@ export class Renderer {
     if (this.loose) this.loose.event(e, W);   // before a re-mesh: the dents on a broken cell are dropped first
     switch (e.k) {
       case 'break': {
-        this.cave.markAround(Math.floor(e.x), Math.floor(e.y));
+        this.cave.markAround(Math.floor(e.x), Math.floor(e.y)); if (this.winter) this.winter.broke(Math.floor(e.x), Math.floor(e.y));
         const key = Math.floor(e.y) * this.M.w + Math.floor(e.x), g = this.breakProps.get(key);
         if (g) { g.visible = false; }
         fx.debris(e.x, e.y, z, { n: e.t === T.HARD ? 16 : 9, speed: e.how === 'blast' ? 7 : 3.5, size: 0.17 });
@@ -788,6 +791,7 @@ export class Renderer {
     if (this.decor && this.decor.update) this.decor.update(t, dt, P, this.fx);
     if (this.detail && this.detail.update) this.detail.update(t, dt, P, this.fx, this.emitters);
     if (this.living) this.living.update(t, dt, P, W, this.lamp);
+    if (this.winter) this.winter.update(t, dt, this.cam.x, this.cam.y);
     if (this.cave) this.cave.flush();
     if (this.loose) this.loose.update(t, dt, P, W);
     // post
@@ -899,7 +903,7 @@ export class Renderer {
     const lampLvl = P.up.lamp || 0;
     const flick = oil < 0.2 ? (0.75 + 0.25 * Math.sin(this.time * 23) * Math.sin(this.time * 7.3)) : 1;
     const k = (oil <= 0 ? 0.16 : (0.45 + Math.min(1, oil * 2.2) * 0.55)) * flick;
-    this.lamp.intensity = (100 + lampLvl * 22) * k * (climb ? 0.4 : 1);   // on a ladder it is inches from the rungs
+    this.lamp.intensity = (100 + lampLvl * 22) * k * (climb ? 0.4 : 1) * (W.frost ? 0.72 : 1);   // snow throws it back; on a ladder it is inches from the rungs
     this.lamp.distance = 30 + lampLvl * 5;
     this.lamp.angle = 0.72 + lampLvl * 0.06;
     this.fill.position.set(P.x + P.face * 0.6, P.y + 1.3, 1.2);
@@ -1063,6 +1067,7 @@ export class Renderer {
     }
     for (const p of W.proj) {
       if (p.dead) continue;
+      if (p.kind === 'snow') { const s = view('p' + p.id, () => ({ m: new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 9), new THREE.MeshStandardMaterial({ color: 0xd4deee, roughness: 0.95 })) })); s.root.position.set(p.x, p.y, 0.15); if (Math.random() < dt * 22) this.fx.dust(p.x, p.y, 0.15, { n: 1, s0: 0.08, s1: 0.3, life: 0.5, a: 0.4, col: [0.9, 0.95, 1] }); continue; }
       const v = view('p' + p.id, () => ({ m: new THREE.Mesh(new THREE.SphereGeometry(0.35, 12, 8), new THREE.MeshStandardMaterial({ color: 0x9adfff, roughness: 0.05, transparent: true, opacity: 0.8, emissive: 0x1a5070 })) }));
       v.root.position.set(p.x, p.y, 0.3);
       if (Math.random() < dt * 20) this.fx.splash(p.x, p.y, 0.3, 0.05);

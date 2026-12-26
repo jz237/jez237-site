@@ -1,5 +1,6 @@
 // Draws everything in W.things (things.js): views, lights, idle life and the effects of what happens to them, plus the
 // pit canary, the power-up glow round the digger, and small portraits of critters, minerals and fish for the journal.
+import * as WV from './winterview.js?v=22';
 import * as THREE from '../vendor/three.module.min.js';
 import * as M2 from './models2.js?v=22';
 import * as MD from './models.js?v=22';
@@ -19,14 +20,14 @@ const BUILD = {
   lamp: () => M2.lampPost(), critter: (t) => M2.critter(t.sp), rat: () => M2.packRat(), chimes: () => M2.chimes(), chute: () => M2.chute(), shrine: () => M2.shrine(),
   trader: (t) => { const m = M2.trader(); m.wares = t.wares.map((w) => { const g = new THREE.Group(), i = obj(M2.ware(w.k)); g.add(i); g.position.set(w.x - t.x, 0.9, 0.08); m.group.add(g); return g; }); return m; },
   sign: (t) => M2.signpost(t.dir), cart: () => MD.cart(), geode: (t) => M2.geodeShut(MINERALS[t.sp][2], t.v), buff: (t) => M2.buffOrb(t.b, BUFFS[t.b].hex), bounce: () => M2.bounceCap(), wisp: () => M2.wisp(),
-  miner: (t, R) => { const d = R.miner(t.who); return { group: d.root, dig: d }; }, bell: () => M2.bellPost(), mimic: () => M2.mimic(), dog: (t) => M2.mineDog(t.coat), sniff: () => obj3(), idol: () => M2.idol(), boulder: () => M2.boulder(), drill: () => M2.steamDrill(), spider: (t) => M2.spider(SPC[t.b]),
+  miner: (t, R) => { const d = R.miner(t.who); return { group: d.root, dig: d }; }, bell: () => M2.bellPost(), mimic: () => M2.mimic(), dog: (t) => M2.mineDog(t.coat), sniff: () => obj3(), gift: (q) => ({ group: WV.gift(q.hue) }), snowman: () => WV.snowman(), xtree: () => WV.greatTree(), idol: () => M2.idol(), boulder: () => M2.boulder(), drill: () => M2.steamDrill(), spider: (t) => M2.spider(SPC[t.b]),
   rod: () => { const m = M2.rodStand(); m.bob = M2.bobber(); m.group.add(m.bob); return m; }, tnt: () => M2.tnt(),
 };
 const SPC = [0xffa040, 0x3dffb0, 0xd07aff, 0x5ac8ff, 0xff5a28];
-const Z = { idol: -0.45, boulder: 0.05, dog: 0.3, sniff: 0.1, drill: 0, mimic: 0.1, spider: 0.15, bell: -0.6, lamp: -0.75, chimes: -0.55, chute: -0.75, shrine: -1.0, trader: -0.75, sign: -0.7, rod: -0.3, crate: -0.15, barrel: -0.15, urn: -0.15, cart: 0, geode: 0.05, critter: 0.35, rat: 0.25, buff: 0.2, bounce: 0, wisp: 0.5, tnt: 0 };
+const Z = { gift: 0.1, snowman: -0.15, xtree: -1.0, idol: -0.45, boulder: 0.05, dog: 0.3, sniff: 0.1, drill: 0, mimic: 0.1, spider: 0.15, bell: -0.6, lamp: -0.75, chimes: -0.55, chute: -0.75, shrine: -1.0, trader: -0.75, sign: -0.7, rod: -0.3, crate: -0.15, barrel: -0.15, urn: -0.15, cart: 0, geode: 0.05, critter: 0.35, rat: 0.25, buff: 0.2, bounce: 0, wisp: 0.5, tnt: 0 };
 
 // creatures you meet all of a sudden: their models are made while the level loads
-export function prebuild(W) { for (const q of W.things || []) if (q.k === 'mimic' || q.k === 'spider' || q.k === 'drill' || q.k === 'dog' || q.k === 'idol') { BUILD[q.k](q); if (q.k === 'idol') BUILD.boulder(q); } }
+export function prebuild(W) { for (const q of W.things || []) if (q.k === 'mimic' || q.k === 'spider' || q.k === 'drill' || q.k === 'dog' || q.k === 'idol' || q.k === 'snowman' || q.k === 'xtree' || q.k === 'gift') { BUILD[q.k](q); if (q.k === 'idol') BUILD.boulder(q); } }
 
 export class ThingViews {
   constructor(R) { this.R = R; this.canary = null; this.cy = null; }
@@ -48,6 +49,12 @@ export class ThingViews {
           break;
         }
         case 'critter': this.critter(q, v, dt, t); break;
+        case 'gift': g.position.y = q.y + Math.abs(Math.sin(t * 2.2 + q.id)) * 0.05; g.rotation.y = 0.45 + Math.sin(t * 0.8 + q.id) * 0.25; if (Math.random() < dt * 2) fx.glint(q.x + (Math.random() - 0.5) * 0.6, q.y + Math.random() * 0.7, 0.4, 0.5, [1.6, 1.4, 0.9]); break;
+        case 'snowman': {
+          let yaw = q.face > 0 ? -0.35 : Math.PI + 0.35; v.yaw = v.yaw ?? yaw; v.yaw += (yaw - v.yaw) * Math.min(1, dt * 7); g.rotation.y = v.yaw; const w = q.st === 'wind' ? Math.min(1, q.t / 0.45) : 0, th = Math.max(0, 1 - q.t * 4) * (q.st === 'idle' && q.cd > 0.5 ? 1 : 0), hk = (q.hurtT || 0) * 4;
+          m.armR.rotation.z = Math.sin(t * 1.6 + q.id) * 0.08 + w * 1.9 - th * 0.9; m.armL.rotation.z = Math.sin(t * 1.3 + q.id) * 0.1; m.top.rotation.z = w * 0.16 - th * 0.22 + Math.sin(t * 40) * hk * 0.12; m.head.rotation.y = Math.sin(t * 0.9 + q.id) * 0.2; m.head.rotation.z = w * 0.2; break;
+        }
+        case 'xtree': { const lit = q.st === 'lit'; m.lights.visible = lit; m.dark.visible = !lit; if (lit) { if (Math.random() < dt * 12) { const h = Math.random(); fx.glint(q.x + (Math.random() - 0.5) * 2.8 * (1 - h), q.y + 0.8 + h * 3.6, 0.3, 0.7, [[1.8, 0.5, 0.3], [1.8, 1.4, 0.5], [0.4, 1.4, 1.8], [0.6, 1.8, 0.7]][Math.floor(Math.random() * 4)]); } } break; }
         case 'idol': m.gold.visible = q.st === 'idle'; if (q.st === 'idle') { m.gold.rotation.y = Math.sin(t * 0.6) * 0.25; if (Math.random() < dt * 5) fx.glint(q.x + (Math.random() - 0.5) * 0.4, q.y + 1.1 + Math.random() * 0.6, 0, 0.6, [1.8, 1.4, 0.5]); } break;
         case 'boulder': {
           g.visible = q.st !== 'warn'; m.ball.rotation.z = q.ang; if (q.st === 'warn') { if (Math.random() < dt * 40) fx.debris(q.x + (Math.random() - 0.5) * 1.6, q.y0 - 0.1, 0.2, { n: 1, speed: 1.2, size: 0.1 }); if (Math.random() < dt * 16) fx.dust(q.x + (Math.random() - 0.5) * 1.5, q.y0 - 0.2, 0.2, { n: 1, s0: 0.3, s1: 1.2, life: 1, a: 0.5, up: -2 }); R.shake(0.07); }
@@ -204,6 +211,14 @@ export class ThingViews {
       case 'bellring': fx.ring(e.x, e.y, 0.1, 3.2, 0xffd070); burst(16, [1.6, 1.25, 0.5], 1, 1.4); R.flash(e.x, e.y, 1, 14, 0xffd080, 1.2, 12); R.kick(0.12); break;
       case 'bellwon': burst(30, [1.7, 1.3, 0.5], 1.3, 2.4); R.flash(e.x, e.y, 1.2, 18, 0xffd080, 1.6, 14); fx.ring(e.x, e.y, 0.2, 3.5, 0xffe0a0); break;
       case 'gilt': burst(30, [1.8, 1.3, 0.4], 1.3, 2); fx.debris(e.x, e.y, z, { gold: true, n: 16, speed: 6, size: 0.1 }); R.flash(e.x, e.y, 1, 16, 0xffc050, 1.2, 12); R.shake(0.2); break;
+      case 'gift': burst(16, [[1.8, 0.5, 0.4], [0.5, 1.8, 0.8], [0.5, 0.9, 1.8], [1.5, 0.6, 1.8]][e.hue], 1, 1.2); fx.debris(e.x, e.y, z, { n: 8, speed: 3.5, size: 0.07 }); R.flash(e.x, e.y, 1, 9, 0xffe0a0, 0.8, 6); break;
+      case 'giftall': burst(40, [1.8, 1.4, 0.5], 1.6, 2.4); break;
+      case 'snowthrow': fx.dust(e.x, e.y, z, { n: 3, s0: 0.1, s1: 0.4, life: 0.5, a: 0.5, col: [0.9, 0.95, 1] }); break;
+      case 'snowhit': case 'snowland': fx.dust(e.x, e.y, z, { n: 9, s0: 0.12, s1: 0.8, life: 0.8, a: 0.7, col: [0.9, 0.95, 1] }); burst(8, [0.9, 1.1, 1.4], 0.6, 0.8); if (e.k === 'snowhit') R.shake(0.22); break;
+      case 'snowmanhit': fx.dust(e.x, e.y, z, { n: 10, s0: 0.15, s1: 0.8, life: 0.8, a: 0.7, col: [0.9, 0.95, 1] }); break;
+      case 'snowmandie': fx.dust(e.x, e.y, z, { n: 26, s0: 0.25, s1: 1.7, life: 1.4, a: 0.7, col: [0.9, 0.95, 1] }); burst(18, [0.9, 1.1, 1.4], 1, 1.4); fx.debris(e.x, e.y, z, { n: 12, speed: 4, size: 0.14 }); R.shake(0.2); break;
+      case 'icecrack': if (R.winter) R.winter.crack(e.x0, e.y); for (let k = 0; k < e.w; k++) { fx.debris(e.x0 + k + 0.5, e.y + 0.1, z, { n: 4, speed: 2.5, size: 0.1 }); fx.glint(e.x0 + k + Math.random(), e.y + 0.2, 0.4, 0.8, [0.7, 1.2, 1.8]); } break;
+      case 'treelit': R.flash(e.x, e.y, 1.6, 30, 0xffd890, 2.4, 18); R.shake(0.3); for (let k = 0; k < 70; k++) fx.glint(e.x + (Math.random() - 0.5) * 6, e.y + Math.random() * 4 - 1, 0.4, 1 + Math.random() * 1.6, [[1.8, 0.5, 0.3], [1.8, 1.4, 0.5], [0.4, 1.4, 1.8], [0.6, 1.8, 0.7]][k % 4]); break;
       case 'idol': burst(26, [1.8, 1.4, 0.5], 1.2, 1.4); R.flash(e.x, e.y, 1, 14, 0xffd070, 1.2, 10); R.shake(0.35); break;
       case 'boulderdrop': fx.dust(e.x, e.y, z, { n: 14, s0: 0.5, s1: 2.4, life: 1.4, a: 0.55 }); fx.debris(e.x, e.y, z, { n: 16, speed: 4, size: 0.16 }); R.shake(0.4); break;
       case 'boulderland': fx.dust(e.x, e.y + 0.1, z, { n: 12, s0: 0.4, s1: 2.2, life: 1.1, a: 0.5 }); R.shake(Math.min(0.6, e.v * 0.045)); break;

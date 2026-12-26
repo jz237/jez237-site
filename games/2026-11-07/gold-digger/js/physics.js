@@ -111,9 +111,9 @@ export function stepBody(M, B, inp, dt, plats, bootFall = 0) {
 
   // --- horizontal
   const swim = B.inWater;
-  const maxRun = swim ? P.swimRun : P.run;
+  const ice = B.ice && !swim, maxRun = swim ? P.swimRun : ice ? P.run * 1.3 : P.run;
   const target = mx * maxRun;
-  const acc = B.ground ? (Math.abs(target) > 0.01 ? P.accel : P.decel) : P.airAccel;
+  const acc = B.ground ? (Math.abs(target) > 0.01 ? (ice ? 9 : P.accel) : ice ? 3.6 : P.decel) : P.airAccel;
   if (B.vx < target) B.vx = Math.min(target, B.vx + acc * dt); else if (B.vx > target) B.vx = Math.max(target, B.vx - acc * dt);
   if (Math.abs(mx) > 0.2) B.face = Math.sign(mx);
 
