@@ -255,7 +255,7 @@ export class Hub {
     if (q) {
       const k = X.I.lastKind === 'pad' ? 'LT' : X.I.lastKind === 'touch' ? 'USE' : 'E', id = q.text + q.cost + k + (W.purse >= (q.cost || 0));
       if (id !== this.prompted) { this.prompted = id; pr.innerHTML = `<kbd>${k}</kbd>${q.text}${q.cost ? `<em>${fmt(q.cost)} GOLD</em>` : ''}`; pr.classList.toggle('poor', !!q.cost && W.purse < q.cost); pr.classList.toggle('hot', !!q.hot); tu.classList.toggle('hot', !!q.hot); }
-      const [x, y] = R.toScreen(q.x, q.y + (q.k === 'ware' ? 2.95 : q.k === 'shrine' ? 3.1 : q.k === 'cups' ? 3.9 : q.k === 'cup' ? 1.85 : 2.45)), w = pr.offsetWidth / 2 + 8; pr.style.left = Math.max(w, Math.min(innerWidth - w, x)) + 'px'; pr.style.top = Math.max(60, y) + 'px';
+      const [x, y] = R.toScreen(q.x, q.y + (q.k === 'ware' ? 2.95 : q.k === 'shrine' ? 3.1 : q.k === 'cups' ? 3.9 : q.k === 'cup' ? (innerHeight < 520 ? 0.95 : 1.85) : 2.45)), w = pr.offsetWidth / 2 + 8; pr.style.left = Math.max(w, Math.min(innerWidth - w, x)) + 'px'; pr.style.top = Math.max(60, y) + 'px';
     }
     // what the miners say, who is with you, and the clock of a gold run
     for (const b of this.bubs || []) { const [x, y] = R.toScreen(...b.at()), w = b.el.offsetWidth / 2 + 8; b.el.style.transform = `translate(${Math.max(8, Math.min(innerWidth - w * 2 + 8, x - w + 8))}px, ${Math.max(8, y - b.el.offsetHeight - 10)}px)`; }
