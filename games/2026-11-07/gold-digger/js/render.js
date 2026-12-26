@@ -3,7 +3,7 @@
 // Lights are a FIXED set (helmet spot with shadows, a fill, a hemisphere and a pool of point lights that are
 // re-aimed every frame at the nearest flares, fires, lanterns, crystals and lava): their number never changes,
 // so no material ever recompiles mid-game.
-import { buildWinter, FROST_LOOKS } from './winterview.js?v=22';
+import { buildWinter, FROST_LOOKS, king, animKing } from './winterview.js?v=22';
 import * as THREE from '../vendor/three.module.min.js';
 import { T, SOLID, PHYS, TOOLS, GEMS, BIOMES, variantOf } from './config.js?v=22';
 import { Cave, rockMaterial } from './cavemesh.js?v=22';
@@ -104,7 +104,7 @@ const ROCKFX = { caus: [[0.05, 0.05, 0.04], [0.08, 0.22, 0.2], [0.05, 0.05, 0.04
   spark: [[0.55, 0.42, 0.22], [0.25, 0.5, 0.45], [0.85, 0.7, 1.0], [0.35, 0.45, 0.5], [0.7, 0.28, 0.08]] };
 // endless strata: the level's look with a hue twist so every stratum looks new
 function strataLook(i, n, vi = 0, frost = 0) {
-  if (frost) return { ...LOOKS[2], ...VARIANTS[2][1], ...FROST_LOOKS[frost - 1] };
+  if (frost) return { ...LOOKS[2], ...VARIANTS[2][1], ...FROST_LOOKS[(frost - 1) % 3] };
   const v = (VARIANTS[i] || [])[vi];
   const b = v ? { ...LOOKS[i], ...v } : LOOKS[i];
   if (!n) return b;
@@ -681,7 +681,7 @@ export class Renderer {
 
   // ------------------------------------------------------------------ bosses
   buildBoss(kind) {
-    const m = make(kind);
+    const m = kind === 'king' ? king() : make(kind);
     const B = { kind, m, root: obj(m), t: 0, trail: [] };
     // own material copies, so the hit flash only lights the boss
     const own = new Map();
@@ -903,7 +903,7 @@ export class Renderer {
     const lampLvl = P.up.lamp || 0;
     const flick = oil < 0.2 ? (0.75 + 0.25 * Math.sin(this.time * 23) * Math.sin(this.time * 7.3)) : 1;
     const k = (oil <= 0 ? 0.16 : (0.45 + Math.min(1, oil * 2.2) * 0.55)) * flick;
-    this.lamp.intensity = (100 + lampLvl * 22) * k * (climb ? 0.4 : 1) * (W.frost ? 0.72 : 1);   // snow throws it back; on a ladder it is inches from the rungs
+    this.lamp.intensity = (100 + lampLvl * 22) * k * (climb ? 0.4 : 1) * (W.frost && !W.boss ? 0.72 : 1);   // snow throws it back; on a ladder it is inches from the rungs
     this.lamp.distance = 30 + lampLvl * 5;
     this.lamp.angle = 0.72 + lampLvl * 0.06;
     this.fill.position.set(P.x + P.face * 0.6, P.y + 1.3, 1.2);
@@ -1067,7 +1067,7 @@ export class Renderer {
     }
     for (const p of W.proj) {
       if (p.dead) continue;
-      if (p.kind === 'snow') { const s = view('p' + p.id, () => ({ m: new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 9), new THREE.MeshStandardMaterial({ color: 0xd4deee, roughness: 0.95 })) })); s.root.position.set(p.x, p.y, 0.15); if (Math.random() < dt * 22) this.fx.dust(p.x, p.y, 0.15, { n: 1, s0: 0.08, s1: 0.3, life: 0.5, a: 0.4, col: [0.9, 0.95, 1] }); continue; }
+      if (p.kind === 'snow') { const s = view('p' + p.id, () => ({ m: new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 9), new THREE.MeshStandardMaterial({ color: 0xd4deee, roughness: 0.95 })) })); s.root.position.set(p.x, p.y, 0.15); s.root.scale.setScalar(p.big ? 2.2 : 1); if (Math.random() < dt * 22) this.fx.dust(p.x, p.y, 0.15, { n: 1, s0: 0.08, s1: 0.3, life: 0.5, a: 0.4, col: [0.9, 0.95, 1] }); continue; }
       const v = view('p' + p.id, () => ({ m: new THREE.Mesh(new THREE.SphereGeometry(0.35, 12, 8), new THREE.MeshStandardMaterial({ color: 0x9adfff, roughness: 0.05, transparent: true, opacity: 0.8, emissive: 0x1a5070 })) }));
       v.root.position.set(p.x, p.y, 0.3);
       if (Math.random() < dt * 20) this.fx.splash(p.x, p.y, 0.3, 0.05);
@@ -1099,7 +1099,8 @@ export class Renderer {
       this.fx.dust(B.x + (Math.random() - 0.5) * 1.5, fy + 0.05, 0.4, { n: 1, s0: 0.4, s1: 1.4, life: 1.2, vy: 1.2, jit: 0.8, a: 0.45 });
       if (Math.random() < 0.3) this.fx.debris(B.x, fy + 0.1, 0.4, { n: 1, speed: 2.5, size: 0.1, dir: Math.PI / 2, cone: 1.2 });
     }
-    if (V.kind === 'rockjaw' || V.kind === 'wyrm') {
+    if (V.kind === 'king') animKing(this, V, B, W, dt, t, deadF);
+    else if (V.kind === 'rockjaw' || V.kind === 'wyrm') {
       // the head leads, the segments follow its recorded path
       const head = m.head || V.root;
       V.root.position.set(B.x, B.y - deadF * 4, V.kind === 'wyrm' ? -0.4 : 0);
@@ -1207,6 +1208,7 @@ export class Renderer {
     for (const c of W.camps) if (c.lit) cand.push({ key: 'c' + c.id, x: c.x, y: c.y + 0.6, z: 0, col: [1, 0.55, 0.22], int: 9 * (0.85 + Math.sin(t * 13) * 0.08 + Math.sin(t * 7.7) * 0.07), range: 9, pri: 6 });
     for (const b of W.bombs) if (!b.dead) cand.push({ key: 'b' + b.id, x: b.x, y: b.y + 0.3, z: 0.4, col: [1, 0.6, 0.3], int: 1.5, range: 3, pri: 5 });
     if (W.boss && this.boss && W.boss.kind === 'heart') cand.push({ key: 'boss', x: W.boss.x, y: W.boss.y + 4, z: -3, col: [1, 0.35, 0.1], int: 30, range: 26, pri: 8 });
+    if (W.boss && this.boss && W.boss.kind === 'king') cand.push({ key: 'boss', x: W.boss.x + W.boss.face * 2.2, y: W.boss.y + 4.2, z: 3.2, col: [0.55, 0.8, 1], int: 26, range: 13, pri: 8 });
     if (W.boss && this.boss && W.boss.kind === 'warden') cand.push({ key: 'boss', x: W.boss.x, y: W.M.arena.floorY + 3, z: 1, col: [0.7, 0.45, 1], int: 8, range: 12, pri: 8 });
     this.things.lights(W, cand);
     for (const e of this.emitters) { if (e.int > 0) cand.push(e); }

@@ -100,7 +100,7 @@ export function placeThings(W, seed) {
   const any = () => [pickOf(W, open)];
   const shuffled = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = ti(W, i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-  if (W.frost) placeWinter(W, { add, take, mid, any, rnd: () => trnd(W) });
+  if (W.frost) placeWinter(W, { add, take, mid, open, any, rnd: () => trnd(W) });
 
   // --- the big set pieces first, on main floors, at most one to a room where possible
   const free = shuffled(mid);

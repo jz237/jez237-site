@@ -3,24 +3,26 @@
 import { T } from './config.js?v=22';
 import { tileAt, solidT, standable } from './physics.js?v=22';
 
-export const FROZEN = { levels: ['THE ICE STAIR', 'THE GIFT HALLS', 'THE WINTER HEART'], gifts: 8, tree: 5 };
+export const FROZEN = { levels: ['THE ICE STAIR', 'THE GIFT HALLS', 'THE WINTER HEART', 'THE THRONE OF ICE'], boss: 'king', bossName: 'THE SNOW KING', gifts: 8, tree: 5 };
 const D2 = (x, y, X, Y) => (x - X) ** 2 + (y - Y) ** 2;
 
 // h: { add, take, mid, any, rnd } from placeThings
 export function placeWinter(W, h) {
-  const M = W.M, { add, take, mid, any, rnd } = h; let p;
+  const M = W.M, { add, take, mid, open, any, rnd } = h; let p;
   W.gifts = 0;
-  if ((p = take(mid, 5, { main: true, head: 5, fix: true }) || take(mid, 5, { head: 4, fix: true }) || take(mid, 3, { head: 4, fix: true }) || take(mid, 3, { head: 3, fix: true }))) add('xtree', p.x, p.y);
-  for (let i = 0; i < 3 + W.level; i++) if ((p = take(mid, 3, { head: 3, fix: true }))) add('snowman', p.x, p.y, { hp: 2, cd: 1 + rnd() * 1.5, face: 1 });
+  if ((p = take(mid, 5, { main: true, head: 5, fix: true }) || take(mid, 5, { head: 4, fix: true }) || take(mid, 3, { head: 4, fix: true }) || take(mid, 3, { head: 3, fix: true }) || take(open, 2, { head: 3, fix: true }) || take(open, 1, { head: 2, fix: true }))) add('xtree', p.x, p.y);
+  for (let i = 0; i < 3 + W.level; i++) if ((p = take(mid, 3, { head: 3, fix: true }) || take(mid, 2, { head: 2, fix: true }) || take(open, 1, { head: 2, fix: true }))) add('snowman', p.x, p.y, { hp: 2, cd: 1 + rnd() * 1.5, face: 1 });
   for (let i = 0, n = 0; i < 40 && n < FROZEN.gifts; i++) if ((p = take(any(), 1, {}))) { add('gift', p.x, p.y, { hue: n % 4, has: ['gold', 'gold', 'dyn', 'gold', 'heart', 'flare', 'gold', 'oil'][n] }); n++; }
   // ice: long flat floors, well away from anything sharp, hot or deep and from the lifts
   const ice = M.ice = new Uint8Array(M.w * M.h), bad = (x, y) => { for (let yy = y - 2; yy <= y + 1; yy++) for (let xx = x - 3; xx <= x + 3; xx++) { const t = tileAt(M, xx, yy); if (t === T.SPIKES || t === T.LAVA || t === T.WATER) return true; } return [M.start, M.exit].some((q) => q && Math.abs(q.x - x) < 4 && Math.abs(q.y - y) < 3); };
-  M.iceRuns = [];
+  M.iceRuns = []; const lay = (x0, y, w) => { for (let k = 0; k < w; k++) ice[(y - 1) * M.w + x0 + k] = 1; M.iceRuns.push([x0, y, w]); }; let long = null;
   for (let y = 1; y < M.h - 2; y++) for (let x = 1; x < M.w - 1; x++) {
     let n = 0; while (x + n < M.w - 1 && tileAt(M, x + n, y - 1) === T.ROCK && tileAt(M, x + n, y) === T.AIR && tileAt(M, x + n, y + 1) === T.AIR && standable(M, x + n, y) && !bad(x + n, y)) n++;
-    if (n >= 6) { const w = Math.min(n - 2, 4 + Math.floor(rnd() * 6)), x0 = x + 1 + Math.floor(rnd() * (n - 1 - w)); if (rnd() < 0.62) { for (let k = 0; k < w; k++) ice[(y - 1) * M.w + x0 + k] = 1; M.iceRuns.push([x0, y, w]); } }
+    if (n > 3 && (!long || n > long[2])) long = [x, y, n];
+    if (n >= 6) { const w = Math.min(n - 2, 4 + Math.floor(rnd() * 6)), x0 = x + 1 + Math.floor(rnd() * (n - 1 - w)); if (rnd() < 0.62) lay(x0, y, w); }
     x += n;
   }
+  if (!M.iceRuns.length && long) lay(long[0], long[1], Math.min(9, long[2]));
 }
 // dig a hole in a sheet of ice and the whole sheet cracks
 export function crackIce(W, x, y) {

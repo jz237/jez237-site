@@ -686,6 +686,7 @@ export function bossArena(kind, depth, seed) {
   const ledge = (x0, x1, y) => fill(x0, y - 1, x1, y - 1, T.ROCK);
   if (kind === 'rockjaw') { ledge(2, 7, 9); ledge(W - 8, W - 3, 9); ledge(16, 27, 14); }
   if (kind === 'gloomwing') { ledge(2, 7, 8); ledge(W - 8, W - 3, 8); ledge(11, 16, 13); ledge(27, 32, 13); fill(2, H - 6, W - 3, H - 3, T.AIR); }
+  if (kind === 'king') { ledge(2, 8, 9); ledge(W - 9, W - 3, 9); ledge(17, 26, 13); M.ice = new Uint8Array(W * H); M.iceRuns = [[14, 3, 16]]; for (let x = 14; x < 30; x++) M.ice[2 * W + x] = 1; }
   if (kind === 'warden') { ledge(2, 8, 9); ledge(W - 9, W - 3, 9); ledge(12, 16, 14); ledge(27, 31, 14); }
   if (kind === 'wyrm') {
     // a deep pool in the middle, ledges round it

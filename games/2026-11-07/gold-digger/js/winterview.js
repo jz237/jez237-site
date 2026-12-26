@@ -46,6 +46,34 @@ export function greatTree() {
   return { group: g, lights: by(g, 'lights'), dark: by(g, 'dark') };
 }
 
+// the Snow King: three great balls of old snow, a crown, and eyes like lamps
+export function king() {
+  const g = make('wn_king', () => {
+    const K = new Kit(), R = K.root, r = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
+    const b = K.group('base', R, 0, 1.15, 0); K.add(sph(1, 30, 22), 'rough', SNOW, [0, 0, 0], null, [1.55, 1.25, 1.45], b, { grime: 0.12, freq: 3 }); for (let k = 0; k < 14; k++) { const a = k * 0.449 + 0.2; K.add(cone(0.1 + r() * 0.06, 0.5 + r() * 0.4, 7), 'polish', 0x7fb4d8, [Math.cos(a) * 1.42, -0.2 - r() * 0.25, Math.sin(a) * 1.32], [Math.PI, 0, Math.cos(a) * 0.3], 1, b); }
+    const m = K.group('mid', R, 0, 2.55, 0); K.add(sph(1, 28, 20), 'rough', SNOW, [0, 0, 0], null, [1.12, 0.98, 1.05], m, { grime: 0.1, freq: 3 }); for (let k = 0; k < 3; k++) K.add(sph(0.1, 10, 8), 'rough', 0x14110f, [1.07 - Math.abs(k - 1) * 0.08, -0.4 + k * 0.38, 0.2], null, 1, m); K.add(tor(0.72, 0.17, 26, 10), 'rough', 0x8a1c26, [0, 0.82, 0], [P2, 0, 0], 1, m); K.add(rbox(0.3, 1.2, 0.1, 0.04), 'rough', 0x8a1c26, [0.82, 0.25, 0.62], [0, 0.55, 0.16], 1, m); for (let k = 0; k < 4; k++) K.add(rbox(0.05, 0.16, 0.06, 0.015), 'polish', 0xffc23a, [0.76 + k * 0.05, -0.38, 0.74 - k * 0.07], [0, 0.55, 0.16], 1, m);
+    for (let k = 0; k < 12; k++) { const a = k / 12 * 6.283; K.add(cone(0.13, 0.55, 6), 'polish', 0x9fd0ee, [Math.cos(a) * 0.95, 0.62, Math.sin(a) * 0.9], [Math.sin(a) * 0.8, 0, -Math.cos(a) * 0.8], 1, m); }
+    const h = K.group('head', R, 0, 3.95, 0); K.add(sph(1, 26, 18), 'rough', SNOW, [0, 0, 0], null, [0.76, 0.72, 0.74], h, { grime: 0.09, freq: 4 }); K.add(cone(0.13, 0.95, 12), 'rough', 0xd86a20, [1.1, -0.05, 0.05], [0, 0, -P2], 1, h);
+    for (const s of [-1, 1]) { K.add(sph(0.15, 14, 10), 'rough', 0x0c0e14, [0.6, 0.17, 0.05 + s * 0.28], null, [0.6, 1, 1], h); K.add(sph(0.085, 12, 9), 'glow', hdr(0x40c8ff, 4), [0.68, 0.17, 0.05 + s * 0.28], null, [0.6, 1, 1], h); K.add(rbox(0.1, 0.09, 0.36, 0.02), 'rough', 0x14110f, [0.64, 0.39, 0.05 + s * 0.27], [s * 0.42, 0, 0], 1, h); } for (let k = 0; k < 7; k++) K.add(k % 2 ? cone(0.05, 0.16, 5) : sph(0.055, 8, 6), k % 2 ? 'polish' : 'rough', k % 2 ? 0xbfe4f6 : 0x14110f, [0.64 - Math.abs(k - 3) * 0.025, -0.28 + Math.abs(k - 3) * 0.035, 0.05 + (k - 3) * 0.12], k % 2 ? [Math.PI, 0, 0] : null, 1, h);
+    K.add(cyl(0.62, 0.57, 0.24, 28), 'polish', 0xffc23a, [0, 0.62, 0], [0, 0, 0.08], 1, h); for (let k = 0; k < 9; k++) { const a = k / 9 * 6.283; K.add(cone(0.13, 0.52, 5), 'polish', 0xffc23a, [Math.cos(a) * 0.57 - 0.05, 0.96, Math.sin(a) * 0.57], [Math.sin(a) * 0.16, 0, -Math.cos(a) * 0.16 + 0.08], 1, h); K.add(sph(0.065, 9, 7), 'glow', hdr(COLS[k % 3 === 0 ? 0 : k % 3 === 1 ? 2 : 3], 2.6), [Math.cos(a) * 0.61, 0.62, Math.sin(a) * 0.61], null, 1, h); }
+    for (const [n, s] of [['armL', -1], ['armR', 1]]) { const a = K.group(n, R, 0, 2.8, s * 0.85); K.rod('rough', 0x3e2b1c, [0, 0, 0], [0.95, 0.35, s * 0.55], 0.09, a, 8); K.rod('rough', 0x3e2b1c, [0.95, 0.35, s * 0.55], [1.75, 1.0, s * 0.5], 0.065, a, 7); for (let k = -1; k < 2; k++) K.rod('rough', 0x3e2b1c, [1.72, 0.97, s * 0.5], [2.15 - Math.abs(k) * 0.08, 1.2 + k * 0.28, s * (0.5 + k * 0.15)], 0.035, a, 5); }
+    return K.build();
+  });
+  return { group: g, base: by(g, 'base'), mid: by(g, 'mid'), head: by(g, 'head'), armL: by(g, 'armL'), armR: by(g, 'armR') };
+}
+export function animKing(R, V, B, W, dt, t, deadF) {
+  const m = V.m, fy = W.M.arena.floorY, stuck = B.st === 'stuck', warn = W.ramp.bossWarn, wind = Math.min(1, B.t / warn), yaw = B.face > 0 ? -0.32 : Math.PI + 0.32; V.yaw = V.yaw ?? yaw; V.yaw += (yaw - V.yaw) * Math.min(1, dt * 6);
+  const crouch = B.st === 'leap' && B.t < warn ? wind * 0.3 : 0, air = B.y > fy + 0.1, sq = stuck ? Math.max(0, 1 - B.t * 3) * 0.35 : 0, sy = 1 - crouch - sq + (air ? 0.1 : 0) - deadF * 0.75; V.root.position.set(B.x, B.y, -0.35); V.root.rotation.y = V.yaw; V.root.scale.set(1 + (1 - sy) * 0.4, Math.max(0.06, sy), 1 + (1 - sy) * 0.4);
+  const walk = B.st === 'idle' ? Math.sin(t * 5) * 0.06 : 0; V.root.rotation.z = walk; m.mid.rotation.z = -walk * 1.5 + (B.st === 'volley' || B.st === 'roll' ? (B.t < warn ? wind * 0.2 : -0.15 * Math.max(0, 1 - (B.t - warn) * 2)) : 0);
+  // the head rolls off when he lands, and hops back on
+  const off = stuck ? Math.min(1, B.t * 3.5) * Math.min(1, B.vuln * 4) : 0; m.head.position.set(2.0 * off, 3.95 * (1 - off) + 0.72 * off + Math.sin(off * Math.PI) * 0.8, 0.5 * off); m.head.rotation.z = -off * 6.283 + (stuck ? Math.sin(t * 9) * 0.12 : Math.sin(t * 1.3) * 0.05); m.head.rotation.y = Math.sin(t * 0.8) * 0.15 * (1 - off);
+  const up = B.st === 'volley' || B.st === 'roll' ? (B.t < warn ? wind * 1.3 : Math.max(-0.7, 1.3 - (B.t - warn) * 9)) : air ? 0.9 : stuck ? -0.5 + Math.sin(t * 14) * 0.25 : Math.sin(t * 1.6) * 0.1; m.armR.rotation.z = up; m.armL.rotation.z = B.st === 'roll' ? up : air ? 0.9 : stuck ? -0.5 - Math.sin(t * 14) * 0.25 : Math.sin(t * 1.4 + 1) * 0.1;
+  if (stuck && Math.random() < dt * 14) R.fx.glint(B.weak.x + (Math.random() - 0.5) * 1.6, B.weak.y + 0.9 + Math.random() * 0.5, 0.5, 0.6, [1.8, 1.4, 0.4]);
+  // the snowballs he bowls along the floor
+  V.balls = V.balls || []; let i = 0; for (const z of W.zones) if (z.look === 'ball' && !z.dead) { let s = V.balls[i]; if (!s) { s = V.balls[i] = new THREE.Mesh(new THREE.IcosahedronGeometry(0.68, 3), new THREE.MeshStandardMaterial({ color: 0xa3b0c6, roughness: 0.95 })); s.castShadow = true; R.level.add(s); } i++; const k = Math.min(1, z.t / z.warn); s.visible = true; s.scale.setScalar(0.2 + 0.8 * k); s.position.set((z.x0 + z.x1) / 2, fy + 0.66 * (0.2 + 0.8 * k), 0.1); if (z.t > z.warn) s.rotation.z -= Math.sign(z.vx) * dt * 10; }
+  for (; i < V.balls.length; i++) V.balls[i].visible = false;
+}
+
 // the level's winter clothes; kept in R.level, so the next load clears it
 export function buildWinter(R, W) {
   const M = W.M, G = new THREE.Group(); R.level.add(G); let sd = (W.seed ^ 0x51ed) >>> 0; const r = () => { sd = (Math.imul(sd, 1664525) + 1013904223) >>> 0; return sd / 4294967296; };
@@ -64,10 +92,11 @@ export function buildWinter(R, W) {
   const put = (i, k = 1) => { const a = at[i]; im.setMatrixAt(i, m4.compose(v.set(a[0], a[1], a[2]), q, s.set(a[3] * k, a[4] * k, a[5] * k))); }; at.forEach((a, i) => put(i)); G.add(im);
   // strings of bulbs under the ceilings of the bigger rooms
   const bulbs = [], pts = [];
-  for (const c of M.rooms) {
+  for (const c of M.rooms || []) {
     if (c.kind === 'solid' || r() < 0.12) continue; const cx = Math.floor(c.x0 + (c.w || 16) / 2), y0 = c.y0 + 4; let a = cx, b = cx, y = y0; if (solidT(M, cx, y0)) continue; while (y < y0 + 7 && !solidT(M, cx, y + 1)) y++; while (a > cx - 7 && !solidT(M, a - 1, y)) a--; while (b < cx + 7 && !solidT(M, b + 1, y)) b++; if (b - a < 5) continue;
     const n = Math.round((b - a + 1) * 1.7), sag = 0.5 + r() * 0.5, X = (u) => a - 0.1 + (b - a + 1.2) * u, top = Math.min(y + 0.45, y0 + 3.9), Y = (u) => top - 4 * sag * u * (1 - u) * (0.75 + 0.25 * Math.cos(u * 12.57)); for (let i = 0; i < n * 2; i++) for (const k of [i, i + 1]) pts.push(X(k / (n * 2)), Y(k / (n * 2)), -1.05); for (let i = 1; i < n; i++) bulbs.push([X(i / n), Y(i / n) - 0.09, -1.05, i % 5]);
   }
+  if (M.arena) for (const [a, b, top, sag] of [[2, 14, 10.5, 1.3], [14, 30, 11.6, 1.6], [30, 42, 10.5, 1.3]]) { const n = Math.round((b - a) * 1.7), X = (u) => a + (b - a) * u, Y = (u) => top - 4 * sag * u * (1 - u); for (let i = 0; i < n * 2; i++) for (const k of [i, i + 1]) pts.push(X(k / (n * 2)), Y(k / (n * 2)), -1.05); for (let i = 1; i < n; i++) bulbs.push([X(i / n), Y(i / n) - 0.09, -1.05, i % 5]); }
   if (pts.length) { const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); G.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0x14181c }))); }
   const bm = new THREE.InstancedMesh(new THREE.SphereGeometry(0.075, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: true }), Math.max(1, bulbs.length)), col = COLS.map((c) => new THREE.Color(c)), tc = new THREE.Color(); bm.count = bulbs.length; bm.frustumCulled = false; bulbs.forEach((b, i) => { bm.setMatrixAt(i, m4.makeTranslation(b[0], b[1], b[2])); bm.setColorAt(i, col[b[3]]); }); G.add(bm);
   // flakes round the camera

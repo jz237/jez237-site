@@ -13,6 +13,7 @@ export function makeBoss(W, kind) {
     weak: { x: cx, y: A.floorY, r: 1.2 }, hitT: 0, dead: false, deathT: 0, atk: null, ax: 0, ay: 0, lastAtk: '', fist: 0, fists: null, hidden: true };
   if (kind === 'gloomwing') { B.y = A.top - 5; B.hidden = false; }
   if (kind === 'warden') { B.x = A.x1 - 8; B.y = A.floorY; B.hidden = false; }
+  if (kind === 'king') { B.x = A.x1 - 9; B.y = A.floorY; B.hidden = false; }
   if (kind === 'wyrm') { B.x = cx; B.y = 2; }
   if (kind === 'heart') {
     B.x = cx; B.y = A.floorY + 6; B.hidden = false;
@@ -362,4 +363,33 @@ function heart(W, B, P, dt, api, A, rate, warn) {
   else { B.weak.x = B.x; B.weak.y = B.y + 4; B.weak.r = 1.8; }
 }
 
-const UPDATE = { rockjaw, gloomwing, warden, wyrm, heart };
+// ------------------------------------------------------------------ the Snow King (the Frozen Mine): lobs, rolls and leaps; when a leap misses, his head comes off
+function king(W, B, P, dt, api, A, rate, warn) {
+  const fy = A.floorY, lim = (x) => Math.max(A.x0 + 3, Math.min(A.x1 - 3, x)); B.hidden = false;
+  if (B.st === 'idle') {
+    B.y = fy; const dx = P.x - B.x; B.face = Math.sign(dx) || B.face; if (Math.abs(dx) > 6) B.x = lim(B.x + Math.sign(dx) * 1.5 * rate * dt); B.restT -= dt;
+    if (B.restT <= 0 && !P.dead) {
+      const a = pickAttack(W, B, api); B.lastAtk = a; B.t = 0; B.fired = false; B.face = Math.sign(dx) || B.face;
+      if (a === 'volley') {
+        B.st = 'volley'; B.shots = []; for (let i = 0; i < 3 + B.phase; i++) { const x = lim(P.x + (i - 1) * 3.1 + (api.rnd(W) - 0.5)); B.shots.push(x); zone(W, { shape: 'circle', x, y: fy + 0.8, r: 1.15, warn: warn + 0.75 + i * 0.12, dur: 0.25, dmg: 1, cause: 'the Snow King', look: 'snow' }); } api.ev(W, 'bossroar', { x: B.x, y: fy + 3 });
+      } else if (a === 'roll') {
+        B.st = 'roll'; B.rolls = B.phase >= 1 ? 2 : 1; api.ev(W, 'bossroar', { x: B.x, y: fy + 3 });
+        for (let i = 0; i < B.rolls; i++) zone(W, { shape: 'rect', x0: B.x + B.face * 1.6 - 0.6, x1: B.x + B.face * 1.6 + 0.6, y0: fy - 0.2, y1: fy + 1.1, warn: warn + i * 1.15, dur: 5.5, vx: B.face * 7.2 * rate, dmg: 1, cause: 'a rolling snowball', look: 'ball', pre: true });
+      } else {
+        B.st = 'leap'; B.sx = B.x; B.tx = lim(P.x); zone(W, { shape: 'circle', x: B.tx, y: fy + 0.6, r: 2.1, warn: warn + 0.8, dur: 0.3, dmg: B.phase >= 1 ? 2 : 1, cause: 'the Snow King', look: 'impact' }); api.ev(W, 'rumble', { x: B.x, y: fy });
+      }
+    }
+  } else if (B.st === 'volley') {
+    if (B.t >= warn && !B.fired) { B.fired = true; api.ev(W, 'snowthrow', { x: B.x, y: fy + 4 }); B.shots.forEach((x, i) => { const T0 = 0.75 + i * 0.12, y = fy + 4; W.proj.push({ id: W.uid++, x: B.x, y, vx: (x - B.x) / T0, vy: (fy + 0.5 - y) / T0 + 0.5 * 20 * T0, r: 0.1, dmg: 0, grav: 20, kind: 'snow', big: 1 }); }); }
+    if (B.t > warn + 1.5) { B.st = 'idle'; B.restT = 1.5 / rate; }
+  } else if (B.st === 'roll') {
+    if (B.t > warn + (B.rolls - 1) * 1.15 + 1.4) { B.st = 'idle'; B.restT = 1.5 / rate; }
+  } else if (B.st === 'leap') {
+    const t = B.t - warn; if (t > 0) { const f = Math.min(1, t / 0.8); B.x = B.sx + (B.tx - B.sx) * f; B.y = fy + Math.sin(f * Math.PI) * 6.5; }
+    if (t >= 0.8) { B.st = 'stuck'; B.t = 0; B.x = B.tx; B.y = fy; B.vuln = BOSSES.king.stun; api.ev(W, 'slam', { x: B.x, y: fy }); api.ev(W, 'bossstuck', { x: B.x, y: fy + 1 }); if (B.phase >= 1) for (const d of [-1, 1]) zone(W, { shape: 'rect', x0: B.x - 0.6, x1: B.x + 0.6, y0: fy - 0.2, y1: fy + 0.75, warn: 0.35, dur: 2.6, vx: d * 6.5 * rate, dmg: 1, cause: 'a shockwave', look: 'wave', pre: true }); }
+  } else if (B.st === 'stuck') { if (B.vuln <= 0) { B.st = 'idle'; B.restT = 1.3 / rate; } }
+  // the head: high on his shoulders, or rolling about in front of him
+  if (B.st === 'stuck') { B.weak.x = lim(B.x + B.face * 1.9); B.weak.y = fy + 0.7; B.weak.r = 1.25; } else { B.weak.x = B.x; B.weak.y = B.y + 3.9; B.weak.r = 1.2; }
+}
+
+const UPDATE = { rockjaw, gloomwing, warden, wyrm, heart, king };

@@ -6,6 +6,7 @@ import { Autopilot } from './ai.js?v=22';
 import { Recorder, Replay } from './replay.js?v=22';
 import { buildNav, validateLevel } from './nav.js?v=22';
 import { bossHit } from './boss.js?v=22';
+import { Ghost } from './ghost.js?v=22';
 import { makeRide, stepRide, drive } from './ride.js?v=22';
 import { BUILDINGS } from './content.js?v=22';
 
@@ -97,6 +98,15 @@ export async function run(ctx) {
       { const [W, P] = find('idol'), g0 = W.purse; P.input = { use: true }; step(W); const b = W.things.find((x) => x.k === 'boulder'); for (let i = 0; i < 120 * 20 && b && b.st !== 'gone'; i++) { P.input = {}; step(W); } res('idol: pays at once and brings one boulder, which ends', !!b && b.st === 'gone' && W.purse > g0, b ? `${b.turns} turns, ${b.hitP ? 'hit' : 'missed'}` : ''); }
       { const [W, P, q] = find('sniff'), D = W.things.find((x) => x.k === 'dog'); D.x = P.x; D.y = P.y; D.st = 'follow'; D.tr.length = 0; for (let i = 0; i < 120 * 5; i++) { P.input = {}; step(W); } res('dog: finds and digs up what is buried', W.tally.dog > 0 && q.st === 'gone', `${W.tally.dog} dug`); }
       { const [W, P, q] = find('mimic'); for (let i = 0; i < 120 * 12 && q.st !== 'gone' && !P.dead; i++) { P.hp = 3; P.face = q.x > P.x ? 1 : -1; P.input = { pick: i % 45 === 10 }; step(W); } res('chest with teeth: wakes, fights and pays', q.st === 'gone' && W.tally.mimic === 1); }
+    }
+    // the Frozen Mine: gifts, a tree and ice on every level, the tree lights, the king can be beaten; the daily ghost plays back what was dug
+    {
+      let ok = 0; for (let l = 0; l < 3; l++) for (let s = 0; s < 4; s++) { const W = makeWorld({ seed: 900 + s * 17 + l, mode: 'frost', depth: 2, level: l, carry: { dog: 0 } }), n = (k) => W.things.filter((t) => t.k === k).length; if (n('gift') === 8 && n('xtree') === 1 && n('snowman') >= 2 && W.M.iceRuns.length) ok++; }
+      const W = makeWorld({ seed: 901, mode: 'frost', depth: 2, level: 0, carry: {} }), P = W.players[0], q = W.things.find((t) => t.k === 'xtree'); P.inCage = false; W.cage.state = 'up'; P.x = q.x; P.y = q.y; P.peakY = P.y; W.gifts = 5; for (let i = 0; i < 20; i++) { P.input = {}; step(W); } P.input = { use: true }; step(W);
+      res('frozen mine: eight gifts, a tree, snowmen and ice on every level; five gifts light the tree', ok === 12 && q.st === 'lit' && W.tally.tree === 1, `${ok}/12 levels`);
+      const K = makeWorld({ seed: 52, mode: 'frost', depth: 2, level: 3, carry: { dog: 0 } }), ap = new Autopilot('demo', 3); for (let i = 0; i < 120 * 200 && !K.clear && !K.over; i++) { K.players[0].input = ap.control(K); step(K); drainEvents(K); if (i % 4000 === 0) await wait(); } res('frozen mine: the Snow King can be beaten', K.clear && K.boss.kind === 'king', `${K.t.toFixed(0)} s`);
+      const opts = { seed: 77, depth: 1, level: 1, carry: { dog: 0 } }, A1 = makeWorld(opts), g1 = new Ghost(null, { ...opts }, 5), a1 = new Autopilot('demo', 9); let far = 0; const xs = []; for (let i = 0; i < 120 * 20; i++) { A1.players[0].input = a1.control(A1); step(A1); g1.step(A1); drainEvents(A1); xs.push(A1.players[0].x); }
+      const g2 = new Ghost(g1.save(A1), null, 0), dummy = makeWorld(opts); for (let i = 0; i < 120 * 19; i++) { g2.step(dummy); if (i % 60 === 0) far = Math.max(far, Math.abs(g2.pose(dummy.M, 1 / 60).x - xs[i])); } res('daily ghost: the foreman digs, and a saved run plays back where it was dug', g1.W.t > 19 && far < 0.8, `off by ${far.toFixed(2)} m at most`);
     }
     // the runaway cart: the autopilot rides a bonus stretch to its end, a cart nobody steers does not get far; the camp and the ride draw
     {

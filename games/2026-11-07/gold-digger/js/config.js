@@ -142,6 +142,7 @@ export const BOSSES = {
   gloomwing: { hp: 1.8, arena: 'roost', attacks: [['swoop', 3, 0], ['summon', 1, 0], ['shriek', 2, 1]], stun: 2.4 },
   warden:    { hp: 1.0, arena: 'hall', attacks: [['beam', 3, 0], ['slam', 2, 0], ['shards', 2, 1]], stun: 2.6 },
   wyrm:      { hp: 1.0, arena: 'pool', attacks: [['lunge', 3, 0], ['spit', 2, 0], ['surge', 1, 1]], stun: 2.6 },
+  king:      { hp: 0.75, arena: 'throne', attacks: [['leap', 3, 0], ['volley', 2, 0], ['roll', 2, 0]], stun: 2.6 },
   heart:     { hp: 1.0, arena: 'forge', attacks: [['slam', 3, 0], ['rain', 2, 0], ['wave', 2, 1]], stun: 2.4 },
 };
 
@@ -225,6 +226,7 @@ export const CREATURES = {
   gloomwing: ['GLOOMWING', 'Mother of every bat in the mountain. A flare knocks her out of the air.'],
   warden: ['THE PRISM WARDEN', 'A guardian grown from crystal. Break the glowing shards on its back.'],
   wyrm: ['TIDEWYRM', 'A drowned serpent. Its gills glow when it rests on the shore.'],
+  king: ['THE SNOW KING', 'Rules the Frozen Mine. When a leap misses, his head comes off: that is the moment.'],
   heart: ['THE MOLTEN HEART', 'The mountain itself, awake. Hit its fists when they cool.'],
 };
 
@@ -275,7 +277,7 @@ export const MEDALS = [
   ['rich', 'GOLD FEVER', 'Score 100,000 in one run'], ['explorer', 'CARTOGRAPHER', 'See 95% of a level'], ['caches5', 'TREASURE HUNTER', 'Dig up 5 buried caches'],
   ['critters5', 'CRITTER FRIEND', 'Catch 5 kinds of critter'], ['critters15', 'NATURALIST', 'Catch all 15 kinds of critter'], ['minerals5', 'ROCK HOUND', 'Collect 5 mineral specimens'], ['minerals15', 'GEOLOGIST', 'Collect all 15 mineral specimens'],
   ['sweep', 'CLEAN SWEEP', 'Finish all three contracts in a level'], ['jobs25', 'COMPANY MAN', 'Finish 25 contracts'], ['stars45', 'STAR MINER', 'Earn 45 contract stars'], ['streak25', 'MIDAS TOUCH', 'Reach a gold streak of 25'],
-  ['ratking', 'RAT CATCHER', 'Rob 5 pack rats'], ['maestro', 'MAESTRO', 'Solve 5 singing crystals'], ['angler', 'ANGLER', 'Land 5 kinds of fish'], ['frost1', 'WHITE CHRISTMAS', 'Dig your way through the Frozen Mine'], ['gifts24', 'SPOILT', 'Unwrap all 24 gifts of the Frozen Mine in one run'], ['foreman1', 'WHO IS THE FOREMAN NOW', 'Finish a Daily Dig ahead of the foreman\'s ghost'], ['daily3', 'REGULAR', 'Dig the Daily Dig 3 days running'],
+  ['ratking', 'RAT CATCHER', 'Rob 5 pack rats'], ['maestro', 'MAESTRO', 'Solve 5 singing crystals'], ['angler', 'ANGLER', 'Land 5 kinds of fish'], ['frost1', 'WHITE CHRISTMAS', 'Melt the Snow King at the bottom of the Frozen Mine'], ['gifts24', 'SPOILT', 'Unwrap all 24 gifts of the Frozen Mine in one run'], ['foreman1', 'WHO IS THE FOREMAN NOW', 'Finish a Daily Dig ahead of the foreman\'s ghost'], ['daily3', 'REGULAR', 'Dig the Daily Dig 3 days running'],
   ['rescue1', 'NOT ALONE', 'Lead a lost miner to the lift'], ['rescue8', 'SEARCH PARTY', 'Bring home 8 different miners'], ['rescue15', 'NOBODY LEFT BEHIND', 'Bring home all 15 lost miners'],
   ['bell3', 'RUNNING LATE', 'Win 3 gold runs'], ['gilt3', 'ALL THAT GLITTERS', 'See off 3 gilded creatures'], ['rush', 'FIVE FOR FIVE', 'Beat the Boss Rush'],
   ['mimic1', 'BITES BACK', 'Beat a chest with teeth'], ['spider15', 'LOOK UP', 'See off 15 cave spiders'],

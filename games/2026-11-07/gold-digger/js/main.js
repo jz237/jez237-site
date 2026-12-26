@@ -196,14 +196,15 @@ function loadLevel() {
   $('hud').classList.remove('hidden');
   hub.warm(W); hub.startLevel(W);
   $('bossbar').classList.toggle('hidden', !W.boss);
-  if (W.boss) $('boss-name').textContent = BIOMES[W.depth].bossName;
+  const bossName = W.frost ? FROZEN.bossName : BIOMES[W.depth].bossName;
+  if (W.boss) $('boss-name').textContent = bossName;
   const B = BIOMES[W.biome];
   const dname = W.frost ? 'THE FROZEN MINE' : W.endless ? `${STRATA[Math.floor(W.endlessN / 3) % STRATA.length]} ${B.name.split(' ').pop()}` : B.name;
   $('depth-name').textContent = dname;
-  $('level-name').textContent = run.daily ? `DAILY DIG · ${run.daily}` : run.mode === 'rush' ? `BOSS RUSH · ${W.depth + 1} OF ${DEPTHS}` : W.frost ? `${FROZEN.levels[W.level]} · ${W.level + 1} OF 3` : W.endless ? `THE ENDLESS DEEP · LEVEL ${W.endlessN + 1}` : W.boss ? `DEPTH ${W.depth + 1} · THE GUARDIAN` : `DEPTH ${W.depth + 1} · LEVEL ${W.level + 1}`;
+  $('level-name').textContent = run.daily ? `DAILY DIG · ${run.daily}` : run.mode === 'rush' ? `BOSS RUSH · ${W.depth + 1} OF ${DEPTHS}` : W.frost ? `${FROZEN.levels[W.level]} · ${W.level + 1} OF 4` : W.endless ? `THE ENDLESS DEEP · LEVEL ${W.endlessN + 1}` : W.boss ? `DEPTH ${W.depth + 1} · THE GUARDIAN` : `DEPTH ${W.depth + 1} · LEVEL ${W.level + 1}`;
   const hi = board(W.endless, run.diff).best();
   $('hiscore').textContent = hi.toLocaleString();
-  descendCard(dname, W.boss ? BIOMES[W.depth].bossName : W.endless ? `LEVEL ${W.endlessN + 1}` : `LEVEL ${W.level + 1} OF ${LEVELS}`, W.boss ? 'Something is waiting at the bottom of the shaft.' : W.frost ? ['Mind the ice. It minds nobody.', 'Somebody has been wrapping.', 'One more tree to light.'][W.level] : (B.levels[variantOf(W.M)] || B.sub).charAt(0) + (B.levels[variantOf(W.M)] || B.sub).slice(1).toLowerCase());
+  descendCard(dname, W.boss ? bossName : W.endless ? `LEVEL ${W.endlessN + 1}` : `LEVEL ${W.level + 1} OF ${LEVELS}`, W.boss ? (W.frost ? 'Bow, or bring a pick.' : 'Something is waiting at the bottom of the shaft.') : W.frost ? ['Mind the ice. It minds nobody.', 'Somebody has been wrapping.', 'One more tree to light.'][W.level] : (B.levels[variantOf(W.M)] || B.sub).charAt(0) + (B.levels[variantOf(W.M)] || B.sub).slice(1).toLowerCase());
   // music and the old prospector (rarely)
   A.playMusic(W.endless ? 'deep' : B.music);
   if (A.ctx) A.setBed('amb', B.amb, 0.32);
@@ -237,7 +238,7 @@ function levelDone() {
     if (W.stats.hits === run.levelHits && !W.boss) award('nohit');
     if (W.M.totalGold && W.stats.goldGot >= W.M.totalGold) award('allgold');
     if ((W.stats.seenPct || 0) >= 0.95) award('explorer');
-    if (W.boss && run.mode !== 'rush') award(['first-depth', 'glow', 'geode', 'drowned', 'heart'][W.depth]);
+    if (W.boss && run.mode !== 'rush' && !W.frost) award(['first-depth', 'glow', 'geode', 'drowned', 'heart'][W.depth]);
     if (W.endless && W.endlessN + 1 >= 10) award('endless10');
   }
   run.purse = W.purse;
@@ -252,11 +253,11 @@ function levelDone() {
   if (run.bet) { bet = { text: run.bet.text, pay: run.bet.pay, won: !!run.bet.test(W) }; if (bet.won) run.purse += bet.pay; run.bet = null; }
   run.bets = null;
   if (run.daily) { saveDaily(W, stars); logRun(W); }
-  const next = run.daily ? 'Back to the title' : W.frost ? (W.level >= LEVELS - 1 ? 'Up to the snow and the stars' : `On to ${FROZEN.levels[W.level + 1].toLowerCase()}`) : run.mode === 'rush' ? (W.depth >= DEPTHS - 1 ? 'That was all of them' : `${BIOMES[W.depth + 1].bossName} is next · ${fmtT(run.rushT)} so far`) : W.endless ? ((W.endlessN + 1) % 3 === 0 ? 'A trading post is close' : `On to level ${W.endlessN + 2}`) : W.boss ? (W.depth >= DEPTHS - 1 ? 'See what is under the mountain' : 'To the general store') : W.level + 1 >= LEVELS ? 'The guardian is waiting' : `${BIOMES[W.depth].name} · level ${W.level + 2}`;
+  const next = run.daily ? 'Back to the title' : W.frost ? (W.boss ? 'Up to the snow and the stars' : `On to ${FROZEN.levels[W.level + 1].toLowerCase()}`) : run.mode === 'rush' ? (W.depth >= DEPTHS - 1 ? 'That was all of them' : `${BIOMES[W.depth + 1].bossName} is next · ${fmtT(run.rushT)} so far`) : W.endless ? ((W.endlessN + 1) % 3 === 0 ? 'A trading post is close' : `On to level ${W.endlessN + 2}`) : W.boss ? (W.depth >= DEPTHS - 1 ? 'See what is under the mountain' : 'To the general store') : W.level + 1 >= LEVELS ? 'The guardian is waiting' : `${BIOMES[W.depth].name} · level ${W.level + 2}`;
   G.state = 'report'; G.after = run.daily ? toTitle : nextLevel;
   setTimeout(() => {
     if (G.state !== 'report') return;
-    hub.report({ W, stars, sent: W.sent, best: run.solo ? null : before.t ? before : { t: W.t }, news: G.news, next, bet, medals: G.newMedals, label: $('level-name').textContent, name: W.boss ? BIOMES[W.depth].bossName + ' IS DOWN' : $('depth-name').textContent });
+    hub.report({ W, stars, sent: W.sent, best: run.solo ? null : before.t ? before : { t: W.t }, news: G.news, next, bet, medals: G.newMedals, label: $('level-name').textContent, name: W.boss ? (W.frost ? FROZEN.bossName : BIOMES[W.depth].bossName) + ' IS DOWN' : $('depth-name').textContent });
     show('report');
   }, FIXED ? 0 : 900);
 }
@@ -290,7 +291,7 @@ function saveDaily(W, stars) {
 // the last few expeditions, for the scores screen
 function logRun(W) {
   const run = G.run; if (!run || run.auto || run.logged || !W || !W.score) return; run.logged = true;
-  const w = run.daily ? 'DAILY DIG' : run.mode === 'rush' ? `BOSS RUSH · ${run.won ? 'ALL FIVE' : W.depth + ' DOWN'}` : W.frost ? `FROZEN MINE · ${run.won ? 'ALL THREE' : 'LEVEL ' + (W.level + 1)}` : W.endless ? `ENDLESS · LEVEL ${W.endlessN + 1}` : run.won ? 'REACHED THE HEART' : `DEPTH ${W.depth + 1} · ${W.isBoss ? 'GUARDIAN' : 'LEVEL ' + (W.level + 1)}`;
+  const w = run.daily ? 'DAILY DIG' : run.mode === 'rush' ? `BOSS RUSH · ${run.won ? 'ALL FIVE' : W.depth + ' DOWN'}` : W.frost ? `FROZEN MINE · ${run.won ? 'THE KING IS DOWN' : 'LEVEL ' + (W.level + 1)}` : W.endless ? `ENDLESS · LEVEL ${W.endlessN + 1}` : run.won ? 'REACHED THE HEART' : `DEPTH ${W.depth + 1} · ${W.isBoss ? 'GUARDIAN' : 'LEVEL ' + (W.level + 1)}`;
   store.set('runs', [{ d: dayKey().slice(5), w, s: W.score }, ...store.get('runs', [])].slice(0, 8));
 }
 function nextLevel() {
@@ -306,7 +307,7 @@ function nextLevel() {
     if (W.depth >= DEPTHS - 1) { victory(); return; }
     run.depth++; run.up = { ...TYPICAL_UP[run.depth] }; const c = run.carry; c.hp = (c.hp || 1) + 2; c.oil = 999; c.dyn = Math.max(c.dyn || 0, 4); c.flares = Math.max(c.flares || 0, 3); transition(); return;
   }
-  if (run.mode === 'frost' && W.level >= LEVELS - 1) { victory(); return; }
+  if (run.mode === 'frost' && W.boss) { victory(); return; }
   if (W.boss) {
     if (W.depth >= DEPTHS - 1) { victory(); return; }
     run.depth++; run.level = 0;
@@ -910,7 +911,8 @@ function tips(W) {
   const near = (kind, r) => { const cx = Math.floor(P.x), cy = Math.floor(P.y); for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) if (x >= 0 && y >= 0 && x < M.w && y < M.h && M.tiles[y * M.w + x] === kind) return true; return false; };
   if (P.inCage) return;
   const thing = (r, ...ks) => (W.things || []).some((q) => q.st !== 'gone' && ks.includes(q.k) && Math.hypot(q.x - P.x, q.y - P.y) < r);
-  tip('move', `${I.lastKind === 'touch' ? 'Drag with your left thumb to move' : I.lastKind === 'pad' ? 'Move with the left stick or D-pad' : 'Move with <kbd>A</kbd> <kbd>D</kbd>'}, jump with <kbd>${k.jump}</kbd>. Find the <b>lift down</b> at the bottom of the level.`, true)
+  tip('king', `Jump the rolling snowballs, dodge the leap. When the <b>Snow King</b> lands, his head rolls off: hit it with the <b>PICK</b>!`, !!W.frost && !!W.boss && W.boss.awake)
+  || tip('move', `${I.lastKind === 'touch' ? 'Drag with your left thumb to move' : I.lastKind === 'pad' ? 'Move with the left stick or D-pad' : 'Move with <kbd>A</kbd> <kbd>D</kbd>'}, jump with <kbd>${k.jump}</kbd>. Find the <b>lift down</b> at the bottom of the level.`, true)
   || tip('ladder', `Hold <kbd>${k.up}</kbd> on a ladder to climb. Ladders always catch a fall.`, near(T.LADDER, 2))
   || tip('soft', `Loose rubble: swing your <b>PICK</b> <kbd>${k.pick}</kbd> to clear it.`, near(T.SOFT, 2))
   || tip('hard', `A cracked boulder. Throw <b>DYNAMITE</b> <kbd>${k.dyn}</kbd> at it — then <b>run</b>, it hurts you too.`, near(T.HARD, 3))
@@ -935,7 +937,7 @@ function tips(W) {
   || tip('miner', `A <b>lost miner</b>! Press <kbd>${k.use}</kbd> beside them. They follow you to the lift, and their trade helps you on the way.`, thing(7, 'miner'))
   || tip('bell', `The foreman's <b>bell</b>. Ring it with <kbd>${k.use}</kbd>, then grab every piece of gold before the clock runs out.`, thing(5, 'bell'))
   || tip('ice', `<b>Ice!</b> You run faster on it and stop slower. Let go early.`, !!W.frost && !!P.ice)
-  || tip('gift', `<b>Gifts</b>: eight in every frozen level. Five light the <b>great tree</b>.`, !!W.frost && G.levelT > 3)
+  || tip('gift', `<b>Gifts</b>: eight in every frozen level. Five light the <b>great tree</b>.`, !!W.frost && !W.boss && G.levelT > 3)
   || tip('snowman', `That snowman has an arm. Snowballs only shove you: get close and use the <b>PICK</b>.`, !!W.frost && (W.things || []).some((q) => q.k === 'snowman' && q.st === 'wind'))
   || tip('ghost', G.ghost && G.ghost.who === 'me' ? 'That blue <b>ghost</b> is your best run of the day. Beat it and it learns your new one.' : 'The <b>foreman\'s ghost</b> digs the same level beside you. Bring out more gold than it does!', !!G.ghost && G.levelT > 3)
   || tip('idol', `A <b>golden idol</b>, just standing there. Press <b>USE</b> to take it. What could go wrong?`, (W.things || []).some((q) => q.k === 'idol' && q.st === 'idle' && Math.hypot(q.x - P.x, q.y - P.y) < 5))

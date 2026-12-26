@@ -25,11 +25,11 @@ export function makeWorld(o) {
   const depth = o.depth || 0, level = o.level || 0, n = o.endlessN || 0;
   const biome = endless ? (n === 0 ? 0 : (Math.floor(n / 3)) % 5) : depth;
   const frost = o.mode === 'frost';   // the Frozen Mine: quartz caverns with the hazards of the first three depths
-  const base = endless ? endlessRamp(n) : frost ? rampAt(level, 1) : rampAt(depth, Math.min(level, LEVELS - 1));
+  const base = endless ? endlessRamp(n) : frost ? rampAt(Math.min(level, 2), level >= LEVELS ? LEVELS - 1 : 1) : rampAt(depth, Math.min(level, LEVELS - 1));
   const mods = o.mods || [], ramp = modRamp(applyDiff(base, diff), mods);
   const seed = (o.seed >>> 0) || 1;
   const isBoss = !endless && level >= LEVELS;
-  const M = isBoss ? bossArena(BIOMES[depth].boss, depth, seed)
+  const M = isBoss ? bossArena(frost ? FROZEN.boss : BIOMES[depth].boss, depth, seed)
     : generate({ seed, depth: endless ? 5 + n : depth, level: endless ? n % 3 : level, ramp, biome, endless, n, validate: validateLevel });
   M.biome = biome; if (frost) M.frost = level + 1;
   M.bed = bedrock(M, isBoss);
@@ -84,7 +84,7 @@ export function makeWorld(o) {
   let open = 0;
   for (let i = 0; i < M.w * M.h; i++) if (!SOLID[M.tiles[i]] || M.tiles[i] !== T.ROCK) open++;
   W.openCells = open;
-  if (isBoss) W.boss = makeBoss(W, BIOMES[depth].boss);
+  if (isBoss) W.boss = makeBoss(W, frost ? FROZEN.boss : BIOMES[depth].boss);
   placeThings(W, hash(seed, 4242, depth, level * 16 + n));
   return W;
 }
