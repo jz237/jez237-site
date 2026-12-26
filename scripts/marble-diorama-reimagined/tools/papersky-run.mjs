@@ -1,0 +1,10 @@
+// Autopilot matrix for Paper Sky: node tools/papersky-run.mjs [--trace a b] prints one line per marble and delay.
+import RAPIER from '@dimforge/rapier3d-compat'; import { Sim } from '../src/sim/sim.mjs'; import { Pilot } from '../src/sim/pilot.mjs'; import aerial from '../src/courses/aerial.mjs';
+await RAPIER.init({}); const c = aerial(), args = process.argv.slice(2), tr = args.indexOf('--trace'), win = tr >= 0 ? [+args[tr + 1], +args[tr + 2]] : null; const M = win ? [args[tr + 3] || 'glass'] : ['glass', 'steel', 'wood', 'rubber', 'galaxy', 'opal'], D = win ? [+(args[tr + 4] || 0)] : args[0] === 'many' ? Array.from({ length: 21 }, (_, k) => k * 0.53) : [0, 1.3, 2.9, 4.4]; let falls = 0, runs = 0; const where = {};
+for (const marble of M) for (const delay of D) {
+  const sim = new Sim(RAPIER, c, { marbles: [marble], timed: false }), pilot = new Pilot(sim); for (let k = 0; k < delay * 120; k++) sim.step(); sim.drain(); const t0 = sim.t; sim.start(); const d = [], sp = []; let last = -1, next = 0, dz = 0;
+  while (sim.phase === 'run' && sim.t - t0 < 110) { sim.step([pilot.update()]); const m = sim.marbles[0], t = sim.t - t0; for (const e of sim.drain()) { if (e.type === 'death') { d.push(`${t.toFixed(1)}s ${e.cause}@${e.pos.map((v) => v.toFixed(0))} wp${pilot.k}`); where[pilot.k] = (where[pilot.k] || 0) + 1; } if (e.type === 'dizzy') dz++; } if (pilot.k !== last) { last = pilot.k; sp.push(last + ':' + t.toFixed(1)); }
+    if (win && t >= win[0] && t <= win[1] && t >= next) { next = t + 0.2; console.log(t.toFixed(1), 'wp', pilot.k, m.p.map((v) => v.toFixed(2)).join(' '), 'v', m.v.map((v) => v.toFixed(1)).join(' '), m.grounded ? m.ground?.mat : 'air'); } }
+  const m = sim.marbles[0]; falls += m.falls; runs++; if (args[0] !== 'many' || m.falls || sim.phase !== 'done') console.log(marble.padEnd(7), String(delay).padEnd(4), sim.phase, (sim.t - t0).toFixed(1), 'falls', m.falls, 'dizzy', dz, 'crystals', sim.crystalCount, d.slice(0, 4).join(' | ')); if (win) console.log(sp.join(' ')); sim.dispose();
+}
+console.log('runs', runs, 'falls', falls, where);

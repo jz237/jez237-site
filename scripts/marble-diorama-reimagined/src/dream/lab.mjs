@@ -1,0 +1,9 @@
+// A short test course around a single moment, for tools/dream-check.mjs --set moments and tools/dream-shot.mjs moment:<name>.
+import { CourseBuilder } from '../sim/builder.mjs'; import { rng } from '../sim/math.mjs'; import { Plan, smooth } from './plan.mjs'; import { MOMENTS } from './moments.mjs';
+export function testCourse(name, D = 3, k = 0, theme = null) {
+  const solid = k % 3 !== 2, b = new CourseBuilder({ id: `dream:lab-${name}`, name, dream: { text: name, moments: [name] }, theme: theme || (solid ? 'workbench' : 'starglass'), time: 60, par: { gold: 20, silver: 30, bronze: 40 }, spawn: [0, 0, 0], baseY: solid ? 0 : null, slope: 1 }), rails = [1, 0.8, 0.55, 0.3, 0.12][D - 1], plans = []; let pose = { x: 0, y: 26, z: 0, h: k % 4, w: 6 };
+  const add = (n, fn, pier) => { const r = rng(`${name}|${D}|${k}|${n}`), p = new Plan(b, pose, { r, D, k: plans.length, solid, base: 0, rails, airy: false }, n); if (pier && solid) p.style = 'pier'; fn(p, r, D); plans.push(p); pose = p.end; return p; };
+  const s = add('start', (p) => { p.floor(0, 6, -3, 3, 0).guard(0, 6, -2.84).guard(0, 6, 2.84); p.go(5, 0, 0); p.exit(6, 0, 0); }); b.meta.spawn = s.W(2, 0, 1); add(name, MOMENTS[name].fn, k % 3 === 1);
+  add('ramp', (p) => { p.slope(0, 6, -3, 3, 0, -1).go(5, 0, -1); p.exit(6, 0, -1); }); add('end', (p) => { p.floor(0, 10, -5, 5, 0).guard(0, 10, -4.84).guard(0, 10, 4.84); b.goal({ box: p.zoneBox(4, 9, -3, 3, -0.5, 3) }); p.go(6, 0, 0, { v: 5 }); p.exit(10, 0, 0); });
+  for (const p of plans) for (const w of p.way) b.wp(w.p, w.o); const g = plans[1].gems.map((q) => q.p); while (g.length < 3) g.push(plans[0].W(3 + g.length, 0, 0.85)); b.crystal(...g.slice(0, 3)); const c = b.build(); c.estimate = 1; Object.defineProperty(c, 'plans', { value: plans, enumerable: false }); return c;
+}

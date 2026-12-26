@@ -1,0 +1,9 @@
+// Builds the page. `node build.mjs` writes the public files under games/; `--dev` writes dist/ with source maps.
+import { bundle, WASM } from './tools/bundle.mjs'; import { cp, mkdir, readFile, writeFile } from 'node:fs/promises'; import { fileURLToPath } from 'node:url'; import { createHash } from 'node:crypto'; import { existsSync } from 'node:fs';
+const here = (p) => fileURLToPath(new URL(p, import.meta.url)), dev = process.argv.includes('--dev'), out = dev ? here('dist/') : here('../../games/2026-07-13/marble-madness/diorama/'), tag = (b) => createHash('sha256').update(b).digest('hex').slice(0, 16), lf = (s) => s.replace(/\r\n/g, '\n');
+await mkdir(out, { recursive: true });
+const wasm = await readFile(WASM), wasmUrl = `rapier.wasm?v=${tag(wasm)}`; await writeFile(out + 'rapier.wasm', wasm);
+await bundle('src/main.mjs', { dev, wasmUrl, minify: !dev, sourcemap: dev ? 'inline' : false, outfile: out + 'game.js', legalComments: dev ? 'inline' : 'none' });
+await writeFile(out + 'style.css', lf(await readFile(here('src/ui/style.css'), 'utf8'))); if (existsSync(here('assets'))) await cp(here('assets'), out + 'assets', { recursive: true });
+if (!dev) await writeFile(out + 'THIRD-PARTY-LICENSES.txt', lf(await readFile(here('src/ui/licenses.txt'), 'utf8')) + '\n\n================ three.js 0.188.0 ================\n\n' + lf(await readFile(here('node_modules/three/LICENSE'), 'utf8')) + '\n\n================ Rapier 0.21.0 ================\n\n' + lf(await readFile(here('node_modules/@dimforge/rapier3d-compat/LICENSE'), 'utf8')));
+let html = lf(await readFile(here('src/ui/index.html'), 'utf8')); for (const f of ['game.js', 'style.css']) html = html.replaceAll(`"${f}"`, `"${f}?v=${tag(await readFile(out + f))}"`); html = html.replace('"rapier.wasm"', `"${wasmUrl}"`); await writeFile(out + 'index.html', html); console.log('built', out);

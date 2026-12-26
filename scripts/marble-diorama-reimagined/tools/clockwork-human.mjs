@@ -1,0 +1,7 @@
+// A clumsy driver: autopilot steering with slow wobble and lag. Shows where people will fall. node tools/clockwork-human.mjs [wobble]
+import RAPIER from '@dimforge/rapier3d-compat'; import { Sim } from '../src/sim/sim.mjs'; import { Pilot } from '../src/sim/pilot.mjs'; import { getCourse } from '../src/courses/index.mjs'; await RAPIER.init({});
+const amp = +(process.argv[2] || 0.5), where = {}, times = []; let falls = 0, dnf = 0;
+for (let s = 0; s < 24; s++) { const sim = new Sim(RAPIER, getCourse('beginner'), { timed: false }), p = new Pilot(sim, 0, { skill: 0.8 + (s % 4) * 0.1 }), q = []; for (let k = 0; k < s * 37; k++) sim.step(); sim.drain(); const t0 = sim.t; sim.start();
+  while (sim.phase === 'run' && sim.t - t0 < 120) { const i = p.update(); q.push({ x: i.x + amp * Math.sin(sim.t * 1.7 + s) * Math.sin(sim.t * 0.63 + s * 2), z: i.z + amp * Math.cos(sim.t * 1.3 + s * 3) * Math.sin(sim.t * 0.81 + s) }); sim.step([q.length > 18 ? q.shift() : { x: 0, z: 0 }]); for (const e of sim.drain()) if (e.type === 'death') { falls++; const k = `${e.cause} wp${p.k} ~${e.pos.map((v) => Math.round(v / 3) * 3)}`; where[k] = (where[k] || 0) + 1; } }
+  if (sim.phase === 'done') times.push(sim.t - t0); else dnf++; }
+console.log('falls/run', (falls / 24).toFixed(2), 'dnf', dnf, 'time', Math.min(...times).toFixed(1), '-', Math.max(...times).toFixed(1)); console.log(Object.entries(where).sort((a, b) => b[1] - a[1]).slice(0, 14).map((e) => e.join(' x')).join('\n'));

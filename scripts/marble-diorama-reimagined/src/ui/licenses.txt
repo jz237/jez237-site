@@ -1,0 +1,8 @@
+Marble Madness: Six Living Dioramas
+
+An independent tribute to Marble Madness, designed by Mark Cerny at Atari Games in 1984. It contains none of the
+original's code, art or sound and is not connected with its owners.
+
+Music, announcer and sound effects were made for this game with ElevenLabs (https://elevenlabs.io); see
+assets/CREDITS.txt. Lettering: IM Fell Double Pica SC and Old Standard TT, SIL Open Font License, served by Google Fonts.
+The page's own code uses the two libraries below.

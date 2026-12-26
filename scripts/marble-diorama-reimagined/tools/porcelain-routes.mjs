@@ -1,0 +1,6 @@
+// Drives the optional ways round Porcelain Tide: node tools/porcelain-routes.mjs
+import RAPIER from '@dimforge/rapier3d-compat'; import { autorun } from './run.mjs'; import { getCourse } from '../src/courses/index.mjs';
+await RAPIER.init({}); const c = getCourse('intermediate'), P = c.path, at = (x, z) => P.findIndex((w) => Math.abs(w.p[0] - x) < 0.1 && Math.abs(w.p[2] - z) < 0.1), w = (x, y, z, v, r = 0.6) => ({ p: [x, y, z], v, r });
+const plates = [[19.9, 16.1], [19.3, 19.4], [19.6, 22.7], [20.7, 25.8], [22.4, 28.6], [24.6, 31.1], [27.2, 33.2], [30, 35]].map(([x, z], k) => w(x, 22.9 - k * 1.13, z, 3.4, 0.7));
+const vases = [w(7, 27, 9, 7), w(17, 24.2, 9, 5), w(19.6, 24, 9.4, 3), w(19.9, 24, 13, 3), ...plates, w(33, 14, 39, 4), ...P.slice(at(30, 43))], pier = [...P.slice(0, at(34, 43.2)), w(37, 14, 44, 4), w(37, 14, 48.5, 3), w(37, 14, 53, 2.6), w(37, 14, 56.6, 2), w(37, 14, 52, 2.6), w(37, 14, 47, 3), ...P.slice(at(34, 43.2))];
+for (const [name, path] of [['vase tops', vases], ['lantern pier', pier]]) for (const marble of ['glass', 'steel', 'rubber', 'opal']) for (const delay of [0, 2]) { const r = await autorun({ ...c, path }, { marble, delay, limit: 90 }); console.log(name, marble, 'delay', delay, r.done ? r.time + 's' : 'unfinished wp ' + r.wp, 'falls', r.falls, 'crystals', r.crystals, r.deaths.length ? JSON.stringify(r.deaths.slice(0, 3)) : ''); }

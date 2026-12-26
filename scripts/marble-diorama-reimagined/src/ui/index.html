@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Marble Madness · Six Living Dioramas</title>
+<meta name="description" content="Roll a glass marble through six living miniature worlds from an old toymaker’s cabinet. Race the clock, find hidden crystals, chase your own ghost, play with a friend, or grow a new course from any word. Free in your browser.">
+<meta name="theme-color" content="#1c120c">
+<meta name="color-scheme" content="light">
+<meta property="og:title" content="Marble Madness · Six Living Dioramas">
+<meta property="og:description" content="Six hand-built miniature worlds, one glass marble and a clock.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3CradialGradient id='g' cx='.36' cy='.3' r='.8'%3E%3Cstop stop-color='%23fff6e2'/%3E%3Cstop offset='.45' stop-color='%23e8cf92'/%3E%3Cstop offset='1' stop-color='%236b4417'/%3E%3C/radialGradient%3E%3Ccircle cx='32' cy='32' r='29' fill='url(%23g)'/%3E%3Cpath d='M9 41C20 22 41 47 56 21c4 12-1 27-13 33C31 59 15 55 9 41z' fill='%23b8321f'/%3E%3Cellipse cx='23' cy='18' rx='8' ry='5' fill='%23fff' opacity='.85' transform='rotate(-28 23 18)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+Double+Pica+SC&amp;family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&amp;display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="style.css">
+<link rel="preload" href="rapier.wasm" as="fetch" type="application/wasm" crossorigin>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-S7VKNPPZHV"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-S7VKNPPZHV',location.search?{page_location:location.origin+location.pathname}:{});</script>
+</head>
+<body>
+<div id="view"><canvas id="world" aria-label="The model: a miniature marble course" role="img"></canvas></div>
+<div id="ui" data-screen="loading"></div>
+<div id="lid" role="status" aria-live="polite">
+  <div class="boxlabel">
+    <p class="maker">From the toymaker’s cabinet</p>
+    <h1>Marble Madness</h1>
+    <p class="sub">Six living dioramas</p>
+    <div class="groove" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i><b></b></div>
+    <p class="step" id="step">Opening the box</p>
+  </div>
+</div>
+<noscript><div class="nojs"><p>Marble Madness needs JavaScript to build its little worlds. Please turn it on, or go back to <a href="../../../../">JEZ237</a>.</p></div></noscript>
+<script type="module" src="game.js"></script>
+</body>
+</html>

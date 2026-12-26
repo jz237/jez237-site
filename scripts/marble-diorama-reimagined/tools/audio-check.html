@@ -1,0 +1,119 @@
+<!doctype html><meta charset="utf-8"><title>Audio check</title>
+<style>body{font:14px system-ui;margin:2rem;max-width:60rem}button{margin:.2rem}</style>
+<h1>Audio check</h1>
+<p>Click a button to hear a sound. The automated run is <code>node tools/audio-check.mjs</code>.</p><div id="b"></div>
+<script type="module">
+import { GameAudio } from '../src/audio/audio.mjs';
+window.GameAudio = GameAudio;
+const EVENTS = window.EVENTS = [
+  { type: 'start' }, ...['wall', 'metal', 'glass', 'floor', 'sticky', 'bouncy', undefined, 'nonsense'].flatMap((mat, i) => ['static', 'mover', 'prop', 'actor', 'marble'].map((kind, k) => ({ type: 'impact', speed: 1.2 + i * 3 + k, mat, kind }))),
+  { type: 'land', drop: 0.4 }, { type: 'land', drop: 6, mat: 'ramp' }, { type: 'land' }, { type: 'bounce' }, { type: 'boost' }, { type: 'launch' }, { type: 'crystal' }, { type: 'crystal' }, { type: 'crystal' }, { type: 'checkpoint' },
+  ...['fall', 'shatter', 'ink', 'void', 'gulp', 'laser', undefined].map((cause) => ({ type: 'death', cause })), { type: 'respawn' }, { type: 'dizzy' }, { type: 'goal' }, { type: 'done' }, { type: 'done', record: true }, { type: 'failed' },
+  { type: 'tick', left: 9 }, { type: 'tick', left: 1 }, { type: 'timeup' }, { type: 'time', s: 5, why: 'x' }, { type: 'time', s: -3, why: 'y' }, { type: 'squash' }, { type: 'steelie' }, { type: 'clash' }, { type: 'steelieFall' }, { type: 'hop' }, { type: 'gust' },
+  { type: 'blink', on: true }, { type: 'blink', on: false }, { type: 'crack' }, { type: 'crumble' }, { type: 'unknownThing' }];
+const L = { pos: [0, 14, 14], right: [1, 0, 0] };
+const a = window.player = new GameAudio({ base: '../assets/' });
+const add = (t, f) => { const b = document.createElement('button'); b.textContent = t; b.onclick = async () => { await a.unlock(); f(); }; document.querySelector('#b').append(b); };
+for (const w of ['cabinet', 'workbench', 'clockwork', 'porcelain', 'papersky', 'sweetshop', 'starglass', 'dream']) add('world ' + w, () => a.world(w));
+for (const e of EVENTS) add([e.type, e.mat, e.kind, e.cause, e.speed?.toFixed(0)].filter(Boolean).join(' '), () => a.event({ pos: [0, 0, 0], ...e }));
+for (const u of ['ui_move', 'ui_ok', 'ui_back', 'page', 'dome', 'assemble', 'fanfare']) add(u, () => a.ui(u));
+add('roll 6 s', () => { let x = 0; const t0 = performance.now(); const f = () => { const t = (performance.now() - t0) / 1000, sp = 7 - 7 * Math.cos(t * 1.05); x += sp / 60; a.update({ dt: 1 / 60, marbles: [{ pos: [x % 20, 0, 0], speed: sp, grounded: !(t > 3 && t < 3.4), mat: 'floor', alive: true }], listener: { pos: [x % 20, 14, 14], right: [1, 0, 0] }, timeLeft: 40 }); if (t < 6) requestAnimationFrame(f); }; f(); });
+
+const wait = window.wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const rms = (d) => Math.sqrt(d.reduce((s, v) => s + v * v, 0) / d.length);
+function tap(au) {                                             // records what reaches the speakers
+  const p = au.ctx.createScriptProcessor(4096, 1, 1), chunks = [];
+  p.onaudioprocess = (e) => chunks.push(e.inputBuffer.getChannelData(0).slice());
+  au.n.out.connect(p); p.connect(au.ctx.destination);
+  return { chunks, take() { const n = chunks.reduce((s, c) => s + c.length, 0), o = new Float32Array(n); let i = 0; for (const c of chunks.splice(0)) { o.set(c, i); i += c.length; } return o; } };
+}
+const db = (v) => Math.round(200 * Math.log10(v + 1e-7)) / 10;
+const peak = (d) => d.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+
+window.decodeAll = async () => {
+  const m = await (await fetch('../assets/audio.json')).json(), ctx = new OfflineAudioContext(2, 48000, 48000), out = { n: 0, bad: [], loops: {} };
+  for (const kind of ['music', 'voice', 'sfx']) for (const [key, x] of Object.entries(m[kind])) for (const f of x.files || [x.file]) {
+    try {
+      const b = await ctx.decodeAudioData(await (await fetch('../assets/' + f)).arrayBuffer());
+      out.n++;
+      if (peak(b.getChannelData(0)) < 0.05) out.bad.push(f + ' silent');
+      if (x.loopEnd && b.duration < x.loopEnd) out.bad.push(`${f} loopEnd ${x.loopEnd} beyond ${b.duration}`);
+      if (x.loopEnd) {                                          // loop it for real and look at the join
+        const o = new OfflineAudioContext(1, 48000, 48000), s = o.createBufferSource(); s.buffer = b; s.loop = true; s.loopStart = x.loopStart; s.loopEnd = x.loopEnd; s.connect(o.destination); s.start(0, x.loopEnd - 0.5);
+        const d = (await o.startRendering()).getChannelData(0); let join = 0, near = 0;
+        for (let i = 22000; i < 26000; i++) { const j = Math.abs(d[i] - 2 * d[i - 1] + d[i - 2]); if (Math.abs(i - 24000) < 4) join = Math.max(join, j); else near = Math.max(near, j); }
+        out.loops[f] = +(join / near).toFixed(2); if (join > near * 1.5) out.bad.push(`${f} clicks at the join (${out.loops[f]})`);
+      }
+    } catch (e) { out.bad.push(f + ' ' + e); }
+  }
+  return out;
+};
+
+// drives update() at 60 Hz in real time: fn(t) -> partial update args
+window.drive = async (au, seconds, fn) => {
+  const t0 = performance.now(); let last = t0;
+  while (performance.now() - t0 < seconds * 1000) { await wait(16); const n = performance.now(); au.update({ dt: (n - last) / 1000, listener: L, ...fn((n - t0) / 1000, (n - last) / 1000) }); last = n; }
+};
+
+window.runAll = async (base) => {
+  const R = {}, au = new GameAudio({ base });
+  au.update({ dt: 0.016, marbles: [], listener: L }); au.event({ type: 'boost' }); au.ui('ui_ok'); au.say('go'); au.level();   // before unlock: harmless
+  au.setVolumes({ master: 1, music: 0.7, sfx: 1, voice: 1 }); au.preload('workbench'); await au.world('workbench');
+  R.unlocked = await au.unlock(); await au.unlock(); await au.worldReady; await wait(1500);
+  const rec = tap(au); await wait(1500);
+  R.musicDb = db(rms(rec.take()));
+  au.setPaused(true); await wait(700); rec.take(); await wait(900); R.pausedDb = db(rms(rec.take())); au.setPaused(false); await wait(400);
+  au.setMuted(true); await wait(400); rec.take(); await wait(400); R.mutedDb = db(rms(rec.take())); au.setMuted(false);
+
+  au.setVolumes({ music: 0, voice: 0 }); au.n.amb.gain.value = 0; au.n.amb.gain._v = 0; au.n.amb.disconnect(); await wait(400);
+  R.roll = {};
+  for (const fam of ['wood', 'metal', 'porcelain', 'paper', 'candy', 'glass']) {
+    R.roll[fam] = [];
+    for (const sp of [0, 1, 3, 7, 14]) {
+      let x = 0; const m = (t, dt) => { x += sp * dt; return { marbles: [{ pos: [x, 0, 0], speed: sp, grounded: true, mat: fam, alive: true }], timeLeft: 60, listener: { pos: [x, 14, 14], right: [1, 0, 0] } }; };
+      await drive(au, sp ? 0.35 : 0.8, m); rec.take(); await drive(au, 0.55, m); R.roll[fam].push(db(rms(rec.take())));
+    }
+  }
+  const air = () => ({ marbles: [{ pos: [0, 5, 0], speed: 5, grounded: false, mat: 'floor', alive: true }] });
+  await drive(au, 0.4, air); await wait(300); rec.take(); await drive(au, 0.5, air); R.airDb = db(rms(rec.take()));
+
+  R.events = {}; await wait(1200);
+  for (const e of EVENTS) { rec.take(); au.event({ i: 0, pos: [0, 0, 0], ...e }, {}); await wait(330); const d = rec.take(); (R.events[[e.type, e.mat, e.kind, e.cause].filter(Boolean).join('/')]) = db(peak(d)); }
+  for (const e of EVENTS) au.event(e);                         // all at once, no positions
+  await wait(200); R.barragePeak = peak(rec.take()); R.shots = au._shots.size; R.hits = [...au._shots].filter((s) => s.hit).length;
+  for (const u of ['ui_move', 'ui_ok', 'ui_back', 'page', 'dome', 'assemble', 'nope']) { au.ui(u); await wait(80); }
+
+  au.setVolumes({ music: 0.7, voice: 1, sfx: 1 });
+  R.say = [au.say('welcome'), au.say('fall'), au.say('goal', { priority: 1 })]; await wait(700);
+  R.speaking = au._voice.now?.key; R.interrupt = au.say('gold', { priority: 3 }); await wait(300); R.now = au._voice.now?.key; await wait(1500); R.nag = au.say('fall');
+  for (const w of ['clockwork', 'porcelain', 'papersky', 'sweetshop', 'starglass', 'dream', 'cabinet', 'nowhere']) {
+    await au.world(w); await drive(au, 0.35, (t) => ({ marbles: [{ pos: [t * 6, 0, 0], speed: 6, grounded: true, mat: 'floor', alive: true }, { pos: [t, 0, 4], speed: 2, grounded: t > 0.1, mat: 'ice', alive: t < 0.3 }], timeLeft: 5, intensity: t }));
+    for (const mat of ['floor', 'floor2', 'rail', 'side']) au.event({ type: 'impact', speed: 9, mat, kind: 'static', pos: [3, 0, 0] });
+  }
+  await au.world('starglass'); await au.worldReady; await wait(600);
+  let beats = 0; const play = au.play; au.play = function (k, o) { if (k === 'heart' && o.when) beats++; return play.call(au, k, o); };
+  R.level = { bass: 0, mid: 0, high: 0 };
+  await drive(au, 5, () => { const l = au.level(); for (const k in l) R.level[k] = Math.max(R.level[k], Math.round(l[k] * 100) / 100); return { marbles: [{ pos: [0, 0, 0], speed: 0, grounded: true, mat: 'floor', alive: true }], timeLeft: 4 }; });
+  au.play = play; R.beats = beats; R.rate = au._track.src.playbackRate.value;
+  // clock model against the audio thread
+  R.pos = au._track.pos; R.errors = au.errors; R.failed = au.failed || []; R.offline = au.offline || null; R.shotsLeft = au._shots.size;
+  rec.take(); au.dispose();
+  return R;
+};
+
+// a little run for the ears and the spectrogram: ramps, seams, a jump, knocks, a crystal, a fall
+window.demo = async (theme, solo) => {
+  const au = new GameAudio({ base: '../assets/' }); await au.unlock(); if (!solo) { au.world(theme); await au.worldReady; } else { au.theme = theme; } await wait(2500);
+  const rec = tap(au); let x = 0; const done = new Set(), once = (k, t, at, f) => { if (t > at && !done.has(k)) { done.add(k); f(); } };
+  await drive(au, 10, (t, dt) => {
+    const sp = t < 4 ? t * 3.5 : t < 6 ? 14 : t < 8 ? 7 : Math.max(0, 7 - (t - 8) * 5), air = t > 4.5 && t < 5; x += sp * dt; const pos = [x, 0, 0];
+    once('land', t, 5, () => au.event({ type: 'land', drop: 1.5, mat: 'floor', pos })); once('w', t, 6, () => au.event({ type: 'impact', speed: 9, mat: 'wall', kind: 'static', pos })); once('c', t, 7, () => au.event({ type: 'crystal', pos })); once('d', t, 9.2, () => au.event({ type: 'death', cause: 'fall', pos }));
+    return { marbles: [{ pos, speed: sp, grounded: !air, mat: 'floor', alive: t < 9.2 }], timeLeft: 60, listener: { pos: [x, 14, 14], right: [1, 0, 0] } };
+  });
+  const d = rec.take(), sr = au.ctx.sampleRate; au.dispose();
+  const i16 = new Int16Array(d.length); for (let i = 0; i < d.length; i++) i16[i] = Math.max(-1, Math.min(1, d[i])) * 32767;
+  let s = ''; const u = new Uint8Array(i16.buffer); for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768));
+  return { sr, pcm: btoa(s) };
+};
+window.ready = true;
+</script>

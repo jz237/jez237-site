@@ -1,0 +1,13 @@
+AUDIO CREDITS
+All audio in assets/music, assets/voice and assets/sfx was made for this game with ElevenLabs (https://elevenlabs.io).
+
+music/*   ElevenLabs Music, model eleven_music_v2_5. Cut to bar lines, looped and normalised with ffmpeg and Python.
+voice/*   ElevenLabs Text to Speech, model eleven_v4, voice "Alistair Fox - Wizened Storyteller" (8JCUMl9Ev0c6NwL19LvI).
+sfx/*     ElevenLabs Sound Effects, model eleven_text_to_sound_v3, trimmed and normalised, except:
+            splash, checkpoint                 synthesized by tools/audio-build.py
+            spring, dome, hammer, assemble     ElevenLabs clips layered with synthesized or re-used parts
+            hit_glass_2, hit_glass_3           re-pitched from clack_1 and hit_glass_1
+
+Everything else you hear (rolling texture, wind, resonances, reverb, heartbeat, small signals) is synthesized
+live by src/audio/synth.mjs and src/audio/audio.mjs.
+Rebuild: tools/audio-loops.py, tools/audio-build.py. Check: tools/audio-verify.py, tools/audio-check.mjs.

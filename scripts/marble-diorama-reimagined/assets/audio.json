@@ -1,0 +1,636 @@
+{
+ "version": 1,
+ "music": {
+  "cabinet": {
+   "file": "music/cabinet.mp3",
+   "gain": 1,
+   "bpm": 75.99,
+   "beat": 0.78958,
+   "bars": 12,
+   "loopStart": 25.459833,
+   "loopEnd": 63.359833,
+   "firstBeat": 0.1914
+  },
+  "workbench": {
+   "file": "music/workbench.mp3",
+   "gain": 1,
+   "bpm": 111.99,
+   "beat": 0.53576,
+   "bars": 24,
+   "loopStart": 13.454375,
+   "loopEnd": 64.884375,
+   "firstBeat": 0.0398
+  },
+  "clockwork": {
+   "file": "music/clockwork.mp3",
+   "gain": 1,
+   "bpm": 123.99,
+   "beat": 0.48391,
+   "bars": 24,
+   "loopStart": 33.158437,
+   "loopEnd": 79.608437,
+   "firstBeat": 0.2039
+  },
+  "porcelain": {
+   "file": "music/porcelain.mp3",
+   "gain": 1,
+   "bpm": 115.99,
+   "beat": 0.51729,
+   "bars": 24,
+   "loopStart": 27.4035,
+   "loopEnd": 77.0635,
+   "firstBeat": 0.4789
+  },
+  "papersky": {
+   "file": "music/papersky.mp3",
+   "gain": 1,
+   "bpm": 130.01,
+   "beat": 0.4615,
+   "bars": 28,
+   "loopStart": 31.777542,
+   "loopEnd": 83.467542,
+   "firstBeat": 0.3922
+  },
+  "sweetshop": {
+   "file": "music/sweetshop.mp3",
+   "gain": 1,
+   "bpm": 137.99,
+   "beat": 0.43481,
+   "bars": 28,
+   "loopStart": 29.966917,
+   "loopEnd": 78.666917,
+   "firstBeat": 0.3548
+  },
+  "starglass": {
+   "file": "music/starglass.mp3",
+   "gain": 1,
+   "bpm": 134.0,
+   "beat": 0.44776,
+   "bars": 32,
+   "loopStart": 26.073958,
+   "loopEnd": 83.383958,
+   "firstBeat": 0.0016
+  },
+  "dream": {
+   "file": "music/dream.mp3",
+   "gain": 1,
+   "bpm": 118.0,
+   "beat": 0.50847,
+   "bars": 24,
+   "loopStart": 20.812438,
+   "loopEnd": 69.622438,
+   "firstBeat": 0.4582
+  }
+ },
+ "voice": {
+  "welcome": {
+   "file": "voice/welcome.mp3",
+   "gain": 1,
+   "duration": 2.352,
+   "text": "Ah. You found the cabinet."
+  },
+  "ready": {
+   "file": "voice/ready.mp3",
+   "gain": 1,
+   "duration": 0.621,
+   "text": "Ready."
+  },
+  "go": {
+   "file": "voice/go.mp3",
+   "gain": 1,
+   "duration": 1.145,
+   "text": "Off you roll!"
+  },
+  "w_workbench": {
+   "file": "voice/w_workbench.mp3",
+   "gain": 1,
+   "duration": 2.646,
+   "text": "First Light. Mind the dominoes."
+  },
+  "w_clockwork": {
+   "file": "voice/w_clockwork.mp3",
+   "gain": 1,
+   "duration": 3.669,
+   "text": "The Clockwork Orchard. Everything turns."
+  },
+  "w_porcelain": {
+   "file": "voice/w_porcelain.mp3",
+   "gain": 1,
+   "duration": 3.01,
+   "text": "Porcelain Tide. Do not chip anything."
+  },
+  "w_papersky": {
+   "file": "voice/w_papersky.mp3",
+   "gain": 1,
+   "duration": 2.437,
+   "text": "Paper Sky. Don't look down."
+  },
+  "w_sweetshop": {
+   "file": "voice/w_sweetshop.mp3",
+   "gain": 1,
+   "duration": 4.402,
+   "text": "The Upside-Down Sweetshop. Everything you know is wrong."
+  },
+  "w_starglass": {
+   "file": "voice/w_starglass.mp3",
+   "gain": 1,
+   "duration": 3.26,
+   "text": "Starglass. The last one I ever made."
+  },
+  "w_dream": {
+   "file": "voice/w_dream.mp3",
+   "gain": 1,
+   "duration": 3.579,
+   "text": "I dreamed this one. I can't promise it's safe."
+  },
+  "hurry": {
+   "file": "voice/hurry.mp3",
+   "gain": 1,
+   "duration": 0.935,
+   "text": "Ten seconds."
+  },
+  "fall1": {
+   "file": "voice/fall1.mp3",
+   "gain": 1,
+   "duration": 0.91,
+   "text": "Oh, dear."
+  },
+  "fall2": {
+   "file": "voice/fall2.mp3",
+   "gain": 1,
+   "duration": 0.965,
+   "text": "I'll fetch another."
+  },
+  "fall3": {
+   "file": "voice/fall3.mp3",
+   "gain": 1,
+   "duration": 1.554,
+   "text": "They don't bounce, you know."
+  },
+  "fall4": {
+   "file": "voice/fall4.mp3",
+   "gain": 1,
+   "duration": 0.99,
+   "text": "Mind the edge."
+  },
+  "shatter1": {
+   "file": "voice/shatter1.mp3",
+   "gain": 1,
+   "duration": 1.459,
+   "text": "That was my favourite."
+  },
+  "shatter2": {
+   "file": "voice/shatter2.mp3",
+   "gain": 1,
+   "duration": 0.925,
+   "text": "Sweep, sweep."
+  },
+  "ink": {
+   "file": "voice/ink.mp3",
+   "gain": 1,
+   "duration": 1.678,
+   "text": "Well, that won't wash out."
+  },
+  "steelie": {
+   "file": "voice/steelie.mp3",
+   "gain": 1,
+   "duration": 1.813,
+   "text": "Watch the black one."
+  },
+  "crystal": {
+   "file": "voice/crystal.mp3",
+   "gain": 1,
+   "duration": 1.728,
+   "text": "Lovely find."
+  },
+  "crystals": {
+   "file": "voice/crystals.mp3",
+   "gain": 1,
+   "duration": 2.601,
+   "text": "All three! Clever thing."
+  },
+  "goal1": {
+   "file": "voice/goal1.mp3",
+   "gain": 1,
+   "duration": 1.399,
+   "text": "Beautifully rolled."
+  },
+  "goal2": {
+   "file": "voice/goal2.mp3",
+   "gain": 1,
+   "duration": 0.885,
+   "text": "Home."
+  },
+  "clean": {
+   "file": "voice/clean.mp3",
+   "gain": 1,
+   "duration": 1.539,
+   "text": "Not a scratch on it."
+  },
+  "record": {
+   "file": "voice/record.mp3",
+   "gain": 1,
+   "duration": 1.848,
+   "text": "A new record. Write it down."
+  },
+  "gold": {
+   "file": "voice/gold.mp3",
+   "gain": 1,
+   "duration": 0.86,
+   "text": "Gold!"
+  },
+  "timeup": {
+   "file": "voice/timeup.mp3",
+   "gain": 1,
+   "duration": 1.918,
+   "text": "Time, I'm afraid."
+  },
+  "demo": {
+   "file": "voice/demo.mp3",
+   "gain": 1,
+   "duration": 1.09,
+   "text": "Let me show you."
+  },
+  "daily": {
+   "file": "voice/daily.mp3",
+   "gain": 1,
+   "duration": 2.921,
+   "text": "Today's dream, and only today's."
+  },
+  "finale": {
+   "file": "voice/finale.mp3",
+   "gain": 1,
+   "duration": 3.265,
+   "text": "You've rolled them all. The cabinet is yours."
+  },
+  "p1": {
+   "file": "voice/p1.mp3",
+   "gain": 1,
+   "duration": 1.01,
+   "text": "Red wins it."
+  },
+  "p2": {
+   "file": "voice/p2.mp3",
+   "gain": 1,
+   "duration": 1.224,
+   "text": "Blue wins it."
+  },
+  "unlock": {
+   "file": "voice/unlock.mp3",
+   "gain": 1,
+   "duration": 2.147,
+   "text": "Something new in the marble tray."
+  }
+ },
+ "sfx": {
+  "hit_wood": {
+   "files": [
+    "sfx/hit_wood_1.mp3",
+    "sfx/hit_wood_2.mp3",
+    "sfx/hit_wood_3.mp3"
+   ],
+   "gain": 1,
+   "duration": 0.195
+  },
+  "hit_metal": {
+   "files": [
+    "sfx/hit_metal_1.mp3",
+    "sfx/hit_metal_2.mp3",
+    "sfx/hit_metal_3.mp3"
+   ],
+   "gain": 1,
+   "duration": 0.328
+  },
+  "hit_porcelain": {
+   "files": [
+    "sfx/hit_porcelain_1.mp3",
+    "sfx/hit_porcelain_2.mp3",
+    "sfx/hit_porcelain_3.mp3"
+   ],
+   "gain": 1,
+   "duration": 0.231
+  },
+  "hit_paper": {
+   "files": [
+    "sfx/hit_paper_1.mp3",
+    "sfx/hit_paper_2.mp3",
+    "sfx/hit_paper_3.mp3"
+   ],
+   "gain": 1,
+   "duration": 0.206
+  },
+  "hit_candy": {
+   "files": [
+    "sfx/hit_candy_1.mp3",
+    "sfx/hit_candy_2.mp3",
+    "sfx/hit_candy_3.mp3"
+   ],
+   "gain": 1,
+   "duration": 0.055
+  },
+  "hit_glass": {
+   "files": [
+    "sfx/hit_glass_1.mp3",
+    "sfx/hit_glass_2.mp3",
+    "sfx/hit_glass_3.mp3"
+   ],
+   "gain": 1,
+   "duration": 0.111
+  },
+  "clack": {
+   "files": [
+    "sfx/clack_1.mp3",
+    "sfx/clack_2.mp3"
+   ],
+   "gain": 1,
+   "duration": 0.082
+  },
+  "clash": {
+   "files": [
+    "sfx/clash_1.mp3",
+    "sfx/clash_2.mp3"
+   ],
+   "gain": 1,
+   "duration": 0.308
+  },
+  "shatter": {
+   "files": [
+    "sfx/shatter_1.mp3",
+    "sfx/shatter_2.mp3"
+   ],
+   "gain": 1,
+   "duration": 0.972
+  },
+  "fall": {
+   "files": [
+    "sfx/fall.mp3"
+   ],
+   "gain": 0.6,
+   "duration": 1.33
+  },
+  "boost": {
+   "files": [
+    "sfx/boost.mp3"
+   ],
+   "gain": 0.7,
+   "duration": 0.81
+  },
+  "domino": {
+   "files": [
+    "sfx/domino.mp3"
+   ],
+   "gain": 0.7,
+   "duration": 0.487
+  },
+  "gulp": {
+   "files": [
+    "sfx/gulp.mp3"
+   ],
+   "gain": 1,
+   "duration": 0.291
+  },
+  "squash": {
+   "files": [
+    "sfx/squash.mp3"
+   ],
+   "gain": 0.5,
+   "duration": 0.28
+  },
+  "crystal": {
+   "files": [
+    "sfx/crystal.mp3"
+   ],
+   "gain": 0.8,
+   "duration": 1.324
+  },
+  "goal": {
+   "files": [
+    "sfx/goal.mp3"
+   ],
+   "gain": 0.85,
+   "duration": 2.454
+  },
+  "fanfare": {
+   "files": [
+    "sfx/fanfare.mp3"
+   ],
+   "gain": 0.8,
+   "duration": 2.895
+  },
+  "tick": {
+   "files": [
+    "sfx/tick.mp3"
+   ],
+   "gain": 0.7,
+   "duration": 0.192
+  },
+  "timeup": {
+   "files": [
+    "sfx/timeup.mp3"
+   ],
+   "gain": 0.8,
+   "duration": 2.04
+  },
+  "page": {
+   "files": [
+    "sfx/page.mp3"
+   ],
+   "gain": 0.5,
+   "duration": 0.4
+  },
+  "crack": {
+   "files": [
+    "sfx/crack.mp3"
+   ],
+   "gain": 1,
+   "duration": 0.358
+  },
+  "vanish": {
+   "files": [
+    "sfx/vanish.mp3"
+   ],
+   "gain": 0.6,
+   "duration": 1.12
+  },
+  "ui_move": {
+   "files": [
+    "sfx/ui_move.mp3"
+   ],
+   "gain": 0.45,
+   "duration": 0.057
+  },
+  "ui_ok": {
+   "files": [
+    "sfx/ui_ok.mp3"
+   ],
+   "gain": 0.55,
+   "duration": 0.766
+  },
+  "ui_back": {
+   "files": [
+    "sfx/ui_back.mp3"
+   ],
+   "gain": 0.5,
+   "duration": 0.284
+  },
+  "spring": {
+   "files": [
+    "sfx/spring.mp3"
+   ],
+   "gain": 1,
+   "duration": 0.6
+  },
+  "dome": {
+   "files": [
+    "sfx/dome.mp3"
+   ],
+   "gain": 0.8,
+   "duration": 1.9
+  },
+  "hammer": {
+   "files": [
+    "sfx/hammer.mp3"
+   ],
+   "gain": 1,
+   "duration": 0.45
+  },
+  "splash": {
+   "files": [
+    "sfx/splash.mp3"
+   ],
+   "gain": 1,
+   "duration": 0.9
+  },
+  "checkpoint": {
+   "files": [
+    "sfx/checkpoint.mp3"
+   ],
+   "gain": 1,
+   "duration": 1.5
+  },
+  "assemble": {
+   "files": [
+    "sfx/assemble.mp3"
+   ],
+   "gain": 0.6,
+   "duration": 2.6
+  },
+  "amb_cabinet": {
+   "files": [
+    "sfx/amb_cabinet.mp3"
+   ],
+   "gain": 1,
+   "loopStart": 0.381406,
+   "loopEnd": 19.281406,
+   "duration": 19.5
+  },
+  "amb_workbench": {
+   "files": [
+    "sfx/amb_workbench.mp3"
+   ],
+   "gain": 1,
+   "loopStart": 0.197392,
+   "loopEnd": 19.097392,
+   "duration": 19.5
+  },
+  "amb_clockwork": {
+   "files": [
+    "sfx/amb_clockwork.mp3"
+   ],
+   "gain": 1,
+   "loopStart": 0.401451,
+   "loopEnd": 19.301451,
+   "duration": 19.5
+  },
+  "amb_porcelain": {
+   "files": [
+    "sfx/amb_porcelain.mp3"
+   ],
+   "gain": 1,
+   "loopStart": 0.399297,
+   "loopEnd": 19.299297,
+   "duration": 19.5
+  },
+  "amb_papersky": {
+   "files": [
+    "sfx/amb_papersky.mp3"
+   ],
+   "gain": 1,
+   "loopStart": 0.279977,
+   "loopEnd": 19.179977,
+   "duration": 19.5
+  },
+  "amb_sweetshop": {
+   "files": [
+    "sfx/amb_sweetshop.mp3"
+   ],
+   "gain": 1,
+   "loopStart": 0.197347,
+   "loopEnd": 19.097347,
+   "duration": 19.5
+  },
+  "amb_starglass": {
+   "files": [
+    "sfx/amb_starglass.mp3"
+   ],
+   "gain": 1,
+   "loopStart": 0.245578,
+   "loopEnd": 19.145578,
+   "duration": 19.5
+  },
+  "amb_dream": {
+   "files": [
+    "sfx/amb_dream.mp3"
+   ],
+   "gain": 1,
+   "loopStart": 0.227528,
+   "loopEnd": 19.127528,
+   "duration": 19.5
+  },
+  "roll_wood": {
+   "files": [
+    "sfx/roll_wood.mp3"
+   ],
+   "gain": 1,
+   "loopStart": 0.332676,
+   "loopEnd": 7.982676,
+   "duration": 8.25
+  },
+  "roll_metal": {
+   "files": [
+    "sfx/roll_metal.mp3"
+   ],
+   "gain": 1,
+   "loopStart": 0.400567,
+   "loopEnd": 8.050567,
+   "duration": 8.25
+  },
+  "roll_porcelain": {
+   "files": [
+    "sfx/roll_porcelain.mp3"
+   ],
+   "gain": 1,
+   "loopStart": 0.319977,
+   "loopEnd": 7.969977,
+   "duration": 8.25
+  },
+  "roll_paper": {
+   "files": [
+    "sfx/roll_paper.mp3"
+   ],
+   "gain": 1,
+   "loopStart": 0.225646,
+   "loopEnd": 7.875646,
+   "duration": 8.25
+  },
+  "roll_glass": {
+   "files": [
+    "sfx/roll_glass.mp3"
+   ],
+   "gain": 1,
+   "loopStart": 0.292925,
+   "loopEnd": 7.942925,
+   "duration": 8.25
+  }
+ }
+}

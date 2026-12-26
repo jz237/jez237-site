@@ -1,5 +1,8 @@
 # Marble Madness — Diorama Workshop
 
+> **Superseded on 2026-12-26.** The live page is now built from `scripts/marble-diorama-reimagined/`. This folder is kept for
+> reference. Do not run its `build.mjs`: it would overwrite the new page.
+
 **Playable six-course reconstruction; release validation is unfinished.**
 The full campaign, local two-player, three bonus courses, replays, ghosts and
 course editor run on Three.js/Rapier. Full Amiga parity, timed campaign balance,

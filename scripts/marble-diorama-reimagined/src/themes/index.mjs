@@ -1,0 +1,10 @@
+import basic from './basic.mjs';
+import workbench from './workbench.mjs';
+import clockwork from './clockwork.mjs';
+import porcelain from './porcelain.mjs';
+import papersky from './papersky.mjs';
+import sweetshop from './sweetshop.mjs';
+import starglass from './starglass.mjs';
+import './dream.mjs'; // light, scenery and trimmings for generated courses (course.dream); hand-made courses are untouched
+export const THEMES = { basic, workbench, clockwork, porcelain, papersky, sweetshop, starglass };
+export const getTheme = (id) => THEMES[id] || basic;
