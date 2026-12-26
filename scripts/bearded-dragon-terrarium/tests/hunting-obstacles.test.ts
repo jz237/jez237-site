@@ -223,7 +223,7 @@ test('hunts around the hide, log and ledges retain contact and upright forelegs'
     {name:'turn beside hide',start:[...hide(.01,.23),-Math.PI/2],prey:hide(-.195,.25)},
     {name:'cricket at doorway',start:[...hide(-.195,.25),0],prey:hide(.055,.12)},
     {name:'log end',start:[...log(.62,.35),Math.PI],prey:log(.50,.11)},
-    {name:'rock approach',start:[...ledge(.38,.24),Math.PI],prey:ledge(.06,.12),walkIn:true},
+    {name:'rock approach',start:[...ledge(.38,.21),Math.PI],prey:ledge(.06,.12),walkIn:true},
   ];
   const selected=cases.filter(c=>!process.env.OBSTACLE_CASE||c.name===process.env.OBSTACLE_CASE);
   assert.ok(selected.length,'the requested obstacle scenario exists');

@@ -55,6 +55,29 @@ The independent head solver checks an envelope of the actual head, neck and jaw 
 
 The habitat tour and obstacle hunts sample rendered head, jaw, neck, trunk, feet and limbs in addition to controller targets. Separate tests cover lift-off continuity, different fore/hind duty factors, physical capture, gaze singularities, needs, tail stability and varied display cadence. `node --import tsx tools/measure-gait.ts` reports actual distance, cadence and support ratios on level ground; those values are simulation measurements, not additional biological evidence.
 
+### Up and down the ramp without halting, 25 December 2026
+
+The ramp used to dip under the rim of the ledge and leave a step about 22 mm high, half a leg's reach, right where the animal goes over the top. There it had to place its paws one at a time and kept stopping.
+
+- **The stone.** The ramp now leaves the ledge over a long worn crest, and the two ledge slabs are worn down to meet it. The foot of the ramp, its width and its lower half are as before.
+- **No looking about halfway.** The short pauses in which it looks around are taken before the climb, up on the ledge, or down again with all four paws on the sand.
+- **The route.** An animal standing on the low end of the ramp goes on up from there; before, it was led round to the foot first. The far edge of the ledge is no longer a place to stand, and the raised front lip of the ramp only when prey lies on that very part.
+
+| The same random seeds | Previous release | Now |
+| --- | --- | --- |
+| Stops on the stone, per minute of walking there | 18.2 | 1.7 |
+| Share of that time spent standing | 11.7% | 0.7% |
+| Stops longer than half a second, in 384 hurried trips | 200 | 0 |
+| Look-about pauses with two or more paws on the stone, in 240 ordinary walks | 556 | 0 |
+| Mean speed on the stone | 46 mm/s | 69 mm/s |
+| Unwanted stops on the stone in 56 minutes of free behaviour | 20 | 0 |
+| Crickets on the ledge caught, from 60 starts | 59 | 60 |
+| Median time to catch one | 20 s | 11 s |
+
+Of twelve unscripted runs of 25 simulated minutes, eleven had no flagged issue; in the twelfth a forepaw tipped over for a quarter of a second during a chase at the back edge of the ledge. All **240 regression tests** pass. See the [summary](references/validation/summary-2026-12-25-ramp.json).
+
+**What remains.** About half of the remaining standing time is the quarter of a second in which it turns its head before it sets off. At the far end of the ledge a toe can still sink a few millimetres into the rim. Crickets that sit quite still on the side edges of the ramp are sometimes given up, as before.
+
 ### More room, an easier walk, greens and tracks in the sand, 25 December 2026
 
 - **More room.** The tank grew from 1.6 × 0.9 to 2.3 × 1.25 metres while the dragon and its furniture kept their size, so it now has open sand to cross in front and can walk round the hide.
@@ -80,7 +103,7 @@ The habitat tour and obstacle hunts sample rendered head, jaw, neck, trunk, feet
 
 The one flagged long run had a toe 5 mm inside the rim of the ledge, and once held a paw up for 3.3 seconds.
 
-**What remains.** On the ramp and the ledge, where it places its feet one by one, it still halts for a moment now and then, and a few times an hour it treads on the spot for about three seconds before it finds a better hold. In rare moments a toe dips into the rim of the ledge. The page was checked in a desktop browser and at phone size, not on a real phone.
+**What remains.** (The halts on the ramp and the ledge that were listed here are dealt with above.) In rare moments a toe dips into the rim of the ledge. The page was checked in a desktop browser and at phone size, not on a real phone.
 
 ### Compared with footage: runs, turns and digging, 25 December 2026
 

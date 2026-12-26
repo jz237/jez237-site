@@ -1,0 +1,89 @@
+{
+  "date": "2026-12-25",
+  "release": "ramp and ledge without halts",
+  "simulationFingerprint": "f3f2cd5835cca89db2ad14303e02b45371df4b0011032a3ad58410cd715b497a",
+  "trips": {
+    "note": "Same 24 random seeds, 16 trips each over the ramp and ledge. A stop is at least 0.15 s below 10 mm/s without turning while travelling.",
+    "trips": 384,
+    "arrived": {
+      "before": 384,
+      "now": 384
+    },
+    "before": {
+      "stopsPerMinute": 18.2,
+      "shareStanding": 0.117,
+      "longerThanHalfSecond": 200,
+      "longerThanOneSecond": 53,
+      "meanSpeedMmPerSecond": 46
+    },
+    "now": {
+      "stopsPerMinute": 1.7,
+      "shareStanding": 0.007,
+      "longerThanHalfSecond": 0,
+      "longerThanOneSecond": 0,
+      "meanSpeedMmPerSecond": 69
+    }
+  },
+  "freeBehaviour": {
+    "seeds": 14,
+    "minutesEach": 4,
+    "unwantedStopsOnStone": {
+      "before": 20,
+      "now": 0
+    }
+  },
+  "ledgeHunts": {
+    "starts": 60,
+    "before": {
+      "caught": 59,
+      "medianSeconds": 20.3,
+      "longestSeconds": 36
+    },
+    "now": {
+      "caught": 60,
+      "medianSeconds": 10.7,
+      "longestSeconds": 24.3
+    }
+  },
+  "longRuns": {
+    "seeds": 12,
+    "firstSeed": 1001,
+    "minutesEach": 25,
+    "clean": 11,
+    "captures": 99,
+    "travelMetres": 260.4,
+    "deepestSkinInStoneMm": 2.8,
+    "flagged": [
+      {
+        "seed": 1002,
+        "second": 198,
+        "issue": "forepaw tipped over",
+        "frames": 14,
+        "where": "back edge of the ledge, in a chase"
+      }
+    ]
+  },
+  "tests": {
+    "passed": 240,
+    "total": 240
+  },
+  "ordinaryWalks": {
+    "note": "15 seeds, 16 unhurried walks each between ledge and sand. Look-about pauses with paws planted on stone.",
+    "twoOrMorePaws": {
+      "before": 556,
+      "now": 0
+    },
+    "anyPaw": {
+      "before": 599,
+      "now": 11
+    }
+  },
+  "rampEdgeHunts": {
+    "note": "Crickets that never move, at 12 places on the ledge and the edges of the ramp, from 8 starts.",
+    "hunts": 192,
+    "caught": {
+      "before": 164,
+      "now": 165
+    }
+  }
+}

@@ -392,6 +392,8 @@ export class LizardRig {
   private headSkin:{bone:number;patches:{center:THREE.Vector3;radius:number;points:THREE.Vector3[]}[]}[]=[];
   get placingFoot() {return this.climbing && this.legs.some(l => l.swing);}
   /** On a riser or a ramp: finish it before answering a new goal. */
+  /** The places where its four paws stand, or last stood. */
+  get pawPlaces():readonly THREE.Vector3[]{return this.legs.map(l=>l.planted);}
   get traversing(){return this.maneuver==='climb'||this.slope>.25;}
   get canRedirect(){return !this.legs.some(l=>l.swing)&&Math.abs(this.bodyPitch)<.20
     &&Math.max(...this.legs.map(l=>l.planted.y))-Math.min(...this.legs.map(l=>l.planted.y))<.012;}

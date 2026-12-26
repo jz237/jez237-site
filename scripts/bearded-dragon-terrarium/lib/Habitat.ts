@@ -9,7 +9,7 @@ import {archGeometry, caveBackingGeometry} from './DesertDetails';
 import {loadDriftwood} from './Driftwood';
 import {desertPlanting, loadPlantReferences} from './DesertPlants';
 import {PlantFlex, plantFlexFor, type PlantContact} from './PlantFlex';
-import {climbingStoneGeometry} from './ClimbingStone';
+import {climbingStoneGeometry, ledgeWear} from './ClimbingStone';
 import {SandGround} from './SandGround';
 import {sandGrains, sandMaterial} from './SandMaterial';
 import type {Stand} from './SandSite';
@@ -58,8 +58,9 @@ normal=normalize(abs(bd)*normal-sign(bd)*(dFdx(bump)*bx+dFdy(bump)*by));`);
   return m;
 }
 
-/** A weathered slab with a broad, nearly level top and eroded stratified edges. */
-function slab(rx: number, rz: number, height: number, seed: number) {
+/** A weathered slab with a broad, nearly level top and eroded stratified edges.
+ * `wear` gives how high it may still stand at a place, where something has worn it down. */
+function slab(rx: number, rz: number, height: number, seed: number, wear?: (x: number, z: number) => number) {
   const rnd = mulberry32(seed), N = 56, R = 8, verts: number[] = [], idx: number[] = [];
   const controls = Array.from({length: 12}, () => 0.82 + rnd() * 0.18);
   const edge = Array.from({length: N}, (_, i) => {const t=i/N*controls.length,k=Math.floor(t),f=t-k;return controls[k]*(1-f)+controls[(k+1)%controls.length]*f;});
@@ -74,9 +75,22 @@ function slab(rx: number, rz: number, height: number, seed: number) {
     const a = j * N + i, b = j * N + (i + 1) % N, c = a + N, d = b + N;
     idx.push(a, c, b, b, c, d);
   }
+  // (A top that is to be worn down in one place is divided more finely.)
+  const rim = R * N, inner = verts.length / 3, RINGS = wear ? 12 : 1;
+  for (let k = 1; k < RINGS; k++) for (let i = 0; i < N; i++) for (let c = 0; c < 3; c++)
+    verts.push(THREE.MathUtils.lerp(verts[(rim + i) * 3 + c], c === 1 ? height / 2 : 0, k / RINGS));
+  const ring = (k: number, i: number) => k ? inner + (k - 1) * N + i % N : rim + i % N;
+  for (let k = 0; k < RINGS - 1; k++) for (let i = 0; i < N; i++) idx.push(ring(k, i), ring(k + 1, i), ring(k, i + 1), ring(k, i + 1), ring(k + 1, i), ring(k + 1, i + 1));
   const tc = verts.length / 3; verts.push(0, height / 2, 0);
   const bc = verts.length / 3; verts.push(0, -height / 2, 0);
-  for (let i = 0; i < N; i++) {idx.push(tc, R * N + (i + 1) % N, R * N + i); idx.push(bc, i, (i + 1) % N);}
+  if (wear) {
+    const whole = verts.slice(rim * 3, (rim + N) * 3);
+    for (let k = 0; k < verts.length; k += 3) verts[k + 1] = Math.min(verts[k + 1], wear(verts[k], verts[k + 2]));
+    // Where the rim is worn, no bed under it may stand higher than the one above.
+    for (let i = 0; i < N; i++) if (verts[(rim + i) * 3 + 1] < whole[i * 3 + 1])
+      for (let j = R - 1; j >= 0; j--) verts[(j * N + i) * 3 + 1] = Math.min(verts[(j * N + i) * 3 + 1], verts[((j + 1) * N + i) * 3 + 1]);
+  }
+  for (let i = 0; i < N; i++) {idx.push(tc, ring(RINGS - 1, i + 1), ring(RINGS - 1, i)); idx.push(bc, i, (i + 1) % N);}
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3)); g.setIndex(idx); g.computeVertexNormals();
   return g;
 }
@@ -146,8 +160,8 @@ export class Habitat {
     const grains=sandGrains();
     // The walked-on sand itself is what shows; no slab above or below it.
     this.sand=new SandGround(sandMaterial(grains),sandMaterial(grains,true));this.ground=this.sand.mesh;g.add(this.ground,this.sand.skirt);
-    const addRock=(x:number,y:number,z:number,rx:number,rz:number,h:number,seed:number,solid=true,slope=0)=>{
-      const geo=slab(rx,rz,h,seed);if(slope){const a=geo.attributes.position as THREE.BufferAttribute;for(let i=0;i<a.count;i++)a.setY(i,a.getY(i)+a.getX(i)*slope);geo.computeVertexNormals();}
+    const addRock=(x:number,y:number,z:number,rx:number,rz:number,h:number,seed:number,solid=true,wear?:(x:number,z:number)=>number)=>{
+      const geo=slab(rx,rz,h,seed,wear&&((dx,dz)=>wear(x+dx,z+dz)-y));
       const m=new THREE.Mesh(geo,rock);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;g.add(m);if(solid)this.hard.push({mesh:m,kind:SurfaceKind.Rock});return m;
     };
     // A layered warm cave and worn stone steps, matching the photograph.
@@ -159,8 +173,8 @@ export class Habitat {
       g.add(mesh); this.hard.push({mesh, kind: SurfaceKind.Rock});
     };
     caveBack(warmArch, .22, .112);
-    addRock(LEDGE.x,.226,LEDGE.z+.048,.253,.168,.049,3);
-    addRock(LEDGE.x-.02,.262,LEDGE.z+.025,.232,.147,.025,83);
+    addRock(LEDGE.x,.226,LEDGE.z+.048,.253,.168,.049,3,true,ledgeWear);
+    addRock(LEDGE.x-.02,.262,LEDGE.z+.025,.232,.147,.025,83,true,ledgeWear);
     addRock(LEDGE.x-.195,.108,LEDGE.z+.155,.085,.098,.045,13);
     const incline=new THREE.Mesh(climbingStoneGeometry(),rock);incline.name='worn-climbing-sandstone';incline.castShadow=incline.receiveShadow=true;g.add(incline);this.hard.push({mesh:incline,kind:SurfaceKind.Rock});
     addRock(LEDGE.x-.13,.191,LEDGE.z-.096,.120,.087,.030,17);

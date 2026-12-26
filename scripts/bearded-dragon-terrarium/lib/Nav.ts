@@ -29,6 +29,8 @@ export class Nav {
   readonly z0 = -TANK.d / 2 + 0.005;
   readonly cost: Float32Array; // Infinity = blocked
   readonly wet: Uint8Array; // 1 = shallow water
+  private readonly lip: number[] = []; // the raised front side low on the climbing stone
+  private lipCost: number[] | null = null;
   readonly region: Int32Array; // connected component id (-1 blocked)
   mainRegion = 0;
 
@@ -80,6 +82,12 @@ export class Nav {
       // centre corridor before the animal can put its hind feet below that lip.
       if(kind===SurfaceKind.Rock&&y>.11&&lx>.08&&lx<.355&&z>stepCentreZ(x)+.025)c=Infinity;
       if(kind===SurfaceKind.Rock&&lx>.22&&lx<.485&&z<stepCentreZ(x)-.035)c=Infinity;
+      // Farther down, too, it goes on by the foot, not over the front side: there
+      // the lip is still higher than a paw left behind on the sand can reach.
+      if(kind===SurfaceKind.Rock&&lx>=.355&&lx<.48&&z>stepCentreZ(x)+.055)this.lip.push(j*this.nx+i);
+      // At the far end of the ledge a paw would hang over the rim as it turns; the
+      // nose reaches to the edge from here as well.
+      if(kind===SurfaceKind.Rock&&y>.2&&lx<-.145)c=Infinity;
       // The hide is no passage: its floor runs on beneath the rear wall, but the
       // head meets the stone there. Routes through it ended with the nose jammed.
       if(y<.12&&Math.abs(x-HIDE.x-.01)<.12&&z>HIDE.z-.12&&z<HIDE.z-.055)c=Infinity;
@@ -156,6 +164,7 @@ export class Nav {
       if (size > best) {best = size; this.mainRegion = id;}
       id++;
     }
+    this.heedPrey(null);
   }
 
   /** In what share of directions it could not stand here on four paws at about
@@ -255,6 +264,15 @@ export class Nav {
     return null;
   }
 
+  /** The front side low on the climbing stone is a place to stand only for
+   * something that lies on that part itself, not a way up from the sand. */
+  heedPrey(at: {x: number; z: number} | null) {
+    const lx = at ? at.x - LEDGE.x : 0;
+    const open = !!at && lx > .335 && lx < .54 && Math.abs(at.z - stepCentreZ(at.x)) < .12;
+    if (open && this.lipCost) {this.lip.forEach((k, n) => {this.cost[k] = this.lipCost![n];}); this.lipCost = null;}
+    else if (!open && !this.lipCost) {this.lipCost = this.lip.map(k => this.cost[k]); for (const k of this.lip) this.cost[k] = Infinity;}
+  }
+
   lineClear(ax: number, az: number, bx: number, bz: number, maxCost = 2.3) {
     const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / (this.cell * 0.5)));
     let previous=-1;
@@ -280,11 +298,15 @@ export class Nav {
     // and the sand. The nearby fork of driftwood has a narrower, obstructed exit.
     // These gateways are checked by the same A* and contact controller as every
     // other route; no position is snapped to a waypoint.
-    const highA=ax<LEDGE.x+.51 && this.surface.heightAt(ax,az)>.11;
+    // Standing on the low end of the incline it goes on from there: it is not on
+    // the sand any more, to be led round to the foot and up again.
+    const lowOnIncline=(x:number,z:number)=>x>=LEDGE.x+.355&&x<LEDGE.x+.50&&Math.abs(z-stepCentreZ(x))<.057&&this.surface.kindAt(x,z)===SurfaceKind.Rock;
+    const onIncline=lowOnIncline(ax,az),within=onIncline&&lowOnIncline(bx,bz);
+    const highA=onIncline||ax<LEDGE.x+.51 && this.surface.heightAt(ax,az)>.11;
     const highB=bx<LEDGE.x+.24 && this.surface.heightAt(bx,bz)>.20;
-    const lowA=this.surface.heightAt(ax,az)<.12,lowB=this.surface.heightAt(bx,bz)<.12;
+    const lowA=!onIncline&&this.surface.heightAt(ax,az)<.12,lowB=this.surface.heightAt(bx,bz)<.12;
     const stair=STEP_ROUTE;
-    const gates:[number,number][] = highA&&lowB ? stair.filter(([x])=>ax<x-.012) : [];
+    const gates:[number,number][] = highA&&lowB&&!within ? stair.filter(([x])=>ax<x-.012) : [];
     if(highB && (ax>bx+.04 || lowA)){
       const fromSide=highA&&az>stepCentreZ(ax)+.035;
       const entry=stair.reduce((a,b)=>Math.hypot(a[0]-ax,a[1]-az)<Math.hypot(b[0]-ax,b[1]-az)?a:b);

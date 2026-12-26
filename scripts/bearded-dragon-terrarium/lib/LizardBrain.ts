@@ -1008,6 +1008,7 @@ export class LizardBrain {
   private visitedAt(x: number, z: number) {return this.visited[this.visitedCell(x, z)] / 60;}
 
   startHunt(c: Cricket) {
+    this.nav.heedPrey(c.pos);
     if (this.prey?.caught && !this.prey.eaten) return; // one mouthful at a time
     const finishClimb=this.mode==='travel'&&this.rig.traversing&&!this.rig.canRedirect&&this.pathI<this.path.length;
     this.huntDeparture=finishClimb;
@@ -1108,6 +1109,7 @@ export class LizardBrain {
 
   // ---------------------------------------------------------------------------
   update(dt: number) {
+    this.nav.heedPrey(this.mode === 'hunt' && this.prey ? this.prey.pos : null);
     this.t += dt;
     this.modeT += dt;
     const I = this.rig.inputs;
@@ -2219,6 +2221,10 @@ export class LizardBrain {
     const maxTurn = this.mode === 'startle' ? 2.0 : this.mode==='hunt' ? 1.8 : level ? this.turnPace(err) : 1.15;
     const turn = backing ? clamp(err * 1.6, -.6, .6) : clamp(err * 3.3, -maxTurn, maxTurn);
     this.burstLeft -= this.speed * dt;
+    // It crosses the stone in one go, and looks about when it is there, or down
+    // again with all four paws.
+    if (this.burstLeft <= 0 && (this.rig.traversing || this.surface.heightAt(I.x, I.z) > .12 ||
+      Math.hypot(I.x - LEDGE.x, I.z - LEDGE.z) < .75 && this.rig.pawPlaces.some(p => this.surface.kindAt(p.x, p.z) === SurfaceKind.Rock))) this.burstLeft = .05;
     if (this.burstLeft <= 0 && !this.tailCrossing && this.mode !== 'startle' && !this.hurry && remaining > 0.08) {
       this.pauseT = this.dash ? 1.5 + rnd() * 3.5 : rnd() < 0.25 ? 1.2 + rnd() * 2.5 : 0.25 + rnd() * 0.7;
     }

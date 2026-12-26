@@ -21,7 +21,7 @@ const MATRICES=new Set(['digitHand','boneWorld','flankMatrices','body']);
 
 /** A saved stance, carried along with the furniture it was caught on. What the legs have
  * been given since it was recorded (samples of their skin) comes from the present ones. */
-export function recordedPose(name:string,group:keyof typeof RECORDED,surface:{kindAt(x:number,z:number):number},legs:any[]){
+export function recordedPose(name:string,group:keyof typeof RECORDED,surface:{kindAt(x:number,z:number):number;heightAt(x:number,z:number):number},legs:any[]){
   const old=RECORDED[group],dx=old.now.x-old.x,dz=old.now.z-old.z;
   const pose=JSON.parse(gunzipSync(readFileSync(new URL(`./fixtures/${name}-recovery-pose.json.gz`,import.meta.url))).toString(),
     (_key,v)=>v?.$type?new (THREE as any)[v.$type]().fromArray(v.v):v);
@@ -35,6 +35,11 @@ export function recordedPose(name:string,group:keyof typeof RECORDED,surface:{ki
   pose.legs=pose.legs.map((leg:any,i:number)=>({...legs[i],...leg}));
   for(const p of [pose.inputs,pose.accepted]){p.x+=dx;p.z+=dz;}
   // The sand is not level everywhere: soles that stood on it stand on it again.
-  for(const leg of pose.legs)for(const p of [leg.planted,leg.from,leg.to])if(p&&surface.kindAt(p.x,p.z)===0)p.y=groundHeight(p.x,p.z);
+  // The ledge has since been worn down by some millimetres where the incline leaves it.
+  for(const leg of pose.legs)for(const p of [leg.planted,leg.from,leg.to])if(p){
+    const worn=surface.kindAt(p.x,p.z)===1?surface.heightAt(p.x,p.z)-p.y:0;
+    if(surface.kindAt(p.x,p.z)===0)p.y=groundHeight(p.x,p.z);
+    else if(Math.abs(worn)>.001&&Math.abs(worn)<.006)p.y+=worn;
+  }
   return pose;
 }
