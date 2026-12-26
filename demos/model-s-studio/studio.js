@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { describe, inSystem } from './catalog.js';
-import { createInspector } from './inspector.js';
+import { describe, inSystem } from './catalog.js?v=2';
+import { createInspector } from './inspector.js?v=2';
 import { makeFraming } from './framing.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
@@ -132,7 +132,7 @@ async function loadModel() {
  $('part-count').textContent=parts.length;state.ready=true;document.body.dataset.ready='true';$('loading').hidden=true;
  board=new PartsBoard(parts);scene.add(board.group);
  for(const id of ['explode','explode-button','animate','reset','all-parts','battery-view'])$(id).disabled=false;
- inspector=createInspector(parts,state,selectPart);
+ inspector=createInspector(parts,state,selectPart,showSystem);
  setupModes();
   updateList();updateUI();setView('hero',true);
  // Tour controls and diagnostics for geometry and interaction validation.

@@ -31,6 +31,17 @@ try{
  await page.locator('#system').selectOption('Wheels');assert.ok((await read()).visible>0);assert.ok((await read()).visible<308);
  await page.locator('#system').selectOption('all');await page.locator('#search').fill('touchscreen');
  const matches=await page.locator('#part-list option').allTextContents();assert.ok(matches.length>1&&matches.length<10);assert.ok(matches.slice(1).every(label=>label.toLowerCase().includes('touchscreen')));
+ for(const [query,id] of [['seat',51],['door',116],['headlight',249],['windshield',129],['steering wheel',265],['frunk',94],['94',94]]){
+  await page.locator('#search').fill(query);
+  assert.equal(await page.locator('#results [data-piece]').first().getAttribute('data-piece'),String(id),query);
+ }
+ for(const [query,system] of [['motor','drive'],['charge port','charge'],['air suspension','suspension'],['coolant','cooling'],['regen','regen'],['aerodynamics','airflow']]){
+  await page.locator('#search').fill(query);
+  assert.equal(await page.locator('#results [data-system-link]').getAttribute('data-system-link'),system);
+ }
+ await page.locator('#search').fill('motor');await page.locator('#search').press('Enter');
+ assert.equal((await read()).engineering.mode,'drive');assert.equal((await read()).mode,'systems');
+ await page.locator('button[data-mode="inspect"]').click();
  await page.locator('#search').fill('no-such-component');assert.equal(await page.locator('#part-list option').count(),1);
  await page.locator('#reset').click();await page.locator('#cabin').click();assert.equal((await read()).visible,272);
  await page.locator('[aria-label="Pearl white"]').click();assert.equal(await page.locator('#paint-name').textContent(),'Pearl white');

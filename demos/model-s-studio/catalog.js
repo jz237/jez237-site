@@ -27,7 +27,7 @@ const families = [
  [/liftgate|tailgate|cargo/i,'hatch trunk boot tailgate liftgate rear cargo','The rear hatch lifts with the glass to give access to the cargo area. Its seams follow the roof and rear lamps.'],
  [/mirror/i,'mirrors wing side view rearview', 'The mirror gives a view behind the vehicle. The exterior housings pivot toward the side windows when folded.'],
  [/window|windshield|roof glass/i,'glazing windows glass','The glass follows the passenger compartment. The frameless door panes lower into the doors while the roof stays fixed.'],
- [/headlight|front turn signal|front lighting|driving light|corner light/i,'headlights headlamp lamps headlight light indicator','The front lighting assembly combines a clear cover, turn signal and inner optics. Separate the layers to see how they nest.'],
+ [/headlight|front turn signal|front lighting|driving light|corner light/i,'headlights headlamp headlamps lamps headlight light indicator','The front lighting assembly combines a clear cover, turn signal and inner optics. Separate the layers to see how they nest.'],
  [/taillight|rear lamp|rear light|brake light|reflector/i,'taillights tail light rear lamps stop light lights','The red lighting surfaces span the body and liftgate. The brake light signals slowing, while reflectors return light from other vehicles.'],
  [/speaker/i,'audio speakers sound grille','Speaker grilles protect the drivers and let sound pass through the surrounding cabin trim.'],
  [/door/i,'doors side panel','The door combines a painted outer skin with a window, inner frame and cabin trim. Its front edge swings on hinges.'],
@@ -65,7 +65,7 @@ export function describe(part){
  part.label=name+' · '+String(id).padStart(3,'0');
  part.description=part.description || extra?.[1] || family?.[2];
  const alias=[
-   family?.[1],extra?.[0],part.group==='Battery'?'pack high voltage hv battery':null,
+   family?.[1],extra?.[0],id===129?'windscreen':null,part.group==='Battery'?'pack high voltage hv battery':null,
    /glass|window/i.test(name)?'glass glazing window':null,
    /door/i.test(name)?'door doors':null,
    /seam|stitch/.test(name)?'stitching thread upholstery':null,
@@ -75,12 +75,34 @@ export function describe(part){
  ];
  part.terms=clean([part.label,part.group,...alias].join(' '));
 }
+// Prefer the visible assembly over fasteners, seams and trim on a broad
+// search. An exact label or piece number still wins, and every matching
+// subcomponent remains available. Numbers follow the public parts board.
+const principal=[
+ [/\bdoors?\b/,[116,100,99,98,117,95,96]],
+ [/\b(seats?|chairs?)\b/,[51,50,54,55,56,57,58,59]],
+ [/\b(headlights?|headlamps?|head lights?)\b/,[249,250]],
+ [/\b(yoke|steering)\b/,[265,282]],
+ [/\b(hatch|tailgate|liftgate|boot|trunk)\b/,[97]],
+ [/\b(hood|bonnet|frunk)\b/,[94]],
+ [/\bmirrors?\b/,[221,222,180,109,110]],
+ [/\b(windshield|windscreen)\b/,[129]],
+ [/\b(roof|sunroof)\b/,[128]]
+];
 export function findParts(parts,query){
- const normalized=clean(query);
+ const normalized=clean(query.replace(/['’]s\b/gi,''));
  if(!normalized)return parts;
  const words=normalized.split(' ');
- const score=p=>clean(p.name)===normalized?0:clean(p.name).includes(normalized)?1:2;
- return parts.filter(p=>words.every(w=>p.terms.includes(w))).sort((a,b)=>score(a)-score(b)||a.id-b.id);
+ const order=principal.find(([test])=>test.test(normalized))?.[1]||[];
+ const score=p=>{
+  const label=clean(p.name);
+  if(label===normalized||String(p.id+1)===normalized)return -2;
+  const rank=order.indexOf(p.id+1);
+  if(rank>=0)return rank;
+  return order.length+(label.includes(normalized)?0:1);
+ };
+ return parts.filter(p=>words.every(w=>p.terms.includes(w))||String(p.id+1)===normalized)
+  .map(p=>({p,rank:score(p)})).sort((a,b)=>a.rank-b.rank||a.p.id-b.p.id).map(entry=>entry.p);
 }
 export function inSystem(p,state){
  return (state.system==='all'||p.group===state.system)&&(!state.cabin||!['Body','Glass'].includes(p.group));

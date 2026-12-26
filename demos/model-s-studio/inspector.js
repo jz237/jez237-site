@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {findParts,inSystem,systems} from './catalog.js';
+import {findParts,inSystem,systems} from './catalog.js?v=2';
 
 const $=id=>document.getElementById(id);
 const featured=[
@@ -7,6 +7,17 @@ const featured=[
  {number:249,label:'Left headlight lens',point:[.67,.715,2.21],dx:-1,dy:1},
  {number:128,label:'Panoramic roof',point:[0,1.48,-.35],dx:1,dy:-1},
  {number:299,label:'Cooling plate',point:[.56,.203,.69],dx:1,dy:1}
+];
+
+// The illustrated drivetrain and the other studies are separate from the
+// 308-piece model. Offer the right view without inventing extra parts.
+const relatedStudies=[
+ [/\b(motors?|powertrain|drivetrain|drive unit|energy flow)\b/i,'drive','Drive · battery to motors'],
+ [/\b(regen|regeneration|regenerative braking)\b/i,'regen','Regenerative braking'],
+ [/\b(charging|charger|charge|plug|connector|charging cable)\b/i,'charge','Charging · port to pack'],
+ [/\b(coolant|thermal|cooling|heat exchanger)\b/i,'cooling','Cooling loop'],
+ [/\b(suspension|struts?|shocks?|dampers?|air springs?)\b/i,'suspension','Suspension'],
+ [/\b(aero|aerodynamics?|air ?flow|wind tunnel|drag)\b/i,'airflow','Airflow']
 ];
 
 function row(p,choose,label,number){
@@ -21,7 +32,7 @@ function row(p,choose,label,number){
  return b;
 }
 
-export function createInspector(parts,state,select){
+export function createInspector(parts,state,select,showSystem){
  const search=$('search'),list=$('part-list'),results=$('results'),featuredRows=$('quick-parts');
  const phone=matchMedia('(max-width:760px) and (orientation:portrait), (max-width:589px)');
  const toggle=$('panel-toggle');
@@ -83,7 +94,11 @@ export function createInspector(parts,state,select){
  });
  search.oninput=()=>refresh(true);
  search.onkeydown=e=>{
-  if(e.key==='Enter'&&!e.isComposing && options.length){e.preventDefault();choose(options[0])}
+  if(e.key==='Enter'&&!e.isComposing){
+   e.preventDefault();
+   if(options.length)choose(options[0]);
+   else results.querySelector('button')?.click();
+  }
   if(e.key==='Escape'&&search.value){e.preventDefault();e.stopPropagation();search.value='';refresh(true)}
  };
  list.onchange=()=>select(list.value===''?null:parts[Number(list.value)]);
@@ -108,6 +123,19 @@ export function createInspector(parts,state,select){
    results.replaceChildren();
    if(needle){
     $('match-count').textContent=options.length?options.length+' matching '+(options.length===1?'piece':'pieces'):(showAll?'No match. Try hood, seat, tire or battery.':'No match in this view. Choose Complete vehicle below.');
+    const study=relatedStudies.find(([test])=>test.test(needle));
+    if(study){
+     const [,key,label]=study;
+     if(!options.length)$('match-count').textContent='Explore this in Systems';
+     const open=document.createElement('button');
+     open.className='piece-row';open.type='button';open.dataset.systemLink=key;
+     open.textContent='Systems · '+label;
+     open.onclick=()=>{
+      showSystem(key);
+      document.querySelector('[data-study="'+key+'"]').focus({preventScroll:true});
+     };
+     results.append(open);
+    }
     const renderBatch=offset=>{
      const batch=options.slice(offset,offset+15);
      results.append(...batch.map(p=>row(p,choose)));
