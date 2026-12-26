@@ -58,10 +58,10 @@ export function buildOverlook(scene){
  }
  const stone=new THREE.Color('#657689'),snow=new THREE.Color('#eef8ff'),grass=new THREE.Color('#52634f');
  for(let ring=0;ring<3;ring++){
-  const pos=[],col=[],idx=[],N=430,M=11;
+  const pos=[],col=[],idx=[],N=550,M=18;
   for(let a=0;a<=N;a++){
    const t=a*TAU/N,phase=ring*1.6;
-   const crown=ring===0?40: ring===1?23:11;
+   const crown=ring===0?43:ring===1?21:8;
    const ridge=crown*(1+.28*sin(6*t+phase+2.4)+.24*cos(11*t-phase)+.12*sin(25*t+phase)+.07*cos(47*t+phase)+.065*(rand()-.5));
    for(let j=0;j<=M;j++){
     const k=j/M,r=140-34*ring-(1-k)*(38-ring*7)+3*sin(16*t+phase)+rand()*.85;
@@ -73,7 +73,7 @@ export function buildOverlook(scene){
     const q=a*(M+1)+j;if(a&&j)idx.push(q,q-1,q-M-2,q,q-M-2,q-M-1);
    }
   }
-  mesh(vertices(pos,col,idx),mat('#ffffff',{vertexColors:true,side:THREE.DoubleSide,flatShading:true}));
+  mesh(vertices(pos,col,idx),mat('#ffffff',{vertexColors:true,side:THREE.DoubleSide,flatShading:false}));
  }
  const water=mesh(new THREE.PlaneGeometry(240,240),mat('#4689a7',{roughness:.27,metalness:.26,envMapIntensity:.17}));
  water.rotation.x=-PI/2;water.position.y=-2.6;
@@ -107,8 +107,8 @@ export function buildOverlook(scene){
  }
  ctx.putImageData(data,0,0);
  const grit=new THREE.CanvasTexture(canvas);grit.wrapS=grit.wrapT=THREE.RepeatWrapping;grit.anisotropy=4;
- ribbon(-39,-4,mat('#70834e',{flatShading:true}),-.03,true);
- ribbon(4,48,mat('#7b8a50',{flatShading:true}),-.03,true);
+ ribbon(-39,-4,mat('#607542',{map:grit}),-.03,true);
+ ribbon(4,48,mat('#667741',{map:grit}),-.03,true);
  ribbon(-4.6,4.6,mat('#827b67',{map:grit}),-.02);
  ribbon(-3.82,3.82,mat('#343d43',{map:grit}),0);
  for(const x of [-3.52,3.42])ribbon(x,x+.10,mat('#dde0d3'),.008);
@@ -127,40 +127,83 @@ export function buildOverlook(scene){
  const catEyes=mat('#ffad44',{emissive:'#ff8a2a',emissiveIntensity:.28});
  instances(cube,catEyes,reflectors);
 
- // Three branch profiles per needle tree. Broken rings of drooping tips and
- // brighter new growth form an irregular silhouette from every viewing angle.
- function pine(levels,tips){
-  const p=[],c=[],idx=[];
-  for(let i=0;i<levels;i++){
-   const k=i/levels,base=.14+.82*k,r=(.18-.155*k)*(.86+rand()*.22);
-   const a0=rand()*TAU,top=p.length/3;
-   p.push(0,Math.min(1,base+.25*(1-.59*k)),0);c.push(.98,1,.93);
-   for(let j=0;j<tips*2;j++){
-    const a=a0+j*PI/tips,length=r*(j%2?.42+rand()*.28:.75+rand()*.41);
-    p.push(sin(a)*length,base+(j%2?.044:0)+.05*(rand()-.5),cos(a)*length);
-    const tone=.38+k*.24+rand()*.46;
-    c.push(tone,tone,tone*.88);
-    idx.push(top,top+1+j,top+1+(j+1)%(tips*2));
+ // A bough is a tapered strip with a forked stem and several thousand
+ // needle strokes. All trees share one local alpha map and three small
+ // instanced meshes. Inclined branches retain depth through the side glass.
+ function needleSpray(){
+  const sheet=document.createElement('canvas');sheet.width=512;sheet.height=384;
+  const c=sheet.getContext('2d');
+  c.lineCap='round';
+  const stroke=(x,y,a,b,w,tone)=>{
+   c.strokeStyle='rgb('+tone+','+tone+','+tone+')';c.lineWidth=w;
+   c.beginPath();c.moveTo(x,y);c.lineTo(a,b);c.stroke();
+  };
+  function fork(x,y,angle,len,n){
+   const dx=len*cos(angle),dy=len*sin(angle);
+   stroke(x,y,x+dx,y+dy,n===2?5:2.8,n===2?141:187);
+   for(let i=0;i<24;i++){
+    const side=i%2?1:-1;
+    const k=i/26+rand()*.06,a=angle+side*(.52+rand()*.74);
+    const xx=x+dx*k,yy=y+dy*k;
+    if(n===2){
+     fork(xx,yy,a,len*(.19+rand()*.15)*(1-.5*k),1);
+    }else{
+     const r=(.16+rand()*.39)*len*(1-.53*k);
+     stroke(xx,yy,xx+r*cos(a),yy+r*sin(a),1.8+rand()*1.6,125+Math.floor(130*rand()));
+    }
    }
   }
-  return vertices(p,c,idx);
+  stroke(0,192,499,192,8,100);
+  for(let i=0;i<39;i++){
+   const side=i%2?1:-1,f=i/40;
+   fork(5+f*460,192+rand()*10-5,side*(.54+rand()*.87),(103+rand()*68)*(1-.7*f),2);
+  }
+  const tex=new THREE.CanvasTexture(sheet);
+  tex.anisotropy=4;
+  return tex;
+ }
+ const leafMat=new THREE.MeshLambertMaterial({
+  map:needleSpray(),side:THREE.DoubleSide,vertexColors:true,alphaTest:.29
+ });
+ function pine(count,shrub=false){
+  const p=[],c=[],idx=[],uv=[];
+  for(let i=0;i<count;i++){
+   const f=(i+rand()*.63)/count,h=shrub?.01:.13+.86*f;
+   const length=shrub?.4+.5*rand():(.14+.096*rand())*(1-.92*f)**.85;
+   const angle=i*2.39996+rand()*.67,tilt=rand()*1.54-.77;
+   const drop=shrub?-.29-rand()*.45:length*(.22-.49*f+rand()*.6);
+   const k=p.length/3;
+   const dx=sin(angle),dz=cos(angle);
+   for(const u of [0,1])for(const edge of [-1,1]){
+    const spread=edge*length*(u?.32:.58);
+    const x=length*u,t=spread*cos(tilt);
+    p.push(dx*x+dz*t,h-drop*u+spread*sin(tilt),dz*x-dx*t);
+    const tint=(.32+.58*u+.21*f+rand()*.15)*(.9+.21*dz);
+    c.push(tint*.95,tint,tint*.81);
+    uv.push(u,edge>0?1:0);
+   }
+   idx.push(k,k+1,k+2,k+1,k+3,k+2);
+  }
+  const g=vertices(p,c,idx);
+  g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+  return g;
  }
  const trees=[[],[],[]],trunks=[],rocks=[],brush=[];
  for(let i=0;i<360;i++){
   const z=-35+rand()*88,offset=4.94+rand()**1.35*24;
   const x=bend(z)+offset,y=slope(offset,z)-.15;
   const size=(3.5+rand()*9.4)*(offset<7?.8:1);
-  const color=new THREE.Color().setHSL(.285+rand()*.104,.30+rand()*.18,.205+rand()*.16);
+  const color=new THREE.Color().setHSL(.24+rand()*.154,.30+rand()*.18,.26+rand()*.16);
   if(offset<7&&z<8&&z>-6)continue;
   trees[i%3].push([x,y,z,size,size,size,rand()*TAU,color]);
-  trunks.push([x,y+size*.29,z,size*.012,size*.60,size*.012,0]);
+  trunks.push([x,y+size*.46,z,size*.011,size*.94,size*.011,0]);
  }
  for(let i=0;i<120;i++){
   const z=13+rand()*33,offset=-5-rand()*3,x=bend(z)+offset,y=slope(offset,z)-1;
-  const size=3+rand()*7;
+  const size=3+rand()*6;
   if(z<28&&rand()<.88)continue;
-  trees[i%3].push([x,y,z,size,size,size,rand()*TAU,new THREE.Color('#28583e')]);
-  trunks.push([x,y+size*.29,z,size*.014,size*.60,size*.014,0]);
+  trees[i%3].push([x,y,z,size,size,size,rand()*TAU,new THREE.Color().setHSL(.294+rand()*.105,.28+rand()*.2,.235+rand()*.12)]);
+  trunks.push([x,y+size*.46,z,size*.012,size*.94,size*.012,0]);
  }
  for(let i=0;i<480;i++){
   const z=-29+rand()*78,x=(4.6+rand()*7)*(rand()>.35?1:-1),y=slope(x,z),s=.15+rand()*.85;
@@ -168,10 +211,10 @@ export function buildOverlook(scene){
   const color=isRock?new THREE.Color('#837e74'):new THREE.Color().setHSL(.20+rand()*.12,.40,.26+rand()*.16);
   (isRock?rocks:brush).push([bend(z)+x,y,z,s*1.4,s*.76,s,rand()*TAU,color,rand()*.5]);
  }
- for(let i=0;i<trees.length;i++)instances(pine(12+i,10+i),mat('#ffffff',{vertexColors:true,flatShading:true,side:THREE.DoubleSide}),trees[i]);
- instances(new THREE.CylinderGeometry(.54,1,1,6),mat('#5d4837'),trunks);
- instances(new THREE.DodecahedronGeometry(1),mat('#ffffff',{flatShading:true}),rocks);
- instances(new THREE.IcosahedronGeometry(1,1),mat('#ffffff',{flatShading:true}),brush);
+ for(let i=0;i<trees.length;i++)instances(pine(106+i*13),leafMat,trees[i]);
+ instances(new THREE.CylinderGeometry(.1,1,1,6),mat('#5d4837'),trunks);
+ instances(new THREE.DodecahedronGeometry(1),mat('#ffffff',{map:grit}),rocks);
+ instances(pine(34,true),leafMat,brush);
  scene.fog=new THREE.Fog('#c3dfeb',10,196);
  return dark=>{
   night.value=dark?1:0;

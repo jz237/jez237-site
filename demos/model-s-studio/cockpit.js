@@ -1,17 +1,18 @@
 import * as THREE from 'three';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
 import {MeshoptDecoder} from './vendor/meshopt_decoder.module.js';
-import {finishMaterial,studioEnvironment} from './materials.js?v=3';
+import {finishMaterial,studioEnvironment} from './materials.js?v=4';
+import {installMirrors} from './mirrors.js';
 import {buildOverlook} from './landscape.js';
 import {installSteeringYoke} from './steering-yoke.js?v=1';
-import {refineInterior,interiorDetails} from './interior-realism.js?v=1';
+import {refineInterior,interiorDetails} from './interior-realism.js?v=2';
 import {createRig} from './vehicle-rig.js';
 import {createVehicle} from './vehicle-state.js';
 import {attachVehicleControls} from './vehicle-controls.js';
-import {CockpitDisplay} from './cockpit-display.js';
+import {CockpitDisplay} from './cockpit-display.js?v=2';
 const $=id=>document.getElementById(id),host=$('cockpit-viewport'),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const vehicle=createVehicle({independent:new URLSearchParams(location.search).has('tour')});
-let dirty=true,rig,setLandscape,scene,renderer,camera,model,screenTexture,instrumentTexture,centerScreen,instrumentScreen,sky,fill,beam,airflow,software,view='driver',yaw=0,pitch=-.18,fov=65,transition=null,last=performance.now(),ready=false,cabinLight,sun,displayGlow,detailStats={};
+let dirty=true,rig,reflect,setLandscape,scene,renderer,camera,model,screenTexture,instrumentTexture,centerScreen,instrumentScreen,sky,fill,beam,airflow,software,view='driver',yaw=0,pitch=-.18,fov=65,transition=null,last=performance.now(),ready=false,cabinLight,sun,displayGlow,detailStats={};
 const presets={driver:{position:[.38,1.14,-.15],target:[.05,.91,1.2],fov:65,caption:'The view from behind the yoke.'},display:{position:[.02,1.02,.02],target:[0,.929,.59],fov:41,caption:'The center touchscreen. Click a control, or open the full display.'},yoke:{position:[.41,1.07,-.12],target:[.38,.87,.61],fov:43,caption:'The sculpted yoke and illuminated instruments.'},passenger:{position:[-.34,1.16,-.25],target:[.1,.86,.76],fov:72,caption:'Across the dashboard, console and front cabin.'}};
 Object.assign(presets,{seats:{position:[.02,1.2,.48],target:[.38,.82,-.18],fov:57,caption:'Seat bolsters, headrest and upholstery seams.'},door:{position:[.32,1.02,-.03],target:[.76,.78,.35],fov:52,caption:'Driver’s door: armrest, trim and stitched surfaces.'},pedals:{position:[.32,.70,.10],target:[.42,.37,.77],fov:49,caption:'A closer look into the driver’s footwell.'},console:{position:[.33,1.02,-.1],target:[0,.67,.30],fov:49,caption:'The center console, storage surfaces and armrest.'}});
 if(new URLSearchParams(location.search).has('tour'))document.documentElement.classList.add('tour-embed');
@@ -43,6 +44,7 @@ async function load(){
  detailStats.materials=refineInterior(model);scene.add(model);const details=interiorDetails(model);detailStats.stitches=details.stitches;detailStats.pedalGrips=details.grips;detailStats.yoke=installSteeringYoke(model);
  rig=createRig({cabin:model,reduce:reduced});
  rig.sync(vehicle.get());rig.update(0,0,true);
+ reflect=installMirrors(renderer,scene,rig);
  attachVehicleControls($('cabin-operate'),vehicle,key=>{
   const name={steering:'yoke',driverSeat:'seats',passengerSeat:'passenger',driverDoor:'door',driverGlass:'door',mirrors:'door',lights:'driver'}[key];
   if(name&&name!==view)setCamera(name);
@@ -129,5 +131,6 @@ function tick(now){
  if(transition){const t=Math.min(1,(now-transition.start)/700),s=t*t*(3-2*t);camera.position.lerpVectors(transition.from,transition.to,s);camera.quaternion.slerpQuaternions(transition.fromQ,transition.toQ,s);if(t===1)transition=null;}
  if(!transition&&rig&&view==='driver')camera.position.z=presets.driver.position[2]+rig.actual.driverSeat*.001;
  if(airflow&&software){airflow.visible=ready&&software.state.tab==='climate'&&software.state.fan>0;for(const m of airflow.children){const phase=(m.userData.phase+(reduced?0:now*.00007*software.state.fan))%1;m.position.set(m.userData.x,1.007-phase*.065,.52-phase*.32);m.material.opacity=.21*Math.sin(phase*Math.PI);}}
+ reflect?.(software.state.night,vehicle.get());
  if(renderer)renderer.render(scene,camera);
 }

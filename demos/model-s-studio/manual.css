@@ -1,0 +1,28 @@
+@media screen {
+ .manual-body {--muted:#b2c3ce}
+ .manual-nav {gap:6px;justify-content:space-between;padding:12px 0}
+ .manual-nav :is(a,button) {display:flex;align-items:center;justify-content:center;min-height:44px;padding:8px 14px;flex:auto}
+ .manual-body .guide-card p {font-size:14px;line-height:1.65}
+ .manual-body .guide-card a {min-height:36px;font-size:14px}
+ .manual-body .source-note {font-size:13px!important;color:#a5b8c3!important}
+ .manual-body .schematic-note {line-height:1.65}
+ .manual-body .manual-section strong {color:#e7eef1}
+}
+@media screen and (max-width:1070px) {
+ .manual-nav {position:static;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ .manual-nav :is(a,button) {font-size:13px;text-align:center}
+ .manual-section {scroll-margin-top:18px}
+}
+@media screen and (max-width:600px) {
+ .manual-nav :is(a,button) {padding:6px 2px;font-size:12px;letter-spacing:-.15px}
+ .manual-body .manual-wrap {padding-inline:16px}
+ .manual-body .guide-card {padding:18px}
+ .manual-body .guide-card a {padding-block:10px}
+ .manual-hero h1 {font-size:clamp(31px,8vw,42px);letter-spacing:-1.6px}
+ .manual-body .manual-section {margin:40px 0}
+}
+@media print {
+ .manual-body .manual-section {break-inside:auto}
+ .guide-card,.manual-table tr {break-inside:avoid}
+ .manual-section h2 {break-after:avoid}
+}

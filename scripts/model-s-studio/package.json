@@ -3,9 +3,13 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "preview": "node serve.mjs",
     "verify": "node verify.mjs",
     "verify:cockpit": "node verify-cockpit.mjs",
-    "verify:tour": "node verify-tour.mjs"
+    "verify:operation": "node verify-operation.mjs",
+    "verify:engineering": "node verify-engineering.mjs",
+    "verify:tour": "node verify-tour.mjs",
+    "verify:all": "npm run verify && npm run verify:cockpit && npm run verify:operation && npm run verify:engineering && npm run verify:tour"
   },
   "devDependencies": {
     "@gltf-transform/cli": "4.5.0",
