@@ -1,5 +1,13 @@
 # Event Horizon · Physics check
 
+## Cinematic edition · 223e156ca814
+
+The three-minute version joins the original fall at 06:00 of the full film. Its 02:00 frame uses the same observer at r = 1.6 and the same seven solutions as the 07:00 frame. The second camera is at r = 8.65. At that coordinate time the station receives light from lantern 8 emitted 1,685.60 s before the crossing on the falling watch. The station image is solved separately.
+
+The last frame of the short films has r = 1.386703 and about 180 s left. Choosing the engine starts a new trajectory at this event. Coasting and thrust update the clock from the new motion. A separate test checks the reset and return to the saved film.
+
+## Previous measurements
+
 Build e0a19da75852. The measurements below use the released viewing code or its HD tracing shader. Tests that change the scenery are named explicitly. Hardware, real-time clock readings, memory and the recording method are in [the playback report](PERFORMANCE.md).
 
 ## The clock

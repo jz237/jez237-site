@@ -1,5 +1,27 @@
 # Event Horizon · Playback report
 
+## Cinematic edition · 223e156ca814
+
+The three-minute cut ran at 1920 × 1080 on an RTX 5090 in Chrome 159 on Windows. The timing run used the interactive WebGL player at normal speed, with the score, English voice, captions and bloom enabled. The player supplied a stereo recording through its internal audio output. Screen recording was disabled for this timing run.
+
+| Measurement | Result |
+| --- | ---: |
+| Elapsed time | 180.0146 s |
+| Animation intervals | 10,800 |
+| Mean rate | 59.995 fps |
+| Median / 95th percentile | 16.7 / 16.8 ms |
+| Longest interval | 25.5 ms |
+| Intervals over 50 ms | 0 |
+| Spoken cues | 13 of 13 |
+| Paired view, first and last transition | 111.009 / 129.011 s |
+| WebGL errors | 0 |
+
+A separate run with continuous full-size JPEG capture recorded four intervals above 50 ms. Screen capture and disk writes add overhead. These are single-machine measurements. The touch checks used emulation on the same hardware.
+
+The voice file loads after selection. The default player still uses one lossless data download and retains the five fallback files. The checks in [TESTING.md](TESTING.md) cover the three film entries, the ending branches, shared links, and the independent voice and caption controls.
+
+## Previous playback measurements
+
 Build e0a19da75852. Measurements were taken in hardware-accelerated Chrome 159.0.8154.113 on Windows with **NVIDIA GeForce RTX 5090**, WebGL 2 and ANGLE over Direct3D 11. Each run used an isolated headless browser profile. The local web server ran on the same machine. Network load time will vary.
 
 ## Whole film

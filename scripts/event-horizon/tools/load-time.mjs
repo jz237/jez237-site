@@ -49,7 +49,7 @@ async function visit(base,round){
       // Wait for the first animated draw after a real click. Read just
       // one pixel in the same frame before the browser clears the canvas.
       addEventListener('click',e=>{
-        if(!e.target.closest('#short,#long'))return
+        if(!e.target.closest('#cinema,#short,#long'))return
         timings.play=ms()
         const gl=document.getElementById('sky').getContext('webgl2')
         requestAnimationFrame(()=>{
@@ -89,6 +89,7 @@ async function visit(base,round){
         ...window.visit,resources}
     })
     assert.equal(data.error,0)
+    assert.ok(!data.resources.some(r=>r.file==='guide.mp3'),'dialogue must stay off the startup path')
     assert.deepEqual(errors,[])
     assert.ok(!/SwiftShader|llvmpipe/i.test(data.device))
     const record={base,round,chrome:browser.version(),...(mbps>0?{mbps,latency:80}:{}),...data}

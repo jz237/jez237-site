@@ -105,11 +105,11 @@ float rope(vec2 delta,vec2 deriv,float dz,float width){
   return exp2(-dot(closest,closest)/sq(width))*min(1.,width*1.44/(dz*sqrt(l2)));
 }
 // Insert arcade model
-struct Weather {float par; float diffuse; float arches; float low; float knots; float sparks; vec3 eruption;};
+struct Weather {float par; float diffuse; float arches; float low; float knots; float sparks; vec4 eruption;};
 Weather column(vec2 xy,float lr,float r,float time,float mu,float g,float dv,float rotRay,
                float clockRate,float footprint){
   float initialHeight=.012+.014*noise3(vec3(8.*xy,lr*11.));
-  Weather w=Weather(initialHeight/max(.17,mu),1.,0.,0.,0.,0.,vec3(0.));
+  Weather w=Weather(initialHeight/max(.17,mu),1.,0.,0.,0.,0.,vec4(0.));
   float visible=1.-smoothstep(.0045,.017,footprint);
   if(visible<=0.||lr<-.06||r>36.)return w;
   float a=uHole.x;
@@ -434,10 +434,13 @@ vec4 diskRadiance(vec4 event,Constants j,float footprint,float angular) {
   // A low density ionized skin also radiates in two strong UV lines.
   // A drop in frequency may put these inside the visible interval.
   xyz+=(uTrue?1.:.18)*sq(sq(g))*lace*((1.39+1.7*slant)*lineXYZ(154.9,g)+.058*lineXYZ(279.8,g));
-  vec3 heat=cloud.eruption;
-  float veil=exp2(-.88*heat.y-.22*heat.x);
+  vec4 heat=cloud.eruption;
+  float veil=exp2(-.88*heat.y-.22*heat.x-.45*heat.w);
   xyz=xyz*veil+planck(g*physical*1.7*pow(hot,.31))*(heat.y*.20+heat.x*.13)
        +planck(g*physical*2.51*pow(hot,.46))*(heat.x*.079+heat.z*.42);
+  // Cooler coronal rain carries the heat front back down to the disk.
+  // It goes through the same spectral shift and transfer as the loop.
+  if(heat.w>.00001)xyz+=planck(g*physical*.85*pow(hot,.21))*heat.w*2.56;
   // Limb darkening in the comoving frame.
   return vec4(displayGamut(xyz)*(.45+mu*.95)*alpha,alpha);
 }

@@ -130,6 +130,7 @@ export class Music {
     return sound
   }
   reset(){
+    this.narrator?.stop()
     for(const {src,gain} of [...this.tracks.values(),...this.events]){
       gain.gain.setTargetAtTime(0,this.ctx.currentTime,.02)
       src.stop(this.ctx.currentTime+.12)
@@ -144,21 +145,21 @@ export class Music {
     }
     this.lastBeacon=this.lastBeat=this.lastTick=undefined
   }
-  update(t,active,beat,pg,trueLight=false,beacon){
+  update(t,active,beat,pg,trueLight=false,beacon,duck=1){
     if(!this.ctx)return
     const now=this.ctx.currentTime
     const silent=!active||this.muted||trueLight||t>=660&&t<661
     const closing=t>=660&&t<=720?sm((720-t)/1.86):1
     this.master.gain.setTargetAtTime(silent?0:1.53*closing,now,.023)
-    if(silent){if(this.tracks.size||this.events.size)this.reset();return}
+    if(silent){this.narrator?.stop();if(this.tracks.size||this.events.size)this.reset();return}
     if(Math.abs(t-(this.lastT??t))>.44)this.reset()
     this.lastT=t
     const energy=shape(t,[[0,.19],[15,.6],[66,.95],[100,.82],[186,1.12],[254,.57],[308,.93],[358,.72],[385,.51],
       [409,.22],[419,.094],[422,.094],[447,.57],[511,.72],[573,.61],[622,.4],[649,.19],[659,0],[662,0],[676,.72],[686,.38],[691,.055],[696,.07],[704,.47],[713,.17],[718,0],[720,0]])
     const quiet=sm((Math.abs(t-420)-1.4)/17)*sm(Math.abs(t-660)/4)*(.055+.945*sm((Math.abs(t-692)-1.4)/7))
-    this.buses[0].gain.setTargetAtTime(energy*this.levels[0],now,.09)
-    this.buses[1].gain.setTargetAtTime(.165*quiet*this.levels[1],now,.15)
-    this.buses[2].gain.setTargetAtTime(this.levels[2],now,.07)
+    this.buses[0].gain.setTargetAtTime(energy*this.levels[0]*duck,now,.09)
+    this.buses[1].gain.setTargetAtTime(.165*quiet*this.levels[1]*duck,now,.15)
+    this.buses[2].gain.setTargetAtTime(this.levels[2]*Math.sqrt(duck),now,.07)
     if(!this.tracks.has(-1)){
       this.tracks.set(-1,this.voice(2,1,1,-.84,1,t,true))
       this.tracks.set(-2,this.voice(3,1,1,.84,1,t,true))

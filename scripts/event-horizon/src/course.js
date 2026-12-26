@@ -4,6 +4,8 @@ import {changeFrameImage,station,skyFactor,flightStep,push,predict,drop,observeD
 import {lamp,shoot} from './lantern-paths.js'
 import {smooth,mix,rad,wrap,blend,curve,gentle} from './composition.js'
 export {smooth,mix,rad,wrap,blend,curve}
+import {filmTime,cinemaAim,cinematicFrame,framing,witness} from './cinema.js'
+import {splitAspect} from './experiments.js'
 import {guidedFilm,tourData,preshow,departureOffset} from './film.js'
 import {observerSource} from './station.js'
 import {encounter,watch} from './encounter.js'
@@ -69,6 +71,8 @@ export class Voyage {
     this.grid=false
     this.disk=true
     this.comfort=false
+    this.paired=null
+    this.inspecting=false
     this.readout=false
     this.engine=1
     this.customDrops=[]
@@ -79,10 +83,26 @@ export class Voyage {
   }
   get scale(){return this.mass/MASS}
   get special(){return this.mode==='tide'||isTrial(this.mode)}
+  get film(){return this.mode==='film'||this.mode==='descent'||this.mode==='station'}
+  get filmClock(){
+    // 240 s of watch time is rounded to the nearest frame. Never cut to
+    // the station at the endpoint of the independent interior ending.
+    if(this.mode==='descent')return Math.min(this.t,420+this.fall.duration*M_SEC)
+    return this.mode==='cinema'?filmTime(this.t):this.t
+  }
+  get dualEnabled(){return this.paired??(this.mode==='cinema')}
+  get split(){
+    return !this.free&&!this.look&&!this.inspecting&&this.dualEnabled&&
+      (this.mode==='cinema'?this.t>=111&&this.t<129:
+        (this.mode==='film'||this.mode==='crossing')&&this.t>=411&&this.t<429)
+  }
   get range(){
+    if(this.mode==='descent')return [480,660]
+    if(this.mode==='station')return [660,720]
+    if(this.mode==='cinema')return [0,180]
     if(this.mode==='dual')return [0,dualLength]
     if(this.mode==='alignment')return [420-launchWindow,420+launchWindow]
-    if(this.mode==='escape')return [420+this.fall.atRadius(escapeRadius).tau*M_SEC,420+this.fall.duration*M_SEC]
+    if(this.mode==='escape')return [this.escapeStart??(420+this.fall.atRadius(escapeRadius).tau*M_SEC),420+this.fall.duration*M_SEC]
     if(this.mode==='tide')return [0,watch]
     if(this.mode==='crossing')return [360,480]
     if(this.mode==='lab')return [420+this.fall.atRadius(54).tau*M_SEC,420+this.fall.atRadius(Math.max(this.fall.marks.inner,.05)).tau*M_SEC]
@@ -129,7 +149,7 @@ export class Voyage {
     this.mass=m
   }
   get proper(){
-    return (this.t-420)/M_SEC
+    return (this.filmClock-420)/M_SEC
   }
   get nominal(){
     return this.fall.atTime(this.proper)
@@ -148,6 +168,7 @@ export class Voyage {
     }
     this.test=mode==='alignment'?(this.mode===mode?this.test:new Alignment()):{}
     this.anchor=null
+    this.escapeStart=mode==='escape'&&t===480?480:null
     this.mode=mode
     this.free=null
     this.look=this.turn=this.follow=null
@@ -176,8 +197,8 @@ export class Voyage {
     const saved=this.beforeStar
     this.test=null
     if(saved){
-      const {aspect,trueLight,grid,glow,comfort,readout}=this
-      Object.assign(this,saved,{aspect,trueLight,grid,glow,comfort,readout,beforeStar:null})
+      const {aspect,trueLight,grid,glow,comfort,readout,paired,inspecting}=this
+      Object.assign(this,saved,{aspect,trueLight,grid,glow,comfort,readout,paired,inspecting,beforeStar:null})
       this.updateLook(0)
     }
     else this.start('crossing',420)
@@ -199,16 +220,14 @@ export class Voyage {
       if(this.aspect<1)g.fov=Math.min(122,2*Math.atan(Math.tan(g.fov*.5*DEG)/this.aspect)/DEG)
       return g
     }
-    const sample=t=>this.mode==='film'?guidedFilm(t,crossing):rad(...curve(crossing,t))
-    const cut=this.mode==='film'
-    const g=this.comfort?gentle(sample,this.t,cut?this.t>=660?660:0:360,cut?this.t>=660?720:659.999:480):sample(this.t)
-    if(this.aspect<1.24){
-      // Frame the tiny central alignment for the available width. A
-      // minimum FOV here would make the seven impossible to resolve.
-      const p=1.24-this.aspect
-      g.fov=clamp(g.fov*(1+p*(.46+.49*(1-smooth(g.fov/31)))),Math.min(122,1.44/this.aspect),122)
+    if(this.mode==='cinema'){
+      const eye=cinemaAim(this.t,crossing,guidedFilm,this.comfort)
+      return cinematicFrame(eye,this.split?splitAspect(this.aspect):this.aspect,this.t)
     }
-    return g
+    const sample=t=>this.film?guidedFilm(t,crossing):rad(...curve(crossing,t))
+    const t=this.filmClock
+    const g=this.comfort?gentle(sample,t,this.film?t>=660?660:0:360,this.film?t>=660?720:659.999:480):sample(t)
+    return framing(g,this.split?splitAspect(this.aspect):this.aspect)
   }
   view(id){
     if(this.mode==='alignment'&&id==='seven'||this.mode==='dual'&&id==='lamp'||this.mode==='escape'&&(id==='lamp'||id==='out')){this.target();return}
@@ -224,7 +243,7 @@ export class Voyage {
     if(id==='lamp'&&scene.companion===false)targets.lamp=pointAt(scene.lamps.filter(l=>l.index===7),20)
     const cam=targets[id]
     if(cam){
-      if(this.mode==='film'&&['lamp','plate','hinge'].includes(id))cam.yaw+=preshow(this.t).companionYaw
+      if(['lamp','plate','hinge'].includes(id))cam.yaw+=scene.companionYaw||0
       if(this.aspect<1 && ['lamp','around','out'].includes(id))cam.fov*=1.18
       if(this.aspect<1 && id==='seven')cam.fov=Math.min(124,2*Math.atan(Math.tan(.5*cam.fov*DEG)/this.aspect)/DEG)
       this.target(cam)
@@ -375,7 +394,7 @@ export class Voyage {
     }
   }
   scene(){
-    const film=this.mode==='film', t=this.t
+    const cinema=this.mode==='cinema',film=this.film||cinema,t=this.free?this.t:this.filmClock
     if(this.mode==='tide')return this.stellarScene(t)
     if(this.mode==='dual')return this.comparison()
     if(this.mode==='alignment')return this.constellation()
@@ -393,16 +412,24 @@ export class Voyage {
         if(obs)lamps.push(obs)
       }
     }
-    const time=free?free.start+free.elapsed:this.t
+    const time=free?free.start+free.elapsed:t
     const pg=free?.pg??light?.pg??skyFactor(F,[0,0,-1])
     const phase=free?.phase??tour?.phase??((light?.phase??E.tau)*M_SEC)
     const left=free?free.left===null?NaN:(free.left-(free.elapsed-free.at))*this.scale:(tour?.left??(this.fall.duration-E.tau)*M_SEC)*this.scale
-    return {F,lamps,time,left,camera:this.camera,exposure:film?1.02+1.15*smooth((t-81)/22)*(1-smooth((t-135)/21)):1.02,bloom:this.glow?1:0,
+    const scene={F,lamps,time,left,camera:this.camera,exposure:film?1.02+1.15*smooth((t-81)/22)*(1-smooth((t-135)/21)):1.02,bloom:this.glow?1:0,
       trueLight:this.trueLight,disk:this.disk,grid:this.grid,fade:1,...linearPhase(pg,phase),
       ...(film?{...preshow(t),clock:tour?.clock,beat8:tour?.beat8}:{}),
       ...(free?{focus:0,defocus:0,clock:null,fade:this.ended&&F.r<=this.fall.marks.outer?0:1}:{}),
       ...(this.mode==='escape'&&free?{companion:false,flight:escapeData(F,this.test.baseline)}:{}),
       behind:skyFactor(F,[0,0,-1])}
+    if(this.mode==='descent'&&!free)scene.fade=1-smooth((t-658.2)/1.79)
+    if(this.mode==='station'&&!free)scene.fade=1-smooth((t-717.5)/2.5)
+    if(cinema&&!free){
+      // Keep the score in one take across cuts in the exterior montage.
+      scene.scoreTime=300+this.t
+      if(this.t<60)scene.beat=(this.t-60)*1.125+lookup(this.rows,-60/M_SEC).phase*M_SEC*1.125+.18
+    }
+    return this.split?witness({...scene,comfort:this.comfort},this.tables.station,this.aspect):scene
   }
   constellation(){
     const s=this.test.view(this)

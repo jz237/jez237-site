@@ -3,10 +3,10 @@
 // differently. A short loop sinks, an upper loop and a bright knot lift.
 // Integrate a Gaussian bundle in the local ray column at each disk hit.
 // This is an emission and opacity model, not a plasma dynamics solver.
-vec3 arcade(vec2 xy,float lr,float r,float time,float foot,float top,float fp,
+vec4 arcade(vec2 xy,float lr,float r,float time,float foot,float top,float fp,
             vec2 path,float dtime){
-  if(top<foot+.002 || fp>.015)return vec3(0.);
-  vec3 result=vec3(0.);
+  if(top<foot+.002 || fp>.015)return vec4(0.);
+  vec4 result=vec4(0.);
   // (orbital radius, longitude at contact, contact time, scale)
   const vec4 sites[4]=vec4[4](
     vec4(13.25,-.081,-132.6,1.04),vec4(11.42,-.04,-114.,.62),
@@ -32,7 +32,7 @@ vec3 arcade(vec2 xy,float lr,float r,float time,float foot,float top,float fp,
     D=pose*D/size;
     float reach=i==0?.124:i==1?.076:.101;
     float closeup=1.-smoothstep(.003,.015,fp);
-    float line=0.,haze=0.,knot=0.;
+    float line=0.,haze=0.,knot=0.,rain=0.;
     // Clip the integral to the lateral extent of the emitting volume.
     float hz=sqrt(max(0.,sq(.185)-dot(P+D*closest,P+D*closest))/max(.00001,dot(D,D)));
     z0=max(z0,closest-hz);z1=min(z1,closest+hz);
@@ -51,7 +51,8 @@ vec3 arcade(vec2 xy,float lr,float r,float time,float foot,float top,float fp,
       float roof=(.036+.061*start)*(i==1?.69:1.);
       float contact=smoothstep(-.26,.019,t);
       float split=smoothstep(.0,.46,t);
-      float flash=bell(t/.068);
+      float flash=bell(t/.093);
+      float join=smoothstep(-.061,.051,t);
       float ax=p.x/reach;
       float trough=abs(ax)*.047;
       float occ=smoothstep(foot-.001,foot+.005,z)*(1.-smoothstep(top-.007,top,z));
@@ -64,14 +65,15 @@ vec3 arcade(vec2 xy,float lr,float r,float time,float foot,float top,float fp,
       // Heating in the common sheet and a knot that rises after contact.
       vec3 plasmoid=vec3(p.x,p.y-.019*split,height-roof-.047*split);
       float core=exp2(-dot(plasmoid,plasmoid)/sq(.005+.011*split));
-      knot+=fade*scatter*core*(flash+.41*contact)*dz/size;
+      float sheet=bell(p.x/.023)*bell(p.y/.008)*bell((height-roof)/.009);
+      knot+=fade*scatter*(core*(2.3*flash+.65*contact)+sheet*flash)*dz/size;
       for(int j=0;j<min(2,uLimit);j++){
         float pol=j==0?1.:-1.;
         float rise=roof+pol*(.017*(1.-contact)+.046*split);
         rise=max(.005,rise-.029*split);
         float tilt=.009*sin(9.*t+ax*1.97)*(.36+.64*start);
-        float side=pol*mix(.047*ax,sqrt(sq(trough)+sq(.012*split)),step(.0,t));
-        float dx=pol*.047*mix(1.,ax/max(.01,sqrt(ax*ax+sq(.255*split))),step(.0,t))/reach;
+        float side=pol*mix(.047*ax,sqrt(sq(trough)+sq(.012*split)),join);
+        float dx=pol*.047*mix(1.,ax/max(.01,sqrt(ax*ax+sq(.255*split))),join)/reach;
         float depth=p.y-side-tilt;
         if(abs(depth)>.032)continue;
         vec2 q=vec2(p.x*rise/reach,height);
@@ -88,11 +90,27 @@ vec3 arcade(vec2 xy,float lr,float r,float time,float foot,float top,float fp,
         float threads=rope(dist+twist,slope+dt,dz,width)+rope(dist-twist,slope-dt,dz,width);
         float glow=rope(dist,slope,dz,.0044+width);
         float ratio=dz/size;
-        line+=ratio*fade*scatter*threads*.0012/width;
-        haze+=ratio*fade*scatter*glow*(.55+bell((ribbon.x+.31*noise.y)*4.5));
+        // Two heat fronts travel from the reconnection sheet down
+        // each strand. Their cooler, denser tails drain into the feet.
+        // Distance is measured along this loop, evaluated at emission.
+        float along=abs(2.*a/PI-1.);
+        float age=t-.032*pol-.049*ax;
+        float front=1.46*age+1.24*age*age;
+        float lag=front-along;
+        float burst=contact*(bell(lag/.085)+.63*bell((lag-.29)/.061));
+        float strand=threads*.00135/width;
+        float trail=contact*smoothstep(-.18,.06,lag)*(1.-smoothstep(.32,.87,lag));
+        vec2 offset=vec2(-.008*pol-.004*ribbon.x,.011*trail+.002*noise.x);
+        float spray=rope(dist+offset+twist,slope+dt,dz,.00143+width)
+                   +rope(dist+.62*offset-twist,slope-dt,dz,.00079+width);
+        float clumps=exp2(2.7*ribbon.z+1.3*noise.x);
+        float impact=bell((along-.91)/.15)*bell((age-.5)/.18);
+        line+=ratio*fade*scatter*(strand*(1.18+3.6*burst)+glow*(flash*.34+burst*.45));
+        haze+=ratio*fade*scatter*glow*(.8+bell((ribbon.x+.31*noise.y)*4.5));
+        rain+=ratio*fade*scatter*(trail*(spray*clumps*1.84+glow*.43+strand*1.55)+impact*(glow+spray)*1.55);
       }
     }
-    result+=closeup*vec3(line*293.,haze*35.,knot*375.);
+    result+=closeup*vec4(line*293.,haze*35.,knot*375.,rain*220.);
   }
-  return max(vec3(0.),result);
+  return max(vec4(0.),result);
 }

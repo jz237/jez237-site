@@ -2,6 +2,16 @@
 
 The task is to deliver a live, explorable fall on jez237.com. The original brief is preserved privately one level above the site checkout, alongside the full-resolution evidence. Only the demo, build source, licenses and findings are intended for the public repository.
 
+## Cinematic edition · 223e156ca814
+
+The opening question carries through both the gallery and the player. The shorter cut follows one bending star, the number plate and coil, the far side of the disk, and one erupting loop at r = 13.25. It joins the long film’s falling observer at 01:00. The camera keeps the seven in frame at one magnification through the paired shot. The outer horizon is reached at 02:00. Both views are real-time renders. The labels compare the current event with the time stamped on the light from lantern 8.
+
+The voice uses 13 clips and an adjustable level. The score recedes for spoken lines. Speech stops before the two views appear and returns six seconds after the crossing. Pause, scrub, mute, True Light and returning to a film after an experiment all affect playback. The voice file stays off the default loading path.
+
+At 03:00, continuing the fall, taking the controls and watching from the station lead to three different timelines. The escape branch measures the result relative to coasting from the same point. The original two-minute crossing, twelve-minute film and four experiments are still accessible from the title.
+
+The imagery was reviewed at desktop and phone aspect ratios on a desktop GPU. The tall compositions widen the first ring and keep the brass stamp and filament in view. Phone tests simulate a viewport and touch input. Actual mobile GPU performance can differ.
+
 ## Faster startup · e0a19da75852
 
 The title used to appear well before the controls worked. In one fresh profile the combined shader alone took over 19 seconds to link. Changing the loading caption could not shorten that wait. I timed the ordinary title page through the final GPU readback, then clicked **The crossing** and timed the next completed draw. The setup and reproduction steps are in [TESTING.md](TESTING.md).

@@ -55,7 +55,7 @@ export class TrialControls{
       if(this.locked)this.ignite()
       this.lockUI()
     })
-    $('reset-engine').onclick=action(()=>controls.run('escape',undefined,false))
+    $('reset-engine').onclick=action(()=>controls.run('escape',this.v.escapeStart??undefined,false))
     this.locked=false
   }
   seek(t,playing){

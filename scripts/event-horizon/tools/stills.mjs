@@ -25,6 +25,19 @@ export async function take(dir,shots,defaults={}){
         mat.needsUpdate=true
       })
     }
+    if(defaults.diagnostic==='eruption'){
+      await page.evaluate(()=>{
+        const mat=universe.light
+        const marker='float par=cloud.par;'
+        if(!mat.fragmentShader.includes(marker))throw Error('Missing diagnostics marker')
+        // Isolate each magnetic site in the actual ray integrator.
+        mat.fragmentShader=mat.fragmentShader.replace(marker,
+          'return vec4(cloud.eruption.xyz,1.);'+marker)
+          .replace('result+=closeup*vec4(line*293.,haze*35.,knot*375.,rain*220.);',
+            'result.xyz+=closeup*vec3(float(i==0),float(i==1),float(i==2))*(line*23.+haze*16.+knot*190.+rain*25.);')
+        mat.needsUpdate=true
+      })
+    }
     const results=[]
     for (const [id,opts] of Object.entries(shots)){
       if(!/^[\w.-]+$/.test(id))throw Error('Invalid bookmark name')
@@ -34,6 +47,7 @@ export async function take(dir,shots,defaults={}){
         a.frozen=true
         if(mode==='tide')await a.prepareGiant()
         v.start(mode,t)
+        if(opt.paired!=null)v.paired=opt.paired
         a.quality=quality
         a.rescale()
         if(mode==='alignment')v.test.reset()
@@ -57,6 +71,7 @@ export async function take(dir,shots,defaults={}){
         }else if(view)v.view(view)
         v.updateLook(10)
         const s=v.scene(),F=s.F
+        if(s.remote&&opt.stationFov)s.remote.camera.fov=opt.stationFov
         a.gpu.render({...s,...a.config(),...opt,w,h})
         const rad=180/Math.PI
         const {yaw,pitch,roll,fov}=v.camera

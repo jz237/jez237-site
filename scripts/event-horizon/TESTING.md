@@ -4,6 +4,20 @@ Run these commands in `scripts/event-horizon` after `npm ci` and `npm run build`
 
 Each browser gets a new profile. The test server binds only to 127.0.0.1. Browser inspection hooks are opt-in with `?inspect=1`. Only the test harness invokes the capture APIs.
 
+## Cinematic edition
+
+`node tools/cinema-check.mjs controls-cinema` runs the desktop and touch checks. Append `https://jez237.com/demos/event-horizon/` to check the deployed player. It verifies the opt-in audio request, spoken cues after seeks, captions, a manual camera detour, a copied two-camera URL, the three choices and the original two films. The engine test checks the final time comparison and the point of departure on replay.
+
+`node --test test/cinema.test.mjs` checks the cuts, the two minutes shared with the full film, framing and convergence in eight aspect ratios, both worldlines and the exact endpoints. The disk diagnostic accepts `{"diagnostic":"eruption"}` in the third argument of `tools/stills.mjs` to isolate active sites in the ray integrator.
+
+For a real-time run, choose an unused output name and set EVIDENCE to a private folder. Use this command in PowerShell or a POSIX shell.
+
+```sh
+node tools/capture.mjs '{"name":"cinema","mode":"cinema","audio":true,"narration":true,"overlays":true,"record":true,"every":15}'
+```
+
+This records the stereo mix, screen samples, cue starts, paired-camera interval and frame times. Use `"captions":false` to keep just the two camera labels in a narrated export. For a cold visit set PLAY_BUTTON to `#cinema` before using the loading test. It checks that the default player never requests the voice file.
+
 ## Startup and visual comparison
 
 `node tools/load-time.mjs local 5 .` runs the regular title page in five fresh Chrome processes with the HTTP cache disabled. It measures navigation to the first chart request, navigation to enabled playback after the GPU readback, and the time from a click on The crossing to the next animation callback with a completed GPU draw. It also records 90 subsequent intervals, resource sizes, browser and GPU. The chart timestamp is the class change that requests presentation. Screen capture and inspection mode stay off during this test.

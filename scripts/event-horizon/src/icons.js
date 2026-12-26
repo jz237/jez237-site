@@ -6,6 +6,7 @@ const draw={
   forward:'M4 12h16 M13 5l7 7-7 7',
   play:'M6 3.5 L20 12 6 20.5 Z',
   pause:'M6 4h3v16H6zM15 4h3v16h-3z',
+  mic:'M8.5 6a3.5 3.5 0 0 1 7 0v5a3.5 3.5 0 0 1-7 0z M5 10v1a7 7 0 0 0 14 0v-1 M12 18v3.5 M8.5 21.5h7',
   speaker:'M3 9v6h4l5 4V5L7 9H3z M16 8q4 4 0 8 M19 5q7 7 0 14',
   mute:'M3 9v6h4l5 4V5L7 9H3z M16 9l6 6m-6 0l6-6',
   full:'M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5',

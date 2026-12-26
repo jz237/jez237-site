@@ -223,15 +223,24 @@ export class Lantern {
     const mesh=this.metal
     mesh.position.copy(d).multiplyScalar(6.70)
     mesh.lookAt(0,0,0)
-    mesh.rotateY(.208+.112*Math.sin(.059*time))
-    mesh.rotateX(-.104+.065*Math.sin(.081*time))
-    mesh.rotateZ(-.048+.013*Math.cos(.076*time))
+    // A little residual motion about its own centre of mass. The cage
+    // and glass are rigidly attached and always share the same pose.
+    const sway=Math.sin(.46*time+.32*Math.sin(.17*time))
+    mesh.rotateY(.208+.112*Math.sin(.059*time)+.041*sway)
+    mesh.rotateX(-.104+.065*Math.sin(.081*time)+.016*Math.cos(.39*time))
+    mesh.rotateZ(-.048+.013*Math.cos(.076*time)+.022*sway)
     this.glass.position.copy(mesh.position)
     this.glass.quaternion.copy(mesh.quaternion)
     this.u.uScreen.value.set(w,h)
     this.u.uFocal.value=h/(2*Math.tan(camera.fov*DEG/2))
     this.u.uPlain.value=!!trueLight
-    this.u.uFlicker.value=1.+.033*Math.sin(13.17*time)*Math.cos(9.7*time)+.016*Math.cos(21.41*time)
+    // A double surge followed by a longer quiet breath. This clock
+    // follows the local shot, independent of frame cadence or seeking.
+    const phase=1.63*time+.35*Math.sin(.62*time)+.17*Math.cos(.45*time)
+    const surge=x=>(.5+.5*Math.cos(x))**17
+    const heat=.64+.11*Math.cos(.57*time)+.9*surge(phase)+.44*surge(phase-1.17)
+    const tremor=.023*Math.sin(13.17*time)*Math.cos(9.7*time)+.017*Math.cos(21.41*time)
+    this.u.uFlicker.value=(trueLight?1.:heat)+tremor
     renderer.autoClear=false
     renderer.setRenderTarget(sceneColor)
     renderer.clearDepth()

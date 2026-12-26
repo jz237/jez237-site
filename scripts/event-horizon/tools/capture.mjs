@@ -6,7 +6,7 @@ import {mkdirSync,writeFileSync,existsSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {setTimeout as delay} from 'node:timers/promises'
 const cfg=JSON.parse(process.argv[2]||'{}')
-const {w=1920,h=1080,name='crossing',clip=false,record=false,audio=true,mode='crossing',stop=clip?451:mode==='film'?720:480,start=clip?389:mode==='film'?0:360}=cfg
+const {w=1920,h=1080,name='crossing',clip=false,record=false,audio=true,mode='crossing',stop=clip?451:mode==='film'?720:mode==='cinema'?180:480,start=clip?389:mode==='film'||mode==='cinema'?0:360}=cfg
 // A continuous move of the eye only. No change to the simulated observer,
 // emitter tables, retarded times, handedness, lensing or clock. Capture
 // one second of extra screen time on either end for accurate muxing.
@@ -47,11 +47,17 @@ try{
     }
     a.frozen=false
   })
-  await page.evaluate(async audio=>{
+  await page.evaluate(async({audio,narration})=>{
     player.frozen=true
     player.controls.sound(audio)
     if(audio){
       await player.audio.start()
+      if(narration){
+        player.voice.enabled=true
+        player.voice.load()
+        await player.voice.job
+        if(!player.voice.buffer)throw Error('Narration failed to decode')
+      }
       const buffers=[]
       const recorder=window.recorder=new MediaRecorder(player.audio.audioTap.stream,{mimeType:'audio/webm;codecs=opus',audioBitsPerSecond:160000})
       recorder.ondataavailable=e=>buffers.push(e.data)
@@ -65,7 +71,7 @@ try{
         recorder.stop()
       })
     }
-  },audio)
+  },{...cfg,audio})
   const frames=[]
   if(record){
     const folder=path('frames')
@@ -88,10 +94,14 @@ try{
     v.glow=cfg.glow!==false
     v.comfort=false
     a.stats=[]
-    a.controls.hidden=true
+    a.controls.hidden=!cfg.overlays
+    a.controls.activeAt=-10000
+    if(cfg.captions!=null)a.controls.captions(cfg.captions)
     document.body.classList.add('quiet')
     a.last=null
     const marks=window.marks=[]
+    const spoken=window.spoken=[]
+    const pairs=window.pairs=[]
     if(clip){
       v.guide=()=>{
         const t=Math.min(guide.length-1.001,Math.max(0,60*(v.t-start)))
@@ -118,6 +128,9 @@ try{
         let last=null,second=0,wall=performance.now()
         function measure(at){
           const dt=at-now
+          const cue=a.voice?.current?.cue?.id
+          if(cue&&spoken.at(-1)?.cue!==cue)spoken.push({cue,t:v.t})
+          if(!!a.scene.stationLight!==!!pairs.at(-1)?.split)pairs.push({t:v.t,split:!!a.scene.stationLight})
           if(last==null||v.t>=second||v.t>=stop||!v.playing){
             marks.push({at:dt,film:v.t,r:a.scene.F.r,watch:a.scene.left,mem:performance.memory?.usedJSHeapSize,tex:a.gpu.renderer.info.memory.textures,width:a.w,height:a.h,frame:a.stats.length})
             second=Math.floor(v.t)+1
@@ -155,7 +168,7 @@ try{
     writeFileSync(path('mix.webm'),Buffer.from(encoded,'base64'))
   }
   const details=await page.evaluate(()=>({samples:player.stats,marks:window.marks,endTime:window.endTime,
-    webgl:player.gpu.gl.getError(),drawBuffer:[player.gpu.gl.drawingBufferWidth,player.gpu.gl.drawingBufferHeight]}))
+    spoken:window.spoken,pairs:window.pairs,webgl:player.gpu.gl.getError(),drawBuffer:[player.gpu.gl.drawingBufferWidth,player.gpu.gl.drawingBufferHeight]}))
   const stats=values=>{
     const v=values.slice().sort((a,b)=>a-b)
     return {count:v.length,p50:v[Math.floor(v.length*.5)],p95:v[Math.floor(v.length*.95)],p99:v[Math.floor(v.length*.99)],stalls50:v.filter(x=>x>50.1).length,stalls100:v.filter(x=>x>100.1).length,max:v.at(-1)}

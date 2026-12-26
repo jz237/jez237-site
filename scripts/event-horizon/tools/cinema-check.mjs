@@ -1,0 +1,241 @@
+// Browser verification for each public film entry, sound selection,
+// time/observer pairing, deep links and all three ending branches.
+// node tools/cinema-check.mjs [evidence folder] [optional production url]
+import assert from 'node:assert/strict'
+import {mkdirSync,writeFileSync} from 'node:fs'
+import {resolve} from 'node:path'
+import {setTimeout as delay} from 'node:timers/promises'
+import {openBrowser,evidence} from './browser.mjs'
+import {serve} from './server.mjs'
+const server=process.argv[3]?null:serve(0)
+if(server&&!server.listening)await new Promise(ok=>server.once('listening',ok))
+const base=process.argv[3]||'http://127.0.0.1:'+server.address().port+'/'
+const dir=resolve(evidence,process.argv[2]||'cinema-check')
+mkdirSync(dir,{recursive:true})
+const report={base,checks:[]}
+const log=(name,value=true)=>{
+  report.checks.push({name,value})
+  console.log(name,value)
+  writeFileSync(resolve(dir,'cinema.json'),JSON.stringify(report,null,2))
+}
+async function check(mobile){
+  const {browser,page,errors}=await openBrowser(mobile?{w:390,h:844,mobile}:{w:1440,h:900})
+  const button=selector=>mobile?page.locator(selector).tap():page.locator(selector).click()
+  const press=key=>page.keyboard.press(key)
+  const wait=fn=>page.waitForFunction(fn,undefined,{timeout:10000})
+  const snapshot=async name=>{
+    await delay(480)
+    await page.screenshot({path:resolve(dir,(mobile?'touch-':'desktop-')+name+'.png')})
+  }
+  const go=async(query='')=>{
+    await page.goto(base+'?inspect=1'+query)
+    await page.waitForFunction(()=>window.ready||!document.getElementById('failure').hidden,undefined,{timeout:60000})
+    assert.equal(await page.evaluate(()=>window.ready),true)
+    const info=await page.evaluate(()=>({id:player.build,gpu:player.device,size:[player.w,player.h]}))
+    if(report.build)assert.equal(info.id,report.build)
+    report.build=info.id
+    log(mobile?'touch player':'desktop player',info)
+  }
+  const seek=async t=>page.evaluate(t=>{
+    const slider=document.querySelector('#scrub'),v=player.v
+    slider.value=v.fraction(t)
+    slider.dispatchEvent(new Event('input',{bubbles:true}))
+    player.controls.wake()
+  },t)
+  const end=async()=>{
+    await page.evaluate(()=>{
+      const bar=document.querySelector('#scrub')
+      bar.value=.99986
+      bar.dispatchEvent(new Event('input',{bubbles:true}))
+      if(!player.v.playing)player.controls.toggle()
+    })
+    await wait(()=>!document.querySelector('#end-paths').hidden&&player.v.ended)
+    assert.ok(await page.locator('#finish').isVisible())
+  }
+  const assets=[]
+  page.on('request',r=>{if(r.url().includes('/guide.mp3'))assets.push(r.url())})
+  page.setDefaultTimeout(7000)
+  try{
+    await go()
+    assert.deepEqual(errors,[])
+    assert.equal(assets.length,0)
+    await snapshot('cover')
+    assert.match(await page.locator('#cover p').innerText(),/How will you know/)
+    assert.equal(await page.locator('#cinema small').innerText(),'03:00')
+    assert.equal(await page.locator('#long small').innerText(),'12:00')
+    assert.ok(await page.locator('#short').isVisible())
+    if(mobile)await button('#silent')
+    else await button('#narrate')
+    await button('#cinema')
+    await wait(()=>player.v.t>.8&&!document.querySelector('#caption').hidden)
+    assert.equal(await page.evaluate(()=>player.v.mode),'cinema')
+    assert.equal(await page.locator('#caption').innerText(),'How will you know when you cross the horizon?')
+    if(mobile)assert.equal(assets.length,0)
+    else{
+      await wait(()=>player.voice.current?.cue.id==='edge')
+      assert.equal(assets.length,1)
+      assert.ok(assets[0].endsWith(report.build))
+      await press('m')
+      await wait(()=>player.voice.current===null&&player.audio.muted)
+      await press('m')
+      await wait(()=>player.voice.current?.cue.id==='edge')
+    }
+    await button('#play')
+    await wait(()=>!player.v.playing&&!player.voice.current)
+    await seek(9)
+    await wait(()=>document.querySelector('#caption').textContent.includes('single star'))
+    await button('#subtitles')
+    await wait(()=>document.querySelector('#caption').hidden)
+    await button('#subtitles')
+    await button('#lab')
+    await button('[data-tab=mix]')
+    if(mobile)await button('#narrator')
+    assert.ok(await page.locator('#narrator').isChecked())
+    assert.ok(await page.locator('#captions').isChecked())
+    await page.locator('#voice-level').fill('.74')
+    assert.equal(await page.evaluate(()=>player.voice.level),.74)
+    await snapshot('voice')
+    await button('#close')
+    await button('#play')
+    await wait(()=>player.voice.current?.cue.id==='ring')
+    await button('#play')
+    await seek(47.9)
+    await button('#play')
+    await wait(()=>player.voice.current?.cue.id==='break')
+    await button('#play')
+    if(!mobile){
+      await press('v')
+      assert.equal(await page.evaluate(()=>player.voice.enabled),false)
+      await press('v')
+      await press('l')
+      await button('#play')
+      await wait(()=>player.v.trueLight&&!player.voice.current)
+      await button('#play')
+      await press('l')
+    }
+    assert.equal(assets.length,1)
+    log('one optional speech download, seek, resume and mute',assets.length)
+    await button('#chapter')
+    const count=await page.locator('#jump button').count()
+    assert.ok(count>10)
+    await page.locator('#jump button').filter({hasText:'Two witnesses'}).click()
+    await wait(()=>player.v.mode==='cinema'&&player.v.t>=111&&player.v.t<114&&!!player.scene.remote)
+    await button('#play')
+    await seek(114)
+    await wait(()=>!!player.scene.stationLight&&player.scene.F.t<0)
+    await snapshot('before')
+    await seek(120)
+    await wait(()=>Math.abs(player.scene.F.r-1.6)<1e-8)
+    await snapshot('horizon')
+    await seek(123.6)
+    await wait(()=>player.scene.F.t>.01&&document.querySelector('#station-caption').textContent.includes('before crossing'))
+    const event=await page.evaluate(()=>({t:player.v.t,ks:player.scene.F.t,remote:player.scene.remote.F.t,
+      n:player.scene.lamps.length,caption:document.querySelector('#station-caption').textContent,
+      visible:!document.querySelector('#witness').hidden}))
+    assert.equal(event.ks,event.remote)
+    assert.equal(event.n,7)
+    assert.ok(event.visible)
+    await snapshot('after')
+    log('station and onboard images',event)
+    if(!mobile){
+      await press('h')
+      await wait(()=>document.querySelector('#witness').hidden)
+      await press('h')
+      await button('#lab')
+      await button('[data-tab=observe]')
+      await button('#paired')
+      await wait(()=>!player.scene.remote)
+      await button('#paired')
+      await wait(()=>!!player.scene.remote)
+      await button('#close')
+      await button('[data-view=lamp]')
+      await wait(()=>!player.scene.remote&&!!player.v.look&&!player.v.turn)
+      await button('#rejoin')
+      await wait(()=>!!player.scene.remote&&!player.v.look)
+    }
+    await end()
+    await snapshot('choice')
+    if(!mobile){
+      await press('Tab')
+      assert.ok(await page.locator('#fall-on').evaluate(el=>el===document.activeElement))
+      await press('Shift+Tab')
+      assert.ok(await page.locator('#exit-film').evaluate(el=>el===document.activeElement))
+    }
+    const departure=await page.evaluate(()=>player.scene.F.r)
+    await button('#resist')
+    await wait(()=>player.v.mode==='escape'&&!player.v.playing)
+    assert.ok(Math.abs(await page.evaluate(()=>player.v.free.F.r)-departure)<1e-9)
+    await button('#sustain')
+    await wait(()=>player.v.test.burnTime>.1)
+    assert.ok(await page.evaluate(()=>player.v.free.F.r)<departure)
+    await button('#reset-engine')
+    assert.equal(await page.evaluate(()=>player.v.t),480)
+    if(!mobile){
+      await button('#lab')
+      await page.selectOption('#rate','20')
+      await button('#close')
+      await button('#sustain')
+      await wait(()=>player.v.ended&&!document.getElementById('flight-log').hidden)
+      const result=await page.locator('#end-line').innerText()
+      assert.match(result,/lost/)
+      await snapshot('engine')
+      log('engine ending',result)
+      await button('#again')
+      assert.equal(await page.evaluate(()=>player.v.t),480)
+    }
+    await button('#leave-trial')
+    await wait(()=>player.v.mode==='cinema'&&player.v.ended)
+    await button('#fall-on')
+    await wait(()=>player.v.mode==='descent'&&player.v.t>480&&player.v.t<483)
+    assert.equal(await page.locator('#length').textContent(),' / 03:00')
+    await end()
+    assert.ok(await page.evaluate(()=>Math.abs(player.scene.F.r-.4)<1e-5))
+    await button('#see-out')
+    await wait(()=>player.v.mode==='station'&&player.v.t>660&&player.scene.F.r===8.65)
+    await seek(681)
+    await wait(()=>player.scene.fade>.9&&player.v.t>681)
+    await end()
+    await button('#again')
+    await wait(()=>player.v.mode==='station'&&player.v.t>=660&&player.v.t<663)
+    await button('#menu')
+    await button('#short')
+    await wait(()=>player.v.mode==='crossing'&&player.v.t>360)
+    await end()
+    await button('#exit-film')
+    await button('#long')
+    await wait(()=>player.v.mode==='film'&&player.v.t<3)
+    await button('#menu')
+    await button('#audible')
+    assert.ok(await page.evaluate(()=>!player.audio.muted&&!player.voice.enabled))
+    log('all three choices, engine with reset and return, replay, and original films')
+    if(!mobile){
+      await go('&mode=cinema&t=120&pair=on&voice=on&cc=off')
+      assert.ok(await page.evaluate(()=>!player.v.playing&&player.audio.muted&&player.voice.enabled&&player.v.split&&!player.voice.subtitles(player.v)))
+      await page.evaluate(()=>{Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.copied=text}}})})
+      await button('#chapter')
+      await button('#link')
+      const url=new URL(await page.evaluate(()=>window.copied))
+      assert.equal(url.searchParams.get('mode'),'cinema')
+      assert.equal(url.searchParams.get('t'),'120.000')
+      assert.equal(url.searchParams.get('cc'),'off')
+      assert.equal(url.searchParams.get('voice'),'on')
+      assert.equal(url.searchParams.get('pair'),'on')
+      assert.ok(!url.searchParams.has('view'))
+      log('shared crossing opens paused with both cameras',url.href)
+      await go('&mode=cinema&t=180')
+      await wait(()=>player.v.ended&&!document.querySelector('#end-paths').hidden)
+      await button('#fall-on')
+      await wait(()=>player.v.mode==='descent'&&player.v.t>=480)
+      log('link to choices plays from one minute inside')
+    }
+    assert.equal(await page.evaluate(()=>player.gpu.gl.getError()),0)
+    assert.deepEqual(errors,[])
+    log(mobile?'touch passed':'desktop passed')
+  }catch(e){
+    await snapshot('error').catch(()=>{})
+    console.error(await page.evaluate(()=>({film:window.player?.v?.mode,t:window.player?.v?.t,playing:window.player?.v?.playing,paused:window.player?.audio?.ctx?.state,error:document.querySelector('#failure')?.innerText})))
+    throw e
+  }finally{await browser.close()}
+}
+try{await check(false);await check(true)}
+finally{server?.close()}

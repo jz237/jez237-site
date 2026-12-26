@@ -2,7 +2,23 @@
 
 [Play the film on Jez237](https://jez237.com/demos/event-horizon/) · [Enter the lab at the horizon](https://jez237.com/demos/event-horizon/?mode=lab&r=1.6) · [Try the giant star experiment](https://jez237.com/demos/event-horizon/?mode=tide)
 
-Fall beside a brass lantern into a rotating black hole. Seven more lanterns cross the horizon at different times. At your own crossing, the light they sent at those seven moments reaches you all at once. Turn around to see the pulsar behind you.
+How will you know when you cross the horizon? Follow seven lights into a rotating black hole with a brass lantern at your side.
+
+## Choose a film
+
+Select **Score**, **Narrated** or **Muted** on the [title screen](https://jez237.com/demos/event-horizon/), then choose an edition. The links in this table open paused with sound off. Select the speaker or press **V** to hear the narrator.
+
+| Edition | Duration | Where to start |
+| --- | --- | --- |
+| [Cinematic](https://jez237.com/demos/event-horizon/?mode=cinema) | 03:00 | Watch a single star open into a ring, skim a collapsing loop of gas, then see the fall and the station side by side. |
+| [Full film](https://jez237.com/demos/event-horizon/?mode=film) | 12:00 | Follow the approach, the four minutes inside and the station’s final glimpse of your light. |
+| [The crossing](https://jez237.com/demos/event-horizon/?mode=crossing) | 02:00 | Begin one minute outside. Look in any direction as your watch runs in real time. |
+
+The cinematic cut joins the full film at **01:00** and keeps the same clock through the end. [Two witnesses](https://jez237.com/demos/event-horizon/?mode=cinema&t=111) shows both views for 18 seconds. Change this in **Lab → View**. Dragging the camera, inspecting a ray or adding labels returns to a single view. Press **R** to rejoin the camera guide after looking around.
+
+Use **CC** to read the narration independently of the sound. Captions start on in the cinematic cut. **Lab → Sound** includes narration and a voice level. Voice playback follows the normal-speed timeline, while captions follow every speed. The AI-generated narration is a local audio file downloaded only on request.
+
+[Choose an ending](https://jez237.com/demos/event-horizon/?mode=cinema&t=180) to [keep falling](https://jez237.com/demos/event-horizon/?mode=descent), [take the controls](https://jez237.com/demos/event-horizon/?mode=escape&t=480) or [watch from the station](https://jez237.com/demos/event-horizon/?mode=station). The ship starts at the last event of the short films. The standalone escape experiment still starts deeper inside.
 
 ## Inspect the underside and the fifth image
 
@@ -53,7 +69,7 @@ Drag, use the arrow keys or move the right stick. Pinch, scroll, press minus or 
 | C, T, X, ? | Chapters and named views, lab, experiments, control guide |
 | L, G, B | True Light, reference grid, bloom |
 | I, K, H | Small readout, source labels, hide player controls |
-| M, F, N | Mute, fullscreen, clean PNG |
+| V, M, F, N | Narration, mute, fullscreen, clean PNG |
 | J | Release a numbered lantern outside the horizon |
 | W/S, A/D, Q/E | In Engine mode, thrust along the view, sideways or vertically |
 | Backtick | Frame timing, device and render dimensions |
@@ -88,13 +104,14 @@ Open [127.0.0.1:8781](http://127.0.0.1:8781/). Set the PORT environment variable
 | `src/glsl/base.glsl`, `critical.glsl`, `flow.glsl`, `transport.glsl` | Null invariants, precision near the critical curve, ray integration and light paths |
 | `src/firmament.js`, `src/glsl/sky.glsl`, `ridge.glsl`, `variable.glsl`, `clouds.frag` | Distant sources, line weights, stars and their lensed footprints |
 | `src/glsl/disk.glsl`, `arcade.glsl`, `src/lantern.js`, `src/glsl/lantern.frag` | Accretion flow, local geometry and its live reflections |
-| `src/film.js`, `src/course.js`, `src/dynamics.js` | Tour, clocks and live flight |
+| `src/film.js`, `src/cinema.js`, `src/course.js`, `src/dynamics.js` | Tour, cinematic edit, paired views, clocks and live flight |
 | `src/experiments.js`, `src/trial-controls.js`, `src/constellation-labels.js` | Two watches, editable launches, escape telemetry and projection of labels |
 | `src/renderer.js`, `src/gpu.js`, `src/glsl/study.frag` | Shared context, split views and the loading chart of the title rays |
 | `src/pipeline.js`, `src/glsl/gather.frag`, `background.frag`, `illuminate.frag`, `compose.frag` | Parallel shader compilation, ray events, sky, gas and final sample average |
 | `src/glsl/sampling.glsl`, `layers.glsl`, `light.frag` | Shared sampling, transfer and the original path for GPUs with fewer outputs |
 | `tools/pack-data.mjs`, `src/data.js` | Lossless transport for the original physics, spectra and audio files |
 | `src/encounter.js`, `src/tidal.js`, `src/debris.js`, `src/glsl/tide.glsl` | Independent stellar experiment |
+| `src/guide.js`, `src/voice-points.js`, `assets/guide.mp3` | Optional voice, synchronized captions and score level during speech |
 | `src/music.js`, `tools/instruments.py` | Composition, event timing, three mixer buses and PCM bank |
 | `src/main.js`, `src/controls.js`, `src/index.html`, `src/style.css` | Player, input, menus and adaptive quality |
 

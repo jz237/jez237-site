@@ -1,6 +1,7 @@
 * text=auto eol=lf
 *.bin binary
 *.pcm binary
+*.mp3 binary
 *.f64 binary
 *.f32 binary
 *.woff2 binary

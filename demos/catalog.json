@@ -134,7 +134,7 @@
     "id": "047",
     "title": "Event Horizon",
     "category": "Three.js · Interactive film",
-    "description": "At the horizon, seven lanterns become one point of light. Fall beside them, see what a distant station sees, or change one launch and watch the lights miss.",
+    "description": "How will you know when you cross the horizon? Fall beside a brass lantern, see what the station sees, then choose what to do with your last three minutes.",
     "url": "event-horizon/",
     "alternateUrl": "event-horizon/?mode=tide",
     "alternateLabel": "Sacrifice a star",
@@ -144,18 +144,18 @@
     "imageHeight": 1050,
     "source": "https://github.com/jz237/jez237-site/tree/main/scripts/event-horizon",
     "features": [
-      "Watch a two-minute crossing or follow the full twelve-minute fall, with four minutes between horizons on your watch",
+      "Watch the three-minute cinematic edition, the full twelve-minute film or the two-minute crossing",
       "Compare two clocks as the station sees lantern 8 fade, then rotate any of the seven launches and replay the crossing",
       "Fire the engine outward inside the horizon and compare your remaining time with free fall",
-      "Skim the disk’s magnetic arches, find an eclipsing binary or turn back toward the pulsar",
+      "Follow an eruption as it folds back into the disk, find an eclipsing pair or turn toward the pulsar",
       "Change mass and spin, probe the light or follow a giant star as it tears into streams"
     ],
     "facts": [
       "WebGL 2",
       "Original score",
-      "12 minutes"
+      "3 or 12 minutes"
     ],
-    "note": "Best on a recent desktop. Choose sound or muted, then drag to look and scroll or pinch to zoom. Press 1, 2 or 3 for In, Around or Out. Space pauses, X opens Experiments, L switches to True Light and R returns. Open Lab for gentle turns or the frequency probe.",
+    "note": "Choose Score, Narrated or Muted. Drag to look and scroll or pinch to zoom. Use CC for captions. Space pauses, V toggles narration, X opens experiments and R rejoins the film. Find gentle turns and the station view in Lab.",
     "topics": [
       "films",
       "simulations"

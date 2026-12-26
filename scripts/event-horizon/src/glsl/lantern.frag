@@ -38,9 +38,13 @@ void main(){
   vec3 toLamp=vec3(0.,-.044,.0)-p;
   float dist=length(toLamp);
   vec3 L=normalize(M*toLamp);
-  vec3 lit=vec3(1.,.384,.094)*uFlicker;
+  float power=smoothstep(.43,1.68,uFlicker);
+  vec3 lit=mix(vec3(1.,.31,.054),vec3(1.,.51,.16),power)*uFlicker;
   if(id==4) {
-    color=vec4(vec3(106.,32.,3.4)*uFlicker,0.);
+    // Duller at the supports, almost white where the tungsten is hottest.
+    float core=1.-smoothstep(.055,.182,abs(p.y+.014));
+    float turn=.87+.13*cos(171.*p.y-4.3*power);
+    color=vec4(mix(vec3(64.,12.,.94),vec3(132.,55.,12.),core*(.32+.68*power))*turn*uFlicker,0.);
     return;
   }
   if(id==7){
@@ -69,6 +73,13 @@ void main(){
     float d=length(cross(normalize(worldP),M*toLamp));
     vec3 inner=lit*(.074*fall(7.8*d)+.0026*fall(d*1.2))*(.45+worn);
     vec3 lamp=lit*(.32*pow(max(0.,dot(R,L)),42.)+.18*exp2(-sq((p.y+.16)*28.))*sq(1.-nv));
+    // A narrow internal ghost along the curved glass sees the same
+    // incandescent coil. Stretch the highlight along the vertical axis.
+    vec3 ray=normalize(M*vec3(0.,1.,0.));
+    vec3 offsetRay=R-L;
+    float lengthwise=dot(offsetRay,ray);
+    float ghostCoil=exp2(-sq(length(offsetRay-lengthwise*ray)*24.)-sq(lengthwise*3.3));
+    lamp+=lit*ghostCoil*(.75+.23*sin(lengthwise*149.));
     vec3 c=through*(1.-F)+reflected*F*(uPlain?1.:2.65-.58*smudge)+inner+lamp;
     c+=smudge*(.016*lit+.018*env(N,6.1));
     c+=smoothstep(.922,.972,pits)*.082*(reflected+lit);
@@ -130,8 +141,11 @@ void main(){
   float highlight=pow(max(0.,dot(N,H)),exponent)*(.018*exponent+1.);
   float occlusion=.61+.29*smoothstep(.18,.95,abs(p.x))+.1*worn;
   vec3 c=F*(spec*(.56-rough*.43)+broad*.19)+alloy*ambient*.32;
-  c+=lit*(alloy*(nl*.38+.019)+F*highlight*.37)*bounce;
+  c+=lit*(alloy*(nl*.44+.024)+F*highlight*.43)*bounce;
+  // Broad amber return from the lower reflector grazes the frame.
+  float spill=bell((p.y+.78)*2.6)*smoothstep(.49,.85,abs(p.x));
+  c+=lit*alloy*spill*(.096+.17*max(0.,N.y));
   c+=vec3(.022,.018,.017)*alloy;
-  if(id==5)c+=vec3(.29,.18,.061)*stamp*(.7+.3*worn);
+  if(id==5)c+=vec3(.29,.18,.061)*stamp*(.7+.3*worn)*(.77+.27*uFlicker);
   color=vec4(c*occlusion,0.);
 }

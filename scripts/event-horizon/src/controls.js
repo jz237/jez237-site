@@ -4,9 +4,11 @@ import {measureRay} from './probe.js'
 import {pulsar,findStar} from './sight.js'
 import {experimentStage} from './encounter.js'
 import {icon,initIcons} from './icons.js'
-import {chapterFor,chapterNames,starts,timeText,rad,pointAt} from './course.js'
+import {chapterNames,starts,timeText,rad,pointAt} from './course.js'
 
 import {$,all,text,show,pressed} from './dom.js'
+import {cueAt,readings} from './guide.js'
+import {reel,endings} from './cinema.js'
 import {TrialControls} from './trial-controls.js'
 import {identify,tags} from './constellation-labels.js'
 import {isTrial,names as trials,dualCrossing,dualEnd,stacked,outward} from './experiments.js'
@@ -24,6 +26,13 @@ export class Controls {
     this.app=app
     this.v=app.v
     this.audio=app.audio
+    this.voice=app.voice
+    this.voice.onError=()=>{
+      this.voice.enabled=false
+      this.voice.captions=true
+      this.sync()
+      this.note('The narration could not load. Captions are on.')
+    }
     initIcons()
     this.panel=null
     this.tab='observe'
@@ -44,6 +53,7 @@ export class Controls {
     $('comfort').checked=v.comfort
     const click=(id,fn)=>$(id).addEventListener('click',e=>{this.wake();fn(e);e.currentTarget.blur()})
     const input=(id,fn)=>$(id).addEventListener('input',e=>{fn(e.target.value);this.wake()})
+    click('cinema',()=>this.run('cinema'))
     click('short',()=>this.run('crossing'))
     click('long',()=>this.run('film'))
     click('menu',()=>this.home())
@@ -53,18 +63,27 @@ export class Controls {
       v.readout=true
       this.note('Drag to look around. Open Lab to fly.')
     })
+    click('fall-on',()=>this.run('descent'))
+    click('resist',()=>this.run('escape',480,false))
+    click('see-out',()=>this.run('station'))
     click('exit-film',()=>this.home())
     click('again',()=>{
-      if(v.mode==='escape')this.run('escape',undefined,false)
+      if(v.mode==='escape')this.run('escape',v.escapeStart??undefined,false)
       else if(v.free||v.mode==='lab')this.rejoin()
       else this.run(v.mode,v.range[0])
     })
     click('more',()=>{
       if(v.free||v.mode==='lab'||v.special)this.rejoin()
-      else if(v.mode==='crossing')this.run('film',480)
+      else if(v.mode==='crossing'||v.mode==='cinema')this.run('descent')
       else this.run('crossing')
     })
-    click('audible',()=>this.sound(true))
+    click('audible',()=>{this.voice.enabled=false;this.sound(true)})
+    click('narrate',()=>this.narrate(true))
+    click('subtitles',()=>this.captions(!this.voice.subtitles(v)))
+    input('narrator',()=>this.narrate($('narrator').checked))
+    input('captions',()=>this.captions($('captions').checked))
+    input('voice-level',x=>{this.voice.level=+x})
+    input('paired',()=>{v.paired=$('paired').checked;this.sync()})
     click('silent',()=>this.sound(false))
     click('play',()=>this.toggle())
     click('full',()=>this.fullscreen())
@@ -108,7 +127,7 @@ export class Controls {
     $('spin').onchange=()=>{try{v.setSpin(+$('spin').value);this.sync()}catch{v.setSpin(SPIN);this.sync();this.note('Could not find the light path for this spin.')}}
     input('thrust',x=>{v.engine=+x;this.sync()})
     input('probe',()=>{this.probe=$('probe').checked;this.sync()})
-    input('labels',()=>{this.labels=$('labels').checked})
+    input('labels',()=>{this.labels=$('labels').checked;this.sync()})
     for(const [i,key] of ['music','air','events'].entries())input(key,x=>{this.audio.levels[i]=+x})
     const bar=$('scrub')
     bar.onpointerdown=e=>{this.seeking=true;bar.setPointerCapture(e.pointerId)}
@@ -153,8 +172,10 @@ export class Controls {
     this.wake()
     this.open(null)
     this.app.title=false
+    show('finish',false)
     document.body.classList.remove('title')
     this.v.start(mode,t)
+    if(readings[mode]&&!this.v.trueLight&&play)this.voice.load()
     this.v.playing=play
     this.v.updateLook(0)
     this.audio.reset()
@@ -213,6 +234,7 @@ export class Controls {
     this.app.title=true
     document.body.classList.add('title')
     this.wake()
+    if(!$('finish').hidden)$('cinema').focus({preventScroll:true})
     show('finish',false)
     this.app.rescale()
   }
@@ -239,9 +261,9 @@ export class Controls {
     this.sync();this.wake()
   }
   toggle(){
-    if(this.title){this.run('crossing');return}
+    if(this.title){this.run('cinema');return}
     if(this.v.ended){
-      if(this.v.mode==='escape')this.run('escape',undefined,false)
+      if(this.v.mode==='escape')this.run('escape',this.v.escapeStart??undefined,false)
       else if(this.v.free||this.v.mode==='lab')this.rejoin()
       else this.run(this.v.mode,this.v.range[0])
       return
@@ -251,8 +273,25 @@ export class Controls {
     if(!this.audio.muted&&this.v.playing)this.audio.start().catch(()=>this.sound(false))
     this.wake()
   }
+  narrate(on){
+    if(on&&this.voice.failed)this.voice.failed=false
+    this.voice.enabled=on
+    if(on){
+      this.sound(true)
+      if(!this.title&&(this.v.trueLight||Math.abs(this.v.speed/this.v.scale-1)>.001))this.note('Voice plays in film light at normal speed.')
+      else this.voice.load()
+    }else{
+      this.voice.stop()
+      this.sync()
+    }
+  }
+  captions(on){
+    this.voice.captions=on
+    this.sync()
+  }
   sound(on){
     this.audio.muted=!on
+    if(!on)this.voice.stop()
     if(on&&!this.title)this.audio.start().catch(()=>this.sound(false))
     this.sync()
   }
@@ -318,7 +357,15 @@ export class Controls {
     for(const el of all('[data-bind]'))el.checked=!!v[el.dataset.bind]
     for(const el of all('[data-frame]'))pressed(el,v.free?.mode===el.dataset.frame)
     pressed($('light'),v.trueLight)
-    pressed($('audible'),!this.audio.muted)
+    const voices=!!readings[v.mode]
+    v.inspecting=this.probe||this.labels
+    pressed($('audible'),!this.audio.muted&&!this.voice.enabled)
+    pressed($('narrate'),!this.audio.muted&&this.voice.enabled)
+    $('paired').checked=v.dualEnabled
+    $('narrator').checked=this.voice.enabled
+    $('captions').checked=this.voice.subtitles(v)
+    pressed($('subtitles'),this.voice.subtitles(v))
+    for(const id of ['subtitles','pair-option','voice-options'])show(id,voices)
     pressed($('silent'),this.audio.muted)
     setIcon('sound',this.audio.muted?'mute':'speaker',this.audio.muted?'Enable sound (M)':'Mute (M)')
     setIcon('full',document.fullscreenElement?'collapse':'full','Fullscreen (F)')
@@ -338,18 +385,30 @@ export class Controls {
     const key=v.mode+'-'+v.spin
     if(this.marks!==key){
       this.marks=key
-      const [a,b]=v.range
-      const marks=v.mode==='dual'?[dualCrossing,dualEnd,79]:v.mode==='escape'?[]:stellar?[38,78,103]:v.mode==='crossing'?[420]:v.mode==='film'?starts.slice(1):[420]
+      this.makeChapters()
+      const marks=endings[v.mode]||v.mode==='cinema'?this.parts.slice(1).map(c=>c[0]):v.mode==='dual'?[dualCrossing,dualEnd,79]:v.mode==='escape'?[]:stellar?[38,78,103]:v.mode==='crossing'?[420]:v.mode==='film'?starts.slice(1):[420]
       $('divisions').innerHTML=marks.map(t=>'<span style="left:'+100*v.fraction(t)+'%"></span>').join('')
     }
     if(this.panel==='chapters'){
       text('link-label',v.free?'Copy link to departure':'Copy link to this view')
-      for(const el of all('[data-chapter]'))el.classList.toggle('current',!v.special&&+el.dataset.chapter===chapterFor(v.t))
+      this.markChapter()
     }
   }
+  makeChapters(){
+    const {mode}=this.v
+    const movie=mode==='cinema'||endings[mode]?mode:'film'
+    const parts=this.parts=movie==='cinema'?reel:endings[movie]??starts.map((t,i)=>[t,chapterNames[i]])
+    this.currentChapter=null
+    $('jump').innerHTML=parts.map(([t,name],i)=>'<button data-chapter="'+i+'"><small>'+timeText(t-parts[0][0])+'</small>'+name+'</button>').join('')
+    for(const el of all('[data-chapter]'))el.onclick=()=>this.run(movie,parts[+el.dataset.chapter][0])
+  }
+  markChapter(){
+    const i=this.v.special?-1:this.parts.findLastIndex(c=>c[0]<=this.v.t)
+    if(this.currentChapter===i)return
+    this.currentChapter=i
+    for(const el of all('[data-chapter]'))el.classList.toggle('current',+el.dataset.chapter===i)
+  }
   makeBookmarks(){
-    $('jump').innerHTML=starts.map((t,i)=>'<button data-chapter="'+i+'"><small>'+timeText(t)+'</small>'+chapterNames[i]+'</button>').join('')
-    for(const el of all('[data-chapter]'))el.onclick=()=>this.run('film',starts[+el.dataset.chapter])
     const choices=[
       ['Outer horizon',420,'in'],['The Seven',374,'seven'],['Lantern glass',409,rad(-86,4,20)],
       ['Stamped 8',432,'plate'],['Pulsar',420,'out'],['Blue rim',446,'rim'],
@@ -397,7 +456,12 @@ export class Controls {
       url.searchParams.set('angles',v.test.delta.join(','))
       url.searchParams.set('lamp',String(v.test.selected+1))
     }
-    if(!isTrial(v.mode)||v.look)url.searchParams.set('view',[c.yaw/DEG,c.pitch/DEG,c.fov,c.roll/DEG].map(a=>a.toFixed(c.fov<1?8:4)).join(','))
+    if(readings[v.mode]){
+      if(this.voice.enabled)url.searchParams.set('voice','on')
+      if(v.paired!=null)url.searchParams.set('pair',v.paired?'on':'off')
+      if(this.voice.captions!=null)url.searchParams.set('cc',this.voice.captions?'on':'off')
+    }
+    if(v.look||(!readings[v.mode]&&!isTrial(v.mode)))url.searchParams.set('view',[c.yaw/DEG,c.pitch/DEG,c.fov,c.roll/DEG].map(a=>a.toFixed(c.fov<1?8:4)).join(','))
     if(v.trueLight)url.searchParams.set('light','true')
     if(v.mode==='tide'){if(v.disk)url.searchParams.set('disk','on')}
     else if(!v.disk)url.searchParams.set('disk','off')
@@ -453,6 +517,13 @@ export class Controls {
     document.addEventListener('keydown',e=>{
       const key=e.key.toLowerCase()
       if(!this.app.ready||this.app.frozen||e.metaKey||e.altKey||e.ctrlKey)return
+      if(!$('finish').hidden&&key==='tab'&&!this.panel){
+        const list=all('#finish button').filter(el=>el.getClientRects().length)
+        const i=list.indexOf(document.activeElement)
+        e.preventDefault()
+        list[(i<0?e.shiftKey?list.length-1:0:(i+(e.shiftKey?-1:1)+list.length)%list.length)]?.focus()
+        return
+      }
       if(key==='escape'){
         if(this.panel)this.open(null)
         else if(isTrial(v.mode))this.rejoin()
@@ -475,6 +546,7 @@ export class Controls {
       if(key==='x')this.open(this.panel==='experiments'?null:'experiments')
       if(key==='?')this.open(this.panel==='help'?null:'help')
       if(key==='f')this.fullscreen()
+      if(key==='v'&&(this.title||readings[v.mode]))this.narrate(!this.voice.enabled||this.audio.muted)
       if(key==='m')this.sound(this.audio.muted)
       if(key===' ')this.toggle()
       if(this.title||v.ended&&!isTrial(v.mode))return
@@ -485,7 +557,7 @@ export class Controls {
       if(key==='g')this.change('grid')
       if(key==='b')this.change('glow')
       if(key==='i')this.change('readout')
-      if(key==='k')$('labels').checked=this.labels=!this.labels
+      if(key==='k'){$('labels').checked=this.labels=!this.labels;this.sync()}
       if(key==='t')this.open(this.panel==='instruments'?null:'instruments')
       if(key==='c')this.open(this.panel==='chapters'?null:'chapters')
       if(key==='n')this.save()
@@ -539,19 +611,51 @@ export class Controls {
     if(this.title)return
     if(this.marks!==v.mode+'-'+v.spin)this.sync()
     const trial=isTrial(v.mode)
+    if(!v.playing&&!v.free&&!this.seeking&&readings[v.mode]&&v.t===v.range[1])v.ended=true
+    if(this.panel==='chapters')this.markChapter()
     const quiet=!this.panel&&(this.hidden||!trial&&(v.playing||scene.fade>.1)&&!this.pointers.size&&!this.seeking&&now-this.activeAt>(v.playing?this.touch?3500:3000:5500))
     document.body.classList.toggle('quiet',quiet)
+    const subtitles=!this.hidden&&this.voice.subtitles(v)&&cueAt(v)
+    show('caption',!!subtitles)
+    if(subtitles)text('caption',subtitles.text)
+    show('witness',!!scene.stationLight&&!this.hidden)
+    $('witness').classList.toggle('vertical',stacked(v.aspect))
+    if(scene.stationLight){
+      const delay=-scene.stationLight.proper*M_SEC*v.scale
+      const age=Math.floor(scene.F.tau*M_SEC*v.scale)
+      // Reveal the comparison only once the beams have actually met.
+      text('fall-caption',age<0?'':age===0?'At the horizon':age+' s inside')
+      text('station-caption',age<0?'':'Sent '+Math.floor(delay/60)+'m '+Math.floor(delay%60)+'s before crossing')
+    }
     show('hud',!trial&&(v.readout||this.probe))
     if(trial)this.trials.update(scene)
     const tidal=v.mode==='tide'
     show('return-row',!trial&&(tidal||!!v.look||!!v.free||v.mode==='lab'))
     show('drive',!!v.inFlight&&!this.panel)
     const end=v.ended&&(!trial||v.mode==='escape')
+    const opening=end&&$('finish').hidden
+    if(opening&&this.panel)this.open(null)
+    const paths=end&&!v.free&&!!readings[v.mode]
+    show('end-paths',paths)
+    show('fall-on',v.mode!=='descent')
+    show('see-out',v.mode!=='station')
+    show('more',!paths)
     show('finish',end)
     show('flight-log',end&&v.mode==='escape')
     if(end&&v.mode==='escape'){
+      // The flight report has already written the elapsed-time comparison.
       text('end-title','Inner horizon')
       text('more','Leave experiment')
+      show('again',true)
+    }else if(paths){
+      const finish={
+        film:['Another ending','Go back to the moment you had three minutes left.'],
+        descent:['Inner horizon','Your fall ends here. Your light is still on its way.'],
+        station:['The last light','What did it look like from inside?']
+      }[v.mode]??(Math.abs(v.scale-1)<.001?['One minute inside','Three minutes remain on your watch. What will you do?']:
+        ['Inside the horizon','Choose an ending at the original mass and speed.'])
+      text('end-title',finish[0])
+      text('end-line',finish[1])
       show('again',true)
     }else if(end){
       text('end-title',tidal?'Tidal disruption':v.free?'End of flight':v.mode==='crossing'?'One minute inside':v.mode==='lab'?'Inner horizon':'From the Station')
@@ -560,12 +664,13 @@ export class Controls {
       show('again',!v.free&&v.mode!=='lab')
     }
     const [a,b]=v.range
+    if(opening)$('finish').focus({preventScroll:true})
     if(!this.seeking)$('scrub').value=v.progress
     $('scrub').setAttribute('aria-valuetext',timeText(v.t-a))
     setWidth($('elapsed'),v.progress)
     text('clock',timeText(v.mode==='escape'?v.free.elapsed:v.mode==='lab'?Math.max(0,(b-v.t)*v.scale):v.t-a))
     text('length',v.mode==='escape'?' aboard':v.mode==='lab'?' left':' / '+timeText(b-a))
-    text('chapter-title',trial?trials[v.mode]:tidal?experimentStage(v.t):v.mode==='film'?chapterNames[chapterFor(v.t)]:v.mode==='lab'?'Free look':'The crossing')
+    text('chapter-title',trial?trials[v.mode]:tidal?experimentStage(v.t):v.mode==='cinema'||v.film?this.parts.findLast(c=>c[0]<=v.t)?.[1]:v.mode==='lab'?'Free look':'The crossing')
     if(v.ended&&trial)setIcon('play','return','Replay (Space)')
     else setIcon('play',v.playing?'pause':'play',v.playing?'Pause (Space)':'Play (Space)')
     const state=[tidal?'GIANT  ·  '+scene.hours.toFixed(1)+' h':'',v.trueLight?'TRUE LIGHT':'',v.free?({ship:'ENGINE',orbit:'ORBIT',hover:'HOVER',fall:'FREE FALL'})[v.free.mode]:'',v.speed!==1?v.speed+'×':''].filter(Boolean).join('   ·   ')

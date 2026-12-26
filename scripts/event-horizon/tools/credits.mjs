@@ -6,7 +6,9 @@ Made for Jez237 • https://jez237.com/demos/event-horizon/
 
 The Unspent Light is an original composition for this experience. Its
 instruments are synthesized by tools/instruments.py. The mix is performed
-by the browser. No audio recordings from third parties are included.
+by the browser. The optional English narration is original text read
+by an AI-generated voice. The player loads its local audio file only
+when narration is selected.
 
 CIE, 2019. CIE 1931 colour-matching functions, 2 degree observer.
 International Commission on Illumination, Vienna.

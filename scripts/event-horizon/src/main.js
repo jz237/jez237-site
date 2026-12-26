@@ -7,6 +7,7 @@ import {isTrial} from './experiments.js'
 import {fixed} from './station.js'
 import {station} from './dynamics.js'
 import {prepareGiant} from './encounter.js'
+import {Narrator} from './guide.js'
 import {Music,bank} from './music.js'
 import {loadData} from './data.js'
 const params=new URLSearchParams(location.search)
@@ -38,6 +39,7 @@ class Player {
     this.seconds=0
     this.ready=false
     this.rows=rows
+    this.voice=audio.narrator=new Narrator(audio,this.build)
     this.controls=new Controls(this)
     const gl=universe.gl
     const extension=gl.getExtension('WEBGL_debug_renderer_info')
@@ -141,7 +143,9 @@ class Player {
         if(v.playing||moving||u.seeking||this.renderNow||v.ended&&!this.wasEnded)this.draw(scene)
         this.wasEnded=v.ended
         u.update(scene,now)
-        this.audio.update(scene.time,v.playing&&!u.seeking,scene.beat,scene.pg,v.trueLight,scene.beat8)
+        const active=v.playing&&!u.seeking
+        const duck=this.voice.sync(v,active)
+        this.audio.update(scene.scoreTime??scene.time,active,scene.beat,scene.pg,v.trueLight,scene.beat8,duck)
       }
       requestAnimationFrame(this.animate)
     }catch(e){fail(e)}
@@ -164,7 +168,7 @@ class Player {
   }
   async direct(){
     const ch=Number(params.get('chapter'))
-    const mode=['crossing','film','lab','tide','dual','alignment','escape'].includes(params.get('mode'))?params.get('mode'):null
+    const mode=['crossing','cinema','film','descent','station','lab','tide','dual','alignment','escape'].includes(params.get('mode'))?params.get('mode'):null
     if(!mode && !(ch>=1&&ch<=8&&Number.isInteger(ch)))return
     const t=params.has('t')?Number(params.get('t')):NaN
     if(mode==='tide'){
@@ -172,6 +176,9 @@ class Player {
       await this.prepareGiant()
     }
     this.controls.sound(false)
+    if(['on','off'].includes(params.get('pair')))this.v.paired=params.get('pair')==='on'
+    if(['on','off'].includes(params.get('cc')))this.voice.captions=params.get('cc')==='on'
+    if(params.get('voice')==='on')this.voice.enabled=true
     this.controls.run(mode||'film',Number.isFinite(t)?clamp(t,mode==='crossing'?360:0,mode==='crossing'?480:720):starts[ch-1],false)
     if(mode==='alignment'){
       const delta=(params.get('angles')||'').split(',').slice(0,7)
@@ -193,7 +200,7 @@ class Player {
     this.v.disk=mode==='tide'?params.get('disk')==='on':params.get('disk')!=='off'
     this.v.updateLook(0)
     this.controls.sync()
-    if(!isTrial(mode))this.controls.note('Press play to continue from this view.')
+    if(!isTrial(mode)&&this.v.t!==this.v.range[1])this.controls.note('Press play to continue from this view.')
   }
   flush(){
     const gl=this.gpu.gl
