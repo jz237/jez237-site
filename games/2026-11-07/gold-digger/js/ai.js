@@ -351,6 +351,12 @@ export class Autopilot {
       }
     }
     if (close >= 2 && P.flares > 0 && this.t - this.lastFlare > 6 && P.ground) { out.flare = true; out.my = -1; this.lastFlare = this.t; return true; }
+    // the boulder: away from it, and over it when it is upon us
+    for (const q of W.things || []) if (q.k === 'boulder' && q.st !== 'gone' && Math.abs(q.y - py) < 2.2 && Math.abs(q.x - px) < 6.5) {
+      const dx = q.x - px, near = Math.abs(dx), coming = q.st !== 'roll' || q.vx * dx < 0; if (!coming && near > 1.4) continue;
+      if (P.state === 'climb') { out.my = 1; return true; } if (P.ground && near < 2.5 && q.st === 'roll') { out.jump = true; out.mx = Math.sign(dx); this.overB = this.t + 0.75; return true; } if (this.t < (this.overB || 0)) { out.jump = true; out.mx = Math.sign(this.overDx || dx); return true; }
+      this.overDx = dx; out.mx = -Math.sign(dx) || 1; return true;
+    }
     // a chest with teeth, a spider on its thread: hit it if it is in reach, step out from under one that is about to drop
     for (const q of W.things || []) {
       if (q.k === 'spider' && q.st === 'warn' && this.sees(q.t) && Math.abs(q.x - px) < 1.1 && q.y > py && P.ground) { out.mx = this.escapeDir(W, P, q.x); return true; }

@@ -19,14 +19,14 @@ const BUILD = {
   lamp: () => M2.lampPost(), critter: (t) => M2.critter(t.sp), rat: () => M2.packRat(), chimes: () => M2.chimes(), chute: () => M2.chute(), shrine: () => M2.shrine(),
   trader: (t) => { const m = M2.trader(); m.wares = t.wares.map((w) => { const g = new THREE.Group(), i = obj(M2.ware(w.k)); g.add(i); g.position.set(w.x - t.x, 0.9, 0.08); m.group.add(g); return g; }); return m; },
   sign: (t) => M2.signpost(t.dir), cart: () => MD.cart(), geode: (t) => M2.geodeShut(MINERALS[t.sp][2], t.v), buff: (t) => M2.buffOrb(t.b, BUFFS[t.b].hex), bounce: () => M2.bounceCap(), wisp: () => M2.wisp(),
-  miner: (t, R) => { const d = R.miner(t.who); return { group: d.root, dig: d }; }, bell: () => M2.bellPost(), mimic: () => M2.mimic(), dog: (t) => M2.mineDog(t.coat), sniff: () => obj3(), drill: () => M2.steamDrill(), spider: (t) => M2.spider(SPC[t.b]),
+  miner: (t, R) => { const d = R.miner(t.who); return { group: d.root, dig: d }; }, bell: () => M2.bellPost(), mimic: () => M2.mimic(), dog: (t) => M2.mineDog(t.coat), sniff: () => obj3(), idol: () => M2.idol(), boulder: () => M2.boulder(), drill: () => M2.steamDrill(), spider: (t) => M2.spider(SPC[t.b]),
   rod: () => { const m = M2.rodStand(); m.bob = M2.bobber(); m.group.add(m.bob); return m; }, tnt: () => M2.tnt(),
 };
 const SPC = [0xffa040, 0x3dffb0, 0xd07aff, 0x5ac8ff, 0xff5a28];
-const Z = { dog: 0.3, sniff: 0.1, drill: 0, mimic: 0.1, spider: 0.15, bell: -0.6, lamp: -0.75, chimes: -0.55, chute: -0.75, shrine: -1.0, trader: -0.75, sign: -0.7, rod: -0.3, crate: -0.15, barrel: -0.15, urn: -0.15, cart: 0, geode: 0.05, critter: 0.35, rat: 0.25, buff: 0.2, bounce: 0, wisp: 0.5, tnt: 0 };
+const Z = { idol: -0.45, boulder: 0.05, dog: 0.3, sniff: 0.1, drill: 0, mimic: 0.1, spider: 0.15, bell: -0.6, lamp: -0.75, chimes: -0.55, chute: -0.75, shrine: -1.0, trader: -0.75, sign: -0.7, rod: -0.3, crate: -0.15, barrel: -0.15, urn: -0.15, cart: 0, geode: 0.05, critter: 0.35, rat: 0.25, buff: 0.2, bounce: 0, wisp: 0.5, tnt: 0 };
 
 // creatures you meet all of a sudden: their models are made while the level loads
-export function prebuild(W) { for (const q of W.things || []) if (q.k === 'mimic' || q.k === 'spider' || q.k === 'drill' || q.k === 'dog') BUILD[q.k](q); }
+export function prebuild(W) { for (const q of W.things || []) if (q.k === 'mimic' || q.k === 'spider' || q.k === 'drill' || q.k === 'dog' || q.k === 'idol') { BUILD[q.k](q); if (q.k === 'idol') BUILD.boulder(q); } }
 
 export class ThingViews {
   constructor(R) { this.R = R; this.canary = null; this.cy = null; }
@@ -48,6 +48,12 @@ export class ThingViews {
           break;
         }
         case 'critter': this.critter(q, v, dt, t); break;
+        case 'idol': m.gold.visible = q.st === 'idle'; if (q.st === 'idle') { m.gold.rotation.y = Math.sin(t * 0.6) * 0.25; if (Math.random() < dt * 5) fx.glint(q.x + (Math.random() - 0.5) * 0.4, q.y + 1.1 + Math.random() * 0.6, 0, 0.6, [1.8, 1.4, 0.5]); } break;
+        case 'boulder': {
+          g.visible = q.st !== 'warn'; m.ball.rotation.z = q.ang; if (q.st === 'warn') { if (Math.random() < dt * 40) fx.debris(q.x + (Math.random() - 0.5) * 1.6, q.y0 - 0.1, 0.2, { n: 1, speed: 1.2, size: 0.1 }); if (Math.random() < dt * 16) fx.dust(q.x + (Math.random() - 0.5) * 1.5, q.y0 - 0.2, 0.2, { n: 1, s0: 0.3, s1: 1.2, life: 1, a: 0.5, up: -2 }); R.shake(0.07); }
+          else { const near = Math.max(0, 1 - Math.hypot(q.x - P.x, q.y - P.y) / 12); if (q.gnd) { R.shake(0.09 * near); if (Math.random() < dt * 26) fx.dust(q.x - q.dir * 0.5, q.y + 0.1, 0.4, { n: 1, s0: 0.3, s1: 1.3, life: 0.9, a: 0.4 }); if (Math.random() < dt * 12) fx.debris(q.x, q.y + 0.1, 0.5, { n: 1, speed: 3, size: 0.07 }); } }
+          break;
+        }
         case 'sniff': if (P.up.canary && Math.random() < dt * 0.8) fx.glint(q.x, q.y + 0.1, 0.4, 0.3, [1.2, 1, 0.5]); break;
         case 'dog': {
           const pk = q.st === 'pack', cage = q.st === 'cage' || q.st === 'lift', cl = pk && P.state === 'climb', sp = Math.hypot(q.vx, q.vy), air = q.md === 3 && !pk && !cage && Math.abs(q.vy) > 0.6; v.idle = sp > 0.4 || pk ? 0 : (v.idle || 0) + dt;
@@ -198,6 +204,11 @@ export class ThingViews {
       case 'bellring': fx.ring(e.x, e.y, 0.1, 3.2, 0xffd070); burst(16, [1.6, 1.25, 0.5], 1, 1.4); R.flash(e.x, e.y, 1, 14, 0xffd080, 1.2, 12); R.kick(0.12); break;
       case 'bellwon': burst(30, [1.7, 1.3, 0.5], 1.3, 2.4); R.flash(e.x, e.y, 1.2, 18, 0xffd080, 1.6, 14); fx.ring(e.x, e.y, 0.2, 3.5, 0xffe0a0); break;
       case 'gilt': burst(30, [1.8, 1.3, 0.4], 1.3, 2); fx.debris(e.x, e.y, z, { gold: true, n: 16, speed: 6, size: 0.1 }); R.flash(e.x, e.y, 1, 16, 0xffc050, 1.2, 12); R.shake(0.2); break;
+      case 'idol': burst(26, [1.8, 1.4, 0.5], 1.2, 1.4); R.flash(e.x, e.y, 1, 14, 0xffd070, 1.2, 10); R.shake(0.35); break;
+      case 'boulderdrop': fx.dust(e.x, e.y, z, { n: 14, s0: 0.5, s1: 2.4, life: 1.4, a: 0.55 }); fx.debris(e.x, e.y, z, { n: 16, speed: 4, size: 0.16 }); R.shake(0.4); break;
+      case 'boulderland': fx.dust(e.x, e.y + 0.1, z, { n: 12, s0: 0.4, s1: 2.2, life: 1.1, a: 0.5 }); R.shake(Math.min(0.6, e.v * 0.045)); break;
+      case 'boulderhit': fx.debris(e.x, e.y, z, { n: 14, speed: 5, size: 0.15 }); fx.dust(e.x, e.y, z, { n: 8, s0: 0.4, s1: 1.8, life: 1.1, a: 0.5 }); R.shake(0.4); break;
+      case 'boulderend': fx.debris(e.x, e.y, z, { n: 34, speed: 7, size: 0.24 }); fx.dust(e.x, e.y, z, { n: 16, s0: 0.6, s1: 3, life: 1.8, a: 0.6 }); if (e.clean) burst(20, [1.8, 1.4, 0.5], 1.2, 2); R.shake(0.45); break;
       case 'dogfind': case 'doggrowl': case 'dogfound': case 'dogpet': case 'dogbark': {
         const D = (W.things || []).find((q) => q.k === 'dog'), dv = D && R.views && R.views.get && R.views.get('q' + D.id); if (dv) { dv.bark = e.k === 'dogpet' ? 0 : 0.5; if (e.k === 'dogpet' || e.k === 'dogfound') dv.happy = e.k === 'dogpet' ? 3 : 1.4; }
         if (e.k === 'dogpet') for (let i = 0; i < 9; i++) fx.glint(e.x + (Math.random() - 0.5) * 0.9, e.y + Math.random() * 0.7, 0.8, 0.8, [1.8, 0.5, 0.75]); if (e.k === 'dogfound') { burst(16, [1.7, 1.3, 0.5], 1, 1.2); fx.debris(e.x, e.y - 0.4, z, { n: 12, speed: 4, size: 0.1 }); R.flash(e.x, e.y, 1, 9, 0xffd080, 0.8, 8); } break;

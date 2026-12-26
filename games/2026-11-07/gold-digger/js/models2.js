@@ -519,3 +519,21 @@ export function poseDog(m, v, dt, t, st, sp, o = {}) {
   const pant = o.quiet ? 0 : Math.max(0, s(t * 0.7 + 1)) > 0.35 || run ? 1 : 0; m.jaw.rotation.z = -(o.bark ? 0.55 : 0.05 + pant * (0.16 + s(t * 15) * 0.06)); m.head.rotation.z = -sit * 0.5 + dig * 0.1 - mv * s(p + 1) * 0.07 + (o.grr ? -0.18 : 0) + (st === 'sit' ? s(t * 0.9) * 0.05 : 0); m.head.rotation.y = (st === 'sit' ? 0.5 + s(t * 0.43) * 0.45 : st === 'stand' ? s(t * 0.8) * 0.25 : 0) + (o.look || 0); m.head.rotation.x = o.tilt || 0;
   const gl = o.glad ?? 0.5; m.tail.rotation.x = o.grr ? 0 : s(t * (9 + gl * 13)) * (0.25 + gl * 0.5); m.tail.rotation.z = (o.grr ? -0.5 : 0) - sit * 0.3 + mv * 0.35; m.ears.forEach((x, i) => { x.rotation.x = (i ? 1 : -1) * (0.08 + mv * 0.35 * Math.abs(s(p))) ; x.rotation.z = mv * (0.5 + s(p * 1.0) * 0.3) + (o.grr ? 0.6 : 0); });
 }
+
+// ------------------------------------------------------------------ 2.2: the golden idol on its pedestal, and the boulder that goes with it
+export function idol() {
+  const g = make('v2idol', () => {
+    const K = new Kit(), R = K.root, st = 0x6f685b; K.add(roughen('id1', rbox(1.5, 0.18, 1.0, 0.04), 0.02, 4, 2), 'rough', st, [0, 0.09, 0], null, 1, R, { grime: 0.45 }); K.add(roughen('id2', rbox(1.05, 0.16, 0.75, 0.04), 0.018, 4, 3), 'rough', C.stone, [0, 0.26, 0], null, 1, R, { grime: 0.4 });
+    K.add(roughen('id3', rbox(0.62, 0.6, 0.5, 0.05), 0.015, 5, 4), 'rough', st, [0, 0.62, 0], null, 1, R, { grime: 0.45 }); K.add(roughen('id4', rbox(0.78, 0.12, 0.62, 0.03), 0.012, 5, 5), 'rough', C.stone, [0, 0.97, 0], null, 1, R, { grime: 0.35 });
+    for (const s of [-1, 0, 1]) K.add(rbox(0.1, 0.22, 0.02, 0.01), 'glow', hdr(0x3de0b0, 1.5), [s * 0.17, 0.62, 0.255], [0, 0, s * 0.3], 1, R); for (const s of [-1, 1]) { K.add(cyl(0.05, 0.06, 0.16, 12), 'rough', 0xe8dcc0, [s * 0.55, 0.42, 0.2], null, 1, R); K.add(cone(0.028, 0.09, 8), 'glow', hdr(0xffa030, 4), [s * 0.55, 0.55, 0.2], null, 1, R); }
+    const i = K.group('gold', R, 0, 1.03, 0), G1 = 0xffc23a; K.add(rbox(0.3, 0.07, 0.24, 0.02), 'polish', G1, [0, 0.035, 0], null, 1, i); K.add(sph(0.15, 20, 14), 'polish', G1, [0, 0.19, 0], null, [1.05, 1, 0.8], i); for (const s of [-1, 1]) { K.add(sph(0.07, 14, 10), 'polish', G1, [s * 0.12, 0.11, 0.08], null, [0.9, 0.7, 1.3], i); K.add(cap(0.035, 0.12, 8), 'polish', G1, [s * 0.15, 0.22, 0.05], [0.5, 0, s * 0.5], 1, i); }
+    K.add(rbox(0.25, 0.23, 0.2, 0.05), 'polish', G1, [0, 0.42, 0], null, 1, i); for (const s of [-1, 1]) { K.add(sph(0.037, 14, 10), 'glow', hdr(0x30ffc0, 3), [s * 0.06, 0.45, 0.095], null, [1, 1, 0.5], i); K.add(tor(0.043, 0.01, 16, 6), 'polish', 0xd09020, [s * 0.06, 0.45, 0.103], null, 1, i); K.add(cyl(0.045, 0.045, 0.04, 14), 'polish', 0xd09020, [s * 0.145, 0.4, 0], [0, 0, P2], 1, i); }
+    K.add(rbox(0.13, 0.05, 0.03, 0.008), 'rough', 0x2a1606, [0, 0.355, 0.095], null, 1, i); for (let k = 0; k < 4; k++) K.add(box(0.02, 0.025, 0.02), 'polish', G1, [-0.04 + k * 0.027, 0.365, 0.11], null, 1, i); for (let k = 0; k < 5; k++) K.add(cone(0.035, 0.16 - Math.abs(k - 2) * 0.03, 8), 'polish', G1, [-0.1 + k * 0.05, 0.6 - Math.abs(k - 2) * 0.015, 0], [0, 0, (2 - k) * 0.2], 1, i); K.add(octa(0.03), 'glow', hdr(0xff4060, 3), [0, 0.55, 0.1], null, [1, 1.3, 0.6], i);
+    return K.build();
+  });
+  return { group: g, gold: by(g, 'gold') };
+}
+export function boulder() {
+  const g = make('v2boulder', () => { const K = new Kit(), R = K.root, b = K.group('ball', R, 0, 0.85, 0); K.add(lump('bigrock', 0.86, 4, 0.07, 1.7, 9), 'rough', 0x7a6c5a, [0, 0, 0], null, 1, b, { grime: 0.5, freq: 3 }); const r = rng(5); for (let k = 0; k < 26; k++) { const a = r() * 6.283, h = r() * 2 - 1, q = Math.sqrt(1 - h * h); K.add(lump('bigrk' + (k % 3), 0.13 + r() * 0.1, 1, 0.25, 3, k % 3), 'rough', k % 3 ? 0x685b4b : 0x8a7a64, [Math.cos(a) * q * 0.8, h * 0.8, Math.sin(a) * q * 0.8], [r() * 3, r() * 3, 0], [1, 0.6, 1], b, { grime: 0.4 }); } for (let k = 0; k < 7; k++) { const a = k * 0.9; K.add(lump('bigore' + (k % 2), 0.06, 1, 0.3, 3, k % 2), 'polish', C.gold, [Math.cos(a) * 0.82, Math.sin(a) * 0.82, 0.18 * (k % 3 - 1)], null, 1, b); } return K.build(); });
+  return { group: g, ball: by(g, 'ball') };
+}

@@ -6,6 +6,8 @@ import { Autopilot } from './ai.js?v=22';
 import { Recorder, Replay } from './replay.js?v=22';
 import { buildNav, validateLevel } from './nav.js?v=22';
 import { bossHit } from './boss.js?v=22';
+import { makeRide, stepRide, drive } from './ride.js?v=22';
+import { BUILDINGS } from './content.js?v=22';
 
 const hashW = (W) => { const P = W.players[0]; let h = 0; const s = `${P.x.toFixed(5)}|${P.y.toFixed(5)}|${P.hp}|${P.oil.toFixed(3)}|${W.score}|${W.n}|${W.bats.map((b) => b.x.toFixed(3) + b.st).join()}|${W.loot.filter((l) => l.got).length}|${W.M.tiles.reduce((a, t, i) => (a + t * (i % 97)) | 0, 0)}`; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return h; };
 
@@ -77,7 +79,7 @@ export async function run(ctx) {
       const empty = { relic: [], fossil: [], wonder: [], note: [], creature: [], secret: 0, endless: [], cache: [], critter: [], mineral: [], fish: [], stars: 0, jobs: 0, lamps: 0 };
       const okNeed = REWARDS.every((r) => { const [h, n] = r.need(empty); return h === 0 && n > 0; });
       const a = makeWorld({ seed: 9, depth: 1, level: 0, carry: { perks: ['spareflare'] } }), b2 = makeWorld({ seed: 9, depth: 1, level: 0, carry: {} });
-      res('rewards: 24 collection rewards, perks apply only when equipped', okNeed && REWARDS.length === 24 && a.players[0].flares === b2.players[0].flares + 1, `${REWARDS.filter((r) => r.kind === 'perk').length} perks`);
+      res(`rewards: ${REWARDS.length} collection rewards, perks apply only when equipped`, okNeed && REWARDS.length >= 24 && new Set(REWARDS.map((r) => r.key)).size === REWARDS.length && a.players[0].flares === b2.players[0].flares + 1, `${REWARDS.filter((r) => r.kind === 'perk').length} perks`);
     }
     // the things to do: every level holds contracts and plenty to touch, a contract pays once, a prompt can be used
     {
@@ -87,6 +89,20 @@ export async function run(ctx) {
       const W = makeWorld({ seed: 12, depth: 1, level: 1 }), P = W.players[0], q = W.things.find((x) => x.k === 'crate' || x.k === 'barrel' || x.k === 'urn');
       P.inCage = false; W.cage.state = 'up'; P.x = q.x - 0.7; P.y = q.y + 0.02; P.peakY = P.y; P.face = 1; for (let i = 0; i < 90; i++) { P.input = { pick: i % 45 === 10 }; step(W); } drainEvents(W);
       res('things: a swing of the pick smashes a crate', W.tally.smash > 0, q.k);
+    }
+    // 2.2: the drill bores and lets go, the idol brings the boulder, the dog digs, a chest with teeth bites back
+    {
+      const find = (k) => { for (let s = 0; s < 60; s++) { const W = makeWorld({ seed: 500 + s, depth: s % 4, level: 1 + (s % 2), carry: { dog: 0 } }), q = W.things.find((x) => x.k === k); if (q) { const P = W.players[0]; P.inCage = false; W.cage.state = 'up'; P.x = q.x; P.y = q.y; P.peakY = P.y; P.input = {}; for (let i = 0; i < 20; i++) step(W); drainEvents(W); return [W, P, q]; } } return []; };
+      { const [W, P, q] = find('drill'), x0 = q.x; P.input = { use: true }; step(W); const on = !!P.ride; let far = 0; for (let i = 0; i < 120 * 15 && P.ride; i++) { P.input = {}; step(W); far = Math.max(far, Math.abs(q.x - x0)); } res('steam drill: carries the digger off and stops when the steam is gone', on && !P.ride && q.st === 'spent' && far > 12 && !P.dead, `${far.toFixed(0)} m, ${W.tally.bore} blocks`); }
+      { const [W, P] = find('idol'), g0 = W.purse; P.input = { use: true }; step(W); const b = W.things.find((x) => x.k === 'boulder'); for (let i = 0; i < 120 * 20 && b && b.st !== 'gone'; i++) { P.input = {}; step(W); } res('idol: pays at once and brings one boulder, which ends', !!b && b.st === 'gone' && W.purse > g0, b ? `${b.turns} turns, ${b.hitP ? 'hit' : 'missed'}` : ''); }
+      { const [W, P, q] = find('sniff'), D = W.things.find((x) => x.k === 'dog'); D.x = P.x; D.y = P.y; D.st = 'follow'; D.tr.length = 0; for (let i = 0; i < 120 * 5; i++) { P.input = {}; step(W); } res('dog: finds and digs up what is buried', W.tally.dog > 0 && q.st === 'gone', `${W.tally.dog} dug`); }
+      { const [W, P, q] = find('mimic'); for (let i = 0; i < 120 * 12 && q.st !== 'gone' && !P.dead; i++) { P.hp = 3; P.face = q.x > P.x ? 1 : -1; P.input = { pick: i % 45 === 10 }; step(W); } res('chest with teeth: wakes, fights and pays', q.st === 'gone' && W.tally.mimic === 1); }
+    }
+    // the runaway cart: the autopilot rides a bonus stretch to its end, a cart nobody steers does not get far; the camp and the ride draw
+    {
+      let ok = 0; for (let s = 1; s <= 6; s++) { const o = makeRide({ seed: s, len: 800, biome: s % 5 }); for (let i = 0; i < 120 * 90 && !o.over; i++) stepRide(o, 1 / 120, drive(o)); if (o.over === 'station') ok++; }
+      const o = makeRide({ seed: 3 }); for (let i = 0; i < 120 * 90 && !o.over; i++) stepRide(o, 1 / 120, {}); res('cart ride: always possible, never free', ok === 6 && o.over === 'crash', `${ok}/6 ridden, undriven ${Math.floor(o.s)} m`);
+      const g = window.__gd, lv = { ...g.camp.lv }; for (const b of BUILDINGS) g.camp.lv[b.key ?? b.k ?? b[0]] = 3; ctx.toTitle(); g.openCamp(); for (let i = 0; i < 100 && !ctx.R.camp; i++) await new Promise((r) => setTimeout(r, 40)); for (let i = 0; i < 30; i++) ctx.tick(1 / 60); const drew = !!ctx.R.camp && ctx.R.r.info.render.frame > 0; for (const k in g.camp.lv) delete g.camp.lv[k]; Object.assign(g.camp.lv, lv); ctx.toTitle(); res('base camp: all buildings at their last stage draw', drew);
     }
     // the museum builds and draws
     ctx.toTitle(); ctx.R.loadMuseum({ relic: [0, 4, 9], fossil: [1], endless: [], cache: [], critter: [0, 5, 9], mineral: [2, 8] }, BIOMES);

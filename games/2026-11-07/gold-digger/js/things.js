@@ -32,7 +32,7 @@ export function modRamp(ramp, mods) {
 export function placeThings(W, seed) {
   const M = W.M;
   W.trs = seed >>> 0; W.things = []; W.jobs = []; W.combo = 0; W.comboT = 0; W.comboBest = 0; W.prompt = null; W.purse = W.purse || 0;
-  W.tally = { smash: 0, lamps: 0, critter: 0, geode: 0, chime: 0, rat: 0, cart: 0, shrine: 0, fish: 0, chute: 0, bounce: 0, wares: 0, veins: 0, wisp: 0, stew: 0, buff: 0, jobGold: 0, rescue: 0, bell: 0, gilt: 0, mimic: 0, spider: 0, bore: 0, dog: 0 };
+  W.tally = { smash: 0, lamps: 0, critter: 0, geode: 0, chime: 0, rat: 0, cart: 0, shrine: 0, fish: 0, chute: 0, bounce: 0, wares: 0, veins: 0, wisp: 0, stew: 0, buff: 0, jobGold: 0, rescue: 0, bell: 0, gilt: 0, mimic: 0, spider: 0, bore: 0, dog: 0, idol: 0, outrun: 0 };
   W.mate = null;
   W.levelEvent = null;
   const uid = () => W.uid++;
@@ -117,6 +117,9 @@ export function placeThings(W, seed) {
   // the steam drill, on a flat piece of floor, its nose toward the longer way
   const ways = new Map(), way = (x, y, w) => { const k = y * M.w + x; if (!ways.has(k)) ways.set(k, Math.max(runway(W, x + w / 2, y, 1), runway(W, x + w / 2, y, -1))); return ways.get(k) >= 20; };
   if (!first && trnd(W) < 0.6 && (p = take(mid, 4, { main: true, head: 3, fix: true, near: way }) || take(mid, 3, { fix: true, near: way }))) add('drill', p.x, p.y, { dir: runway(W, p.x, p.y, 1) >= runway(W, p.x, p.y, -1) ? 1 : -1, fuel: 13, v: 0, vy: 0 });
+  // a golden idol on a pedestal, in a long straight gallery: take it, and run
+  const lane = (x, y, s) => { let n = 0; while (n < 18 && clearRun(M, x, x + s * (n + 1), y)) n++; return n; }, gallery = (x, y, w) => { const l = lane(x + w / 2, y, -1), r = lane(x + w / 2, y, 1); return Math.min(l, r) >= 3 && Math.max(l, r) >= 6; };
+  if (!first && trnd(W) < 0.6 && (p = take(mid, 3, { main: true, head: 4, fix: true, near: gallery }) || take(mid, 3, { head: 3, fix: true, near: gallery }))) add('idol', p.x, p.y, { dir: lane(p.x, p.y, 1) >= lane(p.x, p.y, -1) ? 1 : -1 });
   // the old rod stands at the edge of deep enough water
   const nearWater = (x, y) => { for (const s of [-1, 1]) for (let k = 1; k <= 2; k++) if (at(x + s * k, y - 1) === T.WATER && at(x + s * k, y) !== T.ROCK) return true; return false; };
   for (let k = 0; k < 2; k++) if ((p = take(open, 1, { near: nearWater, fix: true }))) { let s = 1; for (const q of [-1, 1]) if (at(Math.floor(p.x) + q, p.y - 1) === T.WATER || at(Math.floor(p.x) + q * 2, p.y - 1) === T.WATER) s = q; add('rod', p.x, p.y, { side: s, left: 3, wx: p.x + s * 1.7 }); }
@@ -381,6 +384,7 @@ export function blastThings(W, x, y, r, api) {
     else if (t.k === 'tnt') { if (t.st === 'idle') lightTnt(W, t, api, 0.18); else t.t = Math.min(t.t, 0.1); }
     else if (t.k === 'rat') ratHit(W, t, W.players[0], api, 5);
     else if (t.k === 'mimic') mimicHit(W, t, W.players[0], api, 4);
+    else if (t.k === 'boulder' && t.st !== 'warn') { t.turns = 9; t.st = 'gone'; t.t = 0; api.ev(W, 'boulderend', { x: t.x, y: t.y + 0.85, how: 'cut', clean: false, v: 0 }); }
     else if (t.k === 'spider') spiderHit(W, t, api, 3);
     else if (t.k === 'cart' && t.st === 'idle') { t.st = 'roll'; t.dir = t.x > x ? 1 : -1; t.v = 3; }
   }
@@ -402,6 +406,7 @@ export function findPrompt(W, P) {
     if (t.st === 'gone') continue;
     if (t.k === 'chute' && t.st === 'idle') offer(t.x - 0.9, t.y, 1.5, { id: t.id, k: 'chute', text: 'PULL THE LEVER' });
     else if (t.k === 'cart' && t.st === 'idle') offer(t.x, t.y, 1.3, { id: t.id, k: 'cart', text: 'PUSH THE CART' });
+    else if (t.k === 'idol' && t.st === 'idle') offer(t.x, t.y, 1.2, { id: t.id, k: 'idol', text: 'TAKE THE IDOL' });
     else if (t.k === 'drill' && t.st === 'idle' && t.fuel > 0) offer(t.x, t.y, 1.7, { id: t.id, k: 'drill', text: 'DRIVE THE STEAM DRILL' });
     else if (t.k === 'shrine' && t.n < 3) offer(t.x, t.y, 1.2, { id: t.id, k: 'shrine', text: 'LEAVE AN OFFERING', cost: 300 * (t.n + 1) });
     else if (t.k === 'trader') { for (let i = 0; i < 3; i++) { const w = t.wares[i]; if (!w.sold) offer(w.x, t.y, 0.72, { id: t.id, k: 'ware', i, text: 'BUY ' + WARES[w.k].name, cost: w.cost }); } }
@@ -430,6 +435,13 @@ export function useThing(W, P, api) {
     api.ev(W, 'bellring', { x: t.x, y: t.y + 1.7, n: t.run.length, lim: t.lim });
   }
   if (q.k === 'dog') { t.pet = 1; t.calm = 0; const h = P.hp < P.maxHp; if (h) P.hp++; else P.oil = Math.min(P.oilMax, P.oil + 15); api.ev(W, 'dogpet', { x: t.x, y: t.y + 0.7, heal: h, coat: t.coat }); }
+  if (q.k === 'idol') {
+    t.st = 'empty'; t.t = 0; W.tally.idol++; const v = 1200 + 300 * Math.min(4, W.biome), pts = api.addScore(W, v, t.x, t.y + 1.4); W.purse += v; W.stats.gold += v;
+    // it comes down behind you, on the short side of the gallery
+    let bx = t.x; for (let k = 1; k <= 7 && clearRun(W.M, t.x, t.x - t.dir * k, t.y); k++) bx = t.x - t.dir * (k - 0.5); let top = t.y + 2; while (top < t.y + 9 && !solidT(W.M, Math.floor(bx), Math.floor(top))) top++;
+    W.things.push({ id: W.uid++, k: 'boulder', x: bx, y: top - 1.8, y0: top, st: 'warn', t: 0, dir: t.dir, vx: 0, vy: 0, ang: 0, turns: 0, cd: 0, hitP: 0 });
+    api.ev(W, 'idol', { x: t.x, y: t.y + 1.4, v: pts, bx, by: top });
+  }
   if (q.k === 'drill') { t.st = 'ride'; t.f = null; t.v = 0; t.vy = 0; t.jh = true; t.bl = 0; P.ride = t.id; api.ev(W, 'drillgo', { x: t.x, y: t.y + 0.8 }); }
   if (q.k === 'cart') { t.st = 'roll'; t.dir = Math.abs(P.x - t.x) > 0.25 ? (t.x > P.x ? 1 : -1) : P.face; t.v = 1.2; W.tally.cart++; api.ev(W, 'cartgo', { x: t.x, y: t.y + 0.4 }); }
   if (q.k === 'chimes') { t.st = 'show'; t.t = -0.2; t.step = -1; t.prog = 0; }
@@ -502,6 +514,26 @@ function stepMiner(W, t, P, dt, api) {
     for (const c of W.crawlers) if (!c.dead && D2(c.x, c.y, t.x, t.y) < 2.4) { c.dead = true; W.stats.kills++; api.addScore(W, LOOT.kill.crawler, c.x, c.y); api.ev(W, 'kill', { what: 'crawler', x: c.x, y: c.y + 0.3 }); t.cd = 3; t.hit = 0.34; return; }
   }
 }
+// ------------------------------------------------------------------ the boulder: rolls after you, over crates and beetles, turns at walls, and in the end cracks
+function stepBoulder(W, t, P, dt, api) {
+  const M = W.M, R = 0.85; t.t += dt; t.cd = Math.max(0, t.cd - dt);
+  if (t.st === 'warn') { if (t.t > 0.95) { t.st = 'fall'; t.t = 0; api.ev(W, 'boulderdrop', { x: t.x, y: t.y + 1 }); } return; }
+  const end = (how) => { t.st = 'gone'; t.t = 0; const clean = !t.hitP && !P.dead && how !== 'cut'; if (clean) { W.tally.outrun++; const v = 1000 + 250 * Math.min(4, W.biome), pts = api.addScore(W, v, P.x, P.y + 1); W.purse += v; t.v = pts; spill(W, t.x, t.y + 0.6, 6, 90, 7); } api.ev(W, 'boulderend', { x: t.x, y: t.y + R, how, clean, v: t.v || 0 }); };
+  const cx = Math.floor(t.x), here = tileAt(M, cx, Math.floor(t.y + 0.1)); if (here === T.WATER || here === T.LAVA) return end('splash'); if (t.t > 14) return end('worn');
+  t.vy -= PHYS.grav * dt; let ny = t.y + t.vy * dt; const fy = Math.floor(ny), under = solidT(M, cx, fy) || tileAt(M, cx, fy) === T.PLANK;
+  if (under && t.vy <= 0 && Math.floor(t.y + 0.02) > fy) { ny = fy + 1; if (t.vy < -5) api.ev(W, 'boulderland', { x: t.x, y: ny, v: -t.vy }); t.vy = t.vy < -9 ? -t.vy * 0.22 : 0; if (t.st === 'fall') { t.st = 'roll'; t.t = 0; } t.gnd = true; } else t.gnd = false; t.y = ny;
+  if (t.st !== 'roll') return;
+  t.vx += Math.max(-7 * dt, Math.min(7 * dt, t.dir * 4.75 - t.vx)); const nx = t.x + t.vx * dt, s = Math.sign(t.vx) || t.dir, ax = Math.floor(nx + s * R * 0.9), ay = Math.floor(t.y + 0.3);
+  if (solidT(M, ax, ay) || solidT(M, ax, ay + 1)) {
+    if (t.gnd && solidT(M, ax, ay) && !solidT(M, ax, ay + 1) && !solidT(M, ax, ay + 2) && !solidT(M, cx, ay + 2)) { t.vy = 8.2; t.gnd = false; }              // one step up: it bounces over
+    else if (t.gnd || !solidT(M, ax, ay) || t.vy < 0) { if (++t.turns > 2) return end('wall'); api.ev(W, 'boulderhit', { x: nx + s * R, y: t.y + R }); t.dir = -s; t.vx = -s * 1.6; }
+  } else { t.ang -= (nx - t.x) / R; t.x = nx; }
+  if (alive2(P) && t.cd <= 0 && D2(P.x, P.y + 0.75, t.x, t.y + R) < 1.4) { t.cd = 1.5; if (api.hurt(W, P, 1, 'a rolling boulder', t.x, t.y)) t.hitP = 1; }
+  for (const o of W.things) { if (o === t || o.st === 'gone' || D2(o.x, o.y + 0.4, t.x, t.y + R) > 1.7) continue; if (BREAKS[o.k]) smash(W, o, 'cart', api); else if (o.k === 'tnt') lightTnt(W, o, api, 0.3); else if (o.k === 'mimic') mimicHit(W, o, P, api, 4); else if (o.k === 'geode') crack(W, o, api); }
+  for (const c of W.crawlers) if (!c.dead && D2(c.x, c.y + 0.3, t.x, t.y + R) < 1.5) { c.dead = true; W.stats.kills++; api.addScore(W, LOOT.kill.crawler, c.x, c.y); api.ev(W, 'kill', { what: 'crawler', x: c.x, y: c.y + 0.3 }); }
+  t.gr = (t.gr || 0) - dt; if (t.gr <= 0 && t.gnd) { t.gr = 0.2; api.ev(W, 'boulderroll', { x: t.x, y: t.y }); }
+}
+const alive2 = (P) => !P.dead && !P.inCage;
 // ------------------------------------------------------------------ the mine dog: runs in your footsteps, rides on your back up ladders and through
 // water, fetches gold that lies near, digs where something is buried, and growls at what is not what it seems
 function clearRun(M, x0, x1, y) {
@@ -694,6 +726,7 @@ export function updateThings(W, dt, P, api) {
         if (t.st !== 'gone' && t.run > 20) { t.st = 'gone'; t.t = 0; api.ev(W, 'ratgone', { x: t.x, y: t.y + 0.2 }); }
         break;
       }
+      case 'boulder': stepBoulder(W, t, P, dt, api); break;
       case 'dog': stepDog(W, t, P, dt, api); break;
       case 'drill': if (t.st === 'ride') stepDrill(W, t, P, dt, api); break;
       case 'mimic': {
