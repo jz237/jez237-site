@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { makeFraming } from './framing.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { PartsBoard } from './parts-board.js';
@@ -14,7 +15,7 @@ const parts = [], landmarks = [], raycaster = new THREE.Raycaster(), pointer = n
 let renderer, controls, camera, scene, model, last=performance.now(), pointerStart=null, viewTween=null, lastAppliedAmount=-1,explodeTween=null;
 let board, carCamera, carControls, boardControls, studioObjects=[], studioFog,boardKey='';
 const baseTarget = new THREE.Vector3(0,.7,0);
-const views = {hero:[6,3.15,6.8],side:[9,1.8,0],front:[0,1.8,10],top:[.01,11,.01]};
+let frameCar, followSeparation = false;
 const descriptions = {
  Body:'A painted exterior surface. The Model S silhouette is built from sculpted panels around a low, elongated passenger cabin.',
  Glass:'Glazing from the windshield, panoramic roof or side windows. Separating the glass reveals the shape and layout of the cabin.',
@@ -83,10 +84,10 @@ function init() {
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;
  host.appendChild(renderer.domElement);
- camera=new THREE.PerspectiveCamera(36,1,.05,150);camera.position.fromArray(views.hero);
+ camera=new THREE.PerspectiveCamera(36,1,.05,150);camera.position.set(6,3.2,6.8);
  controls=new OrbitControls(camera,renderer.domElement);controls.target.copy(baseTarget);controls.enableDamping=true;controls.dampingFactor=.065;
  controls.minDistance=2.5;controls.maxDistance=32;controls.maxPolarAngle=Math.PI*.49;controls.autoRotateSpeed=.65;controls.enablePan=true;
- controls.addEventListener('start',()=>{viewTween=null;document.querySelectorAll('[data-view]').forEach(b=>b.classList.remove('active'));});
+ controls.addEventListener('start',()=>{viewTween=null;followSeparation=false;document.querySelectorAll('[data-view]').forEach(b=>b.classList.remove('active'));});
  scene.environment=studioEnvironment(renderer);scene.environmentIntensity=.7;
  scene.add(new THREE.HemisphereLight('#dcefff','#233139',.65));
  const key=new THREE.DirectionalLight('#e0eeff',2.1);key.position.set(3,7,5);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.camera.left=-6;key.shadow.camera.right=6;key.shadow.camera.top=6;key.shadow.camera.bottom=-6;key.shadow.camera.near=.5;key.shadow.camera.far=25;key.shadow.normalBias=.006;key.shadow.bias=-.00005;scene.add(key);
@@ -102,7 +103,7 @@ function init() {
  const positions=[];for(let i=0;i<96;i++){const a=i/96*Math.PI*2;const r=i%8===0?3.29:3.37;positions.push(Math.cos(a)*r,-.025,Math.sin(a)*r,Math.cos(a)*3.43,-.025,Math.sin(a)*3.43);}
  const marks=new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(positions,3)),new THREE.LineBasicMaterial({color:'#64717a',transparent:true,opacity:.32}));scene.add(marks);
  carCamera=camera;carControls=controls;studioFog=scene.fog;studioObjects=scene.children.filter(o=>o.isMesh||o.isLineSegments);
- const resize=()=>{const w=host.clientWidth,h=host.clientHeight;renderer.setSize(w,h);carCamera.aspect=w/h;carCamera.updateProjectionMatrix();if(state.ready){if(state.board)reflowBoard(true);else setView(state.view,true);}};new ResizeObserver(resize).observe(host);resize();
+ const resize=()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h);carCamera.aspect=w/h;carCamera.updateProjectionMatrix();if(state.ready){if(state.board)reflowBoard(true);else if(state.isolated)focusSelected();else setView(state.view,true);}};new ResizeObserver(resize).observe(host);resize();
  renderer.domElement.addEventListener('webglcontextlost',event=>{event.preventDefault();fail(new Error('WebGL context lost'));});
  renderer.domElement.addEventListener('pointerdown',e=>pointerStart={x:e.clientX,y:e.clientY});
  renderer.domElement.addEventListener('pointerup',e=>{if(pointerStart&&Math.hypot(e.clientX-pointerStart.x,e.clientY-pointerStart.y)<6){const hit=pick(e);if(hit)selectPart(hit.userData.part);}pointerStart=null;});
@@ -143,16 +144,17 @@ async function loadModel() {
   if(group==='Battery')part.spread.set(0,0,0);
   parts.push(part);
  }
+ frameCar=makeFraming(parts,camera);
  $('part-count').textContent=parts.length;state.ready=true;document.body.dataset.ready='true';$('loading').hidden=true;
  board=new PartsBoard(parts);scene.add(board.group);
- for(const id of ['explode-button','animate','reset','all-parts','battery-view'])$(id).disabled=false;
+ for(const id of ['explode','explode-button','animate','reset','all-parts','battery-view'])$(id).disabled=false;
  for(const group of ['Body','Glass','Wheels','Cabin','Battery']){
   const part=parts.filter(p=>p.group===group).sort((a,b)=>b.size.length()-a.size.length())[0];
   if(part){const el=document.createElement('span');el.className='landmark';el.textContent=group==='Glass'?'PANORAMIC GLAZING':group==='Wheels'?'WHEEL ASSEMBLIES':group==='Body'?'SCULPTED BODY':group==='Battery'?'BATTERY · SCHEMATIC':'PASSENGER CABIN';$('labels').append(el);landmarks.push({el,part});}
  }
  updateList();updateUI();setView('hero',true);
  // Tour controls and diagnostics for geometry and interaction validation.
- window.modelSStudio={getState:()=>({ready:state.ready,pieces:parts.length,visible:parts.filter(p=>p.mesh.visible).length,amount:state.amount,target:state.target,selected:state.selected?.label??null,isolated:state.isolated,system:state.system,cabin:state.cabin,board:state.board,paint:state.paint,triangles:renderer.info.render.triangles,drawCalls:renderer.info.render.calls}),getParts:()=>parts.map(p=>({id:p.id,name:p.name,group:p.group,position:p.mesh.position.toArray(),base:p.base.toArray(),schematic:p.schematic})),getBoardRectangles:()=>board.rectangles(),showTourView:name=>{if(!['exterior','exploded','battery'].includes(name))return false;reset();document.querySelector('[data-color="#aeb7c2"]').click();if(name==='exploded')setAmount(1);if(name==='battery')$('battery-view').click();return true;}};
+ window.modelSStudio={getState:()=>({view:state.view,ready:state.ready,pieces:parts.length,visible:parts.filter(p=>p.mesh.visible).length,amount:state.amount,target:state.target,selected:state.selected?.label??null,isolated:state.isolated,system:state.system,cabin:state.cabin,board:state.board,paint:state.paint,triangles:renderer.info.render.triangles,drawCalls:renderer.info.render.calls}),getParts:()=>parts.map(p=>({id:p.id,name:p.name,group:p.group,position:p.mesh.position.toArray(),base:p.base.toArray(),schematic:p.schematic})),getBoardRectangles:()=>board.rectangles(),showTourView:name=>{if(!['exterior','exploded','battery'].includes(name))return false;reset();document.querySelector('[data-color="#aeb7c2"]').click();if(name==='exploded')setAmount(1);if(name==='battery')$('battery-view').click();return true;}};
  const initialView=new URLSearchParams(location.search).get('view');if(initialView==='parts')toggleBoard(true);if(initialView==='battery')$('battery-view').click();
 }
 
@@ -168,9 +170,9 @@ function toggleBoard(on){
 }
 function setView(name,immediate=false){
  if(state.board){toggleBoard(false);}
- state.view=name;const aspectFactor=Math.max(1,Math.sqrt(1.4/camera.aspect)),factor=(1+state.target*.9)*aspectFactor;
- const target=baseTarget.clone().add(new THREE.Vector3(state.target*.85,state.target*.6,0));
- const destination=new THREE.Vector3().fromArray(views[name]).sub(baseTarget).multiplyScalar(factor).add(target);
+ state.view=name;
+ const {to:destination,target}=frameCar(name,state.amount);
+ followSeparation=Math.abs(state.amount-state.target)>.00001;
  if(immediate||reducedMotion){camera.position.copy(destination);controls.target.copy(target);viewTween=null;}else viewTween={start:performance.now(),from:camera.position.clone(),to:destination,fromTarget:controls.target.clone(),toTarget:target};
  document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===name));
 }
@@ -181,13 +183,16 @@ function setAmount(value,{fit=true,manual=true,animate=false}={}){
  const duration=reducedMotion?1600:3200;
  explodeTween=animate?{start:performance.now(),from:state.amount,to:state.target,duration}:null;
  if(reducedMotion&&!animate)state.amount=state.target;
- updateUI();if(fit){setView(state.view);if(animate&&viewTween)viewTween.duration=duration;}
+ updateUI();if(fit){followSeparation=true;viewTween=null;}
 }
 function updateUI(){
  const shown=explodeTween?state.amount:state.target;
- $('explode').value=Math.round(shown*100);$('amount').innerHTML=`${String(Math.round(shown*100)).padStart(3,'0')}<span>%</span>`;
- $('assembly-state').textContent=explodeTween?(state.target>state.amount?'Separating the layers…':'Bringing it together…'):state.target<.01?'Beautifully assembled.':state.target<.4?'Beneath the surface.':state.target<.8?'A study in separation.':'Every piece, revealed.';
- $('explode-button').innerHTML=state.target>.5?'↙ Reassemble':'<span aria-hidden="true">↗</span> Explode model';
+ const percent=Math.round(shown*100);
+ $('explode').value=percent;
+ $('explode').style.setProperty('--complete',percent+'%');
+ $('amount').textContent=percent+'%';
+ $('assembly-state').textContent=explodeTween?(state.target>state.amount?'Separating…':'Reassembling…'):state.target<.01?'Assembled':state.target<1?'Layers':'Fully exploded';
+ $('explode-button').textContent=state.target>.5?'Reassemble':'Explode model';
  $('scene-status').textContent=state.board?'ALL-PARTS BOARD':state.isolated?'ISOLATED COMPONENT':state.cabin?'CABIN STUDY':state.system!=='all'?`${state.system.toUpperCase()} STUDY`:state.target>.01?'EXPLODED STUDY':'LIVE 3D / MODEL S PLAID';
 }
 function updateList(){
@@ -216,7 +221,7 @@ function selectPart(part){
 }
 function focusSelected(){
  if(state.board)return;
- if(!state.selected)return;stopSequence();model.updateMatrixWorld(true);
+ if(!state.selected)return;stopSequence();followSeparation=false;model.updateMatrixWorld(true);
  const box=new THREE.Box3().setFromObject(state.selected.mesh),center=box.getCenter(new THREE.Vector3()),size=box.getSize(new THREE.Vector3());
  const radius=Math.max(.12,size.length()/2),distance=radius/Math.sin(THREE.MathUtils.degToRad(camera.fov/2))*Math.max(1,1/camera.aspect)*1.15;
  const direction=camera.position.clone().sub(controls.target).normalize();controls.minDistance=.15;
@@ -249,7 +254,7 @@ function bindControls(){
 function tick(now){
  const dt=Math.min((now-last)/1000,.05);last=now;
  if(state.sequence){state.sequenceTime+=dt;const t=state.sequenceTime;const v=t<1?0:t<6?(t-1)/5:t<9?1:t<14?1-(t-9)/5:0;state.target=v;updateUI();if(t>=15)stopSequence();
-  const target=baseTarget.clone().add(new THREE.Vector3(v*.85,v*.6,0));const direction=camera.position.clone().sub(controls.target).normalize();const distance=new THREE.Vector3().fromArray(views[state.view]).sub(baseTarget).length()*(1+v*.9)*Math.max(1,Math.sqrt(1.4/camera.aspect));controls.target.lerp(target,.05);camera.position.lerp(target.addScaledVector(direction,distance),.05);
+  followSeparation=true;
  }
  if(explodeTween){const t=Math.min(1,(now-explodeTween.start)/explodeTween.duration),ease=t*t*(3-2*t);state.amount=THREE.MathUtils.lerp(explodeTween.from,explodeTween.to,ease);if(t===1){state.amount=explodeTween.to;explodeTween=null;}updateUI();}
  else{state.amount=THREE.MathUtils.damp(state.amount,state.target,reducedMotion?1000:5,dt);if(Math.abs(state.amount-state.target)<.0001)state.amount=state.target;}
@@ -257,6 +262,11 @@ function tick(now){
   const t=state.amount;const spread=THREE.MathUtils.smoothstep(t,.55,1);
   p.mesh.position.copy(p.base).addScaledVector(p.offset,t).addScaledVector(p.spread,spread);
  }lastAppliedAmount=state.amount;}
+ if(followSeparation && state.ready && !state.board && !state.isolated && !viewTween){
+  const pose=frameCar(state.view,state.amount);
+  controls.target.copy(pose.target);camera.position.copy(pose.to);
+  if(state.amount===state.target&&!state.sequence)followSeparation=false;
+ }
  if(viewTween){const t=Math.min(1,(now-viewTween.start)/(viewTween.duration||900)),s=t*t*(3-2*t);camera.position.lerpVectors(viewTween.from,viewTween.to,s);controls.target.lerpVectors(viewTween.fromTarget,viewTween.toTarget,s);if(t===1)viewTween=null;}
  controls.update(dt);
  for(const {el,part} of landmarks){el.hidden=state.board||(!state.labels&&!(part.group==='Battery'&&state.amount>.35))||!part.mesh.visible;if(el.hidden)continue;const p=part.center.clone().add(part.mesh.position).sub(part.base).project(camera);el.hidden=Math.abs(p.x)>.92||Math.abs(p.y)>.92||p.z>1;el.style.left=`${(p.x*.5+.5)*renderer.domElement.clientWidth}px`;el.style.top=`${(-p.y*.5+.5)*renderer.domElement.clientHeight}px`;}

@@ -1,0 +1,104 @@
+/* Exterior viewer. Keep the model, camera controls and transport in one viewport. */
+.studio {--nav-h:64px; --muted:#a5b6c3; --line:#293944; --panel:#111b24; --gutter:clamp(16px,2vw,32px)}
+.studio .topbar {height:var(--nav-h);padding-inline:var(--gutter);background:#0a1016}
+.studio .workspace {grid-template-columns:minmax(0,1fr) clamp(310px,25vw,378px);height:calc(100dvh - var(--nav-h));min-height:0}
+.studio .stage {height:100%;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto;isolation:isolate}
+.scene-area {position:relative;min-height:0;overflow:hidden}
+.studio #viewport,.studio .loading,.studio .labels {position:absolute;inset:0}
+.studio #viewport:focus-visible {outline:2px solid var(--mint);outline-offset:-3px}
+.studio .hero {display:flex;align-items:center;left:var(--gutter);top:22px;gap:16px}
+.studio .hero h1 {font:500 clamp(31px,3.3vw,54px)/1 'Space Grotesk',sans-serif;letter-spacing:-.064em;margin:0}
+.studio .hero h1 em {color:#b4c7d4}
+.studio .hero span {border-left:1px solid #536574;padding-left:15px;font:500 11px/1.55 'Space Grotesk',sans-serif;color:#c6d6e1;letter-spacing:1.6px;text-transform:uppercase}
+.studio .scene-badge {inset:33px var(--gutter) auto auto;color:#b1c3cd;font-size:10px;letter-spacing:1.35px;pointer-events:none}
+.studio .view-toolbar {left:var(--gutter);bottom:16px;background:#0e1821e6;z-index:2}
+.studio .view-toolbar button {font-size:12px;min-height:32px;padding:6px 12px}
+.studio .view-toolbar button:is(.active,:hover) {color:var(--mint);background:#1d3934}
+.studio .gesture-hint {bottom:30px;left:auto;right:var(--gutter);margin:0;color:#c7d3dc;text-shadow:0 1px 5px #000;font-size:11px;letter-spacing:0}
+.studio .gesture-hint span {color:#abc7c9;margin:0 5px}
+.studio .transport {display:flex;position:relative;background:#0c141d;align-items:center;gap:24px;padding:16px var(--gutter);min-width:0}
+.studio .transport .primary {min-width:150px;font-size:14px;min-height:48px}
+.scrub {flex:1;min-width:0}
+.scrub label {margin:0;font-size:12px;color:#deebf2}
+#assembly-state {color:var(--muted);border-left:1px solid #344754;padding-left:10px;margin-left:8px;font-size:11px}
+.scrub output {font-size:17px;line-height:1.2;font-weight:500;color:var(--mint)}
+.studio input[type=range] {margin:0;height:34px;touch-action:pan-y;appearance:none;background:linear-gradient(to right,var(--mint) 0 var(--complete,0%),#465963 var(--complete,0%) 100%) no-repeat center/100% 4px}
+.studio input[type=range]::-webkit-slider-thumb {appearance:none;background:var(--mint);width:17px;height:17px;box-shadow:0 0 0 4px #183832;border-radius:50%}
+.studio input[type=range]::-moz-range-thumb {background:var(--mint);width:17px;height:17px;border-radius:50%;border:none}
+.studio .playback {display:flex;gap:8px;margin:0}
+.studio .playback button,.studio .all-parts {font-size:12px;min-height:44px}
+.studio .inspector {padding:22px;min-width:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#395064 transparent}
+.studio .panel-heading {margin:0 0 14px}
+.studio .eyebrow,.studio .part-detail .eyebrow {font-size:10px;text-transform:uppercase;letter-spacing:1.5px}
+.studio .small-pill {font-size:11px;padding:0;border:none;letter-spacing:.3px}
+.studio .small-pill strong {font-size:12px;color:var(--text)}
+.studio .all-parts {width:100%;background:#193831;color:#baf8e6;border-color:#42675e}
+.studio .control-section {padding:16px 0}
+.studio .control-section h3 {margin:0 0 12px;color:var(--muted)}
+.studio h3 span {font-size:14px}
+.studio select,.studio input[type=search] {font-size:13px;min-height:42px;border-radius:7px}
+.studio .toggle-row button,.studio .selection-actions button,.studio .part-detail p {font-size:12px}
+.studio .toggle-row button {padding:9px 5px}
+.studio .part-detail {min-height:0}
+.studio .part-detail #part-meta {font-size:11px;color:#9eb6c4}
+.studio .selection-actions {margin-top:12px}
+.studio .credits {font-size:12px;line-height:1.65;margin-top:15px}
+.studio .panel-footer {font-size:12px}
+.studio .swatches {gap:10px}
+.studio .swatches span {font-size:12px}
+.studio .swatch {width:29px;height:29px}
+.studio.board-mode .stage {display:block}
+.studio.board-mode .scene-area {height:100%}
+.studio.board-mode #viewport {inset:126px 14px 15px}
+.studio.board-mode :is(.transport,.view-toolbar,.hero,.gesture-hint,.scene-badge){display:none}
+.studio .tooltip {font-size:12px;z-index:4;line-height:1.4;max-width:min(240px,85%)}
+@media(max-width:1140px){
+ .studio .gesture-hint {display:none}
+ .studio .inspector {padding:18px}
+ .studio .transport {gap:15px}
+ #assembly-state {display:none}
+ .studio .transport .primary {min-width:131px;font-size:13px}
+ .studio .playback button {padding:9px;font-size:11px}
+}
+@media(max-width:920px) and (min-width:761px){
+ .studio .workspace {grid-template-columns:minmax(0,1fr) 287px}
+ .studio .playback {gap:5px}
+ .studio .transport {gap:10px;padding:12px}
+ .studio .transport .primary {min-width:112px;padding-inline:5px}
+ .studio .scene-badge {display:none}
+ .studio .swatches {gap:8px}
+ .studio .view-toolbar button {padding-inline:8px}
+}
+@media(max-width:760px){
+ .studio {--nav-h:92px}
+ .studio .topbar {gap:3px}
+ .studio .workspace {display:block;height:auto}
+ .studio .stage {height:clamp(390px,65dvh,655px)}
+ .studio .inspector {display:block;overflow:visible}
+ .studio .hero {top:15px;gap:10px}
+ .studio .hero h1 {font-size:26px}
+ .studio .hero span {font-size:10px;padding-left:10px}
+ .studio .scene-badge,.studio .gesture-hint {display:none}
+ .studio .view-toolbar {inset:auto 8px 6px;display:grid;grid-template-columns:1.42fr repeat(4,1fr);padding:1px}
+ .studio .view-toolbar button {min-height:44px;font-size:11px;padding:6px 0}
+ .studio .transport {padding:10px 15px;display:grid;grid-template-columns:auto 1fr;gap:3px 16px}
+ .studio .transport .primary {min-width:116px}
+ .studio .playback {grid-column:1/-1}
+ .studio .playback button {flex:1;font-size:12px}
+ .studio .swatch {width:32px;height:32px}
+ .studio .swatches {gap:9px}
+ .studio.board-mode #viewport {inset:166px 8px 10px}
+ .studio.board-mode .stage {height:calc(100dvh - var(--nav-h))}
+}
+@media(max-height:555px) and (min-width:761px){
+ .studio {--nav-h:50px}
+ .studio .hero {top:10px}
+ .studio .hero h1 {font-size:23px}
+ .studio .scene-badge,.studio .gesture-hint {display:none}
+ .studio .view-toolbar {bottom:6px;padding:1px}
+ .studio .transport {padding-block:5px}
+ .studio .scrub input {height:29px}
+}
+.tour-embed .studio .workspace {display:block;height:100dvh}
+.tour-embed .studio .stage,.tour-embed .studio .scene-area {display:block;height:100dvh}
+.tour-embed .studio :is(.topbar,.hero,.scene-badge,.view-toolbar,.transport,.gesture-hint,.inspector) {display:none}
