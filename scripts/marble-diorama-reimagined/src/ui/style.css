@@ -299,7 +299,7 @@ input[type=radio]:checked{background:radial-gradient(circle,var(--stamp) 0 5.500
 .dreamt h2{font-size:31px}
 @media (max-width:1180px) and (orientation:landscape),(max-height:800px) and (orientation:landscape){.dreamt h2{font-size:27px}}
 @media (max-height:560px) and (orientation:landscape){.dreamt h2{font-size:21px}}
-@media (max-width:640px) and (orientation:portrait){.dreamt h2{font-size:25px}.par.from{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}@container dock (max-width:350px){.strip .knob{display:none}}}
+@media (max-width:640px) and (orientation:portrait){.dreamt h2{font-size:25px}.par.from{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}@container dock (max-width:396px){.strip .knob{display:none}}}
 @media (max-width:384px) and (orientation:portrait){.knobs{gap:4px}.links{font-size:14px;gap:12px;padding:0 8px}}
 @media (max-width:344px) and (orientation:portrait){.tag h2{font-size:24px}.lower b:not(.long){font-size:32px}.pausebox{padding-inline:20px}.pausebox .card>span{font-size:17px;padding:0 6px 2px}.knobs{gap:2px}.knobs .knob{width:40px}.links{font-size:13px;gap:8px;padding:0 4px}}
 @media (max-height:560px) and (max-width:640px) and (orientation:landscape){.name{padding:8px 22px 7px}.name h1{font-size:20px}.name::after{inset:5px 16px}.links{right:calc(var(--r) + 154px);font-size:13px;gap:12px;padding:0 9px}}
