@@ -1,8 +1,8 @@
 # Marble Madness: Six Living Dioramas
 
 Source of `/games/2026-07-13/marble-madness/diorama/` since December 2026. It replaced the Diorama Workshop, whose
-source is still in `scripts/marble-diorama/`; the published files of that version are in Git history. The older game at
-`../legacy/` is separate and is not built from here.
+source is still in `scripts/marble-diorama/` and now builds to `../original/`. That folder holds its last published files
+unchanged, and is where "The older game" links. `../legacy/` is the July 2026 prototype; do not link to it as the old version.
 
 ```sh
 npm ci

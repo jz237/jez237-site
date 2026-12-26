@@ -49,6 +49,6 @@ http
   })
   .listen(4173, "127.0.0.1", () =>
     console.log(
-      "Preview: http://127.0.0.1:4173/games/2026-07-13/marble-madness/diorama/",
+      "Preview: http://127.0.0.1:4173/games/2026-07-13/marble-madness/original/",
     ),
   );

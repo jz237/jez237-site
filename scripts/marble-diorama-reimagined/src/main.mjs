@@ -401,7 +401,7 @@ const SORRY = {
   other: ['The theatre has stopped', 'Something went wrong in the works. Starting again usually puts it right.'],
 };
 function fatal(e) {
-  console.error(e); if (document.querySelector('.sorry')) return; const el = document.createElement('div'), [title, text] = SORRY[e?.part] || SORRY.other; el.className = 'sorry'; el.setAttribute('role', 'alert'); el.innerHTML = `<div class="boxlabel"><h1>${title}</h1><p>${text}</p><p><a class="plate small" href=""><span>Try again</span></a> <a class="link" href="../legacy/">Play the older game instead</a></p></div>`; document.body.append(el); document.querySelector('#lid')?.remove();
+  console.error(e); if (document.querySelector('.sorry')) return; const el = document.createElement('div'), [title, text] = SORRY[e?.part] || SORRY.other; el.className = 'sorry'; el.setAttribute('role', 'alert'); el.innerHTML = `<div class="boxlabel"><h1>${title}</h1><p>${text}</p><p><a class="plate small" href=""><span>Try again</span></a> <a class="link" href="../original/">Play the older game instead</a></p></div>`; document.body.append(el); document.querySelector('#lid')?.remove();
 }
 const game = new Game(); game.iconPause = game.ui.playPause.firstChild.cloneNode(true); import('./ui/dom.mjs').then((d) => { game.iconPlay = d.icon('play'); });
 $('#view').addEventListener('pointerup', (e) => { game.tapAt = [e.clientX, e.clientY]; }, true); $('#view').addEventListener('pointerdown', (e) => { game.tapAt = [e.clientX, e.clientY]; }, true);

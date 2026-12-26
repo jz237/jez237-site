@@ -3,7 +3,7 @@ import { mkdir, writeFile, readFile, cp } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 const out = new URL(
-  "../../games/2026-07-13/marble-madness/diorama/",
+  "../../games/2026-07-13/marble-madness/original/",
   import.meta.url,
 );
 await mkdir(out, { recursive: true });
