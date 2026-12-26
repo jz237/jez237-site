@@ -1,5 +1,5 @@
 // The sky around the course: layered-card islands, a pop-up book of a sunset, cut-paper clouds, balloons, kites and cranes.
-import { THREE, U, A, quality } from '../../view/kit.mjs';
+import { THREE, U, A, quality, without } from '../../view/kit.mjs';
 import { uv, mix, color, float, vec2, vec3, vec4, smoothstep, fract, sin, cos, abs, max, min, step, clamp, uniform, attribute, positionLocal, positionGeometry, normalGeometry, positionView, positionWorld, length, instanceIndex, hash, floor, atan, transformNormalToView, fwidth, mod, dot, exp, instancedBufferAttribute, normalWorldGeometry } from 'three/tsl';
 import { rng } from '../../sim/math.mjs';
 import { MODE } from '../../sim/sim.mjs';
@@ -60,25 +60,25 @@ function book(course, kit, C) {
 }
 
 // ---------- cut-paper clouds that turn to face the viewer like stage flats ----------
-function cloudGeo(kit, seed) {
+function cloudGeo(kit, seed, fine = 1) {
   const R = rng(seed), n = 5 + Math.floor(R() * 3), f = new Fold(), W = 10, base = []; for (let k = 0; k < n; k++) { const t = ((k + 0.5) / n) * 2 - 1; base.push([t * W * 0.78, 0.6 + (1 - t * t) * (2.1 + R() * 1.8), 1.7 + (1 - t * t) * (1.5 + R() * 1.5)]); }
   [[1, 0, 0, 0], [0.76, -0.9, 0.75, 0.16], [0.5, 0.9, 1.5, 0.3]].forEach(([k, dx, z, lift], j) => { // each sheet a smaller, lighter cloud in front of the last
-    const cs = base.map(([x, y, r]) => [x * k + dx, y * (k * 0.8 + 0.1) - j * 0.35, r * k]), first = cs[0], last = cs[n - 1], L = first[0] - first[2] + 0.02, Q = last[0] + last[2] - 0.02, N = 72, top = (x) => { let y = -9; for (const [a, b, r] of cs) if (Math.abs(x - a) < r) y = Math.max(y, b + Math.sqrt(r * r - (x - a) ** 2)); return y; }, m = 3 + ((seed + j) % 2), low = (x) => { const t = (x - L) / (Q - L); return -0.35 - j * 0.35 - Math.abs(Math.sin(t * Math.PI * m)) ** 0.7 * 1.25 * Math.max(0, Math.sin(t * Math.PI)) ** 0.5; }, o = [];
-    for (let i = 0; i <= N; i++) { const x = Q - (Q - L) * (i / N); o.push([x, Math.max(low(x) + 0.05, top(x))]); } for (let i = 1; i < 40; i++) { const x = L + (Q - L) * (i / 40); o.push([x, low(x)]); }
+    const cs = base.map(([x, y, r]) => [x * k + dx, y * (k * 0.8 + 0.1) - j * 0.35, r * k]), first = cs[0], last = cs[n - 1], L = first[0] - first[2] + 0.02, Q = last[0] + last[2] - 0.02, N = Math.round(72 * fine), U0 = Math.round(40 * fine), top = (x) => { let y = -9; for (const [a, b, r] of cs) if (Math.abs(x - a) < r) y = Math.max(y, b + Math.sqrt(r * r - (x - a) ** 2)); return y; }, m = 3 + ((seed + j) % 2), low = (x) => { const t = (x - L) / (Q - L); return -0.35 - j * 0.35 - Math.abs(Math.sin(t * Math.PI * m)) ** 0.7 * 1.25 * Math.max(0, Math.sin(t * Math.PI)) ** 0.5; }, o = [];
+    for (let i = 0; i <= N; i++) { const x = Q - (Q - L) * (i / N); o.push([x, Math.max(low(x) + 0.05, top(x))]); } for (let i = 1; i < U0; i++) { const x = L + (Q - L) * (i / U0); o.push([x, low(x)]); }
     f.cut(o, 0.3, 0xffffff, 0xffffff, { at: [0, 0, z], colAt: (x, y) => { const v = Math.max(0, Math.min(1, (y + 1.4) / 8 + lift)); return [v, v, v]; } });
-  }); return f.geometry(kit);
+  }); return without(f.geometry(kit), (x, y, z) => [0, 0.75, 1.5].some((s) => Math.abs(z - s + 0.15) < 0.01)); // they always face the viewer: the backs are never seen
 }
-function clouds(kit, items, C) {
+export function clouds(kit, items, fine = 1) {
   const dirV = new V3(), G = new THREE.Group(), face = uniform(0.785), lean = uniform(0.35), count = 4, by = Array.from({ length: count }, () => []); items.forEach((it, i) => by[i % count].push(it));
   by.forEach((list, k) => {
-    const g = cloudGeo(kit, 31 + k * 17), n = list.length, a = new Float32Array(n * 4), b = new Float32Array(n * 4), hi = new Float32Array(n * 3), lo = new Float32Array(n * 3), co = new THREE.Color();
+    const f = fine * (quality.level > 1 ? 1 : 0.6), g = cloudGeo(kit, 31 + k * 17, f), n = list.length, a = new Float32Array(n * 4), b = new Float32Array(n * 4), hi = new Float32Array(n * 3), lo = new Float32Array(n * 3), co = new THREE.Color();
     list.forEach((it, i) => { a.set([...it.pos, it.s], i * 4); b.set([it.yaw || 0, it.flip ? -1 : 1, it.ph ?? i * 0.37, it.drift ?? 0.6], i * 4); co.set(it.hi).toArray(hi, i * 3); co.set(it.lo).toArray(lo, i * 3); });
     const ib = (arr, s) => instancedBufferAttribute(new THREE.InstancedBufferAttribute(arr, s)), pa = ib(a, 4), pb = ib(b, 4), ch = ib(hi, 3), cl = ib(lo, 3);
     const rot = (v) => { const cp = cos(lean), sp = sin(lean), y0 = vec3(v.x, v.y.mul(cp).add(v.z.mul(sp)), v.z.mul(cp).sub(v.y.mul(sp))), yaw = face.add(pb.x), cy = cos(yaw), sy = sin(yaw); return vec3(y0.x.mul(cy).add(y0.z.mul(sy)), y0.y, y0.z.mul(cy).sub(y0.x.mul(sy))); }, q = positionGeometry;
     const v = attribute('color', 'vec3').x, gr = grain(q.xy.add(pb.z.mul(7)), 0.06), gr2 = grain(q.xy, 0.4), body = mix(cl, ch, smoothstep(0.0, 0.92, v.add(gr.r.sub(0.5).mul(0.3)))), cut = step(abs(normalGeometry.z), 0.5), close = smoothstep(115, 65, positionView.z.negate()), edge = cut.mul(close), m = kit.mat({ color: mix(body, color(0xfff3df), edge.mul(smoothstep(0, 0.4, pb.w).mul(0.55).add(0.2))).mul(gr2.g.mul(0.14).add(0.92)), rough: 0.95, xray: false, emissive: body.mul(mix(color(0x8f9cf0), color(0xffc48a), v)).mul(v.mul(0.3).add(0.1)) });
     m.positionNode = rot(vec3(q.x.mul(pb.y), q.y, q.z).mul(pa.w)).add(pa.xyz).add(vec3(sin(U.time.mul(0.11).add(pb.z)).mul(pb.w), sin(U.time.mul(0.23).add(pb.z.mul(3))).mul(0.18), cos(U.time.mul(0.09).add(pb.z)).mul(pb.w))); m.normalNode = transformNormalToView(rot(mix(normalGeometry, vec3(0, 0, 1), cut.mul(close.oneMinus())).mul(vec3(pb.y, 1, 1)))); // far away the cut edge is thinner than a pixel: there it takes the light of the sheet, or it would break into crawling white dashes
     m.side = THREE.DoubleSide;
-    const o = new THREE.InstancedMesh(g, m, n), id = new THREE.Matrix4(); for (let i = 0; i < n; i++) o.setMatrixAt(i, id); o.frustumCulled = false; o.castShadow = o.receiveShadow = true; kit.disposables.push(o); G.add(o);
+    const o = new THREE.InstancedMesh(g, m, n), id = new THREE.Matrix4(); for (let i = 0; i < n; i++) o.setMatrixAt(i, id); o.frustumCulled = false; o.castShadow = o.receiveShadow = true; kit.disposables.push(o); G.add(o); kit.shadeWith(o, cloudGeo(kit, 31 + k * 17, f * 0.4));
   });
   return { object: G, aim(cam) { cam.getWorldDirection(dirV); const y = Math.atan2(-dirV.x, -dirV.z), dy = ((((y - face.value + Math.PI) % TAU) + TAU) % TAU) - Math.PI; face.value += dy * 0.2; lean.value += (Math.asin(Math.max(-1, Math.min(1, -dirV.y))) * 0.72 - lean.value) * 0.2; } };
 }
@@ -98,7 +98,7 @@ export function build(course, kit, own) {
   for (const [x, y, z, s] of [[8, 20, 16, 0.75], [22, 24, 17, 0.6], [1, 15, 25, 0.8], [27, 13, 24, 0.7], [18, 11, 44, 0.75], [30, 8, 38, 0.7], [54, 19, 22, 0.8], [62, 15, 34, 0.75], [66, 9, 48, 0.7], [13, 8, 70, 0.7], [-7, 22, 6, 0.75], [48, 25, 6, 0.6], [44, 7, 52, 0.6], [-6, 13, 46, 0.8], [76, 6, 56, 0.6], [30, 26, -8, 0.8], [44, 22, -10, 0.9], [8, 27, 0, 0.7], [-12, 28, 18, 0.9], [57, 27, 3, 0.8], [12, 31, -14, 0.8], [-20, 18, 38, 0.9], [36, 17, 14, 0.6]]) { const c = near[Math.floor(R() * 2)]; add([x, y, z], s, c[0], c[1], { drift: 1.1 }); }
   for (let k = 0; k < 34; k++) { const a = (k / 34) * TAU + R() * 0.15, u = 1.02 + R() * 0.3, c = near[1 + Math.floor(R() * 3)]; if (Math.sin(a) > 0.45 && Math.abs(Math.cos(a)) < 0.72) continue; add(at(Math.cos(a) * 84 * u, Math.sin(a) * 56 * u, low - 4 + R() * 8), 0.8 + R() * 0.7, c[0], c[1], { drift: 0.8 }); }
   const rim = [[0xf0a493, 0x7470ae], [0xc48aa0, 0x5c5f9f], [0x8f78a8, 0x465090], [0x6370a8, 0x36427c]]; for (let j = 0; j < 4; j++) { const n = 20 + j * 5; for (let k = 0; k < n; k++) { const a = ((k + R() * 0.7) / n) * TAU, rr = 92 + j * 17; if (Math.cos(a - Math.PI / 4) > 0.8) continue; add([C.x + Math.cos(a) * rr, low - 4 - j * 1.5 + R() * 5, C.z + Math.sin(a) * rr], 1.7 + j * 0.45 + R() * 0.8, rim[j][0], rim[j][1], { drift: 0, yaw: 0 }); } }
-  const cl = clouds(kit, list, C); root.add(cl.object); ups.push((dt, s) => cl.aim(s.stage.rig.cam));
+  const cl = clouds(kit, list); root.add(cl.object); ups.push((dt, s) => cl.aim(s.stage.rig.cam));
 
   // ---- the sun: stacked discs of tissue paper, setting behind the far page ----
   { const S = new Fold(), cols = [0xf7c86b, 0xf4a552, 0xee8145, 0xe0603f, 0xc84a45]; cols.forEach((c, k) => { const r = 11 + k * 4.4, n = 80, o = Array.from({ length: n }, (_, i) => { const a = (i / n) * TAU, w = k > 1 && i % 2 ? 1.035 + k * 0.008 : 1; return [Math.cos(a) * r * w, Math.sin(a) * r * w]; }); S.cut(o, 0.5, c, 0xffe7c2, { at: [0, 0, -k * 1.7] }); }); const m = craft(kit, { thin: 0.2, xray: false, detail: 0.05, emissive: (c) => c.mul(0.62) }), sun = kit.mesh(S.geometry(kit), m, { cast: false, receive: true }); sun.position.copy(at(-36, -112, 10)); sun.rotation.set(-0.3, Math.PI / 4, 0, 'YXZ'); root.add(sun); ups.push((dt, s) => { const d = s.stage.rig.cam.position; sun.rotation.y = Math.atan2(d.x - sun.position.x, d.z - sun.position.z); }); }

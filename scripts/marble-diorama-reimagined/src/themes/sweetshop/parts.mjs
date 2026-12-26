@@ -40,9 +40,10 @@ export function dollop(seg = 24, rows = 12) {
   const g = new THREE.CylinderGeometry(1, 1, 1, seg, rows, true), p = g.attributes.position; for (let k = 0; k < p.count; k++) { const v = p.getY(k) + 0.5, a = Math.atan2(p.getZ(k), p.getX(k)), prof = Math.pow(1 - v, 0.62) * (0.92 + 0.13 * Math.sin(v * 19)) * 0.56, rib = 1 + 0.17 * Math.cos((a + v * 3.4) * 6) * Math.min(1, v * 6 + 0.3), r = prof * rib, bend = v * v * 0.14; p.setXYZ(k, Math.cos(a) * r + bend, v ** 0.9 * 1.05, Math.sin(a) * r); } g.computeVertexNormals(); return g;
 }
 /** The bear everyone loves: about 1 unit tall, feet at y = 0, facing +z. arms: false leaves them off. */
-export function bear({ arms = true, up = false } = {}) {
+export function bear({ arms = true, up = false, fine = 1 } = {}) {
+  const sphere = (r, a, b) => new THREE.SphereGeometry(r, Math.max(5, Math.round(a * fine)), Math.max(4, Math.round(b * fine)));
   const W = 0xffffff, L = [paint(sphere(0.3, 18, 14), W, { scale: [1, 1.08, 0.88], at: [0, 0.4, 0] }), paint(sphere(0.255, 18, 14), W, { scale: [1.06, 0.95, 0.95], at: [0, 0.8, 0.02] }), paint(sphere(0.12, 12, 8), W, { scale: [1, 0.75, 0.8], at: [0, 0.74, 0.23] })];
-  for (const s of [-1, 1]) { L.push(paint(sphere(0.105, 12, 8), W, { at: [s * 0.2, 1.0, 0] }), paint(sphere(0.135, 12, 9), W, { scale: [1, 0.85, 1.35], at: [s * 0.18, 0.13, 0.13] }), paint(sphere(0.068, 10, 8), 0xffffff, { rough: 0.1, glow: 0.25, at: [s * 0.1, 0.86, 0.225] }), paint(sphere(0.04, 8, 6), 0x000000, { rough: 0.05, at: [s * 0.095, 0.862, 0.272] })); if (arms) L.push(arm(s).rotateZ(up ? s * 2.4 : 0).translate(s * 0.25, 0.55, 0.05)); }
+  for (const s of [-1, 1]) { L.push(paint(sphere(0.105, 12, 8), W, { at: [s * 0.2, 1.0, 0] }), paint(sphere(0.135, 12, 9), W, { scale: [1, 0.85, 1.35], at: [s * 0.18, 0.13, 0.13] }), paint(sphere(0.068, 10, 8), 0xffffff, { rough: 0.1, glow: 0.25, at: [s * 0.1, 0.86, 0.225] }), paint(sphere(0.04, 8, 6), 0x000000, { rough: 0.05, at: [s * 0.095, 0.862, 0.272] })); if (arms) L.push(arm(s, fine).rotateZ(up ? s * 2.4 : 0).translate(s * 0.25, 0.55, 0.05)); }
   L.push(paint(sphere(0.034, 8, 6), 0x000000, { rough: 0.1, scale: [1.3, 0.8, 1], at: [0, 0.785, 0.32] })); return merge(L);
 }
-export const arm = (s) => paint(capsule(0.09, 0.13, 4, 10), 0xffffff, { rot: [0.9, 0, s * 0.5], at: [s * 0.05, -0.08, 0.09] });
+export const arm = (s, fine = 1) => paint(capsule(0.09, 0.13, Math.round(4 * fine), Math.round(10 * fine)), 0xffffff, { rot: [0.9, 0, s * 0.5], at: [s * 0.05, -0.08, 0.09] });

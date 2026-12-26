@@ -5,7 +5,7 @@ import { TAU, lerp, smooth, norm, cross, clamp, sub, add, mul, len } from '../si
 export default function ultimate() {
   const b = new CourseBuilder({
     id: 'ultimate', name: 'Starglass', classic: 'Ultimate', theme: 'starglass', blurb: 'Obsidian and starlight, adrift inside an antique orrery. Mind the gravity.',
-    time: 96, par: { gold: 54, silver: 66, bronze: 82 }, spawn: [-1.6, 41, 0], baseY: null, thick: 1.1, slope: 1, camera: { dist: 41, pitch: 42 }, seed: 'starglass',
+    time: 96, par: { gold: 57, silver: 70, bronze: 86 }, spawn: [-1.6, 41, 0], baseY: null, thick: 1.1, slope: 1, camera: { dist: 41, pitch: 42 }, seed: 'starglass',
   });
 
   // ---- small vocabulary of this world ----
@@ -42,8 +42,9 @@ export default function ultimate() {
   spoke(D1, 'e', { k: 10, to: 14, w: 5, y1: 38 });
 
   // 3. The pulse: tiles appear in a travelling wave. Run with the light.
-  b.flat({ x: 14, z: -3, w: 3, d: 6, y: 38 }); const T = 2.8, wave = 0.4;
-  for (let i = 0; i < 5; i++) for (const [j, z] of [[0, 1.5], [1, -1.5]]) b.mover({ id: `pulse${i}${'ab'[j]}`, shape: { type: 'box', size: [2.94, 0.5, 2.94] }, pos: [18.5 + i * 3, 37.75, z], mat: 'accent', look: 'pulse', blink: { period: T, on: 0.62, warn: 0.6, phase: j * 0.5 - (i * wave) / T } });
+  b.flat({ x: 14, z: -3, w: 3, d: 6, y: 38 }); const T = 4.2, wave = 0.5; // the light travels six units a second and both lanes glow together for nearly a second: time to look, and to change your mind
+ 
+  for (let i = 0; i < 5; i++) for (const [j, z] of [[0, 1.5], [1, -1.5]]) b.mover({ id: `pulse${i}${'ab'[j]}`, shape: { type: 'box', size: [2.94, 0.5, 2.94] }, pos: [18.5 + i * 3, 37.75, z], mat: 'accent', look: 'pulse', blink: { period: T, on: 0.72, warn: 0.7, phase: j * 0.5 - (i * wave) / T } });
   b.flat({ x: 32, z: -3, w: 3, d: 6, y: 38 });
 
   // 4. Dark matter on the prowl
@@ -61,10 +62,11 @@ export default function ultimate() {
   b.checkpoint({ box: { x: 40, y: 35.5, z: 20, w: 7, h: 4, d: 11 }, spawn: [43.5, 36.6, 25.5] });
 
   // 6. Ride a planet around the brass sun
-  const O = [28, 27], orbit = 7, plan = 2.8, reach = orbit + plan + 0.08, PT = 9;
-  const dock = (sx, x1, w) => b.patch({ nu: 8, nv: 14, size: [Math.abs(x1 - O[0]) - reach, w], skirts: [1, 0, 1, 1], f: (u, v) => { const q = lerp(-0.5, 0.5, v); return [lerp(O[0] + sx * Math.cos(q) * reach, x1, u), 36, lerp(O[1] + Math.sin(q) * reach, O[1] + (v - 0.5) * w, u)]; } });
-  dock(1, 40, 9.4); dock(-1, 15, 8);
-  for (let k = 0; k < 3; k++) b.mover({ id: 'planet' + k, shape: { type: 'cyl', r: plan, h: 0.7 }, pos: [O[0], 35.65, O[1]], mat: 'accent', look: 'planet', motion: { type: 'orbit', r: orbit, period: PT, phase: k / 3 } });
+  const O = [28, 27], orbit = 7, plan = 2.8, reach = orbit + plan + 0.08, PT = 12, planets = 4; // one every three seconds, and it lingers at both docks as if to let you on
+  // The boarding side rises a little toward the brink, so that a marble left to wait rolls back instead of off.
+  const dock = (sx, x1, w, lip = 0) => b.patch({ nu: 8, nv: 14, size: [Math.abs(x1 - O[0]) - reach, w], skirts: [1, 0, 1, 1], f: (u, v) => { const q = lerp(-0.5, 0.5, v); return [lerp(O[0] + sx * Math.cos(q) * reach, x1, u), 36 + lip * (1 - smooth(u)), lerp(O[1] + Math.sin(q) * reach, O[1] + (v - 0.5) * w, u)]; } });
+  dock(1, 40, 9.4, 0.26); dock(-1, 15, 8);
+  for (let k = 0; k < planets; k++) b.mover({ id: 'planet' + k, shape: { type: 'cyl', r: plan, h: 0.7 }, pos: [O[0], 35.65, O[1]], mat: 'accent', look: 'planet', motion: { type: 'orbit', r: orbit, period: PT, phase: k / planets, linger: 0.78 } });
   b.deco({ kind: 'orrery', pos: [O[0], 36, O[1]], orbit });
   b.flat({ x: 10, z: 23, w: 5, d: 8, y: 36 }); wire([[14.7, 36, 23.25], [10.4, 36, 23.25], [10.2, 36, 25.2]]); wire([[14.7, 36, 30.75], [10.4, 36, 30.75], [10.2, 36, 28.8]]);
   b.checkpoint({ box: { x: 10, y: 35.5, z: 23.5, w: 5, h: 4, d: 7 }, spawn: [13, 36.6, 27] });
@@ -96,15 +98,16 @@ export default function ultimate() {
   // 12. Three laser gates on the way down
   const lz = 50, lx = S[0] + 4.9; b.ramp({ x: lx, z: lz, w: 5.2, d: 17, y0: 22.6, y1: 17, dir: 'z' });
   const slope = (z) => lerp(22.6, 17, smooth((z - lz) / 17));
-  for (const [z, left] of [[54.4, 1], [58.6, 0], [62.8, 1]]) { const x = left ? lx : lx + 2.75, y = slope(z); b.hazard({ box: { x, y: y - 0.3, z: z - 0.2, w: 2.45, h: 2, d: 0.4 }, cause: 'laser' }); b.deco({ kind: 'laser', pos: [x, y, z], w: 2.45, left }); }
+  for (const [z, left] of [[54.4, 1], [58.6, 0], [62.8, 1]]) { const w = 2.25, x = left ? lx : lx + 5.2 - w, y = slope(z); b.hazard({ box: { x, y: y - 0.3, z: z - 0.2, w, h: 2, d: 0.4 }, cause: 'laser' }); b.deco({ kind: 'laser', pos: [x, y, z], w, left }); }
 
   b.wind({ box: { x: lx, y: 16.5, z: 51, w: 5.2, h: 8, d: 13 }, force: [0, 0, 0] }); // still air: nobody comes back on this slope, rolling at a laser
   // 13. The slingshot: three quarters of an orbit around the black hole, closer and faster
   const H = [S[0] + 7.5 - 10.5, 67], hy = 13.2, sp = (v) => lerp(10.5, 6.6, smooth(v)), wide = (v) => lerp(2.6, 1.9, smooth(v * 1.6)), ease = (v) => smooth(v * 5) * smooth((1 - v) * 6);
   b.patch({ mat: 'accent', nu: 12, nv: 96, size: [4.4, 40], f: (u, v) => { const s = 2 * u - 1, a = v * 1.5 * Math.PI, r = sp(v) + s * wide(v); return [H[0] + Math.cos(a) * r, lerp(17, 14, smooth(v)) + (s > 0 ? 1.7 * s ** 2.2 : 0.42 * s * s) * ease(v), H[1] + Math.sin(a) * r]; } });
-  const well = b.well({ pos: [H[0], hy, H[1]], r: 12, pull: 38, core: 2.7 }); b.deco({ kind: 'blackhole', pos: [H[0], hy, H[1]] });
+  const well = b.well({ pos: [H[0], hy, H[1]], r: 12, pull: 33, core: 2.5 }); b.deco({ kind: 'blackhole', pos: [H[0], hy, H[1]] });
   b.hazard({ box: { x: H[0] - 4.5, y: 6.5, z: H[1] - 4.5, w: 9, h: 5.7, d: 9 }, cause: 'void' }); // whatever slips past underneath has been swallowed too
   wire(Array.from({ length: 15 }, (_, k) => { const v = 0.01 + (k / 14) * 0.36, a = v * 1.5 * Math.PI, s = k ? 0.93 : 1.02, r = sp(v) - s * wide(v); return [H[0] + Math.cos(a) * r, lerp(17, 14, smooth(v)) + 0.42 * s * s * ease(v), H[1] + Math.sin(a) * r]; })); // a low wire on the inside, until you have found your speed
+  { const inner = Array.from({ length: 6 }, (_, k) => { const v = 0.84 + (k / 5) * 0.16, a = v * 1.5 * Math.PI, s = 0.93, r = sp(v) - s * wide(v); return [H[0] + Math.cos(a) * r, lerp(17, 14, smooth(v)) + 0.42 * s * s * ease(v), H[1] + Math.sin(a) * r]; }); wire([...inner, [H[0] + 3.3, 14, inner[5][2]]]); } // and again at the way out, where a slow marble is drawn back in
   // a marble must never be put back on the orbit at rest (it would fall straight in): start again just above it.
   // The still air here only tells the simulation that this ground is not a safe place to remember.
   b.checkpoint({ box: { x: lx, y: 16.5, z: 64, w: 5.2, h: 3, d: 2.6 }, spawn: [lx + 2.7, 17.7, 65.4] }); b.wind({ box: { x: H[0] - 14, y: 8, z: H[1] - 10, w: 28, h: 9.2, d: 24 }, force: [0, 0, 0] });
@@ -124,14 +127,14 @@ export default function ultimate() {
 
   // autopilot
   const planetAt = (s, a, w) => s.movers.findIndex((o) => { if (!o.m.id.startsWith('planet')) return false; const x = phase(PT, o.m.motion[0].phase, s.t), d = ((x - a + 1.5) % 1) - 0.5; return d > -w && d < w * 0.2; }) >= 0;
-  b.wp([5, 40, 0], { v: 7 }).wp([15.6, 38, 1.5], { v: 5, r: 0.9, gate: (s) => phase(T, 0, s.t) < 0.13 || phase(T, 0, s.t) > 0.97 }).wp([24, 38, 1.5], { v: 8.5 }).wp([33, 38, 1], { v: 8.5 }).wp([39, 38, 2.4], { v: 7 }).wp([42.6, 38, 5], { v: 6 })
+  b.wp([5, 40, 0], { v: 7 }).wp([15.6, 38, 1.5], { v: 5, r: 0.9, gate: (s) => phase(T, 0, s.t) < 0.2 || phase(T, 0, s.t) > 0.97 }).wp([24, 38, 1.5], { v: 7.5 }).wp([33, 38, 1], { v: 7.5 }).wp([38.8, 38, 1.7], { v: 7 }).wp([42.6, 38, 5], { v: 6 })
     .wp([43, 38, 8.4], { v: 7 }).wp([43, 36.4, 19], { v: 8 }).wp([42.6, 36, 23.5], { v: 5 });
   return finishRoute();
 
   function finishRoute() {
     // board whichever planet comes next
-    b.wp([38.9, 36, 26.6], { v: 5, r: 0.8, gate: (s) => { const k = [0, 1, 2].find((q) => { const x = phase(PT, q / 3, s.t); return x > 0.945 && x < 0.985; }); if (k === undefined) return false; ride.on = 'planet' + k; return true; } });
-    const ride = { p: [28, 36, 34], v: 7, r: 1.2, on: 'planet0', at: [0, 0.35, 0], gate: (s) => { const o = mover(s, ride.on), x = phase(PT, o.m.motion[0].phase, s.t); return x > 0.445 && x < 0.55; } }; b.path.push(ride);
+    b.wp([38.9, 36, 26.6], { v: 5, r: 0.8, gate: (s) => { const k = [0, 1, 2, 3].find((q) => { const x = phase(PT, q / planets, s.t); return x > 0.93 && x < 0.995; }); if (k === undefined) return false; ride.on = 'planet' + k; return true; } });
+    const ride = { p: [28, 36, 34], v: 7, r: 1.2, on: 'planet0', at: [0, 0.35, 0], gate: (s) => { const o = mover(s, ride.on), x = phase(PT, o.m.motion[0].phase, s.t); return x > 0.46 && x < 0.55; } }; b.path.push(ride);
     b.wp([15.6, 36, 27], { v: 6.5, r: 1.4 }).wp([11, 36, 27], { v: 6, r: 0.8 }).wp([7.5, 35.9, 27], { v: 7 }).wp([2, 34.6, 28.8], { v: 9.5, r: 1.8 }).wp([-1.2, 33, 33], { v: 9.5, r: 1.8 }).wp([0.2, 31.4, 38], { v: 9.5, r: 1.8 }).wp([5, 30, 40.8], { v: 9, r: 1.6 }).wp([10, 29.5, 41], { v: 6.5 })
       .wp([15.6, 29.5, 38.9], { v: 7, r: 1 }).wp([19, 29.5, 41], { v: 7, r: 1 }).wp([22.4, 29.5, 43.2], { v: 7, r: 1 }).wp([28.5, 29.4, 41.4], { v: 5.5 })
       .wp([32.6, 28.4, 41.6], { v: 4, r: 0.8, gate: (s) => { const a = (((1.05 * s.t) % Math.PI) + Math.PI) % Math.PI; return a > 0.42 && a < 0.85; } })

@@ -4,7 +4,7 @@ import { THREE, U, bump } from '../kit.mjs';
 import {
   uniform, float, vec2, vec3, vec4, color, positionLocal, mix, smoothstep, step, clamp, max, min, abs, dot, length, normalize, fract, floor, exp, cos, sin, atan, sign, luminance, If, Loop, int, fwidth, cross, mx_noise_float, mx_fractal_noise_float, transformNormalToView,
 } from 'three/tsl';
-import { BallMaterial, byLevel, hash3, facets, spectrum, dither, R } from './optics.mjs';
+import { BallMaterial, byLevel, hash3, facets, spectrum, dither, R } from './optics.mjs'; import { snow, gilt } from './keepsakes.mjs';
 
 const C = (hex, dh = 0, s = 1, l = 1) => { const c = new THREE.Color(hex), q = {}; c.getHSL(q); return color(new THREE.Color().setHSL((q.h + dh + 1) % 1, Math.min(1, q.s * s), Math.min(0.97, q.l * l))); };
 const isBlue = (hex) => { const q = {}; new THREE.Color(hex).getHSL(q); return q.h > 0.42 && q.h < 0.75; };
@@ -123,13 +123,15 @@ export function solidLook(type, tint, p, cut) {
   const blue = isBlue(tint), main = C(tint, 0, 1.15, 0.95), v = noise(p.mul(9)), band = smoothstep(-0.05, 0.05, v);
   if (type === 'steel') { const s = steel(tint, blue, {}, p); return { color: mix(s.color, color(0x8d949c), cut), rough: mix(float(0.16), 0.55, cut), metal: 0.9, coat: 0 }; }
   if (type === 'wood') { const s = wood(tint, blue, {}, p); return { color: mix(s.color, color(0xf0c892).mul(noise(vec3(p.x.mul(90), p.y.mul(90), p.z.mul(6))).mul(0.3).add(0.9)), cut), rough: 0.6, coat: cut.oneMinus().mul(0.5) }; }
+  if (type === 'snow') return { color: mix(color(0xbfd6ea), color(0xf6f9ff), band), rough: mix(float(0.03), 0.7, band), coat: band.oneMinus(), clear: band.oneMinus().mul(0.85), stain: vec3(0.86, 0.94, 1) };
+  if (type === 'gilt') { const s = gilt(tint, blue, {}, p); return { color: mix(s.color, color(0x1b2a5e), cut), rough: 0.25, metal: cut.oneMinus().mul(0.4), coat: 0.6 }; }
   if (type === 'rubber') return { color: mix(main, blue ? color(0x7be0ff) : color(0xffd23c), band), rough: 0.3, coat: 0.3 };
   const q = turnY(p.div(R), p.y.div(R).mul(1.75).add(0.4)), near = (x, w) => smoothstep(w, w * 0.6, abs(x)), a = near(q.x.sub(q.z.mul(abs(q.z)).mul(0.5)), 0.13), b = near(q.z.add(q.x.mul(abs(q.x)).mul(0.55)), 0.11), inner = cut.mul(0.9).add(0.1);
   if (type === 'galaxy') return { color: mix(color(0x05040c), main, smoothstep(0.1, 0.5, v)), rough: 0.05, coat: 1, clear: smoothstep(0.0, 0.5, v).mul(0.25).add(0.2), stain: blue ? color(0x7a8cff) : color(0xff5fa8) };
   if (type === 'opal') return { color: mix(main, spectrum(v.mul(0.6).add(blue ? 0.58 : 0.04)), 0.6).mul(0.8), rough: 0.08, coat: 1, clear: float(0.35), stain: blue ? color(0x54c8ff) : color(0xff8a3c) };
   return { color: mix(main, blue ? color(0x10b8c4) : color(0xff9d12), b), rough: 0.03, coat: 1, clear: max(a, b).mul(inner).oneMinus(), stain: mix(C(tint, 0, 0.9, 1.5), vec3(1), 0.22) };
 }
-export const TYPES = { glass, steel, wood, rubber, galaxy, opal, rival };
+export const TYPES = { glass, steel, wood, rubber, galaxy, opal, snow, gilt, rival };
 
 /** Build the material for a type. Returns {material, spec}; spec.caustic and spec.glow tell the floor light how to behave. */
 export function ballMaterial(kit, type, tint = 0xd8432b, opt = {}) {

@@ -3,7 +3,7 @@
 <h1>Audio check</h1>
 <p>Click a button to hear a sound. The automated run is <code>node tools/audio-check.mjs</code>.</p><div id="b"></div>
 <script type="module">
-import { GameAudio } from '../src/audio/audio.mjs';
+import { GameAudio, GROUPS } from '../src/audio/audio.mjs';
 window.GameAudio = GameAudio;
 const EVENTS = window.EVENTS = [
   { type: 'start' }, ...['wall', 'metal', 'glass', 'floor', 'sticky', 'bouncy', undefined, 'nonsense'].flatMap((mat, i) => ['static', 'mover', 'prop', 'actor', 'marble'].map((kind, k) => ({ type: 'impact', speed: 1.2 + i * 3 + k, mat, kind }))),
@@ -78,8 +78,8 @@ window.runAll = async (base) => {
   await drive(au, 0.4, air); await wait(300); rec.take(); await drive(au, 0.5, air); R.airDb = db(rms(rec.take()));
 
   R.events = {}; await wait(1200);
-  for (const e of EVENTS) { rec.take(); au.event({ i: 0, pos: [0, 0, 0], ...e }, {}); await wait(330); const d = rec.take(); (R.events[[e.type, e.mat, e.kind, e.cause].filter(Boolean).join('/')]) = db(peak(d)); }
-  for (const e of EVENTS) au.event(e);                         // all at once, no positions
+  for (const e of EVENTS) { rec.take(); au.event({ i: 0, pos: [0, 0, 0], ...e }, { demo: true }); await wait(330); const d = rec.take(); (R.events[[e.type, e.mat, e.kind, e.cause].filter(Boolean).join('/')]) = db(peak(d)); }
+  for (const e of EVENTS) au.event(e, { demo: true });                         // all at once, no positions
   await wait(200); R.barragePeak = peak(rec.take()); R.shots = au._shots.size; R.hits = [...au._shots].filter((s) => s.hit).length;
   for (const u of ['ui_move', 'ui_ok', 'ui_back', 'page', 'dome', 'assemble', 'nope']) { au.ui(u); await wait(80); }
 
@@ -94,6 +94,11 @@ window.runAll = async (base) => {
   let beats = 0; const play = au.play; au.play = function (k, o) { if (k === 'heart' && o.when) beats++; return play.call(au, k, o); };
   R.level = { bass: 0, mid: 0, high: 0 };
   await drive(au, 5, () => { const l = au.level(); for (const k in l) R.level[k] = Math.max(R.level[k], Math.round(l[k] * 100) / 100); return { marbles: [{ pos: [0, 0, 0], speed: 0, grounded: true, mat: 'floor', alive: true }], timeLeft: 4 }; });
+  au._setHurry(false); R.cloth = []; R.joined = []; let notes = 0; au.play = function (k, o) { if (k.startsWith('bell_')) notes++; return play.call(au, k, o); }; au.event({ type: 'start' }, {});
+  for (const sp of [0, 10]) { let x = 0; await drive(au, 2.2, (t, dt) => ({ marbles: [{ pos: [x += sp * dt, 0, 0], speed: sp, grounded: true, mat: 'floor', alive: true }], listener: { pos: [x, 14, 14], right: [1, 0, 0] }, timeLeft: 60, intensity: 0.4 })); notes = 0; await drive(au, 2, (t, dt) => ({ marbles: [{ pos: [x += sp * dt, 0, 0], speed: sp, grounded: true, mat: 'floor', alive: true }], listener: { pos: [x, 14, 14], right: [1, 0, 0] }, timeLeft: 60, intensity: 0.4 })); R.joined.push(notes); R.cloth.push(Math.round(au.n.musicLP.frequency.value)); }
+  au.setPaused(true); await wait(700); R.cloth.push(Math.round(au.n.musicLP.frequency.value)); au.setPaused(false);
+  R.bag = Object.entries(GROUPS).map(([g, list]) => { const V = au._voice, heard = [], sp = au._load; au._load = () => Promise.resolve(null); for (let i = 0; i < list.length * 3; i++) { au._speak(g, g, 1); heard.push(V.now.key); V.now = null; } au._load = sp; let all = true; for (let i = 1; i < heard.length; i++) if (heard[i] === heard[i - 1]) all = false; return all && new Set(heard).size === list.length; });
+  au._setHurry(true); await wait(3200);
   au.play = play; R.beats = beats; R.rate = au._track.src.playbackRate.value;
   // clock model against the audio thread
   R.pos = au._track.pos; R.errors = au.errors; R.failed = au.failed || []; R.offline = au.offline || null; R.shotsLeft = au._shots.size;

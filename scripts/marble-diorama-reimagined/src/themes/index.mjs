@@ -6,5 +6,6 @@ import papersky from './papersky.mjs';
 import sweetshop from './sweetshop.mjs';
 import starglass from './starglass.mjs';
 import './dream.mjs'; // light, scenery and trimmings for generated courses (course.dream); hand-made courses are untouched
+import './living/index.mjs'; // one living thing and a finish of its own for every world, dreams included
 export const THEMES = { basic, workbench, clockwork, porcelain, papersky, sweetshop, starglass };
 export const getTheme = (id) => THEMES[id] || basic;

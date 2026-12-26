@@ -1,7 +1,7 @@
 // The promises the simulation makes to a player: no endless deaths, no death in mid-air, rails that hold, shortcuts that
 // never cost anything, no pocket without a way out, and a fair place to come back to. Runs in about twenty seconds.
 import test from 'node:test'; import assert from 'node:assert/strict'; import RAPIER from '@dimforge/rapier3d-compat';
-import { Sim, MARBLES, MODE } from '../src/sim/sim.mjs'; import { Pilot } from '../src/sim/pilot.mjs'; import { CourseBuilder } from '../src/sim/builder.mjs'; import { getCourse, ORDER } from '../src/courses/index.mjs'; import { HAND } from '../src/courses/beginner.mjs';
+import { Sim, MARBLES, MODE } from '../src/sim/sim.mjs'; import { Pilot } from '../src/sim/pilot.mjs'; import { CourseBuilder } from '../src/sim/builder.mjs'; import { getCourse, ORDER } from '../src/courses/index.mjs'; import { HAND, handTime } from '../src/courses/beginner.mjs';
 await RAPIER.init({});
 const ALL = MARBLES.map((m) => m.id), rest = { x: 0, z: 0 }, show = (p) => p.map((v) => v.toFixed(1)).join(', ');
 const make = (id, o = {}) => { const s = new Sim(RAPIER, typeof id === 'string' ? getCourse(id) : id, { timed: false, ...o }); s.start(); for (let k = 0; k < 3; k++) s.step(); s.drain(); return s; };
@@ -26,7 +26,7 @@ test('guard rails hold every marble at every speed', () => {
   assert.deepEqual(over, []);
 });
 
-test('the railing of the moon bridge is real', () => { for (const side of [-1, 1]) for (const push of [0.4, 1]) { const s = make('intermediate'); s.t = 5.8 * 20 + 2.6; s.step(); const m = put(s, [47, 16.65, 44]); assert.ok(!run(s, 1.2, () => ({ x: 0, z: side * push }), () => m.p[1] < 15.2), `rolled off at ${show(m.p)}`); s.dispose(); } });
+test('the railing of the moon bridge is real', () => { for (const side of [-1, 1]) for (const push of [0.4, 1]) { const s = make('intermediate'); s.t = 8 * 20 + 3.4; s.step(); const m = put(s, [47, 16.65, 44]); assert.ok(!run(s, 1.2, () => ({ x: 0, z: side * push }), () => m.p[1] < 15.2), `rolled off at ${show(m.p)}`); s.dispose(); } });
 
 test('the wooden ball fits its gutter and no marble does', () => {
   for (const marble of ALL) {
@@ -59,8 +59,8 @@ for (const [name, [id, cut, marble = 'glass']] of Object.entries(SHORT)) test(`s
 test('on the main road nobody is credited with a place they have not reached', () => { for (const id of ORDER) { const s = make(id), p = new Pilot(s), m = s.marbles[0]; while (s.phase === 'run' && s.t < 110) { s.step([p.update()]); if (s.phase === 'run') assert.ok(m.progress <= p.k + 3, `${id}: at waypoint ${p.k}, credited with ${m.progress}`); } assert.equal(s.phase, 'done', id); assert.equal(m.falls, 0, id); assert.equal(m.score >= 100 * s.path.length, true); s.dispose(); } });
 
 test('the gem at the tip of the minute hand can be fetched', () => {
-  const s = make('beginner'), P = s.path, line = (odd, a, b) => (q) => { const x = q.t / HAND.period + HAND.phase, f = x - Math.floor(x); return Math.floor(x) % 2 === odd && f > a && f < b; };
-  const path = [...P.slice(0, find(P, 41, 15.7)), { ...P[find(P, 41, 15.7)], gate: line(1, 0.2, 0.5) }, w([47.2, 25, 15.7], { v: 4.5, r: 0.3 }), { ...P[find(P, 41, 15.7)], v: 6, r: 1.2, gate: line(0, 0.2, 0.75) }, ...P.slice(find(P, 41, 24))], pilot = new Pilot(new Proxy(s, { get: (t, k) => (k === 'path' ? path : Reflect.get(t, k, t)) }));
+  const s = make('beginner'), P = s.path, across = HAND.cycle - HAND.rest, line = (a, b) => (q) => { const x = handTime(q.t); return x > a && x < b; };
+  const path = [...P.slice(0, find(P, 41, 15.7)), { ...P[find(P, 41, 15.7)], gate: line(across - 0.15, across + 0.5) }, w([47.2, 25, 15.7], { v: 4.5, r: 0.3 }), { ...P[find(P, 41, 15.7)], v: 6, r: 1.2, gate: line(HAND.swing, 6) }, ...P.slice(find(P, 41, 24))], pilot = new Pilot(new Proxy(s, { get: (t, k) => (k === 'path' ? path : Reflect.get(t, k, t)) }));
   while (s.t < 40 && !s.taken[2]) s.step([pilot.update()]); assert.equal(s.taken[2], 1); while (s.phase === 'run' && s.t < 90) s.step([pilot.update()]); assert.equal(s.phase, 'done'); assert.equal(s.marbles[0].falls, 0); s.dispose();
 });
 
@@ -79,7 +79,7 @@ test('coming back on the round of the ink is safe, waiting or rolling on, and on
 });
 test('the weights of Paper Sky never hit a marble that has just come back', () => {
   const s = make('aerial'), m = put(s, [35, 29.55, 36.5]), spots = []; for (let x = 35; x > 20.6; x -= 0.35) { put(s, [x, 29.55, 36.5]); for (let k = 0; k < 40; k++) s.step(); const p = m.safe.p; if (p[0] > 20 && p[0] < 36 && !spots.some((q) => Math.abs(q[0] - p[0]) < 0.2)) spots.push(p.slice()); }
-  assert.ok(spots.length > 0); for (const p of spots) for (const t0 of [0, 0.8, 1.6, 2.4]) { s.t = 32 + t0; put(s, p); run(s, 3.3); assert.ok(Math.hypot(m.p[0] - p[0], m.p[2] - p[2]) < 0.7, `knocked away from ${show(p)}`); } s.dispose();
+  assert.ok(spots.length > 0); for (const p of spots) for (const t0 of [0, 0.8, 1.6, 2.4]) { s.t = 32 + t0; put(s, p); run(s, 4.1); assert.ok(Math.hypot(m.p[0] - p[0], m.p[2] - p[2]) < 0.7, `knocked away from ${show(p)}`); } s.dispose();
 });
 
 // ---- never stuck ----

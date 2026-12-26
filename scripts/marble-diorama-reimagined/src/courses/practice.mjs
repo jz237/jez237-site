@@ -9,7 +9,7 @@ import { CourseBuilder } from '../sim/builder.mjs';
 import { smooth, lerp } from '../sim/math.mjs';
 
 export default function practice() {
-  const b = new CourseBuilder({ id: 'practice', name: 'First Light', classic: 'Practice', theme: 'workbench', blurb: 'Dawn on the toymaker’s bench. Painted blocks, green baize and a very long queue of dominoes.', time: 60, par: { gold: 40, silver: 48, bronze: 57 }, spawn: [3.6, 31, 4.5], spawn2: [2.4, 31, 6.4], baseY: 0, killY: 0.7, camera: { dist: 39, pitch: 41 } });
+  const b = new CourseBuilder({ id: 'practice', name: 'First Light', classic: 'Practice', theme: 'workbench', blurb: 'Dawn on the toymaker’s bench. Painted blocks, green baize and a very long queue of dominoes.', time: 72, grace: 12, par: { gold: 40, silver: 49, bronze: 58 }, spawn: [3.6, 31, 4.5], spawn2: [2.4, 31, 6.4], baseY: 0, killY: 0.7, camera: { dist: 39, pitch: 41 } });
   // ---- small local vocabulary ----
   const post = (x, y, z) => b.deco({ kind: 'post', pos: [x, y, z] });
   const rail = (pts, o = {}) => { b.rail({ pts, ...o }); let run = 0; pts.forEach((p, k) => { const q = pts[k - 1]; if (q) run += Math.hypot(p[0] - q[0], p[2] - q[2]); if (!q || run > 2.2 || k === pts.length - 1) { post(...p); run = 0; } if (q && pts.length < 4) { const L = Math.hypot(p[0] - q[0], p[2] - q[2]), n = Math.floor(L / 2.6); for (let i = 1; i <= n; i++) { const t = i / (n + 1); post(lerp(q[0], p[0], t), lerp(q[1], p[1], t), lerp(q[2], p[2], t)); } } }); };
@@ -31,7 +31,7 @@ export default function practice() {
     const pts = [[20.2, 4.5], [21.3, 4.3], [22.4, 3.8], [23.4, 3.0], [24.4, 2.3], [25.5, 1.9], [26.7, 1.75], [27.9, 1.75], [29.1, 1.9], [30.2, 2.35], [31.0, 3.15], [31.45, 4.2], [31.6, 5.4], [31.6, 6.6], [31.6, 8.0]];
     let k = 0, carry = 0; const step = 0.82, at = [];
     for (; k < pts.length - 1; k++) { const [x0, z0] = pts[k], [x1, z1] = pts[k + 1], L = Math.hypot(x1 - x0, z1 - z0); for (let s = carry; s < L; s += step) { at.push([lerp(x0, x1, s / L), lerp(z0, z1, s / L), Math.atan2(z1 - z0, x1 - x0)]); carry = s + step - L; } }
-    at.forEach(([x, z, a], i) => b.prop({ shape: { type: 'box', size: [0.3, 1.75, 0.95] }, pos: [x, 27.885, z], yaw: -a * 180 / Math.PI, density: 0.12, look: 'domino', i }));
+    at.forEach(([x, z, a], i) => b.prop({ shape: { type: 'box', size: [0.3, 1.75, 0.95] }, pos: [x, 27.885, z], yaw: -a * 180 / Math.PI, density: 0.12, friction: 0.5, look: 'domino', i })); // smooth enough that a fallen heap slides aside: it used to hold slow marbles fast
     // the ball's own little run: beside the ramp, round the outside of the bend, under the hills, to a bell in the corner
     const run = [[31.6, 26.98, 11], [31.85, 26.85, 12], [33.0, 26.2, 13.6], [34.2, 25.0, 17], [34.1, 24.0, 21], [32.4, 23.0, 25.8], [28.6, 22.1, 29.6], [23.4, 21.4, 31.2], [17.6, 20.7, 31.3], [12.6, 20.05, 30.9], [11.5, 19.95, 30.8]];
     // Its mouth is a low hoop: the ball (0.84 across) rolls under it, a marble (1.0) can neither squeeze between the posts nor climb over.

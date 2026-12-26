@@ -167,7 +167,7 @@ export function roomImpulse(ctx, { size = 0.6, bright = 0.5, pre = 0.006 }) {
   return buf;
 }
 
-const SCALES = { cabinet: [0, 2, 3, 7, 10], workbench: [0, 2, 4, 7, 9], clockwork: [0, 3, 5, 7, 10], porcelain: [0, 2, 4, 7, 11], papersky: [0, 2, 4, 7, 9], sweetshop: [0, 4, 5, 7, 9], starglass: [0, 2, 3, 7, 8], dream: [0, 2, 4, 6, 9] };
+export const SCALES = { cabinet: [0, 2, 3, 7, 10], workbench: [0, 2, 4, 7, 9], clockwork: [0, 3, 5, 7, 10], porcelain: [0, 2, 4, 7, 11], papersky: [0, 2, 4, 7, 9], sweetshop: [0, 4, 5, 7, 9], starglass: [0, 2, 3, 7, 8], dream: [0, 2, 4, 6, 9] };
 
 /** Stand-in music when a track cannot be loaded: eight bars of plucked notes over a soft drone. */
 export function synthMusic(ctx, theme) {

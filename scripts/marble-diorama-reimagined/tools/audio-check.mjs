@@ -53,10 +53,13 @@ try {
     ok('barrage stays under full scale', R.barragePeak < 1, `peak ${R.barragePeak.toFixed(3)}, ${R.shots} shots, ${R.hits} impacts`);
     ok('at most ten impacts', R.hits <= 10);
     if (real) {
-      ok('voice: one line at a time, no nagging', R.say[0] && !R.say[1] && R.say[2] && /^goal[12]$/.test(R.speaking) && !R.nag, JSON.stringify([R.say, R.speaking, R.nag]));
-      ok('voice: priority interrupts', R.interrupt && R.now === 'gold', R.now);
+      ok('voice: one line at a time, no nagging', R.say[0] && !R.say[1] && R.say[2] && /^goal\d$/.test(R.speaking) && !R.nag, JSON.stringify([R.say, R.speaking, R.nag]));
+      ok('voice: priority interrupts', R.interrupt && /^gold\d?$/.test(R.now), R.now);
     }
     ok('last ten seconds: faster, with a heartbeat', R.rate > 1.03 && R.beats >= 8, `rate ${R.rate.toFixed(4)}, ${R.beats} beats in 5 s`);
+    ok('no line comes back before the others were heard', R.bag.every((n) => n), JSON.stringify(R.bag));
+    ok('music opens with speed', R.cloth[0] < 5000 && R.cloth[1] > 14000 && R.cloth[2] < 490, `low-pass standing ${R.cloth[0]}, fast ${R.cloth[1]}, paused ${R.cloth[2]} Hz`);
+    ok('the instrument joins at speed only', R.joined[0] === 0 && R.joined[1] > 3, JSON.stringify(R.joined));
     ok('level() moves', Math.min(R.level.bass, R.level.mid, real ? R.level.high : 1) > 0.02, JSON.stringify(R.level));
   }
 } catch (e) { problems.push(String(e)); console.error(e); }

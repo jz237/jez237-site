@@ -32,7 +32,11 @@ export class Input {
     if (t.orbit) { if (this.panning && t.mouse && (e.buttons & 6 || e.shiftKey)) this.on.pan?.(dx, dy); else this.on.orbit(dx, dy); return; }
     if (t.mouse && this.s.mouse === 'ball') { const k = 0.05 * this.s.sense; this.ball = unit(this.ball[0] + dx * k, this.ball[1] - dy * k); }
   }
-  up(e) { const t = this.touches.get(e.pointerId); if (!t) return; this.touches.delete(e.pointerId); if (this.sticks[t.side] === t) this.sticks[t.side] = null; if (this.gesture?.p.includes(t)) this.gesture = null; if (!this.live && t.orbit) this.on.swipe?.(t.x - t.x0, t.y - t.y0, t.mouse, performance.now() - (t.at || 0)); }
+  up(e) { const t = this.touches.get(e.pointerId); if (!t) return; this.touches.delete(e.pointerId); if (this.sticks[t.side] === t) this.sticks[t.side] = null; if (this.gesture?.p.includes(t)) this.gesture = null; if (this.live && !this.free && !t.mouse) this.handOver(t.side); if (!this.live && t.orbit) this.on.swipe?.(t.x - t.x0, t.y - t.y0, t.mouse, performance.now() - (t.at || 0)); }
+  /** The steering finger left the glass while another rests on it: that one steers from where it is. */
+  handOver(side) { if (this.sticks[side]) return; for (const o of this.touches.values()) if (!o.mouse && o.side === side) { o.turbo = o.camera = o.orbit = false; o.stick = true; o.x0 = o.x; o.y0 = o.y; this.sticks[side] = o; return; } }
+  /** The device was turned round: what the hands were doing no longer means anything. */
+  turned() { this.release(); this.recentre(); }
   async enableTilt(on) {
     if (this.tiltOn) { removeEventListener('deviceorientation', this.tiltOn); this.tiltOn = null; this.tilt = [0, 0]; } if (!on || typeof DeviceOrientationEvent === 'undefined') return false;
     try { if (DeviceOrientationEvent.requestPermission && (await DeviceOrientationEvent.requestPermission()) !== 'granted') return false; } catch { return false; } this.rest = null; this.tiltSeen = false;

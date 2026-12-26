@@ -85,201 +85,381 @@
  "voice": {
   "welcome": {
    "file": "voice/welcome.mp3",
-   "gain": 1,
+   "gain": 1.354,
    "duration": 2.352,
    "text": "Ah. You found the cabinet."
   },
-  "ready": {
-   "file": "voice/ready.mp3",
-   "gain": 1,
-   "duration": 0.621,
-   "text": "Ready."
-  },
   "go": {
    "file": "voice/go.mp3",
-   "gain": 1,
+   "gain": 0.903,
    "duration": 1.145,
    "text": "Off you roll!"
   },
   "w_workbench": {
    "file": "voice/w_workbench.mp3",
-   "gain": 1,
+   "gain": 1.493,
    "duration": 2.646,
    "text": "First Light. Mind the dominoes."
   },
   "w_clockwork": {
    "file": "voice/w_clockwork.mp3",
-   "gain": 1,
+   "gain": 1.391,
    "duration": 3.669,
    "text": "The Clockwork Orchard. Everything turns."
   },
   "w_porcelain": {
    "file": "voice/w_porcelain.mp3",
-   "gain": 1,
+   "gain": 1.477,
    "duration": 3.01,
    "text": "Porcelain Tide. Do not chip anything."
   },
   "w_papersky": {
    "file": "voice/w_papersky.mp3",
-   "gain": 1,
+   "gain": 1.6,
    "duration": 2.437,
    "text": "Paper Sky. Don't look down."
   },
   "w_sweetshop": {
    "file": "voice/w_sweetshop.mp3",
-   "gain": 1,
+   "gain": 0.996,
    "duration": 4.402,
    "text": "The Upside-Down Sweetshop. Everything you know is wrong."
   },
   "w_starglass": {
    "file": "voice/w_starglass.mp3",
-   "gain": 1,
+   "gain": 1.27,
    "duration": 3.26,
    "text": "Starglass. The last one I ever made."
   },
   "w_dream": {
    "file": "voice/w_dream.mp3",
-   "gain": 1,
+   "gain": 1.088,
    "duration": 3.579,
    "text": "I dreamed this one. I can't promise it's safe."
   },
   "hurry": {
    "file": "voice/hurry.mp3",
-   "gain": 1,
+   "gain": 1.196,
    "duration": 0.935,
    "text": "Ten seconds."
   },
-  "fall1": {
-   "file": "voice/fall1.mp3",
-   "gain": 1,
-   "duration": 0.91,
-   "text": "Oh, dear."
-  },
   "fall2": {
    "file": "voice/fall2.mp3",
-   "gain": 1,
+   "gain": 1.6,
    "duration": 0.965,
    "text": "I'll fetch another."
   },
   "fall3": {
    "file": "voice/fall3.mp3",
-   "gain": 1,
+   "gain": 1.213,
    "duration": 1.554,
    "text": "They don't bounce, you know."
   },
   "fall4": {
    "file": "voice/fall4.mp3",
-   "gain": 1,
+   "gain": 1.331,
    "duration": 0.99,
    "text": "Mind the edge."
   },
   "shatter1": {
    "file": "voice/shatter1.mp3",
-   "gain": 1,
+   "gain": 1.6,
    "duration": 1.459,
-   "text": "That was my favourite."
+   "text": "That was my favorite."
   },
   "shatter2": {
    "file": "voice/shatter2.mp3",
-   "gain": 1,
+   "gain": 1.453,
    "duration": 0.925,
    "text": "Sweep, sweep."
   },
   "ink": {
    "file": "voice/ink.mp3",
-   "gain": 1,
+   "gain": 1.113,
    "duration": 1.678,
    "text": "Well, that won't wash out."
   },
   "steelie": {
    "file": "voice/steelie.mp3",
-   "gain": 1,
+   "gain": 1.485,
    "duration": 1.813,
    "text": "Watch the black one."
   },
   "crystal": {
    "file": "voice/crystal.mp3",
-   "gain": 1,
+   "gain": 1.116,
    "duration": 1.728,
    "text": "Lovely find."
   },
   "crystals": {
    "file": "voice/crystals.mp3",
-   "gain": 1,
+   "gain": 1.065,
    "duration": 2.601,
    "text": "All three! Clever thing."
   },
   "goal1": {
    "file": "voice/goal1.mp3",
-   "gain": 1,
+   "gain": 1.588,
    "duration": 1.399,
    "text": "Beautifully rolled."
   },
-  "goal2": {
-   "file": "voice/goal2.mp3",
-   "gain": 1,
-   "duration": 0.885,
-   "text": "Home."
-  },
   "clean": {
    "file": "voice/clean.mp3",
-   "gain": 1,
+   "gain": 1.197,
    "duration": 1.539,
    "text": "Not a scratch on it."
   },
   "record": {
    "file": "voice/record.mp3",
-   "gain": 1,
+   "gain": 1.279,
    "duration": 1.848,
    "text": "A new record. Write it down."
   },
   "gold": {
    "file": "voice/gold.mp3",
-   "gain": 1,
+   "gain": 0.961,
    "duration": 0.86,
    "text": "Gold!"
   },
   "timeup": {
    "file": "voice/timeup.mp3",
-   "gain": 1,
+   "gain": 1.583,
    "duration": 1.918,
    "text": "Time, I'm afraid."
   },
   "demo": {
    "file": "voice/demo.mp3",
-   "gain": 1,
+   "gain": 1.6,
    "duration": 1.09,
    "text": "Let me show you."
   },
   "daily": {
    "file": "voice/daily.mp3",
-   "gain": 1,
+   "gain": 1.208,
    "duration": 2.921,
    "text": "Today's dream, and only today's."
   },
   "finale": {
    "file": "voice/finale.mp3",
-   "gain": 1,
+   "gain": 1.25,
    "duration": 3.265,
    "text": "You've rolled them all. The cabinet is yours."
   },
   "p1": {
    "file": "voice/p1.mp3",
-   "gain": 1,
+   "gain": 1.058,
    "duration": 1.01,
    "text": "Red wins it."
   },
   "p2": {
    "file": "voice/p2.mp3",
-   "gain": 1,
+   "gain": 1.232,
    "duration": 1.224,
    "text": "Blue wins it."
   },
   "unlock": {
    "file": "voice/unlock.mp3",
-   "gain": 1,
+   "gain": 1.251,
    "duration": 2.147,
    "text": "Something new in the marble tray."
+  },
+  "ready1": {
+   "file": "voice/ready1.mp3",
+   "gain": 1.415,
+   "duration": 0.825,
+   "text": "Are you ready?"
+  },
+  "ready2": {
+   "file": "voice/ready2.mp3",
+   "gain": 1.362,
+   "duration": 1.369,
+   "text": "Steady hands, now."
+  },
+  "ready3": {
+   "file": "voice/ready3.mp3",
+   "gain": 1.431,
+   "duration": 1.135,
+   "text": "Ready when you are."
+  },
+  "go2": {
+   "file": "voice/go2.mp3",
+   "gain": 1.056,
+   "duration": 1.12,
+   "text": "Away you go."
+  },
+  "go3": {
+   "file": "voice/go3.mp3",
+   "gain": 1.381,
+   "duration": 1.185,
+   "text": "Gently does it."
+  },
+  "go4": {
+   "file": "voice/go4.mp3",
+   "gain": 0.93,
+   "duration": 1.673,
+   "text": "And down we go."
+  },
+  "check1": {
+   "file": "voice/check1.mp3",
+   "gain": 1.284,
+   "duration": 1.06,
+   "text": "Safe ground."
+  },
+  "check2": {
+   "file": "voice/check2.mp3",
+   "gain": 1.254,
+   "duration": 1.579,
+   "text": "So far, so good."
+  },
+  "check3": {
+   "file": "voice/check3.mp3",
+   "gain": 1.145,
+   "duration": 0.985,
+   "text": "Catch your breath."
+  },
+  "check4": {
+   "file": "voice/check4.mp3",
+   "gain": 1.205,
+   "duration": 1.324,
+   "text": "Nicely steered."
+  },
+  "hurry2": {
+   "file": "voice/hurry2.mp3",
+   "gain": 1.305,
+   "duration": 1.209,
+   "text": "Ten seconds left."
+  },
+  "hurry3": {
+   "file": "voice/hurry3.mp3",
+   "gain": 1.247,
+   "duration": 1.758,
+   "text": "Quickly now. Ten seconds."
+  },
+  "fall5": {
+   "file": "voice/fall5.mp3",
+   "gain": 1.6,
+   "duration": 2.462,
+   "text": "Oh dear, oh dear."
+  },
+  "fall6": {
+   "file": "voice/fall6.mp3",
+   "gain": 1.15,
+   "duration": 1.214,
+   "text": "Down it went."
+  },
+  "fall7": {
+   "file": "voice/fall7.mp3",
+   "gain": 0.989,
+   "duration": 1.973,
+   "text": "I have a drawer full of those."
+  },
+  "fall8": {
+   "file": "voice/fall8.mp3",
+   "gain": 1.28,
+   "duration": 1.738,
+   "text": "Never mind. Try again."
+  },
+  "shatter3": {
+   "file": "voice/shatter3.mp3",
+   "gain": 1.076,
+   "duration": 1.549,
+   "text": "That's one for the floor."
+  },
+  "shatter4": {
+   "file": "voice/shatter4.mp3",
+   "gain": 1.24,
+   "duration": 1.125,
+   "text": "Fetch the dustpan."
+  },
+  "goal3": {
+   "file": "voice/goal3.mp3",
+   "gain": 1.289,
+   "duration": 1.469,
+   "text": "Home at last."
+  },
+  "goal4": {
+   "file": "voice/goal4.mp3",
+   "gain": 1.315,
+   "duration": 1.165,
+   "text": "Safely home."
+  },
+  "goal5": {
+   "file": "voice/goal5.mp3",
+   "gain": 1.092,
+   "duration": 2.447,
+   "text": "And there it rests. Well done."
+  },
+  "record2": {
+   "file": "voice/record2.mp3",
+   "gain": 1.069,
+   "duration": 1.639,
+   "text": "That's your best yet."
+  },
+  "record3": {
+   "file": "voice/record3.mp3",
+   "gain": 1.091,
+   "duration": 2.332,
+   "text": "Quicker than ever. I'll note that down."
+  },
+  "gold2": {
+   "file": "voice/gold2.mp3",
+   "gain": 1.186,
+   "duration": 2.936,
+   "text": "Gold. I knew you had it in you."
+  },
+  "gold3": {
+   "file": "voice/gold3.mp3",
+   "gain": 0.839,
+   "duration": 2.437,
+   "text": "A gold run. Splendid."
+  },
+  "clean2": {
+   "file": "voice/clean2.mp3",
+   "gain": 1.128,
+   "duration": 2.616,
+   "text": "Not one fall. Very tidy."
+  },
+  "timeup2": {
+   "file": "voice/timeup2.mp3",
+   "gain": 1.271,
+   "duration": 2.087,
+   "text": "Out of time. Once more?"
+  },
+  "timeup3": {
+   "file": "voice/timeup3.mp3",
+   "gain": 1.425,
+   "duration": 1.554,
+   "text": "The clock wins this one."
+  },
+  "crystal2": {
+   "file": "voice/crystal2.mp3",
+   "gain": 1.038,
+   "duration": 1.609,
+   "text": "Ah, a crystal."
+  },
+  "crystal3": {
+   "file": "voice/crystal3.mp3",
+   "gain": 1.23,
+   "duration": 1.02,
+   "text": "Well spotted."
+  },
+  "crystals2": {
+   "file": "voice/crystals2.mp3",
+   "gain": 1.103,
+   "duration": 2.327,
+   "text": "That's all three. Well hunted."
+  },
+  "steelie2": {
+   "file": "voice/steelie2.mp3",
+   "gain": 1.6,
+   "duration": 1.484,
+   "text": "Mind the black marble."
+  },
+  "ink2": {
+   "file": "voice/ink2.mp3",
+   "gain": 1.522,
+   "duration": 2.063,
+   "text": "Ink. It gets everywhere."
   }
  },
  "sfx": {

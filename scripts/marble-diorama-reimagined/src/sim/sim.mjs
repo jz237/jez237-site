@@ -42,7 +42,7 @@ export class Sim {
     });
     this.props = course.props.map((p, i) => {
       const body = w.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(...p.pos).setRotation(Q(p.quat)).setLinearDamping(0.05).setAngularDamping(0.15).setSleeping(true));
-      this.collider(this.shapeDesc(p.shape, false).setDensity(p.density), body, p.mat, { kind: 'prop', prop: i }); return { p, body };
+      this.collider(this.shapeDesc(p.shape, false).setDensity(p.density), body, p.mat, { kind: 'prop', prop: i }); if (p.friction !== undefined) body.collider(0).setFriction(p.friction); return { p, body };
     });
     this.marbles = []; for (let i = 0; i < this.opt.players; i++) this.addMarble(i);
     this.actors = course.actors.map((a, i) => { const Kind = ACTORS[a.kind]; if (!Kind) throw new Error('Unknown actor ' + a.kind); const o = new Kind(this, a, i); return o; });
@@ -135,7 +135,8 @@ export class Sim {
       const grip = (m.grounded ? (surf.grip ?? 1) : 0.3) * ty.grip, top = (turbo ? 15 : 10.5) * ty.top, acc = (turbo ? 34 : 25) * ty.accel * grip;
       const along = dot(vt, t), room = clamp(1 - along / top, along < 0 ? 0 : -0.15, 1.6);
       F = add(F, mul(t, acc * mag * room)); // drive
-      const side = sub(vt, mul(t, along)); F = add(F, mul(side, -3.4 * grip * mag)); // steer: bleed off sideways slip
+      // Steer: bleed off sideways slip. Much less of it in the air, and never the push of a pad that has only just fired: a nudge to one side must not spoil a jump.
+      const side = sub(vt, mul(t, along)), push = m.push && this.t < m.push.until ? Math.max(0, dot(side, m.push.dir)) : 0; F = add(F, mul(push ? sub(side, mul(m.push.dir, push)) : side, (m.grounded ? -3.4 : -1.3) * grip * mag));
     } else if (m.grounded && m.mode !== MODE.finished) { // gentle natural braking when the player lets go
       F = add(F, mul(vt, -(1.15 + (sp < 1.5 ? 1.4 : 0)) * (surf.grip ?? 1)));
     }
@@ -157,7 +158,7 @@ export class Sim {
     if (z.kind === 'hazard') { if (inBox(z.box, p) && m.mode !== MODE.finished) this.kill(m, z.cause); return; }
     if (z.kind === 'reverse' || !inBox(z.box, p)) return;
     const key = this.course.zones.indexOf(z); if ((m.cooldown[key] || 0) > this.t) return;
-    if (z.kind === 'boost') { const s = dot(m.v, z.dir); if (s < z.speed) m.body.setLinvel(V(add(sub(m.v, mul(z.dir, s)), mul(z.dir, z.speed))), true); m.cooldown[key] = this.t + 0.35; this.emit('boost', { i: m.i, pos: p, dir: z.dir }); }
+    if (z.kind === 'boost') { const s = dot(m.v, z.dir); if (s < z.speed) m.body.setLinvel(V(add(sub(m.v, mul(z.dir, s)), mul(z.dir, z.speed))), true); m.cooldown[key] = this.t + 0.35; m.push = { dir: z.dir, until: this.t + 0.3 }; this.emit('boost', { i: m.i, pos: p, dir: z.dir }); }
     else if (z.kind === 'bounce') { m.body.setLinvel({ x: m.v[0], y: z.up, z: m.v[2] }, true); m.cooldown[key] = this.t + 0.4; m.peakY = p[1]; m.soft = this.t + 6; this.emit('bounce', { i: m.i, pos: p }); }
     else if (z.kind === 'launch') { const d = sub(z.to, p), t = z.t; m.body.setLinvel({ x: d[0] / t, y: d[1] / t + 0.5 * this.course.gravity * t, z: d[2] / t }, true); m.flight = t * 0.96; m.cooldown[key] = this.t + 1; m.soft = this.t + t + 0.6; this.emit('launch', { i: m.i, pos: p, to: z.to, dur: t }); }
   }
@@ -225,14 +226,16 @@ export class Sim {
     if (this.frame % 6 || !m.grounded || (m.mode !== MODE.rolling && m.mode !== MODE.dizzy)) return;
     for (let k = P.length - 1; k > m.progress + 2; k--) if (!P[k].on && Math.abs(P[k].p[1] + R - m.p[1]) < 1.1 && Math.hypot(P[k].p[0] - m.p[0], P[k].p[2] - m.p[2]) < 1.8) { this.advance(m, k + 1); break; }
   }
-  // Two ways a marble can be stuck for good, neither of which can happen to somebody who is simply waiting:
+  // Ways a marble can be stuck for good, none of which can happen to somebody who is simply waiting:
   // held from opposite sides by a moving piece for half a second (popped out beside it), or pushed in directions all round
-  // for four seconds without getting anywhere (put back at the last safe place). Neither counts as a fall.
+  // for four seconds without getting anywhere (put back at the last safe place). None counts as a fall.
   trapped(m, ix, iz, dt) {
     if (m.mode !== MODE.rolling) { m.pinch = 0; m.held = null; return false; }
     m.jam = !m.grounded && m.touch.length && len(m.v) < 0.3 ? (m.jam || 0) + dt : 0; if (m.jam > 1.5) { m.jam = 0; if (!this.popOut(m)) this.rescue(m); return true; } // hanging in a slit, off the ground
     const T = m.touch, pinched = T.some((a) => a.info.kind === 'mover' && this.movers[a.info.mover].m.motion.length && T.some((b) => dot(a.n, b.n) < -0.5)); m.pinch = pinched ? (m.pinch || 0) + dt : Math.max(0, (m.pinch || 0) - dt);
     if (m.pinch > 0.5) { m.pinch = 0; if (!this.popOut(m)) this.rescue(m); return true; }
+    // Wedged between two fixed things, say a rim and the end of a rail, or a ledge and the slab over it, and pushing in vain for more than a second.
+    m.wedge = Math.hypot(ix, iz) > 0.5 && len(m.v) < 0.15 && T.some((a) => T.some((b) => a.n[0] * b.n[0] + a.n[2] * b.n[2] < -0.6 || a.n[1] * b.n[1] < -0.6)) ? (m.wedge || 0) + dt : 0; if (m.wedge > 1.2) { m.wedge = 0; if (!this.popOut(m)) this.rescue(m); return true; }
     const on = T.find((a) => a.info.kind === 'mover')?.info.mover ?? -1, o = on >= 0 ? this.movers[on].pose.p : [0, 0, 0], x = m.p[0] - o[0], z = m.p[2] - o[2], h = m.held;
     if (!h || h.on !== on || Math.hypot(x - h.x, z - h.z) > 0.6) { m.held = { on, x, z, t: 0, a: 0, run: 0, tried: [] }; return false; }
     h.t += dt; if (Math.hypot(ix, iz) < 0.5) { h.run = 0; return false; }
@@ -267,7 +270,7 @@ export class Sim {
     m.mode = MODE.rolling; m.p = p.slice(); m.v = [0, 0, 0]; m.vBefore = [0, 0, 0]; m.air = 0; m.peakY = p[1]; m.grounded = false; m.flight = 0; m.lastImpact = this.t; m.shield = this.t + 1.5; m.nest = true; this.emit('respawn', { i: m.i, pos: p });
   }
   finish(m) {
-    this.advance(m, this.path.length); m.mode = MODE.finished; m.finishT = this.t; m.score += 2500 + (this.opt.timed ? Math.max(0, Math.round(m.time * 100)) : 0) + (m.falls === 0 ? 2000 : 0);
+    this.advance(m, this.path.length); m.mode = MODE.finished; m.finishT = this.t; m.paid = this.opt.timed ? Math.max(0, m.time - (this.course.grace || 0)) : 0; /* the clock's last `grace` seconds are there to get home in, not to be paid for: scores stay comparable */ m.score += 2500 + Math.round(m.paid * 100) + (m.falls === 0 ? 2000 : 0);
     this.emit('goal', { i: m.i, pos: m.p, time: this.t, left: m.time, first: this.marbles.every((o) => o === m || o.finishT === null) });
     if (this.marbles.every((o) => o.finishT !== null || o.out)) { this.phase = 'done'; this.emit('done'); }
   }

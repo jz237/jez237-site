@@ -2,6 +2,7 @@
 // Nothing here may ever throw into, or block, the game: files load in the background and every sound has a
 // synthesized stand-in (src/audio/synth.mjs) until, or in case, its file does not arrive.
 import { SYNTH_KEYS, synthOneShot, noiseLoop, grainLoop, roomImpulse, synthMusic } from './synth.mjs';
+import { Score, bell } from './score.mjs';
 
 const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -13,12 +14,12 @@ const SLOTS = ['floor', 'floor2', 'ramp', 'channel', 'wall', 'rail', 'side', 'ac
 const family = (base, over = {}) => ({ ...Object.fromEntries(SLOTS.map((s) => [s, base])), metal: 'metal', glass: 'glass', ice: 'glass', ...over });
 const WORLDS = {
   cabinet: { mats: family('wood'), room: { size: 0.7, bright: 0.35 }, wet: 0.2, music: 0.9, amb: 1 },
-  workbench: { mats: family('wood', { sticky: 'paper', bouncy: 'paper' }), room: { size: 0.4, bright: 0.45 }, wet: 0.13, music: 1, amb: 0.9 },
-  clockwork: { mats: family('metal', { floor2: 'wood', wall: 'wood', side: 'wood', sticky: 'wood', bouncy: 'wood' }), room: { size: 0.9, bright: 0.5 }, wet: 0.18, music: 0.95, amb: 1 },
-  porcelain: { mats: family('porcelain', { sticky: 'paper' }), room: { size: 1.1, bright: 0.75 }, wet: 0.16, music: 1, amb: 1 },
-  papersky: { mats: family('paper', { rail: 'wood' }), room: { size: 1.6, bright: 0.4 }, wet: 0.14, music: 1, amb: 1.1 },
-  sweetshop: { mats: family('candy'), room: { size: 0.5, bright: 0.8 }, wet: 0.15, music: 0.95, amb: 0.9 },
-  starglass: { mats: family('glass'), room: { size: 2.8, bright: 0.65, pre: 0.02 }, wet: 0.3, music: 1, amb: 1 },
+  workbench: { mats: family('wood', { sticky: 'paper', bouncy: 'paper' }), room: { size: 0.4, bright: 0.45 }, wet: 0.13, music: 1.18, amb: 0.9, fx: 1.15 },
+  clockwork: { mats: family('metal', { floor2: 'wood', wall: 'wood', side: 'wood', sticky: 'wood', bouncy: 'wood' }), room: { size: 0.9, bright: 0.5 }, wet: 0.18, music: 1.08, amb: 1, fx: 1.07 },
+  porcelain: { mats: family('porcelain', { sticky: 'paper' }), room: { size: 1.1, bright: 0.75 }, wet: 0.16, music: 1, amb: 1, fx: 0.94 },
+  papersky: { mats: family('paper', { rail: 'wood' }), room: { size: 1.6, bright: 0.4 }, wet: 0.14, music: 1.02, amb: 1.1, fx: 0.84 },
+  sweetshop: { mats: family('candy'), room: { size: 0.5, bright: 0.8 }, wet: 0.15, music: 1, amb: 0.9, fx: 1.04 },
+  starglass: { mats: family('glass'), room: { size: 2.8, bright: 0.65, pre: 0.02 }, wet: 0.3, music: 1, amb: 1, fx: 0.93 },
   dream: { mats: family('wood', { floor2: 'porcelain', ramp: 'paper', channel: 'glass', side: 'paper', accent: 'candy', bouncy: 'candy', sticky: 'candy' }), room: { size: 2.1, bright: 0.45, pre: 0.015 }, wet: 0.26, music: 1, amb: 1.1 },
 };
 const FAMILIES = ['wood', 'metal', 'porcelain', 'paper', 'candy', 'glass'];
@@ -27,7 +28,7 @@ const ROLL = {
   wood: { loop: 'roll_wood', rate: 1, gain: 1, lp: [300, 5200], gr: [380, 1500, 0.55], body: 0.5, joint: 0.5, jointRate: 1.25 },
   metal: { loop: 'roll_metal', rate: 0.95, gain: 0.85, lp: [420, 8200], gr: [900, 3300, 0.3], body: 0.38, joint: 0.3, jointRate: 1.1 },
   porcelain: { loop: 'roll_porcelain', rate: 0.95, gain: 0.8, lp: [420, 7600], gr: [800, 2900, 0.32], body: 0.42, joint: 0.32, jointRate: 1.2 },
-  paper: { loop: 'roll_paper', rate: 0.95, gain: 1.15, lp: [240, 3000], gr: [260, 900, 0.7], body: 0.7, joint: 0.45, jointRate: 1.2 },
+  paper: { loop: 'roll_paper', rate: 0.95, gain: 1.15, lp: [240, 3000], gr: [1300, 3000, 0.6], body: 0.7, joint: 0.45, jointRate: 1.2 },
   candy: { loop: 'roll_glass', rate: 1.28, gain: 0.85, lp: [420, 6800], gr: [1000, 3400, 0.36], body: 0.5, joint: 0.4, jointRate: 1.1 },
   glass: { loop: 'roll_glass', rate: 1, gain: 1, lp: [360, 7800], gr: [700, 2900, 0.3], body: 0.45, joint: 0.32, jointRate: 1.15 },
 };
@@ -39,7 +40,13 @@ const SLOT = {
 const PLAIN = [1, 1, 1, 1, 1];
 const FULL_SPEED = 14;
 
-const GROUPS = { fall: ['fall1', 'fall2', 'fall3', 'fall4'], shatter: ['shatter1', 'shatter2'], goal: ['goal1', 'goal2'] };
+// a line the game asks for, and the ways the toymaker has of saying it; nothing comes back until the others have been heard
+export const GROUPS = {
+  ready: ['ready1', 'ready2', 'ready3'], go: ['go', 'go2', 'go3', 'go4'], check: ['check1', 'check2', 'check3', 'check4'], hurry: ['hurry', 'hurry2', 'hurry3'],
+  fall: ['fall2', 'fall3', 'fall4', 'fall5', 'fall6', 'fall7', 'fall8'], shatter: ['shatter1', 'shatter2', 'shatter3', 'shatter4'], ink: ['ink', 'ink2'], steelie: ['steelie', 'steelie2'],
+  crystal: ['crystal', 'crystal2', 'crystal3'], crystals: ['crystals', 'crystals2'], timeup: ['timeup', 'timeup2', 'timeup3'],
+  goal: ['goal1', 'goal3', 'goal4', 'goal5'], record: ['record', 'record2', 'record3'], gold: ['gold', 'gold2', 'gold3'], clean: ['clean', 'clean2'],
+};
 const MUSIC_TRIM = 0.62, MAX_HITS = 10, MAX_SHOTS = 30, KEEP_TRACKS = 3;
 
 export class GameAudio {
@@ -67,7 +74,8 @@ export class GameAudio {
     this._crystals = 0;
     this._hurry = false;
     this._track = null;
-    this._voice = { now: null, next: null, endedAt: -99, groupAt: new Map() };
+    this._voice = { now: null, next: null, endedAt: -99, groupAt: new Map(), bags: new Map() };
+    this.score = new Score(this);
     this._manifest = null;
     this._manifestReady = this._fetchManifest();
   }
@@ -114,13 +122,20 @@ export class GameAudio {
     n.speechDuck = gain(1, n.musicVol);
     n.dip = gain(1, n.speechDuck, n.fft);
     n.hush = gain(1, n.dip);
-    n.musicLP = filter('lowpass', 20000, n.hush);
+    n.body = filter('lowshelf', 190, n.hush);           // height: the bass comes in on the way down (score.mjs)
+    n.musicLP = filter('lowpass', 20000, n.body);
     n.sfxVol = gain(0, n.master);
     n.sfx = gain(1, n.sfxVol, n.fft);
     n.voiceVol = gain(0, n.master);
+    // the toymaker has a dark, soft voice: clear the mud, lift the consonants, and hold his quiet words up over the rolling
+    n.voice = ctx.createDynamicsCompressor(); n.voice.threshold.value = -26; n.voice.knee.value = 8; n.voice.ratio.value = 3; n.voice.attack.value = 0.004; n.voice.release.value = 0.16;
+    n.voice.connect(gain(0.62, n.voiceVol));            // takes back most of the compressor's make-up gain
+    const shine = filter('highshelf', 6500, n.voice), edge = filter('peaking', 3100, shine, 0.8); shine.gain.value = 2.5; edge.gain.value = 4;
+    n.voiceIn = filter('highpass', 105, edge);
     n.ambLP = filter('lowpass', 20000, n.sfxVol);
     n.amb = gain(1, n.ambLP);
-    n.roll = gain(1, n.sfx);
+    n.rollDuck = gain(1, n.sfx);                        // the marble steps back a little too while he speaks
+    n.roll = gain(1, n.rollDuck);
     n.send = gain(1);
     n.rollSend = gain(0.35, n.send);
     n.roll.connect(n.rollSend);
@@ -181,10 +196,10 @@ export class GameAudio {
     this._to(this.n.hush.gain, on ? 0.45 : 1, 0.12);
     if (on) this._quietRolls();
   }
-  // music brightness: closed while paused, opened by intensity
+  // music brightness: closed while paused; in play score.follow opens it with the marble's speed
   _tone(intensity = this._intensity ?? 1) {
     this._intensity = intensity;
-    this._to(this.n.musicLP.frequency, this.paused ? 480 : lerp(9000, 20000, clamp(intensity)), this.paused ? 0.08 : 0.2);
+    if (this.paused) this._to(this.n.musicLP.frequency, 480, 0.08); else this.score.next = 0;      // otherwise score.follow decides
     this._to(this.n.ambLP.frequency, this.paused ? 700 : 20000, 0.12);
   }
   _dip(depth = 0.4, hold = 0.12, back = 0.45) {
@@ -255,6 +270,7 @@ export class GameAudio {
     for (const v of Object.values(m.voice || {})) this._load(v.file);
     // render the synthesized sounds now, one at a time between frames, so the first knock in play costs nothing
     const todo = SYNTH_KEYS.filter((k) => !m.sfx?.[k]).map((k) => () => this._synthBuf(k, () => synthOneShot(this.ctx, k)));
+    if (this.theme) todo.unshift(() => this._synthBuf(`bell_${this.theme}`, () => bell(this.ctx, this.theme)));
     for (const f of FAMILIES) if (!m.sfx?.[ROLL[f].loop]) todo.push(() => this._rollNoise(f));
     const next = () => { if (!this.ctx || !todo.length) return; try { todo.shift()(); } catch (err) { this._oops('synth', err); } setTimeout(next, 24); };
     setTimeout(next, 200);
@@ -278,6 +294,7 @@ export class GameAudio {
       this._crystals = 0;
       if (!this.ctx) { this.preload(themeId); return; }
       this._setRoom(WORLDS[themeId] || WORLDS.workbench);
+      this._to(this.n.sfx.gain, (WORLDS[themeId] || WORLDS.workbench).fx ?? 1, 0.3);         // evens out the worlds: tools/audio-mix.mjs measures it
       this._setHurry(false);
       this._quietRolls();
       this.worldReady = this._enter(themeId).catch((e) => this._oops('world', e));
@@ -303,8 +320,9 @@ export class GameAudio {
     const t = buf ? { ...mu, buffer: buf } : this._synthBuf(`music_${theme}`, () => synthMusic(this.ctx, theme));
     this._fadeOut(old, 1.6);
     const voice = this._loop(t, this.n.musicLP, (t.gain ?? 1) * w.music, old ? 1.4 : 0.5);
-    this._track = Object.assign(voice, { beat: t.beat, firstBeat: t.firstBeat, a: t.loopStart, b: t.loopEnd, pos: 0, rate: 1, want: 1, at: voice.t0, lastBeat: -1 });
+    this._track = Object.assign(voice, { made: !buf, beat: t.beat, firstBeat: t.firstBeat, a: t.loopStart, b: t.loopEnd, pos: 0, rate: 1, want: 1, at: voice.t0, lastBeat: -1 });
     this._evict(mu?.file);
+    this._synthBuf(`bell_${theme}`, () => bell(this.ctx, theme));                // so the first crystal costs nothing
     await ambience;
   }
 
@@ -368,8 +386,8 @@ export class GameAudio {
     return [this._synthBuf(key, () => synthOneShot(this.ctx, key)), s?.gain ?? 0.6];
   }
 
-  /** Play one sound. opts: gain, rate, vary (± fraction), pos, pan, lp, hp, wet, when, hit (counts against the impact limit). */
-  play(key, { gain = 1, rate = 1, vary = 0.03, pos = null, pan = 0, lp = 0, hp = 0, wet = 1, when = 0, hit = false } = {}) {
+  /** Play one sound. opts: gain, rate, vary (± fraction), pos, pan, lp, hp, wet, when, hit (counts against the impact limit), to (a bus other than the effects). */
+  play(key, { gain = 1, rate = 1, vary = 0.03, pos = null, pan = 0, lp = 0, hp = 0, wet = 1, when = 0, hit = false, to = null } = {}) {
     if (!this.ctx || this.ctx.state === 'closed') return null;
     const [buf, k] = this._pick(key);
     if (!buf) return null;
@@ -388,7 +406,7 @@ export class GameAudio {
     node.connect(amp);
     let end = amp;
     if (pan && ctx.createStereoPanner) { end = ctx.createStereoPanner(); end.pan.value = pan; amp.connect(end); }
-    end.connect(this.n.sfx);
+    end.connect(to || this.n.sfx);
     if (wet) { if (wet === 1) end.connect(this.n.send); else { const w = ctx.createGain(); w.gain.value = wet; end.connect(w); w.connect(this.n.send); } }
     const shot = { src, amp, g, hit, t };
     this._shots.add(shot);
@@ -453,17 +471,20 @@ export class GameAudio {
     if (e.type === 'land') return this._impact(e, clamp(4 * Math.sqrt(Math.max(0.05, e.drop ?? 0.5)), 1.5, 22), 0.95);
     if (!this._due(id, 60)) return;
     switch (e.type) {
-      case 'start': this._crystals = 0; this.play('boost', { gain: 0.45, rate: 1.1, pos }); break;
+      case 'start': this._crystals = 0; this.score.begin(info.course); this.play('boost', { gain: 0.45, rate: 1.1, pos }); break;
       case 'bounce': this.play('spring', { gain: 0.75, rate: 1.12, vary: 0.09, pos }); if (this.theme === 'sweetshop') this.play('squash', { gain: 0.5, vary: 0.12, pos }); break;
       case 'boost': this.play('boost', { gain: 1, vary: 0.06, pos }); break;
       case 'launch': this.play('spring', { gain: 1, rate: 0.9, pos }); this.play('boost', { gain: 0.6, rate: 0.9, pos }); break;
-      case 'crystal': this.play('crystal', { gain: 1, rate: semis([0, 2, 4, 7][Math.min(3, info.crystals > 0 ? info.crystals - 1 : this._crystals++)]), vary: 0, pos }); break;
-      case 'checkpoint': this.play('checkpoint', { gain: 0.8, vary: 0, pos }); break;
+      case 'crystal': { const k = Math.min(2, info.crystals > 0 ? info.crystals - 1 : this._crystals++); this.play('crystal', { gain: 0.42, rate: this.score.tune(0), vary: 0, pos }); this.score.play(`crystal${k + 1}`, { pos }); if (k === 2) this._dip(0.6, 0.5, 0.5); break; }
+      case 'checkpoint':
+        this.play('checkpoint', { gain: 0.65, rate: this.score.tune(4, false), vary: 0, pos }); this.score.play('checkpoint', { pos, gain: 0.38, after: 0.3 });
+        if (!info.demo && !info.replay && !(info.players > 1) && !(info.left < 14)) this.say('check', { chance: 0.5 });
+        break;
       case 'death': this._death(e, pos, info.course?.theme === 'porcelain'); break;
       case 'respawn': this.play('respawn', { gain: 0.6, vary: 0, pos }); break;
       case 'dizzy': this.play('dizzy', { gain: 0.6, pos }); break;
-      case 'goal': this.play('goal', { gain: 1, vary: 0, pos }); this._setHurry(false); this._dip(0.45, 1.2, 0.9); break;
-      case 'done': this._setHurry(false); if (e.record || e.medal === 'gold') this.play('fanfare', { gain: 1, vary: 0, when: this.ctx.currentTime + 0.4 }); break;
+      case 'goal': this.play('goal', { gain: 0.9, rate: this.score.tune(0), vary: 0, pos }); this.score.play('goal', { pos, gain: 0.42, after: 0.62 }); this.score.home = true; this._setHurry(false); this._dip(0.45, 1.2, 0.9); break;
+      case 'done': this._setHurry(false); if (e.record || e.medal === 'gold') this.play('fanfare', { gain: 1, rate: this.score.tune(0), vary: 0, when: this.ctx.currentTime + 0.4 }); break;
       case 'failed': this._setHurry(false); if (this._due('timeup-sound', 3000)) this.play('timeup', { gain: 1, vary: 0 }); break;
       case 'tick': this.play('tick', { gain: lerp(1, 0.5, clamp((e.left ?? 5) / 10)), rate: lerp(1.25, 1, clamp((e.left ?? 5) / 10)), vary: 0.01, wet: 0.4 }); break;
       case 'timeup': this._setHurry(false); this._dip(0.25, 1.4, 1); if (this._due('timeup-sound', 3000)) this.play('timeup', { gain: 1, vary: 0 }); break;
@@ -527,9 +548,10 @@ export class GameAudio {
       this._to(W.g.gain, wind * 0.5, 0.09);
       this._to(W.f.frequency, 350 + wind * 1500, 0.09);
       if (W.p) this._to(W.p.pan, pan * 0.6, 0.08);
-      if (Number.isFinite(intensity) && Math.abs(intensity - (this._intensity ?? 1)) > 0.02) this._tone(intensity);
+      if (Number.isFinite(intensity)) this._intensity = intensity;
+      this.score.follow(dt, marbles, this._intensity ?? 1);
       this._setHurry(!this.paused && Number.isFinite(timeLeft) && timeLeft > 0 && timeLeft < 10);
-      this._pulse(timeLeft);
+      this._pulse(timeLeft, marbles.length > 0);
     } catch (err) { this._oops('update', err); }
   }
 
@@ -635,21 +657,23 @@ export class GameAudio {
     t.at = now;
     while (t.pos >= t.b) { t.pos -= t.b - t.a; t.lastBeat = -1; }
   }
-  _pulse(timeLeft) {
+  _pulse(timeLeft, rolling) {
     const t = this._track;
     if (!t || t.dead) return;
     this._advance(t);
-    if (!this._hurry) return;
+    if (!this._hurry && !(rolling && !this.paused)) return;
     const n = (t.pos - t.firstBeat) / t.beat, next = Math.ceil(n), wait = ((next - n) * t.beat) / t.rate;
     if (wait > 0.09 || next === t.lastBeat) return;
     t.lastBeat = next;
+    if (!this.paused) this.score.beat(next, this.ctx.currentTime + wait, t.beat / t.rate);
+    if (!this._hurry) return;
     const slow = t.beat < 0.62 && timeLeft > 5;                 // on brisk tunes start at half time
     if (slow && next % 2) return;
     this.play('heart', { gain: lerp(1, 0.55, clamp(timeLeft / 10)), vary: 0, wet: 0, when: this.ctx.currentTime + wait });
   }
 
   // ---------------------------------------------------------------- the toymaker
-  /** key: a line, or a group ('fall' | 'shatter' | 'goal'). Returns true when the line was accepted. */
+  /** key: a line, or a group (see GROUPS). Returns true when the line was accepted. */
   say(key, { priority = 0, chance = 1 } = {}) {
     try {
       if (!this.ctx || Math.random() >= chance) return false;
@@ -668,21 +692,22 @@ export class GameAudio {
   _speak(key, group, priority) {
     const V = this._voice, asked = this.ctx.currentTime;
     if (group) {
-      const list = GROUPS[group].filter((k) => k !== this._lastVariant.get(`say-${group}`));
-      key = list[Math.floor(Math.random() * list.length)];
+      let bag = V.bags.get(group);
+      if (!bag?.length) V.bags.set(group, (bag = GROUPS[group].filter((k) => k !== this._lastVariant.get(`say-${group}`))));      // a refill never starts with the line just heard
+      key = bag.splice(Math.floor(Math.random() * bag.length), 1)[0];
       this._lastVariant.set(`say-${group}`, key);
       V.groupAt.set(group, asked);
     }
     const line = (V.now = { key, priority });
-    const over = () => { if (V.now === line) { V.now = null; V.endedAt = this.ctx.currentTime; this._to(this.n.speechDuck.gain, 1, 0.3); this._nextLine(); } };
+    const over = () => { if (V.now === line) { V.now = null; V.endedAt = this.ctx.currentTime; this._to(this.n.speechDuck.gain, 1, 0.3); this._to(this.n.rollDuck.gain, 1, 0.3); this._nextLine(); } };
     this._manifestReady.then((m) => (m.voice?.[key] ? this._load(m.voice[key].file, true) : null)).then((buf) => {
       if (V.now !== line || !this.ctx) return;
       const t = this.ctx.currentTime;
       if (!buf || t - asked > (priority ? 2.5 : 1)) return over();           // a remark that arrives late is no remark
       const src = this.ctx.createBufferSource(), g = this.ctx.createGain();
-      src.buffer = buf; src.connect(g); g.connect(this.n.voiceVol);
-      if (!line.wet) { const w = this.ctx.createGain(); w.gain.value = 0.25; g.connect(w); w.connect(this.n.send); }
-      this._to(this.n.speechDuck.gain, 0.58, 0.06);
+      src.buffer = buf; g.gain.value = this._manifest?.voice?.[key]?.gain ?? 1; src.connect(g); g.connect(this.n.voiceIn);
+      if (!line.wet) { const w = this.ctx.createGain(); w.gain.value = 0.18; g.connect(w); w.connect(this.n.send); }
+      this._to(this.n.speechDuck.gain, 0.5, 0.06); this._to(this.n.rollDuck.gain, 0.66, 0.08);
       src.onended = () => { g.disconnect(); over(); };
       src.start(t + 0.03);
       Object.assign(line, { src, g });

@@ -1,10 +1,10 @@
 // Porcelain Tide: blue-and-white islands in a moving sea. The sea surface is at SEA; everything stands in it.
 import { CourseBuilder } from '../sim/builder.mjs';
-const TAU = Math.PI * 2, SEA = 1, BED = -0.3;
+const TAU = Math.PI * 2, SEA = 1, BED = -0.3, INK = 2.3;
 
 export default function intermediate() {
   const b = new CourseBuilder({
-    id: 'intermediate', name: 'Porcelain Tide', classic: 'Intermediate', theme: 'porcelain', time: 70, par: { gold: 46, silver: 55, bronze: 65 },
+    id: 'intermediate', name: 'Porcelain Tide', classic: 'Intermediate', theme: 'porcelain', time: 88, grace: 18, par: { gold: 50, silver: 64, bronze: 74 },
     blurb: 'Delftware islands in a real sea. Surf the wave, mind the ink, trust the spoon.',
     spawn: [3, 28, 9], baseY: null, thick: 0.9, killY: SEA - 0.55, seaY: SEA, camera: { dist: 40, pitch: 41 },
   });
@@ -33,15 +33,15 @@ export default function intermediate() {
   b.ramp({ x: 63, z: 31, w: 6, d: 7, y0: 17.4, y1: 15, dir: 'z' }); b.rail({ pts: rampLine(31, 38, 63.16, 17.4, 15, 'z') }); b.rail({ pts: rampLine(31, 38, 68.84, 17.4, 15, 'z') });
   // ---- 6. Ink terrace ------------------------------------------------------------------------------------------------
   b.flat({ x: 52, z: 38, w: 19, d: 12, y: 15, mat: 'inkfloor' }); b.edge({ x: 52, z: 38, w: 19, d: 12, y: 15, sides: 'es' }); b.rail({ pts: [[52.16, 15, 38.16], [63, 15, 38.16]] }); b.rail({ pts: [[69, 15, 38.16], [70.84, 15, 38.16]] }); b.rail({ pts: [[52.16, 15, 38.16], [52.16, 15, 42]] }); b.rail({ pts: [[52.16, 15, 46], [52.16, 15, 49.84]] });
-  b.actor({ kind: 'ink', path: [[61.5, 15, 39.7], [61.5, 15, 48.3]], speed: 2.7, r: 1.25 });
-  b.actor({ kind: 'ink', path: [[57, 15, 39.7], [57, 15, 48.3]], speed: 2.7, r: 1.25, phase: 0.42 });
+  b.actor({ kind: 'ink', path: [[61.5, 15, 39.7], [61.5, 15, 48.3]], speed: INK, r: 1.25 });
+  b.actor({ kind: 'ink', path: [[57, 15, 39.7], [57, 15, 48.3]], speed: INK, r: 1.25, phase: 0.42 });
   // ---- 7. Moon bridge: rises out of nothing, slat by slat -----------------------------------------------------------
-  const M = 10, up = 3.6, MT = 5.8, rest = 0.37, arch = (s) => 15 - s + 1.35 * Math.sin(Math.PI * s);
+  const M = 10, up = 3.6, MT = 8, late = 0.15, rest = 0.42, /* it stands for well over three seconds: enough to walk across, not to dawdle */ arch = (s) => 15 - s + 1.35 * Math.sin(Math.PI * s);
   for (let k = 0; k < M; k++) {
     const s0 = k / M, s1 = (k + 1) / M, ya = arch(s0), yb = arch(s1), len = Math.hypot(1, yb - ya);
-    b.mover({ id: 'moon' + k, shape: { type: 'box', size: [len + 0.02, 0.5, 4] }, pos: [52 - k - 0.5, (ya + yb) / 2 - 0.27 - up, 44], roll: -Math.atan2(yb - ya, 1) * 180 / Math.PI, mat: 'moon', look: 'moon', fence: [-1, 1].map((s) => ({ size: [len + 0.02, 0.56, 0.16], at: [0, 0.55, s * 1.86] })), motion: { type: 'slide', by: [0, up, 0], period: MT, pause: rest, phase: -k * 0.012 } });
+    b.mover({ id: 'moon' + k, shape: { type: 'box', size: [len + 0.02, 0.5, 4] }, pos: [52 - k - 0.5, (ya + yb) / 2 - 0.27 - up, 44], roll: -Math.atan2(yb - ya, 1) * 180 / Math.PI, mat: 'moon', look: 'moon', fence: [-1, 1].map((s) => ({ size: [len + 0.02, 0.56, 0.16], at: [0, 0.55, s * 1.86] })), motion: { type: 'slide', by: [0, up, 0], period: MT, pause: rest, phase: -late - k * 0.012 } });
   }
-  const go = 0.5 - rest, moonUp = (s) => { const x = (((s.t / MT) % 1) + 1) % 1; return x > rest / 2 + go * 0.75 && x < rest / 2 + go + 0.1; };
+  const go = 0.5 - rest, moonUp = (s) => { const x = (((s.t / MT - late) % 1) + 1) % 1; return x > rest / 2 + go * 0.75 && x < rest / 2 + go + 0.1; };
   // ---- 8. Fish court ---------------------------------------------------------------------------------------------------
   b.flat({ x: 30, z: 37, w: 12, d: 13, y: 14, mat: 'tableau2' }); b.rail({ pts: [[30.16, 14, 49.84], [36.05, 14, 49.84]] }); b.rail({ pts: [[37.95, 14, 49.84], [41.84, 14, 49.84]] }); b.rail({ pts: [[34, 14, 37.16], [41.84, 14, 37.16], [41.84, 14, 42]] }); b.rail({ pts: [[41.84, 14, 46], [41.84, 14, 49.84]] }); b.rail({ pts: [[30.16, 14, 46], [30.16, 14, 49.84]] });
   b.checkpoint({ box: { x: 30, y: 13.5, z: 37, w: 12, h: 4, d: 13 }, spawn: [38, 14.8, 43] });
@@ -88,7 +88,7 @@ export default function intermediate() {
   plates.forEach(([x, z], k) => under(['bottle', 'bottle2', 'bottle3'][k % 3], x, 22.55 - k * 1.13, z, 1.3));
 
   // ---------- autopilot: the main road ----------
-  const near = (s, id) => s.movers.find((o) => o.m.id === id).pose.p, clear = (s, k, a, b) => { for (let t = a; t <= b; t += 0.1) { const q = (((s.actors[k].s + 2.7 * t) % 17.2) + 17.2) % 17.2, z = 39.7 + (q < 8.6 ? q : 17.2 - q); if (Math.abs(z - 44) < 1.75) return false; } return true; };
+  const near = (s, id) => s.movers.find((o) => o.m.id === id).pose.p, clear = (s, k, a, b) => { for (let t = a; t <= b; t += 0.1) { const q = (((s.actors[k].s + INK * t) % 17.2) + 17.2) % 17.2, z = 39.7 + (q < 8.6 ? q : 17.2 - q); if (Math.abs(z - 44) < 1.75) return false; } return true; };
   b.wp([7, 27, 9], { v: 7 }).wp([18, 24, 9], { v: 9 }).wp([23.4, 24, 9], { v: 9 }).wp([25.4, 24, 11], { v: 7 }).wp([25.5, 24, 14], { v: 5 }).wp([26.2, 22, 19.4], { v: 7 }).wp([29, 20.3, 23.2], { v: 7, r: 1.6 }).wp([33, 19.2, 25], { v: 7, r: 1.6 }).wp([39, 19, 25], { v: 6 })
     .wp([50, 18.4, 25], { v: 7, r: 1.8 }).wp([61, 17.5, 25], { v: 7, r: 1.8 }).wp([65.5, 17.4, 25.5], { v: 5 }).wp([66, 17.4, 31], { v: 6 }).wp([66, 15, 38], { v: 6 })
     .wp([65.6, 15, 43.4], { v: 5, r: 1.1, gate: (s) => clear(s, 0, 0.3, 1.2) && clear(s, 1, 1, 1.9) })

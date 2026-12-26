@@ -11,6 +11,7 @@ export { THREE };
 export const U = {
   time: uniform(0), // seconds, pauses with the game
   build: uniform(1.2), // 0 = course in pieces, >= 1.2 = fully assembled
+  lead: uniform(new THREE.Vector4()), // the way the marble is heading (the window reaches along it), and how steep a road ahead may climb and stay whole
   xray: uniform(0), // 0..1, how strongly geometry in front of the marble is opened up
   marble: uniform(new THREE.Vector3()), marble2: uniform(new THREE.Vector3(0, -999, 0)), // world positions
   marbleV: uniform(new THREE.Vector3()), aspect: uniform(1.6), gather: uniform(0),
@@ -45,10 +46,12 @@ export const cells = (p, s = 1) => mx_worley_noise_float(p.mul(s)); // 0 at cell
 export const fresnel = (power = 3) => float(1).sub(clamp(dot(normalView, normalize(positionView.negate())), 0, 1)).pow(power);
 
 // Discards a soft dithered window in anything standing between the camera and a hidden marble. What lies lower than the
-// marble (the floor it rolls on) can never hide it and stays whole.
+// marble (the floor it rolls on, and the road climbing ahead of it) can never hide it and stays whole.
+// Whatever moves by itself only thins (userData.fade, set in pieces.mjs): a player must see what is about to hit the marble.
+const fade = uniform(0.96).onObjectUpdate(({ object }) => object.userData.fade ?? 0.96);
 const xrayKeep = Fn(() => {
-  const open = (m) => { const mv = cameraViewMatrix.mul(vec4(m, 1)).xyz, d = positionView.xy.div(positionView.z.negate()).sub(mv.xy.div(mv.z.negate())).mul(mv.z.negate()); const near = smoothstep(0.5, 0.9, positionView.z.sub(mv.z)).mul(smoothstep(-0.5, -0.32, positionWorld.y.sub(m.y))); return smoothstep(2.5, 1.3, length(d)).mul(near); };
-  const hole = max(open(U.marble), open(U.marble2)).mul(U.xray); return interleavedGradientNoise(screenCoordinate.xy).greaterThan(hole.mul(0.96));
+  const open = (m, to) => { const mv = cameraViewMatrix.mul(vec4(m, 1)).xyz, go = cameraViewMatrix.mul(vec4(to, 0)).xy, e = positionView.xy.div(positionView.z.negate()).sub(mv.xy.div(mv.z.negate())).mul(mv.z.negate()), d = e.sub(go.mul(clamp(dot(e, go).div(max(dot(go, go), 0.0001)), 0, 1))), climb = max(length(positionWorld.xz.sub(m.xz)).sub(0.8), 0).mul(U.lead.w); const near = smoothstep(0.5, 0.9, positionView.z.sub(mv.z)).mul(smoothstep(-0.5, -0.32, positionWorld.y.sub(m.y).sub(climb))); return smoothstep(2.9, 1.6, length(d)).mul(near); };
+  const hole = max(open(U.marble, U.lead.xyz), open(U.marble2, vec3(0))).mul(U.xray); return interleavedGradientNoise(screenCoordinate.xy).greaterThan(hole.mul(fade));
 });
 // Pieces drop, spin and settle into place in order as U.build goes from 0 to 1.2.
 const assembled = Fn(() => {
@@ -56,6 +59,17 @@ const assembled = Fn(() => {
   const a = s.mul(s).mul(sin(A.build.w.mul(91.7)).mul(2.6)), o = positionLocal.sub(c).mul(e.mul(0.9).add(0.1).mul(smoothstep(0, 0.06, t))), r = vec3(o.x.mul(cos(a)).sub(o.z.mul(sin(a))), o.y, o.x.mul(sin(a)).add(o.z.mul(cos(a))));
   return c.add(r).add(vec3(sin(A.build.w.mul(37)).mul(5).mul(s), s.mul(s).mul(17).sub(back.mul(0.7)), cos(A.build.w.mul(53)).mul(5).mul(s)));
 });
+
+/** The same shape without the triangles whose corners all lie where hidden(x, y, z) says nobody can look, and without
+ *  those that have no area. The corners stay, so shading and bounds do not change. */
+export function without(g, hidden = () => false) {
+  const P = g.attributes.position.array, I = g.index?.array, n = I ? I.length : P.length / 3, out = []; const at = (k) => (I ? I[k] : k) * 3;
+  for (let k = 0; k < n; k += 3) { const a = at(k), b = at(k + 1), c = at(k + 2), same = (p, q) => P[p] === P[q] && P[p + 1] === P[q + 1] && P[p + 2] === P[q + 2]; if (same(a, b) || same(b, c) || same(c, a) || (hidden(P[a], P[a + 1], P[a + 2]) && hidden(P[b], P[b + 1], P[b + 2]) && hidden(P[c], P[c + 1], P[c + 2]))) continue; out.push(a / 3, b / 3, c / 3); }
+  g.setIndex(out); return g;
+}
+
+/** The same corners and triangles in a geometry of its own, which may carry other per-item data. */
+const alike = (g) => { const q = new THREE.BufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(g.index); return q; };
 
 export class Kit {
   constructor(renderer) { this.renderer = renderer; this.disposables = []; this.rng = rng(1); }
@@ -73,12 +87,24 @@ export class Kit {
     this.disposables.push(m); return this.finish(m, finish);
   }
   geometry(d) { const g = new THREE.BufferGeometry(), S = (k, a, n) => a && g.setAttribute(k, new THREE.BufferAttribute(a, n)); S('position', d.positions, 3); S('normal', d.normals, 3); S('uv', d.uvs, 2); S('aLocal', d.locals, 4); S('aBuild', d.builds, 4); S('aFace', d.faces, 1); g.setIndex(new THREE.BufferAttribute(d.indices, 1)); this.disposables.push(g); return g; }
-  mesh(g, m, { cast = true, receive = true } = {}) { const o = new THREE.Mesh(g, m); o.castShadow = cast; o.receiveShadow = receive; return o; }
-  /** Instanced scenery. items: [{pos:[x,y,z], yaw, scale (number or [x,y,z]), tilt:[x,z], color}] */
-  scatter(g, m, items, { cast = true, receive = true } = {}) {
+  mesh(g, m, { cast = true, receive = true, shade = null } = {}) { const o = new THREE.Mesh(g, m); o.castShadow = cast; o.receiveShadow = receive; if (cast && shade) this.shadeWith(o, shade); return o; }
+  /** Let a plainer shape cast the shadow of o: a shadow is soft and hides what the outline of a small thing is made of.
+   *  It hangs under o, so it moves and hides with it, and only the lamp sees it (layer 1, see Stage.load). */
+  shadeWith(o, g) {
+    const own = Object.entries(o.geometry.attributes).filter(([, a]) => a.isInstancedBufferAttribute); if (own.length) { g = alike(g); for (const [k, a] of own) g.setAttribute(k, a); } const p = o.isInstancedMesh ? new THREE.InstancedMesh(g, o.material, 0) : new THREE.Mesh(g, o.material);
+    if (o.isInstancedMesh) { p.instanceMatrix = o.instanceMatrix; p.instanceColor = o.instanceColor; p.count = o.count; } o.castShadow = false; p.castShadow = true; p.receiveShadow = o.receiveShadow; p.frustumCulled = o.frustumCulled; p.boundingSphere = o.boundingSphere; p.layers.set(1); p.userData.seeThrough = true; o.add(p); this.disposables.push(g, p); return p;
+  }
+  /** Instanced scenery. items: [{pos:[x,y,z], yaw, scale (number or [x,y,z]), tilt:[x,z], color}]
+   *  shade: a plainer shape for the shadow. cells: sort a large crowd into squares of this size, so that those outside the
+   *  picture (or the lamp's) cost nothing; returns a group. Not where a material reads a colour from instanceIndex. */
+  scatter(g, m, items, { cast = true, receive = true, shade = null, cells = 0 } = {}) {
+    if (cells) {
+      const G = new THREE.Group(), B = new Map(), own = Object.entries(g.attributes).filter(([, a]) => a.isInstancedBufferAttribute); items.forEach((it, i) => { const k = Math.floor(it.pos[0] / cells) + ',' + Math.floor(it.pos[2] / cells); if (!B.has(k)) B.set(k, []); B.get(k).push(i); });
+      for (const list of B.values()) { let q = g; if (own.length) { this.disposables.push((q = alike(g))); for (const [k, a] of own) { const n = a.itemSize, v = new Float32Array(list.length * n); list.forEach((i, j) => { for (let c = 0; c < n; c++) v[j * n + c] = a.array[i * n + c]; }); q.setAttribute(k, new THREE.InstancedBufferAttribute(v, n)); } } const o = this.scatter(q, m, list.map((i) => items[i]), { cast, receive, shade }); o.userData.seeThrough = true; for (const q of [o, ...o.children]) { q.computeBoundingSphere(); q.boundingSphere.radius += 1.5; /* for what the wind does */ q.frustumCulled = true; } G.add(o); } return G;
+    }
     const o = new THREE.InstancedMesh(g, m, Math.max(1, items.length)), M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(), p = new THREE.Vector3(), c = new THREE.Color();
     items.forEach((it, i) => { e.set(it.tilt?.[0] || 0, it.yaw || 0, it.tilt?.[1] || 0, 'YXZ'); const k = it.scale ?? 1; Array.isArray(k) ? s.set(...k) : s.setScalar(k); o.setMatrixAt(i, M.compose(p.set(...it.pos), q.setFromEuler(e), s)); if (it.color !== undefined) o.setColorAt(i, c.set(it.color)); });
-    o.count = items.length; o.castShadow = cast; o.receiveShadow = receive; o.frustumCulled = false; this.disposables.push(o); return o;
+    o.count = items.length; o.castShadow = cast; o.receiveShadow = receive; o.frustumCulled = false; this.disposables.push(o); if (cast && shade && items.length) this.shadeWith(o, shade); return o;
   }
   /** Image-based lighting from a tiny built scene: gradient sky plus soft boxes.
    *  {top, horizon, ground, lights:[{dir:[x,y,z], size, color, power}]} -> texture for scene.environment */

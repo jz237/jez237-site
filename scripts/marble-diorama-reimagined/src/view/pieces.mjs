@@ -12,6 +12,7 @@ export class Pieces {
     this.movers = course.movers.map((d) => put(pick('mover', d, shaped), d.pos)); this.props = course.props.map((d) => put(pick('prop', d, shaped), d.pos));
     this.sunLight = scene.children.find((o) => o.isDirectionalLight); const sun = this.sun = uniform(new THREE.Vector3(0.4, 0.85, 0.2)), toys = { steelie, ink, hopper, mini, glider };
     this.actors = course.actors.map((d) => put(pick('actor', d, (a) => (toys[a.kind] || mini)(kit, a, sun))));
+    for (const p of [...this.movers, ...this.actors]) p.object.traverse((o) => { o.userData.fade = 0.66; }); // the see-through window never hides them altogether
     this.crystals = course.crystals.map((c) => put(pick('crystal', c, () => crystal(kit, { tint: theme.crystalColor ?? 0x67e6ff, sun })), c));
     this.goal = put(pick('goal', course.goal, (g) => gate(kit, g)), [course.goal.box.x + course.goal.box.w / 2, course.goal.box.y + 0.3, course.goal.box.z + course.goal.box.d / 2]);
     this.course = course; this.q1 = new THREE.Quaternion(); this.q2 = new THREE.Quaternion();

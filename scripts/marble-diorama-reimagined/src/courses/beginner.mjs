@@ -5,8 +5,11 @@ import { CourseBuilder } from '../sim/builder.mjs';
 import { TAU, lerp, smooth } from '../sim/math.mjs';
 
 export const BEAT = 60 / 124; // the whole mechanism runs in time with the music
-// The hand rests for four fifths of each tick, long enough to see it stop, think, and still cross. The phase has it swing into line just as a marble arrives.
-export const HAND = { x: 41, y: 25, z: 15.7, period: 12 * BEAT, move: 0.2, phase: 1, half: 6.5 };
+// The hand lies along the path for well over six seconds (13 units: enough without any hurry), swings crosswise for a short
+// moment and comes back, so nobody waits long. It first swings into line just as a quick marble arrives, `start` seconds after the flag.
+export const HAND = { x: 41, y: 25, z: 15.7, cycle: 24 * BEAT, swing: 1.4, rest: 2.4, start: 5.2, half: 6.5 };
+/** Seconds since the hand last began to swing into line: from swing on it lies still along the path, until cycle - 2 * swing - rest after that. */
+export const handTime = (t) => (((t - HAND.start) % HAND.cycle) + HAND.cycle) % HAND.cycle;
 export const PENDULUM = { x: 18.5, z: 27, y: 22, arm: 9, period: 10 * BEAT, amp: 0.52 };
 export const TICK = { period: 6 * BEAT, pause: 0.37 };
 // The going train. Each wheel really meshes: neighbours turn opposite ways at speeds set by their tooth counts.
@@ -24,7 +27,7 @@ export default function beginner() {
   const b = new CourseBuilder({
     id: 'beginner', name: 'Clockwork Orchard', classic: 'Beginner', theme: 'clockwork', music: 'clockwork',
     blurb: 'Someone planted apple trees in a pocket watch and wound it up. Mind the pendulum.',
-    time: 65, par: { gold: 40, silver: 49, bronze: 60 }, spawn: [3, 31, 4], spawn2: [3, 31, 5.8], baseY: null, thick: 1.5, killY: 0.4, camera: { dist: 40, pitch: 41 },
+    time: 84, grace: 19, par: { gold: 44, silver: 55, bronze: 66 }, spawn: [3, 31, 4], spawn2: [3, 31, 5.8], baseY: null, thick: 1.5, killY: 0.4, camera: { dist: 40, pitch: 41 },
   });
   const tower = { base: 0 };
   // Rectangle whose far edge bulges into a half-ellipse. dir is the side that bulges: w, e, n or s.
@@ -46,8 +49,8 @@ export default function beginner() {
   // 3. Down to the minute-hand terrace
   b.ramp({ x: 29, z: 1.5, w: 7.5, d: 5, y0: 27.5, y1: 25 });
   b.flat({ x: 36.5, z: -1, w: 10, d: 10, y: 25, ...tower }); b.edge({ x: 36.5, z: -1, w: 10, d: 10, y: 25, sides: 'ne' }); b.rail({ pts: [[36.66, 25, 6.8], [36.66, 25, 8.84], [38.7, 25, 8.84]] }); b.rail({ pts: [[43.3, 25, 8.84], [46.34, 25, 8.84]] });
-  // 4. The minute hand: a bridge that ticks a quarter turn every two bars
-  const H = HAND; b.mover({ id: 'hand', shape: { type: 'bar', len: H.half * 2, w: 2.7, h: 0.44 }, pos: [H.x, H.y - 0.22, H.z], mat: 'metal', look: 'hand', motion: { type: 'step', axis: 'y', steps: 4, period: H.period, move: H.move, phase: H.phase } });
+  // 4. The minute hand: a bridge that turns a quarter, and soon another quarter
+  const H = HAND; b.mover({ id: 'hand', shape: { type: 'bar', len: H.half * 2, w: 3.1, h: 0.44 }, pos: [H.x, H.y - 0.22, H.z], mat: 'metal', look: 'hand', motion: [H.start, H.start - H.swing - H.rest].map((at, k) => ({ type: 'step', axis: 'y', steps: 4, period: H.cycle, move: H.swing / H.cycle, phase: 1 - k - at / H.cycle })) });
   b.mover({ id: 'handHub', shape: { type: 'cyl', r: 2.3, h: 0.44 }, pos: [H.x, H.y - 0.22, H.z], mat: 'metal', look: 'empty' }); b.disc({ cx: H.x, cz: H.z, r: 2.26, hole: 1.96, y: H.y + 0.05, mat: 'accent', side: null, nv: 80, collide: false }); // the ring marks the hub, which never moves: a place to stop half way
   // 5. Moss terrace, with a way down to the left (safe) and a way over the pistons (not safe)
   b.flat({ x: 35.5, z: 22.4, w: 11, d: 8.6, y: 25, mat: 'floor2', ...tower }); b.edge({ x: 35.5, z: 22.4, w: 11, d: 8.6, y: 25, sides: 'e' }); b.rail({ pts: [[35.66, 25, 22.56], [38.7, 25, 22.56]] }); b.rail({ pts: [[43.3, 25, 22.56], [46.34, 25, 22.56]] }); b.rail({ pts: [[35.66, 25, 30.84], [40.4, 25, 30.84]] }); b.rail({ pts: [[44.6, 25, 30.84], [46.34, 25, 30.84]] });
@@ -64,7 +67,7 @@ export default function beginner() {
   b.ramp({ x: 3.5, z: 33, w: 6.6, d: 7, y0: 22, y1: 18.6, dir: 'z' });
   b.curve({ cx: 13.2, cz: 40, r0: 3.1, r1: 9.7, a0: 180, a1: 90, y0: 18.6, y1: 16.5, bank: 1.7, ...tower });
   // 9. The escapement: ruby pallets tick up and down, one lane at a time
-  b.flat({ x: 13.2, z: 43.1, w: 14, d: 6.6, y: 16.5, ...tower }); b.rail({ pts: [[13.2, 16.5, 43.26], [22.4, 16.5, 43.26]] }); b.rail({ pts: [[25.8, 16.5, 43.26], [27.1, 16.5, 43.26]] }); b.edge({ x: 13.2, z: 43.1, w: 14, d: 6.6, y: 16.5, sides: 's' });
+  b.flat({ x: 13.2, z: 43.1, w: 14, d: 6.6, y: 16.5, ...tower }); b.rail({ pts: [[13.2, 16.5, 43.26], [22.95, 16.5, 43.26]] }); b.rail({ pts: [[25.25, 16.5, 43.26], [27.1, 16.5, 43.26]] }); b.edge({ x: 13.2, z: 43.1, w: 14, d: 6.6, y: 16.5, sides: 's' }); // both rails reach the rim of the chute: a pocket there once held marbles fast
   for (const [k, x] of [[0, 16.6], [1, 20.6]]) for (const lane of [0, 1]) b.mover({ id: `pallet${k}${lane}`, shape: { type: 'box', size: [0.85, 1.3, 2.85] }, pos: [x, 16.5 - 0.71, 44.8 + lane * 3.2], mat: 'accent', look: 'pallet', motion: { type: 'slide', by: [0, 1.4, 0], period: TICK.period, pause: TICK.pause, phase: lane * 0.5 - k * 0.27 + 1 } });
   // the escape wheel and its anchor stand behind the track and tick with the pallets (drawn only, nothing to hit)
   b.mover({ id: 'escape', ghost: true, shape: { type: 'cyl', r: 2.7, h: 0.4 }, pos: [18.6, 18.9, 41.6], mat: 'metal', look: 'escape', motion: { type: 'step', axis: 'z', steps: -30, period: TICK.period / 2, move: 0.3, phase: 0.2 } });
@@ -105,11 +108,11 @@ function finish(b, bite) {
 function route(b) {
   const B = BOWL;
   const at = (s, id) => s.movers.find((o) => o.m.id === id), frac = (x) => ((x % 1) + 1) % 1;
-  const aligned = (from, to) => (s) => { const x = s.t / HAND.period + HAND.phase, f = frac(x); return Math.floor(x) % 2 === 0 && f > from && f < to; }; // the hand points up and down the path on even quarters
+  const aligned = (from, to) => (s) => { const x = handTime(s.t); return x > from && x < to; };
   const swing = (lead) => (s) => { const a = (s.t + lead) / PENDULUM.period; return Math.abs(Math.sin(a * TAU)) > 0.86; };
   const low = (id, lo, hi) => (s) => { const m = at(s, id), k = m.m.motion[0], x = frac(s.t / k.period + k.phase + 0.5) - 0.5; return x > lo && x < hi; };
   b.wp([8, 30, 4], { v: 7 }).wp([17, 27.5, 4], { v: 7.5 }).wp([28, 27.5, 4], { v: 7.5 }).wp([36.5, 25, 4], { v: 6.5 })
-    .wp([41, 25, 7.4], { v: 6, r: 1, gate: aligned(0.19, 0.5) }).wp([41, 25, 15.7], { v: 7.5, r: 1.4, gate: aligned(0.19, 0.78) }).wp([41, 25, 24], { v: 7.5 })
+    .wp([41, 25, 7.4], { v: 6, r: 1, gate: aligned(1.15, 4.2) }).wp([41, 25, 15.7], { v: 7.5, r: 1.4, gate: aligned(1.15, 6.3) }).wp([41, 25, 24], { v: 7.5 })
     .wp([39.5, 25, 26.6], { v: 6 }).wp([35, 25, 27], { v: 6.5 }).wp([26, 22, 27], { v: 6 }).wp([22.8, 22, 27], { v: 6, r: 0.9, gate: swing(0.55) }).wp([14, 22, 27], { v: 8 }).wp([9, 22, 27], { v: 6 })
     .wp([7, 22, 31.4], { v: 6 }).wp([6.8, 18.6, 40], { v: 7.5 }).wp([8.7, 17.6, 44.6], { v: 7.5 }).wp([12.6, 16.5, 46], { v: 5.5 })
     .wp([14.4, 16.5, 44.8], { v: 5, r: 0.8, gate: low('pallet00', -0.2, 0) }).wp([22.5, 16.5, 44.8], { v: 7 }).wp([26.6, 16.5, 44.6], { v: 6 })

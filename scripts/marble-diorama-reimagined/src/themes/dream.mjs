@@ -9,7 +9,7 @@ export function mooded(look, mood) {
 }
 const plain = (course, kit) => { const G = new THREE.Group(); if (course.baseY !== null) G.add(kit.plinth(course)); return { object: G }; };
 for (const t of [workbench, clockwork, porcelain, papersky, sweetshop, starglass]) {
-  if (t.dreamy || !t.setup) continue; const setup = t.setup, decor = t.decor; t.dreamy = true; t.setup = function (kit, course) { kit.dream = course?.dream || null; const look = mooded(setup.call(this, kit, course), course?.mood); if (course?.dream) { delete look.post; if (t.id === 'clockwork') { look.envPower = (look.envPower ?? 1) * 1.45; look.hemi = { ...look.hemi, power: (look.hemi?.power ?? 0.3) * 2.4 }; } } return look; };
+  if (t.dreamy || !t.setup) continue; const setup = t.setup, decor = t.decor; t.dreamy = true; t.setup = function (kit, course) { kit.dream = course?.dream || null; const look = mooded(setup.call(this, kit, course), course?.mood); if (course?.dream) { delete look.post; if (t.id === 'clockwork') { look.envPower = (look.envPower ?? 1) * 1.45; look.hemi = { ...look.hemi, power: (look.hemi?.power ?? 0.3) * 1.82 }; } } return look; };
   const own = t.pieces || {}, mover = own.mover; t.pieces = { ...own, mover: (d, kit, mats) => mover?.(d, kit, mats) || (kit.dream ? dressed(d, kit, t.id) : null) };
   t.decor = function (course, kit, mats) { if (!course.dream) return decor?.call(this, course, kit, mats) || null; const own = SCENES[t.id]; let d; try { d = (own || decor || plain).call(this, course, kit, mats) || plain(course, kit); } catch (e) { console.error('Dream scenery failed, using a plain stand', e); d = plain(course, kit); } const w = weather(course, kit); if (w) d.object.add(w); const a = pads(course, kit); if (a) d.object.add(a); return d; };
 }

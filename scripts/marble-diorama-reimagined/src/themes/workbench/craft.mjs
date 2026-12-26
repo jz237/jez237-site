@@ -1,5 +1,5 @@
 // Turning, sawing and gluing: many little shapes become one mesh with per-vertex colour, metalness, roughness and grain.
-import { THREE } from '../../view/kit.mjs';
+import { THREE, quality } from '../../view/kit.mjs';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { attribute, vec2, vec3, float, mix, color, positionLocal, uv, mx_noise_float, smoothstep, clamp } from 'three/tsl';
 import { grain, nse } from './surfaces.mjs';
@@ -8,16 +8,18 @@ const C = new THREE.Color(), V = new THREE.Vector3(), E = new THREE.Euler(), Q =
 export const at = (x = 0, y = 0, z = 0, { rx = 0, ry = 0, rz = 0, s = 1, order = 'YXZ' } = {}) => new THREE.Matrix4().compose(V.set(x, y, z).clone(), Q.setFromEuler(E.set(rx, ry, rz, order)).clone(), (Array.isArray(s) ? S.set(...s) : S.setScalar(s)).clone());
 /** Points along a path as a tube of radius r (number or function of 0..1). */
 export const tube = (pts, r = 0.1, seg = 24, sides = 8, closed = false) => { const c = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), closed), g = new THREE.TubeGeometry(c, seg, typeof r === 'number' ? r : 1, sides, closed); if (typeof r === 'function') { const p = g.attributes.position, n = g.attributes.normal; for (let i = 0; i <= seg; i++) for (let j = 0; j <= sides; j++) { const k = i * (sides + 1) + j, q = c.getPointAt(i / seg), R = r(i / seg); p.setXYZ(k, q.x + n.getX(k) * R, q.y + n.getY(k) * R, q.z + n.getZ(k) * R); } } return g; };
-export const lathe = (pts, seg = 32) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg);
-export const box = (x, y, z, r = 0.06, seg = 2) => new RoundedBoxGeometry(x, y, z, seg, r);
-export const cyl = (r, h, seg = 24, r2 = r) => new THREE.CylinderGeometry(r2, r, h, seg);
-export const ball = (r, seg = 24) => new THREE.SphereGeometry(r, seg, Math.round(seg * 0.66));
+/** Sides enough for a round thing of radius r: small things are never seen close enough to need more. */
+const sides = (r, seg) => (quality.level > 2 ? seg : Math.min(seg, Math.max(6, Math.round((7 + 15 * Math.sqrt(r)) * [0.55, 0.65, 1][quality.level]))));
+export const lathe = (pts, seg = 32) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), sides(Math.max(...pts.map((p) => p[0])), seg));
+export const box = (x, y, z, r = 0.06, seg = 2) => new RoundedBoxGeometry(x, y, z, quality.level > 2 ? seg : quality.level < 2 || r < 0.08 ? 1 : Math.min(seg, 2), r);
+export const cyl = (r, h, seg = 24, r2 = r) => new THREE.CylinderGeometry(r2, r, h, sides(Math.max(r, r2), seg));
+export const ball = (r, seg = 24) => { seg = sides(r, seg); return new THREE.SphereGeometry(r, seg, Math.round(seg * 0.66)); };
 export const plate = (outline, depth, bevel = 0.08, holes = []) => { const s = outline instanceof THREE.Shape ? outline : new THREE.Shape(outline.map(([x, y]) => new THREE.Vector2(x, y))); holes.forEach((h) => s.holes.push(h)); return new THREE.ExtrudeGeometry(s, { depth: depth - bevel * 2, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 3, curveSegments: 14 }).translate(0, 0, -depth / 2 + bevel); };
 
 export class Craft {
   constructor() { this.parts = []; this.count = 0; }
   /** look: { c colour, m metal, r rough, w wood grain 0..1, g glow } */
-  add(geo, look, M = null) { const g = M ? geo.clone().applyMatrix4(M) : geo; if (M && M.determinant() < 0 && g.index) { const a = g.index.array; for (let i = 0; i < a.length; i += 3) [a[i], a[i + 1]] = [a[i + 1], a[i]]; } this.parts.push([g, { c: 0xffffff, m: 0, r: 0.6, w: 0, g: 0, ...look }]); return this; }
+  add(geo, look, M = null) { const g = M ? new THREE.BufferGeometry().copy(geo).applyMatrix4(M) /* clone() would first build a standard box or ball and throw it away */ : geo; if (M && M.determinant() < 0 && g.index) { const a = g.index.array; for (let i = 0; i < a.length; i += 3) [a[i], a[i + 1]] = [a[i + 1], a[i]]; } this.parts.push([g, { c: 0xffffff, m: 0, r: 0.6, w: 0, g: 0, ...look }]); return this; }
   geometry() {
     let nv = 0, ni = 0; for (const [g] of this.parts) { nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; }
     const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uvs = new Float32Array(nv * 2), col = new Float32Array(nv * 3), lk = new Float32Array(nv * 4), idx = new Uint32Array(ni); let v = 0, i = 0;

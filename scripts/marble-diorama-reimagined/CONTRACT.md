@@ -29,14 +29,14 @@ A marble needs a floor ≥ 3 wide to feel fair, 2 is tense, 1.4 is cruel. Cleara
 
 ## Courses: `src/courses/<id>.mjs`, `export default () => courseObject`
 See `src/sim/builder.mjs` (all geometry helpers are documented there) and `src/courses/practice.mjs` (first draft).
-`new CourseBuilder({ id, name, classic, theme, blurb, time, par:{gold,silver,bronze}, spawn:[x,y+1,z], baseY, thick, slope,
+`new CourseBuilder({ id, name, classic, theme, blurb, time, grace, par:{gold,silver,bronze}, spawn:[x,y+1,z], baseY, thick, slope,
 camera:{dist,pitch}, softLandings, music })`. `baseY: number` = every piece is a solid block standing on that level;
 `baseY: null` = floating slabs of `thick`. A piece may override with `base` or `thick`. slope: -1 = gravity runs uphill.
 - Floors: flat, ramp, terrain(h), curve(bank,dish), stairs, disc(dish,hole), funnel, channel(half|gutter|tube), patch (anything).
   Neighbouring pieces must meet at exactly the same height and edge; the joint is then perfectly smooth.
 - Walls: wall, rail, edge. Rails are forgiving: use them generously on early courses, hardly at all on late ones.
 - Movers: `mover({id, shape, pos, yaw, mat, motion, blink:{period,on,phase,warn}, crumble:{delay,respawn}, look})`; motions
-  slide{by,period,phase,pause}, sine{by,period}, spin{axis,speed}, step{steps,period}, swing{axis,amp,period}, orbit{r,dy,period},
+  slide{by,period,phase,pause}, sine{by,period}, spin{axis,speed}, step{steps,period}, swing{axis,amp,period}, orbit{r,dy,period,linger 0..1,stops},
   slam{drop,period,phase}; combine in a list. shapes: box bar cyl gear ring wedge ball cone hammer cross. Marbles ride on them.
 - Props: `prop`, `dominoes`: loose rigid bodies to crash through.
 - Zones: wind, boost, bouncePad, launch (catapult to an exact landing point), well (gravity well / black hole), reverse, hazard,
@@ -67,6 +67,9 @@ spacing (this is Marble Madness), strong value contrast between tops and sides, 
 edgeDistance, hazards unmistakable. `uv()` on tops is world x,z; on sides it is (distance, y). Sides deserve real design (bricks, strata,
 carved panels), they fill half the screen. Transparent objects do not receive SSGI and do not write depth; use few. Emissive over ~1.6 blooms.
 Budget per world: under 350 draw calls, under 1.2 M triangles, instance anything repeated; no per-frame allocation in update.
+Everything opaque is drawn two to three times a frame, so: { shade: g } gives a mesh a plainer shape for its shadow (closed, unless the
+material is two-sided), { cells: n } splits a big crowd into squares that can be left out, without(g, hidden) drops what lies in the ground or
+against a wall, and quality.level picks the number of sides.
 Each world is a **model on display**: finish it with a plinth/base visible from the title view, and something beyond it (bench, sea, sky, space).
 Decor may react to the marble through U.marble / U.marbleV (grass parting, lanterns lighting, leaves swirling) — do at least one such thing.
 World-specific charm matters more than quantity: tiny crafted details a person would lean in to look at. No text except plates/labels.

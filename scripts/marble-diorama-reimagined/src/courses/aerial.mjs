@@ -13,7 +13,7 @@ const mouth = (b, { x0, x1, z, y0, y1, w, r, flatFirst = true }) => {
 export default function aerial() {
   const b = new CourseBuilder({
     id: 'aerial', name: 'Paper Sky', classic: 'Aerial', theme: 'papersky', blurb: 'Folded islands at sundown. Mind the pinwheels, and do not miss the plane.',
-    time: 70, par: { gold: 46, silver: 54, bronze: 64 }, spawn: [3, 41, 4], baseY: null, thick: 1.2, camera: { dist: 41, pitch: 41 }, music: 'papersky',
+    time: 95, grace: 25, par: { gold: 57, silver: 69, bronze: 80 }, spawn: [3, 41, 4], baseY: null, thick: 1.2, camera: { dist: 41, pitch: 41 }, music: 'papersky',
   });
   const under = (x, z, w, d, y, o = {}) => b.deco({ kind: 'under', pos: [x + w / 2, y - (o.thick ?? 1.2), z + d / 2], w, d, seed: Math.round(x * 7 + z * 13), order: b.pieces, ...o });
 
@@ -25,14 +25,15 @@ export default function aerial() {
   b.flat({ x: 17, z: 2, w: 3, d: 4, y: 37.5, mat: 'floor2' });
   b.terrain({ x: 20, z: 2, w: 10, d: 4, res: 0.25, mat: 'floor2', h: (x) => 37.5 + 0.34 * Math.sin((x / 10) * Math.PI * 4) ** 2 });
   b.flat({ x: 30, z: 2, w: 3, d: 4, y: 37.5, mat: 'floor2' }); under(17, 2, 16, 4, 37.5, { layers: 4 });
-  b.wind({ box: { x: 19, y: 36, z: -2, w: 5.5, h: 5, d: 11 }, force: [0, 0, 12], period: 3.6, on: 0.42, phase: 0 });
-  b.wind({ box: { x: 25.5, y: 36, z: -2, w: 5.5, h: 5, d: 11 }, force: [0, 0, -12], period: 3.6, on: 0.42, phase: 0.5 });
+  b.wind({ box: { x: 19, y: 36, z: -2, w: 5.5, h: 5, d: 11 }, force: [0, 0, 10], period: 3.6, on: 0.42, phase: 0 });
+  b.wind({ box: { x: 25.5, y: 36, z: -2, w: 5.5, h: 5, d: 11 }, force: [0, 0, -10], period: 3.6, on: 0.42, phase: 0.5 });
   // the pinwheels are ghost movers: their turn angle is the phase of the gust, so the drawing can never drift from the wind
   const wheel = (id, pos, dir, zone, phase) => b.mover({ id, shape: { type: 'cyl', r: 2.4, h: 0.3 }, pos, ghost: true, mat: 'accent', motion: { type: 'spin', axis: 'y', speed: TAU / 3.6, phase }, look: 'pinwheel' }) && Object.assign(b.movers.at(-1), { dir, on: 0.42, zone });
   wheel('wheel1', [21.7, 38.2, -3.4], 1, b.zones[0], 0); wheel('wheel2', [28.2, 36.4, 11.4], -1, b.zones[1], 0.5);
 
   // 3. Folded corner, banked, swinging round to +z
   b.curve({ cx: 33, cz: 12, r0: 6, r1: 10, a0: -90, a1: 0, y0: 37.5, y1: 35.5, bank: 1.3 });
+  b.rail({ pts: Array.from({ length: 17 }, (_, k) => { const v = 0.04 + (k / 16) * 0.92, a = (-90 + 90 * v) * Math.PI / 180, u = 0.05; return [33 + Math.cos(a) * (6 + 4 * u), lerp(37.5, 35.5, smooth(v)) + 1.3 * u * u * Math.sin(Math.PI * v) ** 0.8, 12 + Math.sin(a) * (6 + 4 * u)]; }) }); // the inner edge is folded up: cutting the corner used to end in the clouds
 
   // 4. Ski jump: down the run, over the arrow, off the lip
   const lip = (z) => z < 8 ? lerp(35.5, 31, smooth(z / 8)) : 31 + 0.042 * (z - 8) ** 2;
@@ -57,8 +58,8 @@ export default function aerial() {
   // The jar you see is a drawing. What the marble touches is a ring of ten solid staves moving with it: a stave that comes down on
   // a marble always squeezes it out to one side, where a thin hollow shell could swallow it and never let go.
   { const jar = b.movers.at(-1), at = b.pieces, n = 10, t = 0.25, q = 1.7 + t / 2; for (let k = 0; k < n; k++) { const a = (k / n) * TAU; b.mover({ id: 'stave' + k, shape: { type: 'box', size: [t, 2.2, 2 * (1.7 + t) * Math.tan(Math.PI / n)] }, pos: [jar.pos[0] + Math.cos(a) * q, jar.pos[1], jar.pos[2] + Math.sin(a) * q], yaw: -a * 180 / Math.PI, mat: 'glass', motion: jar.motion, look: 'unseen' }).order = jar.order; } b.pieces = at; }
-  b.mover({ id: 'swing1', shape: { type: 'hammer', r: 0.95, h: 1.3, arm: 5 }, pos: [28.4, 34.85, 36.5], mat: 'metal', motion: { type: 'swing', axis: 'x', amp: 0.82, period: 3.2 }, look: 'weight' });
-  b.mover({ id: 'swing2', shape: { type: 'hammer', r: 0.95, h: 1.3, arm: 5 }, pos: [23.9, 34.85, 36.5], mat: 'metal', motion: { type: 'swing', axis: 'x', amp: 0.82, period: 3.2, phase: 0.25 }, look: 'weight' });
+  b.mover({ id: 'swing1', shape: { type: 'hammer', r: 0.95, h: 1.3, arm: 5 }, pos: [28.4, 34.85, 36.5], mat: 'metal', motion: { type: 'swing', axis: 'x', amp: 0.8, period: 4 }, look: 'weight' });
+  b.mover({ id: 'swing2', shape: { type: 'hammer', r: 0.95, h: 1.3, arm: 5 }, pos: [23.9, 34.85, 36.5], mat: 'metal', motion: { type: 'swing', axis: 'x', amp: 0.8, period: 4, phase: 0.25 }, look: 'weight' });
   b.flat({ x: 28.6, z: 30.8, w: 3.4, d: 3.2, y: 29 }); under(28.6, 30.8, 3.4, 3.2, 29, { layers: 3 }); // balcony with a crystal, behind the weights
 
   // 8. The long gutter: a thin half-pipe looping out over the clouds
@@ -68,8 +69,9 @@ export default function aerial() {
 
   // 9. Accordion springs: two hops across open sky
   b.flat({ x: 30, z: 54, w: 4.6, d: 6, y: 22 }); under(30, 54, 4.6, 6, 22, { layers: 6 });
-  b.flat({ x: 34.6, z: 55.3, w: 3.4, d: 3.4, y: 22, mat: 'bouncy', thick: 0.35 }); b.bouncePad({ box: { x: 34.6, y: 22, z: 55.3, w: 3.4, h: 0.53, d: 3.4 }, up: 12 }); b.deco({ kind: 'spring', pos: [36.3, 21.65, 57], w: 3.4 });
-  b.flat({ x: 39.2, z: 55, w: 4, d: 4, y: 22, mat: 'bouncy', thick: 0.35 }); b.bouncePad({ box: { x: 39.2, y: 22, z: 55, w: 4, h: 0.53, d: 4 }, up: 12.6 }); b.deco({ kind: 'spring', pos: [41.2, 21.65, 57], w: 4, balloon: true });
+  // Both pads throw high enough that anything between a stroll and a dash comes down on the next one. The gaps are narrower than a marble.
+  b.flat({ x: 34.6, z: 55, w: 4, d: 4, y: 22, mat: 'bouncy', thick: 0.35 }); b.bouncePad({ box: { x: 34.6, y: 22, z: 55, w: 4.4, h: 0.53, d: 4 }, up: 15 }); b.deco({ kind: 'spring', pos: [36.6, 21.65, 57], w: 4 });
+  b.flat({ x: 39.4, z: 54.6, w: 4.8, d: 4.8, y: 22, mat: 'bouncy', thick: 0.35 }); b.bouncePad({ box: { x: 39, y: 22, z: 54.6, w: 5.6, h: 0.53, d: 4.8 }, up: 15 }); b.deco({ kind: 'spring', pos: [41.8, 21.65, 57], w: 4.8, balloon: true });
 
   // 10. Origami garden: a breather, second checkpoint, paper frogs to squash
   b.flat({ x: 45, z: 50, w: 15, d: 12, y: 22 }); b.rail({ pts: [[45.2, 22, 50.16], [50.6, 22, 50.16]] }); b.rail({ pts: [[54.8, 22, 50.16], [59.84, 22, 50.16], [59.84, 22, 61.8]] }); b.rail({ pts: [[45.2, 22, 61.84], [50.6, 22, 61.84]] }); under(45, 50, 15, 12, 22, { layers: 10 });
@@ -84,9 +86,9 @@ export default function aerial() {
   // 12. The far quay, third checkpoint, then a ruler for a bridge with cranes crossing it
   b.flat({ x: 70, z: 70.12, w: 9, d: 8, y: 16 }); b.edge({ x: 70, z: 70.12, w: 9, d: 8, y: 16, sides: 'se' }); under(70, 70.12, 9, 8, 16, { layers: 8 });
   b.checkpoint({ box: { x: 70, y: 15.5, z: 70.12, w: 9, h: 4, d: 8 }, spawn: [74.5, 16.8, 74.2] });
-  b.flat({ x: 55, z: 72.8, w: 15, d: 2.8, y: 16, mat: 'accent', thick: 0.4 }); under(60, 72.8, 5, 2.8, 16, { layers: 4, thick: 0.4 });
-  b.actor({ kind: 'glider', path: [[65.5, 16.9, 62], [65.5, 16.9, 86], [72, 21, 92], [82, 23, 86], [82, 23, 64], [74, 21, 55]], speed: 7.5, shove: 5, phase: 0 });
-  b.actor({ kind: 'glider', path: [[59.5, 16.9, 86], [59.5, 16.9, 62], [54, 18.5, 55], [46, 19, 60], [44, 19.6, 82], [52, 18.5, 91]], speed: 7.5, shove: 5, phase: 0.1 });
+  b.flat({ x: 55, z: 72.5, w: 15, d: 3.4, y: 16, mat: 'accent', thick: 0.4 }); under(60, 72.5, 5, 3.4, 16, { layers: 4, thick: 0.4 });
+  b.actor({ kind: 'glider', path: [[65.5, 16.9, 62], [65.5, 16.9, 86], [72, 21, 92], [82, 23, 86], [82, 23, 64], [74, 21, 55]], speed: 7.5, shove: 4, phase: 0 });
+  b.actor({ kind: 'glider', path: [[59.5, 16.9, 86], [59.5, 16.9, 62], [54, 18.5, 55], [46, 19, 60], [44, 19.6, 82], [52, 18.5, 91]], speed: 7.5, shove: 4, phase: 0.1 });
 
   // 13. Floating leap: the great pinwheel lies on its back and breathes upward
   b.terrain({ x: 48, z: 71.4, w: 7, d: 5.6, res: 0.4, mat: 'ramp', h: (x) => { const t = (7 - x) / 7; return 16 - 1.5 * smooth(t / 0.6) + (t > 0.6 ? 0.75 * ((t - 0.6) / 0.4) ** 2 : 0); } });
@@ -106,10 +108,10 @@ export default function aerial() {
   b.wp([9, 40, 4], { v: 7 }).wp([17, 37.5, 4], { v: 7 }).wp([25, 37.5, 4], { v: 7.5 }).wp([33, 37.5, 4], { v: 7.5 }).wp([38.6, 36.8, 6.6], { v: 7.5, r: 1.6 }).wp([41, 35.5, 12], { v: 8, r: 1.6 })
     .wp([41, 31, 20], { v: 10.4 }).wp([41, 32, 25], { v: 10.4 }).wp([41, 29, 33.2], { v: 10.4, r: 1.4 }).wp([40.4, 29, 36.6], { v: 5, r: 1.6 }).wp([37, 29, 36.6], { v: 5, r: 1.2 })
     .wp([34.9, 29, 36.5], { v: 5, r: 0.6, gate: inWindow(3.2, 0.5, 0.72) })
-    .wp([30.6, 29, 36.5], { v: 4.5, r: 0.5, gate: inWindow(1.6, 0.1, 0.24) })
-    .wp([26.15, 29, 36.5], { v: 5.5, r: 0.45, gate: inWindow(1.6, 0.1, 0.24, 0.5) }).wp([20.5, 29, 36.5], { v: 6, r: 0.8 })
+    .wp([30.6, 29, 36.5], { v: 4.5, r: 0.5, gate: inWindow(2, 0.1, 0.24) })
+    .wp([26.15, 29, 36.5], { v: 5.5, r: 0.45, gate: inWindow(2, 0.1, 0.24, 0.5) }).wp([20.5, 29, 36.5], { v: 6, r: 0.8 })
     .wp([16, 28.6, 36.5], { v: 6 }).wp([11.5, 27.8, 37.4], { v: 7.5, r: 1.6 }).wp([7, 26.4, 41], { v: 7.5, r: 1.6 }).wp([5.6, 25, 46.5], { v: 7.5, r: 1.6 }).wp([8, 23.8, 52], { v: 7.5, r: 1.6 }).wp([13.5, 22.8, 55.9], { v: 7.5, r: 1.6 }).wp([20, 22.2, 57], { v: 7, r: 1.4 }).wp([30, 22, 57], { v: 6.4 })
-      .wp([36.3, 22, 57], { v: 6.8, r: 1 }).wp([41.2, 22, 57], { v: 6.8, r: 1 }).wp([47, 22, 57], { v: 6, r: 1.4 })
+      .wp([36.6, 22, 57], { v: 6.8, r: 1.2 }).wp([41.8, 22, 57], { v: 6.8, r: 1.3 }).wp([47, 22, 57], { v: 6, r: 1.4 })
     .wp([54, 22, 60.6], { v: 5, r: 0.8, strict: true, gate: (s) => { const o = mover(s, 'plane'); return o.pose.p[0] < 54.4 && (beat(s, 10.5) > 0.9 || beat(s, 10.5) < 0.05); } })
     .wp([54, 22, 64.5], { v: 5, r: 0.8, on: 'plane', at: [0, 0.2, 0], gate: (s) => mover(s, 'plane').pose.p[0] > 74.3 })
     .wp([74.5, 16, 72.4], { v: 5.5, r: 1.2 })

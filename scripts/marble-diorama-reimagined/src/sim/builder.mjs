@@ -154,7 +154,7 @@ export class CourseBuilder {
     this.movers.push(m); return m;
   }
   /** Loose rigid body the marble can knock about: shape as in shapes.mjs, density relative to the marble. */
-  prop({ shape, pos, yaw = 0, pitch = 0, roll = 0, mat = 'accent', density = 0.35, look = null }) { this.props.push({ shape, pos, quat: qEuler(yaw * Math.PI / 180, pitch * Math.PI / 180, roll * Math.PI / 180), mat, density, look, order: ++this.pieces }); }
+  prop({ shape, pos, yaw = 0, pitch = 0, roll = 0, mat = 'accent', density = 0.35, look = null, friction }) { this.props.push({ shape, pos, quat: qEuler(yaw * Math.PI / 180, pitch * Math.PI / 180, roll * Math.PI / 180), mat, density, look, friction, order: ++this.pieces }); }
   /** Row of dominoes from a to b ([x,y,z] on the floor). */
   dominoes({ from, to, n, size = [0.28, 1.7, 0.95], ...o }) { const yaw = -Math.atan2(to[2] - from[2], to[0] - from[0]) * 180 / Math.PI; for (let k = 0; k < n; k++) { const p = [0, 1, 2].map((i) => lerp(from[i], to[i], n > 1 ? k / (n - 1) : 0)); this.prop({ shape: { type: 'box', size }, pos: [p[0], p[1] + size[1] / 2 + 0.01, p[2]], yaw, density: 0.12, look: 'domino', ...o }); } }
 
@@ -222,7 +222,7 @@ export function moverPose(m, t, out = { p: [0, 0, 0], q: [0, 0, 0, 1] }) {
     else if (k.type === 'spin') q = qMul(qAxis(AXIS[k.axis || 'y'], (k.speed ?? 1) * t + (k.phase || 0) * TAU), q);
     else if (k.type === 'step') { const n = k.steps || 4, T = k.period || 2, x = t / T + (k.phase || 0), a = Math.floor(x) + smooth((x - Math.floor(x)) / (k.move ?? 0.35)); q = qMul(qAxis(AXIS[k.axis || 'y'], (a / n) * TAU), q); }
     else if (k.type === 'swing') q = qMul(qAxis(AXIS[k.axis || 'z'], (k.amp ?? 1) * Math.sin((t / (k.period || 3) + (k.phase || 0)) * TAU)), q);
-    else if (k.type === 'orbit') { const a = (t / (k.period || 6) + (k.phase || 0)) * TAU; p = add(p, [Math.cos(a) * k.r, k.dy ? Math.sin(a) * k.dy : 0, Math.sin(a) * k.r]); }
+    else if (k.type === 'orbit') { let x = t / (k.period || 6) + (k.phase || 0); if (k.linger) x -= (k.linger * Math.sin((k.stops || 4) * TAU * x)) / ((k.stops || 4) * TAU); /* slows down at each of its stops, the first one at phase 0 */ const a = x * TAU; p = add(p, [Math.cos(a) * k.r, k.dy ? Math.sin(a) * k.dy : 0, Math.sin(a) * k.r]); }
     else if (k.type === 'slam') { const T = k.period || 3, x = ((((t / T + (k.phase || 0)) % 1) + 1) % 1), d = x < 0.08 ? (x / 0.08) ** 2 : x < 0.3 ? 1 : 1 - smooth((x - 0.3) / 0.6); p = add(p, [0, -k.drop * d, 0]); }
   }
   out.p = p; out.q = q; return out;

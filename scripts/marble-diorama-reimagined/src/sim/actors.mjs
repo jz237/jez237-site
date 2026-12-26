@@ -27,8 +27,10 @@ class Steelie extends Actor {
     if (this.dead > 0) { this.dead -= dt; this.mode = 0; if (this.dead <= 0) { this.body.setEnabled(true); this.body.setTranslation(V(this.def.pos), true); this.body.setLinvel(V([0, 0, 0]), true); this.mode = 1; } return; }
     this.p = A(this.body.translation()); const rq = this.body.rotation(); this.q = [rq.x, rq.y, rq.z, rq.w]; const v = A(this.body.linvel()), a = this.def.area, inA = (p, m = 0) => p[0] > a.x + m && p[0] < a.x + a.w - m && p[2] > a.z + m && p[2] < a.z + a.d - m;
     if (this.p[1] < this.def.pos[1] - 7 || this.p[1] < this.sim.course.killY) { this.dead = 5; this.body.setEnabled(false); this.sim.emit('steelieFall', { pos: this.p }); for (const m of this.sim.marbles) if (alive(m) && dist(m.p, this.p) < 14) { m.score += 1000; } return; }
-    const prey = this.sim.marbles.filter((m) => alive(m) && inA(m.p, -0.5) && Math.abs(m.p[1] - this.p[1]) < 3).sort((x, y) => dist(x.p, this.p) - dist(y.p, this.p))[0];
+    const rest = this.sim.t < (this.calm || 0), prey = rest ? null : this.sim.marbles.filter((m) => alive(m) && inA(m.p, -0.5) && Math.abs(m.p[1] - this.p[1]) < 3).sort((x, y) => dist(x.p, this.p) - dist(y.p, this.p))[0];
     if (prey && !this.angry) this.sim.emit('steelie', { pos: this.p }); this.angry = !!prey; this.param = prey ? 1 : 0;
+    // A marble that lies still against it has been bullied enough: go home for a moment and let it get away.
+    this.pin = prey && dist(prey.p, this.p) < this.r + R + 0.3 && len(prey.v) < 1.2 ? (this.pin || 0) + dt : Math.max(0, (this.pin || 0) - dt); if (this.pin > 1.6) { this.pin = 0; this.calm = this.sim.t + 1.8; }
     const target = prey ? add(prey.p, mul(prey.v, 0.25)) : this.def.pos, d = sub(target, this.p); d[1] = 0; const l = len(d), sp = (this.def.speed || 7) * (prey ? 1 : 0.5), want = l > 0.3 ? mul(d, Math.min(sp, l * 2.5) / l) : [0, 0, 0];
     // stay home: strong pull back inside the area
     if (!inA(this.p, 1)) { const cx = a.x + a.w / 2, cz = a.z + a.d / 2, h = norm([cx - this.p[0], 0, cz - this.p[2]]); want[0] = h[0] * sp; want[2] = h[2] * sp; }

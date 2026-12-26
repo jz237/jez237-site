@@ -1,6 +1,6 @@
 // What you see while the marble rolls: a pocket-watch half dial, crystals, medal pace, stamped pops at the marble.
 import { h, svg, gem, seal, icon, named, thousands } from './dom.mjs';
-import { MEDALS } from '../meta/store.mjs';
+import { MEDALS } from '../meta/store.mjs'; import { side } from '../view/mirror.mjs';
 const ARC = 'M 13 14 A 97 97 0 0 0 207 14', ALEN = 285; let ticks = ''; for (let k = 0; k <= 24; k++) { const a = Math.PI * (0.035 + 0.93 * (k / 24)), r0 = 87, r1 = k % 6 ? 82 : 77; ticks += `M${(110 - Math.cos(a) * r0).toFixed(1)} ${(8 + Math.sin(a) * r0).toFixed(1)}L${(110 - Math.cos(a) * r1).toFixed(1)} ${(8 + Math.sin(a) * r1).toFixed(1)}`; }
 class Dial {
   constructor(i, two) {
@@ -30,7 +30,7 @@ export class Hud {
     this.stick.forEach((e, i) => { const s = input?.sticks[i]; e.classList.toggle('on', !!s); if (s) { e.style.transform = `translate(${s.x0}px,${s.y0}px)`; e.firstChild.style.transform = `translate(${s.x - s.x0}px,${s.y - s.y0}px)`; } });
     const p = input?.point; this.aim.classList.toggle('on', !!p); if (p) { const [l, c, d] = this.aim.children; l.setAttribute('x1', p.from[0]); l.setAttribute('y1', p.from[1]); l.setAttribute('x2', p.x); l.setAttribute('y2', p.y); for (const o of [c, d]) { o.setAttribute('cx', p.x); o.setAttribute('cy', p.y); } this.aim.classList.toggle('turbo', p.turbo); }
   }
-  project(stage, pos) { const v = (this.v3 ||= stage.rig.cam.position.clone()); v.set(pos[0], pos[1], pos[2]).project(stage.rig.cam); return [(v.x * 0.5 + 0.5) * innerWidth, (0.5 - v.y * 0.5) * innerHeight, v.z]; }
+  project(stage, pos) { const v = (this.v3 ||= stage.rig.cam.position.clone()); v.set(pos[0], pos[1], pos[2]).project(stage.rig.cam); return [(v.x * side.x * 0.5 + 0.5) * innerWidth, (0.5 - v.y * 0.5) * innerHeight, v.z]; }
   pop(stage, pos, text, kind = '') { const now = performance.now(), p = this.pops.find((x) => x.busy < now) || this.pops[0], [x, y] = this.project(stage, pos), near = this.pops.filter((q) => q !== p && q.busy > now + 700).length; p.busy = now + 1300; p.e.textContent = text; p.e.className = 'pop ' + kind; const X = Math.max(60, Math.min(innerWidth - 60, x)), Y = Math.max(140, y - 34 - near * 34); p.e.animate([{ transform: `translate(${X}px,${Y + 10}px) translate(-50%,-50%) rotate(-9deg) scale(1.9)`, opacity: 0 }, { transform: `translate(${X}px,${Y}px) translate(-50%,-50%) rotate(-4deg) scale(1)`, opacity: 1, offset: 0.14, easing: 'cubic-bezier(.2,.7,.3,1)' }, { transform: `translate(${X}px,${Y - 14}px) translate(-50%,-50%) rotate(-4deg) scale(1)`, opacity: 1, offset: 0.7 }, { transform: `translate(${X}px,${Y - 34}px) translate(-50%,-50%) rotate(-3deg) scale(1)`, opacity: 0 }], { duration: 1250, fill: 'forwards' }); }
   numeral(t) { const e = h('div.coin' + (t.length > 1 ? '.word' : ''), {}, h('span', {}, t)); this.count.replaceChildren(e); clearTimeout(this.ct); this.ct = setTimeout(() => e.remove(), t.length > 1 ? 900 : 720); }
   caption(t, hold = 1700) { this.cap.textContent = t; this.cap.classList.add('on'); clearTimeout(this.capT); if (hold) this.capT = setTimeout(() => this.cap.classList.remove('on'), hold); }

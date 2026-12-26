@@ -1,6 +1,6 @@
 """Rebuild assets/{music,voice,sfx} + assets/audio.json from the raw ElevenLabs downloads.
-   python tools/audio-build.py <raw-dir> <loops.json> [music] [voice] [sfx]
-raw-dir holds music/<theme>.mp3, voice/v1..v4.mp3, sfx/<key>[_n].mp3; loops.json comes from tools/audio-loops.py.
+   python tools/audio-build.py <raw-dir> <loops.json> [music] [voice | voice2] [sfx]
+raw-dir holds music/<theme>.mp3, voice/v1..v10.mp3, sfx/<key>[_n].mp3; loops.json comes from tools/audio-loops.py.
 
 Loops: the crossfade is baked into the PCM and the file is extended periodically past both loop points.
 Playing it with AudioBufferSourceNode.loop between loopStart and loopEnd is therefore seamless even when a
@@ -95,7 +95,7 @@ TEXT = dict(welcome='Ah. You found the cabinet.', ready='Ready.', go='Off you ro
     w_clockwork='The Clockwork Orchard. Everything turns.', w_porcelain='Porcelain Tide. Do not chip anything.', w_papersky="Paper Sky. Don't look down.",
     w_sweetshop='The Upside-Down Sweetshop. Everything you know is wrong.', w_starglass='Starglass. The last one I ever made.',
     w_dream="I dreamed this one. I can't promise it's safe.", hurry='Ten seconds.', fall1='Oh, dear.', fall2="I'll fetch another.",
-    fall3="They don't bounce, you know.", fall4='Mind the edge.', shatter1='That was my favourite.', shatter2='Sweep, sweep.', ink="Well, that won't wash out.",
+    fall3="They don't bounce, you know.", fall4='Mind the edge.', shatter1='That was my favorite.', shatter2='Sweep, sweep.', ink="Well, that won't wash out.",
     steelie='Watch the black one.', crystal='Lovely find.', crystals='All three! Clever thing.', goal1='Beautifully rolled.', goal2='Home.',
     clean='Not a scratch on it.', record='A new record. Write it down.', gold='Gold!', timeup="Time, I'm afraid.", demo='Let me show you.',
     daily="Today's dream, and only today's.", finale="You've rolled them all. The cabinet is yours.", p1='Red wins it.', p2='Blue wins it.',
@@ -105,6 +105,65 @@ SPAN = [[(.13, 2.32), (3.74, 4.24), (5.6, 6.6), (7.84, 10.36), (11.5, 15.08), (1
         [(.13, 3.48), (4.3, 5.14), (5.9, 6.68), (7.42, 8.28), (9.12, 10.52), (11.34, 12.2), (13.12, 14.44), (15.24, 16.1), (16.92, 18.45)],
         [(.2, 1.72), (3.0, 4.44), (5.24, 7.72), (8.6, 9.88), (10.74, 11.48), (12.36, 13.8), (14.55, 16.36), (17.0, 17.76)],
         [(.13, 1.92), (3.0, 3.96), (4.95, 7.78), (8.76, 11.96), (12.76, 13.72), (14.3, 15.46), (16.14, 18.25)]]
+
+# second round (2026-12-26): other ways to say the lines heard again and again. Three prompts, two takes each; v5..v10 are
+# a1 a2 b1 b2 c1 c2. Per line: words, then the span in the first and in the second take. The livelier take is kept (more energy between 2 and 8 kHz).
+ROUND2 = [
+    [('ready1', 'Are you ready?', (.16, .92), (.24, 1.04)), ('ready2', 'Steady hands, now.', (2.64, 3.80), (2.80, 3.96)), ('ready3', 'Ready when you are.', (5.28, 6.20), (5.36, 6.28)),
+     ('go2', 'Away you go.', (7.44, 8.44), (7.50, 8.52)), ('go3', 'Gently does it.', (9.60, 10.60), (9.60, 10.66)), ('go4', 'And down we go.', (11.92, 13.40), (11.76, 13.38)),
+     ('check1', 'Safe ground.', (14.56, 15.48), (14.48, 15.40)), ('check2', 'So far, so good.', (16.72, 18.12), (16.48, 17.80)), ('check3', 'Catch your breath.', (19.28, 20.20), (18.88, 19.80)),
+     ('check4', 'Nicely steered.', (21.52, 22.68), (20.96, 22.16)), ('hurry2', 'Ten seconds left.', (23.84, 24.92), (23.10, 24.18)), ('hurry3', 'Quickly now. Ten seconds.', (25.96, 27.64), (25.04, 26.82))],
+    [('fall5', 'Oh dear, oh dear.', (.15, 2.08), (.15, 2.32)), ('fall6', 'Down it went.', (3.68, 4.60), (4.16, 5.20)), ('fall7', 'I have a drawer full of those.', (5.92, 7.88), (6.40, 8.12)),
+     ('fall8', 'Never mind. Try again.', (8.84, 10.52), (9.20, 10.84)), ('shatter3', "That's one for the floor.", (11.68, 13.00), (12.12, 13.40)), ('shatter4', 'Fetch the dustpan.', (13.80, 14.84), (14.46, 15.48)),
+     ('goal3', 'Home at last.', (15.96, 17.32), (16.70, 17.96)), ('goal4', 'Safely home.', (18.32, 19.32), (19.04, 20.04)), ('goal5', 'And there it rests. Well done.', (20.16, 22.52), (21.12, 23.46)),
+     ('record2', "That's your best yet.", (23.34, 24.84), (24.40, 25.88)), ('record3', "Quicker than ever. I'll note that down.", (25.70, 27.96), (26.86, 29.05))],
+    [('gold2', 'Gold. I knew you had it in you.', (.22, 3.00), (.22, 2.84)), ('gold3', 'A gold run. Splendid.', (4.39, 6.68), (4.08, 6.36)), ('clean2', 'Not one fall. Very tidy.', (7.84, 10.52), (7.52, 10.04)),
+     ('timeup2', 'Out of time. Once more?', (11.84, 13.88), (11.36, 13.32)), ('timeup3', 'The clock wins this one.', (15.26, 16.68), (14.64, 15.96)), ('crystal2', 'Ah, a crystal.', (18.00, 19.56), (17.32, 18.84)),
+     ('crystal3', 'Well spotted.', (20.76, 21.68), (19.96, 20.84)), ('crystals2', "That's all three. Well hunted.", (22.92, 25.16), (22.04, 24.20)), ('steelie2', 'Mind the black marble.', (26.50, 27.86), (25.50, 26.76)),
+     ('ink2', 'Ink. It gets everywhere.', (29.04, 30.92), (28.00, 29.94))]]
+RETIRED = ['ready', 'fall1', 'goal2']                                   # the quietest and dullest of the first round; their words live on in ready1, fall5 and goal3
+
+def presence(x):
+    F, q = np.abs(np.fft.rfft(x)) ** 2, np.fft.rfftfreq(len(x), 1 / SR)
+    return 10 * np.log10(F[(q > 2000) & (q < 8000)].sum() / F[(q > 100) & (q < 2000)].sum())
+
+def cut(x, loud, h, a, b, before, after):
+    """One line out of a take: trimmed to what is heard inside its share of the pause on either side, ends faded, speech at -19 dB."""
+    lo, hi = (before + a) / 2, (b + after) / 2
+    f = np.where(loud[int(lo * 200):int(hi * 200)])[0] + int(lo * 200)
+    s, t = max(0, f[0] * h - int(.012 * SR)), min(len(x), (f[-1] + 1) * h + int(.09 * SR))
+    y = ramp(x[s:t], 4, 60)
+    return y * db(-19) / rms(y[np.abs(y[:, 0]) > np.abs(y).max() * .05])
+
+VOICE_FILTER = f'highpass=f=70,alimiter=limit={db(-1.5):.4f}:level=false:attack=3:release=50'
+
+def build_round2(raw):
+    out = {}
+    for p, lines in enumerate(ROUND2):
+        takes = []
+        for q in (0, 1):
+            x = load(f'{raw}/voice/v{5 + p * 2 + q}.mp3'); h = SR // 200
+            e = np.array([rms(x[j:j + h]) for j in range(0, len(x) - h, h)])
+            takes.append((x, e > e.max() * db(-42), h))
+        for n, line in enumerate(lines):
+            best = []
+            for q in (0, 1):
+                x, loud, h = takes[q]; a, b = line[2 + q]
+                y = cut(x, loud, h, a, b, lines[n - 1][2 + q][1] if n else -a, lines[n + 1][2 + q][0] if n + 1 < len(lines) else 2 * len(x) / SR - b)
+                best.append((presence(y[:, 0]), q, y))
+            pr, q, y = max(best, key=lambda v: v[0]); key = line[0]
+            save(f'{ASSETS}/voice/{key}.mp3', y, 64, SR, VOICE_FILTER)
+            out[key] = dict(file=f'voice/{key}.mp3', gain=1, duration=round(len(y) / SR, 3), text=line[1])
+            print('voice', key, 'take', q + 1, out[key]['duration'], 'presence', [round(v[0], 1) for v in best])
+    return out
+
+def even(voice):
+    """Per-line gain, used by the engine: every line at the same loudest-moment level (short lines read low on a plain integrated meter)."""
+    for key, v in voice.items():
+        x = load(f"{ASSETS}/{v['file']}")[:, 0]; F = np.fft.rfft(x); q = np.fft.rfftfreq(len(x), 1 / SR)
+        x = np.fft.irfft(F * np.clip(q / 500, .2, 1), len(x)); w = int(.3 * SR); c = np.cumsum(np.concatenate([[0], x ** 2, np.zeros(w)]))
+        v['gain'] = round(float(np.clip(db(-20) / np.sqrt((c[w:] - c[:-w]).max() / w), .7, 1.6)), 3)
+    return voice
 
 def build_voice(raw):
     out = {}
@@ -232,6 +291,7 @@ if __name__ == '__main__':
     man = json.load(open(path, encoding='utf8')) if os.path.exists(path) else {}
     man['version'] = 1
     if 'music' in which: man['music'] = build_music(raw, loops)
-    if 'voice' in which: man['voice'] = build_voice(raw)
+    if 'voice' in which: man['voice'] = even({k: v for k, v in {**build_voice(raw), **build_round2(raw)}.items() if k not in RETIRED})
+    elif 'voice2' in which: man['voice'] = even({k: v for k, v in {**man['voice'], **build_round2(raw)}.items() if k not in RETIRED})   # only the second round's takes at hand
     if 'sfx' in which: man['sfx'] = build_sfx(raw)
     json.dump(man, open(path, 'w', encoding='utf8'), indent=1, ensure_ascii=False)

@@ -3,29 +3,40 @@ import * as THREE from 'three/webgpu';
 import { clamp, lerp, smooth } from '../sim/math.mjs';
 const V3 = THREE.Vector3, EYE = new V3(), AIM = new V3(), SIDE = new V3(), RAD = Math.PI / 180, PROBE = [[0, 0, 4], [1.6, 0, 1], [-1.6, 0, 1], [0, 1.4, 1], [0.8, -0.2, 1], [-0.8, -0.2, 1]], k = (rate, dt) => 1 - Math.exp(-rate * dt);
 export class CameraRig {
-  constructor(aspect) { this.cam = new THREE.PerspectiveCamera(24, aspect, 1, 900); this.t = new V3(); this.yaw = 45; this.pitch = 40; this.dist = 40; this.mode = 'title'; this.user = { yaw: 0, pitch: 0, zoom: 1 }; this.shake = 0; this.time = 0; this.focus = 40; this.look = new V3(); this.vel = new V3(); this.offset = [0, 0]; this.baseYaw = 45; }
-  setCourse(c) { const { min, max } = c.bounds; this.center = new V3((min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2); this.radius = Math.hypot(max[0] - min[0], max[1] - min[1], max[2] - min[2]) / 2; this.baseYaw = c.camYaw ?? 45; this.view = c.camera || {}; }
+  constructor(aspect) { this.cam = new THREE.PerspectiveCamera(24, aspect, 1, 900); this.t = new V3(); this.yaw = 45; this.pitch = 40; this.dist = 40; this.mode = 'title'; this.user = { yaw: 0, pitch: 0, zoom: 1 }; this.shake = 0; this.time = 0; this.focus = 40; this.look = new V3(); this.vel = new V3(); this.drop = 0; this.offset = [0, 0]; this.baseYaw = 45; }
+  setCourse(c) { const { min, max } = c.bounds; this.center = new V3((min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2); this.radius = Math.hypot(max[0] - min[0], max[1] - min[1], max[2] - min[2]) / 2; this.baseYaw = c.camYaw ?? 45; this.view = c.camera || {}; this.pads = (c.zones || []).filter((z) => z.kind === 'launch'); this.leap = null; this.rise = 0; }
   setMode(m, o = {}) { if (m === this.mode && !o.restart) return; this.from = { t: this.t.clone(), yaw: this.yaw, pitch: this.pitch, dist: this.dist }; this.mode = m; this.time = 0; this.opt = o; if (m === 'follow' || m === 'intro') { this.user.yaw = 0; this.user.pitch = 0; } if (o.cut) this.cut = true; if (m === 'replay') { this.from = null; this.cut = true; this.shot = -1; } }
   drag(dx, dy) { this.user.yaw -= dx * 0.28; this.user.pitch = clamp(this.user.pitch + dy * 0.2, -30, 45); this.touched = 0; }
   zoom(f) { this.user.zoom = clamp(this.user.zoom * f, 0.45, 2.4); }
   kick(a) { this.shake = Math.min(1.2, Math.max(this.shake, a)); }
   /** marbles: [{pos:[..], vel:[..], alive}] */
   update(dt, marbles) {
+    this.thrown(dt, marbles);
     this.time += dt; this.touched = (this.touched ?? 9) + dt; const live = marbles.filter((m) => m.alive), M = live.length ? live : marbles, portrait = this.cam.aspect < 1, fit = portrait ? clamp(1 / this.cam.aspect, 1, 2) ** 0.75 : 1; let t, yaw, pitch, dist, rate = 7;
     const mid = new V3(); for (const m of M) mid.add(new V3(...m.pos)); if (M.length) mid.divideScalar(M.length); const spread = M.length > 1 ? Math.hypot(M[0].pos[0] - M[1].pos[0], M[0].pos[2] - M[1].pos[2]) : 0;
-    const v = M[0]?.vel || [0, 0, 0]; this.vel.lerp(new V3(v[0], v[1] * 0.25, v[2]), k(2.2, dt)); const vw = this.view, base = { yaw: this.baseYaw, pitch: vw.pitch ?? 41, dist: (vw.dist ?? 40) * fit };
+    const v = M[0]?.vel || [0, 0, 0]; this.vel.lerp(new V3(v[0], v[1] * 0.25, v[2]), k(2.2, dt)); this.drop += (Math.max(0, Math.abs(v[1]) - 5) - this.drop) * k(Math.abs(v[1]) - 5 > this.drop ? 5 : 1.6, dt); /* long falls and launches: step back to show where they end */ const vw = this.view, base = { yaw: this.baseYaw, pitch: vw.pitch ?? 41, dist: (vw.dist ?? 40) * fit };
     if (this.mode === 'title') { const a = this.time * 5; t = this.center.clone(); yaw = this.baseYaw + a + this.user.yaw; pitch = 27 + Math.sin(this.time * 0.13) * 4 + this.user.pitch; dist = (this.radius || 40) * 4.1 * this.user.zoom * (portrait ? 1.7 : 1); rate = 3; }
     else if (this.mode === 'free' || this.mode === 'photo') { t = this.mode === 'photo' && this.opt.pos ? new V3(...this.opt.pos) : mid; yaw = base.yaw + this.user.yaw; pitch = clamp(base.pitch + this.user.pitch, 4, 86); dist = base.dist * this.user.zoom; rate = 10; }
     else if (this.mode === 'replay') { // slow television cameras: change angle every few seconds, always near the marble
       this.age = (this.age ?? 0) + dt; this.blind = this.blocked ? (this.blind || 0) + dt : 0; if (this.shot < 0 || this.age > 5.5 || (this.age > 1 && this.blind > 0.4)) { this.shot = this.shot < 0 ? 0 : this.shot + 1; this.age = 0; this.blind = 0; this.cut = true; this.angle = this.frame(this.shot, mid, v, base, fit); }
       const A = this.angle; t = mid.clone().addScaledVector(this.vel, 0.12); yaw = A.yaw + this.age * 5; pitch = A.pitch; dist = A.dist; rate = 9; }
-    else { t = mid.clone().addScaledVector(this.vel, 0.42); yaw = base.yaw + this.user.yaw; pitch = clamp(base.pitch + this.user.pitch, 15, 80); dist = base.dist * this.user.zoom * (1 + this.vel.length() * 0.011) + spread * 1.35; if (this.touched > 2.5) { this.user.yaw *= 1 - k(1.6, dt); this.user.pitch *= 1 - k(1.6, dt); } }
+    else if (this.mode === 'party') { // the finish, a little closer and lower, turning slowly
+      const s = this.opt.calm ? 0 : this.time, e = smooth(s / 4), o = this.opt; t = new V3(...o.pos); if (o.low === undefined) { const y = base.yaw * RAD, p = (base.pitch - 9) * RAD; EYE.set(Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p)).multiplyScalar(base.dist).add(t); o.low = this.sees?.(EYE, t) === false ? 0 : 9; }
+      yaw = base.yaw + Math.sin(s * 0.22) * 16; pitch = base.pitch - e * o.low; dist = base.dist * (1 - e * 0.06); rate = 0.4 + 2.2 * smooth(this.time / 1.6); }
+    else { t = mid.clone().addScaledVector(this.vel, 0.42); if (this.leap && !document.documentElement.classList.contains('calm')) this.ahead(t, mid); yaw = base.yaw + this.user.yaw; pitch = clamp(base.pitch + this.user.pitch, 15, 80); dist = base.dist * this.user.zoom * (1 + this.vel.length() * 0.011 + Math.min(0.3, this.drop * 0.02)) + spread * 1.35; if (this.touched > 2.5) { this.user.yaw *= 1 - k(1.6, dt); this.user.pitch *= 1 - k(1.6, dt); } }
     if (this.from && this.mode !== 'replay') { const T = this.opt.dur ?? (this.mode === 'intro' ? 3.6 : 1.4), a = smooth(this.time / T); if (a >= 1) { this.from = null; if (this.mode === 'intro') this.mode = 'follow'; } else { const f = this.from; let dy = ((yaw - f.yaw + 540) % 360) - 180; this.t.lerpVectors(f.t, t, a); this.yaw = f.yaw + dy * a; this.pitch = lerp(f.pitch, pitch, a); this.dist = Math.exp(lerp(Math.log(f.dist), Math.log(dist), a)); } }
     if (!this.from) { const q = this.cut ? 1 : k(rate, dt); this.cut = false; this.t.lerp(t, q); this.yaw += (yaw - this.yaw) * q; this.pitch += (pitch - this.pitch) * q; this.dist += (dist - this.dist) * k(rate * 0.5, dt); if (q === 1) this.dist = dist; }
     this.shake *= Math.exp(-6 * dt); const y = this.yaw * Math.PI / 180, p = this.pitch * Math.PI / 180, c = this.cam, s = this.shake * 0.35, n = this.time * 47;
     c.position.set(this.t.x + Math.sin(y) * Math.cos(p) * this.dist + Math.sin(n) * s, this.t.y + Math.sin(p) * this.dist + Math.sin(n * 1.31) * s, this.t.z + Math.cos(y) * Math.cos(p) * this.dist); c.lookAt(this.t); this.focus = M.length && this.mode !== 'title' ? c.position.distanceTo(mid) : this.dist;
     const [ox, oy] = this.offset, w = 1000, h = w / c.aspect; if (ox || oy) c.setViewOffset(w, h, -ox * w, oy * h, w, h); else c.clearViewOffset(); c.updateProjectionMatrix();
   }
+  /** Has a catapult just thrown the marble? Read off its place and speed, so a race, a demo and a sent run all look alike. */
+  thrown(dt, marbles) {
+    if (this.leap && (this.leap.age += dt) > this.leap.dur + 0.3) this.leap = null; const m = marbles.length === 1 && marbles[0].alive ? marbles[0] : null; if (!m) { this.leap = null; this.rise = 0; return; }
+    const v = m.vel, p = m.pos; if (v[1] - this.rise > 3) for (const z of this.pads || []) { const b = z.box, near = (k, w, a) => p[a] > b[k] - 1.5 && p[a] < b[k] + b[w] + 1.5; if (near('x', 'w', 0) && near('y', 'h', 1) && near('z', 'd', 2) && Math.hypot((z.to[0] - p[0]) / z.t - v[0], (z.to[2] - p[2]) / z.t - v[2]) < 2.5) this.leap = { to: z.to, dur: z.t, age: 0 }; } this.rise = v[1];
+  }
+  /** Look half way to where it will come down, easing in and out (not for those who asked for less motion). Nothing is left to do by the time it lands. */
+  ahead(t, mid) { const L = this.leap; AIM.set(...L.to).sub(mid).multiplyScalar(0.5); const more = AIM.length() - EYE.subVectors(t, mid).length(); t.lerp(AIM.add(mid), smooth(clamp(L.age / 0.7, 0, 1)) * smooth(clamp(more / 3, 0, 1))); }
   /** Choose a television angle: a different one for every shot, but one that sees the marble and the floor round it now
    *  and a second from now. The last resort looks down from the usual side. */
   frame(n, mid, v, base, fit) {
@@ -37,5 +48,6 @@ export class CameraRig {
     return best;
   }
   /** Turn stick/keys (x right, y up) into world x/z for the current view. */
-  steer(x, y, diagonal = false) { const a = (this.yaw + (diagonal ? 45 : 0)) * Math.PI / 180, r = [Math.cos(a), -Math.sin(a)], u = [-Math.sin(a), -Math.cos(a)]; return { x: x * r[0] + y * u[0], z: x * r[1] + y * u[1] }; }
+  /** diagonal: 1 to follow the tiles instead of the screen, -1 to do so in the looking glass. */
+  steer(x, y, diagonal = 0) { const a = (this.yaw + 45 * diagonal) * Math.PI / 180, r = [Math.cos(a), -Math.sin(a)], u = [-Math.sin(a), -Math.cos(a)]; return { x: x * r[0] + y * u[0], z: x * r[1] + y * u[1] }; }
 }

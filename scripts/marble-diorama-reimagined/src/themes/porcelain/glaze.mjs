@@ -1,6 +1,6 @@
 // Porcelain as a material: cobalt pigment under a thick, crackled, slightly uneven clear glaze; gold; biscuit clay.
 import { THREE, U, A, gridMask, edgeDistance, bump } from '../../view/kit.mjs';
-import { Fn, uv, vec2, vec3, vec4, float, int, color, mix, smoothstep, step, clamp, abs, fract, floor, sign, sin, cos, max, min, length, normalize, hash, texture, attribute, normalWorld, positionWorld, positionLocal, cameraViewMatrix, select, atan } from 'three/tsl';
+import { Fn, uv, vec2, vec3, vec4, float, int, color, mix, smoothstep, step, clamp, abs, fract, floor, sign, sin, cos, max, min, length, normalize, hash, texture, attribute, normalWorld, positionWorld, positionLocal, cameraViewMatrix, select, atan, mod } from 'three/tsl';
 import { tileArray, tableau, plate, wrap, strips, glaze } from './paint.mjs';
 
 let T = null; // painted once, shared by every load of this world
@@ -41,8 +41,9 @@ export function materials(kit) {
   const round = (k, gridded) => glazed(kit, { d: max(ink(P.plates[k], polar()).mul(0.96), gridded ? gridMask(p, float(0.03)).mul(0.28) : 0), g: p, gold: smoothstep(0.975, 0.985, rr), course });
   const bowl = round(1, true), plateM = round(0, false);
   // slab edges: painted border strips with a gilt line, some of them chipped
-  const depth = local.y.div(max(local.w, 0.01)), row = floor(hash(A.build.w.mul(8191)).mul(3.99)), su = local.x.div(7.2), sv = float(1).sub(row.add(clamp(depth, 0.02, 0.98)).div(4)), under = step(1.5, A.face), se = min(local.y, local.w.sub(local.y)), sg = vec2(p.x, p.y).add(row.mul(3.1)), sideChip = chips(sg, se, 0.66).mul(float(1).sub(under));
-  const side = glazed(kit, { d: mix(ink(P.strips, vec2(su, sv)), float(0.0), under), g: sg, gold: step(se, 0.045).mul(float(1).sub(under)).mul(float(1).sub(sideChip)), clay: sideChip, course });
+  // a tall block is built up in tiers, one painted, one left almost white: a single strip pulled down over all of it looks like an office tower
+  const tall = step(4.2, local.w), tier = floor(local.y.div(2.6)).mul(tall), quietly = mod(tier, 2), tf = fract(local.y.div(2.6)), depth = mix(local.y.div(max(local.w, 0.01)), tf, tall), row = floor(hash(A.build.w.mul(8191).add(tier.mul(31))).mul(3.99)), su = local.x.div(tall.mul(6.4).add(7.2)), joint = min(tf, tf.oneMinus()).mul(2.6), lines = max(smoothstep(0.05, 0.03, abs(joint.sub(0.3))), smoothstep(0.035, 0.02, abs(joint.sub(0.42))).mul(0.7)), sv = float(1).sub(row.add(clamp(depth, 0.02, 0.98)).div(4)), under = step(1.5, A.face), se = min(local.y, local.w.sub(local.y)), sg = vec2(p.x, p.y).add(row.mul(3.1)), sideChip = chips(sg, se, 0.66).mul(float(1).sub(under));
+  const side = glazed(kit, { d: mix(mix(ink(P.strips, vec2(su, sv)), lines.mul(0.8), quietly), float(0.0), under), g: sg, gold: max(step(se, 0.045), step(joint, 0.05).mul(tall)).mul(float(1).sub(under)).mul(float(1).sub(sideChip)), clay: sideChip, course });
   // rope-twist rails: two strands, cobalt lying in the grooves
   const twist = sin(local.x.mul(9).add(p.y.div(0.16).mul(2))), rope = twist.mul(0.5).add(0.5), rail = kit.mat({ course, color: mix(color(0x2a54b4), color(0xeceeea), smoothstep(0.02, 0.3, rope)), rough: 0.3, coat: 1, coatRough: 0.05, bumpHeight: rope.mul(0.05), bumpStrength: 1 });
   const spoutUv = vec2(p.y.mul(0.5), p.x.mul(0.5).add(0.37)), channel = glazed(kit, { d: max(texture(P.tiles, spoutUv).depth(int(23)).r.mul(0.42), max(gridMask(vec2(0.5, p.y), float(0.09)), 0).mul(0.8)), g: p, course, side: THREE.DoubleSide });

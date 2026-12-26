@@ -10,9 +10,9 @@ import { smooth, lerp, clamp } from '../sim/math.mjs';
 const TAU = Math.PI * 2;
 export default function silly() {
   const b = new CourseBuilder({
-    id: 'silly', name: 'The Upside-Down Sweetshop', classic: 'Silly', theme: 'sweetshop', time: 65, slope: -1, baseY: 0, killY: 1.2,
+    id: 'silly', name: 'The Upside-Down Sweetshop', classic: 'Silly', theme: 'sweetshop', time: 90, grace: 25, slope: -1, baseY: 0, killY: 1.2,
     blurb: 'Everything you know is wrong. Marbles roll uphill, ridges are safe, and the way out is up.',
-    par: { gold: 50, silver: 57, bronze: 63 }, spawn: [74.5, 5, 68], spawn2: [74.5, 5, 65.6], camera: { dist: 40, pitch: 41 },
+    par: { gold: 57, silver: 69, bronze: 80 }, spawn: [74.5, 5, 68], spawn2: [74.5, 5, 65.6], camera: { dist: 40, pitch: 41 },
   });
 
   // ---- helpers ----
@@ -94,7 +94,7 @@ export default function silly() {
   const kick = (t) => 15 + 2.6 * t ** 1.55;
   slope({ x: 72, z: 23, w: 6, d: 8, dir: 'z', y0: 17.6, y1: 15, h: (t) => kick(1 - t) });
   b.boost({ box: { x: 72.4, y: 15, z: 27.8, w: 5.2, h: 2.2, d: 1.8 }, dir: [0, 0.27, -1], speed: 12 });
-  b.boost({ box: { x: 72.4, y: 16, z: 23.7, w: 5.2, h: 2.4, d: 1.6 }, dir: [0, 0.46, -1], speed: 13.5 });
+  b.boost({ box: { x: 72.2, y: 16, z: 23, w: 5.6, h: 3, d: 1.5 }, dir: [0, 0.46, -1], speed: 14 }); // right at the lip: nothing done on the way up can spoil the jump
 
   // ---- 12. Marshmallow landing ----
   b.flat({ x: 66, z: 4, w: 14, d: 15.4, y: 17.2, mat: 'floor2' });
@@ -105,7 +105,7 @@ export default function silly() {
   b.patch({ mat: 'accent', side: 'accent', base: null, thick: 0.5, nu: 1, nv: 1, size: [1.5, 7], uv: (u, v) => [v * 7, u * 1.5 - 0.75], f: (u, v) => [67.4 + 1.5 * u, 17.2, 19.4 + 7 * v] });
   for (const [x, z] of [[77.5, 7.5], [70, 7]]) b.actor({ kind: 'mini', pos: [x, 17.2, z], area: { x: x - 1.8, z: z - 1.6, w: 3.6, d: 3.2 } });
 
-  b.mover({ id: 'turnstile', shape: { type: 'cross', r: 2.7, w: 0.5, h: 0.5 }, pos: [76, 17.95, 8.6], mat: 'accent', motion: { type: 'spin', speed: 1.3 }, look: 'turnstile' });
+  b.mover({ id: 'turnstile', shape: { type: 'cross', r: 2.7, w: 0.5, h: 0.5 }, pos: [76, 17.72, 8.6], mat: 'accent', motion: { type: 'spin', speed: 1.3 }, look: 'turnstile' }); // level with the middle of a marble: any higher and it presses one down and drags it round for good
 
   // ---- 13. Wafers that do not last ----
   [0, 0.9, -0.5, -1.2, 0.3, 0.8].forEach((dz, k) => b.mover({ id: 'wafer' + k, shape: { type: 'box', size: [2.9, 0.5, 4.6] }, pos: [64.5 - k * 3, 16.95, 12.5 + dz], mat: 'accent', crumble: { delay: 0.95, respawn: 3.5 }, look: 'wafer' }));
