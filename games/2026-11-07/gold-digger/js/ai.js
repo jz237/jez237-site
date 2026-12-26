@@ -5,7 +5,9 @@
 // It plans over the navigation graph (nav.js), whose jumps were probed with the real physics, and replans
 // whenever the tiles change (rock broken, gates opened) or it ends up somewhere it did not expect.
 import { T, PHYS, TOOLS, STEP, SOLID } from './config.js?v=22';
-import { tileAt, solidT, fallHurt } from './physics.js?v=22';
+import { tileAt, solidT, fallHurt, stepBody, boxOverlapsTile } from './physics.js?v=22';
+import { hoardControl } from './dragon.js?v=22';
+import { stepHook } from './hook.js?v=22';
 import { buildNav, search, pathTo, nodeAt, probeInput, K_STAND, K_CLIMB, K_SWIM } from './nav.js?v=22';
 
 const D2 = (ax, ay, bx, by) => (ax - bx) * (ax - bx) + (ay - by) * (ay - by);
@@ -36,6 +38,7 @@ export class Autopilot {
     this.t += STEP;
     if (P.dead || P.inCage || W.clear || W.over) { this.plan = []; this.exec = null; return out; }
     if (W.exitCage && W.exitCage.state === 'down') return out;
+    if (W.hoard) return this.finish(hoardControl(W, P, this, out), P);
     // on the steam drill: let it run toward the lift for a while, then hop off and think again
     if (P.ride) {
       const q = W.things.find((x) => x.id === P.ride), dx = W.M.exit.x - P.x, dy = W.M.exit.y - P.y; this.rideT = (this.rideT || 0) + STEP; this.plan = []; this.exec = null; this.goal = null; this.stuckT = 0;
@@ -54,11 +57,13 @@ export class Autopilot {
 
     // trapped with nowhere to go: back to the last camp
     if (!this.goal && !this.plan.length) { this.noGoalT = (this.noGoalT || 0) + STEP; if (this.noGoalT > 3) { this.noGoalT = 0; out.camp = true; return this.finish(out, P); } } else this.noGoalT = 0;
+    if (this.exec && this.exec.kind === 'hook') { this.hookRide(W, P, nav, out); return this.finish(out, P); }
     // 2. pick a goal (every so often, or when the plan ran out)
     this.replanT -= STEP;
     if (!this.plan.length || this.replanT <= 0 || !this.goal || this.goalGone(W)) {
       if (!this.exec || this.exec.done || this.exec.kind !== 'probe' || !this.exec.started) this.choose(W, P, nav);
     }
+    if (!this.human && this.tryHook(W, P, nav)) { this.hookRide(W, P, nav, out); return this.finish(out, P); }
     this.follow(W, P, nav, out);
     if (!this.human) this.extras(W, P, out); else if (W.prompt && W.prompt.k === 'miner' && P.ground && this.t % 0.4 < STEP * 1.5) out.use = true;
     // looping between goals without getting anywhere new: drop the side quests and head for the lift for a while
@@ -72,6 +77,36 @@ export class Autopilot {
     if (this.goal && this.goal.kind !== 'exit' && this.t - (this.goalT ?? this.t) > 35) { this.skip.set(this.goal.key, this.t + 90); this.goal = null; this.plan = []; this.exec = null; }
     if (this.stuckT > 3.5 && this.goal) { this.skip.set(this.goal.key, this.t + 25); this.goal = null; this.plan = []; this.exec = null; this.stuckT = 0; out.jump = true; }
     return this.finish(out, P);
+  }
+  // the demo throws the grappling hook when it saves walking: a dozen throws are tried on a copy of the digger first, and
+  // only one that sets it down unhurt further along the planned route is thrown for real
+  tryHook(W, P, nav) {
+    if (this.t < (this.hookAt || 0) || this.plan.length < 6 || P.hook || (P.hookCD || 0) > 0 || P.pickT > 0 || P.inWater || !(P.ground || P.state === 'climb') || (this.exec && !['walk', 'climb'].includes(this.exec.kind)) || Math.abs(P.vx) > 9) return false;
+    this.hookAt = this.t + 0.07; const c = this.hookC = ((this.hookC || 0) + 1) % 6, M = W.M, on = new Map(); this.plan.slice(0, 40).forEach((e, i) => on.set(e.to, i));
+    if (this.plan.slice(0, 8).some((e) => e.act === 'dig')) return false;
+    let best = null, top = 5;
+    for (const my of [0, 1]) {   // one throw at a time, so a frame never waits for it
+      const u = { aim: c % 2 ? 'up' : 'diag', mx: [P.face, 0, -P.face][c >> 1], my }, B = { ...P, up: P.up, hook: null }, F = { M, bats: [], loot: [], tally: { hook: 0 } }, api = { ev() {}, killBat() {} }; let bit = false, ok = true, i = 0;
+      for (; i < 330; i++) {
+        const I = this.hookInput(u, i, B, bit), hauled = stepHook(F, B, I, (k) => !!I[k] && i === 0, STEP, api), inp = hauled ? { mx: 0, my: 0, jump: false } : { mx: I.mx, my: I.my, jump: false };
+        stepBody(M, B, inp, STEP, [], P.up.boots || 0); if (B.hook && B.hook.st === 'pull') bit = true; if (i > 40 && !bit) { ok = false; break; }
+        if (B.landed && fallHurt(Math.max(0, B.landed - 4), P.up.boots || 0) > 0) { ok = false; break; }
+        if (B.inWater || boxOverlapsTile(M, B.x - 0.5, B.y - 0.1, B.x + 0.5, B.y + 1.2, T.LAVA) || boxOverlapsTile(M, B.x - 0.5, B.y - 0.1, B.x + 0.5, B.y + 0.5, T.SPIKES)) { ok = false; break; }
+        if (bit && !hauled && i > 20 && (B.ground || B.state === 'climb')) break;
+      }
+      if (!ok || !bit || i >= 330) continue;
+      const at = on.get(nodeAt(nav, M, B.x, B.y)); if (at !== undefined && at > top) { top = at; best = u; }
+    }
+    if (!best) return false;
+    this.exec = { kind: 'hook', u: best, i: 0, bit: false, idx: top }; this.hookAt = this.t + 4 + this.r() * 4; return true;
+  }
+  hookInput(u, i, B, bit) { const free = bit && !(B.hook && B.hook.st === 'pull'); return { mx: free ? u.mx : 0, my: free ? u.my : i < 2 && u.aim === 'up' ? 1 : 0, hook: i === 0, jump: false }; }
+  hookRide(W, P, nav, out) {
+    const X = this.exec; if (P.hook && P.hook.st === 'pull') X.bit = true; const I = this.hookInput(X.u, X.i, P, X.bit); X.i++;
+    out.mx = I.mx; out.my = I.my; if (I.hook) out.hook = true;
+    const free = X.bit && !(P.hook && P.hook.st === 'pull') && X.i > 20;
+    if (free && (P.ground || P.state === 'climb')) { const n = nodeAt(nav, W.M, P.x, P.y), k = this.plan.findIndex((e) => e.to === n); if (k >= 0) this.plan = this.plan.slice(k + 1); else this.plan = []; this.exec = null; this.hooked = (this.hooked || 0) + 1; }
+    else if (X.i > 420 || (X.i > 45 && !X.bit)) { this.plan = []; this.exec = null; }
   }
   // the demo also shows off the odd jobs: smash what is in reach, pull levers, light stews (never spends gold)
   extras(W, P, out) {

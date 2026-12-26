@@ -3,6 +3,7 @@
 // Lights are a FIXED set (helmet spot with shadows, a fill, a hemisphere and a pool of point lights that are
 // re-aimed every frame at the nearest flares, fires, lanterns, crystals and lava): their number never changes,
 // so no material ever recompiles mid-game.
+import { buildHoard, hoardLights } from './hoardview.js?v=22';
 import { buildWinter, FROST_LOOKS, king, animKing } from './winterview.js?v=22';
 import * as THREE from '../vendor/three.module.min.js';
 import { T, SOLID, PHYS, TOOLS, GEMS, BIOMES, variantOf } from './config.js?v=22';
@@ -325,6 +326,7 @@ export class Renderer {
     this.loose = buildLoose(M, look, W, { cave: this.cave, rockMat: this.rockMat, fx: this.fx, protos: rockProtos, props: [...(D.props || []), ...(this.detail.props || [])], rocks: this.detail.rocks || [], worms: D.worms, sfx: (n, o) => { if (this.sfx) this.sfx(n, o); } });
     this.level.add(this.loose.group);
     this.winter = W.frost ? buildWinter(this, W) : null;
+    this.hoard = W.hoard ? buildHoard(this, W) : null;
     // the digger
     if (!this.player) this.makePlayer();
     for (const q of W.things || []) if (q.k === 'miner') this.miner(q.who);
@@ -791,6 +793,7 @@ export class Renderer {
     if (this.decor && this.decor.update) this.decor.update(t, dt, P, this.fx);
     if (this.detail && this.detail.update) this.detail.update(t, dt, P, this.fx, this.emitters);
     if (this.living) this.living.update(t, dt, P, W, this.lamp);
+    if (this.hoard && W.hoard) this.hoard.update(t, dt, W);
     if (this.winter) this.winter.update(t, dt, this.cam.x, this.cam.y);
     if (this.cave) this.cave.flush();
     if (this.loose) this.loose.update(t, dt, P, W);
@@ -911,7 +914,7 @@ export class Renderer {
     const lampLvl = P.up.lamp || 0;
     const flick = oil < 0.2 ? (0.75 + 0.25 * Math.sin(this.time * 23) * Math.sin(this.time * 7.3)) : 1;
     const k = (oil <= 0 ? 0.16 : (0.45 + Math.min(1, oil * 2.2) * 0.55)) * flick;
-    this.lamp.intensity = (100 + lampLvl * 22) * k * (climb ? 0.4 : 1) * (W.frost && !W.boss ? 0.72 : 1);   // snow throws it back; on a ladder it is inches from the rungs
+    this.lamp.intensity = (100 + lampLvl * 22) * k * (climb ? 0.4 : 1) * (W.frost && !W.boss ? 0.72 : W.hoard ? 0.42 : 1);   // snow throws it back; on a ladder it is inches from the rungs
     this.lamp.distance = 30 + lampLvl * 5;
     this.lamp.angle = 0.72 + lampLvl * 0.06;
     this.fill.position.set(P.x + P.face * 0.6, P.y + 1.3, 1.2);
@@ -1212,6 +1215,7 @@ export class Renderer {
   lights(W, dt) {
     const cx = this.cam.x, cy = this.cam.y, t = this.time;
     const cand = [];
+    if (this.hoard && W.hoard) hoardLights(this, W, cand, t);
     for (const f of W.flares) if (!f.dead) cand.push({ key: 'f' + f.id, x: f.x, y: f.y + 0.4, z: 0.6, col: [1, 0.28, 0.16], int: 16 * Math.min(1, f.life / 3) * (0.85 + Math.random() * 0.3), range: TOOLS.flareRadius * 1.6, pri: 10 });
     for (const c of W.camps) if (c.lit) cand.push({ key: 'c' + c.id, x: c.x, y: c.y + 0.6, z: 0, col: [1, 0.55, 0.22], int: 9 * (0.85 + Math.sin(t * 13) * 0.08 + Math.sin(t * 7.7) * 0.07), range: 9, pri: 6 });
     for (const b of W.bombs) if (!b.dead) cand.push({ key: 'b' + b.id, x: b.x, y: b.y + 0.3, z: 0.4, col: [1, 0.6, 0.3], int: 1.5, range: 3, pri: 5 });
@@ -1253,7 +1257,8 @@ export class Renderer {
       if (aspect < 1) { tx = lerp((A.x0 + A.x1) / 2, P.x, 0.65); dist = Math.min(dist, 36); }
     } else {
       dist = aspect < 1 ? 19 : aspect < 1.4 ? 17 : 15.5;
-      tx = P.x + P.face * 1.4 + P.vx * 0.25; ty = P.y + 1.3 + (P.state === 'climb' ? P.vy * 0.3 : 0);
+      if (W.hoard) { dist = aspect < 1 ? 27 : 23; tx = Math.max(aspect < 1 ? 9 : 16, Math.min(aspect < 1 ? 47 : 41, P.x + (aspect < 1 ? 2.5 : 4) * (W.hoard.x > P.x ? 1 : -1))); ty = W.M.arena.floorY + (aspect < 1 ? 3 : 4.6); } else
+      tx = P.x + P.face * 1.4 + P.vx * 0.25; if (!W.hoard) ty = P.y + 1.3 + (P.state === 'climb' ? P.vy * 0.3 : 0);
     }
     if (C.cine) {
       C.cine.t += dt;

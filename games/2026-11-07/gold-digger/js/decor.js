@@ -193,7 +193,7 @@ export function buildDecor(M, look, W, K) {
   shuffle(walls);
   if (set === 'workings' || set === 'patina') {
     // timber frames across corridors with lanterns, rails and carts (the green drift's frames lean where the ground has moved)
-    for (const [x, y] of take(Math.round((set === 'patina' ? 7 : 10) * dens), 5, ([x, y]) => headroom(x, y) >= 3 && headroom(x, y) <= 6 && open(x - 1, y) && open(x + 1, y))) {
+    for (const [x, y] of take(M.hoard ? 0 : Math.round((set === 'patina' ? 7 : 10) * dens), 5, ([x, y]) => headroom(x, y) >= 3 && headroom(x, y) <= 6 && open(x - 1, y) && open(x + 1, y))) {
       const h = headroom(x, y), [fy0, fh] = span(x + 0.5, y, -0.9, h);
       const f = place(make('timberFrame', 3.2, fh), x + 0.5, fy0, -0.9);
       if (set === 'patina') f.rotation.z = (R() - 0.5) * 0.12;

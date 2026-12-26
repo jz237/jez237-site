@@ -82,6 +82,7 @@ export function placeThings(W, seed) {
     return { x: x + w / 2, y, c };
   };
 
+  if (W.hoard) { W.jobs = []; return; }
   if (W.isBoss) {
     // two crates of supplies at the edges of the lair, and the guardian's contracts
     const A = M.arena;

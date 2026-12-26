@@ -141,8 +141,9 @@ function startCampaign(depth = 0, o = {}) {
   A.unlock();
   const up = { ...(TYPICAL_UP[o.mode === 'frost' ? 1 : depth] || {}) };
   const run = { mode: o.mode || 'campaign', diff: o.diff || settings.diff, depth, level: o.level || 0, endlessN: 0, seed: o.seed ?? randSeed(), purse: o.purse ?? (o.auto || o.mode === 'daily' ? 0 : takeJar()), up, carry: { up }, mods: o.mods || [], daily: o.daily || null, route: [], items: [],
-    auto: o.auto || null, watch: o.mode === 'playthrough', startDepth: depth, medals: [], noHitLevel: true, finds: 0, gold: 0 };
+    auto: o.auto || null, watch: o.mode === 'playthrough' || !!o.watch, startDepth: depth, medals: [], noHitLevel: true, finds: 0, gold: 0 };
   if (depth > 0) { const D = DIFFICULTY[run.diff]; run.carry.dyn = START.dyn + 2 * (up.satchel || 0); run.carry.flares = START.flares + 2 * (up.pouch || 0); }
+  if (run.mode === 'hoard') { run.level = LEVELS; run.carry.lives = 0; }
   outfit(run);
   G.run = run; G.mode = run.mode;
   if (!run.auto) { journal.life.runs = (journal.life.runs || 0) + 1; store.set('journal', journal); }
@@ -150,7 +151,7 @@ function startCampaign(depth = 0, o = {}) {
 }
 // what the camp sends you out with (never on the Daily Dig, the Guardian Rush or an AI run: those are the same for everyone)
 function outfit(run) {
-  run.solo = !!run.daily || run.mode === 'rush' || run.mode === 'frost'; run.camp = run.auto || run.solo ? null : { ...camp.lv }; if (!run.camp) return;
+  run.solo = !!run.daily || run.mode === 'rush' || run.mode === 'frost' || run.mode === 'hoard'; run.camp = run.auto || run.solo ? null : { ...camp.lv }; if (!run.camp) return;
   const c = run.carry, L = run.camp; if (L.powder) c.dyn = (c.dyn ?? START.dyn) + L.powder; if (L.lamps) c.flares = (c.flares ?? START.flares) + L.lamps;
   if (L.doctor >= 3) c.lives = Math.max(1, START.lives + (DIFFICULTY[run.diff] || DIFFICULTY.normal).lives) + 1;
 }
@@ -158,6 +159,7 @@ function outfit(run) {
 const rushOpen = () => reached >= 1 || medals.includes('first-depth');
 function startRush() { if (rushOpen()) startCampaign(0, { level: LEVELS, mode: 'rush', purse: 0 }); }
 // the holiday special: three frozen levels of its own
+function startHoard() { startCampaign(0, { mode: 'hoard', purse: 0 }); }
 function startFrost() { startCampaign(2, { mode: 'frost', purse: 0 }); }
 // one fixed level a day, with a good twist and a bad one
 function startDaily() {
@@ -180,10 +182,10 @@ function loadLevel() {
   run.carry.camp = run.camp || null;
   if (run.camp && run.camp.doctor && run.carry.hp !== undefined) run.carry.hp += Math.min(2, run.camp.doctor);   // the infirmary: a heart or two mends on the ride down
   run.carry.perks = run.auto || run.solo ? [] : loadout.perks.slice();
-  run.carry.dog = run.mode === 'frost' && !run.auto ? (loadout.dog === 'none' ? null : dogCoat()) : loadout.dog === 'none' && !run.auto && !run.solo ? null : run.solo || run.auto ? 0 : dogCoat();
+  run.carry.dog = run.mode === 'hoard' ? null : run.mode === 'frost' && !run.auto ? (loadout.dog === 'none' ? null : dogCoat()) : loadout.dog === 'none' && !run.auto && !run.solo ? null : run.solo || run.auto ? 0 : dogCoat();
   run.carry.purse = run.purse;
   const mods = [...(run.mods || []), ...(run.nextMods || [])]; run.nextMods = null;
-  const spec = { seed: levelSeed(run), mode: run.mode === 'endless' || run.mode === 'frost' ? run.mode : 'campaign', diff: run.diff, depth: run.depth, level: run.level, endlessN: run.endlessN, carry: run.carry, mods }, W = makeWorld(spec);
+  const spec = { seed: levelSeed(run), mode: ['endless', 'frost', 'hoard'].includes(run.mode) ? run.mode : 'campaign', diff: run.diff, depth: run.depth, level: run.level, endlessN: run.endlessN, carry: run.carry, mods }, W = makeWorld(spec);
   { const g = store.get('ghost', null); G.ghost = run.daily ? new Ghost(g && g.k === run.daily && g.v === VERSION && g.d.length > 40 ? g : null, { ...spec, carry: JSON.parse(JSON.stringify(run.carry)) }, levelSeed(run)) : null; G.ghostSaid = 0; }
   G.W = W; G.way = null; G.news = new Set(); G.after = null; G.state = 'play'; G.paused = false; G.acc = 0; G.levelT = 0; G.slow = 1; G.slowT = 0; G.replay = null; G.clip = null;
   rec.reset();
@@ -195,20 +197,20 @@ function loadLevel() {
   G.screen = null;
   $('hud').classList.remove('hidden');
   hub.warm(W); hub.startLevel(W);
-  $('bossbar').classList.toggle('hidden', !W.boss);
+  $('bossbar').classList.toggle('hidden', !W.boss && !W.hoard); document.body.classList.toggle('hoard', !!W.hoard);
   const bossName = W.frost ? FROZEN.bossName : BIOMES[W.depth].bossName;
   if (W.boss) $('boss-name').textContent = bossName;
   const B = BIOMES[W.biome];
-  const dname = W.frost ? 'THE FROZEN MINE' : W.endless ? `${STRATA[Math.floor(W.endlessN / 3) % STRATA.length]} ${B.name.split(' ').pop()}` : B.name;
+  const dname = W.hoard ? 'THE DRAGON\'S HOARD' : W.frost ? 'THE FROZEN MINE' : W.endless ? `${STRATA[Math.floor(W.endlessN / 3) % STRATA.length]} ${B.name.split(' ').pop()}` : B.name;
   $('depth-name').textContent = dname;
-  $('level-name').textContent = run.daily ? `DAILY DIG · ${run.daily}` : run.mode === 'rush' ? `BOSS RUSH · ${W.depth + 1} OF ${DEPTHS}` : W.frost ? `${FROZEN.levels[W.level]} · ${W.level + 1} OF 4` : W.endless ? `THE ENDLESS DEEP · LEVEL ${W.endlessN + 1}` : W.boss ? `DEPTH ${W.depth + 1} · THE GUARDIAN` : `DEPTH ${W.depth + 1} · LEVEL ${W.level + 1}`;
+  $('level-name').textContent = W.hoard ? 'ONE CAVE · ONE CHANCE' : run.daily ? `DAILY DIG · ${run.daily}` : run.mode === 'rush' ? `BOSS RUSH · ${W.depth + 1} OF ${DEPTHS}` : W.frost ? `${FROZEN.levels[W.level]} · ${W.level + 1} OF 4` : W.endless ? `THE ENDLESS DEEP · LEVEL ${W.endlessN + 1}` : W.boss ? `DEPTH ${W.depth + 1} · THE GUARDIAN` : `DEPTH ${W.depth + 1} · LEVEL ${W.level + 1}`;
   const hi = board(W.endless, run.diff).best();
   $('hiscore').textContent = hi.toLocaleString();
-  descendCard(dname, W.boss ? bossName : W.endless ? `LEVEL ${W.endlessN + 1}` : `LEVEL ${W.level + 1} OF ${LEVELS}`, W.boss ? (W.frost ? 'Bow, or bring a pick.' : 'Something is waiting at the bottom of the shaft.') : W.frost ? ['Mind the ice. It minds nobody.', 'Somebody has been wrapping.', 'One more tree to light.'][W.level] : (B.levels[variantOf(W.M)] || B.sub).charAt(0) + (B.levels[variantOf(W.M)] || B.sub).slice(1).toLowerCase());
+  descendCard(dname, W.hoard ? 'TAKE WHAT YOU DARE' : W.boss ? bossName : W.endless ? `LEVEL ${W.endlessN + 1}` : `LEVEL ${W.level + 1} OF ${LEVELS}`, W.hoard ? 'She is a light sleeper.' : W.boss ? (W.frost ? 'Bow, or bring a pick.' : 'Something is waiting at the bottom of the shaft.') : W.frost ? ['Mind the ice. It minds nobody.', 'Somebody has been wrapping.', 'One more tree to light.'][W.level] : (B.levels[variantOf(W.M)] || B.sub).charAt(0) + (B.levels[variantOf(W.M)] || B.sub).slice(1).toLowerCase());
   // music and the old prospector (rarely)
-  A.playMusic(W.endless ? 'deep' : B.music);
+  A.playMusic(W.endless || W.hoard ? 'deep' : B.music);
   if (A.ctx) A.setBed('amb', B.amb, 0.32);
-  if (!run.auto || run.mode === 'playthrough') {
+  if ((!run.auto || run.watch) && !W.hoard) {
     if (!W.endless && W.level === 0 && !W.boss) say(W.depth === 0 ? 'v_begin' : 'v_d' + (W.depth + 1), 2.5);
     if (W.endless && run.endlessN === 0) say('v_deep', 2.5);
   }
@@ -228,6 +230,7 @@ function say(name, delay = 0) { if (settings.talk !== 'on' || !A.ctx) return; A.
 
 function levelDone() {
   const W = G.W, run = G.run;
+  if (W.hoard) { G.state = 'results'; run.won = true; showResults(true); return; }
   G.state = 'between';
   // bests and medals
   const key = `${run.diff}:${W.endless ? 'e' + W.endlessN : W.depth + '.' + W.level}`;
@@ -244,7 +247,7 @@ function levelDone() {
   run.purse = W.purse;
   run.carry = carryOut(W);
   run.carry.up = run.up;
-  if (run.auto) { nextLevel(); return; }
+  if (run.auto) { run.seenGifts = (run.seenGifts || 0) + (W.tally.gift || 0); run.seenTrees = (run.seenTrees || 0) + (W.tally.tree || 0); nextLevel(); return; }
   if (run.mode === 'rush') run.rushT = (run.rushT || 0) + W.t;
   bank(W, true);
   run.route.push({ n: W.endless ? String(W.endlessN + 1) : `${W.depth + 1}-${W.boss ? '☠' : W.level + 1}`, b: W.biome, s: stars });
@@ -291,7 +294,7 @@ function saveDaily(W, stars) {
 // the last few expeditions, for the scores screen
 function logRun(W) {
   const run = G.run; if (!run || run.auto || run.logged || !W || !W.score) return; run.logged = true;
-  const w = run.daily ? 'DAILY DIG' : run.mode === 'rush' ? `BOSS RUSH · ${run.won ? 'ALL FIVE' : W.depth + ' DOWN'}` : W.frost ? `FROZEN MINE · ${run.won ? 'THE KING IS DOWN' : 'LEVEL ' + (W.level + 1)}` : W.endless ? `ENDLESS · LEVEL ${W.endlessN + 1}` : run.won ? 'REACHED THE HEART' : `DEPTH ${W.depth + 1} · ${W.isBoss ? 'GUARDIAN' : 'LEVEL ' + (W.level + 1)}`;
+  const w = W.hoard ? `DRAGON'S HOARD · ${run.won ? 'GOT AWAY' : 'TOASTED'}` : run.daily ? 'DAILY DIG' : run.mode === 'rush' ? `BOSS RUSH · ${run.won ? 'ALL FIVE' : W.depth + ' DOWN'}` : W.frost ? `FROZEN MINE · ${run.won ? 'THE KING IS DOWN' : 'LEVEL ' + (W.level + 1)}` : W.endless ? `ENDLESS · LEVEL ${W.endlessN + 1}` : run.won ? 'REACHED THE HEART' : `DEPTH ${W.depth + 1} · ${W.isBoss ? 'GUARDIAN' : 'LEVEL ' + (W.level + 1)}`;
   store.set('runs', [{ d: dayKey().slice(5), w, s: W.score }, ...store.get('runs', [])].slice(0, 8));
 }
 function nextLevel() {
@@ -501,11 +504,14 @@ function showResults(won) {
   if (!won) { A.sting('over'); say('v_gameover', 1.2); } else A.sting('clear');
   const rush = run.mode === 'rush';
   if (rush && won && !run.auto) { const r = store.get('rush', null), t = Math.round(run.rushT * 10) / 10; run.rushBest = !r || t < r.t; if (run.rushBest) store.set('rush', { t, s: Math.max(W.score, r ? r.s : 0) }); award('rush'); }
-  const frost = run.mode === 'frost', gifts = (run.tally && run.tally.gift) || 0;
+  const hoard = W.hoard, HB = store.get('hoard', { s: 0, w: 0 }), haul = hoard ? W.purse : 0, kept = won ? haul : Math.round(haul / 2);
+  if (hoard && !run.auto) { run.hoardBest = kept > HB.s; store.set('hoard', { s: Math.max(HB.s, kept), w: HB.w + (won ? 1 : 0) }); if (won && haul >= 10000) award('hoard1'); if (won && hoard.crown && !hoard.woke) award('hoard2'); }
+  const frost = run.mode === 'frost', T0 = run.tally || {}; let gifts = T0.gift || 0, trees = T0.tree || 0;
   if (frost && !run.auto) { const r = store.get('frost', { s: 0, g: 0, w: 0 }); store.set('frost', { s: Math.max(r.s, W.score), g: Math.max(r.g, gifts), w: r.w + (won ? 1 : 0) }); if (won) award('frost1'); if (gifts >= 24) award('gifts24'); }
-  $('res-title').textContent = won ? (frost ? 'A WHITE CHRISTMAS' : rush ? 'FIVE GUARDIANS DOWN' : 'THE HEART OF THE MOUNTAIN') : 'THE MOUNTAIN WINS';
-  $('res-sub').textContent = won ? (frost ? `${gifts} OF 24 GIFTS · ${(run.tally && run.tally.tree) || 0} OF 3 TREES LIT` : rush ? `ALL FIVE IN ${fmtT(run.rushT)}${run.rushBest ? ' · YOUR BEST TIME' : ''}` : 'YOU REACHED THE BOTTOM OF THE WORLD') : (W.players[0].cause ? 'TAKEN BY ' + W.players[0].cause.toUpperCase() : '');
-  const st = [['SCORE', W.score.toLocaleString()], ['REACHED', W.frost ? FROZEN.levels[W.level] : W.endless ? `LEVEL ${W.endlessN + 1}` : `DEPTH ${W.depth + 1}${W.boss ? ' GUARDIAN' : ' · LEVEL ' + (W.level + 1)}`], ['DISCOVERIES', String(run.finds || 0)], ['RANK', rankName()]];
+  if (frost && run.auto) { gifts = run.seenGifts || 0; trees = run.seenTrees || 0; }
+  $('res-title').textContent = hoard ? (won ? (hoard.woke ? 'OUT WITH SINGED BOOTS' : 'SHE NEVER KNEW') : 'WELL DONE. VERY WELL DONE') : won ? (frost ? 'A WHITE CHRISTMAS' : rush ? 'FIVE GUARDIANS DOWN' : 'THE HEART OF THE MOUNTAIN') : 'THE MOUNTAIN WINS';
+  $('res-sub').textContent = hoard ? `${haul.toLocaleString()} GOLD CARRIED OFF${won ? '' : ` · HALF OF IT DROPPED: ${kept.toLocaleString()}`}${hoard.crown ? ' · THE KING\'S CHEST' : ''}${run.hoardBest ? ' · YOUR BEST HAUL' : ''}` : won ? (frost ? `${gifts} OF 24 GIFTS · ${trees} OF 3 TREES LIT` : rush ? `ALL FIVE IN ${fmtT(run.rushT)}${run.rushBest ? ' · YOUR BEST TIME' : ''}` : 'YOU REACHED THE BOTTOM OF THE WORLD') : (W.players[0].cause ? 'TAKEN BY ' + W.players[0].cause.toUpperCase() : '');
+  const st = [['SCORE', W.score.toLocaleString()], ['REACHED', W.hoard ? (W.hoard.crown ? 'THE KING\'S CHEST' : 'THE DRAGON\'S CAVE') : W.frost ? FROZEN.levels[W.level] : W.endless ? `LEVEL ${W.endlessN + 1}` : `DEPTH ${W.depth + 1}${W.boss ? ' GUARDIAN' : ' · LEVEL ' + (W.level + 1)}`], ['DISCOVERIES', String(run.finds || 0)], ['RANK', rankName()]];
   $('res-stats').innerHTML = st.map(([a, b]) => `<div class="stat"><span>${a}</span><b>${b}</b></div>`).join('');
   if (W.score >= 100000 && !run.auto) award('rich');
   $('res-medals').innerHTML = G.newMedals.map((k) => { const m = MEDALS.find((x) => x[0] === k); return m ? `<span class="medal on new">★ ${m[1]}</span>` : ''; }).join('');
@@ -710,6 +716,7 @@ const SND = { step: ['step', 0.32, 0.18], land: ['land', 0.5], jump: ['jump', 0.
   mineral: ['shatter', 0.7], tntlit: ['fuse', 0.8], geodehit: ['pick', 0.6, 0.05, 1.5], chimebad: ['pebble', 0.7], chimedone: ['discover', 0.8], rathit: ['bat', 0.6, 0.1, 1.5], ratrobbed: ['bigloot', 0.8], ratrun: ['bat', 0.5, 0.05, 1.7], ratgone: ['shadefade', 0.5], poor: ['uiback', 0.6], noneed: ['uiback', 0.6],
   stew: ['potbreak', 0.4, 0, 0.7], lever: ['clang', 0.7], pour: ['rubble', 0.6], cartgo: ['cart', 0.7], cartcrash: ['rubble', 0.9], cast: ['swim', 0.5], bite: ['splash', 0.7], nobite: ['swim', 0.4], fish: ['splash', 0.8], shrine: ['relic', 0.7], bought: ['gold', 0.8], tremor: ['rumble', 0.9], chirp: ['tinkle', 0.45, 0.06, 1.9],
   lamplit: ['lamp', 0.6], alllamps: ['discover', 0.9], squeak: ['bat', 0.22, 0.12, 1.9], critter: ['tinkle', 0.8, 0.1, 1.4], bounce: ['jump', 0.8, 0.05, 1.5], wisp: ['tinkle', 0.5, 0, 0.8], wispdone: ['discover', 0.7], sign: ['woodknock', 0.4], mole: ['rustle', 0.6], buff: ['life', 0.7], buffend: ['shadefade', 0.4], sweep: ['medal', 0.8], job: ['checkpoint', 0.6], life: ['life', 0.8], projhit: ['splash', 0.5, 0, 1.2], bonk: ['land', 0.3, 0, 1.4], flareout: [null],
+  snort: ['growl', 1], eye: ['growl', 0.5], inhale: ['geyserwarn', 0.8], dragonfire: ['magma', 1],
   hookfire: ['throw', 0.7], hookbite: ['clang', 0.55],
   gift: ['bigloot', 0.6], giftall: ['discover', 0.9], snowthrow: ['throw', 0.6], snowhit: ['land', 0.9], snowland: ['land', 0.35], snowmanhit: ['land', 0.8], snowmandie: ['rubble', 0.7], icecrack: ['shatter', 0.7], treelit: ['discover', 1], treeno: ['uiback', 0.5],
   idol: ['bigloot', 0.8], boulderdrop: ['rubble', 1, 0, 0.6], boulderland: ['slam', 0.8, 0.1], boulderroll: ['rubble', 0.5, 0.12, 0.65], boulderhit: ['slam', 0.7], boulderend: ['rockbreak', 1, 0, 0.6],
@@ -815,6 +822,8 @@ function onThing(e, W) {
     case 'drillgo': caption('LEFT AND RIGHT STEER · HOLD UP OR DOWN TO BORE AT A SLANT · JUMP TO GET OFF'); break;
     case 'drilloff': if (e.why === 'empty') caption('OUT OF STEAM'); break;
     case 'mimicdead': popBanner('BITTEN BACK', `+${e.v.toLocaleString()} · AND EVERYTHING IT HAD EATEN`); break;
+    case 'dragonwake': A.playMusic('boss', 0.4); A.play('bossroar', { x: e.x, y: e.y, vol: 1 }); R.shake(0.7); I.rumble(1, 1, 900); caption('THE DRAGON IS AWAKE', true); slowmo(0.45, 1.1); break;
+    case 'crown': popBanner('THE KING\'S CHEST', 'It was under her tail'); break;
     case 'tremor': caption('THE MOUNTAIN SHAKES · GOLD FALLS FROM THE ROOF'); if (!G.run.auto) I.rumble(0.7, 0.7, 500); break;
     case 'stew': caption('HOT STEW · ONE HEART AND A SURPRISE'); break;
     case 'streakend': if (e.n >= 8) caption(`STREAK OF ${e.n} · GOLD WAS WORTH ×${comboMul(e.n).toFixed(2)}`); break;
@@ -895,7 +904,7 @@ function flyCoin(x, y, gem) {
 function bump() { const s = $('score'); s.classList.add('bump'); clearTimeout(G.bumpT); G.bumpT = setTimeout(() => s.classList.remove('bump'), 160); }
 
 // ------------------------------------------------------------------ tips (first time you meet each thing)
-const KEYN = () => I.lastKind === 'pad' ? { jump: 'A', pick: 'X', dyn: 'B', flare: 'Y', up: '↑', map: 'VIEW', use: 'LT', hook: 'LB' } : I.lastKind === 'touch' ? { jump: 'JUMP', pick: 'PICK', dyn: 'TNT', flare: 'FLARE', up: 'drag ↑', map: '▦', use: 'USE', hook: 'HOOK' } : { jump: 'SPACE', pick: 'J', dyn: 'L', flare: 'F', up: 'W / ↑', map: 'M', use: 'E', hook: 'Q' };
+const KEYN = () => I.lastKind === 'pad' ? { jump: 'A', pick: 'X', dyn: 'B', flare: 'Y', up: '↑', down: '↓', map: 'VIEW', use: 'LT', hook: 'LB' } : I.lastKind === 'touch' ? { jump: 'JUMP', pick: 'PICK', dyn: 'TNT', flare: 'FLARE', up: 'drag ↑', down: 'drag ↓', map: '▦', use: 'USE', hook: 'HOOK' } : { jump: 'SPACE', pick: 'J', dyn: 'L', flare: 'F', up: 'W / ↑', down: 'S / ↓', map: 'M', use: 'E', hook: 'Q' };
 function tip(key, html, cond = true) {
   if (!cond || tipsSeen[key] || settings.tips !== 'on' || (G.run?.auto && !G.run.hands)) return false;
   if (performance.now() - (G.tipAt || -1e9) < (FIXED ? 0 : 4500)) return true;   // let the last tip be read first
@@ -912,10 +921,13 @@ function tips(W) {
   const near = (kind, r) => { const cx = Math.floor(P.x), cy = Math.floor(P.y); for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) if (x >= 0 && y >= 0 && x < M.w && y < M.h && M.tiles[y * M.w + x] === kind) return true; return false; };
   if (P.inCage) return;
   const thing = (r, ...ks) => (W.things || []).some((q) => q.st !== 'gone' && ks.includes(q.k) && Math.hypot(q.x - P.x, q.y - P.y) < r);
-  tip('king', `Jump the rolling snowballs, dodge the leap. When the <b>Snow King</b> lands, his head rolls off: hit it with the <b>PICK</b>!`, !!W.frost && !!W.boss && W.boss.awake)
+  tip('hoard1', `Hold <kbd>${k.down}</kbd> to go on <b>tiptoe</b>. Running, jumping and digging wake her: watch the bar.`, !!W.hoard && G.levelT > 2.5)
+  || tip('hoard2', `When she snorts, stop. If her <b>eye</b> is open, nothing may move.`, !!W.hoard && P.x > 13.5)
+  || tip('hoard3', `Take as much as you dare, then stand on the <b>lift</b> by the entrance.`, !!W.hoard && W.hoard.got > 4)
+  || tip('king', `Jump the rolling snowballs, dodge the leap. When the <b>Snow King</b> lands, his head rolls off: hit it with the <b>PICK</b>!`, !!W.frost && !!W.boss && W.boss.awake)
   || tip('move', `${I.lastKind === 'touch' ? 'Drag with your left thumb to move' : I.lastKind === 'pad' ? 'Move with the left stick or D-pad' : 'Move with <kbd>A</kbd> <kbd>D</kbd>'}, jump with <kbd>${k.jump}</kbd>. Find the <b>lift down</b> at the bottom of the level.`, true)
   || tip('hook', `New: the <b>GRAPPLING HOOK</b> <kbd>${k.hook}</kbd> flies up and ahead and hauls you to the rock. Hold <kbd>${k.up}</kbd> for straight up, <b>JUMP</b> to let go.`, G.levelT > 14 && P.ground && !W.boss && !(journal.life.hook > 3))
-  || tip('ladder', `Hold <kbd>${k.up}</kbd> on a ladder to climb. Ladders always catch a fall.`, near(T.LADDER, 2))
+  || tip('ladder', `Hold <kbd>${k.up}</kbd> on a ladder to climb. Ladders always catch a fall.`, !W.hoard && near(T.LADDER, 2))
   || tip('soft', `Loose rubble: swing your <b>PICK</b> <kbd>${k.pick}</kbd> to clear it.`, near(T.SOFT, 2))
   || tip('hard', `A cracked boulder. Throw <b>DYNAMITE</b> <kbd>${k.dyn}</kbd> at it — then <b>run</b>, it hurts you too.`, near(T.HARD, 3))
   || tip('vein', `Gold glints in the rock: chip it out with the <b>PICK</b>.`, near(T.VEIN, 2))
@@ -928,7 +940,7 @@ function tips(W) {
   || tip('key', `A key opens a locked gate somewhere in this level.`, P.keys.length > 0)
   || tip('xmap', `A <b>treasure map</b>! Find the red <b>X</b>, stand on it and swing your <b>PICK</b> down (<kbd>↓</kbd> + <kbd>${k.pick}</kbd>).`, !!W.mapFound)
   || tip('crate', `Crates, barrels and urns: smash them with the <b>PICK</b> <kbd>${k.pick}</kbd> for supplies.`, thing(3, 'crate', 'barrel', 'urn'))
-  || tip('jobs', `Your three <b>CONTRACTS</b> are listed on the left. Each one pays gold and earns a <b>star</b>.`, G.levelT > 14)
+  || tip('jobs', `Your three <b>CONTRACTS</b> are listed on the left. Each one pays gold and earns a <b>star</b>.`, G.levelT > 14 && (W.jobs || []).length > 0)
   || tip('lamp', `Old lanterns light as you walk past. They fill your lamp a little and keep shades away.`, thing(4, 'lamp'))
   || tip('critter', `A cave critter! <b>Touch it</b> to catch it for your journal, but it is quick.`, thing(6, 'critter'))
   || tip('geode', `An uncut <b>geode</b>. Hit it with the <b>PICK</b> until it splits.`, thing(3, 'geode'))
@@ -974,6 +986,7 @@ function hud(W) {
   for (const f of W.finds) { if (!(f.kind in tot)) continue; tot[f.kind]++; if (f.got) got[f.kind]++; }
   const sym = { relic: '◆', fossil: '❂', wonder: '✧', note: '✎', cache: '✕' };
   $('finds').innerHTML = Object.keys(tot).filter((k) => tot[k]).map((k) => `<span class="${got[k] >= tot[k] ? 'all' : ''}">${sym[k]} <b>${got[k]}/${tot[k]}</b></span>`).join('') + (W.isBoss ? '' : ` <span>SEEN <b>${W.openCells ? Math.round(W.stats.seen / W.openCells * 100) : 0}%</b></span>`);
+  if (W.hoard) { const D = W.hoard, on = D.st !== 'sleep', tx = on ? (P.dead ? 'THE DRAGON' : 'SHE IS AWAKE · RUN FOR THE LIFT') : D.eye === 'open' ? 'HER EYE IS OPEN · DON\'T MOVE' : D.eye === 'warn' ? 'SHE STIRS…' : D.noise > 0.6 ? 'SHE IS NEARLY AWAKE' : D.noise > 0.25 ? 'SHE SLEEPS LIGHTLY' : 'SHE SLEEPS'; if ($('boss-name').textContent !== tx) $('boss-name').textContent = tx; $('bossbar').querySelector('.bar i').style.width = (on ? 100 : D.noise * 100) + '%'; $('bossbar').classList.toggle('eye', D.eye === 'open'); } else $('bossbar').classList.remove('eye');
   if (W.boss) $('bossbar').querySelector('.bar i').style.width = Math.max(0, W.boss.hp / W.boss.maxHp * 100) + '%';
   if (++hudN % 3 === 0) drawMini(W);
   hub.hud(W);
@@ -1116,7 +1129,7 @@ function tick(dt) {
 const aiSpeed = () => (G.run && G.run.watch && G.ap ? +settings.aiSpeed || 1 : 1);
 function startWatch() {
   const from = settings.aiFrom, o = { auto: 'demo', diff: settings.aiDiff };
-  if (from === 'deep') startEndless({ ...o, watch: true }); else startCampaign(+from || 0, { ...o, mode: 'playthrough' });
+  if (from === 'deep') startEndless({ ...o, watch: true }); else if (from === 'hoard') startCampaign(0, { ...o, mode: 'hoard', purse: 0, watch: true }); else if (from === 'frost') startCampaign(2, { ...o, mode: 'frost', purse: 0, watch: true }); else startCampaign(+from || 0, { ...o, mode: 'playthrough' });
 }
 function aiHands(on) {
   const run = G.run; if (!run || !run.watch) return;
@@ -1124,7 +1137,7 @@ function aiHands(on) {
   caption(on ? 'YOU HAVE THE PICK' : 'THE AI HAS THE PICK'); touchUI();
 }
 function aiToggle() {
-  const run = G.run; if (!run || !G.W || run.solo || !['play', 'paused'].includes(G.state)) return;
+  const run = G.run; if (!run || !G.W || (run.solo && !run.watch) || !['play', 'paused'].includes(G.state)) return;
   if (run.watch) aiHands(!run.hands);
   else {   // your own run, handed over: what you earned so far is kept, the rest does not count
     bank(G.W, false); logRun(G.W);
@@ -1178,6 +1191,7 @@ function act(a, el) {
     case 'camp-jar': campJar(); break;
     case 'rush': startRush(); break;
     case 'frost': startFrost(); break;
+    case 'hoard': startHoard(); break;
     case 'cart': if (G.state === 'title' || G.state === 'cartend') startCart({ biome: Math.floor(Math.random() * (Math.min(DEPTHS - 1, reached) + 1)) }); break;
     case 'cart-pause': cartPause(); break;
     case 'cart-out': G.ridePaused = false; A.muffle(false); $('cart-pause').classList.add('hidden'); if (G.ride) { G.ride.over = 'out'; cartOver(); } break;

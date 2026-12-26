@@ -4,9 +4,10 @@
 import { T, SOLID, PHYS, TOOLS, STEP, PICK_HP, BLASTABLE, DIG, LOOT, GEMS, START, LIFE_EVERY, LEVELS, DEPTHS, BIOMES, BOSSES,
   rampAt, endlessRamp, applyDiff, DIFFICULTY } from './config.js?v=22';
 import { tileAt, solidT, makeBody, stepBody, fallHurt, boxOverlapsTile, EPS } from './physics.js?v=22';
-import { generate, bossArena, hash, findName } from './levelgen.js?v=22';
+import { generate, bossArena, makeMap, hash, findName } from './levelgen.js?v=22';
 import { validateLevel } from './nav.js?v=22';
 import { updateBoss, makeBoss, bossHit } from './boss.js?v=22';
+import { hoardArena, makeHoard, stepHoard, HOARD } from './dragon.js?v=22';
 import { stepHook } from './hook.js?v=22';
 import { onIce, snowHit, crackIce, FROZEN } from './winter.js?v=22';
 import { placeThings, updateThings, strikeThings, blastThings, loosen, useThing, goldGain, finishJobs, modRamp, lampNear } from './things.js?v=22';
@@ -25,12 +26,13 @@ export function makeWorld(o) {
   const endless = o.mode === 'endless';
   const depth = o.depth || 0, level = o.level || 0, n = o.endlessN || 0;
   const biome = endless ? (n === 0 ? 0 : (Math.floor(n / 3)) % 5) : depth;
+  const hoard = o.mode === 'hoard';   // the Dragon's Hoard: one cave, no guardian to beat
   const frost = o.mode === 'frost';   // the Frozen Mine: quartz caverns with the hazards of the first three depths
   const base = endless ? endlessRamp(n) : frost ? rampAt(Math.min(level, 2), level >= LEVELS ? LEVELS - 1 : 1) : rampAt(depth, Math.min(level, LEVELS - 1));
   const mods = o.mods || [], ramp = modRamp(applyDiff(base, diff), mods);
   const seed = (o.seed >>> 0) || 1;
   const isBoss = !endless && level >= LEVELS;
-  const M = isBoss ? bossArena(frost ? FROZEN.boss : BIOMES[depth].boss, depth, seed)
+  const M = hoard ? hoardArena(makeMap, (m, x, y, t) => { if (x >= 0 && y >= 0 && x < m.w && y < m.h) m.tiles[y * m.w + x] = t; }, T, LEVELS, seed) : isBoss ? bossArena(frost ? FROZEN.boss : BIOMES[depth].boss, depth, seed)
     : generate({ seed, depth: endless ? 5 + n : depth, level: endless ? n % 3 : level, ramp, biome, endless, n, validate: validateLevel });
   M.biome = biome; if (frost) M.frost = level + 1;
   M.bed = bedrock(M, isBoss);
@@ -85,7 +87,7 @@ export function makeWorld(o) {
   let open = 0;
   for (let i = 0; i < M.w * M.h; i++) if (!SOLID[M.tiles[i]] || M.tiles[i] !== T.ROCK) open++;
   W.openCells = open;
-  if (isBoss) W.boss = makeBoss(W, frost ? FROZEN.boss : BIOMES[depth].boss);
+  if (hoard) makeHoard(W, () => rnd(W)); else if (isBoss) W.boss = makeBoss(W, frost ? FROZEN.boss : BIOMES[depth].boss);
   placeThings(W, hash(seed, 4242, depth, level * 16 + n));
   return W;
 }
@@ -200,6 +202,7 @@ export function step(W, dt = STEP) {
   else if (!P.inCage && !P.dead && !(X && X.state === 'down')) {
     const inp = { mx: I.mx, my: I.my, jump: I.jump };
     const hauled = stepHook(W, P, I, edge, dt, API); if (hauled) { inp.mx = inp.my = 0; inp.jump = false; }
+    if (W.hoard && P.ground && I.my < -0.5) inp.mx *= HOARD.tiptoe;   // on tiptoe past the dragon
     if (P.pickT > 0 && P.ground) inp.mx *= 0.25;   // planted while swinging
     const wasGround = P.ground;
     P.ice = P.ground && onIce(M, P);
@@ -270,7 +273,7 @@ export function step(W, dt = STEP) {
       }
     }
     // the exit cage
-    if (X && X.state === 'idle' && P.ground && P.onLift === 0 && !P.dead) {
+    if (X && X.state === 'idle' && P.ground && P.onLift === 0 && !P.dead && (!W.hoard || (W.hoard.got && Math.abs(P.vx) < 0.8))) {
       X.standT += dt;
       if (X.standT > 0.55) { X.state = 'down'; X.t = 0; ev(W, 'cagego', { x: M.exit.x, y: M.exit.y }); }
     } else if (X && X.state === 'idle') X.standT = 0;
@@ -334,6 +337,7 @@ export function step(W, dt = STEP) {
   updateThings(W, dt, P, API);
   updatePickups(W, dt, P);
   if (W.boss) updateBoss(W, dt, P, API);
+  if (W.hoard) stepHoard(W, dt, P, API);
   updateZones(W, dt, P);
   // creatures seen for the first time go in the journal
   if (W.n % 20 === 0 && !P.dead) {
