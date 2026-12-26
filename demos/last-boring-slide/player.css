@@ -932,6 +932,14 @@ body {
 #player.closing #words {
   visibility: hidden;
 }
+/* The valley title is drawn into the lower edge of the scene. */
+@media (orientation: landscape) {
+  #player.running[data-scene='lamp'][data-beat='2'] #words {
+    top: max(5%, env(safe-area-inset-top));
+    bottom: auto !important;
+    transition: none;
+  }
+}
 #player[data-scene='futures'][data-beat='2'] #tools {
   opacity: 1;
   pointer-events: auto;

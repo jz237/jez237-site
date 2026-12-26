@@ -197,6 +197,11 @@ async function check() {
       () => __deck.R[6].s.since(2) > 10.6 && __deck.R[6].s.since(2) < 12 && volume() === 0,
     );
     await page.waitForFunction(() => __deck.R[6].s.since(2) > 12.25 && volume() > 0.01);
+    await seek('lamp', 2, 9.51);
+    await page.waitForFunction(() => {
+      const line = document.querySelector('#caption');
+      return line.textContent.includes('valley') && line.getBoundingClientRect().bottom < innerHeight / 3;
+    });
     await seek('selectall', 1, 12.4);
     await page.waitForFunction(() => LBS.earthBounds?.every(Number.isFinite));
     await seek('selectall', 2, 4.2);
