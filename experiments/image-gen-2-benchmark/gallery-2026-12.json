@@ -1,5 +1,24 @@
 [
   {
+    "id": "2026-12-26-ghost-sign-ghost-sign-prairie-lantern-dairy-regina",
+    "title": "Ghost Sign: Prairie Lantern Dairy, Regina",
+    "tests": "; archive_slot=2026-12-26T00:08; concept=prairie-lantern-dairy-regina-snowbound-barn-restoration; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: Prairie Lantern Dairy, Regina",
+    "prompt": "Create the finished Ghost Signs artwork: a wide, low, photoreal winter photograph of a single fictional dairy barn at the snowbound edge of Regina, Saskatchewan. Show the present-day ghost sign and the same 1916 lettering in its freshly painted colors from exactly the same viewpoint, using a hand-restored strip across the original sign rather than a diptych or a separate framed image. Camera just above the wind-combed snow, looking along the long side of the barn at a shallow angle; the big letterforms should still read immediately. The barn fills most of the image. Leave a slim wedge of open prairie, leaning snow fence and pale lilac sky at the far end. Winter afternoon sunlight skims the boards, warm on the knots and ridges, cold blue in the snow and under the eaves. Make the wall a real surface, with cupped horizontal pine siding, old square nail heads, end checks, and drifts banked against a low stone footing.\n\nThe only legible wording is “PRAIRIE LANTERN” on the first line and “DAIRY” on the second. Lay out tall early-twentieth-century sign-painter's Romans across the wide top line and smaller squared Gothic capitals below, with a hand-painted kerosene lantern emblem centered under DAIRY. Use wheat-cream letters, a thin deep green drop shadow, a dark oxblood field and a muted ochre rule. The crisp reconstruction runs in an irregular horizontal ribbon across the middle boards, deep enough to reveal the original painter’s clean brush turns and shadow edges. The ribbon steps up by one board under DAIRY, ending where the restorer's brush stopped. Letter strokes, shadows, baseline and border must register perfectly through the edge into the older pigment: this is one sign, never duplicate text. Outside the ribbon, leave the letters chalky but legible in fragments, with a little more pigment just beneath the projecting eave and almost none on the sunny ridges. The old and new paint both follow the same splinters and seams; no floating graphic overlay, no pasted banner, no illuminated lettering. A canvas-covered ladder and two dented paint tins tucked against the footing quietly explain the restoration; keep them away from the lettering. No extra wording or brand marks. Photograph-like light and optical depth, restrained prairie colors, tactile detail; the contrast is between winters of erosion and the vivid brushwork of a fictional 1916 sign.",
+    "image": "images/2026-12-26-ghost-sign-ghost-sign-prairie-lantern-dairy-regina.jpg",
+    "thumb": "thumbs/2026-12-26-ghost-sign-ghost-sign-prairie-lantern-dairy-regina.webp",
+    "color": "#79574f",
+    "date": "2026-12-26",
+    "batch": "Daily Prompt",
+    "slot": "ghost-sign",
+    "model": "openai/gpt-image-2.6-flare",
+    "size": "1942x809",
+    "dedup": {
+      "conceptKey": "prairie-lantern-dairy-regina-snowbound-barn-restoration",
+      "imageSha256": "06eaad5509629db08b27694e6e4bf03b41105dbc42d031e66b39417b998efbc7",
+      "imageDHash": "702c0ac4e4524804"
+    }
+  },
+  {
     "id": "2026-12-25-worlds-fair-world-s-fairs-that-never-were-the-museum-of-the",
     "title": "World’s Fairs That Never Were: The Museum of the Traveling Shadow",
     "tests": "; archive_slot=2026-12-25T04:20; concept=lantern-carriage-casts-traveling-shadow-valparaiso-hillside-theater; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: Museum of the Traveling Shadow — mobile silhouette theater",
