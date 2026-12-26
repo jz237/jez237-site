@@ -6,7 +6,14 @@
     <atom:link href="https://jez237.com/computer-chronicle/feed.xml" rel="self" type="application/rss+xml"/>
     <description>A weekly early-1980s computer newspaper rebuilt from the historical record — games, software, hardware, prices, charts, and culture, one week at a time.</description>
     <language>en-us</language>
-    <lastBuildDate>Fri, 25 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Sat, 26 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <item>
+      <title>Week of June 2–8, 1986 — CompuServe dungeon puts up to 50 players in one adventure</title>
+      <link>https://jez237.com/computer-chronicle/?date=1986-06-02</link>
+      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1986-06-02</guid>
+      <pubDate>Sat, 26 Dec 2026 12:00:00 GMT</pubDate>
+      <description>Island of Kesmai gives dial-up role-playing a common room, guilds and a place to trade advice. The June/July Computer Gaming World takes readers into Island of Kesmai, a CompuServe adventure with room for as many as fifty players at once. The service introduced the game in December. Patricia Fitzgibbons’s account shows what has grown up around it since then: people to meet, teams to join and a forum to visit after a session. Also this week: Psi-5 makes the crew as important as the spaceship · Universe II puts a free trader in the spy business · Amiga printer drivers hide the differences between printers.</description>
+    </item>
     <item>
       <title>Week of May 26–June 1, 1986 — IBM’s $1,995 laptop gets a close look</title>
       <link>https://jez237.com/computer-chronicle/?date=1986-05-26</link>
@@ -139,13 +146,6 @@
       <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1986-01-20</guid>
       <pubDate>Sun, 06 Dec 2026 12:00:00 GMT</pubDate>
       <description>California shipments are due at month’s end; a gradual expansion is planned, not an overnight national launch. Nintendo is preparing to take its American console test beyond the New York City area. January’s Computer Entertainer reports that the system is selling well in its initial market, though it provides no unit-sales total. For game buyers elsewhere, the important news is what the company plans next. Also this week: Macintosh Plus makes expansion central to the compact Mac · Alternate Reality plans a larger world across more machines · A sixty-dollar newsroom puts small publishers at the keyboard.</description>
-    </item>
-    <item>
-      <title>Week of January 13-19, 1986 — Apple gives the Macintosh a Plus: more memory, larger disks and SCSI</title>
-      <link>https://jez237.com/computer-chronicle/?date=1986-01-13</link>
-      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1986-01-13</guid>
-      <pubDate>Sat, 05 Dec 2026 12:00:00 GMT</pubDate>
-      <description>Apple’s January 16 introduction brings 1 MB, an 800 KB drive and SCSI at $2,599. Apple introduces the Macintosh Plus on January 16, giving its compact personal computer more working room without abandoning the familiar nine-inch monochrome screen. The original U.S. price is $2,599. The new model addresses the memory and storage limits that have become central questions for Macintosh buyers. Also this week: Hex makes the Atari ST a thinking player’s game machine · After CES, Atari promises a megabyte and a renewed games push · A Commodore 64 joins the MIDI music studio · Online faces speak: Macintosh teleconferences get personal.</description>
     </item>
   </channel>
 </rss>

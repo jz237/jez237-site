@@ -4,6 +4,350 @@
   "fallbackPolicy": "Use exact-day computer news when verified. If none exists, use same-week or same-month personal-computing items with confidence labels, then fall back to a wider world/business headline.",
   "issues": [
     {
+      "currentDate": "2026-12-26",
+      "historicDate": "1986-06-02",
+      "displayDate": "Week of June 2–8, 1986",
+      "edition": "Issue 201 - Weekly 1986 Computer & Culture Chronicle",
+      "sources": [
+        {
+          "title": "Computer Gaming World no. 29",
+          "url": "https://cgwmuseum.org/galleries/issues/cgw_29.pdf",
+          "date": "1986-06/07"
+        },
+        {
+          "title": "COMPUTE! no. 73",
+          "url": "https://archive.org/stream/1986-06-compute-magazine/Compute_Issue_073_1986_Jun_djvu.txt",
+          "date": "1986-06"
+        },
+        {
+          "title": "Billboard rock chart",
+          "url": "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-06-07/",
+          "date": "1986-06-07"
+        },
+        {
+          "title": "Domestic weekend box office",
+          "url": "https://www.boxofficemojo.com/weekend/1986W23/",
+          "date": "1986-06-06/08"
+        },
+        {
+          "title": "Michael Dobbs, Waldheim Easily Wins Presidency in Austria",
+          "url": "https://www.washingtonpost.com/archive/politics/1986/06/09/waldheim-easily-wins-presidency-in-austria/438b9f8d-6830-42dd-acb7-6ee6febf8a75/",
+          "date": "1986-06-09"
+        }
+      ],
+      "visualProfile": {
+        "tone": "Warm aged ivory newsprint in brick red and navy",
+        "motifs": [
+          "Green monochrome VT100-style CRT showing a character-cell dungeon",
+          "Dial-up modem",
+          "1980s floppy disk boxes"
+        ],
+        "layout": "Dominant terminal halftone and boxed dense newspaper columns"
+      },
+      "layoutPlan": {
+        "leadPlacement": "Large lead across the top with halftone of a terminal and modem",
+        "secondaryRail": "Three compact Top 5 boxes, price shelves, and a small Austrian election bulletin"
+      },
+      "sectionChrome": {
+        "primary": "brick red",
+        "secondary": "navy blue",
+        "texture": "paper grain and slight ink bleed"
+      },
+      "masthead": {
+        "title": "Computer Chronicle",
+        "subtitle": "Issue 201 - Weekly 1986 Computer & Culture Chronicle",
+        "dateline": "Week of June 2–8, 1986",
+        "price": "75 cents"
+      },
+      "heroImage": {
+        "src": "media/computer-chronicle-gpt-image-2-week-1986-06-02.jpg",
+        "alt": "Computer Chronicle front page for June 2–8, 1986, featuring a dial-up dungeon",
+        "caption": "Newspaper-style front page generated from structured Chronicle issue data.",
+        "confidence": "Generated visual based on verified structured issue data; webpage text and sources remain canonical"
+      },
+      "editorNote": "The most crowded dungeon on the desk is the one at the other end of the phone line.",
+      "morningLine": "A fifty-player dungeon, a freighter’s crew roster and an Amiga that speaks to a LaserJet.",
+      "lead": {
+        "headline": "CompuServe dungeon puts up to 50 players in one adventure",
+        "dek": "Island of Kesmai gives dial-up role-playing a common room, guilds and a place to trade advice.",
+        "confidence": "same-month",
+        "sourceRefs": [
+          0
+        ],
+        "body": [
+          "The June/July Computer Gaming World takes readers into Island of Kesmai, a CompuServe adventure with room for as many as fifty players at once. The service introduced the game in December. Patricia Fitzgibbons’s account shows what has grown up around it since then: people to meet, teams to join and a forum to visit after a session.",
+          "John Taylor and Kelton Flinn, the pair behind MegaWars III, built their dungeon out of ordinary screen characters. A cursor-addressable terminal such as a VT100 or VT52 is the magazine’s recommendation over glass TTY mode. The symbols may be spare, but the people moving through the rooms are not all under the computer’s control.",
+          "The Knights of Sosaria and the Adventurers’ Guild give players company underground. The Multiplayer Games Forum gives them somewhere to ask about what happened there. One March exchange reprinted in the column drew four replies within an hour: help need not come from a manual or wait for the next session.",
+          "Fitzgibbons counts about a dozen multiplayer games on CompuServe. British Legends is still in planning or testing, while GEnie’s Stellar Warrior and PLATO’s Empire offer competition elsewhere. The choice of service is starting to mean a choice of fellow players as much as a choice of game."
+        ]
+      },
+      "stories": [
+        {
+          "headline": "Psi-5 makes the crew as important as the spaceship",
+          "dek": "An Accolade freighter gives the captain a watch full of decisions.",
+          "body": [
+            "In Psi-5 Trading Company, the first decision is whom to hire. Each department has six candidates, and their personalities matter once the freighter is under pressure. Johnny Wilson reviews Mike Lorenzen’s game for Computer Gaming World, which lists the Commodore 64/128 and Apple editions at $35.",
+            "Navigation judges risk and estimates arrival. Engineering apportions power; repair sends robots to damaged systems. The voyage runs in real time, but the captain can pause it to think."
+          ],
+          "confidence": "same-month",
+          "sourceRefs": [
+            0
+          ]
+        },
+        {
+          "headline": "Universe II puts a free trader in the spy business",
+          "dek": "A $70 IBM-compatible playtest tries its hand at commerce and espionage.",
+          "body": [
+            "Omnitrend’s Universe II starts the player in the free-trader business, with intelligence work for the Federated Worlds alongside commerce. Computer Gaming World’s playtest says accumulated capital can open up mining or piracy.",
+            "Designer William Leslie III gives the IBM-compatible build pull-down menus that work with a mouse or keyboard. The playtester is less sold on its printout-like type, which proved difficult to read."
+          ],
+          "confidence": "same-month",
+          "sourceRefs": [
+            0
+          ]
+        },
+        {
+          "headline": "Amiga printer drivers hide the differences between printers",
+          "dek": "Preferences handles the differences between a laser printer and a dot-matrix workhorse.",
+          "body": [
+            "June COMPUTE! explains why an Amiga application need not speak to each printer directly. The application requests an effect in symbolic form, and the selected driver turns that request into codes for the particular machine.",
+            "Preferences offers choices from the Epson FX-80 and RX-80 to the HP LaserJet and LaserJet Plus, the Brother HR-15XL and the Okimate 20. The column also advises checking model-specific wiring rather than assuming an IBM-style serial cable will do."
+          ],
+          "confidence": "same-month",
+          "sourceRefs": [
+            1
+          ]
+        }
+      ],
+      "computerItems": [
+        {
+          "title": "HP LaserJet and LaserJet Plus",
+          "summary": "Both listed in June COMPUTE! as having Amiga printer drivers.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            1
+          ]
+        },
+        {
+          "title": "Okimate 20",
+          "summary": "Listed among supported Amiga printers.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            1
+          ]
+        }
+      ],
+      "softwareList": [
+        {
+          "name": "Paperback Writer 64",
+          "detail": "June COMPUTE! advertiser specifies 40- or 80-column display options on the Commodore 64 and gives a $99 list price.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            1
+          ]
+        },
+        {
+          "name": "Amiga printer drivers",
+          "detail": "Preferences selects the model-specific driver used by applications.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            1
+          ]
+        }
+      ],
+      "storeShelves": [
+        {
+          "label": "Top 5 Computer Games — June/July desk selections, not sales ranks",
+          "items": [
+            "Island of Kesmai",
+            "Psi-5 Trading Company",
+            "Universe II",
+            "Battlegroup",
+            "Mech Brigade"
+          ],
+          "sourceRefs": [
+            0
+          ]
+        },
+        {
+          "label": "Top 5 Movies — June 6–8 domestic box office",
+          "items": [
+            "Top Gun",
+            "Raw Deal",
+            "Cobra",
+            "Poltergeist II: The Other Side",
+            "Short Circuit"
+          ],
+          "sourceRefs": [
+            3
+          ]
+        }
+      ],
+      "priceWatch": [
+        {
+          "item": "Psi-5 Trading Company",
+          "price": "$35.00",
+          "note": "Price in Computer Gaming World review.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            0
+          ]
+        },
+        {
+          "item": "Universe II",
+          "price": "$70.00",
+          "note": "Price in Computer Gaming World playtest listing.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            0
+          ]
+        },
+        {
+          "item": "Paperback Writer 64",
+          "price": "$99.00",
+          "note": "Advertised list price, not the coupon or sale price.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            1
+          ]
+        }
+      ],
+      "briefs": [
+        {
+          "headline": "SpaceCamp opens at No. 6",
+          "summary": "June 6–8 domestic weekend chart.",
+          "confidence": "same-week",
+          "sourceRefs": [
+            3
+          ]
+        },
+        {
+          "headline": "Online competition beyond CompuServe",
+          "summary": "The June/July gaming column cites Stellar Warrior on GEnie and Empire on PLATO.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            0
+          ]
+        }
+      ],
+      "musicChart": [
+        {
+          "rank": 1,
+          "title": "Sledgehammer",
+          "artist": "Peter Gabriel",
+          "chart": "Billboard rock chart (currently labeled Mainstream Rock Airplay)",
+          "chartDate": "1986-06-07",
+          "sourceUrls": [
+            "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-06-07/"
+          ],
+          "sourceRefs": [
+            2
+          ]
+        },
+        {
+          "rank": 2,
+          "title": "Like A Rock",
+          "artist": "Bob Seger",
+          "chart": "Billboard rock chart (currently labeled Mainstream Rock Airplay)",
+          "chartDate": "1986-06-07",
+          "sourceUrls": [
+            "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-06-07/"
+          ],
+          "sourceRefs": [
+            2
+          ]
+        },
+        {
+          "rank": 3,
+          "title": "Invisible Touch",
+          "artist": "Genesis",
+          "chart": "Billboard rock chart (currently labeled Mainstream Rock Airplay)",
+          "chartDate": "1986-06-07",
+          "sourceUrls": [
+            "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-06-07/"
+          ],
+          "sourceRefs": [
+            2
+          ]
+        },
+        {
+          "rank": 4,
+          "title": "Your Wildest Dreams",
+          "artist": "The Moody Blues",
+          "chart": "Billboard rock chart (currently labeled Mainstream Rock Airplay)",
+          "chartDate": "1986-06-07",
+          "sourceUrls": [
+            "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-06-07/"
+          ],
+          "sourceRefs": [
+            2
+          ]
+        },
+        {
+          "rank": 5,
+          "title": "Like No Other Night",
+          "artist": "Thirty Eight Special",
+          "chart": "Billboard rock chart (currently labeled Mainstream Rock Airplay)",
+          "chartDate": "1986-06-07",
+          "sourceUrls": [
+            "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-06-07/"
+          ],
+          "sourceRefs": [
+            2
+          ]
+        }
+      ],
+      "periodAd": {
+        "headline": "Paperback Writer 64 offers a wider line",
+        "summary": "A June COMPUTE! advertiser lists the Commodore 64 word processor at $99, with 40- or 80-column display options.",
+        "tagline": "A choice of 40 or 80 columns",
+        "sourceRefs": [
+          1
+        ]
+      },
+      "market": {
+        "headline": "Two space games, two price points",
+        "summary": "Computer Gaming World lists Accolade’s Psi-5 Trading Company at $35 and Omnitrend’s IBM-compatible Universe II at $70.",
+        "confidence": "same-month",
+        "sourceRefs": [
+          0
+        ]
+      },
+      "worldAnchor": {
+        "headline": "Kurt Waldheim wins Austria’s presidential runoff",
+        "summary": "On June 8 the former United Nations secretary-general won the Austrian presidential runoff, amid international controversy over his wartime record.",
+        "confidence": "exact-date",
+        "sourceRefs": [
+          4
+        ]
+      },
+      "bbsNote": {
+        "headline": "Dial-up adventurers keep talking after the dungeon closes",
+        "summary": "Patricia Fitzgibbons reports on CompuServe’s multiplayer offering in the June/July issue; the message-board example she reprints dates to March, not June.",
+        "posts": [
+          {
+            "topic": "Teams and advice",
+            "platform": "CompuServe Multiplayer Games Forum",
+            "text": "The June/July column describes player guilds and a dedicated Island of Kesmai message area. A March 8 question reprinted in the column received four replies within an hour."
+          }
+        ]
+      },
+      "curiosity": {
+        "headline": "A dungeon drawn with punctuation",
+        "summary": "Island of Kesmai built its multiplayer rooms out of ordinary terminal characters.",
+        "detail": "The June/July column explains that an at-sign doubled up represents a spider web, a dollar sign can represent a valuable object, and brackets stand for walls."
+      },
+      "accuracyLedger": {
+        "items": [
+          "The June/July Kesmai column covers an existing game, not a June launch.",
+          "The forum exchange reproduced in the column dates to March 8.",
+          "Games are desk selections, not sales ranks.",
+          "Universe II is a playtest, not a dated release announcement.",
+          "Paperback Writer 64 uses the advertised list price."
+        ]
+      }
+    },
+    {
       "currentDate": "2026-12-25",
       "historicDate": "1986-05-26",
       "displayDate": "Week of May 26–June 1, 1986",

@@ -2,6 +2,22 @@
   "mode": "weekly-1982",
   "issues": [
     {
+      "currentDate": "2026-12-26",
+      "historicDate": "1986-06-02",
+      "displayDate": "Week of June 2–8, 1986",
+      "edition": "Issue 201 - Weekly 1986 Computer & Culture Chronicle",
+      "morningLine": "A fifty-player dungeon, a freighter’s crew roster and an Amiga that speaks to a LaserJet.",
+      "leadHeadline": "CompuServe dungeon puts up to 50 players in one adventure",
+      "storyHeadlines": [
+        "Psi-5 makes the crew as important as the spaceship",
+        "Universe II puts a free trader in the spy business",
+        "Amiga printer drivers hide the differences between printers"
+      ],
+      "hero": "media/computer-chronicle-gpt-image-2-week-1986-06-02.jpg",
+      "thumb": "media/thumbs/1986-06-02.webp",
+      "milestone": false
+    },
+    {
       "currentDate": "2026-12-25",
       "historicDate": "1986-05-26",
       "displayDate": "Week of May 26–June 1, 1986",
