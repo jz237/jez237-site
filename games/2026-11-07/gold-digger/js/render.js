@@ -345,6 +345,9 @@ export class Renderer {
     // camera snaps
     const P = W.players[0];
     this.cam.x = this.cam.tx = P.x; this.cam.y = this.cam.ty = P.y + 1.2; this.cam.cine = null;
+    // whatever this level holds that has never been drawn (water, a waterfall, lava) is drawn once, seen or not, while the
+    // screen is still dark: its shader then compiles here and not when the digger first walks up to it
+    this.unseen = []; const seenMat = new Set(); this.level.traverse((o) => { if (!o.isMesh || !o.frustumCulled) return; for (const m of [].concat(o.material)) { const k = m && (m.type + m.side + m.transparent + !!m.map + !!m.normalMap + m.vertexColors + o.receiveShadow + (m.name || '') + (m.fragmentShader ? m.fragmentShader.length : '')); if (m && !seenMat.has(k)) { seenMat.add(k); o.frustumCulled = false; this.unseen.push(o); break; } } });
     this.trail = [];
     this.shocks.length = 0;
   }
@@ -763,6 +766,7 @@ export class Renderer {
   // ------------------------------------------------------------------ per-frame sync
   frame(W, dt, o = {}) {
     if (!this.M) return;
+    if (this.unseen && this.unseen.length && (this.unseenN = (this.unseenN || 0) + 1) > 2) { for (const m of this.unseen) m.frustumCulled = true; this.unseen = []; this.unseenN = 0; }
     this.time += dt;
     const t = this.time, P = W.players[0], M = W.M;
     this.rockMat.userData.U.uTime.value = t;
