@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Level One, Forever · Jez237</title>
+<meta name="description" content="Jump across five generations of games in one continuous adventure. Borrow the physics of the past to reach the bell beyond the sea.">
+<meta name="theme-color" content="#000000">
+<link rel="canonical" href="https://jez237.com/demos/level-one-forever/">
+<meta property="og:image" content="https://jez237.com/demos/assets/level-one-forever.jpg">
+<link rel="icon" type="image/svg+xml" href="keeper.svg">
+<link rel="preload" as="font" type="font/woff2" href="art/pixel.woff2" crossorigin>
+<link rel="stylesheet" href="tide.css">
+</head>
+<body class="mono booting" data-phase="start">
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-star" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M11 1h2v5h2v3h3v2h5v2h-5v2h-3v3h-2v5h-2v-5H9v-3H6v-2H1v-2h5V9h3V6h2z"/></symbol>
+<symbol id="i-volume" viewBox="0 0 24 24"><path d="M2 9h4l5-4v14l-5-4H2zM15 8q4 4 0 8M18 4q8 8 0 16"/></symbol>
+<symbol id="i-mute" viewBox="0 0 24 24"><path d="M2 9h4l5-4v14l-5-4H2zM16 9l6 6m-6 0l6-6"/></symbol>
+<symbol id="i-expand" viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M4 15v5h5m6 0h5v-5"/></symbol>
+<symbol id="i-contract" viewBox="0 0 24 24"><path d="M4 9h5V4m6 0v5h5M9 20v-5H4m11 5v-5h5"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 3v18l15-9z"/></symbol>
+<symbol id="i-focus" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6M7.5 10h5M10 7.5v5"/></symbol>
+<symbol id="i-time" viewBox="0 0 24 24"><path d="M2 12h4m12 0h4M12 6l6 6-6 6-6-6zM3 9v6M21 9v6"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M21 12H4m7-7l-7 7 7 7"/></symbol>
+<symbol id="i-left" viewBox="0 0 24 24"><path d="M14 4l-8 8 8 8" stroke-width="3"/></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><path d="M10 4l8 8-8 8" stroke-width="3"/></symbol>
+<symbol id="i-jump" viewBox="0 0 24 24"><path d="M4 12l8-8 8 8M12 5v15" stroke-width="3"/></symbol>
+<symbol id="i-exit" viewBox="0 0 24 24"><path d="M5 5l14 14m0-14L5 19"/></symbol>
+<symbol id="i-auto" viewBox="0 0 24 24"><path d="M5 7a9 9 0 1 1-1.2 8.6M4 3v6h6"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 15A9.3 9.3 0 0 1 9 3a9.5 9.5 0 1 0 12 12z"/></symbol>
+<symbol id="i-rise" viewBox="0 0 24 24"><path d="M5 12l7-7 7 7M5 20l7-7 7 7"/></symbol>
+<symbol id="i-wing" viewBox="0 0 24 24"><path d="M12 19L2 6l10 3 10-3zM12 9v10"/></symbol>
+<symbol id="i-dive" viewBox="0 0 24 24"><path d="M5 10l7 6 7-6M12 16V3M3 21h18"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></symbol>
+</svg>
+<main id="game" aria-label="Level One, Forever">
+<canvas id="sea" aria-label="A little keeper crosses a causeway. Move with the arrow keys. Use Space to jump and 1 through 5 to switch eras."></canvas>
+<div class="shade" aria-hidden="true"></div>
+<header id="hud">
+  <div id="leftHud">
+    <button id="stars" aria-label="Open the star journal" title="Star journal"><svg><use href="#i-star"/></svg><span id="count">0 / 5</span></button>
+    <button id="lightSwitch" title="Change the sky" aria-label="Change the sky" hidden><svg><use href="#i-sun"/></svg></button>
+    <div id="objective"></div>
+  </div>
+  <div id="rightHud">
+    <button id="timelineSwitch" title="Show timeline" aria-label="Show timeline" aria-controls="timeline" aria-pressed="false"><svg><use href="#i-time"/></svg></button>
+    <button id="inspect" title="Inspect the scene (Z)" aria-label="Inspect the scene"><svg><use href="#i-focus"/></svg></button>
+    <button id="sound" title="Toggle sound (M)" aria-label="Toggle sound"><svg><use href="#i-volume"/></svg></button>
+    <button id="full" title="Fullscreen (F)" aria-label="Enter fullscreen"><svg><use href="#i-expand"/></svg></button>
+    <button id="pause" title="Pause and controls (Esc)" aria-label="Pause and controls"><svg><use href="#i-pause"/></svg></button>
+  </div>
+</header>
+<div id="intro">
+  <h1 aria-label="Level One, Forever">
+    <span class="eyeline"><i></i>Level One,<i></i></span>
+    <svg id="word" role="img" aria-label="Forever" viewBox="0 0 64 11" shape-rendering="crispEdges"></svg>
+  </h1>
+  <div id="startActions"><div id="startup" role="status" aria-label="Preparing the level"><i></i><i></i><i></i><i></i><i></i></div><button id="begin" class="blink"><svg><use href="#i-play"/></svg>Begin</button><button id="resumeSave" hidden>Continue</button></div>
+</div>
+<div id="over" aria-live="polite"><div id="eraTitle" class="popup"></div><div id="earned" class="popup"></div></div>
+<div id="help" hidden><b></b><span></span><button id="borrow"></button></div>
+<div id="quote" aria-live="polite" hidden></div>
+<div id="pair" hidden>
+  <select id="earlier" aria-label="Left era"></select><b aria-hidden="true">↔</b><select id="later" aria-label="Right era"></select>
+</div>
+<div id="divider" role="slider" aria-label="Comparison divider" aria-valuemin="2" aria-valuemax="98" aria-valuenow="45" tabindex="0" hidden>↔</div>
+<div id="glass" hidden><span>Drag to look · Scroll or pinch to zoom</span><button id="subject" hidden title="Change the close-up subject">Eye</button><button id="compare" title="Compare two eras (C)" aria-pressed="false" aria-label="Compare two eras"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path fill="currentColor" d="M12 3a9 9 0 0 0 0 18z"/></svg><span>Compare</span></button><button id="pan" title="Drag to pan instead of rotating" aria-pressed="false">Pan</button><button id="lensLess" aria-label="Zoom out">−</button><button id="lensMore" aria-label="Zoom in">+</button><button id="lensBack">Back to play</button></div>
+<div id="bottom">
+  <div id="hintLeft" class="keyHint"><kbd>←</kbd><kbd>→</kbd> Move <kbd class="space">Space</kbd> Jump</div>
+  <div id="timeline" role="group" aria-label="Change era">
+    <div class="dial">
+      <div class="rail" aria-hidden="true"><span id="fill"></span><i id="thumb"></i></div>
+      <div id="ticks"></div>
+      <input type="range" id="slider" min="0" max="4" step=".01" aria-label="Slide through five eras">
+    </div>
+    <button id="auto" title="Follow the story automatically (0)" aria-pressed="true">Auto</button>
+  </div>
+  <div class="keyHint"><kbd>Q</kbd><kbd>E</kbd> Era <kbd>Esc</kbd> Menu</div>
+</div>
+<div id="walk"><button id="left" aria-label="Move left"><svg><use href="#i-left"/></svg></button><button id="right" aria-label="Move right"><svg><use href="#i-right"/></svg></button></div>
+<button id="jump" aria-label="Jump"><svg><use href="#i-jump"/></svg></button>
+<div id="lensLabel" hidden>Preparing 3D…</div>
+<div id="finish" hidden>
+ <div class="finishBody">
+ <div class="eyeline"><i></i>The crossing<i></i></div>
+ <h2>Level One, Forever</h2>
+ <p id="results"></p>
+ <div class="row"><button id="ride">Keep looking</button><button id="explore">Hunt for stars</button><button id="replay">Play again</button></div>
+ </div>
+</div>
+<button id="showEnd" hidden>View ending</button>
+<dialog id="menu" aria-labelledby="menuTitle">
+  <div class="menuHead"><h2 id="menuTitle">Paused</h2><button id="close" title="Close" aria-label="Close menu"><svg><use href="#i-exit"/></svg></button></div>
+  <div class="tabbar"><button id="guideTab" aria-pressed="true">Controls</button><button id="starTab">Stars</button><button id="prefsTab">Settings</button></div>
+  <section id="guide">
+    <p>Find the bell at the far end of the causeway. Ring it and follow the wind home.</p>
+    <div id="moves">Use <b>← →</b> or <b>A D</b> to move. Press <b>Space</b> to jump. Use <b>1–5</b> or drag the timeline to change eras. <b>0</b> restores Auto.</div>
+    <div id="movesTouch">Hold the arrows to move. Tap <b>↑</b> to jump. Slide the timeline or tap an era. <b>Auto</b> follows the story.</div>
+    <div id="abilities"></div>
+    <p class="small">You keep your takeoff physics until you land. At a marked obstacle, tap Borrow or press B to use an earlier move in the current view. On the flight home, hold jump to climb, ← to speed up or → to slow down.</p>
+    <p class="small">On a standard gamepad, use the stick or D-pad to move, A to jump, the bumpers for eras, X to borrow, Y for Auto and Start to pause.</p>
+    <p class="small">Use the magnifier to look around. Drag to turn, or choose Pan to move the view. The diamond opens the timeline while looking around or flying. Choose Compare (C) to drag between any two eras.</p>
+  </section>
+  <section id="journal" hidden><p>Five stars are hidden along the causeway. They stay in place across every era.</p><div id="clues"></div></section>
+  <section id="settings" hidden>
+   <label>Music <input type="checkbox" id="music" checked></label>
+   <label>Narration <input type="checkbox" id="voice" checked></label>
+   <label>Subtitles <input type="checkbox" id="subs" checked></label>
+   <label>Gentle camera <input type="checkbox" id="reduce"></label>
+   <label>Touch controls <input type="checkbox" id="touch"></label>
+   <label>Detail <select id="quality"><option value="auto">Automatic</option><option value="fine">High</option><option value="light">Light</option></select></label>
+   <p id="version">An original adventure for Jez237. Sound and narration by ElevenLabs. Scenery made with two DGX Sparks.</p>
+  </section>
+  <div class="menuFoot"><button id="continue" class="primary">Resume</button><button id="restart">Start over</button>
+  <a href="../"><svg><use href="#i-back"/></svg>Demos</a></div>
+</dialog>
+<div id="message" role="alert" hidden></div>
+<noscript>Enable JavaScript to play Level One, Forever.</noscript>
+</main>
+<script type="module" src="adventure.js"></script>
+</body>
+</html>

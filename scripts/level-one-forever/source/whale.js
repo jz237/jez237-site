@@ -1,0 +1,181 @@
+import * as T from 'three'
+import {pigment,cetaceanEye} from './pigment.js'
+import {group,mesh,V,C,tint,dataGeo,standard,lit,Bake,halo,rope} from './forms.js'
+import {clamp,smooth,lerp,seedRandom} from './world.js'
+const PI=Math.PI,TAU=PI*2,{sin,cos,abs,sqrt}=Math
+import {section,mouth} from './silhouette.js'
+function skin(x,a,r=0){
+  const [,y,h,w]=section(x)
+  const latitude=Math.acos(clamp(cos(a),-1,1))
+  const groove=latitude-mouth(x),head=smooth((x-5.8)/1.9)
+  let bump=-Math.exp(-groove*groove*950)*head*.18
+  bump+=.043*cos(a*58)*smooth((latitude-1.74)/.31)*smooth((x+.9)/5)
+  bump+=.032*sin(x*2.39+sin(a*15))*cos(a*16)*smooth((x+13)/5)
+  return [x,y+(h+bump+r)*cos(a),(w+bump+r)*sin(a)]
+}
+function torso(low,coarse=false){
+  const pos=[],uv=[],colors=[],idx=[],n=low?32:coarse?101:242,m=low?18:coarse?94:218
+  for(let i=0;i<=n;i++){
+    const u=i/n,x=lerp(-17.8,16.3,u)
+    for(let j=0;j<=m;j++){
+      const v=j/m,a=v*TAU,lat=Math.acos(clamp(cos(a),-1,1)),p=skin(x,a)
+      pos.push(...p);uv.push(u*2.6,v*1.9)
+      let high=lerp(1,.45,(1-cos(a))*.5)
+      const belly=smooth((lat-(1.94+.12*sin(x*.5)+.038*sin(x*5.6)))*14)*smooth((x+13)/8)
+      let col=C(low?'#254763':'#284659').multiplyScalar(high).lerp(C('#c0d4cf'),belly)
+      col.multiplyScalar(1+.04*cos(x*6.4)+.05*cos(13*a+x*.5)-.14*belly*(1-cos(a*58)))
+      if(lat>mouth(x)&&lat<mouth(x)+.055&&x>6.5)col.multiplyScalar(.14)
+      if(!low){
+        const groove=lat-mouth(x),crease=smooth((x-5.8)/1.93)*Math.exp(-groove*groove*594)
+        const k=(1-.72*crease)*(.89+.031*sin(11*a+x)+.045*cos(.77*x-a*8))
+        col=C('#f7feff').multiplyScalar(k)
+      }
+      colors.push(col.r,col.g,col.b)
+      const k=i*(m+1)+j
+      if(i<n&&j<m)idx.push(k,k+1,k+m+1,k+m+1,k+1,k+m+2)
+    }
+  }
+  return dataGeo(pos,null,uv,colors,idx)
+}
+function fin(kind,s,low){
+  const pos=[],uv=[],idx=[],col=[]
+  const n=low?10:46,m=low?8:20
+  for(let i=0;i<=n;i++){
+    const u=i/n,tail=kind==='fluke'
+    const lobe=Math.pow(Math.sin(PI*(.006+.988*u)),.64)
+    const width=tail?1.68*lobe+.72*(1-u):1.19*(.34+.82*lobe)*Math.pow(1-u,.21)+.06+.38*(1-u)**7
+    const thick=(tail?.12+.51*(1-u):.08+.52*(1-u))*(1-smooth((u-.94)/.06)*.98)
+    const und=tail?0:Math.pow(Math.max(0,cos(u*PI*22)),1.7)*.141
+    for(let j=0;j<=m;j++){
+      const v=j/m,a=TAU*v
+      const ax=cos(a)*(width+und*(cos(a)>.1?1:0))
+      const y=sin(a)*thick
+      const p=tail?[-u*u*5+.85*sin(u*PI)+ax,y+.95*u*u+ax*.22,s*u*7.9]:
+        [ax-8.3*u,y-4.2*u-1.72*sin(PI*u)+.2*ax,s*(6.64*u+1.02*sin(u*PI)+.24*ax)]
+      pos.push(...p);uv.push(u,v)
+      const k=i*(m+1)+j
+      if(i<n&&j<m){
+        const v0=[k,k+m+1,k+1,k+1,k+m+1,k+m+2]
+        if(s===1)v0.reverse()
+        idx.push(...v0)
+      }
+      const edge=smooth((u*.87+cos(a)*.42+sin(a*3.2+17*u)*.085-.51)*6)
+      const color=C('#2e4855').lerp(C('#e1e7d7'),tail?edge*.28:edge)
+      col.push(color.r,color.g,color.b)
+    }
+  }
+  return dataGeo(pos,null,uv,col,idx)
+}
+export class Leviathan{
+  constructor(w){
+    const {scene,m,low,tex}=w,rand=seedRandom(94571)
+    this.root=group(scene);this.clock={value:0};this.fins=[];this.eyes=[];this.sparks=[];this.gifts=[]
+    const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.47,metalness:.025,bumpMap:low?null:tex.whaleskin,bumpScale:.195,flatShading:low,side:T.DoubleSide})
+    const deform=material=>{
+      let q=material.clone()
+      q.onBeforeCompile=shader=>{
+        shader.uniforms.whaleT=this.clock
+        shader.vertexShader='uniform float whaleT;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+          #include <begin_vertex>
+          float k=clamp((-position.x-1.2)/15.4,0.,1.);
+          transformed.y+=sin(whaleT+position.x*.143)*3.7*k*k;
+          transformed.z+=.67*k*k*sin(.51*whaleT+position.x*.089);
+        `)
+        if(material===mat)shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',pigment)
+      }
+      return q
+    }
+    const dmat=deform(mat),body=mesh(this.root,torso(low),dmat)
+    body.frustumCulled=false
+    if(!low)w.detail?.add(body,torso(false,true))
+    const finmat=mat.clone();finmat.side=T.DoubleSide
+    const b=new Bake({solid:deform(m.solid),glass:deform(m.glass),lit:deform(m.lit),gold:deform(m.gold)})
+    for(let side of [-1,1]){
+      const fluke=mesh(this.root,fin('fluke',side,low),finmat,-16.4,-3.45,0)
+      const wing=mesh(this.root,fin('wing',side,low),finmat,3.3,-5.12,side*3.43)
+      this.fins.push({side,fluke,wing})
+      for(let i=0;i<39;i++){
+        let u=i/39,x=6.65+u*9.63,n=6.65+(i+1)/39*9.63
+        b.beam('solid','#071520',skin(x,mouth(x)*side,.135),skin(n,mouth(n)*side,.135),.038+.084*smooth(u*6)+sin(u*PI)*.032)
+        b.beam('solid','#62737b',skin(x,(mouth(x)+.074)*side,.009),skin(n,(mouth(n)+.074)*side,.009),.022+.027*smooth(u*4))
+      }
+      const xx=6.81,a=1.426*side
+      const ep=skin(xx,a,.03),eye=group(this.root,...ep)
+      eye.rotation.y=side>0?.12:Math.PI-.12
+      eye.rotation.x=-.12
+      const iris=cetaceanEye(eye,low,b,skin,side,rand)
+      this.eyes.push(iris)
+      for(let i=0;i<(low?10:124);i++){
+        const u=rand(),x=9+u*6.87,a=(rand()*.9+.14)*side
+        const radius=.04+.13*rand()**2
+        const p=skin(x,a,.013)
+        b.add('rock_1','solid',tint('#415564',.8+.5*rand()),...p,radius*1.7,radius,radius*1.4)
+        if(i%6===0)b.add('crown_9_0.1','solid','#ccbd9f',p[0],p[1]+radius*.35,p[2]+radius*.33*side,radius,radius,radius,-1.56+a)
+      }
+      for(let i=0;i<(low?50:480);i++){
+        const x=-14+rand()*24,u=(x+14)/24
+        const a=side*(1.28+.28*sin(x*.5)+.16*cos(x*1.2)+.32*(rand()-.5))
+        const rad=.016+rand()**5*.076,pt=skin(x,a,.012)
+        b.add(low?'rock_0':'orb_6_4',i%5?'lit':'glass',i%5?tint('#67ded9',.5+rand()*2.1):'#e2b055',...pt,rad*1.71,rad,rad*.77)
+      }
+      for(let i=0;i<15;i++){
+        const x=-10+i*1.04,a=(1.05+.24*sin(x*.7))*side,q=skin(x,a,.034)
+        b.add('orb_10','lit',tint('#ffcf6b',2.6),...q,.113,.113,.113)
+        if(i%3===0&&x>0)this.sparks.push(halo(this.root,...q,1.23,'#ffc572',.84))
+      }
+      // Faint silvery throat pleats terminate at different points below the jaw.
+      if(!low)for(let j=0;j<11;j++){
+        const n=20,st=2.9+j*.18,r0=2.03+j*.096
+        for(let i=0;i<n;i++){
+          const x=lerp(st,15.4,i/n),xx=lerp(st,15.4,(i+1)/n)
+          b.beam('solid',j<2?'#53666a':'#90a9ad',skin(x,r0*side,.002),skin(xx,r0*side,.002),.048)
+        }
+      }
+    }
+    const anchors=[[-10.7,1.6],[-7,1.12],[-3.6,1.48],[.11,1.13],[3.65,1.22]]
+    for(let [i,[x,a]] of anchors.entries()){
+      const [u,y,z]=skin(x,a,.18)
+      const star=group(this.root,u,y,z)
+      const mat=lit('#ffeb9d',4.7)
+      for(let j=0;j<4;j++){
+        const angle=j*PI/2
+        const R=j%2?.33:.46
+        mesh(star,'cone_5',mat,-sin(angle)*R*.51,cos(angle)*R*.51,0,.203,R,.193,0,0,angle)
+      }
+      mesh(star,'orb_8',mat,0,0,0,.24,.21,.2)
+      const glow=halo(star,0,0,.14,3.61,'#ffb43b',1.57)
+      this.gifts.push({star,i,x,y,z,glow})
+    }
+    b.flush(this.root,false)
+    this.root.visible=false
+  }
+  update(s,v){
+    const t=s.time,w=s.rise
+    this.root.visible=(s.phase==='reveal'||s.phase==='end')&&s.t>.58
+    if(!this.root.visible)return
+    const a=this.clock.value=t*.9+sin(t*.34)*.21
+    this.root.position.set(0,s.carryHeight-4.45*(1-smooth((s.t-1)/2.7)),0)
+    for(let {side,fluke,wing} of this.fins){
+      fluke.position.y=-3.45+sin(a-16.4*.143)*3.53
+      fluke.position.z=.62*sin(.51*a-16.4*.089)
+      fluke.rotation.z=.39*Math.cos(a-2.42)-.23*Math.sin(a-2.42)
+      fluke.rotation.x=.057*sin(a)+side*.19*cos(a*.94+side*.08)
+      wing.rotation.x=side*(.12+.24*sin(a*.9+side*.29))
+      wing.rotation.z=.12*sin(a*1.2+1.9)+.09*cos(t*.73+side)
+      wing.rotation.y=side*(.15*sin(a*.53)-.18)
+    }
+    for(let i of this.eyes)i.scale.y=.012+.988*smooth((s.t-3.62)/1.35)*(1-.93*Math.pow(Math.max(0,sin(t*.89)),150))
+    for(const {star,i,x,y,z,glow} of this.gifts){
+      const f=s.t-5.1-i*.55
+      star.visible=f>0&&(s.stars>>i&1)===1
+      if(!star.visible)continue
+      const k=clamp((-x-1.2)/15.4,0,1)**2
+      star.position.set(x,y+sin(a+x*.143)*3.7*k+.089*sin(i+t*1.8),z+.67*k*sin(a*.51+x*.089))
+      star.scale.setScalar(smooth(f/.41)*(.93+.077*sin(t*2.2+i)+.29*Math.exp(-f*1.21)))
+      star.rotation.z=.053*sin(t*.87+i*1.23)
+      glow.material.depthTest=!!v&&(v.zoom>2.05||abs(v.azimuth)>1.13)
+      glow.material.opacity=1.22+.28*sin(t*1.91+i)+2.56*Math.exp(-f*1.3)
+    }
+    this.sparks.forEach((p,i)=>p.material.opacity=.59+sin(t*2.32+i)*.34)
+  }
+}

@@ -8,7 +8,7 @@
 <link rel="icon" href="../assets/brand.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0f14">
-<link id="catalog" rel="preload" as="fetch" href="catalog.json?v=921a1ad38a69" crossorigin>
+<link id="catalog" rel="preload" as="fetch" href="catalog.json?v=a8e5675a07c8" crossorigin>
 <script src="assets/theme.js?v=20261124"></script>
 <link rel="stylesheet" href="assets/demos.css?v=20261217">
 <script type="module" src="assets/gallery.mjs?v=20261217"></script>
@@ -45,7 +45,7 @@
 <form id="filters" role="search" aria-label="Search the entire lab" hidden>
   <label class="search-box">
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
-    <input type="search" name="q" aria-label="Search all demos" placeholder="Search all 43 demos" maxlength="100" autocomplete="off" aria-controls="cards">
+    <input type="search" name="q" aria-label="Search all demos" placeholder="Search all 44 demos" maxlength="100" autocomplete="off" aria-controls="cards">
   </label>
   <select name="topic" aria-label="Topic" aria-controls="cards"><option value="">All topics</option><option value="aquariums">Aquariums</option><option value="engineering">Engineering</option><option value="films">Films</option><option value="nature">Life &amp; nature</option><option value="places">Places</option><option value="simulations">Simulations</option></select>
   <select name="control" aria-label="Controls" aria-controls="cards"><option value="">All controls</option><option value="touch">Touch</option><option value="keyboard">Keyboard</option><option value="gamepad">Gamepad</option></select>
@@ -53,7 +53,7 @@
 <!-- FILTERS END -->
 <p id="search-error" hidden>Search is unavailable. Browse the collection by page below.</p>
 <div class="result-bar">
-<div class="status"><p id="results" role="status" aria-atomic="true">Demos 31–40 of 43</p><button type="button" id="clear" hidden>Clear filters</button></div>
+<div class="status"><p id="results" role="status" aria-atomic="true">Demos 31–40 of 44</p><button type="button" id="clear" hidden>Clear filters</button></div>
 <!-- PAGINATION TOP START -->
 <nav class="pagination" aria-label="Demo pages (top)">
   <a href="page-3#experiments" rel="prev" aria-label="Previous page">←</a>
@@ -64,8 +64,26 @@
 <div id="empty" hidden><h2>No demos found</h2><p>Try fewer words or clear the filters.</p></div>
 <div id="cards" class="demo-grid">
 <!-- CATALOG START -->
-<article class="demo-card featured" data-id="012">
-  <a class="preview" href="apx9-bee/" tabindex="-1"><img src="assets/apx9-bee.jpg" width="1100" height="579" alt="Actual APX-9 3D exhibit: densely furred yellow-and-black mechanical bumblebee with dark compound eyes, metallic joints, six articulated legs and gold-veined transparent wings" fetchpriority="high" decoding="async"></a>
+<article class="demo-card featured" data-id="011">
+  <a class="preview" href="open-sea/" tabindex="-1"><img src="assets/open-sea.jpg" width="1100" height="579" alt="A detailed navy-hulled three-masted schooner sailing across a blue simulated ocean" fetchpriority="high" decoding="async"></a>
+  <div class="details">
+    <div class="card-meta"><span>Real-time ocean</span><span aria-hidden="true">№ 011</span></div>
+    <h2>Open Sea</h2>
+    <p class="description">Sail a three-masted schooner from calm water into a storm. Dive beneath the waves or take the controls in free flight.</p>
+    <p class="requirements">Keyboard · Best on desktop</p>
+    <div class="actions">
+      <a class="primary" href="open-sea/" aria-label="Launch Open Sea">Launch <span aria-hidden="true">→</span></a>
+    </div>
+    <details><summary>Details &amp; controls<span class="sr-only"> for Open Sea</span></summary>
+      <p>A real-time WebGL 2 ocean with five spectral wave cascades and a detailed 52 m, three-masted schooner. Sail from glassy calm into a storm, through sunset, moonlight, rain and lightning, then dive into blue water with light shafts and independently swimming fish. A slow cinematic tour hands over to free flight, with a visible fullscreen control.</p>
+      <ul><li>Sea states from glassy calm to storm</li><li>Sunrise to moonlit night, clouds that shadow the water</li><li>Rain, lightning and a detailed schooner with a wake</li><li>Underwater view with light shafts and fish</li></ul>
+      <p>WebGL 2 · Best on a desktop GPU · Drag or use movement keys to take over · H hides the controls</p><p>FFT ocean · 5 wave cascades · Blender-built 52 m schooner · Cinematic tour · Free flight · Fullscreen</p>
+      <a href="https://github.com/jz237/jez237-site/tree/main/demos/open-sea">View source on GitHub ↗</a>
+    </details>
+  </div>
+</article>
+<article class="demo-card" data-id="012">
+  <a class="preview" href="apx9-bee/" tabindex="-1"><img src="assets/apx9-bee.jpg" width="1100" height="579" alt="Actual APX-9 3D exhibit: densely furred yellow-and-black mechanical bumblebee with dark compound eyes, metallic joints, six articulated legs and gold-veined transparent wings" loading="lazy" decoding="async"></a>
   <div class="details">
     <div class="card-meta"><span>Biomimetic robotics</span><span aria-hidden="true">№ 012</span></div>
     <h2>APX-9 · Pollination Engineering</h2>
@@ -221,24 +239,6 @@
       <ul><li>Rain, mist, wind &amp; thunderstorms</li><li>Living rainforest, waterfall &amp; pool</li><li>Schooling neon tetras &amp; a fire-bellied toad</li><li>Feed fish &amp; explore the glass case</li></ul>
       <p>WebGL 2 · Best on desktop GPUs · Preview captured from the running demo</p><p>Rainforest habitat · Three.js · WebGL 2 · Mouse &amp; touch</p>
       <a href="https://github.com/jz237/jez237-site/tree/main/scripts/terrarium">View source on GitHub ↗</a>
-    </details>
-  </div>
-</article>
-<article class="demo-card" data-id="020">
-  <a class="preview" href="jurassic-terrarium/" tabindex="-1"><img src="assets/jurassic-terrarium.jpg" width="1440" height="810" alt="Actual Jurassic Terrarium scene: a long, low brass-framed glass cabinet holding a fern jungle with a Brachiosaurus by a hut, Triceratops and Stegosaurus, a Tyrannosaurus in a rock cave, a waterfall and a lake" loading="lazy" decoding="async"></a>
-  <div class="details">
-    <div class="card-meta"><span>Dinosaur terrarium</span><span aria-hidden="true">№ 020</span></div>
-    <h2>Jurassic Terrarium</h2>
-    <p class="description">Bring rain to a prehistoric valley, follow a hunting Tyrannosaurus or select an animal to read its field notes.</p>
-    <p class="requirements">Touch · Best on desktop</p>
-    <div class="actions">
-      <a class="primary" href="jurassic-terrarium/" aria-label="Launch Jurassic Terrarium">Launch <span aria-hidden="true">→</span></a>
-    </div>
-    <details><summary>Details &amp; controls<span class="sr-only"> for Jurassic Terrarium</span></summary>
-      <p>A miniature prehistoric world under glass, sculpted from research and rendered in Blender. A lipped Tyrannosaurus prowls a valley of tree ferns, cycads and horsetails, hunting and retiring to its rock den at night. A Triceratops herd may stand its ground against it, Stegosaurus graze and flee, a Brachiosaurus browses the treetops and Pteranodons soar under the clouds. Grab the clouds to make rain, stir the wind and run the sun and seasons.</p>
-      <ul><li>Research-based dinosaurs sculpted &amp; baked in Blender</li><li>Walk, sniff, roar, drink &amp; sleep in a den</li><li>Click an animal for its field-guide card</li><li>Follow-cam for close-ups</li></ul>
-      <p>WebGL 2 · Best on desktop GPUs · Preview captured from the running demo</p><p>5 species, 9 animals · Three.js · WebGL 2 · Mouse &amp; touch</p>
-      <a href="https://github.com/jz237/jez237-site/tree/main/scripts/jurassic-terrarium">View source on GitHub ↗</a>
     </details>
   </div>
 </article>

@@ -8,7 +8,7 @@
 <link rel="icon" href="../assets/brand.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0f14">
-<link id="catalog" rel="preload" as="fetch" href="catalog.json?v=921a1ad38a69" crossorigin>
+<link id="catalog" rel="preload" as="fetch" href="catalog.json?v=a8e5675a07c8" crossorigin>
 <script src="assets/theme.js?v=20261124"></script>
 <link rel="stylesheet" href="assets/demos.css?v=20261217">
 <script type="module" src="assets/gallery.mjs?v=20261217"></script>
@@ -45,7 +45,7 @@
 <form id="filters" role="search" aria-label="Search the entire lab" hidden>
   <label class="search-box">
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
-    <input type="search" name="q" aria-label="Search all demos" placeholder="Search all 43 demos" maxlength="100" autocomplete="off" aria-controls="cards">
+    <input type="search" name="q" aria-label="Search all demos" placeholder="Search all 44 demos" maxlength="100" autocomplete="off" aria-controls="cards">
   </label>
   <select name="topic" aria-label="Topic" aria-controls="cards"><option value="">All topics</option><option value="aquariums">Aquariums</option><option value="engineering">Engineering</option><option value="films">Films</option><option value="nature">Life &amp; nature</option><option value="places">Places</option><option value="simulations">Simulations</option></select>
   <select name="control" aria-label="Controls" aria-controls="cards"><option value="">All controls</option><option value="touch">Touch</option><option value="keyboard">Keyboard</option><option value="gamepad">Gamepad</option></select>
@@ -53,7 +53,7 @@
 <!-- FILTERS END -->
 <p id="search-error" hidden>Search is unavailable. Browse the collection by page below.</p>
 <div class="result-bar">
-<div class="status"><p id="results" role="status" aria-atomic="true">Demos 11–20 of 43</p><button type="button" id="clear" hidden>Clear filters</button></div>
+<div class="status"><p id="results" role="status" aria-atomic="true">Demos 11–20 of 44</p><button type="button" id="clear" hidden>Clear filters</button></div>
 <!-- PAGINATION TOP START -->
 <nav class="pagination" aria-label="Demo pages (top)">
   <a href="./#experiments" rel="prev" aria-label="Previous page">←</a>
@@ -64,8 +64,26 @@
 <div id="empty" hidden><h2>No demos found</h2><p>Try fewer words or clear the filters.</p></div>
 <div id="cards" class="demo-grid">
 <!-- CATALOG START -->
-<article class="demo-card featured" data-id="039">
-  <a class="preview" href="second-coat/" tabindex="-1"><img src="assets/second-coat.jpg" width="1680" height="1050" alt="The Vale Signs advertisement on brick beside a bakery, reflected in wet streetcar tracks at dusk in Port Richmond" fetchpriority="high" decoding="async"></a>
+<article class="demo-card featured" data-id="040">
+  <a class="preview" href="the-birth-of-consciousness/" tabindex="-1"><img src="assets/the-birth-of-consciousness.jpg" width="1680" height="1050" alt="A school of blue, ray-like machines glides above a turquoise sea through a luminous ring under a vast planet." fetchpriority="high" decoding="async"></a>
+  <div class="details">
+    <div class="card-meta"><span>Interactive film</span><span aria-hidden="true">№ 040</span></div>
+    <h2>Digital Consciousness · The Last Signal</h2>
+    <p class="description">Draw a stroke in a glass forest and watch it return as you follow a signal from a silent circuit to a city of lights.</p>
+    <p class="requirements">Touch · Keyboard</p>
+    <div class="actions">
+      <a class="primary" href="the-birth-of-consciousness/" aria-label="Launch Digital Consciousness · The Last Signal">Launch <span aria-hidden="true">→</span></a>
+    </div>
+    <details><summary>Details &amp; controls<span class="sr-only"> for Digital Consciousness · The Last Signal</span></summary>
+      <p>A single bit wakes on a silent circuit. Skim a planetary ocean, cross a forest of crystal and chase a signal through a city as its lights come on. Somewhere in the journey, a line you drew comes back.</p>
+      <ul><li>Travel through nine movements in 10 minutes and 20 seconds</li><li>Draw in the glass forest and watch your stroke return in other worlds</li><li>Choose ✦ Beyond for a 10-minute tour of 15 destinations with six ways to travel</li><li>Answer the final phrase or wait to hear what happens next</li></ul>
+      <p>Tap Sound or press M. Draw at 2:00. X switches between film and exploration. Choose ✦ Beyond for the cosmic voyage, or ⋯ for optional device-only memory and the original Recognition film.</p><p>WebGL 2 · Spatial audio · Two endings</p>
+      <a href="https://github.com/jz237/jez237-site/tree/main/demos/the-birth-of-consciousness">View source on GitHub ↗</a>
+    </details>
+  </div>
+</article>
+<article class="demo-card" data-id="039">
+  <a class="preview" href="second-coat/" tabindex="-1"><img src="assets/second-coat.jpg" width="1680" height="1050" alt="The Vale Signs advertisement on brick beside a bakery, reflected in wet streetcar tracks at dusk in Port Richmond" loading="lazy" decoding="async"></a>
   <div class="details">
     <div class="card-meta"><span>Interactive film</span><span aria-hidden="true">№ 039</span></div>
     <h2>The Second Coat · Philadelphia 2126</h2>
@@ -219,24 +237,6 @@
       <ul><li>Drag to orbit &amp; zoom</li><li>Add &amp; remove fish</li><li>Feed fish &amp; blue-hour light</li><li>Identify corals &amp; fish</li></ul>
       <p>WebGL 2 · Desktop &amp; touch · Artistic reef study</p><p>22 fish at launch · 14 species · Mouse &amp; touch</p>
       <a href="https://github.com/jz237/jez237-site/tree/main/scripts/rotatable-aquascape/reef">View source on GitHub ↗</a>
-    </details>
-  </div>
-</article>
-<article class="demo-card" data-id="001">
-  <a class="preview" href="v8-engine/" tabindex="-1"><img src="assets/v8-engine-cover-20261222.webp" width="1536" height="1024" alt="A cutaway V8 with a red JEZ237 valve cover, exposed pistons, a glowing combustion chamber and four curved exhaust headers" loading="lazy" decoding="async"></a>
-  <div class="details">
-    <div class="card-meta"><span>Mechanics</span><span aria-hidden="true">№ 001</span></div>
-    <h2>V8 Engine Laboratory</h2>
-    <p class="description">Rev a V8, look inside a firing cylinder and switch between six engine builds.</p>
-    <p class="requirements">Touch · Keyboard</p>
-    <div class="actions">
-      <a class="primary" href="v8-engine/" aria-label="Launch V8 Engine Laboratory">Launch <span aria-hidden="true">→</span></a>
-    </div>
-    <details><summary>Details &amp; controls<span class="sr-only"> for V8 Engine Laboratory</span></summary>
-      <p>Rev a cross-plane V8, peel back the block and watch a spark ignite the mixture from inside a cylinder. Try six builds, from a classic carburetor to twin turbos.</p>
-      <ul><li>Cutaway &amp; exploded views</li><li>Inside-cylinder camera</li><li>Throttle &amp; optional sound</li><li>Guided mechanical tour</li></ul>
-      <p>WebGL 2 · Desktop &amp; mobile · Idealized teaching model</p><p>8 cylinders · 16 valves · 720° cycle</p>
-      <a href="https://github.com/jz237/jez237-site/tree/main/scripts/v8-engine">View source on GitHub ↗</a>
     </details>
   </div>
 </article>

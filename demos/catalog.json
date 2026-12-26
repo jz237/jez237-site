@@ -1,5 +1,39 @@
 [
   {
+    "id": "052",
+    "title": "Level One, Forever",
+    "category": "Three.js · Adventure platformer",
+    "summary": "One beep. A square in the way. Jump it, ring the bell across the water, then come back and see what you jumped over.",
+    "description": "Follow a little keeper along a single causeway as white blocks become an 8-bit coast, a 16-bit harbor, early polygonal ruins and a sunlit mountain fjord. Every landing and all five hidden stars stay in the same place.",
+    "url": "level-one-forever/",
+    "image": "assets/level-one-forever.jpg",
+    "imageAlt": "The keeper jumps toward a golden square where a 16-bit harbor meets a sunlit 3D causeway. A red scarf trails across the dividing line.",
+    "imageWidth": 1680,
+    "imageHeight": 1050,
+    "source": "https://github.com/jz237/jez237-site/tree/main/scripts/level-one-forever",
+    "features": [
+      "Drag the timeline to change eras, even in the middle of a jump.",
+      "Borrow a moon jump, double jump, sail or ground pound to solve a modern obstacle.",
+      "Pause with the magnifier, zoom in on the machinery or compare two eras side by side.",
+      "Hunt for five stars and see what happens when you bring them home."
+    ],
+    "facts": [
+      "Five eras",
+      "Original score",
+      "WebGL 2"
+    ],
+    "note": "Move with ← → or A D. Press Space to jump. Use 1–5 for eras, 0 for Auto, B to borrow and Z to look around. On a phone, hold a direction and tap ↑. The star journal has clues. Progress saves in this browser.",
+    "topics": [
+      "nature",
+      "simulations"
+    ],
+    "controls": [
+      "touch",
+      "keyboard",
+      "gamepad"
+    ]
+  },
+  {
     "id": "051",
     "title": "3 A.M., According to Cats",
     "category": "Three.js · First-person mystery",

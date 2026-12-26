@@ -1,0 +1,45 @@
+import {chromium} from 'playwright'
+import * as fs from 'node:fs'
+import {build} from 'esbuild'
+fs.mkdirSync('qa/scenes',{recursive:true})
+const browser=await chromium.launch({channel:'chrome',headless:true,args:['--use-angle=d3d11']})
+try{
+ let p=await browser.newPage({viewport:{width:Number(process.argv[3])||1280,height:Number(process.argv[4])||720}})
+ p.on('console',msg=>console.log(msg.type(),msg.text().slice(0,1750)))
+ p.on('pageerror',e=>console.log(e.stack))
+ let output=await build({bundle:true,write:false,loader:{'.glsl':'text'},stdin:{contents:`
+ import {Director} from './source/view.js'
+ import {Journey,lands,terrain} from './source/world.js'
+ let s=new Journey(),c=document.createElement('canvas')
+ document.body.style='background:#000;margin:0;overflow:hidden';document.body.appendChild(c)
+ const d=new Director(c);d.size(innerWidth,innerHeight)
+ window.ready=d.load(s); d.draw(s,0,true)
+ window.paint=(era,x,reveal=0,zoom=1,rot=0,tilt=0,y=0,focus=0,stars=0,left=-1,split=.36,pan=0)=>{
+   s.phase=x===0&&!era?'start':reveal?'reveal':'out'
+   s.stars=stars;s.night=stars===31?1:0;d.view.subject=focus
+   s.time=9.71+reveal;s.hero.x=x;s.t=reveal;s.hero.y=terrain(x,s.time);s.hero.feet=lands.find(p=>x>=p.l&&x<=p.r)?.i??0
+   s.hero.vx=4;s.hero.walk=2.41;s.rise=0;s.tower=0;s.carryHeight=0
+   if(reveal)s.tick(1/120)
+   s.era=era;d.view.compare=left>=0;d.view.sideL=left;d.view.sideR=4;d.view.divider=split;d.view.peekX=pan
+   d.view.zoom=zoom;d.view.orbit=rot;d.view.pitch=tilt;d.view.peekY=y
+   d.draw(s,1/60,true)
+   c.style.width='100vw';c.style.height='100vh'
+   let a=performance.now()
+   for(let i=0;i<4;i++){s.time+=1/60;d.draw(s,1/60)}
+   return [d.loaded,d.error,d.view.x,d.view.y,(performance.now()-a)/4,d.r?.info.memory]
+ }
+ `,resolveDir:process.cwd()}})
+ await p.route('http://test.local/**',route=>{
+  const l=new URL(route.request().url()).pathname
+  if(l.includes('/art/'))return route.fulfill({path:(fs.existsSync('assets/graphics')?'assets/graphics/':'../../demos/level-one-forever/art/')+l.split('/').pop()})
+  return route.fulfill({contentType:'text/html',body:'<!doctype html><html><body></body></html>'})
+ })
+ await p.goto('http://test.local/');await p.addScriptTag({content:output.outputFiles[0].text})
+ await p.evaluate(()=>window.ready)
+ const tests=process.argv[2]?JSON.parse(process.argv[2]):[[0,0],[1,18],[2,48],[3,78],[4,111],[4,5],[4,143],[4,158],[4,185],[4,199],[4,105,0,3.4],[4,5.5,10],[4,5.5,14],[4,5.5,15,3.2]]
+ for(let a of tests){
+   console.log(a,await p.evaluate(a=>window.paint(...a),a))
+   await p.waitForTimeout(110)
+   await p.screenshot({path:'qa/scenes/'+(process.argv[3]?process.argv[3]+'-':'')+a.join('_')+'.jpg',quality:92})
+ }
+}finally{await browser.close()}

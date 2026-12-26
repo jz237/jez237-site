@@ -1,0 +1,21 @@
+{
+  "name": "level-one-forever",
+  "version": "1.0.0",
+  "description": "An original five-era browser adventure for Jez237.",
+  "scripts": {
+    "test": "node --test tools/*.test.mjs",
+    "build": "node tools/build.mjs",
+    "build:qa": "node tools/build.mjs --qa",
+    "serve": "node tools/server.mjs"
+  },
+  "type": "module",
+  "dependencies": {
+    "@fontsource/ibm-plex-mono": "^6.0.0",
+    "@fontsource/silkscreen": "^6.0.0",
+    "@fontsource/space-grotesk": "^6.0.0",
+    "esbuild": "^0.28.2",
+    "playwright": "^1.66.1",
+    "three": "^0.188.0"
+  },
+  "private": true
+}
