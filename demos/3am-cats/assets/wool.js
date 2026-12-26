@@ -1,5 +1,6 @@
 import * as T from './three.module.min.js';
 import {group,model,mesh,shadow,PI,sin,cos,vec,clamp} from './shapes.js';
+import {knocks} from './sound.js';
 export function wool(scene,props,walk,lowMotion){
   const anchor=props.anchors.wool;
   const root=group(scene),roll=group(root),shade=shadow(root,.338,.356);
@@ -25,13 +26,16 @@ export function wool(scene,props,walk,lowMotion){
   strand.frustumCulled=false;
   const loc=root.position,spin=vec(),vel=vec(),diff=vec(),side=vec(),hit=new T.Sphere(vec(),.101);
   const track=[0,.084,0];
-  let hops=0,last=0,bounce=0,approaching=false;
+  let hops=0,last=0,bounce=0,approaching=false,saved=null;
   function pull(){
     queue[0].set(loc.x,.024,loc.z);
     for(let i=1;i<=n;i++){
       let a=queue[i],b=queue[i-1];
       diff.subVectors(a,b);if(diff.lengthSq()>.037**2)a.copy(b).add(diff.setLength(.037));
     }
+    thread();
+  }
+  function thread(){
     for(let i=0;i<=n;i++){
       let a=queue[i];
       diff.subVectors(queue[Math.min(n,i+1)],queue[Math.max(0,i-1)]);
@@ -102,5 +106,33 @@ export function wool(scene,props,walk,lowMotion){
     roll.position.y=anchor[1]+.041*sin(bounce*4*PI);
     pull();
   }
-  return {tick,range,reset,bat,select,get state(){return {pos:loc.toArray(),speed:vel.length(),hits:hops}}};
+  // Borrow the actual toy for the human's memory. The room and the loose
+  // thread must be exactly as they were when the player comes back.
+  function borrow(){
+    if(!hops||saved)return;
+    saved={here:loc.clone(),q:roll.quaternion.clone(),y:roll.position.y,thread:queue.map(v=>v.clone())};
+    root.visible=strand.visible=false;
+  }
+  function restore(){
+    if(!saved)return;
+    loc.copy(saved.here);roll.position.y=saved.y;roll.quaternion.copy(saved.q);
+    queue.forEach((v,i)=>v.copy(saved.thread[i]));
+    thread();root.visible=strand.visible=true;saved=null;
+  }
+  function replay(t){
+    if(!saved)return false;
+    const u=clamp((t-knocks[0]-.664)/(knocks[1]-knocks[0]-1.208));
+    const travel=1.57*(1-(1-u)**1.68);
+    root.visible=strand.visible=true;
+    for(let i=0;i<=n;i++){
+      const k=travel-i*.033;
+      queue[i].set(-1.945+.028*k+.028*sin(k*7.4)*i/n,.018,2.535-.9996*k);
+    }
+    loc.set(queue[0].x,0,queue[0].z);
+    roll.position.y=.084;
+    roll.quaternion.copy(saved.q);roll.rotateOnWorldAxis(spin.set(-.9996,0,-.028).normalize(),travel/.078);
+    thread();
+    return true;
+  }
+  return {tick,range,reset,bat,select,borrow,restore,replay,get state(){return {pos:loc.toArray(),speed:vel.length(),hits:hops,inStory:!!saved}}};
 }

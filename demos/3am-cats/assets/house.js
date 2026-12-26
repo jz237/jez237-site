@@ -1,5 +1,6 @@
 import * as T from './three.module.min.js';
 import {swatch,loadPrints} from './surfaces.js';
+import {bedding} from './weight.js';
 
 async function unpack(name){
   const response=await fetch(new URL(name,import.meta.url));
@@ -21,7 +22,7 @@ export async function makeHouse(scene){
   const lux=new T.DataTexture(rgba,width,height,T.RGBAFormat,T.UnsignedByteType);
   lux.magFilter=lux.minFilter=T.LinearFilter;lux.needsUpdate=true;
   let offset=4+Math.ceil(len/4)*4;
-  const roots={},materials=new Map(),time={value:0};
+  const roots={},materials=new Map(),time={value:0},bed=bedding();
   function take(type,n){
     const v=new type(bin,offset,n);offset+=v.byteLength;return v;
   }
@@ -44,6 +45,7 @@ export async function makeHouse(scene){
         metal:['brass','iron'].includes(type),
         pane:type==='window',
         hem:type==='drape',
+        quilted:type==='quilt',
         frame:type==='view',
         folio:type==='page',
         reflector:['iron','slate','tile','brass'].includes(type),
@@ -52,7 +54,8 @@ export async function makeHouse(scene){
       };
       const defs=Object.fromEntries(Object.keys(options).filter(k=>options[k]).map(k=>[k,1]));
       const mat=new T.ShaderMaterial({
-        uniforms:{map:{value:map},lux:{value:lux},clock:time,scale:{value:new T.Vector2(.5/width,.5/height)}},
+        uniforms:{map:{value:map},lux:{value:lux},clock:time,scale:{value:new T.Vector2(.5/width,.5/height)},
+          footprints:bed.pads,footCount:bed.count},
         vertexShader:vs,fragmentShader:fs,defines:defs,
         side:['drape','quilt','leaf','page','linen','gauze','shade','lamp','paperfold','coal','star'].includes(type)?T.DoubleSide:T.FrontSide
       });
@@ -62,7 +65,7 @@ export async function makeHouse(scene){
     mesh.name=zone+' · '+type;root.add(mesh);
   }
   if(offset!==bin.byteLength)throw Error('Invalid geometry');
-  return {roots,props,time,pieces:meta.pieces,materials};
+  return {roots,props,time,pieces:meta.pieces,materials,bed};
 }
 const vs=`
 attribute vec3 tint;
@@ -70,11 +73,27 @@ attribute vec2 chart;
 uniform sampler2D lux;
 uniform float clock;
 uniform vec2 scale;
+#ifdef quilted
+  uniform vec3 footprints[12];
+  uniform int footCount;
+#endif
 varying vec3 vN,vP,vC,vL;
 varying vec2 vUv,vLight;
 varying float kind;
 void main(){
   vP=position; vN=normal; vC=tint; vUv=uv;
+  #ifdef quilted
+    for(int i=0;i<12;i++){
+      if(i>=footCount)break;
+      vec2 d=position.xz-footprints[i].xy;
+      float r=dot(d,d);
+      if(r>.059)continue;
+      float bite=footprints[i].z*exp(-142.*r);
+      vP.y-=bite;
+      vN.xz-=d*284.*bite;
+      vC*=1.-6.4*bite-.133*exp(-49.*r);
+    }
+  #endif
   #ifdef hem
     float motion=(1.-smoothstep(.05,2.46,position.y))*.038;
     vP+=vec3(.61,.156,1.)*motion*(sin(clock*1.522+position.y*2.)+.31*sin(clock*3.+position.x*5.));

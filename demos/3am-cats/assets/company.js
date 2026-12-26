@@ -1,10 +1,12 @@
 import * as T from './three.module.min.js';
 import {PI,wrap,bearing,sin,cos,vec,step,damp,clamp} from './shapes.js';
 import {roomAt} from './walk.js';
-export function household(cast,walk,night,audio){
+import {habits} from './habits.js';
+export function household(cast,walk,night,audio,scene){
+  const routines=habits(scene,walk,night);
   const cats=Object.entries(cast).map(([id,c])=>({id,c,pace:0,hello:-100,to:null,angle:null}));
   const body=new T.Sphere(vec(),.165),hit=vec();
-  // Keep the inactive cat where the player left it unless we would bump noses.
+  // Give the player priority over a companion's trip to the kitchen.
   function aside(b,p,mate){
     let go=null,best=-1,angle=bearing(p.x-b.x,p.z-b.z);
     for(let i=0;i<10;i++){
@@ -25,11 +27,12 @@ export function household(cast,walk,night,audio){
     }
     return go;
   }
-  function tick(dt,t){
+  function tick(dt,t,cam){
     let p=walk.p;
     for(let m of cats){
       let {c,id}=m,b=walk.feet[id];
       if(id===night.cat){
+        routines.tick(id,dt,cam,false);
         c.root.visible=false;m.to=m.angle=null;m.pace=0;continue;
       }
       const d=Math.hypot(b.x-p.x,b.z-p.z);
@@ -41,6 +44,7 @@ export function household(cast,walk,night,audio){
         m.hello=night.time;
       }
       if(low&&!m.to&&(d<.427||d<.755&&p.speed>.29))m.to=aside(b,p,id);
+      const action=routines.tick(id,dt,cam,!!m.to);
       let aim=PI-b.yaw;
       if(m.to){
         let dx=m.to.x-b.x,dz=m.to.z-b.z,r=Math.hypot(dx,dz);
@@ -48,17 +52,21 @@ export function household(cast,walk,night,audio){
         let pace=Math.min(r,dt*1.535);
         if(r<.034)m.to=null;
         else{b.x+=dx/r*pace;b.z+=dz/r*pace}
+      }else if(action){
+        aim=action.aim;
       }else if(attention){
         const face=Math.atan2(p.x-b.x,p.z-b.z);
         aim+=wrap(face-aim)*attention;
       }
-      m.pace=damp(m.pace,m.to?1:0,15.2,dt);
+      m.pace=damp(m.pace,m.to?1:action?.speed||0,15.2,dt);
       if(m.angle===null)m.angle=PI-b.yaw;
-      m.angle+=wrap(aim-m.angle)*(1-Math.exp(-(m.to?10:5.54)*dt));
+      m.angle+=wrap(aim-m.angle)*(1-Math.exp(-(m.to?10:action?8.65:5.54)*dt));
       c.root.visible=d>.214||Math.abs(p.floor-b.floor)>.42;
       c.root.position.set(b.x,b.floor+.009,b.z);c.root.rotation.set(0,m.angle,0);
-      c.pose(t,m.pace,-b.pitch*(1-attention)+attention*.084);
+      if(!action?.gaze||!m.pause)m.pause=t;
+      c.pose(action?.gaze?m.pause:t,m.pace,action?0:-b.pitch*(1-attention)+attention*.084);
       c.skull.rotation.y*=1-attention*.671;
+      if(action&&'sniff' in action)c.habit(action,t);
     }
   }
   function pick(ray,limit){
@@ -77,7 +85,8 @@ export function household(cast,walk,night,audio){
     return found;
   }
   function reset(){
+    routines.reset();
     for(let m of cats){m.to=m.angle=null;m.pace=0;m.hello=-100}
   }
-  return {tick,pick,reset};
+  return {tick,pick,reset,watch:routines.watch,state:routines.state};
 }

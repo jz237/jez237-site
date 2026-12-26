@@ -1,6 +1,8 @@
 import {clamp,sin,cos} from './shapes.js';
 const names='amb clock door glass mew mouse purr scent thump1 thump2 thump3 whisker'.split(' ');
 export const knocks=[2.05,4.51,6.91,7.67];
+// The same pair, a gap, then a second pair in every witness's account.
+export const footfalls=Object.freeze([.30,.515,1.045,1.26]);
 const hits=['thump1','thump2','thump3','glass'];
 // Decoded leading quiet, measured on the original effects; retain a short pre-attack.
 const onset=[0,.31,.4,.51];
@@ -103,7 +105,37 @@ export function soundscape(){
     const t=context.currentTime;
     v.gain.gain.setTargetAtTime(volume,t,.124);v.st.pan.setTargetAtTime(clamp(pan,-1,1),t,.083);
   }
-  function listen(p,cat,focus){
+  function silenceSteps(){
+    for(const voice of sources)if(voice.step){
+      voice.step=false;
+      const t=context.currentTime;
+      voice.gain.gain.cancelScheduledValues(t);
+      voice.gain.gain.setTargetAtTime(0,t,.006);
+      voice.src.stop(t+.032);
+    }
+  }
+  function signature(cat){
+    silenceSteps();
+    const t=context?.state==='running'?context.currentTime:null;
+    if(cat==='taco'){play('scent',.365,0,0,.43);return t}
+    if(t===null)return null;
+    // Four measured transients of the original wood scurry or air effect.
+    const air=cat==='cosmo',offsets=air?[.61,.83,1.01,.61]:[1.65,1.82,2.02,2.2];
+    for(let [i,beat] of footfalls.entries()){
+      let vol=(air?3.6:1.15)*[1,.77,1.05,.81][i];
+      const v=play(air?'whisker':'mouse',0,(i-1.5)*.185,t-context.currentTime+beat-.048,offsets[i]-.048);
+      if(!v)continue;
+      v.step=true;
+      const start=v.at,g=v.gain.gain;
+      g.setValueAtTime(0,start);
+      g.linearRampToValueAtTime(vol,start+(air?.041:.019));
+      g.setValueAtTime(vol,start+.074);
+      g.exponentialRampToValueAtTime(.0001,start+.165);
+      v.src.stop(start+.172);
+    }
+    return t;
+  }
+  function listen(p,cat,focus,reading=false){
     if(!loops.length||asleep)return;
     const at=(v,x,z,k,damp)=>{
       let dx=x-p.x,dz=z-p.z,d=Math.hypot(dx,dz);
@@ -112,8 +144,8 @@ export function soundscape(){
       fade(v,vol*(wall?.14:1),(dx*cos(p.yaw)+dz*sin(p.yaw))/(.35+d));
     };
     at(loops[1],-1.89,-5.15,.088,.083);
-    at(loops[2],-1.243,-5.478,cat==='luca'?(focus?.99:.694):.155,.263);
-    at(loops[3],2.234,.193,cat==='cosmo'?(focus?1.93:1.37):.19,.718);
+    at(loops[2],-1.243,-5.478,reading?.035:cat==='luca'?(focus?.99:.694):.155,.263);
+    at(loops[3],2.234,.193,reading?.1:cat==='cosmo'?(focus?1.93:1.37):.19,.718);
   }
   function story(){
     asleep=true;
@@ -152,6 +184,6 @@ export function soundscape(){
     return {status,missing:[...failures],clock:context?.currentTime||0,decoded:Object.keys(bank).length,
       voices:sources.size,muted:quiet,output:Math.sqrt(sum/sample.length),state:context?.state,history:history.slice(-16)};
   }
-  return {wake,play,listen,energy,story,human,home,hush,visibility,report,get muted(){return quiet;},get interrupted(){return heard&&(context.state==='suspended'||context.state==='interrupted')},
+  return {wake,play,listen,signature,silenceSteps,energy,story,human,home,hush,visibility,report,get muted(){return quiet;},get interrupted(){return heard&&(context.state==='suspended'||context.state==='interrupted')},
     get now(){return context?.state==='running'?context.currentTime:null}};
 }

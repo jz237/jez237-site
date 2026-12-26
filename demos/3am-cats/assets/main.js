@@ -32,13 +32,15 @@ import {makeHouse} from './house.js';
 import {inhabit} from './night.js';
 import {cat} from './cats.js';
 import {household} from './company.js';
+import {watchFrom} from './habits.js';
 import {wool} from './wool.js';
 import {pace} from './pace.js';
 import {step,vec,clamp,mix,damp,sin,cos,PI,bearing,wrap} from './shapes.js';
 import {walker,breeds,roomAt} from './walk.js';
 import {finale,truthTime,humanTime} from './story.js';
 import {senses} from './senses.js';
-import {soundscape} from './sound.js';
+import {soundscape,knocks} from './sound.js';
+import {compression} from './weight.js';
 import {field,info,$,touch} from './field.js';
 import {controls} from './input.js';
 import {traces} from './traces.js';
@@ -62,15 +64,16 @@ async function play(){
   let now=0,last=0,frames=[],factors=1,targetDpr=1,lost=false;
   let senseUntil=0,focus=0,custom=0,studying=0,dim=0,freeze=false;
   let part='',elapsed=0,clock0=null,hold=0,journey=0;
+  let beatStart=null,cue=-1;
   const house=await makeHouse(scene),{props}=house;
   const walk=walker(props,reduced),memory=traces(scene,walk,night);
-  const ui=field(night,audio,walk,props,memory,observe);
+  const ui=field(night,audio,walk,props,memory,observe,watch);
   let searchAt=0,other=null,observing=false,sampleTime=1,guideUntil=0;
   const lightTheWay=()=>{senseUntil=guideUntil=night.time+10.4;searchAt=night.time+2.9};
   const animate=inhabit(scene,props,reduced,house.time),effects=senses(scene,props.anchors,audio);
   const cast=Object.fromEntries(witnesses.map((id,i)=>[id,cat(scene,id,1.899*i)]));
   const tale=finale(scene,props,cast),toy=wool(scene,props,walk,reduced);
-  const mates=household(cast,walk,night,audio);let toyTip=false;
+  const mates=household(cast,walk,night,audio,scene);let toyTip=false;
   const anchor=()=>props.anchors[night.cat];
   const range=()=>Math.hypot(walk.p.x-anchor()[0],walk.p.z-anchor()[2]);
   const close=()=>range()<breeds[night.cat].range&&roomAt(walk.p.x,walk.p.z)===breeds[night.cat].slot&&!walk.p.ledge&&!walk.jumping;
@@ -86,6 +89,8 @@ async function play(){
     if(Math.abs(value-cam.fov)>.015){cam.fov=value;cam.updateProjectionMatrix()}
   }
   function reset(){
+    mates.watch(null);
+    audio.silenceSteps();beatStart=null;cue=-1;
     input.clear();walk.cancel();senseUntil=guideUntil=0;searchAt=night.time+3.75;
     other=null;observing=false;focus=0;custom=0;studying=0;dim=reduced?.09:.86;
   }
@@ -114,6 +119,24 @@ async function play(){
       ui.note('Checking '+lead.title.toLowerCase()+'…',2);
     }
   }
+  function watch(id){
+    if(ui.open)guide();
+    if(!hunt()||!witnesses.includes(id))return;
+    if(walk.jumping){ui.note('Let the landing finish first.');return}
+    if(walk.feet[id].ledge){
+      ui.note('Switch to '+breeds[id].name+' and jump down first.');return;
+    }
+    if(night.cat===id||walk.p.ledge){
+      const observer=witnesses.find(k=>k!==id&&!walk.feet[k].ledge);
+      if(!observer){ui.note('Bring another cat down to watch.');return}
+      swap(observer);
+    }
+    reset();
+    const [x,z,focus]=watchFrom[id];
+    if(walk.travel(x,z,focus)){
+      mates.watch(id);ui.note('Watching '+breeds[id].name+'…',2.8);
+    }else ui.note('Try watching from the floor.');
+  }
   function follow(){
     if(!free())return;
     other=null;observing=false;
@@ -126,13 +149,12 @@ async function play(){
   }
   function inspect(){
     if(!free())return;
-    const id=night.cat,d=info[id];
-    if(night.has(id)){ui.note(d.found);return}
-    walk.cancel();input.clear();walk.faceAt(anchor(),true);
-    other=null;observing=false;pulse();
+    const id=night.cat;
+    walk.cancel();input.clear();walk.faceAt(id==='taco'?[-5.267,.056,-5.39]:anchor(),true);
+    other=null;observing=false;beatStart=audio.signature(id);
     studying=sampleTime={luca:2.63,cosmo:2.14,taco:1.786}[id];
     senseUntil=night.time+3.315;
-    ui.note(['A tick… then something quicker.','Don’t move. Feel that?','A sharper scent under the oats.'][witnesses.indexOf(id)],1.795);
+    ui.note(['A tick… then something quicker.','Don’t move. Feel that?','A sharper scent under the oats.'][witnesses.indexOf(id)],sampleTime+.1);
   }
   function sense(){
     if(!free())return;
@@ -193,7 +215,7 @@ async function play(){
   }
   function story(){
     if(!free()||!night.retell())return;
-    reset();part='cats';elapsed=0;clock0=null;audio.wake();audio.story();ui.update();
+    reset();toy.borrow();part='cats';elapsed=0;clock0=null;audio.wake();audio.story();ui.update();
   }
   function skip(){
     if(night.phase!=='bed')return;
@@ -201,7 +223,7 @@ async function play(){
   }
   function back(){
     if(night.phase!=='morning')return;
-    night.returnToCats();reset();tale.reset();ui.update();ui.note('Explore the quiet house. The night is yours.',3);
+    night.returnToCats();reset();toy.restore();tale.reset();ui.update();ui.note('Explore the quiet house. The night is yours.',3);
   }
   function restart(){
     back();night.restart();memory.clear();mates.reset();toy.reset();toyTip=false;for(let id of [...witnesses,'luca']){walk.select(id);walk.recall()}
@@ -230,12 +252,13 @@ async function play(){
     if(studying>0){
       const aborted=(!other&&!near)||walk.jumping||input.walking();
       if(aborted){
-        studying=0;other=null;observing=false;ui.note('Stop close by to pick up the trace.',3);lightTheWay();
+        studying=0;other=null;observing=false;audio.silenceSteps();ui.note('Stop close by to pick up the trace.',3);lightTheWay();
       }else if(id!=='cosmo'||p.speed<.088)studying=Math.max(0,studying-dt);
       if(!studying&&observing&&other){
         memory.record(id,other);ui.update();ui.note(other.detail,5.68);other=null;observing=false;
-      }else if(!aborted&&!studying&&near&&!other&&night.collect(id)){
-        ui.update();ui.note(info[id].found,6);audio.play('purr',.406,0,0,.264);
+      }else if(!aborted&&!studying&&near&&!other){
+        if(night.collect(id)){ui.update();audio.play('purr',.406,0,0,.264)}
+        ui.note(info[id].found,6);
       }
     }
     const act=senseUntil>night.time||studying>0||near&&!night.has(id);
@@ -245,15 +268,16 @@ async function play(){
     let aim=(cam.aspect<.92?79:65)-custom-(input.zoom?21:0)-(studying&&!reduced?14:0);
     fov(damp(cam.fov,Math.max(34,aim),7,dt));
     cam.updateMatrixWorld();
-    mates.tick(dt,now);toy.tick(dt);
+    mates.tick(dt,now,cam);toy.tick(dt);
     if(!toyTip&&toy.range()<.717&&!walk.goal&&!studying&&!walk.jumping){
       toyTip=true;ui.note(touch?'Tap the red yarn to bat it.':'Click the yarn or press B to bat it.',3.19);
     }
-    const feel=effects(cam,now,id,dist,focus,walk.goal,night.time);
+    cue=studying&&!other?(beatStart===null||audio.now===null?sampleTime-studying:Math.max(0,audio.now-beatStart)):-1;
+    const feel=effects(cam,now,id,dist,focus,walk.goal,night.time,cue);
     memory.tick();
     const assist=guideUntil>night.time||night.time>searchAt&&p.speed<.07;
-    ui.draw(cam,now,dist,near,studying>0,focus,reduced?0:feel,assist,1-studying/sampleTime);
-    audio.listen(p,id,focus>.4);
+    ui.draw(cam,now,dist,near,studying>0,focus,reduced?0:feel,assist,1-studying/sampleTime,cue);
+    audio.listen(p,id,focus>.4,cue>=0);
   }
   function title(){
     const slim=cam.aspect<=1;
@@ -284,7 +308,7 @@ async function play(){
     }
     if(part==='human'){
       elapsed=clock0!==null&&audio.now!==null?Math.max(elapsed,audio.now-clock0):elapsed+dt;
-      const s=tale.replay(cam,elapsed,cam.aspect,reduced);fov(s.fov);ui.film(s);
+      const s=tale.replay(cam,elapsed,cam.aspect,reduced,toy.replay(elapsed));fov(s.fov);ui.film(s);
       if(elapsed>=humanTime)skip();
     }
   }
@@ -310,13 +334,23 @@ async function play(){
     else return;
     dim=Math.max(0,dim-dt*3.18);HUD.style.opacity=dim;
     house.time.value=reduced?0:now;animate(now);
+    house.bed.clear();
+    const film=part==='human',explore=night.phase==='hunt';
+    if(explore&&walk.p.ledge==='Patchwork bed'&&!walk.jumping)house.bed.stand(walk.p,walk.landing);
+    for(let i=0;i<witnesses.length;i++){
+      const id=witnesses[i],cat=cast[id];
+      if(!cat.root.visible)continue;
+      const contact=film?elapsed-knocks[i]:-1;
+      const onBed=film?i===1&&contact>=0:explore&&walk.feet[id].ledge==='Patchwork bed';
+      cat.plant(house.bed,compression(contact),onBed);cat.light(dt);
+    }
     render.render(scene,cam);
   }
   function state(){
     return {
-      phase:night.phase,guide:ui.open,cat:night.cat,time:night.time,room:roomAt(walk.p.x,walk.p.z),
+      phase:night.phase,guide:ui.open,cat:night.cat,time:night.time,room:roomAt(walk.p.x,walk.p.z),habits:mates.state(),
       pos:{...walk.p},close:close(),range:range(),goal:walk.goal,clues:night.clues,complete:night.complete,
-      focus,studying,wool:toy.state,printing:memory.prints.length,leads:memory.history,perch:walk.available()?.id,part,elapsed,details:house.pieces,
+      focus,studying,cue,wool:toy.state,printing:memory.prints.length,leads:memory.history,perch:walk.available()?.id,part,elapsed,details:house.pieces,
       camera:[...cam.position.toArray(),cam.fov],draws:render.info.render.calls,triangles:render.info.render.triangles,
       screen:[render.domElement.width,render.domElement.height],factor:factors,display:pacing.cadence,fps:frames.length?1e3*frames.length/frames.reduce((a,b)=>a+b,0):0,
       audio:audio.report(),intensity:['clock','mouse','whisker'].map(id=>audio.energy(id)),lost,glass:tale.glass.root.visible,broken:tale.glass.bits.visible,contact:tale.glass.touch,

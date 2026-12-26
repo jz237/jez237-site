@@ -72,6 +72,12 @@ h1 em{display:block;color:var(--g);font-size:.476em;letter-spacing:0;white-space
 #trace:hover i{background:var(--cat)}
 #hint{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--top) + 2px);border:0;border-radius:16px;max-width:min(45vw,590px);width:max-content;text-align:center;padding:10px 19px;font-size:16px;line-height:1.4;transition:opacity .4s;opacity:0;pointer-events:none}
 #hint.on{opacity:1}
+.beats{display:flex;gap:5px;justify-content:center;align-items:center;margin:7px auto 1px;color:var(--cat)}
+.beats i{display:block;width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.18}
+.beats i:nth-child(3){margin-left:12px}
+.beats .heard{opacity:1;box-shadow:0 0 7px currentColor}
+@media(prefers-reduced-motion:no-preference){.beats .heard{animation:beat .22s ease-out}}
+@keyframes beat{from{transform:scale(1.65)}to{transform:scale(1)}}
 #hint strong{font-weight:400;color:var(--cat)}
 #hud,#dock,#actions,#hint,#stick{z-index:4}
 #wisps svg{position:absolute;width:clamp(100px,19vw,326px);height:auto;bottom:6%;opacity:.55}
@@ -90,6 +96,9 @@ h2 em,.punch{color:var(--g)}
 .entry{display:grid;grid-template-columns:40px auto;gap:10px;margin:13px 0}
 .entry svg{height:32px;width:32px;align-self:center}
 .entry b{font-weight:normal;font-size:17px}
+.entry .watch{min-height:44px;font:500 14px/1.2 system-ui,sans-serif;padding-right:14px}
+.entry .watch span{margin-left:.3em}
+.entry .watch:hover{text-decoration:underline;text-underline-offset:4px}
 .entry p,#instructions,.plate .aside{font:14px/1.53 system-ui,sans-serif}
 .plate .aside{color:#bfb9ad;font-size:12px}
 .links{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-evenly;margin:14px auto 0;color:var(--g)}

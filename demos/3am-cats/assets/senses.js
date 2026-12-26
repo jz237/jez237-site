@@ -1,6 +1,15 @@
 import * as T from './three.module.min.js';
 import {group,mesh,glow,gradient,vec,clamp,step,mix,PI,sin,cos} from './shapes.js';
+import {footfalls} from './sound.js';
 const tau=PI*2;
+function beat(t){
+  let v=0;
+  for(const at of footfalls){
+    const d=t-at;
+    v+=step(-.018,.045,d)*(1-step(.046,.193,d));
+  }
+  return v;
+}
 // A softly feathered world-space strip. Move one row of points; no transient scene objects.
 function ribbon(parent,color,width,n=92){
   let geo=new T.BufferGeometry(),p=new Float32Array((n+1)*6),uv=[],idx=[],a=new Float32Array(2*(n+1));
@@ -40,10 +49,11 @@ function ribbon(parent,color,width,n=92){
 function echoes(parent,at,tint,n,period,gain,sideways=false){
   const lines=Array.from({length:n},()=>ribbon(parent,tint,.018,187));
   const [x,y,z]=at;
-  return (camera,t,b,stretch,level)=>{
+  return (camera,t,b,stretch,level,cue=-1)=>{
     for(let j=0;j<n;j++){
-      let s=(t/period+j/n)%1,phase=step(0,.08,s)*(1-step(.59,1,s));
-      const energy=level(s*.84);
+      let s=cue>=0?clamp((cue-footfalls[j])/.626):(t/period+j/n)%1;
+      const phase=step(0,.08,s)*(1-step(.59,1,s));
+      const energy=cue>=0?.88:level(s*.84);
       b=Math.max(0,b);
       lines[j](camera,(u,p)=>{
         let a=u*tau;
@@ -77,9 +87,9 @@ function hearing(root,a,audio){
   let clock=echoes(root,a.dial,'#93d5ff',2,2,0);
   const fire=echoes(root,[3.026,.415,-2.55],'#ff9278',2,4.115,.636,true);
   let dots=motes(root,'#fff1b8',47);
-  return (camera,t,dist,f)=>{
-    const rhythm=audio.energy('mouse');
-    scratch(camera,t,.765+f*.56,clamp(dist*.286,.493,1.01),s=>audio.energy('mouse',s));
+  return (camera,t,dist,f,seconds,cue)=>{
+    const rhythm=cue>=0?beat(cue):audio.energy('mouse');
+    scratch(camera,t,.765+f*.56,clamp(dist*.286,.493,1.01),s=>audio.energy('mouse',s),cue);
     clock(camera,t,.34+f*.335,.854,s=>audio.energy('clock',s));
     const h=camera.position,d=Math.hypot(h.x-3,h.z+2.55);
     fire(camera,t,(.271+f*.533)*(1-step(.91,3.08,d)),.56,s=>audio.energy('amb',s));
@@ -103,19 +113,20 @@ function drafts(root,a){
     let theta=t*2.13+u*6.8+i*.799,w=.032+u*.096;
     p.set(x+(i-3.5)*.019+cos(theta)*w-.114*u,y+.014+sin(theta)*w+.04*u,z+.035+u*.848);
   }
-  return (camera,t,d,f)=>{
-    let gust=.63+.29*sin(t*3.67+.47*sin(t*1.66))+.061*sin(t*10.2);
+  return (camera,t,d,f,seconds,cue)=>{
+    let gust=cue>=0?.105+1.26*beat(cue):.63+.29*sin(t*3.67+.47*sin(t*1.66))+.061*sin(t*10.2);
     let near=1-step(.43,1.625,d),str=(.093*f+near*.862)*gust;
     feel.material.opacity=.159+.235*gust;
     for(let i=0;i<8;i++)lines[i](camera,(u,p)=>{
       path(p,u,i,t);
-      return str*(.42+sin(u*18-t*7+i*.47)*.41)*(1-step(.49,1,u));
+      const puff=cue<0?str:(near+.2)*(.04+1.38*beat(cue-u*.4));
+      return puff*(.53+sin(u*18-t*7+i*.47)*.41)*(1-step(.49,1,u));
     });
     thread(camera,(u,p)=>{
       p.set(x+.046+.024*sin(u*3.16+t*3.67)*u,y+.114-.093*u+gust*.037*u,z-.065+u*(.053+.108*gust));
       return .62-.26*u;
     });
-    dust(.166+near*.54,(i,p)=>path(p,(i*.199+t*.581)%1,i%8,t));
+    dust((.166+near*.54)*(cue<0?1:gust),(i,p)=>path(p,(i*.199+t*.581)%1,i%8,t));
     const p=camera.position;
     let cold=1-step(.69,1.724,Math.hypot(p.x-3.671,p.z-3.045));
     let warm=1-step(.45,1.382,Math.hypot(p.x-.571,p.z-.095));
@@ -138,7 +149,40 @@ export const scents=[
   {label:'Luca · earlier',color:'#e9c46b',age:.53,path:[[-4.249,.09,-.435],[-4.48,.134,-1.19],[-4.59,.089,-2.612],[-3.84,.13,-2.779],[-2.6,.078,-2.91],[-1.291,.075,-4.94]]},
   {label:'Human · hours ago',color:'#b4a8f5',age:.79,path:[[-7.47,.159,-3.55],[-6.93,.091,-3.67],[-5.57,.13,-3.538],[-4.42,.17,-3.131],[-3.3,.174,-2.65],[-1,.17,-1.46],[-.37,.085,-.093],[.201,.155,1.34],[-.081,.141,2.36],[-1.234,.22,2.964]]}
 ];
+// The tracks are on the tiles, rather than projected over the pantry door.
+// Taco resolves each impression in sequence when she picks up the scent.
+function flour(root){
+  const stamp=document.createElement('canvas');stamp.width=stamp.height=128;
+  const c=stamp.getContext('2d');
+  let seed=31;
+  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  for(const [x,y,w,h,a] of [[62,82,24,21,.18],[24,53,7,12,-.55],[46,29,7,13,-.21],[72,25,7,14,.13],[96,44,8,12,.48]]){
+    c.save();c.translate(x,y);c.rotate(a);
+    c.fillStyle='#fff9e9';c.beginPath();c.ellipse(0,0,w,h,0,0,tau);c.fill();
+    for(let i=0;i<135;i++){
+      let phi=random()*tau,r=.84+random()**3*.97;
+      c.globalAlpha=.24+.73*random();
+      c.fillRect(w*cos(phi)*r,h*sin(phi)*r,1+random()*3,1+random()*3);
+    }
+    c.restore();
+  }
+  const tex=new T.CanvasTexture(stamp);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
+  const face=new T.PlaneGeometry(.052,.069);
+  const marks=[[-5.357,-5.204,.57],[-5.298,-5.242,.36],[-5.305,-5.336,.5],[-5.249,-5.381,.24]].map(([x,z,a])=>{
+    const m=mesh(root,face,new T.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false}),x,.004,z);
+    m.rotation.set(-PI*.5,-a,0,'YXZ');m.renderOrder=2;return m;
+  });
+  return (d,f,cue)=>{
+    for(let i=0;i<marks.length;i++){
+      const m=marks[i],age=cue-footfalls[i];
+      m.material.opacity=cue<0?(.32+.41*f)*(1-step(.87,1.7,d)):.075+.90*step(-.015,.045,age);
+      m.material.color.setScalar(cue<0?.81:1+.88*(1-step(.05,.26,age)));
+      m.visible=m.material.opacity>.01;
+    }
+  };
+}
 function smell(root){
+  const prints=flour(root);
   const trails=scents.map(({path,color,age},i)=>{
     let c=new T.CatmullRomCurve3(path.map(p=>vec(...p)));
     let lines=Array.from({length:i?3:5},()=>ribbon(root,color,i?.031:.038,82));
@@ -162,7 +206,11 @@ function smell(root){
       });
     };
   });
-  return (cam,t,d,f,seconds)=>{for(let trail of trails)trail(cam,t,f,seconds);return .051};
+  return (cam,t,d,f,seconds,cue)=>{
+    prints(d,f,cue);
+    for(let trail of trails)trail(cam,t,cue<0?f:.24*f,seconds);
+    return .051;
+  };
 }
 export function senses(scene,a,audio){
   const all={};
@@ -172,11 +220,11 @@ export function senses(scene,a,audio){
   }
   const goto=mesh(scene,new T.RingGeometry(.069,.082,36),new T.MeshBasicMaterial({color:0xffedb1,transparent:true,opacity:.72,side:T.DoubleSide,depthWrite:false}));
   goto.rotation.x=-PI*.5;
-  return (camera,t,id,d,f,goal,seconds)=>{
+  return (camera,t,id,d,f,goal,seconds,cue=-1)=>{
     let feel=0;
     for(let [key,o]of Object.entries(all)){
       o.root.visible=key===id;
-      if(o.root.visible)feel=o.tick(camera,t,d,f,seconds);
+      if(o.root.visible)feel=o.tick(camera,t,d,f,seconds,cue);
     }
     goto.visible=!!goal&&!!id;
     if(goto.visible){goto.position.set(goal.x,.026,goal.z);goto.scale.setScalar(1+.105*sin(t*4.4))}

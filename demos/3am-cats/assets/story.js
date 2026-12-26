@@ -1,6 +1,7 @@
 import * as T from './three.module.min.js';
-import {model,group,glow,shadow,mesh,vec,step,clamp,mix,PI,sin,cos,unlit} from './shapes.js';
+import {model,group,glow,shadow,vec,step,clamp,mix,PI,sin,cos,unlit} from './shapes.js';
 import {knocks} from './sound.js';
+import {crystal,spill} from './water.js';
 export const truthTime=7.6, humanTime=11.62;
 function mouse(scene){
   const root=group(scene),body=group(root),head=group(body,0,.047,.054);
@@ -48,25 +49,12 @@ function mouse(scene){
     for(let i=0;i<4;i++)feet[i].rotation.x=sin(t*24+i*3)*.849*move;
   }};
 }
-function tumbler(scene,anchor){
+function tumbler(scene,anchor,coals){
   let root=group(scene),cup=group(root,0,-.076,0);
   const [x,y,z]=anchor;
-  const mat=new T.MeshPhongMaterial({color:0xa3d7ec,transparent:true,opacity:.26,shininess:122,specular:0xffffff,side:T.DoubleSide,depthWrite:false});
-  const profile=[[0,0],[.041,0],[.05,.151],[.046,.151],[.037,.012],[0,.012]].map(p=>new T.Vector2(...p));
-  mesh(cup,new T.LatheGeometry(profile,32),mat);
-  let water=mesh(cup,new T.CylinderGeometry(.044,.037,.088,28),mat.clone(),0,.056,0);water.material.opacity=.37;
-  model(cup,({add,cord})=>{
-    for(let [h,r] of [[.15,.048],[.099,.045],[.012,.039],[.003,.04]]){
-      add(new T.TorusGeometry(r,.00185,5,28),h===.099?'#8ec2df':'#e2eef3',0,h,0,1,1,1,[PI/2,0,0]);
-    }
-    for(let j of [.426,.57,2.7,3.619,4.255]){
-      let p=h=>[sin(j)*(.04+h*.067),h,cos(j)*(.04+h*.067)];
-      cord('#d9efee',[p(.012),p(.071),p(.147)],j<1?.0015:.00085,4,3);
-    }
-  },unlit);
+  const water=crystal(cup);
   const bits=group(scene,x-.461,.013,z-.338);
-  let pool=mesh(bits,new T.CircleGeometry(.375,30),new T.MeshBasicMaterial({color:0x95d7f7,transparent:true,opacity:.167,depthWrite:false}));
-  pool.rotation.x=-PI/2;
+  const pool=spill(bits,coals);
   const pieces=[];
   for(let i=0;i<5;i++){
     const batch=group(bits);
@@ -77,7 +65,7 @@ function tumbler(scene,anchor){
       }
     },unlit);pieces.push(batch);
   }
-  const glint=glow(scene,[x,y+.119,z],'#a4ddff',.23,.35);
+  const glint=glow(scene,[x,y+.119,z],'#a4ddff',.189,.135);
   let touch=null;
   const toe=vec();
   return {root,bits,get touch(){return touch},update(t=-1,paw=null){
@@ -95,8 +83,9 @@ function tumbler(scene,anchor){
     root.position.set(x-.409*fall-.052*pre,y+.076+.018*pre-.737*fall*fall,z-.307*fall-.031*pre);
     root.rotation.set(-k*1.655-.073*pre,k*1.67,k*2.82+.217*pre);
     glint.visible=root.visible;glint.position.copy(root.position);glint.position.y+=.047;
+    water(t);
     if(!bits.visible)return;
-    pool.scale.set(.33+step(0,1.7,t-end),.128+.42*step(0,1.22,t-end),1);
+    pool(t-end,.33+step(0,1.7,t-end),.128+.42*step(0,1.22,t-end));
     for(let [i,g] of pieces.entries()){
       let u=clamp((t-end)/(.42+i*.116));
       g.position.y=Math.abs(sin(PI*1.965*u))*(1-u)*(.142+i*.043);
@@ -115,7 +104,7 @@ function hop(cat,t,when,from,to,angle,len,arc){
   cat.shade.visible=u>.975;
 }
 export function finale(scene,props,cast){
-  const thief=mouse(scene),glass=tumbler(scene,props.anchors.glass);
+  const thief=mouse(scene),glass=tumbler(scene,props.anchors.glass,props.anchors.coals);
   const {luca,cosmo,taco}=cast;
   const bed=vec(-2.874,1.077,2.668),start=vec(2.02,.253,1.187);
   const gaze=vec(),eye=vec();
@@ -134,7 +123,7 @@ export function finale(scene,props,cast){
     return {title:'What the cats knew',caption:t>1.15&&t<6.67?'One mouse. One stolen oat.':null,
       lid:1-step(0,.65,t)+step(6.073,7.41,t),fov:(subdued?42:43-13*close+12*exit)+(aspect<1?Math.min(40,15/aspect):0)};
   }
-  function replay(camera,t,aspect,subdued){
+  function replay(camera,t,aspect,subdued,yarn){
     thief.root.visible=false;
     hop(luca,t,knocks[0],vec(-.438,.41,-1.167),vec(-.542,.012,.406),.255,.811,.298);
     if(t>knocks[0]){
@@ -172,7 +161,16 @@ export function finale(scene,props,cast){
     camera.position.copy(bed);camera.position.y+=.155*wake+.017*jolt;
     const one=step(1.34,2.08,t)-step(2.69,3.89,t),two=step(3.58,4.4,t)-step(5.31,6.471,t);
     const move=subdued?0:1;
-    camera.lookAt(-.428-.37*wake,.579-.261*wake+.052*jolt-(one*.227-two*.185)*move,1.42-.128*wake+move*(1.547*two-.718*one));
+    gaze.set(-.428-.37*wake,.579-.261*wake+.052*jolt-(one*.227-two*.185)*move,1.42-.128*wake+move*(1.547*two-.718*one));
+    if(yarn){
+      // A sleepy glance over the edge of the bed, between the first two knocks.
+      const a=t-knocks[0],b=knocks[1]-t;
+      const lean=subdued?+(a>.59&&b>.39):step(.38,.851,a)*step(.203,.681,b);
+      camera.position.lerp(eye.set(-2.287,1.135,2.056),lean);
+      gaze.lerp(eye.set(-1.915,.092,1.653),lean);
+      lid-=.915*step(.62,.839,a)*step(.401,.673,b);
+    }
+    camera.lookAt(gaze);
     return {title:'What woke the human',caption,lid:clamp(lid+step(10.236,11.62,t)),fov:aspect<1?83:53};
   }
   return {reset,reveal,replay,thief,glass};

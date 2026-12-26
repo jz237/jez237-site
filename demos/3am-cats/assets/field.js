@@ -2,6 +2,7 @@ import {breeds,roomAt} from './walk.js';
 import {vec,clamp,sin,cos,step} from './shapes.js';
 import {scents} from './senses.js';
 import {leads} from './traces.js';
+import {footfalls} from './sound.js';
 
 export const $=id=>document.getElementById(id);
 export const touch=matchMedia('(pointer:coarse)').matches;
@@ -17,9 +18,9 @@ const paths={
 };
 export const icon=name=>'<svg aria-hidden="true" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7">'+paths[name]+'</svg>';
 export const info={
-  luca:{icon:'ears',prompt:'Find the scratch that falls between the clock ticks.',sign:'Uneven scratching',fact:'Cats turn their ears toward sounds and hear pitches well above our range. A clock is regular. Tiny feet are not.',found:'Four quick footfalls behind the clock. Something is running inside the wall.'},
-  cosmo:{icon:'air',prompt:'Find the loose brass grille. Bring your whiskers close.',sign:'Loose grille',fact:'Whiskers bend in nearby air currents. Nerves around their roots register the smallest deflection.',found:'The grille breathes in little bursts. Something small is squeezing through.'},
-  taco:{icon:'scent',prompt:'Follow the fresh oat scent to the gnawed wood.',sign:'Fresh trail',fact:'Cats can tell familiar and unfamiliar scents apart. A fresh trail is stronger than a lingering trace.',found:'Oats and a stranger’s scent. A pair of tiny teeth has marked the wood.'}
+  luca:{icon:'ears',prompt:'Find the scratch that falls between the clock ticks.',sign:'Uneven scratching',fact:'Cats turn their ears toward sounds and hear pitches well above our range. A clock is regular. Tiny feet are not.',found:'Two footfalls. A pause. Two more. They’re behind the clock.'},
+  cosmo:{icon:'air',prompt:'Find the loose brass grille. Bring your whiskers close.',sign:'Loose grille',fact:'Whiskers bend in nearby air currents. Nerves around their roots register the smallest deflection.',found:'Four puffs through the bent grille, with a little lull in the middle.'},
+  taco:{icon:'scent',prompt:'Follow the fresh oat scent to the gnawed wood.',sign:'Fresh trail',fact:'Cats can tell familiar and unfamiliar scents apart. A fresh trail is stronger than a lingering trace.',found:'Two pairs of tiny tracks in the flour. The oat scent slips into the wall.'}
 };
 const ids=Object.keys(breeds);
 function journal(night,memory){
@@ -29,10 +30,15 @@ function journal(night,memory){
   $('journal').innerHTML=ids.map(id=>{
     const b=breeds[id],d=info[id];
     const known=memory.history[id].map(s=>'<div class="known">✓ '+s+'</div>').join('');
-    return '<div class="entry" style="color:'+b.tint+'">'+icon(d.icon)+'<div><b>'+b.name+' · '+b.sense+(night.has(id)?' ✓':'')+'</b><p>'+d.fact+'</p><p><em>'+(night.has(id)?d.found:d.prompt)+'</em></p>'+known+'</div></div>';
+    const watch='<button class="watch" data-watch="'+id+'">Watch '+b.name+' <span aria-hidden="true">→</span></button>';
+    return '<div class="entry" style="color:'+b.tint+'">'+icon(d.icon)+'<div><b>'+b.name+' · '+b.sense+(night.has(id)?' ✓':'')+'</b><p>'+d.fact+'</p><p><em>'+(night.has(id)?d.found:d.prompt)+'</em></p>'+known+watch+'</div></div>';
   }).join('');
 }
-export function field(night,audio,walk,props,memory,observe){
+export function field(night,audio,walk,props,memory,observe,watch){
+  $('journal').onclick=e=>{
+    const button=e.target.closest('button[data-watch]');
+    if(button)watch(button.dataset.watch);
+  };
   const cards=[...document.querySelectorAll('.cat')],tags=[];
   for(let el of document.querySelectorAll('[data-icon]'))el.innerHTML=icon(el.dataset.icon);
   for(let {label,color,path}of scents){
@@ -79,6 +85,9 @@ export function field(night,audio,walk,props,memory,observe){
   }
   let last=0,until=0,pinned=false,guide=false,wait=0;
   const trace=$('trace'),hint=$('hint');
+  const pulses=document.createElement('span');
+  pulses.className='beats';pulses.setAttribute('aria-hidden','true');
+  const beats=footfalls.map(()=>pulses.appendChild(document.createElement('i')));
   function note(message,seconds=4){
     hint.textContent=message;
     hint.classList.toggle('on',!!message);
@@ -126,8 +135,12 @@ export function field(night,audio,walk,props,memory,observe){
     el.hidden=false;
     el.style.left=clamp(x,64,w-64)+'px';el.style.top=clamp(y,80,h-(h<520?94:128))+'px';return true;
   }
-  function draw(camera,t,d,near,busy,active,feel,assist,reading){
+  function draw(camera,t,d,near,busy,active,feel,assist,reading,cue){
     let id=night.cat,b=breeds[id],p=walk.p,known=night.has(id),room=roomAt(p.x,p.z);
+    if(cue>=0){
+      if(!pulses.parentNode)hint.append(pulses);
+      for(let i=0;i<beats.length;i++)beats[i].classList.toggle('heard',cue>=footfalls[i]);
+    }else if(pulses.parentNode)pulses.remove();
     if(night.time>=until)hint.classList.remove('on');
     let total=Math.floor(night.time),stamp=(180+Math.floor(total/60))%1440;
     const set=(el,value)=>{if(el.textContent!==value)el.textContent=value};

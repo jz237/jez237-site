@@ -1,4 +1,5 @@
 import {bearing,step,wrap,sin,cos,damp,clamp,mix,PI} from './shapes.js';
+import {compression} from './weight.js';
 export const breeds={
   luca:{name:'Luca',tint:'#ffd283',sense:'Hearing',act:'Listen',slot:'Parlor',range:1.26,start:[-.254,-1.194,-.177,.106,.288],approach:[-1.262,-4.726]},
   cosmo:{name:'Cosmo',tint:'#91ecdc',sense:'Whiskers',act:'Feel',slot:'Bedroom',range:.68,start:[1.046,2.903,.417,.018,.314],approach:[2.133,.639]},
@@ -36,7 +37,7 @@ function plan(from,tx,tz,allowed){
 export function walker(props,lessMotion){
   const radius=.125;
   let feet=Object.fromEntries(Object.keys(breeds).map(id=>[id,spawn(id)])),mode='luca';
-  let p=feet[mode],route=[],face=null,jump=null,sway=0,age=0;
+  let p=feet[mode],route=[],face=null,jump=null,sway=0,age=0,landed=1;
   function clear(x,z,extra=0){
     if(x< -8.14||x>3.74||z< -5.51||z>5.51||(z>0&&x< -3.7))return false;
     for(let [a,b,w,d] of props.blocks){
@@ -46,9 +47,9 @@ export function walker(props,lessMotion){
     return true;
   }
   function cancel(){route=[];face=null;age=0}
-  function select(id){if(jump)return false;cancel();p.speed=0;mode=id;p=feet[id];return true}
+  function select(id){if(jump)return false;cancel();landed=1;p.speed=0;mode=id;p=feet[id];return true}
   function recall(){
-    cancel();jump=null;Object.assign(p,spawn(mode));
+    cancel();jump=null;landed=1;Object.assign(p,spawn(mode));
   }
   function faceAt(target,once=false){face=target?{target,once}:null}
   function travel(x,z,target){
@@ -88,6 +89,7 @@ export function walker(props,lessMotion){
     return true;
   }
   function move(dt,keys,stick){
+    if(landed<1)landed+=dt;
     if(jump){
       let {origin:o,dest:q}=jump;
       jump.t=Math.min(1,jump.t+dt/(lessMotion?.17:.68));let u=step(0,1,jump.t);
@@ -98,7 +100,7 @@ export function walker(props,lessMotion){
       p.yaw=o.yaw+wrap(q.yaw-o.yaw)*u;
       p.floor=Math.max(q.floor,o.floor)-height*(1-e)**3+sin(PI*e)*(lessMotion?.028:.241+height*.104);
       p.speed=0;
-      if(jump.t>=1)jump=null;return;
+      if(jump.t>=1){jump=null;landed=0}return;
     }
     let f=stick.y+(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0);
     let l=stick.x+(keys.has('KeyD')?1:0)-(keys.has('KeyA')?1:0);
@@ -140,6 +142,16 @@ export function walker(props,lessMotion){
     sway+=moved*10.2;
   }
   return {feet,move,look,travel,leap,available,select,recall,faceAt,cancel,clear,
+    pathFor:(b,x,z)=>plan(b,x,z,clear),
+    canSee(from,x,y,z){
+      const steps=Math.ceil(Math.hypot(x-from.x,z-from.z)/.06);
+      for(let i=1;i<steps;i++){
+        const f=i/steps,X=mix(from.x,x,f),Z=mix(from.z,z,f),Y=mix(from.y,y,f);
+        for(const [a,b,w,d,h] of props.blocks)if(Y<h&&Math.abs(X-a)<w*.5&&Math.abs(Z-b)<d*.5)return false;
+      }
+      return true;
+    },
     get p(){return p},get jumping(){return !!jump},get goal(){return route.at(-1)},
-    get bob(){return lessMotion?0:p.speed*sin(sway)*.009}};
+    get landing(){return compression(landed)},
+    get bob(){return lessMotion?0:p.speed*sin(sway)*.009-compression(landed)*.019}};
 }
