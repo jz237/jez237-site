@@ -67,9 +67,28 @@ function brush(){
   }
   return {lock,sew};
 }
+// The lids travel over the cornea, not through it. Keep the corners
+// fixed. The upper lid travels farther; both follow the same closing arc.
+const sweep=`
+  uniform float opening,spacing;
+  vec3 slide(vec3 p,float open){
+    float s=sign(p.x),u=clamp((abs(p.x)-spacing)/.01555,-1.,1.);
+    float r=sqrt(max(0.,1.-u*u))*(1.-.328*u*u);
+    float base=.00331*u-.00088*u*r-s*.00052;
+    float line=base-.00228*r;
+    float a=p.y-base;
+    float y=mix(line,p.y,open);
+    float ry=y-base;
+    float v=a/(a<0.?.00891:.0113),w=ry/(ry<0.?.00891:.0113);
+    p.z+=.0054524*(v*v-w*w);
+    p.y=y;
+    return p;
+  }`;
 // Eye-space coordinates remain fixed to the iris through a blink. The
 // highlights are projections of the room's lights into the curved cornea.
 const eyeVS=`
+${sweep}
+uniform float side;
 varying vec2 where,windowAt,fireAt;
 varying float rim,returnLight;
 uniform vec3 windowPos;
@@ -78,7 +97,11 @@ vec2 glint(vec3 light,vec3 view){
   return vec2(dot(h,normalize(modelMatrix[0].xyz)),dot(h,normalize(modelMatrix[1].xyz)));
 }
 void main(){
-  where=uv;rim=abs(normal.x);
+  vec3 pivot=vec3(spacing*side,-side*.00052,0.);
+  vec3 cornea=slide(position+pivot,opening)-pivot;
+  where=vec2(uv.x,cornea.y/.01485);
+  cornea.y/=opening;
+  rim=abs(normal.x);
   vec3 centre=modelMatrix[3].xyz;
   vec3 v=normalize(cameraPosition-centre),w=normalize(windowPos-centre);
   vec3 front=normalize(modelMatrix[2].xyz);
@@ -93,24 +116,36 @@ void main(){
   returnLight=max(returnLight,.517*reflex);
   windowAt=glint(w,v);
   fireAt=glint(normalize(vec3(3.108,.44,-2.55)-centre),v);
-  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+  gl_Position=projectionMatrix*modelViewMatrix*vec4(cornea,1.);
 }`;
 const eyeFS=`
 varying vec2 where,windowAt,fireAt;
 varying float rim,returnLight;
-uniform float dilation,warmth,side,embers,exposure;
+uniform float dilation,warmth,side,embers,exposure,opening;
 uniform vec3 iris;
+uniform sampler2D cells;
 uniform vec2 look;
 void main(){
   vec2 w=where;
   vec2 pupilAt=w-look+vec2(.052*side,.026);
   float r=length(pupilAt);
   float aa=max(.012,fwidth(r)*.42);
-  float a=atan(pupilAt.y,pupilAt.x)+.092*sin(r*7.);
+  float a=atan(pupilAt.y,pupilAt.x)+.067*sin(r*7.);
   float spokes=sin(a*53.+sin(a*17.)*2.)*.193+cos(a*95.+.68*sin(23.*a))*.18;
   float vein=spokes*(1.-smoothstep(.012,.08,aa))+.097*sin(19.*a+sin(a*11.));
-  vec3 colour=iris*(.524-.362*w.y+vein*.869)*(.91+.09*cos(36.*r+.4*sin(12.*a)));
-  float pupil=length(vec2(pupilAt.x/dilation,pupilAt.y/.876));
+  // Short pigment flecks between the radial crypts. Sample the
+  // tangent in Cartesian space so no stripe appears at the seam.
+  vec2 shaft=vec2(cos(a),sin(a));
+  float mote=texture2D(cells,shaft*(.219+.047*r)+.121*pupilAt+side*.029).r-.5;
+  float cloud=texture2D(cells,shaft*.062+pupilAt*.013).r-.5;
+  float pigment=.403+.083*sin(a*8.+cos(5.*a))+.051*cos(31.*r+sin(13.*a));
+  pigment+=.322*mote+.233*cloud;
+  vec3 colour=mix(iris,iris*vec3(1.12,.79,.55),.53*exp(-7.*abs(r-.56)));
+  colour*=mix(vec3(.93,1.096,.821),vec3(1.1,.80,.762),smoothstep(-.25,.31,cloud+.16*vein));
+  colour*=max(.021,pigment-.333*w.y+vein*.48);
+  colour*=1.-.58*smoothstep(.56,.85,r);
+  float pupil=length(vec2(pupilAt.x/(dilation+.009*mote),pupilAt.y/.826));
+  pupil+=.28*(1.-smoothstep(.2,.56,dilation))*abs(pupilAt.y);
   colour=mix(vec3(.018,.024,.019),colour,1.-smoothstep(.768,.945,r));
   colour+=vec3(.087,.058,.019)*exp(-12.*abs(1.13-pupil));
   float fw=max(.019,fwidth(pupil)*.56);
@@ -118,32 +153,36 @@ void main(){
   float sheen=returnLight*(1.-.524*pupil*pupil)*(.793+.161*vein);
   vec3 dark=vec3(.002,.004,.006)+tapetum*sheen*1.57;
   colour=mix(dark,colour,smoothstep(1.-fw,1.+fw,pupil));
-  colour*=1.-.68*smoothstep(.66,.986,rim);
-  colour+=vec3(.064,.106,.135)*smoothstep(.048,.765,w.y);
-  vec2 q=w-vec2(-.147,.231)-windowAt*.587;
+  colour*=1.-.67*smoothstep(.59,.986,rim);
+  colour*=.71+.29*opening-.144*smoothstep(.023,.52,w.y);
+  colour+=vec3(.046,.074,.094)*smoothstep(.048,.765,w.y);
+  colour*=1.-.43*smoothstep(.35,.95,rim)*smoothstep(-.14,.55,w.y);
+  colour+=vec3(.022,.034,.058)*exp(-9.*pow(abs(w.y-.17+.185*w.x),1.86));
+  vec2 q=w-vec2(-.174,.169)-windowAt*.556;
   q.y+=.168*q.x;
   vec2 glass=abs(q);
   float pane=1.-smoothstep(.094-aa,.143+aa,max(glass.x,glass.y*.891));
   float bars=.47+.53*smoothstep(.002,.022+aa,min(glass.x,glass.y));
-  colour+=vec3(.68,.94,1.)*pane*bars+vec3(.09,.16,.25)*exp(-15.*dot(q,q));
+  colour+=vec3(.57,.71,.86)*pane*bars*.72+vec3(.09,.16,.25)*exp(-15.*dot(q,q));
   vec2 hot=w-fireAt*.615-vec2(.179,-.151);
   colour+=vec3(1.,.56,.178)*(.233+.83*warmth)*embers*(1.-smoothstep(.045-aa,.096+aa,length(hot)));
   colour+=vec3(.72,.91,1.)*(1.-smoothstep(.036-aa,.071+aa,length(q+vec2(.098,-.065))));
   float tear=smoothstep(.878,.99,rim)*smoothstep(.11,.57,-w.y);
   colour+=vec3(.216,.332,.376)*tear*(.4+.49*cos(w.x*8.));
+  colour=mix(vec3(.006,.003,.004),colour,smoothstep(.047,.213,opening));
   gl_FragColor=vec4(colour*exposure,1.);
   #include <colorspace_fragment>
 }`;
 function aperture(u,v,s){
-  const r=Math.sqrt(Math.max(0,1-u*u))*(1-.246*u*u);
-  const y=r*(v<0?.01134:.01387)*v+.00278*u;
-  return [s*.0194*u,y,.008*(1.-u*u-.835*r*r*v*v)-.0064*u];
+  const r=Math.sqrt(Math.max(0,1-u*u))*(1-.328*u*u);
+  const y=r*(v<0?.00891:.0113)*v+.00331*u-.00088*u*r;
+  return [s*.01555*u,y,.00634*(1.-u*u-.86*r*r*v*v)-.00586*u];
 }
 function lens(s){
   const pos=[],uv=[],rim=[],idx=[];
   for(let j=0;j<=16;j++)for(let i=0;i<=32;i++){
     const u=i/16-1,v=j/8-1,p=aperture(u,v,s);
-    pos.push(...p);uv.push(p[0]/.0187,p[1]/.018);
+    pos.push(...p);uv.push(p[0]/.0158,p[1]/.01485);
     rim.push(Math.max(Math.abs(u)**3,Math.abs(v)),0,0);
     if(i<32&&j<16){const a=j*33+i;idx.push(a,a+1,a+33,a+1,a+34,a+33)}
   }
@@ -155,28 +194,48 @@ function lens(s){
 const rimMaterial=new T.MeshPhongMaterial({side:T.DoubleSide,vertexColors:true,shininess:65,specular:0x69635f});
 export function eyes(head,blink,colour,cosmo){
   const centre=vec(),front=vec(),win=vec(),fire=vec(),delta=vec(),local=vec();
-  const shared={iris:{value:new T.Color(colour)},dilation:{value:.55},warmth:{value:0},windowPos:{value:win},exposure:sensitivity,embers:glowLevel};
+  const spacing=cosmo?.03295:.0322;
+  const shared={cells:{value:nap},opening:{value:1},spacing:{value:spacing},iris:{value:new T.Color(colour)},dilation:{value:.55},warmth:{value:0},windowPos:{value:win},exposure:sensitivity,embers:glowLevel};
+  const lids=rimMaterial.clone();
+  lids.onBeforeCompile=s=>{
+    s.uniforms.opening=shared.opening;s.uniforms.spacing=shared.spacing;
+    s.vertexShader=sweep+'\n'+s.vertexShader.replace('#include <begin_vertex>',`
+      vec3 transformed=slide(position,opening);
+      transformed.y/=opening;
+    `);
+  };
   const gaze=[];
   for(let x of [-1,1]){
     const look=new T.Vector2();gaze.push(look);
     const uniforms={...shared,side:{value:x},look:{value:look}};
     const finish=new T.ShaderMaterial({uniforms,vertexShader:eyeVS,fragmentShader:eyeFS,side:T.DoubleSide});
-    const mid=x*.035,z=.0697;
-    const eye=mesh(blink,lens(x),finish,mid,0,z);eye.name='Iris';
-    model(blink,({cord,ball})=>{
+    const mid=x*spacing,z=.0643;
+    const eye=mesh(blink,lens(x),finish,mid,0,z);eye.name='Iris';eye.position.y=-x*.00052;
+    model(blink,({add,cord,ball})=>{
       for(let j of [-1,1]){
         const rim=Array.from({length:29},(_,k)=>{
           const [X,Y,Z]=aperture(-cos(k*Math.PI/28),j,x);
-          return [X+mid,Y,Z+z+.0004];
+          return [X+mid,Y-x*.00052,Z+z+.00043];
         });
-        cord(j===1?'#1b1519':'#423338',rim,j===1?.00159:.00117,34,7);
+        const path=new T.CatmullRomCurve3(rim.map(p=>vec(...p)));
+        const arc=new T.TubeGeometry(path,42,j===1?.00126:.00096,7);
+        const point=vec(),vertex=vec(),p=arc.attributes.position;
+        for(let i=0;i<p.count;i++){
+          const k=Math.floor(i/8)/42;
+          path.getPointAt(k,point);
+          const f=.19+.81*Math.pow(Math.max(0,sin(Math.PI*k)),.39);
+          vertex.fromBufferAttribute(p,i).sub(point).multiplyScalar(f).add(point);
+          p.setXYZ(i,vertex.x,vertex.y,vertex.z);
+        }
+        add(arc,j===1?'#21151a':'#36282c');
         if(j===-1)cord('#907671',rim.slice(4,18).map(([X,Y,Z])=>[X,Y+.00048,Z+.00122]),.00038,16,4);
       }
-      ball('#864c4a',x*.01565,-.00285,.0765,.00212,.00139,.00196);
-    },rimMaterial);
+      ball('#542e31',x*.01703,-.00326-x*.00052,.07051,.00127,.00086,.00106);
+    },lids);
   }
   let first=true;
   return (dt,time=0,attention=0,cam=null)=>{
+    shared.opening.value=clamp(blink.scale.y,.025,1.02);
     head.getWorldPosition(centre);head.getWorldDirection(front);
     const {x,z}=centre;
     if(x< -3.8)win.set(-7.94,1.92,-2.94);
@@ -189,7 +248,7 @@ export function eyes(head,blink,colour,cosmo){
     }
     const heat=x< -3.8||z>0?.032:exposure(fire.set(3.108,.439,-2.55),6.5);
     const light=clamp(heat*1.32+exposure(win,8)*1.42);
-    const width=(cosmo?.688:.657)-.484*light;
+    const width=(cosmo?.628:.605)-.471*light;
     shared.warmth.value=heat;
     const u=shared.dilation;
     u.value=first?width:damp(u.value,width,width<u.value?6.42:3.38,dt);

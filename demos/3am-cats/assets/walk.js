@@ -92,8 +92,10 @@ export function walker(props,lessMotion){
     if(landed<1)landed+=dt;
     if(jump){
       let {origin:o,dest:q}=jump;
-      jump.t=Math.min(1,jump.t+dt/(lessMotion?.17:.68));let u=step(0,1,jump.t);
-      const up=o.floor<q.floor,e=up?jump.t:1-jump.t;
+      jump.t=Math.min(1,jump.t+dt/(lessMotion?.17:.742));
+      const launch=lessMotion?jump.t:clamp((jump.t-.171)/.829);
+      const u=step(0,1,launch);
+      const up=o.floor<q.floor,e=up?launch:1-launch;
       const travel=step(.188,1,e),height=Math.abs(q.floor-o.floor);
       for(let k of ['x','z'])p[k]=mix(o[k],q[k],up?travel:1-travel);
       p.pitch=mix(o.pitch,q.pitch,u);
@@ -153,5 +155,5 @@ export function walker(props,lessMotion){
     },
     get p(){return p},get jumping(){return !!jump},get goal(){return route.at(-1)},
     get landing(){return compression(landed)},
-    get bob(){return lessMotion?0:p.speed*sin(sway)*.009-compression(landed)*.019}};
+    get bob(){return lessMotion?0:p.speed*sin(sway)*.009-compression(landed)*.019-(jump&&jump.t<.171?.037*sin(PI*jump.t/.171)**2:0)}};
 }

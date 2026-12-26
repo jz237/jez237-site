@@ -1,5 +1,6 @@
 import * as T from './three.module.min.js';
 import {glowLevel} from './optics.js';
+import {charcoal,ribbons,convection} from './cinders.js';
 import {mesh,PI} from './shapes.js';
 
 // Two separated banks of flame, held below the firebrick lintel.
@@ -36,10 +37,11 @@ const fs=`
     float edge=smoothstep(.0,.147,p.y)*(1.-smoothstep(.749,1.,p.y));
     float foot=.54*exp(-5.*abs(p.y-.184))*sin(p.x*3.14159);
     color=core*color*mix(.78,.35,bank)+foot*vec3(.924,.196,.038);
-    gl_FragColor=vec4(color*(.39+.656*embers),edge);
+    gl_FragColor=vec4(color*(.091+.186*embers),edge);
   }
 `;
 export function hearth(scene,clock){
+  charcoal(scene,clock);ribbons(scene,clock);convection(scene,clock);
   for(let i=0;i<2;i++){
     const bank=mesh(scene,new T.PlaneGeometry(.798-i*.069,.609-i*.249),
       new T.ShaderMaterial({
@@ -48,20 +50,23 @@ export function hearth(scene,clock){
       }),3.16-i*.131,.566-i*.156,-2.55);
     bank.rotation.y=-PI*.5;bank.name='Flame';
   }
-  const n=17,spots=new Float32Array(n*3);
+  const n=43,spots=new Float32Array(n*3),sparks=new Float32Array(n*3);
   const ash=new T.BufferGeometry();
   ash.setAttribute('position',new T.BufferAttribute(spots,3));
+  ash.setAttribute('color',new T.BufferAttribute(sparks,3));
   ash.boundingSphere=new T.Sphere(new T.Vector3(3.09,.57,-2.55),.57);
-  const sparkle=new T.Points(ash,new T.PointsMaterial({size:.0054,color:'#ffc172',
+  const sparkle=new T.Points(ash,new T.PointsMaterial({size:.0039,vertexColors:true,
     transparent:true,opacity:.76,depthWrite:false,blending:T.AdditiveBlending}));
-  scene.add(sparkle);
+  sparkle.name='Sparks';sparkle.renderOrder=.37;scene.add(sparkle);
   return t=>{
     for(let i=0;i<n;i++){
-      const k=(i*.677+t*(.29+.04*(i%5)))%1;
+      const k=(i*.677+t*(.214+.062*(i%5)))%1;
+      const bright=Math.max(0,1-k*1.41)*(.66+.44*Math.cos(13.2*t+i));
+      sparks.set([bright*1.36,bright*(.88-.72*k),bright*.36],i*3);
       spots[3*i]=k>.66?3.47:3.071+.044*Math.cos(16*i+9*k);
       spots[3*i+1]=.337+k*(.412+i%5*.078);
       spots[3*i+2]=-2.55+.291*Math.cos(11*i)+.067*Math.sin(7*k+i);
     }
-    ash.attributes.position.needsUpdate=true;
+    ash.attributes.position.needsUpdate=true;ash.attributes.color.needsUpdate=true;
   };
 }

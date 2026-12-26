@@ -75,7 +75,7 @@ async function play(){
   let searchAt=0,other=null,observing=false,sampleTime=1,guideUntil=0;
   const lightTheWay=()=>{senseUntil=guideUntil=night.time+10.4;searchAt=night.time+2.9};
   const animate=inhabit(scene,props,reduced,house.time),effects=senses(scene,props.anchors,audio);
-  const cast=Object.fromEntries(witnesses.map((id,i)=>[id,cat(scene,id,1.899*i,props)]));
+  const cast=Object.fromEntries(witnesses.map((id,i)=>[id,cat(scene,id,1.899*i,props,reduced)]));
   const small=matchMedia('(pointer:coarse)').matches;
   const project=shadows(render,cast,house.illumination,small),weather=atmosphere(house,reduced);
   const reflect=lookingGlass(render,scene,house,cast,small);
@@ -233,7 +233,7 @@ async function play(){
     night.returnToCats();reset();toy.restore();tale.reset();ui.update();ui.note('Explore the quiet house. The night is yours.',3);
   }
   function restart(){
-    back();night.restart();memory.clear();mates.reset();toy.reset();toyTip=false;for(let id of [...witnesses,'luca']){walk.select(id);walk.recall()}
+    house.pass.reset();back();night.restart();memory.clear();mates.reset();toy.reset();toyTip=false;for(let id of [...witnesses,'luca']){walk.select(id);walk.recall()}
     welcome();
   }
   function escape(){
@@ -286,7 +286,7 @@ async function play(){
     ui.draw(cam,now,dist,near,studying>0,focus,reduced?0:feel,assist,1-studying/sampleTime,cue);
     audio.listen(p,id,focus>.4,cue>=0);
   }
-  function title(){
+  function title(dt){
     const slim=cam.aspect<=1;
     fov(slim?clamp(87-(cam.aspect-.46)*47,61,94):58);
     const shift=reduced?0:sin(now*.16)*.028;
@@ -300,6 +300,7 @@ async function play(){
       const x=u+(slim?(i-1)*.373:Math.min(span,1.38)*d*[.139,.413,.689][i]);
       m.root.position.set(x,.013,z);m.root.rotation.y=Math.atan2(cam.position.x-x,cam.position.z-z)+[.119,-.042,.078][i];
       m.pose(now,0,-.058);
+      m.idle(dt,now,null,now>3.38);
     }
     memory.paws.visible=false;effects(cam,now,null);
   }
@@ -335,7 +336,7 @@ async function play(){
     }
     const scale=pacing.next(stepMs);
     if(scale!==factors){factors=scale;resize();frames=[]}
-    if(night.phase==='asleep')title();
+    if(night.phase==='asleep')title(dt);
     else if(night.phase==='hunt')cameraHunt(dt);
     else if(night.phase==='bed')cinema(dt);
     else return;
@@ -363,7 +364,10 @@ async function play(){
       }
       cat.plant(house.bed,compression(contact),onBed);cat.light(dt,cam);
     }
+    if(film)tale.glass.track(elapsed,cast.luca);
     house.bed.settle();
+    const player=explore?{id:night.cat,feet:walk.p,ground:!walk.jumping&&!walk.p.ledge}:null;
+    house.pass.advance(dt,cast,player,reduced);
     project(cam.position,house.time.value);reflect(cam,now);
     render.render(scene,cam);
   }
@@ -383,6 +387,11 @@ async function play(){
   render.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;audio.visibility(true);input.clear()});
   render.domElement.addEventListener('webglcontextrestored',()=>{last=0;lost=false;audio.visibility(document.hidden||ui.open);resize()});
   resize();frame(performance.now());
+  // The clock, sound and cats remain at their opening poses until the
+  // hidden materials for other rooms and the replay have compiled.
+  await reflect.prepare();
+  await render.compileAsync(scene,cam);
+  last=0;
   window.__cats={ready:true,state,setUI:on=>document.body.classList.toggle('clean',!on)};
   $('wake-label').textContent='Wake the cats';$('wake').disabled=false;
   render.setAnimationLoop(frame);

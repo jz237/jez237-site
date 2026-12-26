@@ -1,18 +1,22 @@
 import * as T from './three.module.min.js';
 import {mesh,vec,PI} from './shapes.js';
+import {channels,flowGLSL,footprints,spray} from './tracks.js';
 import {knocks} from './sound.js';
 import {polishGLSL,printGLSL,reflectionFields} from './polish.js';
 
 // Copy only the pixels around a visible tumbler after the solid room has
 // rendered. No duplicate room draw, uploaded photograph or readback.
-function capture(lens,u){
+export function lensFields(){
+  return {...reflectionFields,room:{value:null},radius:{value:0},corner:{value:new T.Vector2()},span:{value:new T.Vector2()}};
+}
+export function capture(lens,u,r=.05,y=.076){
   const size=new T.Vector2(),corner=u.corner.value,span=u.span.value,centre=vec();
   let frame;
   lens.onBeforeRender=(renderer,scene,camera)=>{
     renderer.getDrawingBufferSize(size);
-    centre.set(0,.076,0).applyMatrix4(lens.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
-    const radius=.025*size.y*camera.projectionMatrix.elements[5]/Math.max(.048,-centre.z);
-    const side=radius<47?256:radius<106?512:1024;
+    centre.set(0,y,0).applyMatrix4(lens.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
+    const radius=.5*r*size.y*camera.projectionMatrix.elements[5]/Math.max(.048,-centre.z);
+    const side=r>.1?(radius>231?1024:512):radius<47?256:radius<106?512:1024;
     const w=Math.min(size.x,side),h=Math.min(size.y,side);
     if(!frame||span.x!==w||span.y!==h){
       if(frame)frame.dispose();
@@ -112,7 +116,7 @@ void main(){
   gl_FragColor=vec4(color+vec3(.56,.69,.81)*(rim+line*.7),.424+.345*rim+.451*line);
 }`;
 export function crystal(cup){
-  const u={...reflectionFields,room:{value:null},radius:{value:0},corner:{value:new T.Vector2()},span:{value:new T.Vector2()},age:{value:0},pulse:{value:0}};
+  const u={...lensFields(),age:{value:0},pulse:{value:0}};
   const profile=[[0,0],[.038,0],[.041,.002],[.05,.149],[.05,.151],[.046,.151],[.046,.147],[.037,.012],[0,.012]].map(p=>new T.Vector2(...p));
   const lens=mesh(cup,new T.LatheGeometry(profile,64),new T.ShaderMaterial({
     vertexShader:cupVS,fragmentShader:cupFS,uniforms:u,transparent:true,depthWrite:false
@@ -132,14 +136,15 @@ export function crystal(cup){
 // View-dependent streaks break the orange reflection into little waves.
 // The boundary is an imperfect sheet of water, rather than a blue disc.
 export function spill(bits,fire){
-  const age={value:0};
-  const pool=mesh(bits,new T.CircleGeometry(.407,76),new T.ShaderMaterial({
-    transparent:true,depthWrite:false,uniforms:{...reflectionFields,age,fire:{value:vec(...fire)}},
+  const age={value:0},extent={value:new T.Vector2(.53,.224)};
+  const flow=channels(bits),beads=spray(bits),marks=footprints(bits,flow);
+  const pool=mesh(bits,new T.PlaneGeometry(2.34,1.047),new T.ShaderMaterial({
+    transparent:true,depthWrite:false,uniforms:{...reflectionFields,age,extent,tip:flow.tip,streams:flow.streams,dip:flow.ripple,fire:{value:vec(...fire)}},
     vertexShader:`
       varying vec3 place;
       varying vec2 q;
       void main(){
-        q=uv*2.-1.;
+        q=vec2(position.x,-position.y);
         place=(modelMatrix*vec4(position,1.)).xyz;
         gl_Position=projectionMatrix*viewMatrix*vec4(place,1.);
       }`,
@@ -148,13 +153,23 @@ export function spill(bits,fire){
       varying vec2 q;
       uniform float age,embers,exposure;
       ${polishGLSL}
-      uniform vec3 fire;
+      uniform vec3 fire,dip;
+      uniform vec2 extent;
+      ${flowGLSL}
       void main(){
-        float r=length(q);
-        float a=atan(q.y,q.x);
+        vec2 loc=q/extent;
+        float r=length(loc);
+        float a=atan(loc.y,loc.x);
         float edge=.893+.054*cos(3.*a+1.1)+.032*sin(6.*a-.8)+.023*cos(11.*a);
-        if(r>edge)discard;
-        float ripple=sin(33.*r-18.*age)*exp(-1.65*age);
+        float sheet=(r-edge)*extent.y;
+        float river=channel(vec2(q.x,place.z));
+        float sd=min(sheet,river);
+        float aa=clamp(fwidth(sd)*.63,.00034,.0034);
+        if(sd>=aa)discard;
+        float ripple=sin(33.*r-18.*age)*exp(-1.65*age)*(1.-smoothstep(.82,1.,r));
+        float dt=max(0.,age+${knocks[3].toFixed(3)}-dip.z);
+        float wave=length(place.xz-dip.xy)-dt*.366;
+        ripple+=sin(283.*wave)*exp(-520.*wave*wave-3.03*dt);
         vec2 toward=normalize(fire.xz-place.xz);
         vec2 fromEye=normalize(place.xz-cameraPosition.xz);
         float crossfire=fromEye.x*toward.y-fromEye.y*toward.x;
@@ -163,17 +178,23 @@ export function spill(bits,fire){
         float d=7.55*crossfire+.17*stripes+.274*ripple;
         float glow=exp(-d*d*1.44)*smoothstep(-1.3,1.4,stripes+.83);
         float ember=exp(-d*d*9.)*smoothstep(-.71,1.162,stripes+.31);
-        float rim=smoothstep(edge-.039-fwidth(r),edge,r);
+        float rim=smoothstep(-.0047-aa,-.001,sd);
         vec3 pool=vec3(.116,.266,.412)+.047*stripes+.093*ripple;
-        vec2 bend=q*(.065*ripple+.032*stripes);
+        vec2 bend=clamp(loc,-1.,1.)*(.065*ripple+.032*stripes)+.027*rim;
         vec3 n=normalize(vec3(bend.x,1.,bend.y));
         vec3 mirror=environmentAt(place,reflect(normalize(place-cameraPosition),n),1.14,true);
         pool=mix(pool,mirror,.677);
         pool=mix(pool,vec3(.941,.351,.072)*embers,glow);
         pool+=vec3(.47,.52,.239)*ember+rim*vec3(.232,.333,.41);
-        gl_FragColor=vec4(pool,.295+.225*rim+.38*glow+.081*stripes);
+        float glaze=1.-smoothstep(-aa,aa,sd);
+        float thin=smoothstep(-.01,.01,sheet);
+        pool=mix(pool,vec3(.093,.163,.209),thin*.51);
+        gl_FragColor=vec4(pool,(.295+.325*rim+.38*glow+.081*stripes+.057*thin)*glaze);
       }`
   }));
-  pool.rotation.x=-PI/2;pool.name='Spill';
-  return (t,w,d)=>{age.value=t;pool.scale.set(w,d,1)};
+  pool.rotation.x=-PI/2;pool.name='Spill';pool.renderOrder=2;
+  return {...marks,advance(t,w,d,quiet){
+    age.value=t;extent.value.set(w,d);
+    flow.advance(t);beads(t,quiet);
+  }};
 }

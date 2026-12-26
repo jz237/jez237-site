@@ -14,7 +14,7 @@ const stops={
 };
 const pause={luca:1.684,cosmo:3.78,taco:4.7};
 function fresh(at=0){
-  return {stage:'idle',next:at,index:0,route:null,time:0,freeze:false,blend:0,seen:0};
+  return {stage:'idle',next:at,index:0,route:null,time:0,hesitation:0,freeze:false,blend:0,seen:0};
 }
 export function habits(scene,walk,night){
   let request=null;
@@ -64,6 +64,11 @@ export function habits(scene,walk,night){
       const goal=j.route[0];
       if(goal){
         let dx=goal.x-b.x,dz=goal.z-b.z,r=Math.hypot(dx,dz);
+        // A last glance before committing to a bowl or the loose oat.
+        if(j.route.length<=3&&j.hesitation<.229&&j.index===0){
+          j.hesitation+=dt;
+          return {aim:Math.atan2(dx,dz)+.162*sin(j.hesitation*13.71),speed:0};
+        }
         let stride=Math.min(r,dt*(j.index?.484:1.067));
         const X=b.x+dx/r*stride,Z=b.z+dz/r*stride;
         if(!walk.clear(X,Z)){j.stage='idle';j.next=now+.72;return}

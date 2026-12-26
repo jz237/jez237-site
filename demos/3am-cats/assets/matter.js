@@ -1,4 +1,5 @@
 import * as T from './three.module.min.js';
+import {textileVS} from './passing.js';
 import {mesh,cos,sin,PI} from './shapes.js';
 
 // Preserve the original planks' UVs, plank lengths, seams and baked luxels.
@@ -112,19 +113,19 @@ export function subfloor(scene){
 }
 // Tiny threads standing free of the nap and individual shed hairs lying
 // across the weave. Fixed seeds keep the same hair in place on a replay.
-export function lint(scene,swatch){
+export function lint(scene,swatch,fields){
   let seed=47109;
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   for(const [cx,cz,w,d,r]of rugs){
     const pts=[],idx=[],uv=[],col=[];
     const c=cos(r),s=sin(r);
-    for(let j=0;j<w*d*664;j++){
+    for(let j=0;j<w*d*1563;j++){
       const hair=j<Math.ceil(w*d*12),n=hair?7:2;
       const x=(rand()-.5)*(w-.057),z=(rand()-.5)*(d-.057);
       const a=rand()*2*PI,b=(rand()-.5)*2.45;
-      const h=hair?.0009+.0014*rand():.0016+.0037*rand();
+      const h=hair?.0009+.0014*rand():.00184+.00468*rand();
       const len=hair?.012+.033*rand():.0023+rand()*.005;
-      const wide=hair?.00029:.00043;
+      const wide=hair?.00028:.00045;
       const light=hair?(j%3===0?.625:j%3===1?.121:.053):.61+.72*rand();
       const base=pts.length/3;
       let X=x,Z=z;
@@ -145,14 +146,15 @@ export function lint(scene,swatch){
     for(const [name,array,size] of [['position',pts,3],['uv',uv,2],['tint',col,2]])g.setAttribute(name,new T.Float32BufferAttribute(array,size));
     g.setIndex(idx);
     const m=mesh(scene,g,new T.ShaderMaterial({
-      uniforms:{nap:{value:swatch}},transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,
+      uniforms:{...fields,nap:{value:swatch}},transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,
       vertexShader:`
+        ${textileVS}
         attribute vec2 tint;
         varying vec2 st,f;
         varying float show;
         void main(){
           st=uv;f=tint;show=1.-smoothstep(.745,2.689,length(cameraPosition-position));
-          gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);
+          gl_Position=projectionMatrix*viewMatrix*vec4(ripple(position),1.);
         }`,
       fragmentShader:`
         uniform sampler2D nap;
@@ -160,7 +162,7 @@ export function lint(scene,swatch){
         varying float show;
         void main(){
           vec3 colour=mix(texture2D(nap,st).rgb*.748,vec3(.96,.823,.698),f.y);
-          gl_FragColor=vec4(colour*f.x,.72*show);
+          gl_FragColor=vec4(colour*f.x,.88*show);
         }`
     }));m.name='Loose fibres';
   }

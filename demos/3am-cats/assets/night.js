@@ -25,16 +25,8 @@ export function inhabit(scene,props,lowMotion,clock){
       ball(color,0,.739*r,0,i===2?.005:.014,.029,.005);ball('#edb854',0,0,0,.014,.014,.008);
     });return p;
   });
-  let motes=[],tint=[];
-  for(let j=0;j<685;j++){
-    const extent=j%3===0?[.4,-3.88,2.96,2.91]:j%3===1?[2.43,2.95,2.03,2.31]:[-6.25,-2.86,2.96,2.755];
-    motes.push(extent[0]+extent[2]*(Math.random()-.5),.39+Math.random()*2.44,extent[1]+extent[3]*(Math.random()-.5));
-  }
-  const dust=new T.BufferGeometry();dust.setAttribute('position',new T.Float32BufferAttribute(motes,3));
-  const m=new T.Points(dust,new T.PointsMaterial({size:.011,map:gradient(),color:0xffe6b8,transparent:true,depthWrite:false,opacity:.34,blending:T.AdditiveBlending}));
-  scene.add(m);
   const flares=Array.from({length:10},(_,i)=>{
-    let s=glow(scene,a.coals,i%2?'#ff7c10':'#ff410d',.257,.42);
+    let s=glow(scene,a.coals,i%2?'#ff7c10':'#ff410d',.257,.157);
     s.scale.set(.15,.325,.23);s.position.z+=.359*sin(i*7.59);s.position.x-=.087;
     return s;
   });
@@ -49,10 +41,9 @@ export function inhabit(scene,props,lowMotion,clock){
     hands[2].rotation.z=-Math.floor(t)*PI/30;
     if(lowMotion)return;
     embers(t);snow(t);
-    m.position.set(.155*sin(t*.097),.136*cos(t*.166),.119*sin(t*.207));
     for(let [i,s] of flares.entries()){
       s.position.y=.354+.043*sin(t*3.145+i*1.51);
-      s.scale.y=.309+.136*cos(t*3.15+i*.8)+.088*sin(t*4.6+i*3);
+      s.scale.y=.254+.103*cos(t*3.15+i*.8)+.088*sin(t*4.6+i*3);
     }
     haze.material.opacity=.125+.012*sin(t*.649);
   };

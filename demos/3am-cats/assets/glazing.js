@@ -80,7 +80,7 @@ export function lookingGlass(renderer,scene,house,cast,small){
   }
   let last=-1,prior=null;
   renderer.domElement.addEventListener('webglcontextrestored',()=>{prior=null;last=-1});
-  return (cam,t)=>{
+  const reflect=(cam,t)=>{
     cam.updateMatrixWorld();
     frustum.setFromProjectionMatrix(combined.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
     const eye=cam.position,zone=eye.x< -3.8?'scullery':eye.z>0?'bed':'parlour';
@@ -106,6 +106,7 @@ export function lookingGlass(renderer,scene,house,cast,small){
         if(!group.visible)continue;
         root.updateWorldMatrix(true,true);
         for(const [copy,source] of parts){
+          copy.visible=source.visible;
           copy.matrix.copy(source.matrixWorld);copy.matrixWorldNeedsUpdate=true;
         }
       }
@@ -115,4 +116,12 @@ export function lookingGlass(renderer,scene,house,cast,small){
     }
     u.live.value=1;u.silver.value=target.texture;
   };
+  // Reflected materials use the target color space, not the display one.
+  // Prepare that variant before a cat walks into a window for the first time.
+  reflect.prepare=()=>{
+    const before=renderer.getRenderTarget();
+    try{renderer.setRenderTarget(target);return renderer.compileAsync(clone,aperture)}
+    finally{renderer.setRenderTarget(before)}
+  };
+  return reflect;
 }

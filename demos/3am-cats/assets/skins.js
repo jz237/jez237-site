@@ -3,7 +3,7 @@ import {step,vec,clamp,sin,cos} from './shapes.js';
 const forms={};
 export async function loadSkins(){
   if(forms.body)return;
-  const r=await fetch(new URL('skins.bin',import.meta.url));
+  const r=await fetch(new URL('skins.bin?v=65b196df6d94',import.meta.url));
   if(!r.ok)throw Error('Missing feline shapes');
   const buf=await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   const raw=new Uint8Array(buf),end=raw.indexOf(10);
@@ -79,7 +79,7 @@ export function dress(id,head){
     const {x,y,z}=root,X=Math.abs(x);
     if(!head&&y<.009)continue;
     const short=head?step(.055,.095,z):1-step(.021,.125,y);
-    if(head&&z>.053&&((X-.034)**2/.000508+(y-.008)**2/.00024<1.04||y<-.006&&z>.089))continue;
+    if(head&&z>.049&&((X-.0325)**2/.000316+(y-.007)**2/.000167<1.1||y<-.006&&z>.088&&X<.014))continue;
     const r=rand(),guard=r>.875,hair=guard?1.54:1;
     if(head){
       const brow=step(-.013,.04,y),fore=step(.028,.078,z);
@@ -88,16 +88,27 @@ export function dress(id,head){
       const flank=step(.075,.24,y);
       d.set(x*.8,-1.03+.69*flank,-.89*flank+.19*short);
     }
-    const fuzz=.26*(rand()-.5);
+    // Neighbouring bristles converge on a common comb line. Rotate the
+    // grain out from each whisker pad instead of brushing straight down.
+    if(head&&z>.059&&y<.019){
+      const f=step(.06,.087,z)*step(.018,-.011,y);
+      d.x+=(x<0?-1:1)*f*1.61;d.y+=(y+.024)*36*f;
+    }
+    const wav=noise(72*x+4.7,78*y,64*z);
+    const tuft=noise(135*x,143*y+1.3,132*z);
+    const fuzz=.215*(rand()-.5)+wav*.46;
     d.x+=fuzz;d.z+=(rand()-.5)*.244;
     d.addScaledVector(normal,-d.dot(normal)).normalize();
     side.crossVectors(normal,d).normalize();
-    d.addScaledVector(normal,.28+rand()*.41).normalize();
+    const across=side.dot(root)+.0012*wav;
+    const line=Math.sin(across*742+tuft*.72);
+    d.addScaledVector(side,-.29*line).addScaledVector(normal,.235+rand()*.32+.118*tuft).normalize();
     let len=(head?.0074:.0101)*(.67+rand()*.84)*hair*(1-.63*short);
     if(id==='cosmo')len*=!head&&z>.202&&y>.18&&y<.23?.52:1.106;
-    if(head&&X>.055&&y<.009)len*=1.4;
-    const width=(.0004+rand()*.00064)*(guard?.51:1)*(1-.45*short);
-    const tint=paint(x,y,z,2*rand()-1).multiplyScalar(.78+.49*rand());
+    if(head&&X>.055&&y<.009)len*=1.32;
+    len*=1+.17*wav-.09*tuft;
+    const width=(.000285+rand()*.000485)*(guard?.51:1)*(1-.45*short);
+    const tint=paint(x,y,z,2*rand()-1).multiplyScalar(.87+.32*rand()+.069*wav);
     for(let q=0;q<3;q++){
       const l=start+3*used+q;
       b.copy(root);

@@ -3,7 +3,9 @@ import {model,group,step,sin,cos,mix,PI} from './shapes.js';
 import {balance} from './weight.js';
 import {satin,plumeHair} from './coat.js';
 import {mantle} from './pelt.js';
-import {face,necklace} from './features.js';
+import {face} from './features.js';
+import {necklace} from './saddlery.js';
+import {instinct} from './instinct.js';
 import {feelers} from './feelers.js';
 const coats={
   luca: {base:'#222129',iris:'#dbc858',accent:'#de9c4a'},
@@ -69,31 +71,32 @@ function plume(parent,id){
     ball(base,tip.x,tip.y,tip.z,r,r,r,[0,0,0],paint);
   },satin);
 }
-export function cat(scene,id,phase,props){
+export function cat(scene,id,phase,props,reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches??false){
   const root=group(scene),shade=group(root),hip=group(root),skull=group(hip,0,.292,.204);
   const {accent}=coats[id],legs=[];
   const cosmo=id==='cosmo',luca=id==='luca';
-  if(cosmo){skull.scale.set(1.053,.99,.999);root.scale.set(1.057,1.071,1.034)}
-  if(luca){skull.scale.set(.972,1.023,1.016);root.scale.set(.914,1.015,.977)}
-  if(id==='taco'){skull.scale.set(1.018,.988,1.039);skull.position.y-=.008}
+  if(cosmo){skull.scale.set(1.006,.969,.999);root.scale.set(1.057,1.071,1.034)}
+  if(luca){skull.scale.set(.936,.989,1.025);root.scale.set(.914,1.015,.977)}
+  if(id==='taco'){skull.scale.set(.981,.942,1.017);skull.position.y-=.008}
   const features=face(skull,id,coats[id]),{blink,ears}=features;
   const sense=feelers(skull,props),rest=skull.position.clone();
-  necklace(hip,accent);
   for(let s of [-1,1])for(let t of [-1,1]){
     const foot=group(hip,s*(luca?.061:.068),.17,t*.139+(cosmo?.017*s:luca?-.02*s:0));
     legs.push(foot);
   }
   const animateSkin=mantle(id,hip,skull,legs);
+  const pendulum=necklace(hip,accent,id,root,reduced);
   const tail=group(hip,0,.207,-.199);
   plume(tail,id);
   root.name=id;
+  const habits=instinct(id,root,hip,skull,legs,ears,blink,tail,reduced);
   const weight=balance(root,hip,skull,legs,tail,shade);
   let stride=0,cycle=0,breath=0,urge=0,age=0;
   function light(dt,cam){
     features.light(dt,age,urge,cam);sense(dt,age,urge);
   }
   function pose(t,run=0,watch=0,tailDrop=0,distance=null){
-    weight.reset();stride=run;
+    weight.reset();habits.reset();stride=run;
     let k=t+phase;
     const gait=distance===null?k*2.62:distance/.397;
     cycle=run*sin(gait*2*PI);age=k;
@@ -142,7 +145,7 @@ export function cat(scene,id,phase,props){
   }
   function plant(bed,impact,onBed){
     weight.plant(bed,impact,onBed,stride);
-    animateSkin(cycle,breath);
+    animateSkin(cycle,breath,pendulum(age,stride,cycle,impact));
   }
-  return {root,pose,habit,tail,skull,shade,legs,light,plant};
+  return {root,pose,habit,idle:habits.idle,crouch:habits.crouch,tail,skull,shade,legs,light,plant};
 }

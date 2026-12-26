@@ -1,9 +1,15 @@
 import * as T from './three.module.min.js';
 import {swatch,loadPrints} from './surfaces.js';
+import {loadBounce,linkRug,radiation,exchangeGLSL} from './exchange.js';
+import {charGLSL} from './cinders.js';
+import {reliefGLSL} from './finish.js';
+import {nap} from './coat.js';
+import {boughs,shaftGLSL,winterWindows,suspended} from './winterlight.js';
+import {passage,weave,textileVS,unpick,selvage} from './passing.js';
 import {bedding} from './weight.js';
 import {loadSkins} from './skins.js';
 import {glass} from './glazing.js';
-import {boards,upholster,lint,subfloor,boardVS,wearGLSL} from './matter.js';
+import {rugs,boards,upholster,lint,subfloor,boardVS,wearGLSL} from './matter.js';
 import {shadeFields,shadowsGLSL} from './shadows.js';
 import {polishGLSL,reflectionFields,loadRooms} from './polish.js';
 
@@ -14,7 +20,8 @@ async function unpack(name){
   return new Response(stream).arrayBuffer();
 }
 export async function makeHouse(scene,{probe=false}={}){
-  const [bin,data]=await Promise.all([unpack('house.bin'),unpack('light.bin'),loadPrints(),loadSkins(),probe?null:loadRooms()]);
+  const [bin,data]=await Promise.all([unpack('house.bin'),unpack('light.bin'),loadPrints(),loadSkins(),loadBounce(),probe?null:loadRooms()]);
+  linkRug();
   const len=new DataView(bin).getUint32(0,true);
   const meta=JSON.parse(new TextDecoder().decode(new Uint8Array(bin,4,len)));
   const {width,height,props,sections}=meta, bytes=new Uint8Array(data);
@@ -27,15 +34,17 @@ export async function makeHouse(scene,{probe=false}={}){
   const lux=new T.DataTexture(rgba,width,height,T.RGBAFormat,T.UnsignedByteType);
   lux.magFilter=lux.minFilter=T.LinearFilter;lux.needsUpdate=true;
   let offset=4+Math.ceil(len/4)*4;
-  const draft={value:new T.Vector2()};
+  const draft={value:new T.Vector2()},pass=passage(rugs);
   const roots={},materials=new Map(),time={value:0},bed=bedding(),illumination=shadeFields();
+  winterWindows(scene,time);
+  if(!probe)suspended(scene,time,pass);
   function take(type,n){
     const v=new type(bin,offset,n);offset+=v.byteLength;return v;
   }
   for(let [zone,type,n,m]of sections){
     let root=roots[zone];
     if(!root){root=roots[zone]=new T.Group();root.name=zone;scene.add(root)}
-    const geo=new T.BufferGeometry();
+    let geo=new T.BufferGeometry();
     const attr=(name,array,k,norm=false)=>geo.setAttribute(name,new T.BufferAttribute(array,k,norm));
     attr('position',Float32Array.from(take(Int16Array,n*3),x=>x*.0005),3);
     attr('normal',take(Int8Array,n*3),3,true);
@@ -43,6 +52,9 @@ export async function makeHouse(scene,{probe=false}={}){
     attr('uv',Float32Array.from(take(Int16Array,n*2),x=>x/1024),2);
     attr('chart',take(Uint16Array,n*2),2);
     geo.setIndex(new T.BufferAttribute(take(Uint32Array,m),1));
+    if(type==='rug')geo=weave(geo);
+    if(type==='plain'&&zone!=='scullery')unpick(geo);
+    if(type==='plain'&&zone==='scullery')pass.bind(geo);
     const upholstered=type==='linen'&&zone==='parlour';
     if(upholstered){upholster(geo,lux);bed.bind(geo,true)}
     if(type==='quilt'&&zone==='bed')bed.bind(geo,false);
@@ -52,9 +64,12 @@ export async function makeHouse(scene,{probe=false}={}){
       const options={
         roomReflection:!probe&&['oak','board','brass','iron','tile','slate','ceramic'].includes(type),
         timber:type==='oak'||type==='board',
+        coated:type==='board',
+        lime:type==='plaster'||type==='paper',
         upholstered,
         polished:['oak','board','brass','iron','tile','check','slate','ceramic'].includes(type),
         metal:['brass','iron'].includes(type),
+        textile:type==='rug',
         pane:type==='window',
         hem:type==='drape',
         quilted:type==='quilt'||type==='linen',
@@ -62,11 +77,12 @@ export async function makeHouse(scene,{probe=false}={}){
         folio:type==='page',
         reflector:['iron','slate','tile','brass'].includes(type),
         fire:type==='coal',
+        chipped:type==='slate',
         silky:['drape','quilt','linen','rug'].includes(type)
       };
       const defs=Object.fromEntries(Object.keys(options).filter(k=>options[k]).map(k=>[k,1]));
       const mat=new T.ShaderMaterial({
-        uniforms:{...illumination,...reflectionFields,map:{value:map},lux:{value:lux},clock:time,scale:{value:new T.Vector2(.5/width,.5/height)},
+        uniforms:{...illumination,bareTree:boughs,...pass.fields,...radiation,patina:{value:nap},...reflectionFields,map:{value:map},lux:{value:lux},clock:time,scale:{value:new T.Vector2(.5/width,.5/height)},
           footprints:bed.pads,footCount:bed.count,draft,afterimage:bed.after,traceCount:bed.traces,force:bed.force,loads:bed.loads},
         vertexShader:vs,fragmentShader:fs,defines:defs,
         side:['drape','quilt','leaf','page','linen','gauze','shade','lamp','paperfold','coal','star'].includes(type)?T.DoubleSide:T.FrontSide
@@ -87,9 +103,9 @@ export async function makeHouse(scene,{probe=false}={}){
   }
   if(offset!==bin.byteLength)throw Error('Invalid geometry');
   subfloor(scene);
-  if(!probe)lint(scene,swatch('rug'));
+  if(!probe){lint(scene,swatch('rug'),pass.fields);selvage(scene,rugs,pass.fields)}
   const panes=probe?[]:glass(scene);
-  return {roots,props,time,pieces:meta.pieces,materials,bed,illumination,panes,draft};
+  return {roots,pass,props,time,pieces:meta.pieces,materials,bed,illumination,panes,draft};
 }
 const vs=`
 attribute vec3 tint;
@@ -110,7 +126,11 @@ uniform vec2 scale;
   uniform vec3 force[3];
   uniform int loads;
 #endif
+#ifdef textile
+  ${textileVS}
+#endif
 #ifdef hem
+  uniform vec4 push[4];
   uniform vec2 draft;
 #endif
 varying vec3 vN,vP,vC,vL;
@@ -118,6 +138,9 @@ varying vec2 vUv,vLight;
 varying float kind;
 void main(){
   vP=position; vN=normal; vC=tint; vUv=uv;
+  #ifdef textile
+    vP=ripple(position);
+  #endif
   #ifdef floorOak
     ${boardVS}
   #endif
@@ -156,6 +179,12 @@ void main(){
     float wave=.019*sin(clock*1.522+y*2.)+.009*sin(clock*3.+x*5.);
     vec3 axis=east?vec3(-1.,.16,.26):vec3(.26,.16,1.);
     vP+=axis*hemline*(billow+wave);
+    vec4 contact=push[(east?2:0)+(x>(east?3.11:.38)?1:0)];
+    float bend=contact.y*exp(-11.*(x-contact.x)*(x-contact.x)-3.22*y*y);
+    vec3 drift=east?vec3(-contact.z,.21,.35*contact.w):vec3(.35*contact.w,.21,contact.z);
+    vP+=bend*drift;
+    vN.y+=1.9*bend;
+    vC*=1.-.38*bend;
     vN.y+=hemline*(billow+wave)*1.95;
     vC*=1.+.081*wind*hemline;
   #endif
@@ -179,6 +208,12 @@ void main(){
 `;
 const fs=`
 ${shadowsGLSL}
+${shaftGLSL}
+${exchangeGLSL}
+${reliefGLSL}
+#if defined(chipped) || defined(fire)
+  ${charGLSL}
+#endif
 #ifdef quilted
   uniform vec4 footprints[12],afterimage[16];
   uniform int footCount,traceCount;
@@ -222,6 +257,9 @@ void main(){
   vec4 texel=texture2D(map,vUv);
   if(texel.a<.44)discard;
   vec3 pigment=texel.rgb*vC;
+  #if defined(silky) || defined(timber) || defined(lime)
+    fineSurface(pigment,n,vP,v,depth);
+  #endif
   vec3 light=mix(vL,texture2D(lux,vLight).rgb,step(.5,kind))*1.98;
   vec3 color=pigment*light;
   if(kind>1.5)color=pigment*1.09;
@@ -229,7 +267,12 @@ void main(){
     color=pigment*1.35+vec3(.037,.07,.116);
   #endif
   #if !defined(pane) && !defined(fire)
-    if(kind<1.5)color=lamplight(color,pigment,vP,n);
+    if(kind<1.5){
+      vec4 fill=indirectAt(vP,n,embers);
+      color=lamplight(color,pigment,vP,n);
+      color*=.764+.236*fill.a;
+      color+=(.029+pigment)*sqrt(max(vec3(.0),fill.rgb))*.25*(.29+.71*fill.a);
+    }
   #endif
   #ifdef fire
     color*=.65+.36*embers+.08*sin(clock*4.+vP.y*27.)+.045*sin(clock*6.1+vP.x*30.);
@@ -268,6 +311,30 @@ void main(){
       color+=light*spec*(.26+.25*edge)*texel.r;
     #endif
   #endif
+  #ifdef chipped
+    if(vP.x>2.995&&vP.x<3.267&&vP.y>.137&&vP.y<.472&&abs(vP.z+2.55)<.421){
+      color=charcoal(vP,clock,embers);
+    }
+    if(vP.x>3.295&&vP.x<3.4&&abs(vP.z+2.55)<.499&&vP.y>.103&&vP.y<.915){
+      // The back wall of the firebox is reclaimed brick. Soot follows
+      // the draft up from the logs; the clay grain never moves with it.
+      vec2 h=vec2(vP.z+2.55,vP.y);
+      float row=floor((h.y-.099)/.096);
+      vec2 brick=vec2(h.x/.238+.5-.5*mod(row,2.),(h.y-.099)/.096);
+      vec2 side=abs(fract(brick)-.5)*vec2(1.05,1.094);
+      float dust=grit(h*vec2(74.,122.)),pit=grit(h*vec2(317.,362.));
+      float fired=seed2(floor(brick));
+      float carbon=field2(h*vec2(7.11,4.81))*.65+grit(h*28.)*.35;
+      float smoked=smoothstep(.263,.814,h.y+.198*(carbon-.55)-.27*abs(h.x));
+      float joint=smoothstep(.406,.51,max(side.x,side.y)+.04*(pit-.5));
+      color*=mix(.844,1.11,fired)*(.694+.353*dust+.235*pit);
+      color*=1.-.44*smoked-.19*joint-.117*carbon;
+      color+=vec3(.067,.037,.022)*(1.-smoked)*smoothstep(.817,.965,pit);
+    }
+  #endif
+  #ifdef fire
+    color=mix(charcoal(vP,clock,embers),color,.29+.14*sin(clock*3.+vP.z*46.));
+  #endif
   #ifdef floorOak
     color=oakWear(color,vP,vJoint,n,v);
   #endif
@@ -293,5 +360,6 @@ void main(){
   vec3 bright=max(color-.68,0.);
   color=min(color,vec3(.68))+bright/(1.+bright*2.15);
   color=mix(color,vec3(.085,.135,.215),smoothstep(1.,14.,depth)*.30);
+  color=winterAir(color,vP,clock,depth);
   gl_FragColor=vec4(color,1.);
 }`;

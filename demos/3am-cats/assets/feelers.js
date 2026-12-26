@@ -8,7 +8,7 @@ export function feelers(skull,props){
   const fur=[];
   for(let side of [-1,1])for(let k=0;k<rows;k++){
     const u=k/(rows-1),x=.019+.0056*(k%3),y=-.034+u*.015;
-    const z=.098-.0018*(k%3)-.0023*Math.abs(.5-u);
+    const z=.0954-.0027*(k%3)-.0058*Math.abs(.409-u);
     const start=pos.length/3;
     fur.push({side,k,u,x,y,z,root:start,bend:vec(),reach:.085+.047*(.5+.5*cos(k*3.822+side))});
     for(let j=0;j<=n;j++)for(let m=0;m<sides;m++){

@@ -1,6 +1,7 @@
 import * as T from './three.module.min.js';
-import {model,group,glow,shadow,vec,step,clamp,mix,PI,sin,cos,unlit} from './shapes.js';
+import {model,group,glow,shadow,vec,step,clamp,mix,PI,sin,cos} from './shapes.js';
 import {knocks} from './sound.js';
+import {breakGlass,clearFloor} from './fracture.js';
 import {crystal,spill} from './water.js';
 export const truthTime=7.6, humanTime=11.62;
 function mouse(scene){
@@ -53,24 +54,15 @@ function tumbler(scene,anchor,coals){
   let root=group(scene),cup=group(root,0,-.076,0);
   const [x,y,z]=anchor;
   const water=crystal(cup);
-  const bits=group(scene,x-.461,.013,z-.338);
+  const bits=group(scene,x-.461,.00135,z-.338);
   const pool=spill(bits,coals);
-  const pieces=[];
-  for(let i=0;i<5;i++){
-    const batch=group(bits);
-    model(batch,({add,ball})=>{
-      for(let j=0;j<9;j++){
-        let a=(i*9+j)*2.399,r=.035+.515*((j*17+i*3)%21)/21;
-        add(new T.TetrahedronGeometry(1),['#8db5c9','#cbebfd','#ffe4af','#5d93ae'][j%4],r*cos(a),.012+j*.001,r*sin(a),.018+j*.003,.006,.012,[.125,a,.129]);
-      }
-    },unlit);pieces.push(batch);
-  }
+  const pieces=breakGlass(bits);
   const glint=glow(scene,[x,y+.119,z],'#a4ddff',.189,.135);
   let touch=null;
   const toe=vec();
-  return {root,bits,get touch(){return touch},update(t=-1,paw=null){
+  return {root,bits,track:pool.stepOn,get touch(){return touch},update(t=-1,paw=null,quiet=false){
     const end=knocks[3];
-    if(t<0)touch=null;
+    if(t<0){touch=null;pool.clear()}
     if(paw&&t>=knocks[2]&&!touch){
       toe.set(0,-.149,.023);paw.localToWorld(toe);
       const r=Math.hypot(toe.x-x,toe.z-z);
@@ -82,26 +74,26 @@ function tumbler(scene,anchor,coals){
     const fall=touch?clamp((t-start)/Math.max(.105,end-start)):0;
     root.position.set(x-.409*fall-.052*pre,y+.076+.018*pre-.737*fall*fall,z-.307*fall-.031*pre);
     root.rotation.set(-k*1.655-.073*pre,k*1.67,k*2.82+.217*pre);
+    root.position.y+=(clearFloor(root.rotation)-.015)*fall*fall;
     glint.visible=root.visible;glint.position.copy(root.position);glint.position.y+=.047;
     water(t);
     if(!bits.visible)return;
-    pool(t-end,.33+step(0,1.7,t-end),.128+.42*step(0,1.22,t-end));
-    for(let [i,g] of pieces.entries()){
-      let u=clamp((t-end)/(.42+i*.116));
-      g.position.y=Math.abs(sin(PI*1.965*u))*(1-u)*(.142+i*.043);
-      g.rotation.y=u*.35;g.scale.set(.051+u,1,.051+u);
-    }
+    const dt=t-end;
+    pool.advance(dt,.094+.452*(1-Math.exp(-3.1*dt)),.051+.189*(1-Math.exp(-3.62*dt)),quiet);
+    pieces(quiet?Math.max(.499,dt):dt);
   }};
 }
 function hop(cat,t,when,from,to,angle,len,arc){
   let u=clamp((t-when)/len+1);
-  cat.root.visible=u>0;
-  if(u===0)return;
+  const ready=step(when-len-.28,when-len-.026,t);
+  cat.root.visible=t>when-len-.53;
+  if(!cat.root.visible)return;
   cat.root.position.lerpVectors(from,to,u);cat.root.position.y+=sin(u*PI)*arc;
   cat.root.rotation.y=angle;
-  cat.root.rotation.x=sin((u-.5)*PI)*.25*(1-step(when-.034,when+.157,t));
-  cat.pose(t,1-step(.83,1,u),.176+.175*step(when,when+.156,t));
-  cat.shade.visible=u>.975;
+  cat.root.rotation.x=sin((u-.5)*PI)*.25*step(0,.19,u)*(1-step(when-.034,when+.157,t));
+  cat.pose(t,step(.0,.13,u)*(1-step(.83,1,u)),.176+.175*step(when,when+.156,t));
+  cat.crouch(ready*(1-step(0,.179,u))*.94);
+  cat.shade.visible=u>.975||u<=.001;
 }
 export function finale(scene,props,cast){
   const thief=mouse(scene),glass=tumbler(scene,props.anchors.glass,props.anchors.coals);
@@ -125,7 +117,7 @@ export function finale(scene,props,cast){
   }
   function replay(camera,t,aspect,subdued,yarn){
     thief.root.visible=false;
-    hop(luca,t,knocks[0],vec(-.438,.41,-1.167),vec(-.542,.012,.406),.255,.811,.298);
+    hop(luca,t,knocks[0],vec(-.438,.013,-1.167),vec(-.542,.012,.406),.255,.811,.298);
     if(t>knocks[0]){
       let z=step(2.22,3.733,t);
       luca.root.position.set(-.542+2.005*z,.014,.406+.257*z);
@@ -142,11 +134,28 @@ export function finale(scene,props,cast){
     hop(taco,t,knocks[2],vec(-1.43,.849,2.652),vec(-.632,.661,1.623),-2.62,.708,.498);
     if(taco.root.visible){
       taco.root.rotation.y=-.069-2.551*step(6.341,6.93,t);
-      taco.pose(t,1-step(6.82,6.947,t),.41*step(6.89,7.361,t),.083);
+      taco.pose(t,step(6.202,6.301,t)*(1-step(6.82,6.947,t)),.41*step(6.89,7.361,t),.083);
+      taco.crouch(.89*step(5.959,6.176,t)*(1-step(6.219,6.339,t)));
       taco.legs[3].rotation.x-=1.087*(step(7.02,7.217,t)-step(7.291,7.632,t));
       taco.skull.rotation.y=-.147+.543*step(8.044,9.561,t);
     }
-    glass.update(t,taco.legs[3]);
+    glass.update(t,taco.legs[3],subdued);
+    if(glass.bits.visible){
+      // Follow the narrow seam, not the fragments. Sniff, lift the wet
+      // foot, then retreat through the bedroom door before the long blink.
+      const dt=t-knocks[3],turn=step(.013,.421,dt),approach=step(.246,1.353,dt);
+      const pivot=step(1.587,2.067,dt),retreat=step(1.836,3.162,dt);
+      const wade=step(1.043,1.319,dt)-step(1.548,1.817,dt);
+      const surprise=step(1.467,1.539,dt)-step(1.593,1.933,dt);
+      const run=step(.159,.439,dt)-step(1.093,1.355,dt)+step(1.648,1.973,dt)-step(2.919,3.173,dt);
+      luca.root.position.set(1.463-1.721*approach+.056*surprise-.048*retreat,.014,.663+.252*approach-1.453*retreat);
+      luca.root.rotation.y=1.817+3.04*turn-1.681*pivot;
+      luca.pose(t,run,.129+.29*wade-.289*surprise,.063+.24*wade,1.739*approach+1.454*retreat);
+      luca.skull.rotation.y+=.361*(step(.013,.189,dt)-turn)-.091*wade;
+      luca.habit({sniff:wade*.62,lift:0,gaze:0,look:0},t);
+      luca.legs[0].rotation.x-=.778*surprise;
+      luca.tail.rotation.z+=surprise*.41;
+    }
     let lid=.975,jolt=0,caption='';
     for(let i=0;i<4;i++){
       let w=t-knocks[i];
@@ -162,6 +171,10 @@ export function finale(scene,props,cast){
     const one=step(1.34,2.08,t)-step(2.69,3.89,t),two=step(3.58,4.4,t)-step(5.31,6.471,t);
     const move=subdued?0:1;
     gaze.set(-.428-.37*wake,.579-.261*wake+.052*jolt-(one*.227-two*.185)*move,1.42-.128*wake+move*(1.547*two-.718*one));
+    if(!subdued&&glass.bits.visible){
+      const glance=step(8.737,9.63,t)-step(10.562,11.38,t);
+      gaze.x+=.079*glance;gaze.z-=.412*glance;gaze.y-=.114*glance;
+    }
     if(yarn){
       // A sleepy glance over the edge of the bed, between the first two knocks.
       const a=t-knocks[0],b=knocks[1]-t;

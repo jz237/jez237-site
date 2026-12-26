@@ -69,6 +69,7 @@ export function household(cast,walk,night,audio,scene){
       c.pose(action?.gaze?m.pause:t,m.pace,action?0:-b.pitch*(1-attention)+attention*.084,0,m.distance);
       c.skull.rotation.y*=1-attention*.671;
       if(action&&'sniff' in action)c.habit(action,t);
+      c.idle(dt,t,audio.attend(b.x,b.z),!action&&!b.ledge&&!m.to&&m.pace<.09);
     }
   }
   function pick(ray,limit){

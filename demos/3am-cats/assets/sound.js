@@ -9,6 +9,8 @@ const onset=[0,.31,.4,.51];
 export function soundscape(){
   let context,master,meter,gate,bank={},sources=new Set(),loops=[],history=[],quiet=false,asleep=false;
   let heard=false,needsStart=true,decode=null,status='off',failures=[];
+  let nextShift=13.87,season=0;
+  const timber=[[1.71,-1.32],[-6.71,-1.84],[-2.64,2.87],[2.05,-4.66]];
   // A 10 ms energy trace of the actual sample feeds both directional drawings.
   // Read the source clock, not the master level: muting never hides a clue.
   const envelopes={};
@@ -67,7 +69,7 @@ export function soundscape(){
         let [id,b]=await promise;if(!b)return;
         try{
           bank[id]=await context.decodeAudioData(b);
-          if(['clock','mouse','whisker','scent','amb'].includes(id))measure(id,bank[id]);
+          if(['clock','mouse','whisker','scent','amb','door'].includes(id))measure(id,bank[id]);
         }catch{failures.push(id)}
       })).then(()=>{
         status=failures.length?'partial':'ready';
@@ -82,9 +84,14 @@ export function soundscape(){
     let src=context.createBufferSource(),gain=context.createGain(),st=context.createStereoPanner();
     src.buffer=bank[id];src.loop=loop;
     st.pan.value=clamp(pan,-1,1);gain.gain.value=vol;
-    src.connect(gain);gain.connect(st);st.connect(room?gate:master);
-    const v={src,id,gain,st,room};
-    sources.add(v);src.onended=()=>{sources.delete(v);src.disconnect();gain.disconnect();st.disconnect()};
+    src.connect(gain);gain.connect(st);
+    const air=room&&(loop&&id!=='amb'||id==='door')?context.createBiquadFilter():null;
+    if(air){
+      air.type='lowpass';air.frequency.value=16500;air.Q.value=-.7;
+      st.connect(air);air.connect(gate);
+    }else st.connect(room?gate:master);
+    const v={src,id,gain,st,room,air};
+    sources.add(v);src.onended=()=>{sources.delete(v);src.disconnect();gain.disconnect();st.disconnect();air?.disconnect()};
     let t=context.currentTime+delay;
     v.at=t;v.offset=offset;
     src.start(t,offset);
@@ -98,7 +105,10 @@ export function soundscape(){
       play('mouse',0,0,0,0,true),
       play('whisker',0,0,0,0,true)
     ];
-    play('purr',.42);play('door',.157,-.32,.73,.22);
+    play('purr',.42);
+    const door=play('door',.157,-.32,.73,.22);
+    if(door)door.loc=[-.91,-.07];
+    nextShift=context.currentTime+9.83;
   }
   function fade(v,volume,pan=0){
     if(!v)return;
@@ -135,14 +145,74 @@ export function soundscape(){
     }
     return t;
   }
+  // At each wall, test where the straight sound path meets the opening.
+  // The bedroom and kitchen are connected only through the parlor.
+  function barriers(x,z,a,b){
+    let n=0;
+    if((x< -3.8)!==(a< -3.8)){
+      const cut=z+(b-z)*(-3.8-x)/(a-x);
+      n+=Math.abs(cut+2.8)<.86?.17:1;
+    }
+    if((z>0)!==(b>0)){
+      const cut=x-(a-x)*z/(b-z);
+      n+=Math.abs(cut)<.897?.17:1;
+    }
+    return n;
+  }
+  function cloth(v,wall,distance){
+    if(!v?.air)return;
+    const hz=clamp(18000/(1+.085*distance+11.4*wall*wall),560,17600);
+    if(v.hz===undefined||Math.abs(hz-v.hz)>35){
+      v.air.frequency.setTargetAtTime(hz,context.currentTime,.072);v.hz=hz;
+    }
+  }
+  // Use the decoded waveform's attacks, before the listener's volume
+  // control. Companions hear from their own position, not through us.
+  function attend(x,z){
+    if(!context||asleep)return null;
+    let target=null,best=.029;
+    for(const v of sources){
+      if(!v.loc||!v.room)continue;
+      const age=context.currentTime-v.at;
+      if(age<0)continue;
+      const env=envelopes[v.id];if(!env)continue;
+      let time=v.offset+age*v.src.playbackRate.value;
+      if(v.src.loop)time%=bank[v.id].duration;
+      const index=Math.floor(time*env.hz),now=env.curve[index]||0;
+      const attack=now-.71*(env.curve[index-7]||0);
+      if(attack<.136)continue;
+      const [a,b]=v.loc,dist=Math.hypot(a-x,b-z);
+      const k=attack*(v.id==='door'?2:v.id==='clock'?.65:1)/(1+.31*dist*dist+3.8*barriers(x,z,a,b));
+      if(k>best){target={x:a,z:b,power:clamp(k*3.6,.21,1),id:v.id};best=k}
+    }
+    return target;
+  }
   function listen(p,cat,focus,reading=false){
     if(!loops.length||asleep)return;
     const at=(v,x,z,k,damp)=>{
+      if(!v)return;
+      v.loc??=[x,z];
       let dx=x-p.x,dz=z-p.z,d=Math.hypot(dx,dz);
       let vol=k/(1+d*d*damp);
-      let wall=(p.z>.1)!==(z>.1)||(p.x< -3.85)!==(x< -3.85);
-      fade(v,vol*(wall?.14:1),(dx*cos(p.yaw)+dz*sin(p.yaw))/(.35+d));
+      const wall=barriers(p.x,p.z,x,z);
+      cloth(v,wall,d);
+      fade(v,vol/(1+5.96*wall),(dx*cos(p.yaw)+dz*sin(p.yaw))/(.35+d));
     };
+    // The old timbers settle irregularly. Shape a short, lower fragment
+    // of our existing wood recording rather than adding another download.
+    const t=context.currentTime;
+    if(t>=nextShift&&!reading&&bank.door){
+      let [x,z]=timber[season%4],d=Math.hypot(x-p.x,z-p.z);
+      const wall=barriers(p.x,p.z,x,z),level=.214/(1+.088*d*d+wall*3.52);
+      const creak=play('door',0,((x-p.x)*cos(p.yaw)+(z-p.z)*sin(p.yaw))/(.42+d),.03,.36);
+      creak.loc=[x,z];creak.src.playbackRate.value=.642+.087*sin(2.41*season);
+      cloth(creak,wall+.14,d);
+      const g=creak.gain.gain;
+      g.setValueAtTime(0,creak.at);g.linearRampToValueAtTime(level,creak.at+.121);
+      g.exponentialRampToValueAtTime(.0001,creak.at+1.08);
+      creak.src.stop(creak.at+1.12);
+      nextShift=t+12.2+5.4*cos(++season*2.64);
+    }
     at(loops[1],-1.89,-5.15,.088,.083);
     at(loops[2],-1.243,-5.478,reading?.035:cat==='luca'?(focus?.99:.694):.155,.263);
     at(loops[3],2.234,.193,reading?.1:cat==='cosmo'?(focus?1.93:1.37):.19,.718);
@@ -184,6 +254,6 @@ export function soundscape(){
     return {status,missing:[...failures],clock:context?.currentTime||0,decoded:Object.keys(bank).length,
       voices:sources.size,muted:quiet,output:Math.sqrt(sum/sample.length),state:context?.state,history:history.slice(-16)};
   }
-  return {wake,play,listen,signature,silenceSteps,energy,story,human,home,hush,visibility,report,get muted(){return quiet;},get interrupted(){return heard&&(context.state==='suspended'||context.state==='interrupted')},
+  return {wake,play,listen,attend,signature,silenceSteps,energy,story,human,home,hush,visibility,report,get muted(){return quiet;},get interrupted(){return heard&&(context.state==='suspended'||context.state==='interrupted')},
     get now(){return context?.state==='running'?context.currentTime:null}};
 }

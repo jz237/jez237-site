@@ -7,7 +7,7 @@ const atlas={value:null};
 export const reflectionFields={interior:atlas,embers:glowLevel,exposure:sensitivity};
 export async function loadRooms(){
   if(atlas.value)return;
-  const r=await fetch(new URL('rooms.bin',import.meta.url));
+  const r=await fetch(new URL('rooms.bin?v=e9b23675e0f3',import.meta.url));
   if(!r.ok)throw Error('Missing room reflections');
   const picture=await createImageBitmap(new Blob([await r.arrayBuffer()],{type:'image/webp'}),
     {imageOrientation:'none',colorSpaceConversion:'none'});
