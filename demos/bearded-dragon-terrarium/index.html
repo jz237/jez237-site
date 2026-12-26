@@ -8,12 +8,23 @@
   <meta name="theme-color" content="#262827">
   <link rel="canonical" href="https://jez237.com/demos/bearded-dragon-terrarium/">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <!-- What the scene needs, fetched along with the script instead of after it has started. -->
+  <link rel="preload" as="fetch" href="./lizard/lizard.json?packed" crossorigin>
+  <link rel="preload" as="fetch" href="./lizard/lizard-bb948c50f114.packed.bin" crossorigin>
+  <link rel="preload" as="image" href="./materials/rough_wood/rough_wood_disp_2k.jpg" crossorigin>
+  <link rel="preload" as="fetch" href="./materials/rough_wood/rough_wood_diff_2k.webp" crossorigin>
+  <link rel="preload" as="fetch" href="./materials/rough_wood/rough_wood_nor_gl_2k.webp" crossorigin>
+  <link rel="preload" as="fetch" href="./materials/rough_wood/rough_wood_arm_2k.webp" crossorigin>
+  <link rel="preload" as="fetch" href="./sandstone-v2.webp" crossorigin>
+  <link rel="preload" as="fetch" href="./desert-panorama-v2.webp" crossorigin>
+  <link rel="preload" as="fetch" href="./plants/aloe-skin.webp" crossorigin>
+  <link rel="preload" as="fetch" href="./plants/cactus-skin.webp" crossorigin>
   <meta property="og:type" content="website">
   <meta property="og:title" content="Bearded Dragon · Desert Terrarium">
   <meta property="og:description" content="Sandstone, driftwood and a living dragon. A dry desert habitat under glass.">
   <meta property="og:url" content="https://jez237.com/demos/bearded-dragon-terrarium/">
   <meta property="og:image" content="https://jez237.com/demos/assets/bearded-dragon-terrarium-v2.jpg">
-  <script type="module" crossorigin src="./assets/index-DETHgNZR.js"></script>
+  <script type="module" crossorigin src="./assets/index-BuSwXmOB.js"></script>
   <link rel="stylesheet" crossorigin href="./assets/index-ilAYQ2HK.css">
 </head>
 <body>
@@ -28,6 +39,7 @@
   <nav class="hud actions" aria-label="View controls">
     <button id="follow" aria-pressed="false" title="Follow the dragon (F)">Follow dragon</button>
     <button id="reset" title="Reset view (R)">Reset view</button>
+    <button id="sound" aria-pressed="false" title="Sound (S)">Sound</button>
     <button id="full" title="Full screen">⛶</button>
     <button id="hide" title="Hide controls (H)">Hide</button>
   </nav>

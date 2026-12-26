@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {dataTexture, tileFbm} from './Textures';
+import {loadPicture} from './Pictures';
 
 type HeightSample = (u: number, v: number) => number;
 const TAU = Math.PI * 2;
@@ -123,8 +124,10 @@ export function driftwood(material: THREE.MeshStandardMaterial, height: HeightSa
 }
 
 export async function loadDriftwood() {
-  const base = './materials/rough_wood/', loader = new THREE.TextureLoader();
-  const [color, normal, packed, displacement] = await Promise.all(['diff', 'nor_gl', 'arm', 'disp'].map(map => loader.loadAsync(`${base}rough_wood_${map}_2k.jpg`)));
+  const base = './materials/rough_wood/rough_wood_';
+  const [color, normal, packed, displacement] = await Promise.all([...['diff', 'nor_gl', 'arm'].map(map => loadPicture(`${base}${map}_2k.webp`)),
+    // The heights shape the wood and carry the feet: the scan's own file, never re-encoded.
+    new THREE.TextureLoader().loadAsync(`${base}disp_2k.jpg`)]);
   for (const texture of [color, normal, packed]) {
     texture.wrapS = texture.wrapT = THREE.RepeatWrapping; texture.anisotropy = 8;
   }

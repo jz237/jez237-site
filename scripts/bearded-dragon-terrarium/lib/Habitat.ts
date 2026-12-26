@@ -5,6 +5,7 @@ import {BACK, FRONT, SIDE, HIDE, LEDGE, LOG} from './Layout';
 import {groundHeight, BASK, POOL, WATER_LEVEL} from './Ground';
 import {SurfaceKind} from './Surface';
 import {mulberry32} from './Textures';
+import {loadPicture} from './Pictures';
 import {archGeometry, caveBackingGeometry} from './DesertDetails';
 import {loadDriftwood} from './Driftwood';
 import {desertPlanting, loadPlantReferences} from './DesertPlants';
@@ -23,12 +24,8 @@ const noise = (x: number, y: number, z: number) => Math.sin(x * 37 + z * 19 + y 
 
 function sandstone() {
   const m = new THREE.MeshStandardMaterial({color: 0xd0a779, roughness: 0.93, side: THREE.DoubleSide});
-  let photo:THREE.Texture;
-  m.userData.ready=new Promise<void>((resolve,reject)=>{
-    photo=new THREE.TextureLoader().load('./sandstone-v2.png',()=>resolve(),undefined,reject);
-    photo.colorSpace=THREE.SRGBColorSpace;photo.wrapS=photo.wrapT=THREE.RepeatWrapping;photo.anisotropy=8;
-  });
-  m.userData.photo=photo!;
+  const photo=new THREE.Texture();photo.colorSpace=THREE.SRGBColorSpace;photo.wrapS=photo.wrapT=THREE.RepeatWrapping;photo.anisotropy=8;
+  m.userData.photo=photo;m.userData.ready=loadPicture('./sandstone-v2.webp',photo);
   m.onBeforeCompile = (s) => {
     s.uniforms.uStonePhoto={value:photo};
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vStone; varying vec3 vStoneNormal;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvStone = position; vStoneNormal=normal;');
@@ -152,9 +149,10 @@ export class Habitat {
     for(let z=-TANK.d/2;z<TANK.d/2;z+=.012) wp.push(-TANK.w/2,TANK.h-.012,z,TANK.w/2,TANK.h-.012,z);
     const wg=new THREE.BufferGeometry();wg.setAttribute('position',new THREE.Float32BufferAttribute(wp,3));g.add(new THREE.LineSegments(wg,wire));
     const bg=new THREE.Mesh(new THREE.PlaneGeometry(TANK.w-.021,TANK.h-.06),new THREE.MeshStandardMaterial({color:0x919a91,roughness:1}));bg.position.set(0,TANK.h/2+.007,-TANK.d/2+.004);g.add(bg);
-    const sceneryReady=new THREE.TextureLoader().loadAsync('./desert-panorama-v2.png').then(tex=>{
+    const sceneryReady=loadPicture('./desert-panorama-v2.webp').then(tex=>{
       tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=8;
-      g.remove(bg);bg.geometry.dispose();bg.material.dispose();g.add(backdrop(tex));
+      // Its material is left alone: the renderer may still be waiting for its shader.
+      g.remove(bg);bg.geometry.dispose();g.add(backdrop(tex));
     });
 
     const grains=sandGrains();

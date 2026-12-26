@@ -9,8 +9,7 @@ import {at,bowl,dish,hide,ledge,log,sand,type Place} from './places';
 import {GREENS,HIDE,LEDGE,WATER} from '../lib/Layout';
 
 function cricket(x:number,y:number,z:number){
-  const g=new THREE.SphereGeometry(.001,4,2),m=new THREE.MeshBasicMaterial();
-  return new Cricket(new THREE.Vector3(x,y,z),{body:g,wing:g,eye:g,seg:g,femur:g,spines:g,antenna:g,cercus:g,ovipositor:g,mats:{body:m,femur:m,wing:m,eye:m,leg:m,dark:m}});
+  return new Cricket(new THREE.Vector3(x,y,z));
 }
 function restingCricket(x:number,y:number,z:number){
   const c=cricket(x,y,z);

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type {Channel} from './PoseInterpolation';
 import {voronoiChunk} from './ScaleShader';
 import {foliageUniforms} from './Foliage';
+import {gunzip, unpackMesh} from './MeshFile';
 
 export interface LizardLimbData {
   kind: 'front' | 'hind'; side: number;
@@ -543,9 +544,10 @@ export class LizardModel {
   }
 
   static async load(base: string): Promise<LizardModel> {
-    const data = (await (await fetch(`${base}lizard.json`)).json()) as LizardData;
-    const buffer = await (await fetch(`${base}${data.file}`)).arrayBuffer();
-    return new LizardModel(data, buffer);
+    // (The address says that the mesh is packed: a browser may still hold the description of the unpacked one.)
+    const data = (await (await fetch(`${base}lizard.json?packed`)).json()) as LizardData;
+    const packed = new Uint8Array(await (await fetch(`${base}${data.file}`)).arrayBuffer());
+    return new LizardModel(data, unpackMesh(data, await gunzip(packed)));
   }
 
   bone(name: string) {return this.boneIndex.get(name)!;}

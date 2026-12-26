@@ -9,8 +9,7 @@ import {habitat,Audit,SkinAudit} from './locomotion-fixture';
 import {hide,ledge} from './places';
 
 function cricket(x:number,y:number,z:number,resting=true){
-  const g=new THREE.SphereGeometry(.001,4,2),m=new THREE.MeshBasicMaterial();
-  const c=new Cricket(new THREE.Vector3(x,y,z),{body:g,wing:g,eye:g,seg:g,femur:g,spines:g,antenna:g,cercus:g,ovipositor:g,mats:{body:m,femur:m,wing:m,eye:m,leg:m,dark:m}});
+  const c=new Cricket(new THREE.Vector3(x,y,z));
   c.airborne=!resting;
   // The choice between crickets is at issue here, not whether one escapes.
   if(resting)c.startle=()=>{};

@@ -4,8 +4,8 @@ A separate dry habitat for the dragon formerly in Weatherglass's rainforest. The
 
 - Live route: https://jez237.com/demos/bearded-dragon-terrarium/
 - Build: `npm ci && npm run build`
-- Controls: drag to orbit, scroll/pinch to zoom, Follow dragon, Feed cricket (then tap to place), Fresh greens, colour morphs and a lamp schedule. Keys F, M, H, R, 1 and 2. `?ui=0` hides the UI.
-- Model: the user's existing procedural dragon from `scripts/terrarium/`, retained here with its baked binary.
+- Controls: drag to orbit, scroll/pinch to zoom, Follow dragon, Feed cricket (then tap to place), Fresh greens, colour morphs, sound (off until switched on) and a lamp schedule. Keys F, M, H, R, S, 1 and 2. `?ui=0` hides the UI.
+- Model: the user's existing procedural dragon from `scripts/terrarium/`, retained here with its baked binary. The page loads the same binary packed (`lib/MeshFile.ts`); it unpacks to the last byte.
 - Backdrop and sandstone texture: built-in ImageGen, with the user's image as the composition reference. The log uses CC0 Poly Haven Rough Wood maps on custom closed, displaced branches. Aloe, cacti and shrubs are 3D geometry guided by the [fal GPT Image 2 plant studies and prompts](references/plants/README.md). See [asset credits](public/ATTRIBUTION.md).
 - Habitat conditions are illustrative simulation values. Heat/light fade at night, and the dragon rests in the cool shelter. Its warm ledge, cool shaded hide, ventilation and internal UVB tube follow the broad layout principles in the [RSPCA bearded dragon guidance](https://www.rspca.org.uk/adviceandwelfare/pets/other/beardeddragon).
 - The rainforest remains at https://jez237.com/demos/terrarium/ with its fish and toad and no dragon.
@@ -20,11 +20,19 @@ Before lifting a foot, the controller finds a reachable surface patch for its so
 
 Navigation preserves usable corners and reserves turning clearance for the whole stance. A broad worn sandstone incline, using the existing stone photograph, replaces the narrow stair corners between the ledge and the sand. The dragon walks into the hide head first and backs out onto open sand before turning. Small decorative stones sit outside the walking corridors. Stance width and toe orientation adjust on narrow perches, in the hide and beside the glass. A blocked approach can back away and replan; it never relocates the animal to a waypoint. Support rays distinguish the top of a solid from its underside and from a genuinely overhead branch. Forepaws remain outside their shoulders, with collision-aware elbows and knees. Looking around and lifting the head cannot rotate the shoulder girdle away from the planted forefeet.
 
+The page loads encoded copies of the pictures and of the dragon's mesh, about 6 MB in all. Their originals are in `references/source-textures/`, `references/source-mesh/` and `references/plants/`; after changing one, or a quality setting, run `python tools/encode-assets.py`. The driftwood's displacement map is the original file, because its values shape the wood and its footholds. `index.html` fetches these files ahead of the script, so a renamed file must be renamed there too.
+
 Run `npm test` for the regression suite. In addition to cadence, limb lengths, tail contacts, plant pressure and dish tests, the locomotion suite replays a continuous tour against an export of the actual habitat collision meshes, including both bowls. It measures stance sliding, rendered foot anchors, support gaps, limb lengths and body displacement on every simulation tick, and samples skinned-limb penetration at 10 Hz. The fixture contains geometry only; the dragon's sculpt and textures are unchanged. After moving furniture, rebuild it with `node tools/habitat-fixture.mjs`, which prints a page to open in a browser.
 
 Cave rear walls follow the rounded openings and sit inside the stone arches, avoiding an exposed dark rectangle behind the cool hide. Individual aloe blades and shrub stems bend down under contact with the dragon's body, feet, and tail, then recover gradually. Their roots stay anchored; margin teeth, seed clusters, geometry normals, and shadows follow the same bends. Broad shallow body contacts leave low leaves beneath the belly alone. Plant regressions check pressure clearance, recovery, rooted geometry, frame cadence, and overhead passes.
 
 The feeding tray follows the original reference: a thick chipped oval stone rim and a properly closed basin, using the existing sandstone photograph. The salad is 56 cupped, torn greens with 28 textured squash chunks and slices, each a piece of its own. The bowl participates in foothold and tail collisions. The dragon stands at the rim with its chest high and lowers its head into the salad: the mouth touches a piece, which goes with the jaws and disappears as it chews and swallows. The heap sinks over several meals. An empty dish waits for the Greens control or for the next morning; a dragon that is awake and warm notices fresh greens and comes to eat.
+
+## Sound
+
+The Sound button (S) switches on what can be heard in the case. There are no audio files: `lib/SoundBank.ts` works every sound out from what makes it (grains of sand knocking together, claws on stone, a shell giving way, the file on a cricket's wing), and `lib/Sound.ts` plays it when it really happens. A paw set down sounds of sand, stone or wood by what lies under it, hind feet and a fast gait louder; a digging stroke, a bite through a cricket, a mouthful of leaves and each lap at the water have their own sounds. A male cricket's chirp follows *Acheta domesticus*: three pulses of some 15 ms, 42 ms apart, near 4.75 kHz and nearly pure, each with a stroke of the wings that can be seen. By day the lamp hums barely audibly in a quiet room; at night crickets sing far off outside. All of it is placed from the camera, to the side and in level.
+
+Nothing of it exists before the first click, and off or in a hidden tab the audio thread stops. An event costs three nodes, at most fourteen sound at once, and a limiter keeps the total gentle. The sounds are only read off the simulation and have their own dice: listened to or not, the dragon moves identically (`tests/sound.test.ts`).
 
 ## Movement research and scale
 
@@ -54,6 +62,23 @@ The independent head solver checks an envelope of the actual head, neck and jaw 
 `DragonNeeds` tracks illustrative satiety, thirst and fatigue. Feeding and drinking change those drives; supported rest reduces fatigue. Temperature and environmental light retain their existing role. The simulation now runs in real seconds rather than applying a global 1.5× multiplier to physiology, behavior and gait together. Render interpolation remains separate from the 60 Hz contact solver and 120 Hz tail solver.
 
 The habitat tour and obstacle hunts sample rendered head, jaw, neck, trunk, feet and limbs in addition to controller targets. Separate tests cover lift-off continuity, different fore/hind duty factors, physical capture, gaze singularities, needs, tail stability and varied display cadence. `node --import tsx tools/measure-gait.ts` reports actual distance, cadence and support ratios on level ground; those values are simulation measurements, not additional biological evidence.
+
+### Faster loading, sound and real crickets, 26 December 2026
+
+- **Loading.** The page fetches 5.8 MB instead of 24.8 MB and is ready in about a third of the time. The pictures are WebP, the dragon's mesh is packed without loss, unused files are gone, everything is fetched at once, and the slow check of the plants against the stones gives the same answers ten times sooner.
+- **Sound.** Off until the visitor asks for it; see [Sound](#sound).
+- **Crickets.** They are modelled on the house cricket, *Acheta domesticus*: one sculpt of about 18 mm with banded head, blotched collar, veined wings that differ between male and female, long feelers and tail feelers, and an egg-laying tube on the female. They walk with three feet down at a time and the feet stay where they are set. They feel about, clean their feelers, fold up and turn before a hop, and males raise their wings to sing. In the first half minute they are restless. The dragon draws them in bite by bite.
+
+| | Previous release | Now |
+| --- | --- | --- |
+| Download | 24.8 MB | 5.8 MB |
+| Ready, fast line, busy computer | 12 to 22 s | 4 to 5 s |
+| Live crickets caught within 75 s, same seeds | 88 of 105 | 95 of 108 |
+| Median time to catch one | 8 s | 12 s |
+
+The catch takes longer because the crickets walk about twice as much as before. Of twelve unscripted runs of 25 simulated minutes, 10 had no flagged issue; in the others a hind paw sank up to 3.2 mm into the crest of the ledge for a moment, 0.2 mm past the limit. All **267 regression tests** pass. See the [summary](references/validation/summary-2026-12-26.json).
+
+**What remains.** The sound was judged by measurement, not by ear, and neither it nor the loading has been tried on a real phone.
 
 ### Up and down the ramp without halting, 25 December 2026
 

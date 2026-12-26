@@ -1,0 +1,61 @@
+{
+  "date": "2026-12-26",
+  "release": "faster loading, sound, real crickets",
+  "simulationFingerprint": "092c334c326401dfcff3422b798f08db2bf5644e11f733dd8018fb6074bfee33",
+  "loading": {
+    "bytes": {
+      "before": 24789450,
+      "now": 5812961
+    },
+    "secondsToReadyUnthrottled": {
+      "before": [
+        11.6,
+        21.8,
+        11.5
+      ],
+      "now": [
+        4.0,
+        4.1,
+        3.5,
+        5.0
+      ]
+    },
+    "slowLines": "Chrome over HTTP/2 at 4.5, 9 and 15 Mbit/s: ready every time",
+    "note": "Shared, busy computer: trust the ratio, not the seconds."
+  },
+  "crickets": {
+    "huntsNote": "Same random seeds, a live cricket dropped 0.15 to 0.6 m away, 75 s to catch it; seeds without a place to drop it left out.",
+    "before": {
+      "hunts": 105,
+      "caught": 88,
+      "medianSeconds": 7.8
+    },
+    "now": {
+      "hunts": 108,
+      "caught": 95,
+      "medianSeconds": 12.2
+    }
+  },
+  "longRuns": {
+    "seeds": 12,
+    "firstSeed": 501,
+    "minutesEach": 25,
+    "clean": 10,
+    "captures": 96,
+    "travelMetres": 294.1,
+    "deepestSkinInStoneMm": 3.2,
+    "flagged": [
+      {
+        "seed": 501,
+        "second": 444,
+        "issue": "hind paw 3.2 mm into the crest of the ledge (limit 3 mm)"
+      },
+      {
+        "seed": 502,
+        "second": 566,
+        "issue": "hind paw 3.1 mm into the crest of the ledge (limit 3 mm)"
+      }
+    ]
+  },
+  "regressionTests": 267
+}

@@ -17,8 +17,8 @@ areoles and separate radial spines; and irregular tapered shrub branches,
 curled leaves, and papery seeds. They are generated visual references rather
 than field photographs or scientific specimen records.
 
-The unmodified aloe and cactus PNGs are also bundled in `public/plants`.
-The material shader samples uninterrupted leaf/epidermis regions, excluding
+The page loads a 512-pixel piece of the aloe and of the cactus study, cut out and
+encoded as WebP by `tools/encode-assets.py` (`public/plants`). The material shader samples uninterrupted leaf/epidermis regions, excluding
 backgrounds and photographed spines. Geometry supplies the silhouette,
 thickness, teeth, areoles, and spines, while the sampled color and procedural
 micro-bump provide surface detail. The shrub study is used for form and color

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {dataTexture, mulberry32, tileFbm, tileNoise} from './Textures';
+import {loadPicture} from './Pictures';
 import {groundHeight} from './Ground';
 import {TANK} from './Case';
 import {BACK, FRONT, SIDE, GREENS, HIDE, LEDGE, LOG, WATER} from './Layout';
@@ -28,8 +29,7 @@ export function desertPlanting() {
 const aloePhoto = {value: new THREE.Texture()}, cactusPhoto = {value: new THREE.Texture()};
 
 export async function loadPlantReferences() {
-  const loader = new THREE.TextureLoader();
-  const maps = await Promise.all(['aloe', 'cactus'].map(name => loader.loadAsync(`./plants/${name}-reference.png`)));
+  const maps = await Promise.all(['aloe', 'cactus'].map(name => loadPicture(`./plants/${name}-skin.webp`)));
   for (const map of maps) {map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;}
   aloePhoto.value = maps[0]; cactusPhoto.value = maps[1];
 }
@@ -63,8 +63,9 @@ function surface(kind: 'aloe' | 'cactus' | 'sage') {
       shader.uniforms.uPlantKeyColor = foliageUniforms.uKeyColor;
       shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vPlantUv;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPlantUv=uv;');
-      // Sample uninterrupted cuticle, keeping photographed spines out of the skin map.
-      const roi = kind === 'aloe' ? 'vec4(.7422,.1016,.1465,.1465)' : 'vec4(.6087,.5410,.0944,.0830)';
+      // Sample uninterrupted cuticle, keeping photographed spines out of the skin map. The files
+      // are 512-pixel pieces around it, cut from the studies by tools/encode-assets.py.
+      const roi = kind === 'aloe' ? 'vec4(.2266,.2032,.4395,.2930)' : 'vec4(.3261,.5820,.2832,.1660)';
       shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>
 varying vec2 vPlantUv;
 uniform sampler2D uPlantPhoto;

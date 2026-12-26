@@ -253,6 +253,8 @@ export class LizardBrain {
   onLap?: (p: THREE.Vector3) => void;
   /** Each bite through a cricket's shell. */
   onCrunch?: (p: THREE.Vector3, strength: number) => void;
+  /** Each time its jaws close on leaves. */
+  onMunch?: (p: THREE.Vector3, strength: number) => void;
 
   constructor(readonly rig: LizardRig, readonly nav: Nav, readonly surface: Surface, readonly insects: Insects) {
     // Highest comfortable stretch of the sandstone ledge under the basking lamp: the whole
@@ -609,7 +611,7 @@ export class LizardBrain {
       if (gap < .0045) {
         d.bite(this.morsel, this.rig.mouth);
         this.needs.graze(); this.grazeBites++; this.grazeMisses = 0; this.missed = null;
-        this.onCrunch?.(this.rig.mouth, .35);
+        this.onMunch?.(this.rig.mouth, 1);
         this.chew = {rate: 11 + rnd() * 4, time: 2.2 + rnd() * 1.2};
         next('chew');
       } else if (this.grazeT > 2.5) {
@@ -628,6 +630,8 @@ export class LizardBrain {
       this.status = 'Chewing its greens';
       this.chewNod = .04 * Math.sin(this.grazeT * this.chew.rate);
       I.jaw = this.grazeT < .35 ? .1 : .1 + .2 * Math.max(0, Math.sin(this.grazeT * this.chew.rate));
+      const chews = (t: number) => Math.floor((t * this.chew.rate / Math.PI + 1) / 2);
+      if (this.grazeT > .35 && chews(this.grazeT) > chews(this.grazeT - dt)) this.onMunch?.(this.rig.mouth, 1 - .6 * this.grazeT / this.chew.time);
       if (this.grazeT > this.chew.time) next('swallow');
     } else {
       I.jaw = .02;
@@ -1579,6 +1583,7 @@ export class LizardBrain {
       const lat = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize().multiplyScalar(this.preySide);
       const upH = new THREE.Vector3().crossVectors(lat, fwd).normalize().multiplyScalar(this.preySide);
       const out = (0.006 + 0.004 * (1 - c.consumed)) * (1 - c.consumed * 0.7);
+      c.jaws = out;
       c.pos.copy(this.rig.mouth).addScaledVector(lat, out).addScaledVector(upH, -0.0022);
       c.group.position.copy(c.pos);
       // the cricket's head points out of the side of the mouth, its back up

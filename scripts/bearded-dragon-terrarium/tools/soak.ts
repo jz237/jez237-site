@@ -36,8 +36,6 @@ const original=Math.random;Math.random=()=>{state=(Math.imul(state,1664525)+1013
 const visitor=()=>{eventState=(Math.imul(eventState,1664525)+1013904223)>>>0;return eventState/4294967296;};
 const a=habitat(),b=a.brain as any,r=a.rig as any,I=r.inputs;
 const audit=new Audit(),skin=new SkinAudit(a.lizard,true);
-const g=new THREE.SphereGeometry(.001,4,2),m=new THREE.MeshBasicMaterial();
-const parts={body:g,wing:g,eye:g,seg:g,femur:g,spines:g,antenna:g,cercus:g,ovipositor:g,mats:{body:m,femur:m,wing:m,eye:m,leg:m,dark:m}};
 let crickets:Cricket[]=[];
 b.insects.available=()=>crickets.filter(c=>!c.eaten&&!c.caught&&(!c.airborne||c.pos.y<.4));
 b.insects.nearest=(p:THREE.Vector3)=>b.insects.available().sort((c,d)=>c.pos.distanceToSquared(p)-d.pos.distanceToSquared(p))[0]??null;
@@ -89,7 +87,7 @@ try{
         if(crickets.filter(c=>!c.caught&&!c.eaten).length<3){
           const nearby=visitor()<.65;
           const p=nearby?a.nav.nearestWalkable(I.x+(visitor()-.5)*.7,I.z+(visitor()-.5)*.45,a.nav.mainRegion):a.nav.randomPoint(visitor);
-          if(p){const c=new Cricket(new THREE.Vector3(p[0],.61,p[1]),parts);crickets.push(c);events.push({time:t,type:'feed',position:c.pos.toArray(),duringTransfer:r.motion.transferring});}
+          if(p){const c=new Cricket(new THREE.Vector3(p[0],.61,p[1]));crickets.push(c);events.push({time:t,type:'feed',position:c.pos.toArray(),duringTransfer:r.motion.transferring});}
         }else{events.push({time:t,type:'refill'});b.dish.refill();b.serveGreens();}
       }
       // One evening interval tests winding down, shelter and waking. Otherwise

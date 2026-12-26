@@ -9,8 +9,7 @@ import {at,bowl,dish,ledge,sand} from './places';
 // The real cricket controller and articulated legs, with tiny neutral meshes
 // instead of its canvas-textured materials (these tests run without WebGL).
 function cricket(x:number,z:number,y:number){
-  const g=new THREE.SphereGeometry(.001,4,2),m=new THREE.MeshBasicMaterial();
-  return new Cricket(new THREE.Vector3(x,y,z),{body:g,wing:g,eye:g,seg:g,femur:g,spines:g,antenna:g,cercus:g,ovipositor:g,mats:{body:m,femur:m,wing:m,eye:m,leg:m,dark:m}});
+  return new Cricket(new THREE.Vector3(x,y,z));
 }
 
 test('hunting clears old pauses while retaining safe departures from the bowls',()=>{

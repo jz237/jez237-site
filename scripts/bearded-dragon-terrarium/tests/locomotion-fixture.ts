@@ -2,6 +2,7 @@ import {readFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import * as THREE from 'three';
 import {LizardModel} from '../lib/LizardModel';
+import {unpackMesh} from '../lib/MeshFile';
 import {LizardRig} from '../lib/LizardRig';
 import {Surface} from '../lib/Surface';
 import {Nav} from '../lib/Nav';
@@ -10,8 +11,7 @@ import {LizardBrain} from '../lib/LizardBrain';
 export function model() {
   const base = new URL('../public/lizard/', import.meta.url);
   const data = JSON.parse(readFileSync(new URL('lizard.json', base), 'utf8'));
-  const bin = readFileSync(new URL(data.file, base));
-  return new LizardModel(data, bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength));
+  return new LizardModel(data, unpackMesh(data, gunzipSync(readFileSync(new URL(data.file, base)))));
 }
 
 /** Actual habitat meshes, including both bowls; geometry only, with coordinates rounded to one micron. */

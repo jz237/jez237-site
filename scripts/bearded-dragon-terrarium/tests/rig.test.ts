@@ -2,16 +2,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {gunzipSync} from 'node:zlib';
 import path from 'node:path';
 import * as THREE from 'three';
 import {LizardModel, LIZARD_SCALE, type LizardData} from '../lib/LizardModel';
 import {LizardRig} from '../lib/LizardRig';
+import {unpackMesh} from '../lib/MeshFile';
 
 const dir = path.resolve(import.meta.dirname, '..', 'public', 'lizard');
 function model() {
   const data = JSON.parse(readFileSync(path.join(dir, 'lizard.json'), 'utf8')) as LizardData;
-  const bin = readFileSync(path.join(dir, data.file));
-  return new LizardModel(data, bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength));
+  return new LizardModel(data, unpackMesh(data, gunzipSync(readFileSync(path.join(dir, data.file)))));
 }
 const flat = {heightAt: () => 0, normalAt: (_x: number, _z: number, out = new THREE.Vector3()) => out.set(0, 1, 0)};
 const pos = (m: THREE.Matrix4) => new THREE.Vector3().setFromMatrixPosition(m);

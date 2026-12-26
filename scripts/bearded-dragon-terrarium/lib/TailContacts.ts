@@ -69,10 +69,13 @@ export class TailContacts implements TailCollision {
 
   /** Static plant clearance, excluding the substrate their roots grow from. */
   overlapsSolid(point: THREE.Vector3, radius = .002) {
-    for(const solid of this.solids){
+    const {extents} = this, {x, y, z} = point, reach = radius+1e-9;
+    for(let i=0, k=0;i<this.solids.length;i++, k+=6){
+      if(x<extents[k]-reach || x>extents[k+3]+reach || y<extents[k+1]-reach || y>extents[k+4]+reach || z<extents[k+2]-reach || z>extents[k+5]+reach)continue;
+      const solid=this.solids[i];
       if(solid.box.distanceToPoint(point)>radius)continue;
-      if(!solid.mesh.closestPoint(point,solid.box.containsPoint(point)?Infinity:radius+1e-8))continue;
-      if(solid.mesh.distance<radius)return true;
+      // Only whether the surface is within the radius matters, not how far off it is: loading asks this millions of times.
+      if(solid.mesh.closestPoint(point,radius+1e-8) && solid.mesh.distance<radius)return true;
       if(solid.box.containsPoint(point) && this.contains(solid.mesh,point))return true;
     }
     return false;
@@ -107,11 +110,12 @@ export class TailContacts implements TailCollision {
     // A ray grazing a rough bevel can meet a reversed sliver before the entry
     // face. Require agreement from independent directions before ejecting a
     // point from a volume, especially inside an open arch or concave bowl.
-    let inside = 0;
+    let inside = 0, outside = 0;
     for (const direction of this.insideChecks) {
-      if (mesh.raycastFirst(point, direction) && mesh.normalAlong(direction) > .00001) inside++;
+      if (mesh.raycastFirst(point, direction) && mesh.normalAlong(direction) > .00001) inside++; else outside++;
+      if (inside === 2 || outside === 2) break;
     }
-    return inside >= 2;
+    return inside === 2;
   }
 
   private exitAboveFloor(mesh: MeshQueries, point: THREE.Vector3, margin: number) {

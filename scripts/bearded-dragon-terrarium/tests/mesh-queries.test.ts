@@ -43,6 +43,30 @@ test('flat mesh queries answer exactly as three-mesh-bvh does', () => {
   assert.ok(hits > 1000 && near > 4000, `${hits} hits, ${near} nearest points`);
 });
 
+test('whether a point touches the hardscape is told without measuring how far it is', () => {
+  const contacts = new TailContacts(hard.map((h: {mesh: THREE.Mesh}) => h.mesh), () => .073), random = mulberry32(33), spread = () => random() - .5;
+  const trees = hard.map(({mesh}: {mesh: THREE.Mesh}) => {
+    mesh.updateMatrixWorld(true);
+    const geometry = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld); geometry.computeBoundingBox();
+    return {tree: new MeshBVH(geometry), box: geometry.boundingBox!};
+  });
+  const ways = [new THREE.Vector3(0, 1, 0), new THREE.Vector3(.91, .21, .35).normalize(), new THREE.Vector3(-.35, .31, -.89).normalize()], ray = new THREE.Ray();
+  // The plain way: the distance itself, then all three rays.
+  const plain = (p: THREE.Vector3, radius: number) => trees.some(({tree, box}: {tree: MeshBVH; box: THREE.Box3}) => {
+    if (box.distanceToPoint(p) > radius) return false;
+    if (tree.closestPointToPoint(p)!.distance < radius) return true;
+    return box.containsPoint(p) && ways.filter(d => {const hit = tree.raycastFirst(ray.set(p, d), THREE.DoubleSide); return hit && hit.face!.normal.dot(d) > .00001;}).length >= 2;
+  });
+  const p = new THREE.Vector3(); let touching = 0;
+  for (let i = 0; i < 6000; i++) {
+    const {box} = trees[i % trees.length], radius = [.0001, .0035, .012][i % 3];
+    p.set(spread(), spread(), spread()).multiply(box.getSize(new THREE.Vector3()).addScalar(.02)).add(box.getCenter(new THREE.Vector3()));
+    const answer = plain(p, radius);
+    assert.equal(contacts.overlapsSolid(p, radius), answer); if (answer) touching++;
+  }
+  assert.ok(touching > 500 && touching < 5500, `${touching} of 6000 touch`);
+});
+
 test('a foothold query repeated from memory follows sand that has been dug since', () => {
   const surface = new Surface(new THREE.Mesh(), hard), fresh = () => ({y: 0, normal: new THREE.Vector3()});
   const at = {x: .1, z: .3}, before = {...surface.cast(at.x, at.z, .12, fresh())};

@@ -12,12 +12,11 @@ function dragon(seed:number,x=.02,z=.34,heading=0){
   const random=Math.random;let s=seed;
   Math.random=()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};
   const a=habitat(),b=a.brain as any,r=a.rig as any,I=r.inputs,all:Cricket[]=[];
-  const g=new THREE.SphereGeometry(.001,4,2),m=new THREE.MeshBasicMaterial();
   Object.assign(I,{x,z,heading,clearance:.95,chestLift:.15});r.reset();b.bodyTemp=b.envTemp=.6;
   for(let i=0;i<60;i++)r.update(1/60);
   b.insects={available:()=>all.filter(c=>!c.caught&&!c.eaten),nearest:()=>null};
   const on=(px:number,pz:number)=>{
-    const c=new Cricket(new THREE.Vector3(px,a.surface.heightAt(px,pz),pz),{body:g,wing:g,eye:g,seg:g,femur:g,spines:g,antenna:g,cercus:g,ovipositor:g,mats:{body:m,femur:m,wing:m,eye:m,leg:m,dark:m}});
+    const c=new Cricket(new THREE.Vector3(px,a.surface.heightAt(px,pz),pz));
     c.airborne=false;c.startle=()=>{};all.push(c);return c;
   };
   /** `far` from the middle of the body, `angle` round from straight ahead. */

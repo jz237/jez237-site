@@ -26,6 +26,8 @@ interface Rub {bone: number; local: THREE.Vector3; along: number; across: number
 export class Treads {
   /** Paws set down on sand in the last step. */
   readonly footfalls: Footfall[] = [];
+  /** How far the parts of the tail lying on sand were drawn over it in the last step, on average over the whole tail (m). */
+  rubbed = 0;
   private paws: Paw[];
   private belly: Rub[];
   /** `r`: from the axis to the tips of the scales, which is how the rig holds it off the ground; `half`: of the strip that marks the sand. */
@@ -118,9 +120,11 @@ export class Treads {
       t.now.copy(p); const h = this.over(p); t.touching = h - t.r < .0009 && h > 0;
       if (t.now.distanceTo(t.was) > Math.max(.0008, this.tracks.texel * .6)) moved = true;
     });
+    this.rubbed = 0;
     if (!moved) return;
     tail.forEach((t, i) => {
       if (!t.touching) return;
+      this.rubbed += t.was.distanceTo(t.now) / tail.length;
       const next = tail[i + 1], depth = .8 + t.half * 110;
       if (!next?.touching) {
         if (t.wasTouching) this.tracks.drag(t.was.x, t.was.z, t.now.x, t.now.z, t.half, depth);

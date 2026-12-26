@@ -4,19 +4,24 @@
   The desert log uses the original 2K diffuse, OpenGL normal, packed ambient
   occlusion/roughness, and displacement maps. Surface displacement is applied to
   the closed branch geometry used for both drawing and collision. Download URLs
-  and SHA-256 checksums: materials/rough_wood/PROVENANCE.json.
+  and SHA-256 checksums: materials/rough_wood/PROVENANCE.json. The displacement
+  map is served as downloaded; the other three are re-encoded as WebP at the same
+  size, and the downloaded files are kept in the source under
+  `references/source-textures/rough_wood/`.
 
 - Dead Tree Trunk 02, photography by Jenelle van Heerden, processing by Rico Cilliers. https://polyhaven.com/a/dead_tree_trunk_02
 - Rock Moss Set 01, Kless Gyzen. https://polyhaven.com/a/rock_moss_set_01
 - CC0 dedication: https://polyhaven.com/license
 
-The retained original GLTF assets and 2K maps are served locally. The current
-desert log uses custom closed branch geometry with the Rough Wood maps listed
-above. The Poly Haven assets are CC0 and were downloaded without purchase.
+The original GLTF asset and 2K maps of Dead Tree Trunk 02 are retained in the
+source under `references/source-textures/dead_tree_trunk_02/` and not served. The
+current desert log uses custom closed branch geometry with the Rough Wood maps
+listed above. The Poly Haven assets are CC0 and were downloaded without purchase.
 
 - Desert plant studies: generated through fal with `openai/gpt-image-2`,
-  medium quality, 1536 × 1024, text-to-image. Aloe and cactus reference PNGs
-  are bundled in `plants/`; clean cuticle regions supply material color.
+  medium quality, 1536 × 1024, text-to-image. A 512-pixel piece of the aloe and
+  of the cactus study, holding a clean cuticle region, is bundled in `plants/` as
+  WebP and supplies material color.
   Leaf shape, thickness, teeth, cactus ribs, areoles, spines, flower petals,
   shrub branches, leaves, and seeds are custom 3D geometry. All three study
   images, original prompts, generation settings, and result checksums are

@@ -27,6 +27,7 @@ import {LOOSE_TOP} from './lib/SandGround';
 import {Treads} from './lib/Treads';
 import {AdaptiveQuality,qualityLevels} from './lib/AdaptiveQuality';
 import {View} from './lib/View';
+import {Sound} from './lib/Sound';
 
 const params=new URLSearchParams(location.search);
 const $=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
@@ -42,6 +43,7 @@ export class DesertTerrarium {
   readonly ready:Promise<void>;
   surface!:Surface; nav!:Nav; lizard!:LizardModel; rig!:LizardRig; brain!:LizardBrain; insects!:Insects; dish!:Dish; grains!:SandGrains; treads!:Treads;
   hours=Number(params.get('hours')??11.5);time=0;readonly view:View;private room?:THREE.WebGLRenderTarget;dayRunning=false;feeding=false;frames=0;
+  readonly sound=new Sound(this.camera);
   private lastTime=0;private nextReadout=0;private toastTimer=0;private wasNight=false;private lap=0;
   // Biological and motion timings use real seconds; only the optional lamp
   // schedule accelerates the day. Rendering interpolates completed contact poses.
@@ -71,36 +73,44 @@ export class DesertTerrarium {
     document.addEventListener('visibilitychange',()=>{this.lastTime=0;this.quality.resetWindow();});
     r.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();this.stopAnimation();this.say('The display is paused while graphics recover…');});
     r.domElement.addEventListener('webglcontextrestored',()=>{void this.ready.then(async()=>{
-      this.lightRoom();await r.compileAsync(this.scene,this.camera);this.lastTime=0;this.draw();
+      this.lightRoom();await this.compile(this.scene);this.lastTime=0;this.draw();
       if(!Number(params.get('frames')))this.startAnimation();this.say('Display restored');
     }).catch(e=>{console.error(e);this.fail('The graphics processor could not restore the display. Reload to reopen the terrarium.');});});
     this.ready=this.load();
   }
   private async load() {
-    await this.habitat.ready;
+    // Everything is fetched together, and the graphics card compiles what is there while the rest arrives and the ground is measured.
+    void this.compile(this.scene);
+    const [lizard]=await Promise.all([LizardModel.load('./lizard/').then(l=>{void this.compile(l.root);return l;}),this.habitat.ready]);
+    void this.compile(this.scene);
     this.dish=new Dish({heightAt:groundHeight},FOOD_DISH.x,FOOD_DISH.z,this.habitat.stonePhoto);this.scene.add(this.dish.group);
     this.surface=new Surface(this.habitat.ground,[...this.habitat.hard,{mesh:this.dish.bowl,kind:SurfaceKind.Rock}],.004);
     for(const root of this.habitat.roots)this.surface.sand.pin(root);
     for(const plant of this.habitat.plants)plant.constrainToHardscape((point,radius)=>this.surface.tailContacts.overlapsSolid(point,radius));
     this.nav=new Nav(this.surface,this.habitat.obstacles);
     this.insects=new Insects(this.surface,this.nav);this.scene.add(this.insects.group);
-    this.lizard=await LizardModel.load('./lizard/');this.lizard.setMorph(params.get('morph')??'normal');this.scene.add(this.lizard.root);
+    this.lizard=lizard;this.lizard.setMorph(params.get('morph')??'normal');this.scene.add(this.lizard.root);
     this.rig=new LizardRig(this.lizard,this.surface);this.brain=new LizardBrain(this.rig,this.nav,this.surface,this.insects);this.brain.dish=this.dish;
     this.grains=new SandGrains(this.surface,LOOSE_TOP);this.scene.add(this.grains.mesh);
     this.treads=new Treads(this.rig,this.surface,this.habitat.sand.settle(this.surface,this.trackBudget,this.habitat.stands));this.setSand();
-    this.brain.plants=[...this.habitat.roots];this.brain.onDig=(at,dir,strength,count)=>this.grains.spray(at,dir,strength,count);
-    this.poseInterpolation=new PoseInterpolation([...this.lizard.bones,this.camera],this.lizard.channels(),()=>[...this.insects.group.children,...this.dish.group.children.filter(o=>o.name==='mouthful')]);
-    this.brain.onLap=()=>this.lap=1;
+    this.brain.plants=[...this.habitat.roots];this.brain.onDig=(at,dir,strength,count)=>{this.grains.spray(at,dir,strength,count);this.sound.dig(at,strength,count>9);};
+    this.poseInterpolation=new PoseInterpolation([...this.lizard.bones,this.camera],this.lizard.channels(),()=>[...this.insects.moving(),...this.dish.group.children.filter(o=>o.name==='mouthful')]);
+    this.brain.onLap=at=>{this.lap=1;this.sound.lap(at);};this.sound.listen(this);
     this.bind();this.applyClimate(0);this.view.begin(this.rig.inputs.x);
     const sim=Number(params.get('sim')??0);for(let t=0;t<sim;t+=1/30)this.simulate(1/30);
     const c=params.get('cam')?.split(',').map(Number),tg=params.get('target')?.split(',').map(Number);
     if(c?.length===3||tg?.length===3)this.view.touched();if(c?.length===3)this.camera.position.set(c[0],c[1],c[2]);if(tg?.length===3)this.controls.target.set(tg[0],tg[1],tg[2]);this.controls.update();
     if(params.get('follow')==='1')this.setFollow(true);
-    await this.renderer.compileAsync(this.scene,this.camera);
+    await this.compile(this.scene);
     this.draw();document.body.classList.add('ready');Object.assign(window,{desertReady:true});
     const count=Number(params.get('frames')??0);
     if(count){for(let i=0;i<count;i++){this.simulate(1/30);this.drawPose(1);}return;}
     this.startAnimation();
+  }
+  /** Compiles for the target the scene is drawn into: a shader for the screen itself would be another one, never used. */
+  private compile(part:THREE.Object3D){
+    this.renderer.setRenderTarget(this.post.sceneRT);const done=this.renderer.compileAsync(part,this.camera,this.scene);
+    this.renderer.setRenderTarget(null);return done;
   }
   /** Texels of sand that can hold tracks: a phone's screen cannot show a finer print, nor need it store one. */
   private get trackBudget(){return this.modest?9e5:2.4e6;}
@@ -139,8 +149,8 @@ export class DesertTerrarium {
   private simulationStep(dt:number) {
     this.time+=dt;
     if(this.dayRunning)this.hours=(this.hours+dt*.1)%24;
-    this.applyClimate(dt);this.insects.update(dt);this.brain.cameraPos.copy(this.camera.position);this.brain.update(dt);this.updatePlants(dt);
-    this.treads.step(dt);for(const c of this.insects.crickets)this.treads.insect(c);this.habitat.sand.tracks?.relax(dt);
+    this.applyClimate(dt);this.insects.dragon=this.rig.snout;this.insects.update(dt);this.brain.cameraPos.copy(this.camera.position);this.brain.update(dt);this.updatePlants(dt);
+    this.treads.step(dt);for(const c of this.insects.crickets)this.treads.insect(c);this.habitat.sand.tracks?.relax(dt);if(this.sound.on)this.sound.step(dt);
     // Hollows slump level in time, except where the animal is.
     this.surface.sand.relax(dt,{x:this.rig.inputs.x,z:this.rig.inputs.z,r:.18});this.grains.update(dt);
     this.lap=Math.max(0,this.lap-dt*.45);this.habitat.ripple(this.lap);
@@ -212,6 +222,7 @@ export class DesertTerrarium {
     $('reset').onclick=()=>{this.setFollow(false);this.view.reset();};
     $('full').onclick=()=>{if(document.fullscreenElement)void document.exitFullscreen();else void document.documentElement.requestFullscreen?.();};
     const hide=()=>{const on=document.body.classList.toggle('no-ui');$('show').hidden=!on;};$('hide').onclick=hide;$('show').onclick=hide;
+    $('sound').onclick=()=>{if(!this.sound.toggle())this.say('This browser cannot play sound here.');$('sound').setAttribute('aria-pressed',String(this.sound.on));};
     const explore=`Drag to orbit · ${this.closer} to explore`;$('hint').textContent=explore;
     const tool=(feeding:boolean)=>{this.feeding=feeding;$('feed').setAttribute('aria-pressed',String(feeding));$('observe').setAttribute('aria-pressed',String(!feeding));$('hint').textContent=feeding?'Tap inside to drop a cricket':explore;};
     $('feed').onclick=()=>{tool(true);this.feed();};$('observe').onclick=()=>tool(false);
@@ -219,7 +230,7 @@ export class DesertTerrarium {
     const morph=()=>{const order=['normal','red','citrus','hypo'],n=order[(order.indexOf(this.lizard.morph)+1)%order.length];this.lizard.setMorph(n);$('morph').textContent=`Colour · ${n[0].toUpperCase()+n.slice(1)}`;};$('morph').onclick=morph;
     $('hours').oninput=()=>{this.hours=Number(($('hours') as HTMLInputElement).value);this.applyClimate(0);this.updateUI();};
     $('play').onclick=()=>{this.dayRunning=!this.dayRunning;$('play').textContent=this.dayRunning?'Ⅱ':'▶';$('play').setAttribute('aria-pressed',String(this.dayRunning));};
-    addEventListener('keydown',e=>{if(e.target instanceof HTMLInputElement)return;const k=e.key.toLowerCase();if(k==='f')$('follow').click();if(k==='m')morph();if(k==='h')hide();if(k==='r')$('reset').click();if(k==='1')tool(false);if(k==='2'){$('feed').click();}});
+    addEventListener('keydown',e=>{if(e.target instanceof HTMLInputElement)return;const k=e.key.toLowerCase();if(k==='f')$('follow').click();if(k==='m')morph();if(k==='h')hide();if(k==='r')$('reset').click();if(k==='s'&&!e.repeat&&!e.ctrlKey&&!e.metaKey)$('sound').click();if(k==='1')tool(false);if(k==='2'){$('feed').click();}});
     let down={x:0,y:0},ray=new THREE.Raycaster();
     const cast=(e:PointerEvent)=>{const b=this.renderer.domElement.getBoundingClientRect();ray.setFromCamera(new THREE.Vector2((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1),this.camera);};
     const canvas=this.renderer.domElement;
