@@ -19,7 +19,7 @@
   <div class="scene-badge"><span class="dot"></span><span id="scene-status">PREPARING STUDIO</span></div>
   <div id="loading" class="loading" role="status"><span class="spinner"></span><strong>Bringing the Model S into focus</strong><span id="load-progress">Loading the 3D model…</span></div>
   <div id="error" class="error" hidden role="alert"><h2>The studio couldn’t start</h2><p id="error-message">This demo needs a browser with WebGL 2 enabled.</p><button onclick="location.reload()">Try again</button><a class="fallback-link" href="infographic">Explore the illustrated breakdown →</a></div>
-  <div id="labels" class="labels" role="group" aria-label="Featured components"></div><div id="tooltip" class="tooltip" hidden></div>
+  <div id="diagram" aria-hidden="true" hidden></div><div id="labels" class="labels" role="group" aria-label="Featured components"></div><div id="tooltip" class="tooltip" hidden></div>
   <div id="board-header" class="board-header" hidden><div><span class="eyebrow">EVERY PIECE / ONE SCREEN</span><h2>The parts collection.</h2><p>Individually scaled for visibility. Drag to pan; scroll or pinch to inspect.</p></div><div><strong id="board-count">308 / 308 PIECES</strong><button id="fit-parts">Fit every part</button><button id="return-car">Return to car</button></div></div>
   <div class="view-toolbar" aria-label="Camera views"><button data-view="hero" class="active" title="Three-quarter view">Perspective</button><button data-view="side">Side</button><button data-view="front">Front</button><button data-view="rear">Rear</button><button data-view="top">Top</button><button id="pins" aria-pressed="true" aria-label="Show part markers">Pins</button></div>
   <p class="gesture-hint">Drag to orbit <span>·</span> Scroll to zoom <span>·</span> Click a part</p>
@@ -38,6 +38,7 @@
    <div class="studio-modes" role="group" aria-label="Explore the car">
     <button data-mode="inspect" aria-pressed="true" aria-controls="panel-inspect" disabled>Inspect</button>
     <button data-mode="operate" aria-pressed="false" aria-controls="panel-operate" disabled>Operate</button>
+    <button data-mode="systems" aria-pressed="false" aria-controls="panel-systems" disabled>Systems</button>
    </div>
    <button id="panel-toggle" type="button" aria-controls="panel-scroll" aria-expanded="true" aria-label="Collapse controls"><span></span></button>
   </div>
@@ -80,6 +81,7 @@
    </section>
   </div>
   <div id="panel-operate" class="panel-body" hidden></div>
+  <div id="panel-systems" class="panel-body operation" hidden></div>
   <div class="shared-tools">
    <section class="control-section illumination"><h3 class="eyebrow">Lighting</h3>
     <div class="lighting-presets" role="group" aria-label="Studio lighting">

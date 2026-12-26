@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 // Fit the silhouette to a safe area, allowing for perspective and the projecting battery.
 // Each preset needs only a few cached poses, even when scrubbing the 308-piece view.
-const directions = {hero:[6,2.55,6.8],side:[1,.045,0],front:[0,.075,1],top:[0,1,.0001],rear:[-5,2.45,-7.5],passenger:[-6,2.55,6.8],leftRear:[6,2.55,-6.8],rightRear:[-6,2.55,-6.8]};
+const directions = {drive:[5,6.8,4.75],plug:[6,5.3,-4.5],suspension:[6,3.4,4.8],airflow:[8,1.15,.35],hero:[6,2.55,6.8],side:[1,.045,0],front:[0,.075,1],top:[0,1,.0001],rear:[-5,2.45,-7.5],passenger:[-6,2.55,6.8],leftRear:[6,2.55,-6.8],rightRear:[-6,2.55,-6.8]};
 const {Vector3,MathUtils}=THREE;
 
 export function makeFraming(parts,camera){

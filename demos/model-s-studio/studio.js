@@ -6,6 +6,8 @@ import { OrbitControls } from './vendor/OrbitControls.js';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { PartsBoard } from './parts-board.js';
 import { finishMaterial } from './materials.js?v=3';
+import {createEngineering} from './engineering.js';
+import {createSystemPanel,studies} from './system-controls.js';
 import {createRig} from './vehicle-rig.js';
 import {createVehicle} from './vehicle-state.js';
 import {attachVehicleControls} from './vehicle-controls.js';
@@ -19,18 +21,20 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const state = { mode:'inspect',ready:false, amount:0, target:0, sequence:false, sequenceTime:0, selected:null, isolated:false, system:'all', cabin:false, labels:false, paint:'#aeb7c2', view:'hero', board:false, pins:true, ghost:false, placing:null };
 const embedded=document.documentElement.classList.contains('tour-embed');
 const vehicle=createVehicle({independent:embedded});
+let engineering,systemsPanel,engineeringView='drive';
 let inspector, lighting, dirty=true,rig,vehicleControls,rigPose='',lastFocus='';
 const highlight=new THREE.Color('#41dcb0');
 // A Fresnel silhouette keeps the body legible without compounding the original
 // materials' alpha tests, glass and reflective coatings over an internal part.
 const ghostSurface=new THREE.ShaderMaterial({
+ uniforms:{density:{value:1}},
  transparent:true,depthWrite:false,side:THREE.FrontSide,
  vertexShader:`varying vec3 n; varying vec3 eye;
  void main(){vec4 p=modelViewMatrix*vec4(position,1.); n=normalMatrix*normal; eye=-p.xyz; gl_Position=projectionMatrix*p;}`,
- fragmentShader:`varying vec3 n; varying vec3 eye;
+ fragmentShader:`uniform float density; varying vec3 n; varying vec3 eye;
  void main(){
   float rim=pow(1.-abs(dot(normalize(n),normalize(eye))),3.);
-  gl_FragColor=vec4(.44,.71,.85,.024+rim*.19);
+  gl_FragColor=vec4(.44,.71,.85,density*(.024+rim*.19));
  }`
 });
 const parts = [], raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2();
@@ -132,11 +136,14 @@ async function loadModel() {
  setupModes();
   updateList();updateUI();setView('hero',true);
  // Tour controls and diagnostics for geometry and interaction validation.
- window.modelSStudio={setMode,operate:(name,value)=>{setMode('operate');vehicle.set({[name]:value});focusMechanism(name)},getState:()=>({mode:state.mode,vehicle:vehicle.get(),motion:rig?.read(),view:state.view,lighting:lighting.mode,ready:state.ready,pieces:parts.length,visible:parts.filter(p=>p.mesh.visible).length,amount:state.amount,target:state.target,selected:state.selected?.label??null,ghost:state.ghost,placing:!!state.placing,pins:state.pins,isolated:state.isolated,system:state.system,cabin:state.cabin,board:state.board,paint:state.paint,triangles:renderer.info.render.triangles,drawCalls:renderer.info.render.calls}),getParts:()=>parts.map(p=>({id:p.id,name:p.name,group:p.group,position:p.mesh.position.toArray(),base:p.base.toArray(),schematic:p.schematic})),getBoardRectangles:()=>board.rectangles(),showTourView:name=>{if(!['exterior','exploded','battery'].includes(name))return false;reset();document.querySelector('[data-color="#aeb7c2"]').click();if(name==='exploded')setAmount(1);if(name==='battery')$('battery-view').click();return true;}};
- const initialView=new URLSearchParams(location.search).get('view');if(initialView==='operate')setMode('operate');if(initialView==='parts')toggleBoard(true);if(initialView==='battery')$('battery-view').click();
+ window.modelSStudio={setMode,showSystem,operate:(name,value)=>{setMode('operate');vehicle.set({[name]:value});focusMechanism(name)},getState:()=>({mode:state.mode,engineering:engineering?.read(),vehicle:vehicle.get(),motion:rig?.read(),view:state.view,lighting:lighting.mode,ready:state.ready,pieces:parts.length,visible:parts.filter(p=>p.mesh.visible).length,amount:state.amount,target:state.target,selected:state.selected?.label??null,ghost:state.ghost,placing:!!state.placing,pins:state.pins,isolated:state.isolated,system:state.system,cabin:state.cabin,board:state.board,paint:state.paint,triangles:renderer.info.render.triangles,drawCalls:renderer.info.render.calls}),getParts:()=>parts.map(p=>({id:p.id,name:p.name,group:p.group,position:p.mesh.position.toArray(),base:p.base.toArray(),schematic:p.schematic})),getBoardRectangles:()=>board.rectangles(),showTourView:name=>{if(!['exterior','exploded','battery'].includes(name))return false;reset();document.querySelector('[data-color="#aeb7c2"]').click();if(name==='exploded')setAmount(1);if(name==='battery')$('battery-view').click();return true;}};
+ const initialView=new URLSearchParams(location.search).get('view');const study=new URLSearchParams(location.search).get('system');
+ if(initialView==='systems'||Object.hasOwn(studies,study))showSystem(study||'drive',true);
+ if(initialView==='operate')setMode('operate');if(initialView==='parts')toggleBoard(true);if(initialView==='battery')$('battery-view').click();
 }
 
 function pick(e){const rect=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1);raycaster.setFromCamera(pointer,camera);
+ if(state.mode==='systems')return null;
  if(state.mode==='operate'){
   const m=raycaster.intersectObjects(rig.pickables,false)[0]?.object;
   return m?.userData.action?m:null;
@@ -163,7 +170,7 @@ function setupModes(){
  });
 }
 function setMode(next){
- if(!['inspect','operate'].includes(next))return false;
+ if(!['inspect','operate','systems'].includes(next))return false;
  if(state.mode===next)return true;
  if(state.board)toggleBoard(false);
  stopSequence();cancelPlacement();viewTween=null;followSeparation=false;
@@ -180,13 +187,36 @@ function setMode(next){
  }
  $('panel-scroll').scrollTop=0;$('tooltip').hidden=true;
  model.visible=next==='inspect';
+ if(next!=='inspect'&&!rig){rig=createRig({parts,reduce:reducedMotion});scene.add(rig.root)}
  if(next==='operate'){
-  if(!rig){rig=createRig({parts,reduce:reducedMotion});scene.add(rig.root)}
   rig.sync(vehicle.get());vehicleControls.group('access',false);
  }
  if(rig)rig.root.visible=next==='operate';
+ $('diagram').hidden=next!=='systems';
+ if(next==='systems'&&!engineering){
+  engineering=createEngineering(parts,rig,ghostSurface,reducedMotion);
+  scene.add(engineering.root);
+  systemsPanel=createSystemPanel(engineering,(name,immediate)=>{
+   engineeringView=name;delete $('diagram').dataset.ready;lighting.invalidate();setView('hero',immediate);
+  });
+  systemsPanel.show('drive');
+ }
+ if(engineering)engineering.root.visible=next==='systems';
+ lighting.invalidate();
  setView('hero');dirty=true;
  return true;
+}
+function showSystem(name,immediate=false){
+ if(!Object.hasOwn(studies,name))return false;
+ setMode('systems');
+ return systemsPanel.show(name,immediate);
+}
+function studyView(name){
+ const preset={charge:'plug',suspension:'suspension',airflow:'airflow'}[engineeringView]||'drive';
+ const {to,target}=frameCar(name==='hero'?preset:name,0);
+ const distance=engineeringView==='airflow'?1.47:engineeringView==='charge'?1.16:1;
+ to.sub(target).multiplyScalar(distance).add(target);
+ return {to,target};
 }
 function focusMechanism(key){
  if(state.mode!=='operate')return;
@@ -216,7 +246,7 @@ function setView(name,immediate=false){
  dirty=true;
  if(state.board){toggleBoard(false);}
  state.view=name;
- const {to:destination,target}=state.mode==='operate'?operatingView(name):frameCar(name,state.amount);
+ const {to:destination,target}=state.mode==='operate'?operatingView(name):state.mode==='systems'?studyView(name):frameCar(name,state.amount);
  followSeparation=Math.abs(state.amount-state.target)>.00001;
  if(immediate||reducedMotion){camera.position.copy(destination);controls.target.copy(target);viewTween=null;}else viewTween={start:performance.now(),from:camera.position.clone(),to:destination,fromTarget:controls.target.clone(),toTarget:target,orbit:true};
  document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===name));
@@ -240,7 +270,7 @@ function updateUI(){
  $('amount').textContent=percent+'%';
  $('assembly-state').textContent=explodeTween?(state.target>state.amount?'Separating…':'Reassembling…'):state.target<.01?'Assembled':state.target<1?'Layers':'Fully exploded';
  $('explode-button').textContent=state.target>.5?'Reassemble':'Explode model';
- $('scene-status').textContent=state.mode==='operate'?'VEHICLE CONTROLS':state.board?'ALL-PARTS BOARD':state.ghost&&!state.isolated?'X-RAY / IN CONTEXT':state.isolated?'ISOLATED COMPONENT':state.cabin?'CABIN STUDY':state.system!=='all'?`${state.system.toUpperCase()} STUDY`:state.target>.01?'EXPLODED STUDY':'LIVE 3D / MODEL S PLAID';
+ $('scene-status').textContent=state.mode==='systems'?'SCHEMATIC / SYSTEMS':state.mode==='operate'?'VEHICLE CONTROLS':state.board?'ALL-PARTS BOARD':state.ghost&&!state.isolated?'X-RAY / IN CONTEXT':state.isolated?'ISOLATED COMPONENT':state.cabin?'CABIN STUDY':state.system!=='all'?`${state.system.toUpperCase()} STUDY`:state.target>.01?'EXPLODED STUDY':'LIVE 3D / MODEL S PLAID';
 }
 function updateList(){inspector?.refresh(true)}
 function updateVisibility(){
@@ -329,6 +359,10 @@ function sequenceButton(playing){
 }
 function stopSequence(){explodeTween=null;state.sequence=false;sequenceButton(false);}
 function reset(){
+ if(state.mode==='systems'){
+  engineering.setRunning(!reducedMotion);engineering.setSpeed(1);engineering.bump('all');
+  systemsPanel.show('drive');return;
+ }
  if(state.mode==='operate'){vehicle.reset();rigPose=lastFocus='';vehicleControls.group('access',false);setView('hero');return}
  if(state.board)toggleBoard(false);stopSequence();controls.minDistance=2.5;state.target=0;state.system='all';state.cabin=false;state.isolated=false;state.labels=false;state.pins=true;$('pins').setAttribute('aria-pressed','true');state.view='hero';controls.autoRotate=false;$('system').value='all';$('search').value='';for(const id of ['cabin','rotate','label-toggle'])$(id).setAttribute('aria-pressed','false');selectPart(null);updateList();updateUI();setView('hero');}
 function bindControls(){
@@ -393,13 +427,17 @@ function tick(now){
  }
  if(viewTween)advanceCamera(now);
  vehicle.tick(now);
- const mechanical=state.mode==='operate'&&rig.update(dt,now);
+ const mechanical=state.mode==='systems'?engineering.update(dt):state.mode==='operate'&&rig.update(dt,now);
  const moved=controls.update(dt);
+ const redrawLabels=dirty||moved||transitioning;
  if(!state.ready)return;
  if(!dirty&&!moved&&!mechanical&&!changing&&!transitioning&&!controls.autoRotate)return;
  dirty=false;
  camera.updateMatrixWorld();
  lighting.update({state,time:now,moving:moved||changing||transitioning||mechanical,changed:changing,mechanical});
  renderer.render(scene,camera);
+ if(state.mode==='systems'&&(redrawLabels||!$('diagram').dataset.ready)){
+  systemsPanel.label(camera);$('diagram').dataset.ready='true';
+ }
  inspector.updateMarkers(camera,document.documentElement.classList.contains('tour-embed'));
 }

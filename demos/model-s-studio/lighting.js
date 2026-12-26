@@ -146,7 +146,7 @@ export function createLighting(scene,renderer,camera){
   deck.visible=!state.board;
   if(state.board)return;
   const spread=state.amount, full=(!state.isolated&&!state.cabin&&state.system==='all'&&!state.ghost);
-  const shading=full?1-THREE.MathUtils.smoothstep(spread,0,.36):0;
+  const shading=full&&state.mode!=='systems'?1-THREE.MathUtils.smoothstep(spread,0,.36):0;
   // Translate the entire pedestal below the lowest loose tire as parts spread.
   deck.position.y=-1.36*THREE.MathUtils.smoothstep(spread,.36,1);
   lightEdge.value=(state.isolated?.045:.12*spread);
