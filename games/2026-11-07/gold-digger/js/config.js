@@ -253,6 +253,8 @@ export const REWARDS = [
   { key: 'pick-malachite', kind: 'pick', name: 'MALACHITE PICK', how: 'Collect 5 mineral specimens', need: (j) => [(j.mineral || []).length, 5], mat: { color: 0x1fae6a, metalness: 0.3, roughness: 0.25, emissive: 0x04301a } },
   { key: 'pick-ember', kind: 'pick', name: 'EMBER PICK', how: 'Finish 40 contracts', need: (j) => [Math.min(j.jobs || 0, 40), 40], mat: { color: 0xff6a2a, metalness: 0.6, roughness: 0.3, emissive: 0xa02a00 } },
   { key: 'pick-opal', kind: 'pick', name: 'OPAL PICK', how: 'Collect all 15 mineral specimens', need: (j) => [(j.mineral || []).length, 15], mat: { color: 0xd8f4ff, metalness: 0.2, roughness: 0.08, emissive: 0x2a6a8a } },
+  { key: 'lamp-home', kind: 'lamp', name: 'HEARTHLIGHT', col: 0xffb46a, how: 'Bring home 5 lost miners', need: (j) => [(j.folk || []).length, 5] },
+  { key: 'pick-founder', kind: 'pick', name: 'FOUNDER\'S PICK', how: 'Finish 9 building stages in your camp', need: (j) => [Math.min(j.built || 0, 9), 9], mat: { color: 0x3a6ad8, metalness: 0.8, roughness: 0.2, emissive: 0x081a4a } },
   { key: 'gentle', kind: 'perk', name: 'GENTLE HANDS', desc: 'Critters no longer run from you', how: 'Catch 5 kinds of cave critter', need: (j) => [(j.critter || []).length, 5] },
   { key: 'haggler', kind: 'perk', name: 'HAGGLER', desc: 'The mole trader takes a quarter off', how: 'Finish 10 contracts', need: (j) => [Math.min(j.jobs || 0, 10), 10] },
   { key: 'longstreak', kind: 'perk', name: 'LONG STREAK', desc: 'Gold streaks last twice as long', how: 'Finish 20 contracts', need: (j) => [Math.min(j.jobs || 0, 20), 20] },
@@ -271,5 +273,9 @@ export const MEDALS = [
   ['critters5', 'CRITTER FRIEND', 'Catch 5 kinds of critter'], ['critters15', 'NATURALIST', 'Catch all 15 kinds of critter'], ['minerals5', 'ROCK HOUND', 'Collect 5 mineral specimens'], ['minerals15', 'GEOLOGIST', 'Collect all 15 mineral specimens'],
   ['sweep', 'CLEAN SWEEP', 'Finish all three contracts in a level'], ['jobs25', 'COMPANY MAN', 'Finish 25 contracts'], ['stars45', 'STAR MINER', 'Earn 45 contract stars'], ['streak25', 'MIDAS TOUCH', 'Reach a gold streak of 25'],
   ['ratking', 'RAT CATCHER', 'Rob 5 pack rats'], ['maestro', 'MAESTRO', 'Solve 5 singing crystals'], ['angler', 'ANGLER', 'Land 5 kinds of fish'], ['daily3', 'REGULAR', 'Dig the Daily Dig 3 days running'],
+  ['rescue1', 'NOT ALONE', 'Lead a lost miner to the lift'], ['rescue8', 'SEARCH PARTY', 'Bring home 8 different miners'], ['rescue15', 'NOBODY LEFT BEHIND', 'Bring home all 15 lost miners'],
+  ['bell3', 'RUNNING LATE', 'Win 3 gold runs'], ['gilt3', 'ALL THAT GLITTERS', 'See off 3 gilded creatures'], ['rush', 'FIVE FOR FIVE', 'Beat the Boss Rush'],
+  ['cartclean', 'WHITE KNUCKLES', 'Finish a cart ride without a bump'], ['cart2k', 'END OF THE LINE', 'Ride a runaway cart 2,000 metres'],
+  ['camp6', 'FOUNDER', 'Put up all six buildings in your camp'], ['camp18', 'BOOM TOWN', 'Finish every building in your camp'],
   ['lamps50', 'LAMPLIGHTER', 'Light 50 old lanterns'], ['smash200', 'BULL IN A MINE', 'Smash 200 crates, barrels and urns'],
 ];

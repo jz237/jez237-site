@@ -4,7 +4,7 @@ import * as THREE from '../vendor/three.module.min.js';
 import * as M2 from './models2.js?v=22';
 import * as MD from './models.js?v=22';
 import { CALM } from './fx.js?v=22';
-import { BUFFS, CRITTERS, MINERALS, FISH } from './content.js?v=22';
+import { BUFFS, CRITTERS, MINERALS, FISH, FOLK, TRADES } from './content.js?v=22';
 
 const FARX = 24, FARY = 16;                       // further from the camera than this a thing is not drawn (never on screen)
 const rgb = (hex, k = 1) => { const c = new THREE.Color(hex); return [c.r * k, c.g * k, c.b * k]; };
@@ -18,9 +18,10 @@ const BUILD = {
   lamp: () => M2.lampPost(), critter: (t) => M2.critter(t.sp), rat: () => M2.packRat(), chimes: () => M2.chimes(), chute: () => M2.chute(), shrine: () => M2.shrine(),
   trader: (t) => { const m = M2.trader(); m.wares = t.wares.map((w) => { const g = new THREE.Group(), i = obj(M2.ware(w.k)); g.add(i); g.position.set(w.x - t.x, 0.9, 0.08); m.group.add(g); return g; }); return m; },
   sign: (t) => M2.signpost(t.dir), cart: () => MD.cart(), geode: (t) => M2.geodeShut(MINERALS[t.sp][2], t.v), buff: (t) => M2.buffOrb(t.b, BUFFS[t.b].hex), bounce: () => M2.bounceCap(), wisp: () => M2.wisp(),
+  miner: (t, R) => { const d = R.miner(t.who); return { group: d.root, dig: d }; }, bell: () => M2.bellPost(),
   rod: () => { const m = M2.rodStand(); m.bob = M2.bobber(); m.group.add(m.bob); return m; }, tnt: () => M2.tnt(),
 };
-const Z = { lamp: -0.75, chimes: -0.55, chute: -0.75, shrine: -1.0, trader: -0.75, sign: -0.7, rod: -0.3, crate: -0.15, barrel: -0.15, urn: -0.15, cart: 0, geode: 0.05, critter: 0.35, rat: 0.25, buff: 0.2, bounce: 0, wisp: 0.5, tnt: 0 };
+const Z = { bell: -0.6, lamp: -0.75, chimes: -0.55, chute: -0.75, shrine: -1.0, trader: -0.75, sign: -0.7, rod: -0.3, crate: -0.15, barrel: -0.15, urn: -0.15, cart: 0, geode: 0.05, critter: 0.35, rat: 0.25, buff: 0.2, bounce: 0, wisp: 0.5, tnt: 0 };
 
 export class ThingViews {
   constructor(R) { this.R = R; this.canary = null; this.cy = null; }
@@ -30,7 +31,7 @@ export class ThingViews {
     const R = this.R, fx = R.fx, t = R.time, cx = R.cam.x, cy = R.cam.y, P = W.players[0], calm = CALM.on;
     for (const q of W.things || []) {
       if (q.st === 'gone' || Math.abs(q.x - cx) > FARX || Math.abs(q.y - cy) > FARY) continue;
-      const v = view('q' + q.id, () => ({ m: BUILD[q.k](q) })), m = v.m, g = v.root;
+      const v = view('q' + q.id, () => ({ m: BUILD[q.k](q, R) })), m = v.m, g = v.root;
       g.position.set(q.x, q.y, Z[q.k] || 0);
       switch (q.k) {
         case 'crate': case 'barrel': case 'urn': g.rotation.y = (q.v - 2.5) * 0.22; if (q.fall) g.rotation.z = Math.sin(q.y * 3) * 0.15; else g.rotation.z = 0; break;
@@ -77,6 +78,21 @@ export class ThingViews {
         case 'buff': m.ring.rotation.y = t * 1.6; m.ring.rotation.x = Math.sin(t * 0.9) * 0.4; m.sym.rotation.y = t * 1.1; g.position.y = q.y + 0.25 + Math.sin(t * 2.2 + q.id) * 0.1; if (Math.random() < dt * 5) fx.glint(q.x + (Math.random() - 0.5) * 0.7, g.position.y + (Math.random() - 0.5) * 0.7, 0.4, 0.5, BUFC[q.b].map((c) => c * 1.5)); break;
         case 'bounce': { const s = q.sq > 0 ? Math.sin(q.sq * 14) * q.sq * 0.35 : 0; m.cap.scale.set(1 - s * 0.5, 1 + s, 1 - s * 0.5); break; }
         case 'wisp': g.scale.setScalar(1 + Math.sin(t * 6) * 0.08); if (!calm && Math.random() < dt * 14) fx.glint(q.x + (Math.random() - 0.5) * 0.3, q.y + (Math.random() - 0.5) * 0.3, 0.5, 0.4, [0.5, 0.9, 1.4]); break;
+        case 'miner': {
+          const wait = q.st === 'wait', lift = q.st === 'lift', climb = q.md === 1 && !lift, tx = Math.floor(q.x), T1 = W.M.tiles[Math.floor(q.y + 0.9) * W.M.w + tx];
+          if (v.lvy === undefined) v.lvy = 0;
+          m.dig.update(dt, { x: q.x, y: q.y, z: lift ? -0.12 : climb ? undefined : -0.32, yaw: wait && Math.abs(P.x - q.x) > 9 ? -0.6 : undefined, face: q.face, vx: q.vx, vy: q.vy, ground: q.md === 0 || wait || lift, climb, rope: T1 === 7, swim: q.md === 2 && !lift, dead: false, cage: lift,
+            pickF: q.hit > 0 ? 1 - q.hit / 0.34 : -1, aim: 0, throwF: wait && (t % 5 < 0.9) && Math.abs(P.x - q.x) < 9 ? (t % 5) / 0.9 : -1, hurt: false, ladderX: tx + 0.5 });
+          if (wait && Math.random() < dt * 1.5) fx.glint(q.x + (Math.random() - 0.5) * 0.8, q.y + 1.9 + Math.random() * 0.4, 0.4, 0.4, rgb(TRADES[FOLK[q.who][1]].col, 1.4));
+          if (q.st === 'follow' && W.mate === 'fiddle' && Math.random() < dt * 1.6) fx.glint(q.x + (Math.random() - 0.5), q.y + 1.6 + Math.random() * 0.6, 0.4, 0.55, [0.6, 1.2, 1.7]);
+          break;
+        }
+        case 'bell': {
+          const k = q.st === 'run' ? 0.12 + q.sw * 0.6 : q.sw * 0.7; m.bell.rotation.z = Math.sin(t * 9) * k; m.clap.rotation.z = -Math.sin(t * 9 + 0.6) * k * 1.3;
+          if (q.st === 'idle' && Math.random() < dt * 1.6) fx.glint(q.x + (Math.random() - 0.5) * 0.5, q.y + 1.6 + (Math.random() - 0.5) * 0.4, 0, 0.5, [1.5, 1.2, 0.5]);
+          if (q.st === 'run') for (const l of W.loot) if (l.bell === q.id && !l.got && Math.random() < dt * 5) fx.glint(l.x + (Math.random() - 0.5) * 0.3, l.y + 0.3 + Math.random() * 0.5, 0.5, 0.7, [1.7, 1.3, 0.5]);
+          break;
+        }
         case 'rod': {
           g.rotation.y = q.side > 0 ? 0 : Math.PI; const out = q.st !== 'idle', dip = q.st === 'bite' ? -0.22 + Math.sin(t * 28) * 0.07 : Math.sin(t * 2.2) * 0.03;
           m.bob.visible = out; m.bob.position.set(Math.abs(q.wx - q.x), -0.12 + dip, 0); m.rod.rotation.z = q.st === 'bite' ? -0.18 + Math.sin(t * 30) * 0.05 : out ? -0.05 : 0;
@@ -124,6 +140,7 @@ export class ThingViews {
       if (q.st === 'gone' || Math.abs(q.x - cx) > 20 || Math.abs(q.y - cy) > 13) continue;
       const L = (x, y, z, col, int, range, pri) => cand.push({ key: 'q' + q.id, x, y, z, col, int, range, pri });
       if (q.k === 'lamp' && q.lit) L(q.x + 0.36, q.y + 1.5, -0.2, [1, 0.62, 0.28], 9 * (0.93 + Math.sin(t * 7 + q.id) * 0.05), 7.5, 4);
+      else if (q.k === 'miner') L(q.x + q.face * 0.3, q.y + 1.0, 0.5, [1, 0.66, 0.32], 5 + Math.sin(t * 8 + q.id) * 0.3, 6, 5);
       else if (q.k === 'trader') L(q.x, q.y + 1.75, 0.7, [1, 0.7, 0.4], 4.2, 6, 4.5);
       else if (q.k === 'shrine') L(q.x, q.y + 1.5, 0.1, [0.75, 0.85, 0.6], 5.5 + Math.sin(t * 9) * 0.4, 6, 3.5);
       else if (q.k === 'chimes') { if (q.lit >= 0) L(q.xs[q.lit], q.y + 1, 0.4, CHIMC[q.lit], 13, 7, 9); }
@@ -139,6 +156,12 @@ export class ThingViews {
       case 'smash': if (e.what === 'urn') { fx.debris(e.x, e.y, 0, { n: 9, speed: 3.6, size: 0.1 }); fx.dust(e.x, e.y, 0, { n: 4, s0: 0.3, s1: 1.2, life: 1.4, a: 0.4 }); } else { fx.debris(e.x, e.y, 0, { n: 12, speed: 4.2, size: 0.14 }); fx.dust(e.x, e.y, 0, { n: 6, s0: 0.35, s1: 1.4, life: 1.6, a: 0.42, col: [0.72, 0.55, 0.36] }); } fx.sparks(e.x, e.y, z, { n: 5, speed: 3, s: 0.08 }); R.kick(0.12); break;
       case 'mineral': { const c = MINC[e.id].map((x) => x * 1.6 + 0.25); burst(16, c, 1.0, 1.2); fx.debris(e.x, e.y, 0, { n: 8, speed: 4, size: 0.12 }); R.flash(e.x, e.y + 0.5, 1, 9, MINERALS[e.id][2], 0.9, 9); R.shake(0.15); break; }
       case 'geodehit': fx.sparks(e.x, e.y, z + 0.3, { n: 9, speed: 4.5, r: 0.8, g: 0.8, b: 1 }); fx.debris(e.x, e.y, z, { n: 3, speed: 2.6, size: 0.07 }); R.kick(0.08); break;
+      case 'minerjoin': case 'rescued': { const c = rgb(TRADES[FOLK[e.who][1]].col, 1.6); burst(20, c, 1.1, 1.6); R.flash(e.x, e.y, 1, 12, 0xffd090, 1.2, 10); fx.ring(e.x, e.y, 0.2, 2, 0xffe0a0); break; }
+      case 'minerhelp': burst(8, rgb(TRADES[FOLK[e.who][1]].col, 1.6), 0.8, 0.9); break;
+      case 'minerhop': fx.dust(e.x, e.y, z, { n: 6, s0: 0.3, s1: 1.2, life: 1, a: 0.4 }); break;
+      case 'bellring': fx.ring(e.x, e.y, 0.1, 3.2, 0xffd070); burst(16, [1.6, 1.25, 0.5], 1, 1.4); R.flash(e.x, e.y, 1, 14, 0xffd080, 1.2, 12); R.kick(0.12); break;
+      case 'bellwon': burst(30, [1.7, 1.3, 0.5], 1.3, 2.4); R.flash(e.x, e.y, 1.2, 18, 0xffd080, 1.6, 14); fx.ring(e.x, e.y, 0.2, 3.5, 0xffe0a0); break;
+      case 'gilt': burst(30, [1.8, 1.3, 0.4], 1.3, 2); fx.debris(e.x, e.y, z, { gold: true, n: 16, speed: 6, size: 0.1 }); R.flash(e.x, e.y, 1, 16, 0xffc050, 1.2, 12); R.shake(0.2); break;
       case 'tntlit': fx.sparks(e.x, e.y + 0.4, z, { n: 14, speed: 4 }); break;
       case 'chime': burst(6, CHIMC[e.i].map((c) => c * 1.7), 0.9, 0.8); fx.ring(e.x, e.y, 0.2, 1.1, M2.CHIME_COL[e.i]); break;
       case 'chimedone': burst(24, [1.4, 1.2, 0.7], 1.1, 3); R.flash(e.x, e.y + 0.6, 1.2, 16, 0xffe0a0, 1.4, 12); fx.ring(e.x, e.y, 0.2, 3.5, 0xffe0a0); break;
@@ -170,7 +193,7 @@ export class ThingViews {
 // ------------------------------------------------------------------ portraits for the journal and the store
 // One at a time into a small target, on the renderer's own context, cached as data URLs. A locked one is a silhouette.
 export class Portraits {
-  constructor(renderer) { this.r = renderer; this.cache = new Map(); this.q = []; }
+  constructor(renderer, R) { this.r = renderer; this.R = R; this.cache = new Map(); this.q = []; }
   make(kind, id) {
     const o = kind === 'critter' ? M2.critter(id) : kind === 'mineral' ? M2.mineral(id) : kind === 'fish' ? M2.fish(id) : kind === 'relic' ? MD.relic(id) : kind === 'ware' ? M2.ware(id) : kind === 'buff' ? M2.buffOrb(id, BUFFS[id].hex) : kind === 'geode' ? M2.geodeShut(id, 1) : M2.canary();
     if (kind === 'critter' && CRITTERS[id][2] === 'flutter') { o.wL.rotation.x = 0.55; o.wR.rotation.x = -0.55; const t = new THREE.Group(); t.add(o.group); t.rotation.set(0.75, 0, 0); const u = new THREE.Group(); u.add(t); return u; }
@@ -183,7 +206,7 @@ export class Portraits {
     let url = ''; try { url = this.shoot(kind, id, locked); } catch (e) { console.warn('portrait', key, e); }
     this.cache.set(key, url); return url;
   }
-  shoot(kind, id, locked) {
+  rig() {
     const N = 176, r = this.r;
     if (!this.scene) {
       this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(26, 1, 0.05, 30);
@@ -192,14 +215,29 @@ export class Portraits {
       this.cv = document.createElement('canvas'); this.cv.width = this.cv.height = N; this.dark = new THREE.MeshBasicMaterial({ color: 0x54422e });
       if (r.parent) this.scene.environment = r.parent.environment || null;
     }
+  }
+  // a miner's head and shoulders: borrow their body for a moment, then put it back where it was
+  face(id, locked) {
+    const d = this.R.miner(id), par = d.root.parent, p = d.root.position.clone(), q = d.root.quaternion.clone(), yaw = d.yaw, z = d.z, vis = d.root.visible; if (!d.body) return ''; d.root.visible = true;
+    this.rig(); d.yaw = 0; for (let i = 0; i < 3; i++) d.update(0.05, { x: 0, y: 0, z: 0, yaw: 0, face: 1, vx: 0, vy: 0, ground: true, pickF: -1, throwF: -1, aim: 0 });
+    const holder = new THREE.Group(); holder.add(d.root); holder.rotation.y = -0.95; this.scene.add(holder); const y = 1.52 * d.root.scale.x; this.cam.position.set(0, y + 0.06, 1.75); this.cam.lookAt(0, y, 0);
+    const url = this.snap(locked); this.scene.remove(holder); d.yaw = yaw; d.z = z; d.root.visible = vis; d.root.position.copy(p); d.root.quaternion.copy(q); if (par) par.add(d.root); else holder.remove(d.root); return url;
+  }
+  shoot(kind, id, locked) {
+    if (kind === 'miner') return this.face(id, locked);
+    this.rig();
     const o = this.make(kind, id), bb = new THREE.Box3().setFromObject(o), c = bb.getCenter(new THREE.Vector3()), s = bb.getSize(new THREE.Vector3());
     const holder = new THREE.Group(); o.position.sub(c); holder.add(o); holder.rotation.y = kind === 'mineral' || kind === 'relic' || kind === 'ware' ? -0.35 : kind === 'critter' && /scuttle|crawl/.test(CRITTERS[id][2]) ? -0.9 : -0.55; this.scene.add(holder);
     const d = Math.max(Math.hypot(s.x, s.z) * 0.86, s.y, 0.12) * 0.5 / Math.tan(THREE.MathUtils.degToRad(13)) * 1.22; this.cam.position.set(0, d * 0.22, d); this.cam.lookAt(0, 0, 0);
+    const url = this.snap(locked); this.scene.remove(holder); return url;
+  }
+  snap(locked) {
+    const N = 176, r = this.r;
     this.scene.overrideMaterial = locked ? this.dark : null;
     const old = r.getRenderTarget(), col = r.getClearColor(new THREE.Color()), al = r.getClearAlpha(), au = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false;
     r.setRenderTarget(this.rt); r.setClearColor(0x000000, 0); r.clear(); r.render(this.scene, this.cam);
     r.readRenderTargetPixels(this.rt, 0, 0, N, N, this.buf);
-    r.setRenderTarget(old); r.setClearColor(col, al); r.shadowMap.autoUpdate = au; this.scene.remove(holder);
+    r.setRenderTarget(old); r.setClearColor(col, al); r.shadowMap.autoUpdate = au;
     const img = new ImageData(N, N), D = img.data, H = THREE.DataUtils.fromHalfFloat, tm = (v) => { v = Math.max(0, v); v = v * (2.51 * v + 0.03) / (v * (2.43 * v + 0.59) + 0.14); return Math.pow(Math.min(1, v), 1 / 2.2) * 255; };
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const a = ((N - 1 - y) * N + x) * 4, b = (y * N + x) * 4, A = Math.min(1, H(this.buf[a + 3])); D[b] = tm(H(this.buf[a])); D[b + 1] = tm(H(this.buf[a + 1])); D[b + 2] = tm(H(this.buf[a + 2])); D[b + 3] = A * 255; }
     this.cv.getContext('2d').putImageData(img, 0, 0);

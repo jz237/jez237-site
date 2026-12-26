@@ -15,6 +15,13 @@ const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t 
 const ease = (t) => t * t * (3 - 2 * t);
 
 export function loadDiggerAsset(url) { return new GLTFLoader().loadAsync(url); }
+// a second body on the same mesh: its own bones and skeleton, shared geometry
+export function cloneBody(src) {
+  const c = src.clone(true), a = [], b = [], map = new Map(); src.traverse((o) => a.push(o)); c.traverse((o) => b.push(o)); a.forEach((o, i) => map.set(o, b[i]));
+  a.forEach((o) => { if (o.isMesh) o.geometry.userData.shared = true; if (!o.isSkinnedMesh) return; const m = map.get(o); m.bind(new THREE.Skeleton(o.skeleton.bones.map((x) => map.get(x)), o.skeleton.boneInverses.map((x) => x.clone())), o.bindMatrix.clone()); });
+  return c;
+}
+let PHASES = null;   // (the walk and run cycles are the same for everybody: worked out once)
 
 // world-space bone helpers (convention free: every rotation is a world-space delta)
 function setWorldQuat(o, qW) { o.parent.getWorldQuaternion(_pq); o.quaternion.copy(_pq.invert().multiply(qW)); o.updateMatrixWorld(true); }
@@ -50,9 +57,10 @@ function ik2(A, B, C, target, pole, hingeLocal, w = 1) {
 }
 
 export class Digger {
-  constructor(gltf, gear) {
+  // skin (optional): { cloth, helmet, beard } for the miners; they carry a lantern and leave the pick at home unless skin.pick
+  constructor(gltf, gear, skin = null, from = null) {
     this.root = new THREE.Group(); this.root.name = 'digger';
-    const body = this.body = gltf.scene;
+    const body = this.body = from || gltf.scene;
     this.root.add(body);
     this.mats = [];
     body.traverse((o) => {
@@ -117,7 +125,8 @@ export class Digger {
     {
       const hp = P(this.head), y0 = hp.y + 0.1, zFace = hp.z + 0.075;
       body.traverse((o) => {
-        if (!o.isSkinnedMesh || !/head/i.test(o.material.name || '')) return;
+        if (!o.isSkinnedMesh || !/head/i.test(o.material.name || '') || o.geometry.userData.tucked) return;
+        o.geometry.userData.tucked = true;
         const pos = o.geometry.attributes.position;
         for (let i = 0; i < pos.count; i++) {
           const y = pos.getY(i); let x = pos.getX(i), z = pos.getZ(i);
@@ -157,6 +166,7 @@ export class Digger {
     this.stowW = 0;
     this.lampLens = gear.lampLens; this.lampAnchor = gear.lampAnchor;
     for (const g of [gear.helmet, gear.pack, gear.pick]) g.traverse((o) => { if (o.isMesh) { o.castShadow = true; if (o.material.emissive && o.name !== 'lampLens') { o.material = o.material.clone(); this.mats.push(o.material); } } });
+    if (skin) this.dress(skin, gear, holder, P);
     // the avatar faces +Z; the game's digger faces +X when its root has no yaw
     body.rotation.y = Math.PI / 2;
     // ---- clips
@@ -173,7 +183,7 @@ export class Digger {
     this.w = {}; for (const n in this.act) this.w[n] = 0;
     this.idleName = 'idle_breathe_01'; this.w[this.idleName] = 1;
     // where the left foot lands in the walk and run cycles, so the two blend in step
-    this.phaseOff = { walk: this.footPhase('walk'), run: this.footPhase('run') };
+    this.phaseOff = PHASES || (PHASES = { walk: this.footPhase('walk'), run: this.footPhase('run') });
     // arms for the air: the run clip's mid-stride carry (the jump clip flings them overhead)
     this.armBones = [b('LClavicle'), ...this.arm.L, b('RClavicle'), ...this.arm.R];
     if (this.act.run) {
@@ -187,6 +197,26 @@ export class Digger {
     this.phase = 0; this.yaw = 0; this.z = 0; this.wasGround = true; this.prevVy = 0; this.landT = 9; this.landA = 0;
     this.hitT = 9; this.flinchT = 9; this.idleT = 0; this.deadT = -1; this.climbW = 0; this.swimW = 0; this.swingW = 0; this.throwW = 0;
     this.swimPh = 0; this.time = 0; this.pickMix = 0;
+  }
+
+  // somebody else: their own coat and hat, a beard or a scarf and long hair, and a lantern in the hand
+  dress(skin, gear, holder, P) {
+    this.skin = skin; const col = (h) => new THREE.Color(h), hp = P(this.head);
+    for (const m of this.mats) if (/body/i.test(m.name)) m.color.copy(col(skin.cloth)).multiplyScalar(1.9);
+    const hat = col(skin.helmet), base = col(0x6b6541), hm = new Map();
+    gear.helmet.traverse((o) => { if (!o.isMesh || !o.material.vertexColors || o.material.toneMapped === false) return; if (!hm.has(o.material)) { const m = o.material.clone(); m.color.setRGB(Math.min(4, hat.r / base.r), Math.min(4, hat.g / base.g), Math.min(4, hat.b / base.b)); hm.set(o.material, m); } o.material = hm.get(o.material); });
+    const hair = new THREE.MeshStandardMaterial({ color: skin.beard || skin.hair || 0x3a2618, roughness: 0.95 }), cloth = new THREE.MeshStandardMaterial({ color: skin.scarf || 0xa8322a, roughness: 0.9 });
+    const face = holder(this.head, new THREE.Matrix4().makeTranslation(0, hp.y, hp.z)); this.face = face;
+    const lump = (m, x, y, z, sx, sy, sz, rx = 0) => { const g = new THREE.SphereGeometry(1, 14, 10), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = 1 + Math.sin(p.getX(i) * 9 + p.getY(i) * 13) * 0.05 + Math.sin(p.getZ(i) * 17) * 0.04; p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k); } g.computeVertexNormals(); g.userData.shared = true; const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.rotation.x = rx; o.castShadow = true; face.add(o); return o; };
+    if (skin.beard) { lump(hair, 0, -0.035, 0.085, 0.066, 0.085, 0.045, 0.25); lump(hair, 0, -0.1, 0.1, 0.045, 0.07, 0.03, 0.15); lump(hair, 0, 0.022, 0.118, 0.042, 0.014, 0.018); }
+    else { lump(cloth, 0, -0.045, 0.045, 0.088, 0.034, 0.082, 0.1); lump(cloth, 0, -0.085, 0.09, 0.05, 0.06, 0.025, 0.2); lump(hair, 0, 0.0, -0.075, 0.088, 0.11, 0.05); lump(hair, 0.0, -0.13, -0.1, 0.05, 0.12, 0.034, -0.12); for (const s of [-1, 1]) lump(hair, s * 0.078, 0.0, 0.0, 0.022, 0.085, 0.045); }
+    if (!skin.pick) {
+      this.pickRoot.visible = false; const L = this.lantern = new THREE.Group(), iron = new THREE.MeshStandardMaterial({ color: 0x3a3632, roughness: 0.5, metalness: 0.8 });
+      const add = (g, m, y, rx = 0) => { g.userData.shared = true; const o = new THREE.Mesh(g, m); o.position.y = y; o.rotation.x = rx; L.add(o); };
+      add(new THREE.TorusGeometry(0.06, 0.007, 6, 18), iron, -0.05); add(new THREE.ConeGeometry(0.066, 0.05, 12), iron, -0.125); add(new THREE.CylinderGeometry(0.05, 0.055, 0.02, 12), iron, -0.265);
+      add(new THREE.CylinderGeometry(0.036, 0.042, 0.11, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 2.7, 0.9), toneMapped: false }), -0.2);
+      this.root.add(L);
+    }
   }
 
   footPhase(name) {
@@ -296,6 +326,7 @@ export class Digger {
     this.pickRoot.matrixAutoUpdate = false;
     this.pickRoot.matrix.copy(_m2.copy(R.matrixWorld).invert().multiply(_m));
     this.pickRoot.matrixWorldNeedsUpdate = true;
+    if (this.lantern) { _m.decompose(_a, _q, _s); this.root.worldToLocal(_a); this.lantern.position.copy(_a); this.lantern.rotation.z = Math.sin(this.time * 2.3) * 0.06 - clamp(S.vx * 0.05, -0.3, 0.3) * (S.face || 1); this.lantern.visible = this.stowW < 0.6; }
   }
 
   // run a full-body procedural pose, then cross-fade to it from the motion-captured pose by w

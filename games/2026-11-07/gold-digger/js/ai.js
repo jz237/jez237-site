@@ -53,7 +53,7 @@ export class Autopilot {
       if (!this.exec || this.exec.done || this.exec.kind !== 'probe' || !this.exec.started) this.choose(W, P, nav);
     }
     this.follow(W, P, nav, out);
-    if (!this.human) this.extras(W, P, out);
+    if (!this.human) this.extras(W, P, out); else if (W.prompt && W.prompt.k === 'miner' && P.ground && this.t % 0.4 < STEP * 1.5) out.use = true;
     // looping between goals without getting anywhere new: drop the side quests and head for the lift for a while
     const reg = Math.floor(P.x / 4) + ',' + Math.floor(P.y / 4) + ':' + W.level + ':' + W.depth;
     if (!this.regions || this.regionLvl !== W.seed) { this.regions = new Set(); this.regionLvl = W.seed; this.newRegT = this.t; }
@@ -90,6 +90,7 @@ export class Autopilot {
     const g = this.goal;
     if (!g) return true;
     if (g.obj && (g.obj.got || g.obj.dead)) return true;
+    if ((g.kind === 'miner' && g.obj.st !== 'wait') || (g.kind === 'bell' && g.obj.st !== 'idle')) return true;
     if (g.kind === 'fossil' && tileAt(W.M, Math.floor(g.obj.x), Math.floor(g.obj.y)) !== T.FOSSIL) return true;
     return false;
   }
@@ -120,7 +121,7 @@ export class Autopilot {
     if (!exitOnly) for (const l of W.loot) {
       if (l.got || l.fly) continue;
       let v = 0;
-      if (l.k === 'gold') v = 3; else if (l.k === 'gem') v = 6; else if (l.k === 'chest') v = 12;
+      if (l.bell) v = 60; else if (l.k === 'gold') v = 3; else if (l.k === 'gem') v = 6; else if (l.k === 'chest') v = 12;
       else if (l.k === 'oil') v = oilLow ? 30 : (P.oil < P.oilMax * 0.7 ? 3 : 0);
       else if (l.k === 'heart') v = P.hp < P.maxHp ? (P.hp <= 1 ? 25 : 8) : 0;
       else if (l.k === 'dyn') v = P.dyn < P.dynMax ? (P.dyn < 2 ? 6 : 2) : 0;
@@ -133,6 +134,11 @@ export class Autopilot {
       else add(f.kind, f, f.x, f.y, demo ? 40 : 22, 'f' + f.id);
     }
     if (!exitOnly) for (const k of W.keys) if (!k.got) add('key', k, k.x, k.y, demo ? 20 : 4, 'k' + k.id);
+    // a lost miner is worth a detour; a bell only when there is time for the run
+    if (!exitOnly) for (const q of W.things || []) {
+      if (q.k === 'miner' && q.st === 'wait') add('miner', q, q.x, q.y, demo ? 55 : 26, 'm' + q.id);
+      else if (q.k === 'bell' && q.st === 'idle' && demo && (q.tries || 0) < 2) add('bell', q, q.x, q.y, 30, 'q' + q.id);
+    }
     for (const c of W.camps) if (!c.lit) add('camp', c, c.x, c.y, 10, 'c' + c.id);
     if (P.dyn < 1) for (const k of W.kegs) add('keg', k, k.x, k.y, 4, 'g' + k.id);
     // the exit (always a candidate, worth more as the level drags on)

@@ -3,8 +3,9 @@
 // rod, contracts and level events. Plain data in W.things, stepped with the simulation, so replays stay exact.
 // Everything random here draws from its own stream (W.trs): adding a crate never moves a bat.
 import { T, PHYS, LOOT } from './config.js?v=22';
-import { CRITTERS, CRITTERS_PER, MINERALS, FISH, BUFFS, BUFF_KEYS, WARES, SIGNS, MOLE_LINES, JOBS, EVENTS, COMBO_T, comboMul } from './content.js?v=22';
-import { tileAt, solidT, standable } from './physics.js?v=22';
+import { CRITTERS, CRITTERS_PER, MINERALS, FISH, BUFFS, BUFF_KEYS, WARES, SIGNS, MOLE_LINES, JOBS, EVENTS, COMBO_T, comboMul, FOLK } from './content.js?v=22';
+import { tileAt, solidT, standable, fallHurt } from './physics.js?v=22';
+import { buildNav, search, pathTo, nodeAt, K_STAND } from './nav.js?v=22';
 
 const trnd = (W) => { W.trs = (W.trs + 0x6D2B79F5) >>> 0; let t = W.trs; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const tr = (W, a, b) => a + (b - a) * trnd(W);
@@ -31,7 +32,8 @@ export function modRamp(ramp, mods) {
 export function placeThings(W, seed) {
   const M = W.M;
   W.trs = seed >>> 0; W.things = []; W.jobs = []; W.combo = 0; W.comboT = 0; W.comboBest = 0; W.prompt = null; W.purse = W.purse || 0;
-  W.tally = { smash: 0, lamps: 0, critter: 0, geode: 0, chime: 0, rat: 0, cart: 0, shrine: 0, fish: 0, chute: 0, bounce: 0, wares: 0, veins: 0, wisp: 0, stew: 0, buff: 0, jobGold: 0 };
+  W.tally = { smash: 0, lamps: 0, critter: 0, geode: 0, chime: 0, rat: 0, cart: 0, shrine: 0, fish: 0, chute: 0, bounce: 0, wares: 0, veins: 0, wisp: 0, stew: 0, buff: 0, jobGold: 0, rescue: 0, bell: 0, gilt: 0 };
+  W.mate = null;
   W.levelEvent = null;
   const uid = () => W.uid++;
   const add = (k, x, y, o = {}) => { const t = { id: uid(), k, x, y, st: 'idle', t: 0, ...o }; W.things.push(t); return t; };
@@ -152,8 +154,30 @@ export function placeThings(W, seed) {
   const rats = E === 'rats' ? 2 : trnd(W) < 0.55 ? 1 : 0;
   for (let k = 0; k < rats; k++) if ((p = take(mid, 3, { main: true }) || take(mid, 3))) add('rat', p.x, p.y, { hp: 4, dir: 1, run: 0, cd: 0, vy: 0 });
   if (!first && trnd(W) < 0.5 && (p = take(open, 1))) add('wisp', p.x, p.y + 1.2, { hy: p.y + 1.2, vx: 0, vy: 0 });
+  // --- 2.2: a lost miner somewhere off the straight way down, the foreman's bell, and now and then a gilded creature
+  // (all placed last, so nothing above ever moves)
+  if (first || trnd(W) < 0.85) {
+    const far = mid.slice().sort((a, b) => (Math.abs(b.x0 - M.start.x) + Math.abs(b.y0 - M.start.y)) - (Math.abs(a.x0 - M.start.x) + Math.abs(a.y0 - M.start.y)));
+    const near = far.slice(Math.floor(far.length / 2)), rooms = near.length ? near : far;
+    if ((p = take(rooms, 2, { fix: true }) || take(mid, 1, { fix: true }))) add('miner', p.x, p.y, { who: W.endless ? ti(W, FOLK.length) : d * 3 + W.level % 3, st: 'wait', face: M.start.x > p.x ? 1 : -1, vx: 0, vy: 0, md: 0, tr: [], cd: 8 });
+  }
+  if ((first || trnd(W) < 0.85) && (p = take(shuffled(mid).slice(0, 4), 2, { head: 3, main: true, fix: true }) || take(mid, 2, { head: 3, fix: true }))) {
+    const run = goldRun(M, p.x, p.y); if (run) add('bell', p.x, p.y, { run: run.pts, lim: run.lim, n: 0, sw: 0 });
+  }
+  if (!first && trnd(W) < (E === 'goldrush' ? 0.8 : 0.35)) { const pool = [...W.crawlers, ...W.bats]; if (pool.length) pickOf(W, pool).gilt = 1; }
   if (E === 'tremor') W.tremorT = 14;
   makeJobs(W);
+}
+
+// the gold run: a real route the digger can run from the bell (no digging, no falls that hurt), as coins along the way
+function goldRun(M, x, y) {
+  const nav = buildNav(M), from = nodeAt(nav, M, x, y); if (from < 0) return null;
+  const res = search(nav, from, { cost: (e) => (e.act === 'dig' || e.act === 'swim' || e.spikes || (e.fall && fallHurt(e.fall) > 0) ? Infinity : e.cost) });
+  let best = -1; for (let i = 0; i < res.dist.length; i++) if (nav.kind[i] === K_STAND && res.dist[i] < 10.5 && (best < 0 || res.dist[i] > res.dist[best])) best = i;
+  if (best < 0 || res.dist[best] < 4.5) return null;
+  const pts = []; let lx = x, ly = y;
+  for (const e of pathTo(res, best)) { const px = e.to % M.w + 0.5, py = Math.floor(e.to / M.w); if (Math.hypot(px - lx, py - ly) >= 1.6 || e.to === best) { pts.push([px, py + 0.25]); lx = px; ly = py; } }
+  return pts.length >= 5 ? { pts, lim: Math.round(res.dist[best] * 1.55 + 4) } : null;
 }
 
 // ------------------------------------------------------------------ contracts
@@ -168,6 +192,7 @@ function makeJobs(W) {
   if (lamps >= 3) J('lamps', W.levelEvent === 'lanterns' ? lamps : Math.max(3, Math.round(lamps * tr(W, 0.55, 0.85))), W.levelEvent === 'lanterns' ? 50 : 1.2);
   if (cr >= 2) J('critter', Math.max(2, Math.round(cr * tr(W, 0.35, 0.6))), 1.2);
   if (ge >= 2) J('geode', Math.max(2, Math.round(ge * 0.6)));
+  if (count('miner')) J('rescue', 1, 1.6); if (count('bell')) J('bell', 1, 1.1);
   for (const k of ['chime', 'rat', 'cart', 'shrine', 'chute']) if (count(k === 'chime' ? 'chimes' : k)) J(k, 1, k === 'chime' ? 1.3 : 0.9);
   if (count('rod')) J('fish', 1);
   const gold = W.loot.reduce((a, l) => a + (l.k === 'gold' || l.k === 'gem' ? l.v : l.k === 'chest' ? l.v : 0), 0);
@@ -221,6 +246,7 @@ export function goldGain(W, l, P) {
   if (l.k === 'gold' && W.levelEvent === 'goldrush') m *= 1.5;
   if (l.k === 'gold' && (W.mods || []).includes('richveins')) m *= 2;
   if (l.k === 'gem') m *= 1 + 0.25 * (P.up.loupe || 0);
+  if (W.mate === 'assay') m *= 1.25;
   return Math.round(l.v * m);
 }
 // a lodestone (or its power-up) draws loose gold in
@@ -237,7 +263,7 @@ export function magnetStep(W, P, dt) {
   }
 }
 function giveBuff(W, P, k, api, x, y) {
-  P.buffs[k] = BUFFS[k].dur * ((W.mods || []).includes('tonic') ? 2 : 1);
+  P.buffs[k] = BUFFS[k].dur * ((W.mods || []).includes('tonic') ? 2 : 1) * (1 + 0.2 * (W.camp?.cook || 0));
   W.tally.buff++;
   api.ev(W, 'buff', { x, y, b: k });
 }
@@ -268,9 +294,10 @@ function smash(W, t, how, api) {
     default: spill(W, t.x, t.y, 1, 40);
   }
 }
+const paid = (W) => 1 + 0.15 * (W.camp?.assay || 0);   // (the assay office)
 function crack(W, t, api) {
   t.st = 'gone'; t.t = 0; W.tally.geode++;
-  const m = MINERALS[t.sp], v = Math.round(m[3] * (1 + 0.25 * (W.players[0].up.loupe || 0))), pts = api.addScore(W, v); W.purse += v; W.stats.gold += v;
+  const m = MINERALS[t.sp], v = Math.round(m[3] * (1 + 0.25 * (W.players[0].up.loupe || 0)) * paid(W)), pts = api.addScore(W, v); W.purse += v; W.stats.gold += v;
   W.found.push({ kind: 'mineral', id: t.sp });
   api.ev(W, 'mineral', { x: t.x, y: t.y + 0.4, id: t.sp, v: pts });
 }
@@ -336,7 +363,7 @@ export function loosen(W, x, y) {
   for (const t of W.things) if ((BREAKS[t.k] || t.k === 'geode' || t.k === 'tnt') && t.st !== 'gone' && !t.fall && Math.floor(t.x) === x && Math.floor(t.y + 0.01) - 1 === y) { t.fall = true; t.vy = 0; }
 }
 // lit lanterns keep pale shades off
-export const lampNear = (W, x, y, r) => { if (W.things) for (const t of W.things) if (t.k === 'lamp' && t.lit && D2(t.x, t.y + 1.4, x, y) < r * r) return true; return false; };
+export const lampNear = (W, x, y, r) => { if (W.things) for (const t of W.things) if ((t.k === 'lamp' && t.lit && D2(t.x, t.y + 1.4, x, y) < r * r) || (t.k === 'miner' && t.st === 'follow' && W.mate === 'fiddle' && D2(t.x, t.y + 1, x, y) < 20)) return true; return false; };
 
 // ------------------------------------------------------------------ what USE would do right now
 export function findPrompt(W, P) {
@@ -350,6 +377,8 @@ export function findPrompt(W, P) {
     else if (t.k === 'shrine' && t.n < 3) offer(t.x, t.y, 1.2, { id: t.id, k: 'shrine', text: 'LEAVE AN OFFERING', cost: 300 * (t.n + 1) });
     else if (t.k === 'trader') { for (let i = 0; i < 3; i++) { const w = t.wares[i]; if (!w.sold) offer(w.x, t.y, 0.72, { id: t.id, k: 'ware', i, text: 'BUY ' + WARES[w.k].name, cost: w.cost }); } }
     else if (t.k === 'rod' && t.left > 0) offer(t.x, t.y, 1.2, { id: t.id, k: 'rod', text: t.st === 'idle' ? 'CAST A LINE' : t.st === 'bite' ? 'PULL!' : 'WAIT FOR A BITE…', hot: t.st === 'bite' });
+    else if (t.k === 'miner' && t.st === 'wait') offer(t.x, t.y, 1.7, { id: t.id, k: 'miner', text: 'FOLLOW ME!' });
+    else if (t.k === 'bell' && t.st === 'idle') offer(t.x, t.y, 1.2, { id: t.id, k: 'bell', text: 'RING FOR A GOLD RUN' });
     else if (t.k === 'chimes' && t.st === 'play') offer(t.x, t.y, 2.6, { id: t.id, k: 'chimes', text: 'HEAR THE TUNE AGAIN' });
   }
   if (W.camps) for (const c of W.camps) if (c.lit && !c.stew) offer(c.x, c.y, 1.5, { id: c.id, k: 'camp', text: 'COOK A STEW' });
@@ -362,6 +391,14 @@ export function useThing(W, P, api) {
   if (q.k === 'camp') { const c = W.camps.find((x) => x.id === q.id); c.stew = true; W.tally.stew++; giveBuff(W, P, pickOf(W, BUFF_KEYS), api, c.x, c.y + 1); P.hp = Math.min(P.maxHp, P.hp + 1); api.ev(W, 'stew', { x: c.x, y: c.y + 0.6 }); return true; }
   const t = W.things.find((x) => x.id === q.id);
   if (q.k === 'chute') { t.st = 'pour'; t.t = 0; t.n = 0; W.tally.chute++; api.ev(W, 'lever', { x: t.x - 0.9, y: t.y + 0.8 }); }
+  if (q.k === 'miner') {
+    t.st = 'follow'; t.tr = []; t.t = 0; W.mate = FOLK[t.who][1]; api.addScore(W, 500, t.x, t.y); if (W.mate === 'scout') W.mapAll = true;
+    api.ev(W, 'minerjoin', { x: t.x, y: t.y + 1.2, who: t.who });
+  }
+  if (q.k === 'bell') {
+    t.st = 'run'; t.t = t.lim; t.n = 0; t.sw = 1; for (const [x, y] of t.run) W.loot.push({ id: W.uid++, k: 'gold', x, y, v: 60 + 10 * Math.min(4, W.biome), got: false, fly: false, ex: 1, bell: t.id });
+    api.ev(W, 'bellring', { x: t.x, y: t.y + 1.7, n: t.run.length, lim: t.lim });
+  }
   if (q.k === 'cart') { t.st = 'roll'; t.dir = Math.abs(P.x - t.x) > 0.25 ? (t.x > P.x ? 1 : -1) : P.face; t.v = 1.2; W.tally.cart++; api.ev(W, 'cartgo', { x: t.x, y: t.y + 0.4 }); }
   if (q.k === 'chimes') { t.st = 'show'; t.t = -0.2; t.step = -1; t.prog = 0; }
   if (q.k === 'rod') {
@@ -369,7 +406,7 @@ export function useThing(W, P, api) {
     else if (t.st === 'cast') { t.st = 'idle'; api.ev(W, 'nobite', { x: t.wx, y: t.y }); }
     else if (t.st === 'bite') {
       const id = weighted(W, [30, 22, 16, 11, 14, 5]), f = FISH[id]; t.st = 'idle'; t.left--;
-      W.tally.fish++; W.found.push({ kind: 'fish', id }); const pts = api.addScore(W, f[3]); W.purse += f[3];
+      W.tally.fish++; const fv = Math.round(f[3] * paid(W)); W.found.push({ kind: 'fish', id }); const pts = api.addScore(W, fv); W.purse += fv;
       api.ev(W, 'fish', { x: t.wx, y: t.y + 0.3, tx: t.x, id, v: pts });
     }
   }
@@ -406,6 +443,33 @@ export function useThing(W, P, api) {
   return true;
 }
 
+// ------------------------------------------------------------------ a miner on your heels
+// They retrace your own steps a little way behind, so anywhere you can go they can go: up ladders, over gaps, through the
+// hole you just blew. Nothing hurts them. t.md is what they are doing: 0 on foot, 1 climbing, 2 swimming, 3 in the air.
+function stepMiner(W, t, P, dt, api) {
+  const X = W.exitCage, home = X && X.state === 'down';
+  t.t += dt; t.cd = Math.max(0, t.cd - dt);
+  if (t.st === 'lift') { t.x += (W.M.exit.x - 0.62 - t.x) * Math.min(1, dt * 6); t.y = X.y; t.vx = t.vy = 0; t.md = 0; t.face = 1; return; }
+  if (home) { t.st = 'lift'; t.t = 0; W.tally.rescue++; const v = 1500 + 250 * Math.min(4, W.biome), pts = api.addScore(W, v); W.purse += v; W.found.push({ kind: 'miner', id: t.who }); api.ev(W, 'rescued', { x: W.M.exit.x, y: W.M.exit.y + 1.4, who: t.who, v: pts }); return; }
+  if (P.dead || P.inCage) { t.vx = t.vy = 0; return; }
+  const tr = t.tr, mode = P.state === 'climb' ? 1 : P.inWater ? 2 : P.ground ? 0 : 3, L = tr.length ? tr[tr.length - 1] : null;
+  if (L && D2(L[0], L[1], P.x, P.y) > 9) { tr.length = 0; t.x = P.x; t.y = P.y; api.ev(W, 'minerhop', { x: t.x, y: t.y + 0.8 }); }   // (you came back at a camp: so do they)
+  if (!L || D2(L[0], L[1], P.x, P.y) > 0.06 || L[2] !== mode) tr.push([Math.round(P.x * 1000) / 1000, Math.round(P.y * 1000) / 1000, mode]);
+  const lag = tr.length * 0.25, x0 = t.x, y0 = t.y;
+  let go = lag > 1.7 || (t.md === 3 && tr.length) ? Math.min(11, 3.2 + Math.max(0, lag - 1.7) * 1.8) * dt : 0;
+  while (go > 0 && tr.length) { const q = tr[0], dx = q[0] - t.x, dy = q[1] - t.y, d = Math.hypot(dx, dy); if (d <= go) { t.x = q[0]; t.y = q[1]; t.md = q[2]; tr.shift(); go -= d + 1e-4; } else { t.x += dx / d * go; t.y += dy / d * go; go = 0; } }
+  t.vx = (t.x - x0) / dt; t.vy = (t.y - y0) / dt;
+  if (Math.abs(t.vx) > 0.4) t.face = t.vx > 0 ? 1 : -1; else if (!t.vy && Math.abs(P.x - t.x) > 0.4) t.face = P.x > t.x ? 1 : -1;
+  // what their trade does for you
+  const say = (text) => api.ev(W, 'minerhelp', { x: t.x, y: t.y + 1.2, who: t.who, text });
+  if (t.cd > 0) return;
+  if (W.mate === 'medic' && P.hp < P.maxHp) { P.hp++; t.cd = 40; say('Hold still. There.'); }
+  else if (W.mate === 'powder' && P.dyn < P.dynMax) { P.dyn++; t.cd = 38; say('Here. Mind the short end.'); }
+  else if (W.mate === 'brawn' && W.n % 6 === 0) {
+    for (const b of W.bats) if (b.st !== 'dead' && b.st !== 'hang' && D2(b.x, b.y, t.x, t.y + 1.1) < 3.2) { api.killBat(W, b, P); t.cd = 3; t.hit = 0.34; return; }
+    for (const c of W.crawlers) if (!c.dead && D2(c.x, c.y, t.x, t.y) < 2.4) { c.dead = true; W.stats.kills++; api.addScore(W, LOOT.kill.crawler, c.x, c.y); api.ev(W, 'kill', { what: 'crawler', x: c.x, y: c.y + 0.3 }); t.cd = 3; t.hit = 0.34; return; }
+  }
+}
 // ------------------------------------------------------------------ step
 // walk along a floor, turning at walls, gaps, spikes and water; returns true when it had to turn
 function amble(W, t, sp, dt) {
@@ -441,6 +505,10 @@ export function updateThings(W, dt, P, api) {
     W.canary = b ? { x: b.x, y: b.y, d: Math.sqrt(bd) } : null;
     if (b) api.ev(W, 'chirp', { x: px, y: py + 1.6, d: W.canary.d });
   }
+  // a gilded creature pays out, however it went
+  if (W.n % 6 === 0) for (const list of [W.crawlers, W.bats]) for (const c of list) if (c.gilt === 1 && (c.dead || c.st === 'dead')) {
+    c.gilt = 2; W.tally.gilt++; spill(W, c.x, c.y + 0.2, 9, 130 + 25 * Math.min(4, W.biome), 7); gemDrop(W, c.x, c.y + 0.2); const pts = api.addScore(W, 1000, c.x, c.y); api.ev(W, 'gilt', { x: c.x, y: c.y + 0.5, v: pts });
+  }
   for (const t of W.things) {
     if (t.st === 'gone') { t.t += dt; continue; }
     const dx = px - t.x, dy = py - t.y, near = alive && Math.abs(dx) < 12 && Math.abs(dy) < 9;
@@ -461,7 +529,7 @@ export function updateThings(W, dt, P, api) {
       case 'critter': {
         if (!near && Math.abs(dx) + Math.abs(dy) > 22) break;
         t.t += dt;
-        const scared = alive && Math.abs(dx) < 3.2 && Math.abs(dy) < 2.2 && !hasPerk(P, 'gentle') && !(P.buffs.feather && t.mv === 'flutter');
+        const scared = alive && Math.abs(dx) < 3.2 && Math.abs(dy) < 2.2 && !hasPerk(P, 'gentle') && W.mate !== 'fiddle' && !(P.buffs.feather && t.mv === 'flutter');
         if (t.mv === 'flutter') {
           const sp = scared ? 2.7 : 0.9; if (scared) t.dir = dx > 0 ? -1 : 1;
           const nx = t.x + t.dir * sp * dt;
@@ -479,7 +547,7 @@ export function updateThings(W, dt, P, api) {
           }
         }
         if (alive && Math.abs(px - t.x) < 0.75 && t.y > py - 0.6 && t.y < py + 1.9) {
-          t.st = 'gone'; t.t = 0; W.tally.critter++; const v = CRITTERS[t.sp][4], pts = api.addScore(W, v); W.purse += v;
+          t.st = 'gone'; t.t = 0; W.tally.critter++; const v = Math.round(CRITTERS[t.sp][4] * paid(W)), pts = api.addScore(W, v); W.purse += v;
           W.found.push({ kind: 'critter', id: t.sp }); api.ev(W, 'critter', { x: t.x, y: t.y + 0.3, id: t.sp, v: pts });
         }
         break;
@@ -534,6 +602,21 @@ export function updateThings(W, dt, P, api) {
         if (t.st === 'there' && alive && d < 3) { t.st = 'gone'; t.t = 0; W.tally.wisp++; const pts = api.addScore(W, 500); W.purse += 500; api.ev(W, 'wispdone', { x: t.x, y: t.y, v: pts }); }
         break;
       }
+      case 'miner':
+        if (t.hit > 0) t.hit = Math.max(0, t.hit - dt);
+        if (t.st === 'wait') { t.t += dt; if (near && Math.abs(dx) < 8 && Math.abs(dy) < 4) { t.face = dx > 0 ? 1 : -1; if (!t.call) { t.call = 1; api.ev(W, 'minercall', { x: t.x, y: t.y + 1.7, who: t.who }); } } }
+        else stepMiner(W, t, P, dt, api);
+        break;
+      case 'bell':
+        t.sw = Math.max(0, t.sw - dt * 0.6);
+        if (t.st === 'run') {
+          const s = Math.ceil(t.t); t.t -= dt; if (Math.ceil(t.t) !== s && t.t < 5 && t.t > 0) api.ev(W, 'belltick', { x: px, y: py, s: Math.ceil(t.t) });
+          let left = 0; for (const l of W.loot) if (l.bell === t.id && !l.got) left++;
+          t.n = t.run.length - left;
+          if (!left) { t.st = 'won'; t.t = 0; W.tally.bell++; const v = 1000 + 250 * Math.min(4, W.biome), pts = api.addScore(W, v); W.purse += v; gemDrop(W, px, py + 1.2); gemDrop(W, px, py + 1.2); api.ev(W, 'bellwon', { x: px, y: py + 1, v: pts }); }
+          else if (t.t <= 0) { t.st = 'idle'; t.t = 0; const tries = (t.tries = (t.tries || 0) + 1); W.loot = W.loot.filter((l) => l.bell !== t.id || l.got); if (tries >= 3) t.st = 'spent'; api.ev(W, 'belllost', { x: px, y: py + 1, n: t.n, of: t.run.length, left: 3 - tries }); }
+        }
+        break;
       case 'rod':
         if (t.st === 'cast' || t.st === 'bite') {
           t.t -= dt;

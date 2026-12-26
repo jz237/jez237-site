@@ -35,7 +35,7 @@ export function makeWorld(o) {
   const up = c.up || {};
   const maxHp = mods.includes('glass') ? 1 : Math.max(1, START.hearts + (up.heart || 0) + D.hearts);
   const W = {
-    v: 1, seed, rs: hash(seed, depth, level, n, 99), n: 0, t: 0, mode: o.mode || 'campaign', diff, endless, depth, level, endlessN: n, biome, isBoss, mods, purse: c.purse || 0,
+    v: 1, seed, rs: hash(seed, depth, level, n, 99), n: 0, t: 0, mode: o.mode || 'campaign', diff, endless, depth, level, endlessN: n, biome, isBoss, mods, purse: c.purse || 0, camp: c.camp || null,
     ramp, M, ev: [], over: false, clear: false, clearT: 0, score: c.score || 0, lifePts: c.lifePts || 0,
     lives: c.lives ?? Math.max(1, START.lives + D.lives), cp: { x: M.start.x, y: M.start.y }, cpIdx: -1,
     stats: { gold: 0, gems: 0, kills: 0, secrets: 0, finds: 0, hits: 0, deaths: 0, time: 0, goldGot: 0, seen: 0, chests: 0 },
@@ -284,7 +284,7 @@ export function step(W, dt = STEP) {
 
   // --- lamp oil
   if (!P.dead && !P.inCage && !W.clear) {
-    P.oil = Math.max(0, P.oil - (P.buffs.ember ? 0 : R.oilDrain) * dt * (W.isBoss ? 0.35 : 1) * (P.perks.includes('steadylamp') ? 0.85 : 1));
+    P.oil = Math.max(0, P.oil - (P.buffs.ember ? 0 : R.oilDrain) * dt * (W.isBoss ? 0.35 : 1) * (P.perks.includes('steadylamp') ? 0.85 : 1) * (W.mate === 'lamp' ? 0.5 : 1) * (1 - 0.05 * (W.camp?.lamps || 0)));
     if (P.oil <= 0) {
       P.darkT += dt;
       if (P.darkT >= TOOLS.oilDarkHurt) { P.darkT = 0; hurt(W, P, 1, 'the dark'); }
@@ -557,7 +557,7 @@ function updateCrawlers(W, dt, P) {
       continue;
     }
     const flare = litBy(W, c.x, c.y, 3.5);
-    let sp = R.crawlSpeed * (flare ? 0.4 : 1);
+    let sp = R.crawlSpeed * (flare ? 0.4 : 1) * (c.gilt ? 1.45 : 1);
     if (c.hitT > 0) { c.x += c.vx * dt; c.vx *= 0.9; }
     else {
       const nx = c.x + c.dir * sp * dt;

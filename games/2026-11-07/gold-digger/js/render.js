@@ -11,7 +11,8 @@ import { FX, CALM } from './fx.js?v=22';
 import { Post } from './post.js?v=22';
 import * as MD from './models.js?v=22';
 import { buildDecor, bake } from './decor.js?v=22';
-import { Digger, loadDiggerAsset } from './digger.js?v=22';
+import { Digger, cloneBody, loadDiggerAsset } from './digger.js?v=22';
+import { FOLK } from './content.js?v=22';
 import { buildDetail } from './detail.js?v=22';
 import { buildLiving } from './living.js?v=22';
 import { buildLoose } from './loose.js?v=22';
@@ -171,6 +172,7 @@ void main(){
   gl_FragColor = vec4(uCol * (1.0 + uLive * 2.5), a * uA);
 }`;
 
+let GILT = null;
 export class Renderer {
   constructor(canvas, q) {
     this.q = q; this.canvas = canvas;
@@ -210,7 +212,7 @@ export class Renderer {
     this.fx = new FX(this.scene, this.tex, q, (x, y) => this.solidAt(x, y), (x, y, z, i, c, d, rng) => this.flash(x, y, z, i, c, d, rng));
     this.level = new THREE.Group(); this.scene.add(this.level);
     this.views = new Map();
-    this.things = new ThingViews(this); this.portraits = new Portraits(this.r);
+    this.things = new ThingViews(this); this.portraits = new Portraits(this.r, this);
     this.zoneMeshes = [];
     this.zoneMat = new THREE.ShaderMaterial({ vertexShader: ZVERT, fragmentShader: ZFRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
       uniforms: { uCol: { value: new THREE.Color(1, 0.6, 0.2) }, uA: { value: 1 }, uT: { value: 0 }, uShape: { value: 0 }, uLive: { value: 0 } } });
@@ -241,7 +243,16 @@ export class Renderer {
 
   // the realistic digger (a skinned, motion-captured body); the old built digger stands in if it fails to load
   async loadDigger() {
-    try { this.digGltf = await loadDiggerAsset('assets/digger.glb?v=22'); } catch (e) { console.warn('digger asset', e); }
+    try { this.digGltf = await loadDiggerAsset('assets/digger.glb?v=22'); this.digProto = cloneBody(this.digGltf.scene); this.miners = new Map(); } catch (e) { console.warn('digger asset', e); }
+  }
+  // one of the lost miners (made once each, then kept)
+  miner(who) {
+    if (!this.digProto) { const d = make('digger'); return { root: obj(d), update(dt, S) { this.root.position.set(S.x, S.y, S.z || 0); this.root.rotation.y = S.face > 0 ? 0 : Math.PI; } }; }
+    let m = this.miners.get(who); if (m) return m;
+    const F = FOLK[who], hairs = [0x3a2618, 0x7a3a1a, 0x1c1614, 0xb08a4a, 0x8a8478];
+    m = new Digger(this.digGltf, MD.minerGear(), { cloth: F[4], helmet: F[5], beard: F[6], hair: hairs[who % 5], scarf: [0xa8322a, 0x2a6a8a, 0xc89a3a, 0x3a7a4a][who % 4], pick: F[1] === 'brawn' }, cloneBody(this.digProto));
+    m.root.scale.setScalar([0.96, 0.92, 1.07, 0.98, 0.93, 0.97, 0.95, 1, 1.09, 0.91, 0.99, 0.93, 1.02, 0.92, 1][who]); m.root.traverse((o) => { if (o.isMesh) o.geometry.userData.shared = true; });
+    this.miners.set(who, m); return m;
   }
   makePlayer() {
     if (this.digGltf) {
@@ -268,7 +279,8 @@ export class Renderer {
     this.scene.add(this.warmed);
   }
   load(W) {
-    this.warmMats();
+    if (this.ride) this.leaveRide();
+    this.warmMats(); if (this.camp) { this.camp = null; this.lamp.color.set(0xffd6a0); }
     const M = W.M; this.M = M; this.W = W;
     // clear the old level
     if (this.living) { this.living.dispose(); this.living = null; }
@@ -312,6 +324,7 @@ export class Renderer {
     this.level.add(this.loose.group);
     // the digger
     if (!this.player) this.makePlayer();
+    for (const q of W.things || []) if (q.k === 'miner') this.miner(q.who);
     if (this.loadout) this.setLoadout(this.loadout);
     // the lift cages
     this.startCage = obj(make('cage')); this.level.add(this.startCage);
@@ -680,6 +693,11 @@ export class Renderer {
   }
 
   // ------------------------------------------------------------------ events from the sim -> effects
+  // a gilded creature: solid gold, and it sheds light
+  gild(v, x, y, dt) {
+    if (!v.gilded) { v.gilded = true; v.root.scale.setScalar(1.3); v.root.traverse((o) => { if (o.isMesh && o.material.vertexColors && o.material.toneMapped !== false) o.material = GILT || (GILT = Object.assign(MD.MATS.polish.clone(), { vertexColors: false, color: new THREE.Color(0xffc040), emissive: new THREE.Color(0x6a3c00) })); }); }
+    if (Math.random() < dt * 14) this.fx.glint(x + (Math.random() - 0.5) * 0.7, y + (Math.random() - 0.5) * 0.5, 0.6, 0.6, [1.6, 1.2, 0.45]);
+  }
   event(e, W) {
     const fx = this.fx, z = 0.3;
     if (this.living) this.living.event(e, W);
@@ -972,7 +990,7 @@ export class Renderer {
     // creatures
     for (const b of W.bats) {
       if (b.gone) continue;
-      const v = view('b' + b.id, () => ({ m: make('bat') }));
+      const v = view('b' + b.id, () => ({ m: make('bat') })); if (b.gilt) this.gild(v, b.x, b.y, dt);
       v.root.position.set(b.x, b.y, 0.2);
       const hang = b.st === 'hang';
       v.root.rotation.z = hang ? Math.PI : b.st === 'dead' ? Math.PI * 0.8 : 0;
@@ -982,7 +1000,7 @@ export class Renderer {
     }
     for (const c of W.crawlers) {
       if (c.dead) continue;
-      const v = view('w' + c.id, () => ({ m: make('crawler') }));
+      const v = view('w' + c.id, () => ({ m: make('crawler') })); if (c.gilt) this.gild(v, c.x, c.y + 0.25, dt);
       v.root.position.set(c.x, c.y, 0.1);
       v.root.rotation.y = c.dir > 0 ? 0 : Math.PI;
       if (v.m.legs) v.m.legs.forEach((lg, i) => { lg.rotation.y = Math.sin(t * 14 + i * 2.1) * 0.35; });

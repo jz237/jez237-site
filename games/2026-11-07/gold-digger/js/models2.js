@@ -414,3 +414,22 @@ export function showStand(gold = false) {
   return make('v2stand' + gold, () => { const K = new Kit(), R = K.root; K.add(rbox(0.72, 0.09, 0.72, 0.02), 'rough', C.woodDk, [0, 0.045, 0], null, 1, R, { grime: 0.35 }); K.add(rbox(0.56, 0.85, 0.56, 0.02), 'rough', C.wood, [0, 0.5, 0], null, 1, R, { grime: 0.4, freq: 8 }); K.add(rbox(0.7, 0.07, 0.7, 0.02), 'rough', C.wood2, [0, 0.95, 0], null, 1, R, { grime: 0.3 }); K.add(rbox(0.3, 0.11, 0.015, 0.004), 'polish', C.brass, [0, 0.72, 0.29], null, 1, R, { grime: 0.2 }); return K.build(); });
 }
 export { relic, keg };
+
+// ------------------------------------------------------------------ the foreman's bell on its post
+export function bellPost() {
+  const g = make('v2bell', () => {
+    const K = new Kit(), R = K.root;
+    K.add(lump('bpbase', 0.24, 1, 0.25, 3, 5, 1.4, 0.5, 1.1), 'rough', C.rockDk, [0, 0.07, 0], null, 1, R, { grime: 0.4 });
+    for (const s of [-1, 1]) { K.add(rbox(0.12, 2.15, 0.12, 0.015), 'rough', C.woodDk, [s * 0.46, 1.07, 0], [0, 0, s * 0.03], 1, R, { grime: 0.45, freq: 9 }); K.rod('rough', C.wood, [s * 0.46, 1.62, 0], [s * 0.18, 2.06, 0], 0.03, R, 6); }
+    K.add(rbox(1.24, 0.13, 0.15, 0.015), 'rough', C.wood, [0, 2.14, 0], null, 1, R, { grime: 0.45, freq: 9 });
+    for (const s of [-1, 1]) K.add(plate('bproof', [[-0.75, 0], [0.75, 0], [0.62, 0.32], [-0.62, 0.32]], 0.04), 'rough', 0x5a3a22, [0, 2.24, s * 0.12], [s * -0.95, 0, 0], 1, R, { grime: 0.5, freq: 12 });
+    K.add(rbox(0.66, 0.2, 0.03, 0.01), 'rough', 0x7a5a34, [0, 0.72, 0.1], [0, 0, 0.03], 1, R, { grime: 0.3 }); K.add(tor(0.05, 0.014, 14, 5), 'polish', C.gold, [0, 0.72, 0.125], null, 1, R);
+    const b = K.group('bell', R, 0, 2.05, 0);
+    K.add(cyl(0.03, 0.03, 0.12, 8), 'metal', C.ironDk, [0, -0.05, 0], null, 1, b);
+    K.add(lathe('bpbell', [[0.0, 0], [0.08, -0.01], [0.13, -0.06], [0.155, -0.16], [0.175, -0.28], [0.22, -0.38], [0.265, -0.43], [0.255, -0.45], [0.2, -0.4], [0.15, -0.28], [0.12, -0.1]], 28), 'polish', 0xd8a040, [0, -0.08, 0], null, 1, b, { grime: 0.22 });
+    for (const y of [-0.24, -0.44]) K.add(tor(y < -0.4 ? 0.238 : 0.168, 0.009, 28, 5), 'polish', C.gold, [0, y, 0], [P2, 0, 0], 1, b);
+    const c = K.group('clap', b, 0, -0.15, 0); K.add(cyl(0.012, 0.012, 0.32, 6), 'metal', C.iron, [0, -0.16, 0], null, 1, c); K.add(sph(0.05, 12, 8), 'metal', C.ironDk, [0, -0.34, 0], null, 1, c); K.add(tube('bprope', [[0, -0.36, 0], [0.02, -0.6, 0.02], [-0.01, -0.85, 0.03]], 0.014, 10, 5), 'rough', C.hemp, null, null, 1, c); K.add(sph(0.03, 8, 6), 'rough', C.hemp, [-0.01, -0.87, 0.03], null, 1, c);
+    return K.build();
+  });
+  return { group: g, bell: by(g, 'bell'), clap: by(g, 'clap') };
+}

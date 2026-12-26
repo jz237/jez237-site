@@ -63,6 +63,7 @@ export const JOBS = {
   rat: { t: 'Rob the pack rat', g: 1000 }, streak: { t: 'Reach a gold streak of #', g: 800 }, explore: { t: 'Light up #% of the level', g: 900 },
   finds: { t: 'Make # discoveries', g: 900 }, kills: { t: 'See off # creatures', g: 700 }, cart: { t: 'Send the ore cart rolling', g: 600 },
   shrine: { t: 'Leave an offering at the shrine', g: 700 }, fish: { t: 'Land a fish', g: 900 }, secret: { t: 'Open a sealed vault', g: 1000 },
+  rescue: { t: 'Lead the lost miner to the lift', g: 1200 }, bell: { t: 'Win the foreman\'s gold run', g: 1000 },
   unhurt: { t: 'Finish without losing a heart', g: 1200, end: true }, quick: { t: 'Reach the lift within #', g: 900, end: true }, chute: { t: 'Empty the ore chute', g: 500 }, veins: { t: 'Dig out # gold veins', g: 700 },
 };
 
@@ -86,3 +87,44 @@ export const MOD_GOOD = Object.keys(MODS).filter((k) => MODS[k].good), MOD_BAD =
 
 export const COMBO_T = 2.6;       // seconds between pickups before a gold streak breaks
 export const comboMul = (n) => 1 + Math.min(20, Math.max(0, n - 2)) * 0.05;   // x1 to x2
+
+// ------------------------------------------------------------------ lost miners: one on every level, each with a trade that
+// helps you while they follow. Lead them to the lift and they move into your camp on the surface.
+// [name, trade, what they say when you find them, what they say at the lift, clothes, helmet, beard (0 = none)]
+export const FOLK = [
+  ['OLD TOBIAS', 'lamp', 'I counted eleven hundred steps in the dark. Then I lost count.', 'I can smell rain! Real rain!', 0x9a8a6a, 0xd8a030, 0xd8d4c8],
+  ['PEARL WHITLOCK', 'powder', 'Do not mind the ticking. That is only my watch. I think.', 'Supper is on me. Stand back while I light it.', 0xb06a5a, 0xb8322a, 0],
+  ['BIG ANSELM', 'brawn', 'Beetles took my lunch. I would like a word with them.', 'You are all right, you are.', 0x7a8a9a, 0x5a6a7a, 0x6a3a1a],
+  ['DOC HARLAN', 'medic', 'Sit still. No, wait, I am the one who is lost.', 'Take two biscuits and call me in the morning.', 0xe0dccc, 0xf0ece0, 0x8a8478],
+  ['JUNIPER ASH', 'fiddle', 'I kept playing. Something out there kept humming along.', 'Listen! That is wind. I had forgotten the tune.', 0x6a9a6a, 0x3a7a5a, 0],
+  ['SILAS CROOK', 'assay', 'That is pyrite. That is pyrite. That, my friend, is not.', 'Sixty percent pure. The sky, I mean.', 0x8a7a9a, 0xa08030, 0x3a3028],
+  ['MARGIT STONE', 'scout', 'I mapped all of it, except the way out.', 'North. That way is north. Oh, that is lovely.', 0xa08a5a, 0x6a8a4a, 0],
+  ['THE BARON', 'assay', 'I own this mountain. On paper. The paper is wet.', 'I shall mention you in the will.', 0x5a3a5a, 0x2a2a34, 0xa89a88],
+  ['TINY MCBRIDE', 'brawn', 'I am not stuck. The tunnel is stuck to me.', 'Fresh air! Get it while it lasts!', 0xa85a3a, 0xe07a2a, 0xb0502a],
+  ['SISTER AGNES', 'medic', 'I said a prayer and you came. Later than I asked.', 'Bless you. Now wash your hands.', 0x4a4a5a, 0xd0d0d8, 0],
+  ['HOB LANTERN', 'lamp', 'It was my job to keep the lights on. Sorry about that.', 'Look at that. Somebody lit the whole sky.', 0xc89a4a, 0xf0c040, 0x5a4a3a],
+  ['COLD-WATER KIT', 'scout', 'I followed the water. The water had no plan either.', 'Dry socks. Tell me there are dry socks.', 0x4a7a9a, 0x3a8ab0, 0],
+  ['MAGNUS ROOK', 'powder', 'Good news: I found the powder. Bad news: I found the fire.', 'My eyebrows will grow back. They always do.', 0x6a4a3a, 0x8a2a1a, 0x1a1614],
+  ['WREN HOLLOWAY', 'fiddle', 'The rock sings down here, a half step flat.', 'Goodness, I am LOUD up here.', 0xb87a9a, 0x7a4a8a, 0],
+  ['THE FIRST FOREMAN', 'brawn', 'Is it Tuesday? I have been on shift since a Tuesday.', 'I am clocking off.', 0x8a8a7a, 0xf0f0f0, 0xf0ece4],
+];
+export const TRADES = {
+  lamp: { name: 'LAMP KEEPER', icon: '✹', col: '#ffc86a', desc: 'Your lamp burns at half the rate' },
+  powder: { name: 'POWDER MONKEY', icon: '✷', col: '#ff9a4a', desc: 'Hands you a stick of dynamite now and then' },
+  brawn: { name: 'BRUISER', icon: '✊', col: '#ff8a7a', desc: 'Knocks out beetles and bats that come close' },
+  medic: { name: 'MINE DOCTOR', icon: '✚', col: '#9dff8a', desc: 'Patches up a heart every so often' },
+  fiddle: { name: 'FIDDLER', icon: '♫', col: '#8ad8ff', desc: 'Shades keep away and critters stop to listen' },
+  assay: { name: 'ASSAYER', icon: '◎', col: '#ffe08a', desc: 'Gold and gems are worth a quarter more' },
+  scout: { name: 'MAPMAKER', icon: '⌖', col: '#c8a2ff', desc: 'Draws the whole level on your map' },
+};
+
+// ------------------------------------------------------------------ the camp on the surface: six buildings, three stages each
+export const BUILDINGS = [
+  { key: 'smithy', name: 'SMITHY', col: '#ff9a5a', stages: ['An anvil under a lean-to', 'A stone forge with a proper chimney', 'Two forges and a water wheel hammer'], fx: (n) => `Gear in the store costs ${n * 6}% less` },
+  { key: 'powder', name: 'POWDER SHED', col: '#ff6a5a', stages: ['Three kegs and a tarpaulin', 'A brick shed, well away from the fire', 'A magazine with an iron door'], fx: (n) => `Set out with ${n} more stick${n > 1 ? 's' : ''} of dynamite` },
+  { key: 'lamps', name: 'LAMP HOUSE', col: '#ffd27a', stages: ['A bench of lanterns', 'A glazed house full of light', 'A lighthouse for the whole valley'], fx: (n) => `One more flare for each stage, and your lamp burns ${n * 5}% slower` },
+  { key: 'cook', name: 'COOKHOUSE', col: '#9dff8a', stages: ['A pot on a hook', 'A cabin that smells of onions', 'A dining hall with two chimneys'], fx: (n) => `Power-ups last ${n * 20}% longer` },
+  { key: 'assay', name: 'ASSAY OFFICE', col: '#8ae0ff', stages: ['A set of scales on a crate', 'An office with a safe', 'A bank, more or less'], fx: (n) => `Critters, fish and minerals pay ${n * 15}% more` },
+  { key: 'doctor', name: 'INFIRMARY', col: '#ff9ac0', stages: ['A tent with two cots', 'A cabin with clean sheets', 'A small hospital with a garden'], fx: (n) => (n >= 3 ? 'Two hearts mend on every ride down, and you start with an extra life' : `${n === 1 ? 'A heart mends' : 'Two hearts mend'} on every ride down`) },
+];
+export const BUILD_COST = [800, 2400, 5600];

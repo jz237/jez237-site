@@ -1,7 +1,7 @@
 // Version 2 screens. Everything here is added to the page from script (markup and styles), so the game also runs under
 // an older copy of index.html while a release rolls out. It draws; main.js owns the state and passes it in as X.
 import { T, BIOMES, LEVELS, DEPTHS, UPGRADES, MEDALS, RELICS, FOSSILS, WONDERS, NOTES, CREATURES, RANKS, REWARDS, DIFFICULTY } from './config.js?v=22';
-import { CRITTERS, MINERALS, FISH, BUFFS, WARES, MODS, MOD_GOOD, MOD_BAD, JOBS, EVENTS, comboMul, COMBO_T } from './content.js?v=22';
+import { CRITTERS, MINERALS, FISH, BUFFS, WARES, MODS, MOD_GOOD, MOD_BAD, JOBS, EVENTS, comboMul, COMBO_T, FOLK, TRADES, BUILDINGS } from './content.js?v=22';
 import { jobText } from './things.js?v=22';
 
 const $ = (id) => document.getElementById(id);
@@ -42,6 +42,23 @@ const CSS = `
 #aibar .seg { display: flex; gap: 4px; } #aibar .seg button, .airow .seg button { border-radius: 8px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.04); font-size: 13px; font-weight: 700; letter-spacing: .08em; } #aibar .seg button.on, .airow .seg button.on { border-color: var(--gold); color: var(--gold); background: rgba(255,198,90,.14); }
 .airow { margin: 0 0 14px; } .airow .lbl { margin-bottom: 6px; } .airow .seg { display: flex; flex-wrap: wrap; gap: 6px; } .airow .seg button { flex: 1 1 auto; min-height: 42px; padding: 8px 12px; } .airow .seg button small { display: block; font-size: 11px; letter-spacing: .04em; opacity: .75; }
 #title .mbtn.ai { border-color: rgba(111,232,214,.5); background: linear-gradient(90deg, rgba(60,170,150,.24), rgba(60,170,150,.07)); }
+/* lost miners, the gold run and the camp */
+.bub { position: absolute; left: 0; top: 0; max-width: 230px; padding: 8px 12px 9px; border-radius: 13px; background: #f4e8cc; color: #2a1c10; font: 600 14px/1.25 Barlow, sans-serif; pointer-events: none; box-shadow: 0 6px 20px rgba(0,0,0,.5); transition: opacity .3s; z-index: 2; } .bub b { display: block; font: 700 11px/1 'Barlow Condensed', sans-serif; letter-spacing: .16em; color: #a0521a; margin-bottom: 4px; } .bub::after { content: ''; position: absolute; left: 50%; bottom: -9px; margin-left: -9px; border: 9px solid transparent; border-top-color: #f4e8cc; border-bottom: 0; }
+#mate { position: absolute; left: 50%; top: calc(max(12px, env(safe-area-inset-top)) + 96px); transform: translateX(-50%); padding: 7px 14px; font-size: 13px; font-weight: 700; letter-spacing: .1em; white-space: nowrap; border-color: var(--tc); } #mate i { font-style: normal; color: var(--tc); margin-right: 7px; } #mate small { color: var(--dim); font-size: 12px; letter-spacing: .05em; margin-left: 8px; }
+#bellrun { position: absolute; left: 50%; top: calc(max(12px, env(safe-area-inset-top)) + 138px); transform: translateX(-50%); text-align: center; padding: 7px 18px 9px; min-width: 210px; } #bellrun b { font-family: Rye, serif; font-size: 25px; font-weight: 400; color: var(--gold); display: block; line-height: 1.1; } #bellrun.end b { color: #ff6a4a; } #bellrun .pbar { margin-top: 5px; } #bellrun small { font-size: 12px; letter-spacing: .16em; color: var(--dim); font-weight: 700; }
+@media (max-width: 760px) { #mate small { display: none; } #mate { font-size: 11px; padding: 5px 10px; top: calc(max(12px, env(safe-area-inset-top)) + 40px); } #bellrun { top: calc(max(12px, env(safe-area-inset-top)) + 72px); padding: 5px 12px; min-width: 160px; } #bellrun b { font-size: 19px; } .bub { max-width: 170px; font-size: 12.5px; } }
+#fade::after { content: attr(data-t); position: absolute; left: 0; right: 0; top: 46%; text-align: center; font: 400 clamp(20px, 3vw, 32px) Rye, serif; color: #e8c07a; letter-spacing: .06em; } .nohud :is(#jobs, #buffs, #combo, #way, #mate, #bellrun, .bub) { display: none; } @media (max-height: 800px) and (min-width: 761px) { #title .card .mbtn { padding: 6px 13px; } #title .card .btns, #title .card .btns.two { gap: 5px; } #title .card .btns.three small { display: none; } #title h1 { font-size: 58px !important; } #title .card { padding-top: 14px; padding-bottom: 12px; } } .btns.three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; } .btns.three .mbtn { padding-left: 11px; padding-right: 8px; letter-spacing: .08em; } #title .mbtn.cartb { border-color: rgba(255,214,90,.55); background: linear-gradient(90deg, rgba(200,150,30,.3), rgba(200,150,30,.07)); }
+#cartui { position: absolute; inset: 0; pointer-events: none; } #cartui .ctop { position: absolute; left: 50%; top: max(14px, env(safe-area-inset-top)); transform: translateX(-50%); display: flex; gap: 18px; align-items: center; padding: 9px 20px; font-weight: 700; letter-spacing: .08em; white-space: nowrap; } #cartui .ctop b { font: 400 25px/1 Rye, serif; color: var(--gold); min-width: 66px; display: inline-block; } #cartui .ctop i { font-style: normal; color: #ff5a4a; letter-spacing: .12em; font-size: 19px; } #cartui .ctop i u { text-decoration: none; opacity: .22; }
+#cart-bar { position: absolute; left: 50%; top: calc(max(14px, env(safe-area-inset-top)) + 58px); width: min(420px, 62vw); transform: translateX(-50%); } #cart-big { position: absolute; left: 0; right: 0; top: 24%; text-align: center; font: 400 clamp(34px, 7vw, 74px)/1 Rye, serif; color: #ffe9b8; text-shadow: 0 4px 24px #000, 0 0 60px rgba(255,150,40,.5); transition: opacity .4s; } #cart-big small { display: block; font: 700 clamp(12px, 1.6vw, 17px)/1.5 'Barlow Condensed', sans-serif; letter-spacing: .26em; color: var(--gold); margin-top: 12px; }
+#cart-hint { position: absolute; left: 50%; bottom: max(26px, env(safe-area-inset-bottom)); transform: translateX(-50%); padding: 9px 18px; font-size: 14px; letter-spacing: .08em; transition: opacity .6s; text-align: center; width: max-content; max-width: 92vw; } #cart-quit { position: absolute; right: max(14px, env(safe-area-inset-right)); top: max(14px, env(safe-area-inset-top)); pointer-events: auto; } #cart-pause { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 22px 26px; text-align: center; pointer-events: auto; min-width: 260px; } #cart-pause h3 { margin: 0 0 14px; font: 400 27px Rye, serif; }
+@media (max-width: 760px) { .btns.three .mbtn small { font-size: 11px; } .btns.three .mbtn { font-size: 13px; padding-left: 9px; } #cartui .ctop { gap: 11px; padding: 7px 13px; left: 12px; transform: none; font-size: 13px; } #cartui .ctop b { font-size: 19px; min-width: 50px; } }
+#title .mbtn.home { border-color: rgba(255,170,90,.55); background: linear-gradient(90deg, rgba(210,110,40,.3), rgba(210,110,40,.08)); } #title .mbtn.rushb { border-color: rgba(255,90,70,.5); background: linear-gradient(90deg, rgba(190,50,35,.3), rgba(190,50,35,.07)); }
+#basecamp { align-items: flex-end; } #basecamp .card { max-height: 52vh; padding-top: 14px; } .cbody { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .cbox { padding: 10px 14px; border-radius: 12px; border: 1px solid rgba(255,220,170,.16); background: rgba(255,255,255,.045); font-size: 15px; font-weight: 600; } .cbox .lbl { margin-bottom: 4px; } .cbox p { margin: 3px 0 0; font-size: 14px; } .cbox.next { border-color: rgba(255,198,90,.45); }
+.pips { display: inline-flex; gap: 5px; vertical-align: middle; margin-left: 9px; } .pips u { width: 20px; height: 7px; border-radius: 4px; background: rgba(255,255,255,.14); } .pips u.on { background: var(--gold); box-shadow: 0 0 9px rgba(255,190,70,.6); }
+.folk { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 7px; max-height: 17vh; overflow: auto; } .fk { display: grid; grid-template-columns: 50px 1fr; gap: 0 9px; align-items: center; padding: 4px 9px 4px 4px; border-radius: 10px; border: 1px solid rgba(255,220,170,.14); background: rgba(255,255,255,.04); } .fk .ph { width: 50px; height: 50px; } .fk b { font-size: 13px; letter-spacing: .06em; } .fk small { display: block; font: 12px/1.3 Barlow, sans-serif; color: #c4b8a4; } .fk.locked { opacity: .5; }
+.cfund { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; font-size: 13px; letter-spacing: .1em; font-weight: 600; color: var(--dim); } .cfund b { color: var(--gold); font-size: 17px; }
+@media (max-width: 760px) { .cbody { grid-template-columns: 1fr; } #basecamp .card { max-height: 58vh; } #basecamp h2 { font-size: 25px; } #basecamp .mushead .sub { letter-spacing: .08em; } }
+@media (max-height: 520px) { #basecamp .card { width: min(560px, 60vw); max-height: 94vh; margin-left: auto; } .folk { max-height: 34vh; } }
 /* title */
 #title { gap: 24px; justify-content: space-between !important; padding-right: max(3vw, env(safe-area-inset-right)); } #title .card .btns { gap: 7px; } #title .card .mbtn { padding: 9px 14px; }
 .side { pointer-events: auto; width: min(400px, 33vw); max-height: 92vh; overflow: auto; display: grid; gap: 11px; align-content: start; } .side.in { width: auto; max-height: none; margin-top: 14px; overflow: visible; }
@@ -72,7 +89,9 @@ const CSS = `
 `;
 
 const HTML = {
-  hud: `<div id="jobs" class="panel hidden"></div><div id="buffs"></div><div id="combo" style="opacity:0"><b></b><small></small><u></u></div><div id="way" class="hidden"><i>➤</i><span></span></div><div id="toast"></div><div id="aibar" class="panel hidden"><b><i></i>AI PLAYING</b><div class="seg w" data-opt="aiSpeed"><button data-v="1">1×</button><button data-v="2">2×</button><button data-v="4">4×</button></div><button class="mini w" data-act="ai-skip">SKIP LEVEL<kbd>N</kbd></button><button class="mini" data-act="ai-toggle"></button></div>`,
+  hud: `<div id="jobs" class="panel hidden"></div><div id="buffs"></div><div id="combo" style="opacity:0"><b></b><small></small><u></u></div><div id="way" class="hidden"><i>➤</i><span></span></div><div id="toast"></div><div id="mate" class="panel hidden"></div><div id="bellrun" class="panel hidden"><small>GOLD RUN</small><b></b><span class="pbar"><s></s></span></div><div id="aibar" class="panel hidden"><b><i></i>AI PLAYING</b><div class="seg w" data-opt="aiSpeed"><button data-v="1">1×</button><button data-v="2">2×</button><button data-v="4">4×</button></div><button class="mini w" data-act="ai-skip">SKIP LEVEL<kbd>N</kbd></button><button class="mini" data-act="ai-toggle"></button></div>`,
+  cartend: `<div class="card"><div class="lbl" id="ce-k"></div><h2 id="ce-t"></h2><div class="stats" id="ce-s"></div><p id="ce-p"></p><div class="btns two" id="ce-b"></div></div>`,
+  basecamp: `<div class="card wide musc"><div class="musrow"><button class="mbtn musarrow" data-act="camp-prev" aria-label="previous building">◀</button><div class="mushead"><div class="lbl" id="bc-k">YOUR CAMP</div><h2 id="bc-name"></h2><div class="sub" id="bc-sub"></div></div><button class="mbtn musarrow" data-act="camp-next" aria-label="next building">▶</button></div><div id="bc-body"></div><div class="cfund"><span>CAMP FUND <b id="bc-fund">0</b></span><span class="chips"><button class="mini" data-act="camp-jar" id="bc-jar"></button><button class="mini" data-act="back">BACK TO THE TITLE</button></span></div></div>`,
   ai: `<div class="card wide"><h2>AI PLAYTHROUGH</h2><div class="sub">SIT BACK AND WATCH THE MOUNTAIN GET DUG. TAKE THE PICK OVER WHENEVER YOU LIKE</div>
 <div class="airow"><div class="lbl">START AT</div><div class="seg" data-opt="aiFrom">${BIOMES.slice(0, DEPTHS).map((b, i) => `<button data-v="${i}">DEPTH ${i + 1}<small>${b.name}</small></button>`).join('')}<button data-v="deep">ENDLESS<small>THE ENDLESS DEEP</small></button></div></div>
 <div class="airow"><div class="lbl">DIFFICULTY</div><div class="seg" data-opt="aiDiff"><button data-v="easy">EASY</button><button data-v="normal">NORMAL</button><button data-v="hard">HARD</button><button data-v="nightmare">NIGHTMARE</button></div></div>
@@ -88,7 +107,7 @@ export function inject() {
   add(HTML.hud, $('popups'));
   add(`<div id="prompt" class="clickable hidden"></div>`, $('tut'));
   $('touch').insertAdjacentHTML('beforeend', '<button class="tbtn hidden" id="tb-use" data-pad="use">USE</button>');
-  for (const k of ['report', 'pan', 'ai']) add(`<div class="screen hidden" id="${k}">${HTML[k]}</div>`, $('title'));
+  for (const k of ['report', 'pan', 'ai', 'basecamp', 'cartend']) add(`<div class="screen hidden" id="${k}">${HTML[k]}</div>`, $('title'));
   $('score').insertAdjacentHTML('afterend', '<div class="spend">TO SPEND <b id="purse-hud">0</b></div>');
   $('descend').firstElementChild.insertAdjacentHTML('beforeend', '<div class="d4"></div>');
   // title: two more things to do, and the noticeboard
@@ -98,6 +117,8 @@ export function inject() {
   const act = (a) => document.querySelector(`#title-btns [data-act="${a}"]`), ai = act('playthrough'), dp = act('depths'), en = act('endless'), duo = document.createElement('div');
   ai.classList.add('ai'); ai.innerHTML = 'AI PLAYTHROUGH<small>Watch the AI dig the whole mountain, or take over any time</small>'; act('campaign').after(ai);
   duo.className = 'btns two'; dp.before(duo); duo.append(dp, en); dp.querySelector('small').textContent = 'Any depth you have reached'; en.innerHTML = 'ENDLESS DEEP<small>New finds, forever deeper</small>';
+  ai.insertAdjacentHTML('afterend', '<div class="btns three"><button class="mbtn home" data-act="basecamp">BASE CAMP<small id="bc-tsub"></small></button><button class="mbtn cartb" data-act="cart">CART RIDE<small id="cart-sub"></small></button><button class="mbtn rushb" data-act="rush">BOSS RUSH<small id="rush-sub"></small></button></div>');
+  $('hud').insertAdjacentHTML('afterend', '<div id="cartui" class="hidden"><div class="ctop panel"><span><b id="cart-d">0</b> <span id="cart-u">M</span></span><span>GOLD <b id="cart-g">0</b></span><i id="cart-h"></i></div><span class="pbar" id="cart-bar"><s></s></span><div id="cart-big"></div><div id="cart-hint" class="panel"></div><button class="mini" id="cart-quit" data-act="cart-pause">❚❚</button><div id="cart-pause" class="panel hidden"><h3>HOLD IT</h3><div class="btns"><button class="mbtn primary" data-act="cart-pause">KEEP GOING</button><button class="mbtn" data-act="cart-out">JUMP OUT</button></div></div></div>');
   document.querySelector('#pause [data-act="map"]').insertAdjacentHTML('afterend', '<button class="mbtn" data-act="ai-toggle" id="pause-ai"></button>');
   const side = document.createElement('div'); side.className = 'side'; side.id = 'board'; $('title').append(side);
   const place = () => { const narrow = innerWidth < 1000 || innerHeight < 480; side.classList.toggle('in', narrow); (narrow ? $('title').querySelector('.card') : $('title')).append(side); };
@@ -110,7 +131,7 @@ export function inject() {
   $('results').querySelector('.card').classList.add('wide');
   $('jgrid').insertAdjacentHTML('beforebegin', '<div id="jextra"></div>');
   $('journal').querySelector('.card').classList.replace('wide', 'xwide');
-  $('jtabs').insertAdjacentHTML('beforeend', '<button data-jt="critter">CRITTERS</button><button data-jt="mineral">MINERALS</button><button data-jt="fish">FISH</button><button data-jt="life">RECORDS</button>');
+  $('jtabs').insertAdjacentHTML('beforeend', '<button data-jt="critter">CRITTERS</button><button data-jt="mineral">MINERALS</button><button data-jt="fish">FISH</button><button data-jt="folk">MINERS</button><button data-jt="life">RECORDS</button>');
   $('depths').querySelector('.card').classList.replace('wide', 'xwide'); $('secgrid').className = 'mount';
   $('depths').querySelector('.sub').textContent = 'A CUT THROUGH THE MOUNTAIN · START AT ANY LEVEL YOU HAVE REACHED, WITH THE GEAR A DIGGER WOULD HAVE BY THEN';
   $('medals').querySelector('.card').classList.replace('wide', 'xwide'); $('medlist').className = 'mgrid';
@@ -124,6 +145,11 @@ export function inject() {
 <p>Press <b>USE</b> (E, LT or the USE button) at ore chutes, mine carts, fishing rods, shrines, the mole trader's stall and lit campfires. Strike the <b>singing crystals</b> in the order they play. Red powder barrels explode: light them and run.</p>
 <h3>CONTRACTS AND STREAKS</h3><p>Every level has three contracts, listed on the left. Each one pays gold and earns a star. Pick up gold quickly, one piece after another, to build a <b>streak</b> worth up to double. Gold to spend buys gear in the store; your score is counted separately.</p>
 <h3>POWER-UPS</h3><p>${Object.values(BUFFS).map((b) => `<b style="color:${b.col}">${b.icon} ${b.name}</b> ${b.desc.toLowerCase()}`).join(' · ')}.</p>
+<h3>LOST MINERS</h3><p>Look for a lantern waving in the dark. Press <b>USE</b> and the miner follows you anywhere you can go; nothing can hurt them. While they are with you their trade helps you. Bring them to the lift for a big reward, and they move into your camp.</p>
+<h3>THE FOREMAN'S BELL</h3><p>Ring it and a trail of gold appears along the tunnels. Grab every piece before the time runs out. You get three tries.</p>
+<h3>YOUR BASE CAMP</h3><p>A quarter of the gold you gather is sent up to camp, and every miner you brought home earns wages for it. Put up six buildings, three stages each. Every stage helps on every expedition. The Daily Dig and the Boss Rush are played without that help.</p>
+<h3>THE RUNAWAY CART</h3><p>Beat a guardian and you ride down to the next depth. Change track with <b>LEFT</b> and <b>RIGHT</b>, <b>JUMP</b> over rocks and missing rails, and press <b>DOWN</b> to duck under beams. Smash the crates. On a phone, swipe, and tap to jump. Three bumps and the ride is over, but you keep the gold. CART RIDE on the title has no end: see how far you get.</p>
+<h3>BOSS RUSH</h3><p>All five guardians, one after another, with set gear and a clock. Beat Rockjaw once to open it.</p>
 <h3>THE DAILY DIG</h3><p>One level a day with one good twist and one bad, the same for everyone. Dig on consecutive days to build a streak.</p>`);
   for (const p of $('help').querySelectorAll('p')) { if (p.textContent.startsWith('MOVE A D')) p.textContent = p.textContent.replace('FLARE F (or V)', 'FLARE F (or V) · USE E (or ENTER)'); if (p.textContent.startsWith('Left stick moves')) p.textContent = p.textContent.replace('Y or LB flare', 'Y or LB flare · LT use'); if (p.textContent.startsWith('Drag on the left')) p.textContent += ' A green USE button appears when there is something to use.'; }
   $('help').querySelector('.card').classList.add('wide');
@@ -147,12 +173,13 @@ export class Hub {
     const go = () => { const im = document.querySelector('.screen:not(.hidden) img[data-ph], #toast img[data-ph]'); if (!im) { this.pbusy = false; return; } const [k, i, l] = im.dataset.ph.split(':'); im.removeAttribute('data-ph'); im.src = this.X.R.portraits.get(k, isNaN(+i) ? i : +i, l === '1'); setTimeout(go, 4); };
     setTimeout(go, 0);
   }
-  warm(W) { for (const q of W.things || []) if (q.k === 'critter') this.X.R.portraits.get('critter', q.sp); else if (q.k === 'geode') this.X.R.portraits.get('mineral', q.sp); }
+  warm(W) { for (const q of W.things || []) if (q.k === 'critter') this.X.R.portraits.get('critter', q.sp); else if (q.k === 'geode') this.X.R.portraits.get('mineral', q.sp); else if (q.k === 'miner') this.X.R.portraits.get('miner', q.who); }
 
   // ------------------------------------------------------------------ title noticeboard
   title() {
     const { journal: J, store, X } = { ...this.X, X: this.X }, D = dailyOf(dayKey()), all = store.get('daily', {}), rec = all.days && all.days[D.key];
     $('dd-sub').textContent = rec ? `Today's best ${fmt(rec.s)}` : 'New today'; $('pan-sub').textContent = `${X.pansLeft()} pans left today`;
+    { const c = X.camp(), n = X.campBuilt(), rb = store.get('rush', null), open = X.rushOpen(); $('bc-tsub').textContent = n || J.folk.length ? `${n} / 18 built · ${J.folk.length} miner${J.folk.length === 1 ? '' : 's'} home` : `${fmt(c.fund)} gold to build with`; const b = document.querySelector('#title-btns [data-act="rush"]'); b.toggleAttribute('disabled', !open); $('rush-sub').textContent = !open ? 'Beat Rockjaw first' : rb ? `Best ${fmtT(rb.t)}` : 'All five guardians'; const cb = store.get('cart', null); $('cart-sub').textContent = cb ? `Best ${fmt(cb.best)} m` : 'How far can you go?'; }
     const goals = REWARDS.filter((r) => !X.unlocks().includes(r.key)).map((r) => { const [h, n] = r.need(J); return { r, h: Math.min(h, n), n, f: h / n }; }).sort((a, b) => b.f - a.f || a.n - b.n).slice(0, 3);
     const L = J.life || {}, disc = X.discoveries(), next = RANKS.find(([n]) => n > disc), take = X.takings(), jar = X.jar(), full = Math.min(1, jar / 3000);
     $('board').innerHTML = `
@@ -182,6 +209,7 @@ export class Hub {
 
   // ------------------------------------------------------------------ in the level
   startLevel(W) {
+    document.querySelectorAll('.bub').forEach((b) => b.remove()); this.bubs = []; this.mateKey = null; $('bellrun').classList.add('hidden'); $('mate').classList.add('hidden');
     this.jobKey = ''; this.prompted = ''; $('toast').innerHTML = ''; $('combo').style.opacity = 0; $('way').classList.add('hidden');
     const E = W.levelEvent && EVENTS[W.levelEvent], mods = (W.mods || []).map((m) => MODS[m]);
     document.querySelector('#descend .d4').innerHTML = (E ? `<div class="ev">${E.name}</div><div class="evt">${E.text}</div>` : '') + mods.map((m) => `<div class="evt"><b style="color:${m.good ? '#9dff8a' : '#ff9a86'}">${m.name}</b> · ${m.text}</div>`).join('') + (W.jobs || []).map((j) => `<div class="jl"><b>◇</b> ${jobText(j)}</div>`).join('');
@@ -211,12 +239,21 @@ export class Hub {
       if (id !== this.prompted) { this.prompted = id; pr.innerHTML = `<kbd>${k}</kbd>${q.text}${q.cost ? `<em>${fmt(q.cost)} GOLD</em>` : ''}`; pr.classList.toggle('poor', !!q.cost && W.purse < q.cost); pr.classList.toggle('hot', !!q.hot); tu.classList.toggle('hot', !!q.hot); }
       const [x, y] = R.toScreen(q.x, q.y + (q.k === 'ware' ? 2.95 : q.k === 'shrine' ? 3.1 : 2.45)), w = pr.offsetWidth / 2 + 8; pr.style.left = Math.max(w, Math.min(innerWidth - w, x)) + 'px'; pr.style.top = Math.max(60, y) + 'px';
     }
+    // what the miners say, who is with you, and the clock of a gold run
+    for (const b of this.bubs || []) { const [x, y] = R.toScreen(...b.at()), w = b.el.offsetWidth / 2 + 8; b.el.style.transform = `translate(${Math.max(8, Math.min(innerWidth - w * 2 + 8, x - w + 8))}px, ${Math.max(8, y - b.el.offsetHeight - 10)}px)`; }
+    const mt = W.mate ? (W.things || []).find((t) => t.k === 'miner' && t.st !== 'wait') : null, mk = mt ? mt.who + mt.st : ''; if (mk !== this.mateKey) { this.mateKey = mk; const m = $('mate'); m.classList.toggle('hidden', !mt || !!W.boss); if (mt) { const F = FOLK[mt.who], T2 = TRADES[F[1]]; m.style.setProperty('--tc', T2.col); m.innerHTML = `<i>${T2.icon}</i>${F[0]}<small>${T2.desc}</small>`; } }
+    const br = (W.things || []).find((t) => t.k === 'bell' && t.st === 'run'), be = $('bellrun'); be.classList.toggle('hidden', !br); if (br) { be.classList.toggle('end', br.t < 4); be.children[1].textContent = `${br.t.toFixed(1)} · ${br.n}/${br.run.length}`; be.children[2].firstChild.style.width = Math.max(0, br.t / br.lim * 100) + '%'; }
     // the waypoint you set on the map
     const way = X.G.way, we = $('way'); we.classList.toggle('hidden', !way);
     if (way) {
       const dx = way.x - P.x, dy = way.y - P.y - 1, d = Math.hypot(dx, dy);
       if (d < 2) { X.G.way = null; we.classList.add('hidden'); } else { const a = Math.atan2(-dy, dx), r = Math.min(innerWidth, innerHeight) * 0.3, [px, py] = R.toScreen(P.x, P.y + 1); we.style.transform = `translate(${px + Math.cos(a) * r - 20}px, ${py + Math.sin(a) * r - 18}px)`; we.children[0].style.transform = `rotate(${a}rad)`; we.children[1].textContent = Math.round(d) + ' M'; }
     }
+  }
+  // a speech bubble over somebody's head
+  bubble(who, text, at, dur = 4200) {
+    for (const b of this.bubs || []) b.el.remove(); const el = document.createElement('div'); el.className = 'bub'; el.innerHTML = `<b>${who}</b>${text}`; el.style.transform = 'translate(-999px,0)'; $('popups').append(el); const b = { el, at }; this.bubs = [b];
+    setTimeout(() => { el.style.opacity = 0; setTimeout(() => { el.remove(); this.bubs = (this.bubs || []).filter((q) => q !== b); }, 320); }, dur);
   }
   toast(kind, id, name, text, tag, dur = 4200) {
     const t = document.createElement('div'); t.className = 'tst'; t.innerHTML = `${this.pic(kind, id)}<div><div class="k">${tag}</div><div class="n">${name}</div><div class="t">${text}</div></div>`;
@@ -226,7 +263,7 @@ export class Hub {
 
   // ------------------------------------------------------------------ between levels
   haul(W, news) {
-    const h = []; const name = { critter: (i) => CRITTERS[i][0], mineral: (i) => MINERALS[i][0], fish: (i) => FISH[i][0] };
+    const h = []; const name = { critter: (i) => CRITTERS[i][0], mineral: (i) => MINERALS[i][0], fish: (i) => FISH[i][0], miner: (i) => FOLK[i][0] };
     const seen = new Map(); for (const f of W.found) { const k = f.kind + ':' + (f.id ?? ''); seen.set(k, { ...f, c: (seen.get(k)?.c || 0) + 1 }); }
     for (const [k, f] of seen) {
       if (f.kind === 'secret') continue;
@@ -238,12 +275,12 @@ export class Hub {
     }
     return h.join('') || '<p style="margin:0">Nothing for the journal this time. Look for sealed vaults, geodes and small things that run away.</p>';
   }
-  tally(W) { const t = W.tally || {}; return [['CRITTERS', t.critter], ['LANTERNS', t.lamps], ['SMASHED', t.smash], ['GEODES', t.geode], ['VEINS DUG', t.veins], ['CREATURES', W.stats.kills], ['SECRETS', W.stats.secrets], ['FISH', t.fish]].filter(([, v]) => v); }
+  tally(W) { const t = W.tally || {}; return [['CRITTERS', t.critter], ['LANTERNS', t.lamps], ['SMASHED', t.smash], ['GEODES', t.geode], ['MINERS LED HOME', t.rescue], ['GOLD RUNS', t.bell], ['GILDED', t.gilt], ['VEINS DUG', t.veins], ['CREATURES', W.stats.kills], ['SECRETS', W.stats.secrets], ['FISH', t.fish]].filter(([, v]) => v); }
   report(o) {
     const { W, stars, best, news, next } = o, boss = W.isBoss, n = W.jobs.length || 3;
     $('rp-k').textContent = o.label; $('rp-t').textContent = o.name;
     $('rp-stars').innerHTML = Array.from({ length: n }, (_, i) => i < stars ? `<span style="animation-delay:${0.25 + i * 0.28}s">★</span>` : '<i>★</i>').join('');
-    $('rp-jobs').innerHTML = W.jobs.map((j) => `<div class="jrow${j.done ? ' done' : ' miss'}"><span>${j.done ? '★' : '✕'}</span><span>${jobText(j)}</span><span>${j.done ? '+' + fmt(j.g) : ''}</span></div>`).join('') + (o.bet ? `<div class="jrow ${o.bet.won ? 'done' : 'miss'}"><span>${o.bet.won ? '✔' : '✕'}</span><span>The foreman's bet: ${o.bet.text.toLowerCase()}</span><span>${o.bet.won ? '+' + fmt(o.bet.pay) : 'lost'}</span></div>` : '') + (W.sweep ? '<div class="jrow done"><span>★</span><span>CLEAN SWEEP, all contracts done</span><span>+800</span></div>' : '');
+    $('rp-jobs').innerHTML = W.jobs.map((j) => `<div class="jrow${j.done ? ' done' : ' miss'}"><span>${j.done ? '★' : '✕'}</span><span>${jobText(j)}</span><span>${j.done ? '+' + fmt(j.g) : ''}</span></div>`).join('') + (o.bet ? `<div class="jrow ${o.bet.won ? 'done' : 'miss'}"><span>${o.bet.won ? '✔' : '✕'}</span><span>The foreman's bet: ${o.bet.text.toLowerCase()}</span><span>${o.bet.won ? '+' + fmt(o.bet.pay) : 'lost'}</span></div>` : '') + (o.sent ? `<div class="jrow done"><span>⌂</span><span>Sent home to your camp</span><span>+${fmt(o.sent)}</span></div>` : '') + (W.sweep ? '<div class="jrow done"><span>★</span><span>CLEAN SWEEP, all contracts done</span><span>+800</span></div>' : '');
     $('rp-haul').innerHTML = this.haul(W, news) + (o.medals || []).map((k) => { const m = MEDALS.find((x) => x[0] === k); return m ? `<span class="medal on">★ ${m[1]}</span>` : ''; }).join('');
     const pct = W.openCells ? Math.round(W.stats.seen / W.openCells * 100) : 0;
     $('rp-stats').innerHTML = [[fmtT(W.t), best && best.t && W.t <= best.t ? 'BEST TIME' : 'TIME', best && W.t <= best.t], [fmt(W.stats.gold), 'GOLD'], [pct + '%', 'EXPLORED'], ['×' + comboMul(W.comboBest).toFixed(2), 'TOP STREAK'], ...this.tally(W).map(([a, b]) => [b, a])].map(([a, b, c]) => `<div class="${c ? 'best' : ''}"><b>${a}</b><small>${b}</small></div>`).join('');
@@ -275,7 +312,7 @@ export class Hub {
   // ------------------------------------------------------------------ results
   results(o) {
     const { W, run, best } = o, disc = this.X.discoveries(), next = RANKS.find(([n]) => n > disc), life = run.tally || {};
-    const row = [['CRITTERS', life.critter], ['LANTERNS', life.lamps], ['SMASHED', life.smash], ['GEODES', life.geode], ['CONTRACTS', run.jobs], ['STARS', run.stars], ['VEINS DUG', life.veins], ['CREATURES', run.kills], ['FISH', life.fish], ['RATS ROBBED', life.rat]].filter(([, v]) => v);
+    const row = [['MINERS LED HOME', life.rescue], ['SENT TO CAMP', run.sent], ['CRITTERS', life.critter], ['LANTERNS', life.lamps], ['SMASHED', life.smash], ['GEODES', life.geode], ['CONTRACTS', run.jobs], ['STARS', run.stars], ['VEINS DUG', life.veins], ['CREATURES', run.kills], ['FISH', life.fish], ['RATS ROBBED', life.rat]].filter(([, v]) => v);
     $('res-more').innerHTML = (run.route && run.route.length ? `<h3>YOUR WAY DOWN</h3><div class="route">${run.route.map((r) => `<span style="--ac:${ACC[r.b]}">${r.n}<small>${r.s ? '★'.repeat(r.s) : '·'}</small></span>`).join('')}</div>` : '')
       + (row.length ? `<h3>ALONG THE WAY</h3><div class="tgrid">${row.map(([a, b]) => `<div><b>${fmt(b)}</b><small>${a}</small></div>`).join('')}</div>` : '')
       + (run.items && run.items.length ? `<h3>NEW FOR THE JOURNAL</h3><div class="haul">${run.items.slice(0, 10).map(([k, i, n]) => `<div class="hl2">${this.pic(k, i)}${n}</div>`).join('')}</div>` : '')
@@ -286,7 +323,7 @@ export class Hub {
 
   // ------------------------------------------------------------------ journal
   journalTabs(tab) {
-    const J = this.X.journal, tot = { relic: [J.relic.length, RELICS.length], fossil: [J.fossil.length, FOSSILS.length], wonder: [J.wonder.length, WONDERS.length], note: [J.note.length, NOTES.length], creature: [J.creature.length, Object.keys(CREATURES).length], endless: [J.endless.length, 0], critter: [J.critter.length, CRITTERS.length], mineral: [J.mineral.length, MINERALS.length], fish: [J.fish.length, FISH.length] };
+    const J = this.X.journal, tot = { relic: [J.relic.length, RELICS.length], fossil: [J.fossil.length, FOSSILS.length], wonder: [J.wonder.length, WONDERS.length], note: [J.note.length, NOTES.length], creature: [J.creature.length, Object.keys(CREATURES).length], endless: [J.endless.length, 0], critter: [J.critter.length, CRITTERS.length], mineral: [J.mineral.length, MINERALS.length], folk: [J.folk.length, FOLK.length], fish: [J.fish.length, FISH.length] };
     let h = 0, n = 0; for (const k in tot) if (tot[k][1]) { h += tot[k][0]; n += tot[k][1]; }
     document.querySelectorAll('#jtabs button').forEach((b) => { const t = tot[b.dataset.jt]; b.classList.toggle('on', b.dataset.jt === tab); b.classList.toggle('full', !!t && t[1] && t[0] >= t[1]); let s = b.querySelector('small'); if (!s) { s = document.createElement('small'); b.append(s); } s.textContent = !t ? '' : t[1] ? `${t[0]}/${t[1]}` : t[0]; });
     $('jextra').innerHTML = `<div class="jhead"><span class="pbar" style="height:8px"><s style="width:${h / n * 100}%"></s></span><small class="dimx">${Math.round(h / n * 100)}% COMPLETE</small></div>`;
@@ -296,6 +333,7 @@ export class Hub {
     const pic = (kind, i, on, name, text, tag, n) => `<div class="jent pic${on ? '' : ' locked'}">${this.pic(kind, i, !on)}<div><em>${tag}</em><b>${on ? name : '? ? ?'}</b><small>${on ? text : 'Not found yet.'}</small>${n ? `<small style="color:var(--gold)">Found ${n} time${n > 1 ? 's' : ''}</small>` : ''}</div></div>`;
     if (tab === 'relic') RELICS.forEach(([n, t], i) => { h += pic('relic', i, J.relic.includes(i), n, t, `DEPTH ${Math.floor(i / 3) + 1}`); });
     else if (tab === 'critter') CRITTERS.forEach(([n, t], i) => { h += pic('critter', i, J.critter.includes(i), n, t, `DEPTH ${Math.floor(i / 3) + 1}`, seen['critter' + i]); });
+    else if (tab === 'folk') FOLK.forEach((f, i) => { h += pic('miner', i, J.folk.includes(i), f[0], f[3], `${TRADES[f[1]].name} · DEPTH ${Math.floor(i / 3) + 1}`, seen['miner' + i]); });
     else if (tab === 'mineral') MINERALS.forEach(([n, t], i) => { h += pic('mineral', i, J.mineral.includes(i), n, t, `DEPTH ${Math.floor(i / 3) + 1}${i % 3 === 2 ? ' · RARE' : ''}`, seen['mineral' + i]); });
     else if (tab === 'fish') FISH.forEach(([n, t], i) => { h += pic('fish', i, J.fish.includes(i), n, t, 'CAUGHT WITH THE OLD ROD', seen['fish' + i]); });
     else if (tab === 'life') {
@@ -303,7 +341,7 @@ export class Hub {
       h = S('EXPEDITIONS', [['Set out', L.runs], ['Levels cleared', L.levels], ['Guardians beaten', L.bosses], ['Time underground', `${Math.floor((L.time || 0) / 3600)} h ${Math.floor((L.time || 0) / 60) % 60} min`], ['Lives lost', L.deaths]])
         + S('CONTRACTS', [['Finished', J.jobs], ['Stars', J.stars], ['Clean sweeps', L.sweeps], ['Longest gold streak', L.streak], ['Gold gathered', L.gold]])
         + S('AT WORK', [['Crates and urns smashed', L.smash], ['Gold veins dug', L.veins], ['Lanterns lit', J.lamps], ['Geodes cracked', L.geode], ['Chutes emptied', L.chute], ['Carts sent rolling', L.cart]])
-        + S('COMPANY', [['Critters caught', L.critter], ['Pack rats robbed', L.rat], ['Creatures seen off', L.kills], ['Fish landed', L.fish], ['Crystal songs solved', L.chime], ['Wisps followed', L.wisp]])
+        + S('COMPANY', [['Critters caught', L.critter], ['Pack rats robbed', L.rat], ['Creatures seen off', L.kills], ['Lost miners led home', L.rescue], ['Gold runs won', L.bell], ['Gilded creatures', L.gilt], ['Fish landed', L.fish], ['Crystal songs solved', L.chime], ['Wisps followed', L.wisp]])
         + S('COMFORTS', [['Offerings at shrines', L.shrine], ['Bought from the mole', L.wares], ['Stews cooked', L.stew], ['Bounces', L.bounce], ['Power-ups', L.buff], ['Gold panned', L.panned]]);
     } else return false;
     g.innerHTML = h; this.fill(); return true;
@@ -311,7 +349,7 @@ export class Hub {
 
   // ------------------------------------------------------------------ medals, scores, pause
   medals() {
-    const X = this.X, J = X.journal, L = J.life || {}, have = X.medals(), P = { relics3: [J.relic.length, 3], relics15: [J.relic.length, 15], wonders: [J.wonder.length, 5], secrets10: [J.secret, 10], fossils: [J.fossil.length, 5], caches5: [J.cache.length, 5], critters5: [J.critter.length, 5], critters15: [J.critter.length, 15], minerals5: [J.mineral.length, 5], minerals15: [J.mineral.length, 15], jobs25: [J.jobs, 25], stars45: [J.stars, 45], streak25: [L.streak, 25], ratking: [L.rat, 5], maestro: [L.chime, 5], angler: [J.fish.length, 5], daily3: [X.store.get('daily', {}).streak, 3], lamps50: [J.lamps, 50], smash200: [L.smash, 200] };
+    const X = this.X, J = X.journal, L = J.life || {}, have = X.medals(), P = { relics3: [J.relic.length, 3], relics15: [J.relic.length, 15], wonders: [J.wonder.length, 5], secrets10: [J.secret, 10], fossils: [J.fossil.length, 5], caches5: [J.cache.length, 5], critters5: [J.critter.length, 5], critters15: [J.critter.length, 15], minerals5: [J.mineral.length, 5], minerals15: [J.mineral.length, 15], jobs25: [J.jobs, 25], stars45: [J.stars, 45], streak25: [L.streak, 25], ratking: [L.rat, 5], maestro: [L.chime, 5], angler: [J.fish.length, 5], daily3: [X.store.get('daily', {}).streak, 3], lamps50: [J.lamps, 50], smash200: [L.smash, 200], rescue1: [J.folk.length, 1], rescue8: [J.folk.length, 8], rescue15: [J.folk.length, 15], bell3: [L.bell, 3], gilt3: [L.gilt, 3], camp6: [BUILDINGS.filter((b) => X.camp().lv[b.key]).length, 6], camp18: [X.campBuilt(), 18] };
     const ico = (on, i) => `<svg viewBox="0 0 42 46"><path d="M10 2l8 18M32 2l-8 18" stroke="${on ? ACC[i % 5] : '#4a4238'}" stroke-width="7"/><circle cx="21" cy="29" r="14" fill="${on ? '#e8a42c' : '#332c24'}" stroke="${on ? '#ffe08a' : '#5a5044'}" stroke-width="2.4"/><path d="M21 20l2.7 5.7 6.2.8-4.6 4.3 1.2 6.2-5.5-3-5.5 3 1.2-6.2-4.6-4.3 6.2-.8z" fill="${on ? '#fff3c8' : '#5a5044'}"/></svg>`;
     $('medlist').innerHTML = MEDALS.map(([k, n, d], i) => ({ k, n, d, i, on: have.includes(k) })).sort((a, b) => b.on - a.on || (P[b.k] ? (P[b.k][0] || 0) / P[b.k][1] : 0) - (P[a.k] ? (P[a.k][0] || 0) / P[a.k][1] : 0)).map((m) => { const p = P[m.k]; return `<div class="mdl${m.on ? ' on' : ''}">${ico(m.on, m.i)}<b>${m.n}</b><small>${m.d}</small>${!m.on && p ? `<span class="pbar"><s style="width:${Math.min(100, (p[0] || 0) / p[1] * 100)}%"></s></span>` : '<i></i>'}</div>`; }).join('');
   }
@@ -335,8 +373,8 @@ export class Hub {
   // ------------------------------------------------------------------ map: symbols for everything you have seen
   mapMarks(W) {
     const M = W.M, seen = (x, y) => W.mapAll || M.seen[Math.floor(y) * M.w + Math.floor(x)], out = [];
-    const S = { lamp: ['✹', '#ffb84a', 'LANTERN'], chimes: ['♫', '#ff9ad8', 'CRYSTALS'], chute: ['▼', '#ffd24a', 'ORE CHUTE'], shrine: ['⌂', '#6ff0d8', 'SHRINE'], trader: ['$', '#9dff8a', 'MOLE TRADER'], cart: ['▣', '#d8b07a', 'CART'], rod: ['⚲', '#8ad8ff', 'FISHING ROD'], geode: ['⬢', '#c9a2ff', 'GEODE'], critter: ['•', '#c8ff7a', 'CRITTER'], rat: ['♦', '#ff8a6a', 'PACK RAT'], buff: ['✪', '#ffe08a', 'POWER-UP'], tnt: ['!', '#ff5a4a', 'POWDER'] };
-    for (const t of W.things || []) { if (!S[t.k] || t.st === 'gone' || !seen(t.x, t.y)) continue; const dead = (t.k === 'lamp' && t.lit) || (t.k === 'chimes' && t.st === 'done') || (t.k === 'chute' && t.st !== 'idle') || (t.k === 'cart' && t.st !== 'idle') || (t.k === 'rod' && !t.left); out.push({ x: t.x, y: t.y, s: S[t.k][0], c: S[t.k][1], n: S[t.k][2], dead, k: t.k }); }
+    const S = { lamp: ['✹', '#ffb84a', 'LANTERN'], chimes: ['♫', '#ff9ad8', 'CRYSTALS'], chute: ['▼', '#ffd24a', 'ORE CHUTE'], shrine: ['⌂', '#6ff0d8', 'SHRINE'], trader: ['$', '#9dff8a', 'MOLE TRADER'], cart: ['▣', '#d8b07a', 'CART'], rod: ['⚲', '#8ad8ff', 'FISHING ROD'], geode: ['⬢', '#c9a2ff', 'GEODE'], critter: ['•', '#c8ff7a', 'CRITTER'], rat: ['♦', '#ff8a6a', 'PACK RAT'], buff: ['✪', '#ffe08a', 'POWER-UP'], tnt: ['!', '#ff5a4a', 'POWDER'], miner: ['☺', '#ffb0d0', 'LOST MINER'], bell: ['♪', '#ffc040', 'GOLD RUN BELL'] };
+    for (const t of W.things || []) { if (!S[t.k] || t.st === 'gone' || !seen(t.x, t.y)) continue; const dead = (t.k === 'lamp' && t.lit) || (t.k === 'chimes' && t.st === 'done') || (t.k === 'chute' && t.st !== 'idle') || (t.k === 'cart' && t.st !== 'idle') || (t.k === 'rod' && !t.left) || (t.k === 'miner' && t.st !== 'wait') || (t.k === 'bell' && t.st !== 'idle'); out.push({ x: t.x, y: t.y, s: S[t.k][0], c: S[t.k][1], n: S[t.k][2], dead, k: t.k }); }
     return out;
   }
   mapSide(W, marks) {

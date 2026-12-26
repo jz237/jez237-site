@@ -10,7 +10,10 @@ import { Audio } from './audio.js?v=22';
 import { Input } from './input.js?v=22';
 import { Scores, NO_POST } from './scores.js?v=22';
 import { Recorder, Replay } from './replay.js?v=22';
-import { CRITTERS, MINERALS, FISH, BUFFS, MODS, MOLE_LINES, SIGNS, comboMul } from './content.js?v=22';
+import { CRITTERS, MINERALS, FISH, BUFFS, MODS, MOLE_LINES, SIGNS, comboMul, FOLK, TRADES, BUILDINGS, BUILD_COST } from './content.js?v=22';
+import { loadRide, rideFrame, rideEvent } from './cart.js?v=22';
+import { makeRide, stepRide, drive } from './ride.js?v=22';
+import { loadCamp, campFrame, campBuilt as campShow, STOPS } from './camp.js?v=22';
 import { Hub, inject, dailyOf, dayKey } from './hub.js?v=22';
 
 inject();   // the version 2 screens and HUD, added to the page before anything looks them up
@@ -23,8 +26,9 @@ const FIXED = Q.has('fixed');
 // ------------------------------------------------------------------ settings and saves
 const settings = Object.assign({ music: 55, sfx: 85, voice: 90, talk: 'on', flash: 'full', shake: '1', tips: 'on', rumble: 'on', touch: 'auto', quality: 'auto', diff: 'normal', aiFrom: '0', aiDiff: 'normal', aiSpeed: '1' }, store.get('settings', {}));
 const saveSettings = () => store.set('settings', settings);
-const journal = Object.assign({ relic: [], fossil: [], wonder: [], note: [], creature: [], secret: 0, endless: [], cache: [], critter: [], mineral: [], fish: [], stars: 0, jobs: 0, lamps: 0, counts: {}, starsBy: {}, life: {} }, store.get('journal', {}));
+const journal = Object.assign({ relic: [], fossil: [], wonder: [], note: [], creature: [], secret: 0, endless: [], cache: [], critter: [], mineral: [], fish: [], folk: [], stars: 0, jobs: 0, lamps: 0, counts: {}, starsBy: {}, life: {} }, store.get('journal', {}));
 const saveJournal = () => { store.set('journal', journal); if (typeof checkUnlocks === 'function') checkUnlocks(); };
+const camp = Object.assign({ fund: 800, lv: {} }, store.get('camp', {}));   // the camp on the surface: gold to build with, and the stage each building has reached
 let medals = store.get('medals', []);
 let reached = store.get('reached', 0);
 const reachedLv = store.get('reachedLv', {});
@@ -50,7 +54,7 @@ function checkUnlocks(quiet) {
   const r = fresh[0];
   setTimeout(() => { popBanner('UNLOCKED', r.name + (fresh.length > 1 ? ` +${fresh.length - 1} MORE` : '') + ' · SEE THE LOCKER'); A.play('medal', { vol: 0.9 }); }, 1800);
 }
-const discoveries = () => journal.relic.length + journal.fossil.length + journal.wonder.length + journal.note.length + journal.creature.length + Math.min(journal.secret, 30) + journal.endless.length + (journal.cache || []).length + journal.critter.length + journal.mineral.length + journal.fish.length;
+const discoveries = () => journal.relic.length + journal.fossil.length + journal.wonder.length + journal.note.length + journal.creature.length + Math.min(journal.secret, 30) + journal.endless.length + (journal.cache || []).length + journal.critter.length + journal.mineral.length + journal.fish.length + journal.folk.length;
 const rankName = () => { let r = RANKS[0][1]; for (const [n, name] of RANKS) if (discoveries() >= n) r = name; return r; };
 
 // ------------------------------------------------------------------ setup
@@ -66,6 +70,7 @@ const board = (endless, diff) => { const k = 'gold-digger' + (endless ? '-endles
 const G = { state: 'boot', screen: 'title', mode: 'title', W: null, run: null, acc: 0, slow: 1, slowT: 0, replay: null, clip: null, idleT: 0, demoT: 0, ap: null, paused: false, tipT: 0, findT: 0, transT: 0, levelT: 0, newMedals: [] };
 window.__gd = { G, R, A, I, VERSION, settings, journal };
 const hub = new Hub({ G, R, A, I, store, settings, journal, discoveries: () => discoveries(), unlocks: () => unlocks, medals: () => medals, bests: () => bests, openTo: (d) => openTo(d), startAt(d, l) { A.play('uiok'); startCampaign(d, { level: l }); }, findName,
+  camp: () => camp, campBuilt: () => campBuilt(), rushOpen: () => rushOpen(),
   supply: (k) => supply(k), buySupply: (k) => buySupply(k), stoneCost: () => stoneCost(), betList: () => betList(), jar: () => jar(), addJar: (v) => addJar(v), pansLeft: () => pansLeft(), usePan: () => usePan(), takings: () => takings() });
 
 function applySettings() {
@@ -83,7 +88,7 @@ addEventListener('resize', resize);
 resize();
 
 // ------------------------------------------------------------------ screens
-const SCREENS = ['title', 'depths', 'shop', 'results', 'journal', 'map', 'scores', 'medals', 'options', 'help', 'pause', 'museum', 'locker', 'report', 'pan', 'ai'];
+const SCREENS = ['title', 'depths', 'shop', 'results', 'journal', 'map', 'scores', 'medals', 'options', 'help', 'pause', 'museum', 'locker', 'report', 'pan', 'ai', 'basecamp', 'cartend'];
 let screenStack = [];
 function show(name, push = false) {
   if (push && G.screen) screenStack.push(G.screen); else if (!push) screenStack = [];
@@ -104,7 +109,7 @@ function show(name, push = false) {
 function back() {
   A.play('uiback', { vol: 0.5 });
   if (G.state === 'museum' && G.screen === 'locker') { G.lockerFromMuseum = false; show('museum'); drawMuseum(); return; }
-  if (G.state === 'museum') { toTitle(); return; }
+  if (G.state === 'museum' || G.state === 'basecamp') { toTitle(); return; }
   const prev = screenStack.pop();
   if (prev) { G.screen = null; show(prev, false); screenStack = screenStack; return; }
   show(G.state === 'paused' ? 'pause' : 'title');
@@ -136,10 +141,20 @@ function startCampaign(depth = 0, o = {}) {
   const run = { mode: o.mode || 'campaign', diff: o.diff || settings.diff, depth, level: o.level || 0, endlessN: 0, seed: o.seed ?? randSeed(), purse: o.purse ?? (o.auto || o.mode === 'daily' ? 0 : takeJar()), up, carry: { up }, mods: o.mods || [], daily: o.daily || null, route: [], items: [],
     auto: o.auto || null, watch: o.mode === 'playthrough', startDepth: depth, medals: [], noHitLevel: true, finds: 0, gold: 0 };
   if (depth > 0) { const D = DIFFICULTY[run.diff]; run.carry.dyn = START.dyn + 2 * (up.satchel || 0); run.carry.flares = START.flares + 2 * (up.pouch || 0); }
+  outfit(run);
   G.run = run; G.mode = run.mode;
   if (!run.auto) { journal.life.runs = (journal.life.runs || 0) + 1; store.set('journal', journal); }
   loadLevel();
 }
+// what the camp sends you out with (never on the Daily Dig, the Guardian Rush or an AI run: those are the same for everyone)
+function outfit(run) {
+  run.solo = !!run.daily || run.mode === 'rush'; run.camp = run.auto || run.solo ? null : { ...camp.lv }; if (!run.camp) return;
+  const c = run.carry, L = run.camp; if (L.powder) c.dyn = (c.dyn ?? START.dyn) + L.powder; if (L.lamps) c.flares = (c.flares ?? START.flares) + L.lamps;
+  if (L.doctor >= 3) c.lives = Math.max(1, START.lives + (DIFFICULTY[run.diff] || DIFFICULTY.normal).lives) + 1;
+}
+// all five guardians in a row: set gear, a clock, and a few hearts back in between
+const rushOpen = () => reached >= 1 || medals.includes('first-depth');
+function startRush() { if (rushOpen()) startCampaign(0, { level: LEVELS, mode: 'rush', purse: 0 }); }
 // one fixed level a day, with a good twist and a bad one
 function startDaily() {
   const D = dailyOf(dayKey());
@@ -148,6 +163,7 @@ function startDaily() {
 function startEndless(o = {}) {
   A.unlock();
   const run = { mode: 'endless', diff: o.diff || settings.diff, depth: 0, level: 0, endlessN: o.n || 0, seed: o.seed ?? randSeed(), purse: o.auto ? 0 : takeJar(), up: {}, carry: { up: {} }, auto: o.auto || null, watch: !!o.watch, medals: [], finds: 0, gold: 0, mods: [], route: [], items: [] };
+  outfit(run);
   G.run = run; G.mode = 'endless';
   if (!run.auto) { journal.life.runs = (journal.life.runs || 0) + 1; store.set('journal', journal); }
   loadLevel();
@@ -156,7 +172,9 @@ function levelSeed(run) { return hash(run.seed, run.depth, run.level, run.endles
 function loadLevel() {
   const run = G.run;
   run.carry.up = run.up;
-  run.carry.perks = run.auto || run.daily ? [] : loadout.perks.slice();
+  run.carry.camp = run.camp || null;
+  if (run.camp && run.camp.doctor && run.carry.hp !== undefined) run.carry.hp += Math.min(2, run.camp.doctor);   // the infirmary: a heart or two mends on the ride down
+  run.carry.perks = run.auto || run.solo ? [] : loadout.perks.slice();
   run.carry.purse = run.purse;
   const mods = [...(run.mods || []), ...(run.nextMods || [])]; run.nextMods = null;
   const W = makeWorld({ seed: levelSeed(run), mode: run.mode === 'endless' ? 'endless' : 'campaign', diff: run.diff, depth: run.depth, level: run.level, endlessN: run.endlessN, carry: run.carry, mods });
@@ -175,7 +193,7 @@ function loadLevel() {
   const B = BIOMES[W.biome];
   const dname = W.endless ? `${STRATA[Math.floor(W.endlessN / 3) % STRATA.length]} ${B.name.split(' ').pop()}` : B.name;
   $('depth-name').textContent = dname;
-  $('level-name').textContent = run.daily ? `DAILY DIG · ${run.daily}` : W.endless ? `THE ENDLESS DEEP · LEVEL ${W.endlessN + 1}` : W.boss ? `DEPTH ${W.depth + 1} · THE GUARDIAN` : `DEPTH ${W.depth + 1} · LEVEL ${W.level + 1}`;
+  $('level-name').textContent = run.daily ? `DAILY DIG · ${run.daily}` : run.mode === 'rush' ? `BOSS RUSH · ${W.depth + 1} OF ${DEPTHS}` : W.endless ? `THE ENDLESS DEEP · LEVEL ${W.endlessN + 1}` : W.boss ? `DEPTH ${W.depth + 1} · THE GUARDIAN` : `DEPTH ${W.depth + 1} · LEVEL ${W.level + 1}`;
   const hi = board(W.endless, run.diff).best();
   $('hiscore').textContent = hi.toLocaleString();
   descendCard(dname, W.boss ? BIOMES[W.depth].bossName : W.endless ? `LEVEL ${W.endlessN + 1}` : `LEVEL ${W.level + 1} OF ${LEVELS}`, W.boss ? 'Something is waiting at the bottom of the shaft.' : (B.levels[variantOf(W.M)] || B.sub).charAt(0) + (B.levels[variantOf(W.M)] || B.sub).slice(1).toLowerCase());
@@ -186,7 +204,7 @@ function loadLevel() {
     if (!W.endless && W.level === 0 && !W.boss) say(W.depth === 0 ? 'v_begin' : 'v_d' + (W.depth + 1), 2.5);
     if (W.endless && run.endlessN === 0) say('v_deep', 2.5);
   }
-  if (!W.endless && !run.auto && !run.daily) { reached = Math.max(reached, W.depth); store.set('reached', reached); if (W.level > (reachedLv[W.depth] || 0)) { reachedLv[W.depth] = W.level; store.set('reachedLv', reachedLv); } }
+  if (!W.endless && !run.auto && !run.solo) { reached = Math.max(reached, W.depth); store.set('reached', reached); if (W.level > (reachedLv[W.depth] || 0)) { reachedLv[W.depth] = W.level; store.set('reachedLv', reachedLv); } }
   run.levelHits = W.stats.hits;
   touchUI();
   G.tipT = 0;
@@ -207,18 +225,19 @@ function levelDone() {
   const key = `${run.diff}:${W.endless ? 'e' + W.endlessN : W.depth + '.' + W.level}`;
   const b = bests[key] || {}, stars = W.jobs.filter((j) => j.done).length;
   const before = { ...b };
-  if (!run.daily && !run.auto) { if (!b.t || W.t < b.t) b.t = Math.round(W.t * 10) / 10; if (!b.s || W.score > b.s) b.s = W.score; bests[key] = b; store.set('bests', bests); }
+  if (!run.solo && !run.auto) { if (!b.t || W.t < b.t) b.t = Math.round(W.t * 10) / 10; if (!b.s || W.score > b.s) b.s = W.score; bests[key] = b; store.set('bests', bests); }
   if (!run.auto) {
     if (W.stats.hits === run.levelHits && !W.boss) award('nohit');
     if (W.M.totalGold && W.stats.goldGot >= W.M.totalGold) award('allgold');
     if ((W.stats.seenPct || 0) >= 0.95) award('explorer');
-    if (W.boss) award(['first-depth', 'glow', 'geode', 'drowned', 'heart'][W.depth]);
+    if (W.boss && run.mode !== 'rush') award(['first-depth', 'glow', 'geode', 'drowned', 'heart'][W.depth]);
     if (W.endless && W.endlessN + 1 >= 10) award('endless10');
   }
   run.purse = W.purse;
   run.carry = carryOut(W);
   run.carry.up = run.up;
   if (run.auto) { nextLevel(); return; }
+  if (run.mode === 'rush') run.rushT = (run.rushT || 0) + W.t;
   bank(W, true);
   run.route.push({ n: W.endless ? String(W.endlessN + 1) : `${W.depth + 1}-${W.boss ? '☠' : W.level + 1}`, b: W.biome, s: stars });
   run.stars = (run.stars || 0) + stars;
@@ -226,16 +245,16 @@ function levelDone() {
   if (run.bet) { bet = { text: run.bet.text, pay: run.bet.pay, won: !!run.bet.test(W) }; if (bet.won) run.purse += bet.pay; run.bet = null; }
   run.bets = null;
   if (run.daily) { saveDaily(W, stars); logRun(W); }
-  const next = run.daily ? 'Back to the title' : W.endless ? ((W.endlessN + 1) % 3 === 0 ? 'A trading post is close' : `On to level ${W.endlessN + 2}`) : W.boss ? (W.depth >= DEPTHS - 1 ? 'See what is under the mountain' : 'To the general store') : W.level + 1 >= LEVELS ? 'The guardian is waiting' : `${BIOMES[W.depth].name} · level ${W.level + 2}`;
+  const next = run.daily ? 'Back to the title' : run.mode === 'rush' ? (W.depth >= DEPTHS - 1 ? 'That was all of them' : `${BIOMES[W.depth + 1].bossName} is next · ${fmtT(run.rushT)} so far`) : W.endless ? ((W.endlessN + 1) % 3 === 0 ? 'A trading post is close' : `On to level ${W.endlessN + 2}`) : W.boss ? (W.depth >= DEPTHS - 1 ? 'See what is under the mountain' : 'To the general store') : W.level + 1 >= LEVELS ? 'The guardian is waiting' : `${BIOMES[W.depth].name} · level ${W.level + 2}`;
   G.state = 'report'; G.after = run.daily ? toTitle : nextLevel;
   setTimeout(() => {
     if (G.state !== 'report') return;
-    hub.report({ W, stars, best: run.daily ? null : before.t ? before : { t: W.t }, news: G.news, next, bet, medals: G.newMedals, label: $('level-name').textContent, name: W.boss ? BIOMES[W.depth].bossName + ' IS DOWN' : $('depth-name').textContent });
+    hub.report({ W, stars, sent: W.sent, best: run.solo ? null : before.t ? before : { t: W.t }, news: G.news, next, bet, medals: G.newMedals, label: $('level-name').textContent, name: W.boss ? BIOMES[W.depth].bossName + ' IS DOWN' : $('depth-name').textContent });
     show('report');
   }, FIXED ? 0 : 900);
 }
 // everything a level earned goes into the lifetime records, once, whether it was finished or not
-const LIFE = ['smash', 'lamps', 'critter', 'geode', 'chime', 'rat', 'cart', 'shrine', 'fish', 'chute', 'bounce', 'wares', 'veins', 'wisp', 'stew', 'buff'];
+const LIFE = ['smash', 'lamps', 'critter', 'geode', 'chime', 'rat', 'cart', 'shrine', 'fish', 'chute', 'bounce', 'wares', 'veins', 'wisp', 'stew', 'buff', 'rescue', 'bell', 'gilt'];
 function bank(W, cleared) {
   const run = G.run; if (!run || run.auto || !W || G.banked === W) return; G.banked = W;
   const L = journal.life, add = (k, v) => { if (v) L[k] = (L[k] || 0) + v; }, t = W.tally || {}, jobs = (W.jobs || []).filter((j) => j.done).length;
@@ -243,8 +262,11 @@ function bank(W, cleared) {
   add('kills', W.stats.kills); add('gold', W.stats.gold); add('time', Math.round(W.t)); add('deaths', W.stats.deaths); if (cleared) add('levels', 1); if (W.sweep) add('sweeps', 1); if (cleared && W.isBoss) add('bosses', 1);
   L.streak = Math.max(L.streak || 0, W.comboBest || 0); run.kills = (run.kills || 0) + W.stats.kills; run.jobs = (run.jobs || 0) + jobs;
   journal.jobs += jobs; journal.lamps += t.lamps || 0;
-  if (cleared && !W.endless && !run.daily) { const k = W.depth + '.' + W.level; journal.starsBy[k] = Math.max(journal.starsBy[k] || 0, jobs); journal.stars = Object.values(journal.starsBy).reduce((a, b) => a + b, 0); }
+  // a quarter of the gold goes up to the camp, and the miners who live there earn for it too
+  { const v = Math.round(W.stats.gold * 0.25) + (cleared ? journal.folk.length * 25 : 0) + (t.rescue || 0) * 300; if (v) { camp.fund += v; W.sent = v; run.sent = (run.sent || 0) + v; store.set('camp', camp); } }
+  if (cleared && !W.endless && !run.solo) { const k = W.depth + '.' + W.level; journal.starsBy[k] = Math.max(journal.starsBy[k] || 0, jobs); journal.stars = Object.values(journal.starsBy).reduce((a, b) => a + b, 0); }
   saveJournal();
+  if (L.bell >= 3) award('bell3'); if (L.gilt >= 3) award('gilt3');
   if (W.sweep) award('sweep'); if (journal.jobs >= 25) award('jobs25'); if (journal.stars >= 45) award('stars45'); if (L.streak >= 25) award('streak25'); if (L.rat >= 5) award('ratking'); if (L.chime >= 5) award('maestro'); if (journal.lamps >= 50) award('lamps50'); if (L.smash >= 200) award('smash200');
 }
 function saveDaily(W, stars) {
@@ -257,7 +279,7 @@ function saveDaily(W, stars) {
 // the last few expeditions, for the scores screen
 function logRun(W) {
   const run = G.run; if (!run || run.auto || run.logged || !W || !W.score) return; run.logged = true;
-  const w = run.daily ? 'DAILY DIG' : W.endless ? `ENDLESS · LEVEL ${W.endlessN + 1}` : run.won ? 'REACHED THE HEART' : `DEPTH ${W.depth + 1} · ${W.isBoss ? 'GUARDIAN' : 'LEVEL ' + (W.level + 1)}`;
+  const w = run.daily ? 'DAILY DIG' : run.mode === 'rush' ? `BOSS RUSH · ${run.won ? 'ALL FIVE' : W.depth + ' DOWN'}` : W.endless ? `ENDLESS · LEVEL ${W.endlessN + 1}` : run.won ? 'REACHED THE HEART' : `DEPTH ${W.depth + 1} · ${W.isBoss ? 'GUARDIAN' : 'LEVEL ' + (W.level + 1)}`;
   store.set('runs', [{ d: dayKey().slice(5), w, s: W.score }, ...store.get('runs', [])].slice(0, 8));
 }
 function nextLevel() {
@@ -265,18 +287,76 @@ function nextLevel() {
   G.state = 'between';
   if (W.endless) {
     run.endlessN++;
-    if (run.endlessN % 3 === 0) openShop('A TRADING POST', 'EVEN DOWN HERE SOMEBODY SELLS LAMP OIL');
+    if (run.endlessN % 3 === 0) { if (!run.auto || run.watch) startCart({ biome: W.biome ?? 0, len: 760 + Math.min(500, run.endlessN * 20), run }); else toStore(); }
     else transition();
     return;
+  }
+  if (run.mode === 'rush') {
+    if (W.depth >= DEPTHS - 1) { victory(); return; }
+    run.depth++; run.up = { ...TYPICAL_UP[run.depth] }; const c = run.carry; c.hp = (c.hp || 1) + 2; c.oil = 999; c.dyn = Math.max(c.dyn || 0, 4); c.flares = Math.max(c.flares || 0, 3); transition(); return;
   }
   if (W.boss) {
     if (W.depth >= DEPTHS - 1) { victory(); return; }
     run.depth++; run.level = 0;
-    openShop('THE GENERAL STORE', `${BIOMES[run.depth - 1].bossName} IS DOWN · SPEND YOUR GOLD BEFORE ${BIOMES[run.depth].name}`);
-    return;
+    if (!run.auto || run.watch) { startCart({ biome: run.depth, len: 760 + run.depth * 60, run }); return; }
+    toStore(); return;
   }
   run.level++;
   transition();
+}
+function toStore() {
+  const run = G.run; if (run.mode === 'endless') { openShop('A TRADING POST', 'EVEN DOWN HERE SOMEBODY SELLS LAMP OIL'); return; } {
+    openShop('THE GENERAL STORE', `${BIOMES[run.depth - 1].bossName} IS DOWN · SPEND YOUR GOLD BEFORE ${BIOMES[run.depth].name}`);
+  }
+}
+// ------------------------------------------------------------------ the runaway cart: down to the next depth after a guardian, or for its own sake from the title
+function startCart(o) {
+  A.unlock(); $('fade').dataset.t = o.run ? 'THE CART BREAKS LOOSE' : 'CLIMB IN'; $('fade').classList.add('on'); if (!o.run) { G.state = 'between'; G.mode = 'title'; }
+  setTimeout(() => {
+    const B = BIOMES[o.biome], ai = !!(o.run && o.run.auto && !o.run.hands); G.ride = makeRide({ seed: o.seed ?? randSeed(), len: o.len || 0, biome: o.biome }); G.rideO = o; G.rideAcc = 0; G.rideIn = {}; G.rideAI = ai; G.ridePaused = false; G.rideCoin = 0;
+    A.stopLoops(); show(null); $('hud').classList.add('hidden'); $('bossbar').classList.add('hidden'); $('letterbox').classList.add('hidden'); $('find').classList.add('hidden'); $('tut').classList.add('hidden'); $('demo-badge').classList.add('hidden'); document.querySelectorAll('.bub').forEach((b) => b.remove());
+    G.state = 'cart'; loadRide(R, G.ride, o.biome); $('cartui').classList.remove('hidden'); $('cart-pause').classList.add('hidden'); touchUI();
+    cartBig('HOLD ON!', o.len ? (o.run && o.run.mode === 'endless' ? 'DOWN TO THE TRADING POST' : `DOWN TO ${B.name}`) : 'THREE BUMPS AND YOU ARE OUT', 2600); const k = I.lastKind, h = $('cart-hint'); h.style.opacity = 1; h.innerHTML = ai ? 'THE AI HAS THE BRAKE' : k === 'touch' ? '<b>SWIPE</b> to change track, jump and duck · <b>TAP</b> to jump' : k === 'pad' ? '<b>STICK</b> to change track and duck · <b>A</b> to jump' : '<b>← →</b> change track · <b>SPACE</b> jump · <b>↓</b> duck'; setTimeout(() => { h.style.opacity = 0; }, 7000);
+    A.playMusic(B.music, 0.5); A.play('cart', { vol: 0.9 }); cartHud(); setTimeout(() => { $('fade').classList.remove('on'); $('fade').dataset.t = ''; }, 60);
+  }, FIXED ? 0 : 500);
+}
+let cartBigT = 0;
+function cartBig(t, sub = '', ms = 1200) { const b = $('cart-big'); b.innerHTML = t + (sub ? `<small>${sub}</small>` : ''); b.style.opacity = 1; clearTimeout(cartBigT); cartBigT = setTimeout(() => { b.style.opacity = 0; }, ms); }
+function cartHud() { const o = G.ride, m = o.len ? Math.max(0, Math.round(o.len - 26 - o.s)) : Math.floor(o.s); $('cart-d').textContent = m.toLocaleString(); $('cart-u').textContent = o.len ? 'M TO GO' : 'M'; $('cart-g').textContent = o.gold.toLocaleString(); $('cart-h').innerHTML = [0, 1, 2].map((i) => i < o.hp ? '♥' : '<u>♥</u>').join(''); $('cart-bar').classList.toggle('hidden', !o.len); $('cart-bar').firstChild.style.width = Math.min(100, o.s / Math.max(1, o.len - 26) * 100) + '%'; }
+const RSND = { lane: ['cart', 0.25, 1.5], jump: ['jump', 0.6, 0.8], land: ['clang', 0.4, 0.8], duck: ['swing', 0.3, 0.7], gem: ['gem', 0.9], crate: ['potbreak', 0.8], bump: ['clang', 1], crash: ['rubble', 1], station: ['cartstop', 0.9] };
+function cartTick(dt) {
+  const o = G.ride; if (!o) return; if (G.ridePaused) { rideFrame(R, 0); return; }
+  if (G.state === 'cart') {
+    if (G.rideAI) dt *= aiSpeed(); G.rideAcc = Math.min(0.2, G.rideAcc + dt); const c = I.control();
+    while (G.rideAcc >= 1 / 120) { const inp = G.rideAI ? drive(o) : { ...G.rideIn, hold: c.my < -0.5 }; G.rideIn = {}; stepRide(o, 1 / 120, inp); G.rideAcc -= 1 / 120; }
+    for (const e of o.ev) {
+      rideEvent(R, e); const s = RSND[e.k];
+      if (A.ctx) { if (e.k === 'coin') A.play('gold', { vol: 0.4, rate: Math.min(1.9, 0.95 + (e.n % 14) * 0.06), vary: 0 }); else if (s) A.play(s[0], { vol: s[1], rate: s[2] || 1 }); }
+      if (e.k === 'bump') { I.rumble(1, 0.7, 260); if (o.hp > 0) cartBig(e.what === 'beam' ? 'DUCK!' : e.what === 'gap' ? 'JUMP!' : 'LOOK OUT!', `${o.hp} ${o.hp === 1 ? 'BUMP' : 'BUMPS'} LEFT`); if (A.ctx) A.play('hurt', { vol: 0.6 }); }
+      if (e.k === 'crash') cartBig('CRASH!', '', 1800); if (e.k === 'station') cartBig('END OF THE LINE', '', 1800);
+    }
+    o.ev.length = 0; if (!o.len && !o.over) { const k = Math.floor(o.s / 500); if (k > (G.rideK || 0)) cartBig(`${(k * 500).toLocaleString()} M`); G.rideK = k; }
+    G.rideRoll = (G.rideRoll || 0) - dt * o.v; if (G.rideRoll <= 0 && o.y <= 0 && o.v > 3) { G.rideRoll = 7.5; if (A.ctx) A.play('woodknock', { vol: 0.16, rate: 1.3, vary: 0.2 }); }
+    cartHud(); if (o.over && o.overT > (o.over === 'crash' ? 1.5 : 2.1)) cartOver();
+  }
+  rideFrame(R, dt);
+}
+function cartOver() {
+  const o = G.ride, c = G.rideO, run = c.run; if (G.state !== 'cart') return; G.state = 'cartend'; $('cartui').classList.add('hidden');
+  if (run) { run.purse += o.gold; if (run.auto) { setTimeout(() => { if (G.run === run && G.state === 'cartend') toStore(); }, FIXED ? 0 : 1200); return; } if (o.over === 'station' && !o.bumps) award('cartclean'); }
+  const st = store.get('cart', null), d = Math.floor(o.s), best = !run && d >= 50 && (!st || d > st.best), sent = run ? 0 : Math.round(o.gold / 2); if (!run) { if (best) store.set('cart', { best: d }); camp.fund += sent; store.set('camp', camp); if (d >= 2000) award('cart2k'); }
+  $('ce-k').textContent = run ? 'THE RUNAWAY CART' : best && st ? 'YOUR BEST RIDE YET' : 'THE RUNAWAY CART'; $('ce-t').textContent = o.over === 'station' ? (o.bumps ? 'YOU MADE IT DOWN' : 'NOT A SCRATCH') : o.over === 'out' ? 'YOU JUMPED OUT' : run ? 'A ROUGH LANDING' : `${d.toLocaleString()} METRES`;
+  $('ce-s').innerHTML = [[o.gold.toLocaleString(), 'GOLD'], [o.coins, 'COINS'], [o.gems, 'GEMS'], [o.crates, 'CRATES']].map(([a, b]) => `<div class="stat"><b>${a}</b><small>${b}</small></div>`).join('');
+  $('ce-p').textContent = run ? `The gold goes in your purse, ready for the store.` : `${sent.toLocaleString()} gold goes to your camp fund.${st && !best ? ` Your best ride is ${st.best.toLocaleString()} metres.` : ''}`;
+  $('ce-b').innerHTML = run ? '<button class="mbtn primary" data-act="cart-go">TO THE STORE<small>Spend it before you go on</small></button>' : '<button class="mbtn primary" data-act="cart">RIDE AGAIN</button><button class="mbtn" data-act="done">BACK TO THE TITLE</button>'; $('ce-b').classList.toggle('two', !run);
+  show('cartend');
+}
+function cartPause(on = !G.ridePaused) { if (G.state !== 'cart' || G.ride.over) return; G.ridePaused = on; $('cart-pause').classList.toggle('hidden', !on); A.muffle(on); A.play(on ? 'uiback' : 'uimove', { vol: 0.5 }); }
+const cartIn = (k) => { if (G.state === 'cart' && !G.ridePaused) G.rideIn[k] = true; };
+{ // swipes: act as soon as the finger has gone far enough, and again if it keeps going
+  let p = null; addEventListener('pointerdown', (e) => { if (G.state === 'cart' && !(e.target.closest && e.target.closest('button'))) p = { x: e.clientX, y: e.clientY, used: 0 }; });
+  addEventListener('pointermove', (e) => { if (!p || G.state !== 'cart') return; const dx = e.clientX - p.x, dy = e.clientY - p.y; if (Math.max(Math.abs(dx), Math.abs(dy)) < 30) return; cartIn(Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : dy < 0 ? 'jump' : 'duck'); p = { x: e.clientX, y: e.clientY, used: 1 }; });
+  addEventListener('pointerup', () => { if (p && !p.used) cartIn('jump'); p = null; });
 }
 function transition() {
   $('fade').classList.add('on');
@@ -296,7 +376,7 @@ function openShop(title, sub) {
     // the autopilot buys in a sensible order, then rolls on
     const order = ['lamp', 'heart', 'boots', 'pick', 'satchel', 'canary', 'helmet', 'magnet', 'pouch', 'loupe', 'lamp', 'heart', 'pick', 'boots', 'lamp', 'magnet'];
     let n = 0;
-    for (const k of order) { const u = UPGRADES.find((x) => x.key === k); const lv = G.run.up[k] || 0; if (lv < u.max && G.run.purse >= u.cost[lv]) { buy(k, true); n++; } }
+    for (const k of order) { const u = UPGRADES.find((x) => x.key === k); const lv = G.run.up[k] || 0; if (lv < u.max && G.run.purse >= priceOf(u, lv)) { buy(k, true); n++; } }
     drawShop();
     shopAuto = setTimeout(() => { if (G.state === 'shop') nextFromShop(); }, FIXED ? 10 : 5000 / aiSpeed());
   }
@@ -306,7 +386,7 @@ function drawShop() {
   $('purse-n').textContent = G.run.purse.toLocaleString();
   const g = $('upgrid'); g.innerHTML = '';
   for (const u of UPGRADES) {
-    const lv = G.run.up[u.key] || 0, max = lv >= u.max, cost = max ? 0 : u.cost[lv];
+    const lv = G.run.up[u.key] || 0, max = lv >= u.max, cost = max ? 0 : priceOf(u, lv);
     const el = document.createElement('button');
     el.className = 'upg' + (max ? ' max' : G.run.purse < cost ? ' poor' : '') + (G.run.bought && G.run.bought.includes(u.key) ? ' pick' : '');
     el.style.setProperty('--uc', u.col);
@@ -371,10 +451,11 @@ function takeJar() { const v = Math.min(3000, jar()); if (v) store.set('jar', ja
 const pansLeft = () => { const p = store.get('pans', {}); return p.d === today() ? Math.max(0, PANS - p.n) : PANS; }, usePan = () => { const n = PANS - pansLeft(); store.set('pans', { d: today(), n: n + 1 }); };
 const takings = () => (store.get('taken', '') === today() ? 0 : Math.min(800, 12 * (journal.relic.length * 2 + journal.fossil.length + journal.critter.length + journal.mineral.length + journal.endless.length)));
 function collectTakings() { const v = takings(); if (!v) return; store.set('taken', today()); store.set('jar', jar() + v); A.play('bigloot', { vol: 0.7 }); hub.title(); }
+const priceOf = (u, lv) => Math.round(u.cost[lv] * (1 - 0.06 * (G.run.camp?.smithy || 0)) / 10) * 10;   // (the smithy at camp)
 function buy(k, quiet) {
   const u = UPGRADES.find((x) => x.key === k), lv = G.run.up[k] || 0;
   if (lv >= u.max) return;
-  const cost = u.cost[lv];
+  const cost = priceOf(u, lv);
   if (G.run.purse < cost) { if (!quiet) A.play('uiback', { vol: 0.5 }); return; }
   G.run.purse -= cost; G.run.up = { ...G.run.up, [k]: lv + 1 };
   (G.run.bought ||= []).push(k);
@@ -405,22 +486,24 @@ function showResults(won) {
   bank(W, won); if (!won && !run.auto && run.route) run.route.push({ n: W.endless ? String(W.endlessN + 1) : `${W.depth + 1}-${W.boss ? '☠' : W.level + 1}`, b: W.biome, s: 0 });
   if (run.daily) saveDaily(W, 0); logRun(W);
   if (!won) { A.sting('over'); say('v_gameover', 1.2); } else A.sting('clear');
-  $('res-title').textContent = won ? 'THE HEART OF THE MOUNTAIN' : 'THE MOUNTAIN WINS';
-  $('res-sub').textContent = won ? 'YOU REACHED THE BOTTOM OF THE WORLD' : (W.players[0].cause ? 'TAKEN BY ' + W.players[0].cause.toUpperCase() : '');
+  const rush = run.mode === 'rush';
+  if (rush && won && !run.auto) { const r = store.get('rush', null), t = Math.round(run.rushT * 10) / 10; run.rushBest = !r || t < r.t; if (run.rushBest) store.set('rush', { t, s: Math.max(W.score, r ? r.s : 0) }); award('rush'); }
+  $('res-title').textContent = won ? (rush ? 'FIVE GUARDIANS DOWN' : 'THE HEART OF THE MOUNTAIN') : 'THE MOUNTAIN WINS';
+  $('res-sub').textContent = won ? (rush ? `ALL FIVE IN ${fmtT(run.rushT)}${run.rushBest ? ' · YOUR BEST TIME' : ''}` : 'YOU REACHED THE BOTTOM OF THE WORLD') : (W.players[0].cause ? 'TAKEN BY ' + W.players[0].cause.toUpperCase() : '');
   const st = [['SCORE', W.score.toLocaleString()], ['REACHED', W.endless ? `LEVEL ${W.endlessN + 1}` : `DEPTH ${W.depth + 1}${W.boss ? ' GUARDIAN' : ' · LEVEL ' + (W.level + 1)}`], ['DISCOVERIES', String(run.finds || 0)], ['RANK', rankName()]];
   $('res-stats').innerHTML = st.map(([a, b]) => `<div class="stat"><span>${a}</span><b>${b}</b></div>`).join('');
   if (W.score >= 100000 && !run.auto) award('rich');
   $('res-medals').innerHTML = G.newMedals.map((k) => { const m = MEDALS.find((x) => x[0] === k); return m ? `<span class="medal on new">★ ${m[1]}</span>` : ''; }).join('');
   G.newMedals = [];
   const B = board(W.endless, run.diff);
-  iniOpen = !run.auto && !run.daily && B.qualifies(W.score);   // tests and ?noscores still ask; Scores.submit never posts for them
+  iniOpen = !run.auto && !run.solo && B.qualifies(W.score);   // tests and ?noscores still ask; Scores.submit never posts for them
   $('ini-wrap').classList.toggle('hidden', !iniOpen);
   $('ini-saved').classList.add('hidden');
   ini = B.initials().split(''); iniPos = 0; drawIni();
-  $('res-cont').classList.toggle('hidden', won || !!run.auto || !!run.daily);
-  hub.results({ W, run, best: run.daily ? 0 : best0 });
+  $('res-cont').classList.toggle('hidden', won || !!run.auto || !!run.solo);
+  hub.results({ W, run, best: run.solo ? 0 : best0 });
   show('results');
-  if (!run.auto && !run.daily && W.score > (B.best() || 0) && W.score > 5000) say('v_newrecord', won ? 5 : 3);
+  if (!run.auto && !run.solo && W.score > (B.best() || 0) && W.score > 5000) say('v_newrecord', won ? 5 : 3);
 }
 function drawIni() { const bs = $('ini').querySelectorAll('b'); bs.forEach((b, i) => { b.textContent = ini[i]; b.classList.toggle('cur', i === iniPos); }); }
 async function submitIni() {
@@ -435,7 +518,7 @@ async function submitIni() {
 }
 function continueRun() {
   const run = G.run;
-  run.carry = { up: run.up }; run.logged = false; run.bet = null;
+  run.carry = { up: run.up }; outfit(run); run.logged = false; run.bet = null;
   G.W.score = 0;
   loadLevel();
 }
@@ -507,6 +590,35 @@ function drawMuseum() {
     return s.found ? `<div class="jent"><b>${n}</b><small>${t}</small></div>` : `<div class="jent locked"><b>? ? ?</b><small>Still somewhere in ${A2.name.toLowerCase()}. Look for a sealed vault.</small></div>`;
   }).join('');
 }
+
+// ------------------------------------------------------------------ the camp on the surface
+const campBuilt = () => BUILDINGS.reduce((n, b) => n + (camp.lv[b.key] || 0), 0);
+function openCamp() {
+  if (G.state !== 'title') return;
+  A.unlock(); G.state = 'basecamp'; G.mode = 'title'; if (G.campSel == null) G.campSel = 3;
+  $('hud').classList.add('hidden'); $('demo-badge').classList.add('hidden');
+  loadCamp(R, camp.lv, journal.folk); show('basecamp'); drawCamp(); A.playMusic('title'); if (A.ctx) A.setBed('amb', 'amb4', 0.16);
+}
+function campGo(d) { G.campSel = (G.campSel + d + STOPS.length) % STOPS.length; A.play('uimove', { vol: 0.5 }); drawCamp(); }
+function drawCamp() {
+  const s = STOPS[G.campSel], j = jar(); $('bc-fund').textContent = camp.fund.toLocaleString(); $('bc-jar').textContent = j ? `ADD THE GRUBSTAKE JAR · ${j.toLocaleString()}` : 'THE JAR IS EMPTY'; $('bc-jar').toggleAttribute('disabled', !j);
+  const say2 = (k, n, t) => { $('bc-k').textContent = k; $('bc-name').innerHTML = n; $('bc-sub').textContent = t; };
+  if (s === 'fire') {
+    const h = journal.folk.length; say2(`YOUR CAMP · ${campBuilt()} OF 18 STAGES BUILT`, 'THE CAMPFIRE', h ? `${h} OF ${FOLK.length} MINERS HOME · THEY EARN ${(h * 25).toLocaleString()} GOLD A LEVEL FOR THE CAMP` : 'NOBODY HOME YET · LOOK FOR A LANTERN WAVING IN THE DARK');
+    $('bc-body').innerHTML = `<div class="folk">${FOLK.map((f, i) => { const on = journal.folk.includes(i); return `<div class="fk${on ? '' : ' locked'}">${hub.pic('miner', i, !on)}<div><b>${on ? f[0] : '? ? ?'}</b><small>${on ? TRADES[f[1]].name.charAt(0) + TRADES[f[1]].name.slice(1).toLowerCase() : 'Lost in ' + BIOMES[Math.floor(i / 3)].name.toLowerCase().replace(/^the /, 'the ')}</small></div></div>`; }).join('')}</div>`;
+    hub.fill(); return;
+  }
+  const b = BUILDINGS.find((x) => x.key === s), n = camp.lv[s] || 0, cost = BUILD_COST[n], full = n >= 3, poor = !full && camp.fund < cost;
+  say2(`YOUR CAMP · ${campBuilt()} OF 18 STAGES BUILT`, `${b.name}<span class="pips">${[0, 1, 2].map((i) => `<u class="${i < n ? 'on' : ''}"></u>`).join('')}</span>`, (n ? b.stages[n - 1] : 'An empty plot with four pegs in the snow').toUpperCase());
+  $('bc-body').innerHTML = `<div class="cbody"><div class="cbox"><div class="lbl">${n ? 'WHAT IT DOES FOR YOU' : 'NOTHING HERE YET'}</div>${n ? b.fx(n) : 'Buildings help on every expedition, for good.'}</div><div class="cbox next"><div class="lbl">${full ? 'FINISHED' : `STAGE ${n + 1} · ${b.stages[n]}`}</div>${full ? 'Nothing left to add. It is a fine sight.' : `${b.fx(n + 1)}<div style="margin-top:8px"><button class="mini" data-act="camp-build" ${poor ? 'disabled' : ''}>${n ? 'BUILD ON' : 'BUILD IT'} · ${cost.toLocaleString()}${poor ? ` · ${(cost - camp.fund).toLocaleString()} SHORT` : ''}</button></div>`}</div></div>`;
+}
+function campBuild() {
+  const s = STOPS[G.campSel], n = camp.lv[s] || 0; if (G.state !== 'basecamp' || s === 'fire' || n >= 3 || camp.fund < BUILD_COST[n]) return;
+  camp.fund -= BUILD_COST[n]; camp.lv[s] = n + 1; store.set('camp', camp); journal.built = campBuilt(); saveJournal();
+  campShow(R, s, n + 1); A.play('timber', { vol: 0.9 }); A.play('woodknock', { vol: 0.8, delay: 0.25 }); A.play('upgrade', { vol: 0.7, delay: 0.7 });
+  if (BUILDINGS.every((b) => camp.lv[b.key])) award('camp6'); if (campBuilt() >= 18) award('camp18'); drawCamp();
+}
+function campJar() { const v = jar(); if (!v) return; store.set('jar', 0); camp.fund += v; store.set('camp', camp); A.play('bigloot', { vol: 0.7 }); drawCamp(); }
 
 // ------------------------------------------------------------------ journal, map, scores, medals, depths
 let jTab = 'relic';
@@ -581,7 +693,8 @@ const SND = { step: ['step', 0.32, 0.18], land: ['land', 0.5], jump: ['jump', 0.
   bossroar: ['bossroar', 0.9], bosshit: ['bosshit', 0.9], bossstun: ['shatter', 0.7], bossdie: ['bossdie', 1],
   mineral: ['shatter', 0.7], tntlit: ['fuse', 0.8], geodehit: ['pick', 0.6, 0.05, 1.5], chimebad: ['pebble', 0.7], chimedone: ['discover', 0.8], rathit: ['bat', 0.6, 0.1, 1.5], ratrobbed: ['bigloot', 0.8], ratrun: ['bat', 0.5, 0.05, 1.7], ratgone: ['shadefade', 0.5], poor: ['uiback', 0.6], noneed: ['uiback', 0.6],
   stew: ['potbreak', 0.4, 0, 0.7], lever: ['clang', 0.7], pour: ['rubble', 0.6], cartgo: ['cart', 0.7], cartcrash: ['rubble', 0.9], cast: ['swim', 0.5], bite: ['splash', 0.7], nobite: ['swim', 0.4], fish: ['splash', 0.8], shrine: ['relic', 0.7], bought: ['gold', 0.8], tremor: ['rumble', 0.9], chirp: ['tinkle', 0.45, 0.06, 1.9],
-  lamplit: ['lamp', 0.6], alllamps: ['discover', 0.9], squeak: ['bat', 0.22, 0.12, 1.9], critter: ['tinkle', 0.8, 0.1, 1.4], bounce: ['jump', 0.8, 0.05, 1.5], wisp: ['tinkle', 0.5, 0, 0.8], wispdone: ['discover', 0.7], sign: ['woodknock', 0.4], mole: ['rustle', 0.6], buff: ['life', 0.7], buffend: ['shadefade', 0.4], sweep: ['medal', 0.8], job: ['checkpoint', 0.6], life: ['life', 0.8], projhit: ['splash', 0.5, 0, 1.2], bonk: ['land', 0.3, 0, 1.4], flareout: [null] };
+  lamplit: ['lamp', 0.6], alllamps: ['discover', 0.9], squeak: ['bat', 0.22, 0.12, 1.9], critter: ['tinkle', 0.8, 0.1, 1.4], bounce: ['jump', 0.8, 0.05, 1.5], wisp: ['tinkle', 0.5, 0, 0.8], wispdone: ['discover', 0.7], sign: ['woodknock', 0.4], mole: ['rustle', 0.6], buff: ['life', 0.7], buffend: ['shadefade', 0.4], sweep: ['medal', 0.8], job: ['checkpoint', 0.6], life: ['life', 0.8], projhit: ['splash', 0.5, 0, 1.2], bonk: ['land', 0.3, 0, 1.4], flareout: [null],
+  minercall: ['woodknock', 0.7, 0.05, 1.2], minerjoin: ['checkpoint', 0.9], minerhelp: ['tinkle', 0.7], minerhop: ['step', 0.6], rescued: ['medal', 0.9], bellring: ['clang', 1, 0, 0.62], belltick: ['woodknock', 0.55, 0, 1.6], bellwon: ['bigloot', 0.9], belllost: ['shadefade', 0.6], gilt: ['bigloot', 0.9] };
 function onEvent(e) {
   const W = G.W, P = W.players[0];
   const live = !G.replay;
@@ -657,11 +770,21 @@ function onThing(e, W) {
     case 'wispdone': caption('THE WISP LEADS YOU TO GOLD · +' + (e.v || 0)); break;
     case 'sign': caption(SIGNS[e.text]); break;
     case 'mole': caption('MOLE TRADER · "' + MOLE_LINES[e.line] + '"'); break;
+    case 'minercall': hub.bubble('SOMEBODY', ['Hello? Is that a lamp?', 'Over here! Mind the edge!', 'Is somebody there?', 'Do not shoot! I am a person!'][e.who % 4], minerAt(W), 3600); break;
+    case 'minerjoin': { const F = FOLK[e.who], T2 = TRADES[F[1]]; hub.bubble(F[0], F[2], minerAt(W), 5200); caption(`${F[0]} · ${T2.name}`); if (F[1] === 'scout') caption('THE WHOLE LEVEL IS ON YOUR MAP'); break; }
+    case 'minerhelp': hub.bubble(FOLK[e.who][0], e.text, minerAt(W), 2600); break;
+    case 'rescued': { const F = FOLK[e.who], keep = !G.run.auto, isNew = keep && !journal.folk.includes(e.who); hub.bubble(F[0], F[3], minerAt(W), 5000); caption(`${isNew ? 'BROUGHT HOME' : 'BACK TO THE LIFT'} · ${F[0]} · +${e.v.toLocaleString()}`);
+      if (keep) { journal.counts['miner' + e.who] = (journal.counts['miner' + e.who] || 0) + 1; if (isNew) { journal.folk.push(e.who); G.news.add('miner:' + e.who); if (G.run.items) G.run.items.push(['miner', e.who, F[0]]); hub.toast('miner', e.who, F[0], 'Moves into your camp on the surface.', 'NEW NEIGHBOUR'); } saveJournal(); award('rescue1'); if (journal.folk.length >= 8) award('rescue8'); if (journal.folk.length >= 15) award('rescue15'); } break; }
+    case 'bellring': caption(`${e.n} PIECES OF GOLD · ${e.lim} SECONDS · GO!`); break;
+    case 'belllost': caption(`${e.n} OF ${e.of} · ${e.left ? 'RING AGAIN: ' + e.left + (e.left > 1 ? ' TRIES' : ' TRY') + ' LEFT' : 'THE BELL FALLS SILENT'}`); break;
+    case 'bellwon': popBanner('GOLD RUN WON', `EVERY PIECE · +${e.v.toLocaleString()}`); break;
+    case 'gilt': popBanner('SOLID GOLD', `A GILDED CREATURE BURSTS OPEN · +${e.v.toLocaleString()}`); break;
     case 'tremor': caption('THE MOUNTAIN SHAKES · GOLD FALLS FROM THE ROOF'); if (!G.run.auto) I.rumble(0.7, 0.7, 500); break;
     case 'stew': caption('HOT STEW · ONE HEART AND A SURPRISE'); break;
     case 'streakend': if (e.n >= 8) caption(`STREAK OF ${e.n} · GOLD WAS WORTH ×${comboMul(e.n).toFixed(2)}`); break;
   }
 }
+const minerAt = (W) => () => { const m = W.things.find((t) => t.k === 'miner'); return m ? [m.x, m.y + 2.05] : [0, 0]; };
 function onFind(e) {
   const W = G.W, run = G.run;
   let isNew = false;
@@ -774,6 +897,9 @@ function tips(W) {
   || tip('tnt', `Red powder barrels go off when hit. Light one, then <b>run</b>.`, thing(4, 'tnt'))
   || tip('bounce', `A springy mushroom. Jump on it and hold on to your hat.`, thing(4, 'bounce'))
   || tip('wisp', `A blue <b>wisp</b>. Follow it and see where it goes.`, thing(7, 'wisp'))
+  || tip('miner', `A <b>lost miner</b>! Press <kbd>${k.use}</kbd> beside them. They follow you to the lift, and their trade helps you on the way.`, thing(7, 'miner'))
+  || tip('bell', `The foreman's <b>bell</b>. Ring it with <kbd>${k.use}</kbd>, then grab every piece of gold before the clock runs out.`, thing(5, 'bell'))
+  || tip('gilt', `A <b>gilded</b> creature. It is quick, and it is solid gold.`, [...W.crawlers, ...W.bats].some((c) => c.gilt === 1 && Math.hypot(c.x - P.x, c.y - P.y) < 9))
   || tip('use', `Press <kbd>${k.use}</kbd> to use what is in front of you.`, !!W.prompt)
   || tip('map', `Press <kbd>${k.map}</kbd> for the map of everywhere your lamp has been.`, G.levelT > 50);
 }
@@ -834,8 +960,8 @@ function touchUI() {
   $('tb-map').classList.toggle('hidden', !(G.state === 'play' && G.mode !== 'demo' && !G.W?.isBoss));
 }
 let musX = null;
-addEventListener('pointerdown', (e) => { if (G.state === 'museum' && !e.target.closest('button, .card')) musX = e.clientX; });
-addEventListener('pointerup', (e) => { if (G.state === 'museum' && musX !== null) { const dx = e.clientX - musX; if (Math.abs(dx) > 40) museumGo(dx < 0 ? 1 : -1); } musX = null; });
+addEventListener('pointerdown', (e) => { if ((G.state === 'museum' || G.state === 'basecamp') && !e.target.closest('button, .card')) musX = e.clientX; });
+addEventListener('pointerup', (e) => { if (musX !== null) { const dx = e.clientX - musX; if (Math.abs(dx) > 40) { if (G.state === 'museum') museumGo(dx < 0 ? 1 : -1); else if (G.state === 'basecamp') campGo(dx < 0 ? 1 : -1); } } musX = null; });
 I.stickUI = (s) => { const el = $('stick'); if (!s) { el.classList.remove('on'); return; } el.classList.add('on'); el.style.left = s.sx + 'px'; el.style.top = s.sy + 'px'; const i = el.querySelector('i'); i.style.transform = `translate(${s.x - s.sx}px, ${s.y - s.sy}px)`; };
 
 // ------------------------------------------------------------------ demo (attract) and AI playthrough
@@ -855,7 +981,7 @@ function endDemo() {
 }
 function toTitle() {
   if (G.run && !G.run.auto && G.W && G.state !== 'title') { bank(G.W, false); logRun(G.W); }
-  A.hush(); A.stopLoops();
+  A.hush(); A.stopLoops(); G.ride = null; $('cartui').classList.add('hidden');
   G.state = 'title'; G.mode = 'title'; G.run = null; G.replay = null;
   $('hud').classList.add('hidden'); $('bossbar').classList.add('hidden'); $('demo-badge').classList.add('hidden'); $('letterbox').classList.add('hidden'); $('find').classList.add('hidden'); $('tut').classList.add('hidden');
   // a quiet scene behind the title: the copper workings in lamp light
@@ -870,13 +996,15 @@ function toTitle() {
 
 // ------------------------------------------------------------------ the loop
 function tick(dt) {
-  I.pollPads();
+  I.pollPads(); { const nh = $('hud').classList.contains('hidden'); if (nh !== G.nohud) { G.nohud = nh; document.body.classList.toggle('nohud', nh); } }
   const W = G.W;
   if (!W) return;
   const playing = G.state === 'play' && !G.paused;
   // slow motion
   if (G.slowT > 0) { G.slowT -= dt; if (G.slowT <= 0) { G.slow = 1; if (A.ctx) A.setRate(1); } }
   if (G.state === 'museum') { R.museumFrame(dt, G.museumSel); return; }
+  if (G.state === 'basecamp') { campFrame(R, dt, STOPS[G.campSel]); return; }
+  if (R.ride && (G.state === 'cart' || G.state === 'cartend' || G.state === 'shop' || G.state === 'between')) { cartTick(dt); return; }
   if (G.replay) {
     const evs = G.replay.advance(dt * 0.6);
     for (const e of evs) { R.event(e, G.replay.W); if (SND[e.k] && SND[e.k][0] && A.ctx) A.play(SND[e.k][0], { x: e.x, y: e.y, vol: SND[e.k][1] * 0.8 }); }
@@ -938,7 +1066,7 @@ function aiHands(on) {
   caption(on ? 'YOU HAVE THE PICK' : 'THE AI HAS THE PICK'); touchUI();
 }
 function aiToggle() {
-  const run = G.run; if (!run || !G.W || run.daily || !['play', 'paused'].includes(G.state)) return;
+  const run = G.run; if (!run || !G.W || run.solo || !['play', 'paused'].includes(G.state)) return;
   if (run.watch) aiHands(!run.hands);
   else {   // your own run, handed over: what you earned so far is kept, the rest does not count
     bank(G.W, false); logRun(G.W);
@@ -985,6 +1113,16 @@ function act(a, el) {
   switch (a) {
     case 'campaign': startCampaign(0); break;
     case 'daily': startDaily(); break;
+    case 'basecamp': openCamp(); break;
+    case 'camp-prev': campGo(-1); break;
+    case 'camp-next': campGo(1); break;
+    case 'camp-build': campBuild(); break;
+    case 'camp-jar': campJar(); break;
+    case 'rush': startRush(); break;
+    case 'cart': if (G.state === 'title' || G.state === 'cartend') startCart({ biome: Math.floor(Math.random() * (Math.min(DEPTHS - 1, reached) + 1)) }); break;
+    case 'cart-pause': cartPause(); break;
+    case 'cart-out': G.ridePaused = false; A.muffle(false); $('cart-pause').classList.add('hidden'); if (G.ride) { G.ride.over = 'out'; cartOver(); } break;
+    case 'cart-go': if (G.state === 'cartend' && G.run) toStore(); break;
     case 'pan': show('pan', true); break;
     case 'pan-new': hub.panNew(); break;
     case 'takings': collectTakings(); break;
@@ -1018,7 +1156,7 @@ function act(a, el) {
     case 'reload': location.reload(); break;
   }
 }
-function pause() { if (G.state !== 'play' || G.mode === 'demo') return; G.state = 'paused'; G.paused = true; $('pause-sub').textContent = $('depth-name').textContent + ' · ' + $('level-name').textContent; $('pause-replay').classList.toggle('hidden', !G.clip); $('pause-camp').classList.toggle('hidden', !!G.W.boss); { const b = $('pause-ai'), r = G.run; b.classList.toggle('hidden', !!r.daily); b.innerHTML = r.watch && !r.hands ? 'TAKE OVER<small>You dig from here</small>' : `LET THE AI PLAY<small>${r.watch ? 'Hand the pick back' : 'Watch it dig on. This run stops counting for scores'}</small>`; } A.muffle(true); hub.pause(G.W); show('pause'); }
+function pause() { if (G.state !== 'play' || G.mode === 'demo') return; G.state = 'paused'; G.paused = true; $('pause-sub').textContent = $('depth-name').textContent + ' · ' + $('level-name').textContent; $('pause-replay').classList.toggle('hidden', !G.clip); $('pause-camp').classList.toggle('hidden', !!G.W.boss); { const b = $('pause-ai'), r = G.run; b.classList.toggle('hidden', !!r.solo); b.innerHTML = r.watch && !r.hands ? 'TAKE OVER<small>You dig from here</small>' : `LET THE AI PLAY<small>${r.watch ? 'Hand the pick back' : 'Watch it dig on. This run stops counting for scores'}</small>`; } A.muffle(true); hub.pause(G.W); show('pause'); }
 function resume() { if (G.state !== 'paused') return; G.state = 'play'; G.paused = false; I.taps.clear(); A.muffle(false); for (const s of SCREENS) $(s).classList.add('hidden'); G.screen = null; document.body.classList.remove('paused'); touchUI(); }
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]'); if (b) { act(b.dataset.act, b); return; }
@@ -1033,7 +1171,7 @@ document.addEventListener('click', (e) => {
 });
 document.addEventListener('input', (e) => { const r = e.target.closest('[data-set]'); if (r) { settings[r.dataset.set] = +r.value; saveSettings(); applySettings(); } });
 I.on('tap', (k) => { if (k === 'pause') { if (G.state === 'play') pause(); else if (G.state === 'paused') resume(); } if (k === 'map') act('map'); });
-I.on('pause', () => { if (G.state === 'museum') { if (G.screen === 'locker') back(); else toTitle(); return; } if (G.replay) { endReplay(); return; } if (G.state === 'play') pause(); else if (G.state === 'paused' && G.screen === 'pause') resume(); else if (G.screen && G.screen !== 'title' && G.screen !== 'results' && G.screen !== 'shop' && G.screen !== 'report') back(); });
+I.on('pause', () => { if (G.state === 'cart') { cartPause(); return; } if (G.state === 'cartend') { if (G.run) act('cart-go'); else toTitle(); return; } if (G.state === 'basecamp') { toTitle(); return; } if (G.state === 'museum') { if (G.screen === 'locker') back(); else toTitle(); return; } if (G.replay) { endReplay(); return; } if (G.state === 'play') pause(); else if (G.state === 'paused' && G.screen === 'pause') resume(); else if (G.screen && G.screen !== 'title' && G.screen !== 'results' && G.screen !== 'shop' && G.screen !== 'report') back(); });
 I.on('map', () => { if (G.state === 'play' && G.mode !== 'demo') act('map'); else if (G.screen === 'map') back(); });
 for (const event of ['pointermove','focusin','wheel','scroll']) document.addEventListener(event, () => { if (G.state === 'title') G.idleT = 0; }, { passive: true, capture: true });
 I.on('any', () => { G.idleT = 0; if (G.mode === 'demo') endDemo(); });
@@ -1041,6 +1179,7 @@ I.on('back', () => { if (G.screen && !['title', 'results', 'shop', 'report'].inc
 // keyboard / pad menu navigation
 function menuItems() { const scr = G.screen && $(G.screen); if (!scr) return []; return [...scr.querySelectorAll('.mbtn:not(.hidden):not([disabled]), .upg, .sec:not([disabled]), .good:not([disabled]), .mini:not([disabled]), .stone, .lock-it[data-eq], .jtabs button')].filter((b) => b.offsetParent); }
 I.on('key', (k, e) => {
+  if (G.state === 'cart') { if (G.ridePaused) { if (k === 'Enter' || k === 'Space') cartPause(false); return; } const m = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'jump', KeyW: 'jump', Space: 'jump', KeyK: 'jump', KeyZ: 'jump', ArrowDown: 'duck', KeyS: 'duck' }[k]; if (m) cartIn(m); return; }
   if (G.screen === 'results' && iniOpen) {
     if (e && /^Key[A-Z]$/.test(k)) { ini[iniPos] = k.slice(3); iniPos = Math.min(2, iniPos + 1); drawIni(); return; }
     if (k === 'ArrowUp' || k === 'ArrowDown') { const d = k === 'ArrowUp' ? 1 : -1; ini[iniPos] = String.fromCharCode(((ini[iniPos].charCodeAt(0) - 65 + d + 26) % 26) + 65); drawIni(); return; }
@@ -1057,6 +1196,7 @@ I.on('key', (k, e) => {
   if (!G.screen || G.state === 'play') return;
   if (G.screen === 'locker' && (k === 'Escape' || k === 'Backspace')) { back(); return; }
   if (G.screen === 'museum') { if (k === 'ArrowLeft' || k === 'KeyA') museumGo(-1); else if (k === 'ArrowRight' || k === 'KeyD') museumGo(1); else if (k === 'Escape' || k === 'Backspace' || k === 'Enter') toTitle(); return; }
+  if (G.screen === 'basecamp') { if (k === 'ArrowLeft' || k === 'KeyA') campGo(-1); else if (k === 'ArrowRight' || k === 'KeyD') campGo(1); else if (k === 'Escape' || k === 'Backspace') toTitle(); else if (k === 'Enter' || k === 'Space') campBuild(); return; }
   if (G.screen === 'pan' && (k === 'ArrowLeft' || k === 'ArrowRight' || k === 'KeyA' || k === 'KeyD')) { hub.panKey(k === 'ArrowLeft' || k === 'KeyA' ? -1 : 1); return; }
   if (G.screen === 'pan' && (k === 'Enter' || k === 'Space') && hub.panGrab()) return;
   const items = menuItems(); if (!items.length) return;
@@ -1067,7 +1207,7 @@ I.on('key', (k, e) => {
   else return;
   items.forEach((b) => b.classList.remove('sel')); items[i].classList.add('sel'); items[i].scrollIntoView({ block: 'nearest' }); A.play('uimove', { vol: 0.35 });
 });
-I.on('confirm', () => { const items = menuItems(); const s = items.find((b) => b.classList.contains('sel')); if (s) s.click(); else if (G.screen === 'results' && iniOpen) submitIni(); });
+I.on('confirm', () => { if (G.state === 'cart' && !G.ridePaused) { cartIn('jump'); return; } const items = menuItems(); const s = items.find((b) => b.classList.contains('sel')); if (s) s.click(); else if (G.screen === 'results' && iniOpen) submitIni(); });
 
 // ------------------------------------------------------------------ the version 2 screens
 // which level of a depth can be started: anything reached before, any mode of proof counts (older saves have best times)
@@ -1094,7 +1234,7 @@ Object.assign(window.__gd, {
   unlocks: () => unlocks, loadout, checkUnlocks, applyLoadout, equip,
   tick(n = 1, dt = 1 / 60, draw = true) { for (let i = 0; i < n; i++) { const d = draw || i === n - 1; if (!d) { const R0 = R.frame; R.frame = () => {}; tick(dt); R.frame = R0; } else tick(dt); } },
   startCampaign, startEndless, toTitle, startDemo, pause, resume, act, show,
-  hub, startDaily, levelDone, bank, store, supply, buySupply,
+  startCart, cartIn, drive, hub, camp, openCamp, startRush, startDaily, levelDone, bank, store, supply, buySupply,
   auto(p = 'human') { if (G.run) { G.run.auto = p; G.ap = new Autopilot(p, 7); } },
 });
 Object.defineProperty(window.__gd, 'W', { get: () => G.W });
