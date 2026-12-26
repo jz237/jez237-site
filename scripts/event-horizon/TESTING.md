@@ -4,6 +4,16 @@ Run these commands in `scripts/event-horizon` after `npm ci` and `npm run build`
 
 Each browser gets a new profile. The test server binds only to 127.0.0.1. Browser inspection hooks are opt-in with `?inspect=1`. Only the test harness invokes the capture APIs.
 
+## Frame pacing
+
+`node tools/pacing.mjs pacing` renders 21 moving shots twice, in a fresh hardware-accelerated browser. For a paired comparison, append the path of an earlier built player containing `index.html` and `fall.js`. The tool alternates the build order for each shot and reverses it on the second round. Use the same GPU, display and power settings for both builds.
+
+The test fixes 1920 × 1080, full detail, a 184-step limit and the normal HD step size. It allows eight warm-up frames followed by 36 timed frames per shot in each round. WebGL timer queries, when available, measure GPU work. The test reads the results after the timed window. These numbers exclude soundtrack and controls. The real-time capture checks below measure animation intervals separately.
+
+The same test steps through both cuts at 1919 × 1080 and fails if the new build creates or releases textures on either cut. For a real-time check with captions, voice and music, run the capture command below with `"record":false`. This keeps screen recording overhead out of the measurement. Use `node --test test/pacing.test.mjs` for the automatic-quality decisions, strip dimensions and split timing.
+
+Run `node tools/graphics-recovery.mjs` to repeat the paired transition at several sizes, including odd widths and portrait. It checks that texture and program counts settle, then uses the browser’s context-loss extension when available. After restoration it compares a 64 × 64 patch of the station view and repeats the transition. The test uses a separate browser profile.
+
 ## Cinematic edition
 
 `node tools/cinema-check.mjs controls-cinema` runs the desktop and touch checks. Append `https://jez237.com/demos/event-horizon/` to check the deployed player. It verifies the opt-in audio request, spoken cues after seeks, captions, a manual camera detour, a copied two-camera URL, the three choices and the original two films. The engine test checks the final time comparison and the point of departure on replay.

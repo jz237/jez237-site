@@ -22,15 +22,15 @@ try{
         a.frozen=true
         a.quality=quality
         a.rescale()
-        const camera={...v.camera},draw=gpu.draw
+        const camera={...v.camera},illuminate=gpu.illuminate
         const step=2*Math.tan(camera.fov*Math.PI/360)/a.h/Math.cos(camera.pitch)
         const n=160
         function pixels(diagnostic=false){
-          if(diagnostic)gpu.draw=function(mat,rt){
+          if(diagnostic)gpu.illuminate=function(mat,rt){
             if(mat===gpu.light)gpu.u.uLayers.value=4
-            return draw.call(this,mat,rt)
+            return illuminate.call(this,mat,rt)
           }
-          try{a.draw(v.scene(),false)}finally{gpu.draw=draw}
+          try{a.draw(v.scene(),false)}finally{gpu.illuminate=illuminate}
           if(gpu.u.uLayers.value!==(diagnostic?4:5))throw Error('Unexpected number of crossings')
           const data=new Uint8Array(n*n*4)
           gl.readPixels((a.w-n)/2,(a.h-n)/2,n,n,gl.RGBA,gl.UNSIGNED_BYTE,data)

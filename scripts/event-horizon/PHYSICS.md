@@ -1,5 +1,13 @@
 # Event Horizon · Physics check
 
+## Frame pacing · fce2e4a26dfe
+
+The equations, path tables and shaders are unchanged from 223e156ca814. Each strip still starts on an even row, preserving the neighboring samples used for angular derivatives. Both cameras trace their own observer and emission events. Reusing storage never substitutes one camera’s light paths for the other’s.
+
+We compared 183,320,827 pixels at matched times and settings. Of the 100 frames, 99 matched byte for byte. In the remaining frame, 44 color components differed by one level on the 8-bit display. Repeating the previous build also produced one-level differences. The comparison included Ultra, True Light, portrait and landscape screens, odd edges and the two cameras at the horizon.
+
+In the separate five-layer test, the fifth image remained distinct from the four-layer control on all 160 central rows at each of 33 positions. Its measured offset from the expected pan stayed within 0.007 pixels on desktop and 0.009 on mobile.
+
 ## Cinematic edition · 223e156ca814
 
 The three-minute version joins the original fall at 06:00 of the full film. Its 02:00 frame uses the same observer at r = 1.6 and the same seven solutions as the 07:00 frame. The second camera is at r = 8.65. At that coordinate time the station receives light from lantern 8 emitted 1,685.60 s before the crossing on the falling watch. The station image is solved separately.

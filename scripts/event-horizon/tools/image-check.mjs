@@ -72,12 +72,12 @@ async function device(mobile){
       const measure=({fifth,auto=false})=>{
         const a=player,v=a.v,gpu=a.gpu,gl=gpu.gl
         if(auto){a.quality='auto';a.rescale()}
-        const draw=gpu.draw
+        const illuminate=gpu.illuminate
         const photos=[]
         const capture=n=>{
-          if(n===4)gpu.draw=function(mat,rt){
+          if(n===4)gpu.illuminate=function(mat,rt){
             if(mat===gpu.light)gpu.u.uLayers.value=4
-            return draw.call(this,mat,rt)
+            return illuminate.call(this,mat,rt)
           }
           a.draw(v.scene(),false) // Recompute both sides of the layer comparison.
           const image=new Uint8Array(a.w*a.h*4)
@@ -100,7 +100,7 @@ async function device(mobile){
               peak=Math.max(peak,delta)
             }
           }
-        }finally{gpu.draw=draw}
+        }finally{gpu.illuminate=illuminate}
         return {photos,config:a.config(),stats:{layers,changed,midline,peak,gl:gl.getError()}}
       }
       const {photos,stats}=await page.evaluate(measure,{fifth:name==='Fifth image'})

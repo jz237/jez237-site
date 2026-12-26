@@ -2,6 +2,16 @@
 
 The task is to deliver a live, explorable fall on jez237.com. The original brief is preserved privately one level above the site checkout, alongside the full-resolution evidence. Only the demo, build source, licenses and findings are intended for the public repository.
 
+## Frame pacing · fce2e4a26dfe
+
+Multiple scene renders inside a single frame caused the browser to resolve the full multisample texture and generate reflection mipmaps after each strip. The renderer now submits the strip draws together, with one resolve per completed surface. The metal and glass still have their separate draws and the reflection still has its full mip chain. The full view keeps its ray map, color and bloom buffers while the paired view is on screen.
+
+Changing the number of shader outputs also reduced draw calls, but pushed a cold start past eleven seconds on the test machine. The released layout keeps the original shaders. Taller strips on desktop, reuse across cuts and the unchanged four-target path preserve the same sampling. An isolated burst of late frames no longer triggers a quality change as the browser catches up.
+
+A forced graphics reset also exposed stale texture disposal callbacks on the old ray map. Recovery now starts with a fresh map. A repeated-resize test checks for growth in texture and program counts and compares a patch of the station image before and after a reset.
+
+[Playback measurements](PERFORMANCE.md) and [repeatable checks](TESTING.md) cover both films, display timing and image comparisons.
+
 ## Cinematic edition · 223e156ca814
 
 The opening question carries through both the gallery and the player. The shorter cut follows one bending star, the number plate and coil, the far side of the disk, and one erupting loop at r = 13.25. It joins the long film’s falling observer at 01:00. The camera keeps the seven in frame at one magnification through the paired shot. The outer horizon is reached at 02:00. Both views are real-time renders. The labels compare the current event with the time stamped on the light from lantern 8.

@@ -1,4 +1,5 @@
 import {Universe} from './renderer.js'
+import {sampleCount,nextFactor} from './pacing.js'
 import {MASS,SPIN,M_SEC,DEG,clamp,fromEvent,makeFall} from './kerr.js'
 import {Voyage,rad,titleScene,starts} from './course.js'
 import {decodeTable,lookup} from './tables.js'
@@ -50,6 +51,7 @@ class Player {
     window.addEventListener('resize',()=>{this.rescale();this.controls.wake()})
     const resetClock=event=>{
       this.last=null
+      this.sample.length=0
       this.renderNow=true
       if(document.hidden||event.type==='freeze'||event.type==='pagehide')this.audio.update(0,false,0,1)
     }
@@ -87,12 +89,10 @@ class Player {
     if(this.quality!=='auto'||this.title||!this.v.playing||this.controls.seeking)return
     const sample=this.sample
     sample.push(ms)
-    if(sample.length<100)return
-    const sorted=sample.sort((a,b)=>a-b),m=sorted[50],p=sorted[90]
-    this.sample=[]
+    if(sample.length<sampleCount)return
     const old=this.factor
-    if(m>22||p>36)this.factor=Math.max(.51,old-.11)
-    if(m<17.4&&p<19.3)this.factor=Math.min(1,old+.035)
+    this.factor=nextFactor(old,sample)
+    sample.length=0
     if(old!==this.factor)this.rescale()
   }
   config(){
@@ -107,6 +107,10 @@ class Player {
   draw(scene,allowReuse=true){
     const still=allowReuse&&!this.v.playing&&!this.v.turn&&!this.controls.seeking
     this.gpu.render({...scene,...this.config(),still})
+    // Spread the half-size allocations across the preceding shot. A
+    // seek directly into the pair can always allocate them on demand.
+    const lead=this.v.splitStart-this.v.t
+    if(this.v.playing&&lead>0&&lead<=2&&!this.controls.seeking)this.gpu.preparePair()
     this.scene=scene
     this.renderNow=false
     this.lastRender=performance.now()

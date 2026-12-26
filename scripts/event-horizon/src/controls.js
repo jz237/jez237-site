@@ -665,9 +665,18 @@ export class Controls {
     }
     const [a,b]=v.range
     if(opening)$('finish').focus({preventScroll:true})
-    if(!this.seeking)$('scrub').value=v.progress
-    $('scrub').setAttribute('aria-valuetext',timeText(v.t-a))
-    setWidth($('elapsed'),v.progress)
+    // Keep a focused slider and the fade-out smooth. Once fully hidden,
+    // refresh the range on each clock tick instead of laying out a new
+    // progress bar and repainting its thumb on every frame.
+    const slider=$('scrub'),elapsed=timeText(v.t-a)
+    if(!quiet)this.lastVisible=now
+    const tick=slider.getAttribute('aria-valuetext')!==elapsed
+    if(tick)slider.setAttribute('aria-valuetext',elapsed)
+    if(tick||!quiet||!v.playing||this.seeking||document.activeElement===slider||now-this.lastVisible<500){
+      const progress=v.progress
+      if(!this.seeking)slider.value=progress
+      setWidth($('elapsed'),progress)
+    }
     text('clock',timeText(v.mode==='escape'?v.free.elapsed:v.mode==='lab'?Math.max(0,(b-v.t)*v.scale):v.t-a))
     text('length',v.mode==='escape'?' aboard':v.mode==='lab'?' left':' / '+timeText(b-a))
     text('chapter-title',trial?trials[v.mode]:tidal?experimentStage(v.t):v.mode==='cinema'||v.film?this.parts.findLast(c=>c[0]<=v.t)?.[1]:v.mode==='lab'?'Free look':'The crossing')

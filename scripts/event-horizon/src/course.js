@@ -91,10 +91,14 @@ export class Voyage {
     return this.mode==='cinema'?filmTime(this.t):this.t
   }
   get dualEnabled(){return this.paired??(this.mode==='cinema')}
+  get splitStart(){
+    if(this.free||this.look||this.inspecting||!this.dualEnabled)return Infinity
+    if(this.mode==='cinema')return 111
+    return this.mode==='film'||this.mode==='crossing'?411:Infinity
+  }
   get split(){
-    return !this.free&&!this.look&&!this.inspecting&&this.dualEnabled&&
-      (this.mode==='cinema'?this.t>=111&&this.t<129:
-        (this.mode==='film'||this.mode==='crossing')&&this.t>=411&&this.t<429)
+    const age=this.t-this.splitStart
+    return age>=0&&age<18
   }
   get range(){
     if(this.mode==='descent')return [480,660]

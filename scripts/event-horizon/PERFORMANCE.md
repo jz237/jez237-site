@@ -1,5 +1,45 @@
 # Event Horizon · Playback report
 
+## Frame pacing · fce2e4a26dfe
+
+The previous release (223e156ca814) and this build ran side by side in Chrome 159 on an RTX 5090 with Direct3D 11. The benchmark alternated the two builds over 21 moving shots, then repeated them in reverse build order. Two independent runs gave 3,024 measured frames per build. Both used fixed 1920 × 1080 HD, a 0.15 integration step and the same 184-step limit.
+
+| Render measurement | 223e156ca814 | fce2e4a26dfe |
+| --- | ---: | ---: |
+| Median CPU submission | 0.9 ms | 0.5 ms |
+| Median GPU time | 7.115 ms | 4.488 ms |
+| 95th percentile GPU time | 11.367 ms | 7.563 ms |
+| 99th percentile GPU time | 11.934 ms | 8.234 ms |
+| Longest GPU time | 12.799 ms | 9.218 ms |
+| Draw calls at the two-camera crossing | 330 | 174 |
+| Full-surface resolves in the 23 s lantern shot | 14 | 3 |
+| Reflection mipmap rebuilds in that shot | 6 | 1 |
+
+Median GPU time improved in every shot in both runs. The timers measure the rendering work. Animation intervals also include browser scheduling, system load and the display refresh rate.
+
+In a separate real-time run at 1919 × 1080, the 22 seconds around the paired view took 1,320 frames. The median interval was 16.7 ms, the 95th percentile 16.8 ms and the maximum 16.9 ms. The earlier build created and deleted 37 textures on entry and 36 on exit. This one prepared 11 textures over eight preceding frames and created or freed zero on either cut. A direct seek into the paired view still initializes any missing textures on demand.
+
+On desktop, an HD frame uses six 180-row strips. The larger scratch buffers trade about 154 MiB of additional texture space at native HD for fewer draw calls. The small-device and Ultra strip budgets are unchanged. The two-camera comparison adds about 26.4 MiB of reusable storage at this size for the half-size map, image and bloom. The paired set is released on a canvas size change. These estimates count texture formats and dimensions. Actual driver allocations vary. Automatic quality still responds to sustained slow rendering, while a brief cluster of late frames alone cannot trigger a resize.
+
+### Camera stress checks
+
+Each row combines ten separate 150-frame runs with a moving observer and fixed image quality. These include the rim, the lantern, the disk underside and the plunge.
+
+| Mode | Frames | Mean rate | Worst interval | Intervals over 50 ms |
+| --- | ---: | ---: | ---: | ---: |
+| HD at 1920 × 1080 | 1,500 | 60.0 fps | 17.0 ms | 0 |
+| Ultra at 3840 × 2160 | 1,500 | 60.0 fps | 17.1 ms | 0 |
+
+In five uncached local visits per build, alternating the test order, median time from navigation to an enabled player was 3.979 s, compared with 4.256 s before. A click started the first completed draw in a median 18 ms. The longest interval across the first 90 animation callbacks of all five new-build visits was 21.5 ms.
+
+### Complete cinematic run
+
+A 1920 × 1080 HD run took 180.015 s with the score, English narration, captions and automatic paired camera enabled. The internal stereo output was recorded with browser screen recording off. Across 10,793 animation intervals the mean was 59.96 fps. Median, 95th and 99th percentiles were 16.7, 16.8 and 16.8 ms. One interval reached 116.7 ms at 30.45 s. At that point the render size and texture count were unchanged.
+
+The pair appeared at 111.009 s and ended at 129.011 s. Comparing the stereo mix with the narration stem placed all 13 spoken lines within 21 ms of their cues. There were no WebGL errors.
+
+Three fresh HD replays from 26 to 36 seconds each delivered 600 frames. The longest interval in those checks was 17.0 ms. The longer pause in the complete run did not recur. Results apply to the test hardware and load. Individual delays remain possible.
+
 ## Cinematic edition · 223e156ca814
 
 The three-minute cut ran at 1920 × 1080 on an RTX 5090 in Chrome 159 on Windows. The timing run used the interactive WebGL player at normal speed, with the score, English voice, captions and bloom enabled. The player supplied a stereo recording through its internal audio output. Screen recording was disabled for this timing run.

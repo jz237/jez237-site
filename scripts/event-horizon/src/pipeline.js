@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {stripLayout} from './pacing.js'
 import {material,target,uniforms,common,traceCode} from './gpu.js'
 import sensor from './glsl/sensor.glsl'
 import transport from './glsl/transport.glsl'
@@ -46,6 +47,18 @@ export class Pipeline {
     this.illuminate=grouped(...surface,layers,illuminate)
     this.tidal=()=>grouped('#define TIDAL',...surface,ridge,tide,layers,illuminate)
     this.compose=make(common,compose)
+    // Submit the strips inside one Three.js render. Rendering each strip
+    // as a separate scene resolves the full multisample target each time
+    // and rebuilds the lantern's reflection mipmaps after partial draws.
+    // The final strip is the mesh's own draw. Three resolves it once.
+    this.sheet=new T.Mesh(gpu.full.geometry,this.compose)
+    this.sheet.frustumCulled=false
+    this.sheet.onBeforeRender=()=>this.strips(this.surface,this.output)
+    this.sheet.onAfterRender=()=>{
+      // The automatic resolve must see all the strips.
+      this.output.scissorTest=false
+      gpu.renderer.setRenderTarget(this.output)
+    }
 
     // Interpolating uv again in a shifted viewport can change the last
     // bit. Save the exact ordinate of each row from the full viewport.
@@ -108,19 +121,13 @@ export class Pipeline {
     // specialization with compilation of the disk and lamp programs.
     this.gpu.draw(this.gather,this.hits)
   }
-  resize(w,h){
-    // Reuse a strip across the whole frame and across lamp reflections.
-    // The height is even so that no derivative quad crosses a strip edge.
-    // Allow room for the reflection map and both halves of the clock
-    // view. Free most of the extra storage after leaving Ultra.
-    const screen=this.gpu.u.uMode.value===0
-    // At Ultra, larger strips keep the GPU busy between draw calls.
-    const strips=w*h>4194304?10:12
-    const needed=Math.max(65536,Math.ceil(w*h/strips)+w)
-    const shrink=screen&&needed<this.budget/2
-    const width=Math.max(w+(w&1),this.gpu.lamp.env.width,shrink?0:this.width||0)
-    this.budget=Math.max(shrink?0:this.budget||0,needed)
-    const height=Math.min(4096,2*Math.max(1,Math.floor(this.budget/(width*2))))
+  resize(){
+    // Size this workspace for the whole canvas, even during split
+    // views or reflections. Neither cut should throw its textures away.
+    const {renderer,lamp}=this.gpu
+    const {width:w,height:h}=renderer.domElement
+    const {width,height,budget}=stripLayout(w,h,lamp.env.width,this)
+    this.budget=budget
     if(this.width===width&&this.height===height)return
     this.width=width
     this.height=height
@@ -149,45 +156,25 @@ export class Pipeline {
     u.uSky.value=textures[5]
     u.uExtra.value=textures[6]
   }
+  pass(mat,rt){
+    const {renderer,cam,full}=this.gpu
+    renderer.setRenderTarget(rt)
+    renderer.renderBufferDirect(cam,null,full.geometry,mat,full,null)
+  }
   draw(mat,rt){
-    const {gpu}=this,{u,renderer}=gpu
+    const {renderer,u,cam}=this.gpu
     const w=rt.width,h=rt.height
-    this.resize(w,h)
-    this.rows.viewport.set(0,0,w,h)
-    gpu.draw(this.sensor,this.rows)
-    if(w&1){
-      this.columns.viewport.set(0,0,w,h)
-      gpu.draw(this.sensor,this.columns)
-    }
-    const detailed=u.uMode.value===0&&u.uDetail.value>0
+    this.resize()
     const clear=renderer.autoClear
     renderer.autoClear=false
+    this.surface=mat
+    this.output=rt
     try{
-      for(let y=0;y<h;y+=this.height){
-        u.uRow.value=y
-        const rows=Math.min(this.height,h-y)
-        for(const buf of this.center)buf.viewport.set(0,-y,w,h)
-        // For an odd edge, store the helper fragment in the other half
-        // of its derivative quad. Resolve only the real viewport below.
-        this.hits.viewport.set(0,-y,w+(w&1),h+(h&1))
-        for(const buf of this.expanded)buf.viewport.set(0,0,2*w,2*rows)
-        this.centerRay(mat,detailed)
-        if(detailed){
-          // Each original pixel maps to a 2x2 quad. Adjacent lanes now
-          // follow similar paths through the expensive integration loop.
-          u.uTap.value=1
-          gpu.draw(this.mask,this.subsky)
-          this.bindHits(this.extra)
-          u.uBg.value=this.subsky.texture
-          this.group(mat,this.five)
-          u.uTap.value=5
-          this.group(mat,this.nine)
-        }
-        rt.scissor.set(0,y,w,rows)
-        rt.scissorTest=true
-        gpu.draw(this.compose,rt)
-      }
+      renderer.setRenderTarget(rt)
+      renderer.render(this.sheet,cam)
     }finally{
+      this.output=null
+      this.surface=null
       rt.scissorTest=false
       rt.scissor.set(0,0,w,h)
       renderer.autoClear=clear
@@ -195,29 +182,64 @@ export class Pipeline {
       u.uTap.value=0
     }
   }
+  strips(mat,rt){
+    const {u,renderer}=this.gpu
+    const w=rt.width,h=rt.height
+    this.rows.viewport.set(0,0,w,h)
+    this.pass(this.sensor,this.rows)
+    if(w&1){
+      this.columns.viewport.set(0,0,w,h)
+      this.pass(this.sensor,this.columns)
+    }
+    const detailed=u.uMode.value===0&&u.uDetail.value>0
+    for(let y=0;y<h;y+=this.height){
+      u.uRow.value=y
+      const rows=Math.min(this.height,h-y)
+      for(const buf of this.center)buf.viewport.set(0,-y,w,h)
+      // For an odd edge, store the helper fragment in the other half
+      // of its derivative quad. Resolve only the real viewport below.
+      this.hits.viewport.set(0,-y,w+(w&1),h+(h&1))
+      for(const buf of this.expanded)buf.viewport.set(0,0,2*w,2*rows)
+      this.centerRay(mat,detailed)
+      if(detailed){
+        // Each original pixel maps to a 2x2 quad. Adjacent lanes now
+        // follow similar paths through the expensive integration loop.
+        u.uTap.value=1
+        this.pass(this.mask,this.subsky)
+        this.bindHits(this.extra)
+        u.uBg.value=this.subsky.texture
+        this.group(mat,this.five)
+        u.uTap.value=5
+        this.group(mat,this.nine)
+      }
+      rt.scissor.set(0,y,w,rows)
+      rt.scissorTest=true
+      if(y+rows<h)this.pass(this.compose,rt)
+      else renderer.setRenderTarget(rt)
+    }
+  }
   centerRay(mat,detailed){
-    const {gpu}=this,{u}=gpu
+    const {u}=this.gpu
     u.uTap.value=0
     u.uActive.value=null
-    gpu.draw(this.gather,this.hits)
+    this.pass(this.gather,this.hits)
     u.uActive.value=this.hits.textures[6]
     this.bindHits(this.hits)
-    if(detailed)gpu.draw(this.axesPass,this.axes)
-    gpu.draw(this.background,this.sky)
+    if(detailed)this.pass(this.axesPass,this.axes)
+    this.pass(this.background,this.sky)
     u.uBg.value=this.sky.texture
     if(detailed&&mat===this.illuminate){
       u.uTap.value=-1
       u.uPrimary.value=null
-      gpu.draw(mat,this.primary)
+      this.pass(mat,this.primary)
       u.uTap.value=0
     }
     u.uPrimary.value=this.primary.texture
-    gpu.draw(mat,this.first)
+    this.pass(mat,this.first)
   }
   group(mat,output){
-    const {gpu}=this
-    gpu.draw(this.gather,this.extra)
-    gpu.draw(this.background,this.subsky)
-    gpu.draw(mat,output)
+    this.pass(this.gather,this.extra)
+    this.pass(this.background,this.subsky)
+    this.pass(mat,output)
   }
 }

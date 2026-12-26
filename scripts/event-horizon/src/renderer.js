@@ -24,6 +24,24 @@ import grade from './glsl/grade.frag'
 // distance and aberration. The spectral integral supplies redshift.
 const disk=diskSource.replace('// Insert arcade model',arcade)
 const areas=[46,108,294,132,179,210,224,16400]
+function pairSize(w,h){
+  const vertical=stacked(w/h)
+  return {vertical,x:vertical?w:Math.floor(w/2),y:vertical?Math.floor(h/2):h}
+}
+function traceSize(w,h,stride=w*h>450000?2:1){
+  return stride>1?[Math.ceil(w/stride)+1,Math.ceil(h/stride)+1]:[w,h]
+}
+// A pair of clocks uses the same half-size buffers for both eyes. Keep
+// those separate from the full image so that leaving the split does not
+// evict and rebuild the caller's ray map, colour and six bloom levels.
+function viewBuffers(map=target(2,2,{count:4})){
+  const opts={type:T.HalfFloatType,filter:T.LinearFilter}
+  const baseColor=target(2,2,opts),lampColor=target(2,2,{...opts,depthBuffer:true})
+  const bloom=Array.from({length:6},()=>target(2,2,opts))
+  return {map,baseColor,lampColor,bloom,dispose(){
+    for(const rt of [map,baseColor,lampColor,...bloom])rt.dispose()
+  }}
+}
 export class Universe extends Optics {
   // Draw the angular chart first. The title scene will replace it
   // in the same canvas, at exactly the same camera pose.
@@ -37,6 +55,9 @@ export class Universe extends Optics {
     pen.dispose()
   }
   prepare(){
+    // On restoration the old ray map still has disposal handlers for the
+    // previous context. Resizing it would try to delete invalid GPU objects.
+    if(this.single)this.map=target(2,2,{count:4})
     this.lastRayKey=null
     this.stillKey=null
     this.tides=null
@@ -51,11 +72,10 @@ export class Universe extends Optics {
     this.pipeline=Pipeline.supported(this)?
       new Pipeline(this,{spectrum:this.spectrum,field,ridge,variable,sky,disk,tide}):null
     this.light=this.pipeline?.illuminate??material([common,traceCode,this.spectrum,field,ridge,variable,sky,disk,sampling,layers,light].join('\n'),u)
-    const opts={type:T.HalfFloatType,filter:T.LinearFilter}
-    this.baseColor=target(2,2,opts)
+    this.single=viewBuffers(this.map)
+    this.pair=null
+    this.selectView(this.single)
     this.sceneColor=this.baseColor
-    this.lampColor=target(2,2,{...opts,depthBuffer:true})
-    this.bloom=Array.from({length:6},()=>target(2,2,opts))
     this.reduce=material(common+reduce,u)
     this.grade=material(common+grade,u)
     // Keep a paused exposure in the same eight-bit format as the canvas.
@@ -67,7 +87,6 @@ export class Universe extends Optics {
       uniform sampler2D uStill;
       layout(location=0) out vec4 pixel;
       void main(){pixel=texelFetch(uStill,ivec2(gl_FragCoord.xy),0);}`,u)
-    this.bloom.forEach((t,i)=>u['uB'+i]={value:t.texture})
     u.uScene.value=this.sceneColor.texture
     return this.compilePasses([...(this.pipeline?.shaders??[this.light]),this.tracer,this.grade,this.reduce,this.present])
   }
@@ -100,6 +119,30 @@ export class Universe extends Optics {
     if(this.pipeline)this.pipeline.draw(mat,rt)
     else this.draw(mat,rt)
   }
+  preparePair(){
+    const pair=this.pair??=viewBuffers()
+    const i=pair.prepared??0
+    if(i>=2+pair.bloom.length)return
+    const {width,height}=this.renderer.domElement
+    const {x,y}=pairSize(width,height)
+    const rt=i===0?pair.map:i===1?pair.baseColor:pair.bloom[i-2]
+    if(i===0)rt.setSize(...traceSize(x,y))
+    else rt.setSize(Math.max(2,x>>(i-1)),Math.max(2,y>>(i-1)))
+    this.renderer.initRenderTarget(rt)
+    pair.prepared=i+1
+  }
+  selectView(view){
+    if(this.view===view)return
+    this.view=view
+    const {map,baseColor,lampColor,bloom}=view
+    this.map=map
+    this.baseColor=baseColor
+    this.lampColor=lampColor
+    this.bloom=bloom
+    this.lastRayKey=this.stillKey=null
+    this.useMap(map)
+    bloom.forEach((rt,i)=>this.u['uB'+i]={value:rt.texture})
+  }
   useMap(rt){
     const [a,b,c,d]=rt.textures,u=this.u
     u.uSkyMap.value=a;u.uHit1.value=b;u.uHit2.value=c;u.uHit3.value=d
@@ -108,13 +151,20 @@ export class Universe extends Optics {
     const {F,camera,w,h,step=.16,limit=164,disk=true,trueLight=false,grid=false,
       detail=1,lamps=[],pulse=1,exposure=1,bloom=1,fade=1}=cfg
     const u=this.u
-    if(!cfg.viewport&&(this.renderer.domElement.width!==w||this.renderer.domElement.height!==h))this.renderer.setSize(w,h,false)
+    if(!cfg.viewport){
+      const canvas=this.renderer.domElement
+      if(canvas.width!==w||canvas.height!==h){
+        this.renderer.setSize(w,h,false)
+        this.pair?.dispose()
+        this.pair=null
+      }
+      this.selectView(cfg.remote?(this.pair??=viewBuffers()):this.single)
+    }
     if(cfg.remote){
       // Same context, different events and ray maps. Only the final
       // pass is scissored. Reuse equally sized offscreen buffers and
       // give the odd pixel, if any, to the second viewport.
-      const vertical=stacked(w/h)
-      const x=vertical?w:Math.floor(w/2),y=vertical?Math.floor(h/2):h
+      const {vertical,x,y}=pairSize(w,h)
       const common={w:x,h:y,step,limit,detail,stride:cfg.stride}
       this.render({...cfg,...common,remote:null,viewport:[0,h-y,x,y]})
       this.render({...cfg.remote,...common,viewport:vertical?[0,0,w,h-y]:[x,0,w-x,h]})
@@ -147,8 +197,7 @@ export class Universe extends Optics {
     const rayStep=tidal?Math.min(.068,step):step
     const rayLimit=tidal?Math.max(384,limit):limit
     this.bind(F,camera,w,h,{step:rayStep,limit:rayLimit,disk:traceDisk,timed:true})
-    const stride=cfg.stride??(w*h>450000?2:1)
-    const tw=stride>1?Math.ceil(w/stride)+1:w,th=stride>1?Math.ceil(h/stride)+1:h
+    const [tw,th]=traceSize(w,h,cfg.stride)
     u.uTraceSize.value.set(tw,th)
     // The Kerr metric is stationary. For the same event geometry the
     // same light paths, including delays, serve both photometric modes.
