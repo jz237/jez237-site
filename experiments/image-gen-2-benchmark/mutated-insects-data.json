@@ -1,5 +1,19 @@
 [
  {
+  "id": "2026-12-25-mutated-insects-cellular-spillwing-mayfly-stacked-thorax-aspen-snowmelt",
+  "title": "Spillwing Mayfly",
+  "description": "A fictional mutant with a doubled thorax, three wings sprouting from one flank of its abdomen, and a row of eyes along the other; the inset shows swollen cells with ring-shaped clusters of nuclei.",
+  "prompt": "Create a photorealistic field-macro nature photograph, portrait composition. Show just ONE living original fictional MUTANT insect, the Spillwing Mayfly, climbing over the serrated edge of a fallen pale aspen leaf caught over an alpine snowmelt trickle at dawn. It should be unmistakably and alarmingly malformed at first glance even at thumbnail size. Show the WHOLE creature in a low oblique rear three-quarter view looking along its abdomen toward its head, with both flanks and the lateral silhouette readable, crossing the frame diagonally. Put these three huge transformations clearly in view, separate from one another: (1) a doubled thorax, with a second bulky, deeply segmented chest rising directly above and behind the first like a hunch, its chitin seamlessly continuing into the lower chest; the two stacked chest masses are clearly distinct and each has its own bulky shoulder joints; (2) three large fanlike, separately rooted translucent wings erupt in a staggered row from the LEFT side of the abdomen, clearly far behind the chest, sticking out sideways in an enormous, lopsided stair-step silhouette; there are no opposing abdominal wings on the right; (3) on the RIGHT flank of the abdomen, facing the lens, an exposed lengthwise row of four enormous protruding black faceted compound eyes fills the rear abdominal segments, with obvious curved reflections and unmistakable insect-eye facets, far away from the fully nonhuman mayfly head. Keep the inflated stacked chest distinct from the abdomen, and leave air gaps between the three mislocated wings so the shapes read independently. A pair of long hairlike tail filaments and delicate veined membranes suggest mayfly ancestry; the grotesque distortions dominate the silhouette. All structures grew as part of the same animal: continuous living plum-black cuticle, layered segment seams where body plates flex, softly milky wing membranes with violet vein shadows, and legs taking the animal's weight on the leaf rim. Scary, alive, and not gory. Cool stream bounce lights the near row of eyes, low amber daylight shines through the wings from behind, with realistic fine grain, shallow background blur, and stacked macro focus across the whole body. Add one SMALL distinctly bounded rectangular microscope-photo inset in a clear corner, around 20 percent of frame width and not overlapping the insect: fictional cells from this very animal, swollen like crooked doughnuts, sharing torn-looking but intact fused membranes, each with a ring of several dark nuclei around a clear central window, with uneven indigo and saffron granules. Make the inset look like a real phase-contrast microscopy photograph while keeping the insect dominant and the inset visually distinct. No humans, no second animal, no labels, text or watermark.",
+  "image": "images/mutated-insects/2026-12-25-spillwing-mayfly-589bde0b.jpg",
+  "thumb": "images/mutated-insects/thumbs/2026-12-25-spillwing-mayfly-589bde0b.jpg",
+  "date": "2026-12-25",
+  "slot": "2026-12-25T19:30",
+  "size": "1086x1448",
+  "model": "openai/gpt-image-2.6-sunburst",
+  "source": "Discord #mutated-insects",
+  "discordMessageId": "1586179763632869436"
+ },
+ {
   "id": "2026-12-24-mutated-insects-cellular-loopjaw-earwig-corkscrew-forceps-copper-seep",
   "title": "Loopjaw Earwig",
   "description": "A fictional mutant with a looped abdomen, four corkscrew pincers, and extra legs sprouting from its belly; the inset shows fused, star-shaped cells with jagged nuclei and rust-red pigment bands.",
