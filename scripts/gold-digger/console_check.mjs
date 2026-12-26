@@ -117,6 +117,9 @@ try {
     ok(rolled, 'AI PLAYTHROUGH: buys gear and rolls on into depth 2 by itself');
     await play(page, 60 * 8);
     await snap(page, 'playthrough_d2');
+    const bar = () => ev(page, () => { const e = document.getElementById('aibar'); return !!e && !e.classList.contains('hidden') && e.getBoundingClientRect().width > 100; });
+    const bars = [await bar()]; for (const l of [1, 2]) { await page.keyboard.press('KeyN'); await runUntil(page, `window.__gd.G.state === 'play' && window.__gd.W.level === ${l}`, 60 * 30, 60); await play(page, 60); bars.push(await bar()); }
+    ok(bars.every(Boolean) && await ev(page, () => window.__gd.W.level === 2), `AI PLAYTHROUGH: the speed / skip / take-over bar stays on level after level (${bars.join(', ')})`);
   }
   if (want('museum')) {
     await fixedTitle(page);

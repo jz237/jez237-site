@@ -4,8 +4,9 @@
 //   'demo':  sharp and curious: hunts every relic, fossil, wonder and secret, then takes the lift down.
 // It plans over the navigation graph (nav.js), whose jumps were probed with the real physics, and replans
 // whenever the tiles change (rock broken, gates opened) or it ends up somewhere it did not expect.
+import { slotX } from './cups.js?v=23';
 import { T, PHYS, TOOLS, STEP, SOLID } from './config.js?v=23';
-import { tileAt, solidT, fallHurt, stepBody, boxOverlapsTile } from './physics.js?v=23';
+import { tileAt, solidT, standable, fallHurt, stepBody, boxOverlapsTile } from './physics.js?v=23';
 import { hoardControl } from './dragon.js?v=23';
 import { stepHook } from './hook.js?v=23';
 import { buildNav, search, pathTo, nodeAt, probeInput, K_STAND, K_CLIMB, K_SWIM } from './nav.js?v=23';
@@ -54,6 +55,7 @@ export class Autopilot {
     if (W.boss && !W.boss.dead) return this.bossControl(W, P, nav, out);
     const d = this.danger(W, P, nav, out);
     if (d) return this.finish(out, P);
+    if (!this.human && this.attractions(W, P, out)) { this.plan = []; this.exec = null; this.goal = null; this.stuckT = 0; this.noGoalT = 0; this.newRegT = this.t; return this.finish(out, P); }
 
     // trapped with nowhere to go: back to the last camp
     if (!this.goal && !this.plan.length) { this.noGoalT = (this.noGoalT || 0) + STEP; if (this.noGoalT > 3) { this.noGoalT = 0; out.camp = true; return this.finish(out, P); } } else this.noGoalT = 0;
@@ -107,6 +109,23 @@ export class Autopilot {
     const free = X.bit && !(P.hook && P.hook.st === 'pull') && X.i > 20;
     if (free && (P.ground || P.state === 'climb')) { const n = nodeAt(nav, W.M, P.x, P.y), k = this.plan.findIndex((e) => e.to === n); if (k >= 0) this.plan = this.plan.slice(k + 1); else this.plan = []; this.exec = null; this.hooked = (this.hooked || 0) + 1; }
     else if (X.i > 420 || (X.i > 45 && !X.bit)) { this.plan = []; this.exec = null; }
+  }
+  // the demo plays Pete's cup game when it passes the booth, and takes a zip line down when that is the way to the lift
+  attractions(W, P, out) {
+    if (P.zip) return true; const tap = this.t % 0.4 < STEP * 1.5, done = this.shown || (this.shown = new Set());
+    if (!P.ground) return false;
+    for (const q of W.things || []) {
+      const key = W.seed + ':' + q.id; if ((q.k !== 'cups' && q.k !== 'zip') || done.has(key) || Math.abs(q.y - P.y) > 0.4) continue; const dx = q.x - P.x;
+      if (q.k === 'zip') { if (Math.abs(dx) < 0.9 && W.prompt && W.prompt.id === q.id && W.M.exit && W.M.exit.y <= q.by + 2) { if (tap) { out.use = true; done.add(key); } return true; } continue; }
+      if (q.st === 'done') { done.add(key); continue; }
+      const busy = q.st !== 'idle' || q.n > 0; if (Math.abs(dx) > (busy ? 5 : 3.5)) continue;
+      const y = Math.floor(P.y + 0.1), a = Math.floor(Math.min(P.x, q.x - 1)), b = Math.floor(Math.max(P.x, q.x + 1)); let flat = true; for (let x = a; x <= b && flat; x++) flat = standable(W.M, x, y); if (!flat) continue;
+      this.boothT = (this.boothT || 0) + STEP; if (this.boothT > 45) { this.boothT = 0; done.add(key); return false; }
+      const slot = q.at[q.ball], to = q.st === 'pick' ? slotX(q, slot) : q.x, off = to - P.x; if (Math.abs(off) > 0.22) out.mx = Math.sign(off) * (Math.abs(off) > 0.8 ? 1 : 0.5);
+      else if (tap && W.prompt && ((q.st === 'idle' && W.prompt.k === 'cups') || (q.st === 'pick' && W.prompt.k === 'cup' && W.prompt.i === slot))) out.use = true;
+      return true;
+    }
+    return false;
   }
   // the demo also shows off the odd jobs: smash what is in reach, pull levers, light stews (never spends gold)
   extras(W, P, out) {

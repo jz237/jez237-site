@@ -344,7 +344,7 @@ export class Hub {
   journalTabs(tab) {
     const J = this.X.journal, tot = { relic: [J.relic.length, RELICS.length], fossil: [J.fossil.length, FOSSILS.length], wonder: [J.wonder.length, WONDERS.length], note: [J.note.length, NOTES.length], creature: [J.creature.length, Object.keys(CREATURES).length], endless: [J.endless.length, 0], critter: [J.critter.length, CRITTERS.length], mineral: [J.mineral.length, MINERALS.length], folk: [J.folk.length, FOLK.length], fish: [J.fish.length, FISH.length] };
     let h = 0, n = 0; for (const k in tot) if (tot[k][1]) { h += tot[k][0]; n += tot[k][1]; }
-    document.querySelectorAll('#jtabs button').forEach((b) => { const t = tot[b.dataset.jt]; b.classList.toggle('on', b.dataset.jt === tab); b.classList.toggle('full', !!t && t[1] && t[0] >= t[1]); let s = b.querySelector('small'); if (!s) { s = document.createElement('small'); b.append(s); } s.textContent = !t ? '' : t[1] ? `${t[0]}/${t[1]}` : t[0]; });
+    document.querySelectorAll('#jtabs button').forEach((b) => { const t = tot[b.dataset.jt]; b.classList.toggle('on', b.dataset.jt === tab); b.classList.toggle('full', !!(t && t[1] && t[0] >= t[1])); let s = b.querySelector('small'); if (!s) { s = document.createElement('small'); b.append(s); } s.textContent = !t ? '' : t[1] ? `${t[0]}/${t[1]}` : t[0]; });
     $('jextra').innerHTML = `<div class="jhead"><span class="pbar" style="height:8px"><s style="width:${h / n * 100}%"></s></span><small class="dimx">${Math.round(h / n * 100)}% COMPLETE</small></div>`;
   }
   journal(tab) {
@@ -379,7 +379,7 @@ export class Hub {
   }
   // the bar while the AI plays (on touch it goes away while you drive: the pause menu hands the pick back)
   aiBar(run, touch) {
-    const b = $('aibar'), on = !!(run && run.watch); b.classList.toggle('hidden', !on || (run.hands && touch)); if (!on) return;
+    const b = $('aibar'), on = !!(run && run.watch); b.classList.toggle('hidden', !on || !!(run.hands && touch)); if (!on) return;
     b.classList.toggle('me', !!run.hands); b.lastElementChild.innerHTML = (run.hands ? 'LET THE AI PLAY' : 'TAKE OVER') + '<kbd>T</kbd>';
   }
   pause(W) {
