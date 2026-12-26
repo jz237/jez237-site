@@ -87,7 +87,7 @@ export function makeWorld(o) {
   let open = 0;
   for (let i = 0; i < M.w * M.h; i++) if (!SOLID[M.tiles[i]] || M.tiles[i] !== T.ROCK) open++;
   W.openCells = open;
-  if (hoard) makeHoard(W, () => rnd(W)); else if (isBoss) W.boss = makeBoss(W, frost ? FROZEN.boss : BIOMES[depth].boss);
+  if (hoard) makeHoard(W, () => rnd(W), o.detour ? 0.34 : 1); else if (isBoss) W.boss = makeBoss(W, frost ? FROZEN.boss : BIOMES[depth].boss);
   placeThings(W, hash(seed, 4242, depth, level * 16 + n));
   return W;
 }

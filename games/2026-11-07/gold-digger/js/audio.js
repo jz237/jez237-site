@@ -74,8 +74,20 @@ export class Audio {
     mk('growl', 0.95, (d) => throat(d, 0, d.length, (u) => 78 + 9 * Math.sin(u * 40), (u) => Math.min(1, u * 5) * Math.min(1, (1 - u) * 4) * (0.65 + 0.35 * Math.sin(u * 150)), () => 430, () => 1050, 0.9));
     mk('whine', 0.6, (d) => throat(d, 0, d.length, (u) => 620 + 330 * Math.sin(Math.PI * u) + 14 * Math.sin(u * 60), (u) => Math.min(1, u * 8) * (1 - u), () => 950, () => 1900, 0.06));
   }
+  // the dragon and the rope, made the same way: a snore (in, and out), a snort, a breath of fire, and the hook's line paying out
+  voiceDragon() {
+    const sr = this.ctx.sampleRate, noise = (() => { let r = 7654321; return () => (r = (r * 16807) % 2147483647) / 1073741823.5 - 1; })();
+    const mk = (name, len, amp, f) => { const b = this.ctx.createBuffer(1, Math.ceil(sr * len), sr), d = b.getChannelData(0); f(d); let m = 0; for (const v of d) m = Math.max(m, Math.abs(v)); for (let i = 0; i < d.length; i++) d[i] *= amp / (m || 1); this.buf.set(name, b); };
+    // src(u, t) through two resonances that may move
+    const pipe = (d, src, f1, q1, f2, q2, mix, env) => { let a1 = 0, a2 = 0, b1 = 0, b2 = 0; for (let i = 0; i < d.length; i++) { const u = i / d.length, s = src(u, i / sr), w1 = 2 * Math.PI * f1(u) / sr, k1 = Math.exp(-w1 / (2 * q1)), w2 = 2 * Math.PI * f2(u) / sr, k2 = Math.exp(-w2 / (2 * q2)), g1 = 1 - k1, g2 = 1 - k2; const y1 = s * g1 + 2 * k1 * Math.cos(w1) * a1 - k1 * k1 * a2; a2 = a1; a1 = y1; const y2 = s * g2 + 2 * k2 * Math.cos(w2) * b1 - k2 * k2 * b2; b2 = b1; b1 = y2; d[i] = Math.tanh((y1 + y2 * mix) * 2.2) * env(u); } };
+    const flap = (t, f) => { const p = (t * f) % 1; return Math.exp(-p * 7); };
+    mk('snore', 2.5, 0.8, (d) => pipe(d, (u, t) => (u < 0.46 ? flap(t, 27 + 5 * Math.sin(u * 9)) * (1.1 + noise() * 0.9) : noise() * 0.45), (u) => (u < 0.46 ? 118 + u * 90 : 260 - u * 90), 2.2, (u) => (u < 0.46 ? 420 + u * 380 : 760), 2.5, 0.55, (u) => (u < 0.46 ? Math.sin(Math.PI * u / 0.46) ** 0.8 : 0.6 * Math.sin(Math.PI * (u - 0.46) / 0.54) ** 1.4)));
+    mk('snort', 0.75, 0.9, (d) => pipe(d, (u, t) => noise() + flap(t, 46) * 0.8, (u) => 300 - u * 130, 1.6, (u) => 1250 - u * 600, 1.8, 0.7, (u) => Math.min(1, u * 26) * (1 - u) ** 1.7));
+    mk('flame', 1.55, 0.95, (d) => { let slow = 0; pipe(d, (u, t) => { slow += (noise() - slow) * 0.0035; return noise() * (0.75 + slow * 9); }, (u) => 130 + 60 * Math.sin(u * 5), 0.9, (u) => 620 + 700 * Math.sin(Math.PI * Math.min(1, u * 1.4)), 0.8, 0.8, (u) => Math.min(1, u * 9) * Math.min(1, (1 - u) * 3.2)); });
+    mk('zip', 0.34, 0.7, (d) => pipe(d, (u, t) => flap(t, 60 + u * 150) + noise() * 0.25, (u) => 900 + u * 1100, 4, (u) => 2300 + u * 1700, 5, 0.7, (u) => Math.min(1, u * 18) * (1 - u) ** 0.8));
+  }
   async loadAll() {
-    try { this.voiceDog(); } catch (e) { console.warn('dog', e); }
+    try { this.voiceDog(); this.voiceDragon(); } catch (e) { console.warn('voices', e); }
     const jobs = [];
     for (const n of SFX) jobs.push([n, `${this.base}audio/${n}.mp3${V}`]);
     for (const n of VOICE) jobs.push(['v_' + n, `${this.base}voice/v_${n}.mp3${V}`]);

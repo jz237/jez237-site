@@ -16,9 +16,9 @@ export function hoardArena(makeMap, setT, T, LEVELS, seed) {
   return M;
 }
 
-export function makeHoard(W, rnd) {
-  const F = W.M.arena.floorY, D = W.hoard = { st: 'sleep', t: 0, x: 31, face: -1, turn: 0, noise: 0, eye: 'shut', eyeT: 0, next: 7, fire: 'rest', fireT: 1.2, reach: 0, crown: 0, woke: false, peak: 0, items: 0 };
-  const put = (k, x, y, v, o = {}) => { W.loot.push({ id: W.uid++, k, x, y, v, got: false, ...o }); D.items++; };
+export function makeHoard(W, rnd, k = 1) {   // (k: a stop on an expedition pays a third, or the store would be bought empty)
+  const F = W.M.arena.floorY, D = W.hoard = { st: 'sleep', t: 0, x: 31, face: -1, turn: 0, noise: 0, eye: 'shut', eyeT: 0, next: 7, fire: 'rest', fireT: 1.2, reach: 0, crown: 0, woke: false, peak: 0, p0: W.purse, items: 0 };
+  const k0 = k, put = (k, x, y, v, o = {}) => { W.loot.push({ id: W.uid++, k, x, y, v: Math.max(5, Math.round(v * k0 / 5) * 5), got: false, ...o }); D.items++; };
   for (let x = 17.6; x < 49; x += 0.85) { if (Math.abs(x - 25.5) < 1 || rnd() < 0.12) continue; const rich = Math.max(0, 1 - Math.abs(x - 38) / 20); put('gold', x + rnd() * 0.3, F, Math.round((60 + rich * 190 + rnd() * 60) / 5) * 5); }
   for (const [x, g] of [[24, 0], [29.5, 1], [34, 2], [38.5, 3], [43.5, 4], [47.6, 1]]) put('gem', x, F, 700 + g * 150, { gem: g });
   for (const [x, y] of [[22, 10], [29.5, 13], [43, 11]]) put('chest', x, y, 1500);

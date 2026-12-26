@@ -184,8 +184,10 @@ function loadLevel() {
   run.carry.perks = run.auto || run.solo ? [] : loadout.perks.slice();
   run.carry.dog = run.mode === 'hoard' ? null : run.mode === 'frost' && !run.auto ? (loadout.dog === 'none' ? null : dogCoat()) : loadout.dog === 'none' && !run.auto && !run.solo ? null : run.solo || run.auto ? 0 : dogCoat();
   run.carry.purse = run.purse;
-  const mods = [...(run.mods || []), ...(run.nextMods || [])]; run.nextMods = null;
-  const spec = { seed: levelSeed(run), mode: ['endless', 'frost', 'hoard'].includes(run.mode) ? run.mode : 'campaign', diff: run.diff, depth: run.depth, level: run.level, endlessN: run.endlessN, carry: run.carry, mods }, W = makeWorld(spec);
+  // a scorched map from the store: one detour to the dragon, and then the level that was due
+  const det = run.detour = !!run.map; run.map = false;
+  const mods = det ? [] : [...(run.mods || []), ...(run.nextMods || [])]; if (!det) run.nextMods = null;
+  const spec = det ? { seed: levelSeed(run) ^ 0xd4a6, mode: 'hoard', detour: true, diff: run.diff, depth: 0, level: LEVELS, endlessN: 0, carry: { ...run.carry, lives: 0, dog: null }, mods } : { seed: levelSeed(run), mode: ['endless', 'frost', 'hoard'].includes(run.mode) ? run.mode : 'campaign', diff: run.diff, depth: run.depth, level: run.level, endlessN: run.endlessN, carry: run.mode === 'hoard' ? { ...run.carry, lives: 0 } : run.carry, mods }, W = makeWorld(spec);
   { const g = store.get('ghost', null); G.ghost = run.daily ? new Ghost(g && g.k === run.daily && g.v === VERSION && g.d.length > 40 ? g : null, { ...spec, carry: JSON.parse(JSON.stringify(run.carry)) }, levelSeed(run)) : null; G.ghostSaid = 0; }
   G.W = W; G.way = null; G.news = new Set(); G.after = null; G.state = 'play'; G.paused = false; G.acc = 0; G.levelT = 0; G.slow = 1; G.slowT = 0; G.replay = null; G.clip = null;
   rec.reset();
@@ -214,7 +216,7 @@ function loadLevel() {
     if (!W.endless && W.level === 0 && !W.boss) say(W.depth === 0 ? 'v_begin' : 'v_d' + (W.depth + 1), 2.5);
     if (W.endless && run.endlessN === 0) say('v_deep', 2.5);
   }
-  if (!W.endless && !run.auto && !run.solo) { reached = Math.max(reached, W.depth); store.set('reached', reached); if (W.level > (reachedLv[W.depth] || 0)) { reachedLv[W.depth] = W.level; store.set('reachedLv', reachedLv); } }
+  if (!W.endless && !run.auto && !run.solo && !W.hoard) { reached = Math.max(reached, W.depth); store.set('reached', reached); if (W.level > (reachedLv[W.depth] || 0)) { reachedLv[W.depth] = W.level; store.set('reachedLv', reachedLv); } }
   run.levelHits = W.stats.hits;
   touchUI();
   G.tipT = 0;
@@ -228,8 +230,22 @@ function descendCard(a, b, c) {
 }
 function say(name, delay = 0) { if (settings.talk !== 'on' || !A.ctx) return; A.say(name, { delay }); }
 
+// the haul counts for the records, wherever the visit started from
+function hoardDone(W, won) {
+  const run = G.run, H = W.hoard, haul = W.purse - H.p0, kept = won ? haul : Math.round(haul / 2), HB = store.get('hoard', { s: 0, w: 0 });
+  if (!run.auto) { run.hoardBest = kept > HB.s; store.set('hoard', { s: Math.max(HB.s, kept), w: HB.w + (won ? 1 : 0) }); if (won && haul >= 10000) award('hoard1'); if (won && H.crown && !H.woke) award('hoard2'); }
+  return { haul, kept };
+}
+// back from a detour to the dragon: alive or singed, the expedition goes on
+function detourDone(won) {
+  const W = G.W, run = G.run, P = W.players[0], c = run.carry, { haul, kept } = hoardDone(W, won); G.state = 'between'; bank(W, won); A.stopLoops(); A.sting(won ? 'clear' : 'over');
+  run.purse = W.hoard.p0 + kept; c.score = (c.score || 0) + (won ? W.score - (c.score || 0) : Math.round((W.score - (c.score || 0)) / 2)); c.hp = Math.max(won ? 1 : 2, P.hp); c.dyn = P.dyn; c.flares = P.flares; c.oil = Math.max(60, P.oil);
+  popBanner(won ? (W.hoard.woke ? 'OUT WITH SINGED BOOTS' : 'SHE NEVER KNEW') : 'SINGED, BUT ALIVE', won ? `${haul.toLocaleString()} GOLD CARRIED OFF` : `HALF THE GOLD DROPPED · ${kept.toLocaleString()} KEPT`);
+  setTimeout(() => { if (G.run === run && G.state === 'between') transition(); }, FIXED ? 0 : 2600);
+}
 function levelDone() {
   const W = G.W, run = G.run;
+  if (W.hoard && run.detour) { detourDone(true); return; }
   if (W.hoard) { G.state = 'results'; run.won = true; showResults(true); return; }
   G.state = 'between';
   // bests and medals
@@ -393,6 +409,7 @@ function openShop(title, sub) {
     const order = ['lamp', 'heart', 'boots', 'pick', 'satchel', 'canary', 'helmet', 'magnet', 'pouch', 'loupe', 'lamp', 'heart', 'pick', 'boots', 'lamp', 'magnet'];
     let n = 0;
     for (const k of order) { const u = UPGRADES.find((x) => x.key === k); const lv = G.run.up[k] || 0; if (lv < u.max && G.run.purse >= priceOf(u, lv)) { buy(k, true); n++; } }
+    if (G.run.watch && G.run.depth === 2) buySupply('map');
     drawShop();
     shopAuto = setTimeout(() => { if (G.state === 'shop') nextFromShop(); }, FIXED ? 10 : 5000 / aiSpeed());
   }
@@ -414,7 +431,7 @@ function drawShop() {
   if (at >= 0) { const m = menuItems(); (m[Math.min(at, m.length - 1)] || m[0]).classList.add('sel'); }
 }
 // ---- supplies: one-off help for the next level, from the store or the cart between levels
-const SUP = { dyn: ['DYNAMITE', 250, ['ware', 'dyn']], flare: ['FLARE', 180, ['ware', 'flare']], heart: ['HEART TONIC', 500, ['ware', 'heart']], oil: ['LAMP OIL', 200, ['ware', 'oil']], hat: ['SPARE HARD HAT', 700, ['ware', 'hat']], life: ['EXTRA LIFE', 3000, null], tonic: ['TONIC WATER', 450, ['ware', 'buff']] };
+const SUP = { dyn: ['DYNAMITE', 250, ['ware', 'dyn']], flare: ['FLARE', 180, ['ware', 'flare']], heart: ['HEART TONIC', 500, ['ware', 'heart']], oil: ['LAMP OIL', 200, ['ware', 'oil']], hat: ['SPARE HARD HAT', 700, ['ware', 'hat']], life: ['EXTRA LIFE', 3000, null], tonic: ['TONIC WATER', 450, ['ware', 'buff']], map: ['SCORCHED MAP', 1200, null] };
 function supply(k) {
   const c = G.run.carry, up = G.run.up, [name, cost, pic] = SUP[k], D = DIFFICULTY[G.run.diff], g = { name, cost, pic, icon: '♥' };
   const cnt = (have, max) => { g.have = `${Math.floor(have)} / ${max}`; g.full = have >= max; g.max = max; };
@@ -424,6 +441,7 @@ function supply(k) {
   if (k === 'oil') { const m = 100 + 30 * (up.lamp || 0); cnt(Math.min(m, c.oil ?? m), m); }
   if (k === 'life') cnt(c.lives ?? START.lives, 6);
   if (k === 'hat') { g.have = c.hat ? 'Ready to wear' : 'Stops one blow'; g.full = !!c.hat; }
+  if (k === 'map') { g.icon = '✖'; g.have = G.run.map ? 'You go there next' : 'To a dragon\'s hoard'; g.full = !!G.run.map; }
   if (k === 'tonic') { g.have = G.run.nextMods ? 'In your pack' : 'Power-ups last double'; g.full = !!G.run.nextMods; }
   return g;
 }
@@ -431,8 +449,8 @@ function buySupply(k) {
   const g = supply(k), c = G.run.carry; if (g.full || G.run.purse < g.cost) { A.play('uiback', { vol: 0.5 }); return; }
   G.run.purse -= g.cost;
   if (k === 'dyn') c.dyn = (c.dyn ?? START.dyn) + 1; if (k === 'flare') c.flares = (c.flares ?? START.flares) + 1; if (k === 'heart') c.hp += 1; if (k === 'oil') c.oil = Math.min(g.max, c.oil + 50);
-  if (k === 'life') c.lives += 1; if (k === 'hat') c.hat = 1; if (k === 'tonic') G.run.nextMods = ['tonic'];
-  A.play({ dyn: 'woodknock', flare: 'flare', heart: 'heart', oil: 'oil', hat: 'clang', life: 'life', tonic: 'potbreak' }[k], { vol: 0.6 });
+  if (k === 'life') c.lives += 1; if (k === 'hat') c.hat = 1; if (k === 'tonic') G.run.nextMods = ['tonic']; if (k === 'map') { G.run.map = true; $('next-sub').textContent = 'To the Dragon\'s Hoard, and then on down'; }
+  A.play({ dyn: 'woodknock', flare: 'flare', heart: 'heart', oil: 'oil', hat: 'clang', life: 'life', tonic: 'potbreak', map: 'journal' }[k], { vol: 0.6 });
   if (G.screen === 'shop') drawShop(); else { const it = menuItems(), i = it.findIndex((b) => b.classList.contains('sel')); hub.goods('rp-goods', ['dyn', 'flare', 'heart', 'oil']); if (i >= 0) { const m = menuItems(); (m[Math.min(i, m.length - 1)]).classList.add('sel'); } }
 }
 // ---- the geode bench: four blows and you see what you bought
@@ -504,8 +522,7 @@ function showResults(won) {
   if (!won) { A.sting('over'); say('v_gameover', 1.2); } else A.sting('clear');
   const rush = run.mode === 'rush';
   if (rush && won && !run.auto) { const r = store.get('rush', null), t = Math.round(run.rushT * 10) / 10; run.rushBest = !r || t < r.t; if (run.rushBest) store.set('rush', { t, s: Math.max(W.score, r ? r.s : 0) }); award('rush'); }
-  const hoard = W.hoard, HB = store.get('hoard', { s: 0, w: 0 }), haul = hoard ? W.purse : 0, kept = won ? haul : Math.round(haul / 2);
-  if (hoard && !run.auto) { run.hoardBest = kept > HB.s; store.set('hoard', { s: Math.max(HB.s, kept), w: HB.w + (won ? 1 : 0) }); if (won && haul >= 10000) award('hoard1'); if (won && hoard.crown && !hoard.woke) award('hoard2'); }
+  const hoard = W.hoard, { haul, kept } = hoard ? hoardDone(W, won) : { haul: 0, kept: 0 };
   const frost = run.mode === 'frost', T0 = run.tally || {}; let gifts = T0.gift || 0, trees = T0.tree || 0;
   if (frost && !run.auto) { const r = store.get('frost', { s: 0, g: 0, w: 0 }); store.set('frost', { s: Math.max(r.s, W.score), g: Math.max(r.g, gifts), w: r.w + (won ? 1 : 0) }); if (won) award('frost1'); if (gifts >= 24) award('gifts24'); }
   if (frost && run.auto) { gifts = run.seenGifts || 0; trees = run.seenTrees || 0; }
@@ -716,8 +733,8 @@ const SND = { step: ['step', 0.32, 0.18], land: ['land', 0.5], jump: ['jump', 0.
   mineral: ['shatter', 0.7], tntlit: ['fuse', 0.8], geodehit: ['pick', 0.6, 0.05, 1.5], chimebad: ['pebble', 0.7], chimedone: ['discover', 0.8], rathit: ['bat', 0.6, 0.1, 1.5], ratrobbed: ['bigloot', 0.8], ratrun: ['bat', 0.5, 0.05, 1.7], ratgone: ['shadefade', 0.5], poor: ['uiback', 0.6], noneed: ['uiback', 0.6],
   stew: ['potbreak', 0.4, 0, 0.7], lever: ['clang', 0.7], pour: ['rubble', 0.6], cartgo: ['cart', 0.7], cartcrash: ['rubble', 0.9], cast: ['swim', 0.5], bite: ['splash', 0.7], nobite: ['swim', 0.4], fish: ['splash', 0.8], shrine: ['relic', 0.7], bought: ['gold', 0.8], tremor: ['rumble', 0.9], chirp: ['tinkle', 0.45, 0.06, 1.9],
   lamplit: ['lamp', 0.6], alllamps: ['discover', 0.9], squeak: ['bat', 0.22, 0.12, 1.9], critter: ['tinkle', 0.8, 0.1, 1.4], bounce: ['jump', 0.8, 0.05, 1.5], wisp: ['tinkle', 0.5, 0, 0.8], wispdone: ['discover', 0.7], sign: ['woodknock', 0.4], mole: ['rustle', 0.6], buff: ['life', 0.7], buffend: ['shadefade', 0.4], sweep: ['medal', 0.8], job: ['checkpoint', 0.6], life: ['life', 0.8], projhit: ['splash', 0.5, 0, 1.2], bonk: ['land', 0.3, 0, 1.4], flareout: [null],
-  snort: ['growl', 1], eye: ['growl', 0.5], inhale: ['geyserwarn', 0.8], dragonfire: ['magma', 1],
-  hookfire: ['throw', 0.7], hookbite: ['clang', 0.55],
+  snort: ['snort', 1], eye: ['growl', 0.5], inhale: ['snort', 0.8], dragonfire: ['flame', 1],
+  hookfire: ['zip', 0.55], hookbite: ['clang', 0.55],
   gift: ['bigloot', 0.6], giftall: ['discover', 0.9], snowthrow: ['throw', 0.6], snowhit: ['land', 0.9], snowland: ['land', 0.35], snowmanhit: ['land', 0.8], snowmandie: ['rubble', 0.7], icecrack: ['shatter', 0.7], treelit: ['discover', 1], treeno: ['uiback', 0.5],
   idol: ['bigloot', 0.8], boulderdrop: ['rubble', 1, 0, 0.6], boulderland: ['slam', 0.8, 0.1], boulderroll: ['rubble', 0.5, 0.12, 0.65], boulderhit: ['slam', 0.7], boulderend: ['rockbreak', 1, 0, 0.6],
   dogfind: ['bark', 0.5], doggrowl: ['growl', 0.55], dogfound: ['bark1', 0.5], dogpet: ['whine', 0.35], dogdig: ['dig', 0.35, 0.1, 1.5],
@@ -986,7 +1003,7 @@ function hud(W) {
   for (const f of W.finds) { if (!(f.kind in tot)) continue; tot[f.kind]++; if (f.got) got[f.kind]++; }
   const sym = { relic: '◆', fossil: '❂', wonder: '✧', note: '✎', cache: '✕' };
   $('finds').innerHTML = Object.keys(tot).filter((k) => tot[k]).map((k) => `<span class="${got[k] >= tot[k] ? 'all' : ''}">${sym[k]} <b>${got[k]}/${tot[k]}</b></span>`).join('') + (W.isBoss ? '' : ` <span>SEEN <b>${W.openCells ? Math.round(W.stats.seen / W.openCells * 100) : 0}%</b></span>`);
-  if (W.hoard) { const D = W.hoard, on = D.st !== 'sleep', tx = on ? (P.dead ? 'THE DRAGON' : 'SHE IS AWAKE · RUN FOR THE LIFT') : D.eye === 'open' ? 'HER EYE IS OPEN · DON\'T MOVE' : D.eye === 'warn' ? 'SHE STIRS…' : D.noise > 0.6 ? 'SHE IS NEARLY AWAKE' : D.noise > 0.25 ? 'SHE SLEEPS LIGHTLY' : 'SHE SLEEPS'; if ($('boss-name').textContent !== tx) $('boss-name').textContent = tx; $('bossbar').querySelector('.bar i').style.width = (on ? 100 : D.noise * 100) + '%'; $('bossbar').classList.toggle('eye', D.eye === 'open'); } else $('bossbar').classList.remove('eye');
+  if (W.hoard) { const D = W.hoard, on = D.st !== 'sleep', br = R.hoard ? R.hoard.breath : 0; if (br > 0 && !(G.brP > 0) && !on && D.eye === 'shut' && G.state === 'play') A.play('snore', { x: D.x, y: W.M.arena.floorY + 1, vol: 0.75 }); G.brP = br; const tx = on ? (P.dead ? 'THE DRAGON' : 'SHE IS AWAKE · RUN FOR THE LIFT') : D.eye === 'open' ? 'HER EYE IS OPEN · DON\'T MOVE' : D.eye === 'warn' ? 'SHE STIRS…' : D.noise > 0.6 ? 'SHE IS NEARLY AWAKE' : D.noise > 0.25 ? 'SHE SLEEPS LIGHTLY' : 'SHE SLEEPS'; if ($('boss-name').textContent !== tx) $('boss-name').textContent = tx; $('bossbar').querySelector('.bar i').style.width = (on ? 100 : D.noise * 100) + '%'; $('bossbar').classList.toggle('eye', D.eye === 'open'); } else $('bossbar').classList.remove('eye');
   if (W.boss) $('bossbar').querySelector('.bar i').style.width = Math.max(0, W.boss.hp / W.boss.maxHp * 100) + '%';
   if (++hudN % 3 === 0) drawMini(W);
   hub.hud(W);
@@ -1095,6 +1112,7 @@ function tick(dt) {
     if (n >= most) G.acc = 0;
     G.levelT += dt;
     if (W.clear && W.clearT > (W.isBoss ? 0.3 : 0.2) && G.state === 'play') { if (G.mode === 'demo') endDemoLevel(); else levelDone(); }
+    if (W.over && G.state === 'play' && W.hoard && G.run.detour) { detourDone(false); }
     if (W.over && G.state === 'play') {
       if (G.mode === 'demo') endDemoLevel();
       else if (G.run.watch) { const run = G.run; G.state = 'between'; setTimeout(() => { if (G.run !== run || G.state !== 'between') return; G.run.carry = { up: G.run.up }; loadLevel(); }, FIXED ? 0 : 2500); }
@@ -1307,7 +1325,7 @@ Object.assign(window.__gd, {
   unlocks: () => unlocks, loadout, checkUnlocks, applyLoadout, equip,
   tick(n = 1, dt = 1 / 60, draw = true) { for (let i = 0; i < n; i++) { const d = draw || i === n - 1; if (!d) { const R0 = R.frame; R.frame = () => {}; tick(dt); R.frame = R0; } else tick(dt); } },
   startCampaign, startEndless, toTitle, startDemo, pause, resume, act, show,
-  startCart, cartIn, drive, hub, camp, openCamp, startRush, startDaily, levelDone, bank, store, supply, buySupply,
+  startCart, cartIn, drive, hub, camp, openCamp, startRush, startDaily, levelDone, toStore, bank, store, supply, buySupply,
   auto(p = 'human') { if (G.run) { G.run.auto = p; G.ap = new Autopilot(p, 7); } },
 });
 Object.defineProperty(window.__gd, 'W', { get: () => G.W });
