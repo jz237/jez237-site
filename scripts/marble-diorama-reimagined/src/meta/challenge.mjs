@@ -8,6 +8,9 @@ export const MOST = 6000, able = () => typeof CompressionStream === 'function' &
 export const NUMBERS = ['practice', 'beginner', 'intermediate', 'aerial', 'silly', 'ultimate', 'express', 'classic-practice', 'classic-beginner', 'classic-intermediate', 'classic-aerial', 'classic-silly', 'classic-ultimate'];
 const VERSION = 1, MARK = '#run=', GRID = 32, STORED = 200, HZ = 20, ROOM = 60000, LONGEST = 360, R = 0.5, SPLITS = 24 /* the release of December 26 knew eight, enough for the six worlds it had */;
 const fnv = (u, from = 0) => { let h = 0x811c9dc5; for (let k = from; k < u.length; k++) h = Math.imul(h ^ u[k], 0x01000193); return h >>> 0; };
+/** Did it come home? The track of an honest run ends in the goal or a step beside it, and nobody has ever been much faster than gold. */
+const FAST = 15, home = (course, end) => { const g = course.goal.box, off = (v, a, l) => Math.max(a - v, v - a - l, 0); return off(end[0], g.x, g.w) < 3 && off(end[1], g.y, g.h) < 5 && off(end[2], g.z, g.d) < 3; };
+export const soonest = (course) => Math.max(Math.hypot(...course.spawn.map((v, i) => v - [course.goal.box.x, course.goal.box.y, course.goal.box.z][i])) / FAST, (course.par?.gold || 0) * 0.35);
 const stamp = (course) => fnv(new TextEncoder().encode(signature(course)));
 const b64 = (u) => { let s = ''; for (const c of u) s += String.fromCharCode(c); return btoa(s).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', ''); };
 const unb64 = (s) => Uint8Array.from(atob(s.replaceAll('-', '+').replaceAll('_', '/')), (c) => c.charCodeAt(0));
@@ -35,11 +38,11 @@ export async function decodeRun(code, courseOf) {
   try {
     const u = await through(DecompressionStream, unb64(code), ROOM), v = new DataView(u.buffer); if (u.length < 24 || u[0] !== VERSION || v.getUint32(1, true) !== fnv(u, 5)) return broken;
     const id = NUMBERS[u[5] & 15], marble = MARBLES[u[6]]?.id, time = v.getUint32(11, true) / 1000, step = u[15], marks = u[16]; if (!id || u[5] > 63 || !marble || !(time >= 0.2 && time <= LONGEST) || ![2, 4].includes(step) || marks > SPLITS) return broken;
-    const course = courseOf(id); if (!course) return broken; if (v.getUint32(7, true) !== stamp(course)) return { error: 'changed', world: id }; if (marks > course.checkpoints.length) return broken;
+    const course = courseOf(id); if (!course) return broken; if (v.getUint32(7, true) !== stamp(course)) return { error: 'changed', world: id }; if (marks > course.checkpoints.length || time < soonest(course)) return broken;
     let o = 17; const s = []; for (let k = 0; k < marks; k++, o += 2) s.push(v.getUint16(o, true) / 100); if (s.some((x) => x > time + 0.01)) return broken;
     const n = Math.ceil((time * HZ) / step) + 1, P = [], { min, max } = course.bounds, low = [min[0] - 40, Math.min(min[1], course.killY) - 40, min[2] - 40];
     for (let i = 0; i < 3; i++) { const a = new Float64Array(n); let p = 0, d = 0; for (let k = 0; k < n; k++) { let z = 0, sh = 0, c; do { if (o >= u.length || sh > 21) return broken; c = u[o++]; z |= (c & 127) << sh; sh += 7; } while (c & 128); d += z & 1 ? -((z + 1) >> 1) : z >> 1; p += d; if (!k) d = 0; a[k] = p / GRID; if (!(a[k] >= low[i] && a[k] <= max[i] + 40)) return broken; } P.push(a); }
-    if (o !== u.length || Math.hypot(...course.spawn.map((x, i) => x - P[i][0])) > 4) return broken;
+    if (o !== u.length || Math.hypot(...course.spawn.map((x, i) => x - P[i][0])) > 4 || !home(course, P.map((a) => a[n - 1]))) return broken;
     return { world: id, marble, time, mirror: !!(u[5] & 16), soft: !!(u[5] & 32), raw: { sig: signature(course), t: time, m: marble, s, d: b64Plain(fill(P, n, step, time)) } };
   } catch { return broken; }
 }

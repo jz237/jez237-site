@@ -1,16 +1,19 @@
 // Intermediate, tile for tile: two towers and two sunken lanes, the slinkies at their feet, the acid floor, down the orange pipe and under the bridge,
 // into the lane where the wave rolls, over the last humps to the flags.
 import { classic } from './kit.mjs'; import { curbs } from './curbs.mjs';
+/** The two lanes at the start lie three units and more below the blocks around them: from the usual side most of their floor would be hidden. */
+const LANE = { pitch: 60, dist: 32 };
 export default () => {
-  const k = classic('intermediate', { blurb: 'Slinkies at the foot of the ramps, acid on the great floor, a pipe under the bridge, and then the wave.', time: 80, grace: 12, par: { gold: 56, silver: 62, bronze: 71 }, camera: { dist: 26, pitch: 46 } });
+  const k = classic('intermediate', { blurb: 'Slinkies at the foot of the ramps, acid on the great floor, a pipe under the bridge, and then the wave.', time: 80, grace: 12, par: { gold: 56, silver: 62, bronze: 71 }, camera: { dist: 26, pitch: 46, areas: [{ x: 14, z: 9, w: 25, d: 18, ...LANE }, { x: 9, z: 14, w: 18, d: 25, ...LANE }] } });
   // They crawl end over end around the foot of each ramp, a tile at a time, and leap at whatever rolls by a few tiles away.
   k.creatures('slinky').forEach((c, i) => k.slinky(c, { crawl: true, phase: i * 0.5, hunt: { near: 3, far: 5, time: 1.6, height: 3.4, track: 1.6, rest: 4 } }));
   // Five pools: one weaves about the way in, four go round the whole floor one behind the other. Down the screen they slide twice as fast as up.
   const [door, room] = k.creatures('acid'); k.acid(door.choices[0][0], { speed: 1.4, back: 0.5 }); for (const [i, r] of [room.choices[0][0], room.choices[0][1], room.choices[0][3], room.choices[0][5]].entries()) k.acid(r, { speed: 2.2, back: 0.5, phase: i * 0.01 });
-  k.pipes(); k.waves({ every: 2.4, speed: 5, short: 3 });
+  k.pipes(); k.b.award({ box: { x: 70.4, y: 13.6, z: 67.8, w: 2.2, h: 2.2, d: 1.8 }, points: 2000, pass: true, group: 'orange-pipe' }); // as in the original
+  k.waves({ every: 2.4, speed: 5, short: 3 });
   curbs(k, { skip: (x, z) => x > 69 && x < 75 && z > 71 && z < 77 }); // beads along the narrow lanes, none around the mouth of the pipe
   k.checkpoint({ x: 46, z: 45, w: 5, d: 3 }, [47.5, 46.5]); k.checkpoint({ x: 46, z: 50, w: 5, d: 3 }, [47.5, 51.5]); // both lanes lead to the acid floor
-  k.checkpoint({ x: 70, z: 50, w: 3, d: 6 }, [71.6, 54.6]); k.checkpoint({ x: 82, z: 65, w: 3, d: 4 }, [83.4, 66.4]);
+  k.checkpoint({ x: 70, z: 50, w: 3, d: 6 }, [71.6, 54.6]); k.checkpoint({ x: 82, z: 65, w: 3, d: 4 }, [83.4, 66.4]); k.haven({ x: 75, z: 86, w: 7, d: 2 }, [80.8, 87]); // nobody is put back inside the wave's lane, so whoever has come through it starts behind it
   k.crystals([72.6, 52.4], [62.4, 67.4], [37, 37, 0.9]); // in the corner behind the pipe, on the second hump of the acid floor, on the last of the three islands
   // ---------- the autopilot's eyes ----------
   const pools = (sim) => sim.actors.filter((a) => a.def.kind === 'ink'), flat = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);

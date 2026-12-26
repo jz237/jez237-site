@@ -13,9 +13,9 @@
 //   · READ_LIMIT       reads per address per minute
 // The original one-post-per-board-per-minute cooldown is unchanged.
 //
-// Boards whose id starts with RUN_BOARDS may also carry "run", the packed track
-// of the marble. It is an opaque text here (the game checks it before use) and
-// is kept, under a key of its own, only while its row stands in the first ten.
+// The boards in RUN_BOARDS may also carry "run", the packed track of the
+// marble. It is an opaque text here (the game checks it before use), kept under
+// a key of its own, and offered only while its row stands in the first ten.
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -26,9 +26,24 @@ const BOARD_SIZE = 50;
 const MAX_BODY_BYTES = 2048;
 const MAX_SCORE = 999999999;
 const EXTRA_FIELDS = ['wave', 'level', 'wallsCleared', 'phase'];
-const RUN_BOARDS = 'marble-diorama-';
+// The courses of Marble Madness, each with a second board for its looking glass.
+// A new course has to be added here before its ghosts can be raced.
+const RUN_BOARDS = new Set(['practice', 'beginner', 'intermediate', 'aerial', 'silly', 'ultimate', 'express',
+  'classic-practice', 'classic-beginner', 'classic-intermediate', 'classic-aerial', 'classic-silly', 'classic-ultimate',
+].flatMap((id) => [`marble-diorama-${id}`, `marble-diorama-${id}-mirror`]));
+// No run on one of these comes anywhere near it: the best stay below 40,000.
+const MAX_COURSE_SCORE = 200000;
 const RUN_ROWS = 10;
-const MAX_RUN_CHARS = 8192;
+// The game itself neither writes nor reads a longer one.
+const MAX_RUN_CHARS = 6000;
+const DAY = 86400;
+// Long enough for any champion, and an end for a run no row names any more.
+const RUN_LIFE = 730 * DAY;
+// A run pushed out of the first ten waits this long, so that taking false scores
+// off a board by hand brings the ghosts back as well. Only runs that stood for a
+// day are worth it; otherwise pushing out one's own would fill the storage.
+// The next score posted after such a repair makes them permanent again.
+const RUN_REST = 30 * DAY;
 // Room for a run and the usual fields, and for one a little too long: that run
 // is dropped but its score is kept.
 const MAX_RUN_BODY_BYTES = 16384;
@@ -73,7 +88,7 @@ async function readBody(request, limit) {
   return text;
 }
 
-const keepsRuns = (gameId) => gameId.startsWith(RUN_BOARDS);
+const keepsRuns = (gameId) => RUN_BOARDS.has(gameId);
 const runKey = (gameId, id) => `run:${gameId}:${id}`;
 const cleanRun = (run) =>
   typeof run === 'string' && run.length <= MAX_RUN_CHARS && /^[A-Za-z0-9_-]{20,}$/.test(run) ? run : null;
@@ -98,23 +113,56 @@ async function attachRun(env, gameId, rows, entry, run) {
   if (!run || place < 0 || place >= RUN_ROWS) return;
   const id = newRunId();
   try {
-    await env.SCORES.put(runKey(gameId, id), run);
+    await env.SCORES.put(runKey(gameId, id), run, { expirationTtl: RUN_LIFE });
     entry.run = id;
   } catch {
     console.error(JSON.stringify({ event: 'game-scores-run-not-stored' }));
   }
 }
 
-// Takes the run away from every row that is no longer in the first ten and
-// returns the ids to delete once the board itself is written.
-function dropRuns(rows) {
-  const gone = [];
+// Sorts out the runs of rows that are no longer in the first ten. Returns the ids
+// to delete, those to let run out and those that came back, all to be seen to
+// once the board itself is written. A row
+// whose run rests keeps the id, with "rest" for when it ends; publicRows() hides it.
+function dropRuns(rows, onBoard) {
+  const gone = [], rest = [], back = [], now = Date.now();
+  for (const row of onBoard.slice(0, RUN_ROWS)) {
+    if (!row?.run || !row.rest) continue;
+    if (row.rest > now) back.push(row.run);
+    else delete row.run;
+    delete row.rest;
+  }
   for (const row of rows.slice(RUN_ROWS)) {
-    if (!row?.run) continue;
+    if (!row?.run || (row.rest > now && onBoard.includes(row))) continue;
+    if (!row.rest && onBoard.includes(row) && now - row.ts > DAY * 1000) {
+      rest.push(row.run);
+      row.rest = now + RUN_REST * 1000;
+      continue;
+    }
     gone.push(row.run);
     delete row.run;
+    delete row.rest;
   }
-  return gone;
+  return { gone, rest, back };
+}
+
+// Writes the run again with another end to it. If that fails it keeps the old one.
+async function keepRun(env, gameId, id, life) {
+  const run = await env.SCORES.get(runKey(gameId, id));
+  if (run) await env.SCORES.put(runKey(gameId, id), run, { expirationTtl: life });
+}
+
+// What anybody may see: no submission ids, and a run only in the first ten.
+function publicRows(rows, withRuns) {
+  return rows.map((row, place) => {
+    if (!row || typeof row !== 'object') return row;
+    const hide = withRuns && row.run && (place >= RUN_ROWS || row.rest <= Date.now());
+    if (!hide && !Object.hasOwn(row, 'submissionId') && !(withRuns && row.rest)) return row;
+    const { submissionId, ...shown } = row;
+    if (withRuns) delete shown.rest;
+    if (hide) delete shown.run;
+    return shown;
+  });
 }
 
 async function postScore(request, env, gameId, ip) {
@@ -137,7 +185,7 @@ async function postScore(request, env, gameId, ip) {
   if (!initials || typeof initials !== 'string' || initials.length < 1 || initials.length > 4) {
     return json({ error: 'initials must be 1-4 chars' }, 400);
   }
-  if (typeof score !== 'number' || !Number.isFinite(score) || score < 0 || score > MAX_SCORE) {
+  if (typeof score !== 'number' || !Number.isFinite(score) || score < 0 || score > (withRuns ? MAX_COURSE_SCORE : MAX_SCORE)) {
     return json({ error: 'invalid score' }, 400);
   }
   const clean = initials.toUpperCase().replace(/[^A-Z0-9]/g, '').substring(0, 4) || '???';
@@ -176,14 +224,18 @@ async function postScore(request, env, gameId, ip) {
   current.push(entry);
   current.sort((a, b) => b.score - a.score);
   const updated = current.slice(0, BOARD_SIZE);
-  let gone = [];
+  let drop = { gone: [], rest: [], back: [] };
   if (withRuns) {
     await attachRun(env, gameId, updated, entry, cleanRun(body.run));
-    gone = dropRuns(current);
+    drop = dropRuns(current, updated);
   }
   await env.SCORES.put(boardKey, JSON.stringify(updated));
-  // The board no longer names these; one that cannot be deleted does no harm.
-  await Promise.allSettled(gone.map((run) => env.SCORES.delete(runKey(gameId, run))));
+  // The board no longer shows these; one that cannot be put away does no harm.
+  await Promise.allSettled([
+    ...drop.gone.map((run) => env.SCORES.delete(runKey(gameId, run))),
+    ...drop.rest.map((run) => keepRun(env, gameId, run, RUN_REST)),
+    ...drop.back.map((run) => keepRun(env, gameId, run, RUN_LIFE)),
+  ]);
   const index = updated.indexOf(entry);
   return json({ ok: true, rank: index < 0 ? -1 : index + 1, total: updated.length });
 }
@@ -208,11 +260,7 @@ export default {
         if (request.method === 'POST') return await postScore(request, env, gameId, ip);
         if (!(await allowed(env.READ_LIMIT, ip))) return tooFast();
         const rows = readBoard(await env.SCORES.get(`lb:${gameId}`));
-        return json(rows.map((row) => {
-          if (!row || !Object.hasOwn(row, 'submissionId')) return row;
-          const { submissionId, ...publicRow } = row;
-          return publicRow;
-        }));
+        return json(publicRows(rows, keepsRuns(gameId)));
       }
 
       if (request.method === 'GET' && parts[0] === 'runs' && parts.length === 3 && keepsRuns(cleanGameId(parts[1]))) {

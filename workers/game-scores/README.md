@@ -18,25 +18,35 @@ on that.
 
 ## Runs
 
-Boards whose id starts with `marble-diorama-` may keep the run itself, so that
-others can race its ghost. A post to such a board may carry `run`: up to 8,192
-letters, digits, `-` and `_`, opaque to this service (the game packs it with
+The boards of the thirteen Marble Madness courses, `marble-diorama-<course>` and
+`marble-diorama-<course>-mirror` (`RUN_BOARDS` in `index.mjs`; add a new course
+there), may keep the run itself, so that others can race its ghost. A post to
+such a board may carry `run`: up to 6,000 letters, digits, `-` and `_`, opaque to this service (the game packs it with
 `encodeRun` in `scripts/marble-diorama-reimagined/src/meta/challenge.mjs` and
 checks every number in it before use).
 
 - A run is kept only if its row enters the **top 10**, in KV under
   `run:<gameId>:<id>` with a random twelve-letter id. The public row then has
-  `run: "<id>"`. When the row leaves the top 10 the run is deleted and the row
-  loses the field; the score stays on the board.
+  `run: "<id>"`. When the row leaves the top 10 the public row loses the field;
+  the score stays on the board.
+- A run pushed out after standing for a day or more is kept for another 30 days,
+  and its row remembers it (`run` and `rest` in the stored row, never in public).
+  So after a flood of false scores, delete the false rows from `lb:<gameId>` and
+  the ghosts are back; the next score posted makes them permanent. A younger run
+  is deleted at once, or one address could fill the storage by pushing out its own.
+- Every run ends by itself after two years, so one that no row names goes too.
+- These boards refuse a score over 200,000 (`400`); an honest run stays below
+  40,000. All other boards take up to 999,999,999 as before.
 - A run that is malformed or too long is ignored and the score still counts.
 - These boards accept a body of up to 16 KB, for the run alone: everything else
   must fit in the usual 2 KB. All other boards behave exactly as before and
   ignore a `run` field.
 - One post is still one post for every limit. `GET /runs` uses the read limit;
   answers may be cached for a day because an id never changes its run.
-- Entering the top 10 with a run costs one more KV write, and one delete when it
-  pushes another run out. Two posts to one board in the same instant can leave a
-  run without a row or a row without its run (`404`, which the game expects).
+- Entering the top 10 with a run costs one more KV write, and one delete (or, for
+  a run older than a day, one read and one write) when it pushes another run out.
+  Two posts to one board in the same instant can leave a run without a row or a
+  row without its run (`404`, which the game expects).
 
 Deploy this before the version of the game that sends runs, or after it: the
 game sends the score again without the run if an older service refuses the size.

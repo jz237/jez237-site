@@ -102,6 +102,20 @@ a{color:inherit}
 .disc span,.disc .ico{position:relative;font-weight:700;font-size:17px;transition:transform .25s}.disc .ico{width:19px;height:19px}
 .disc i{position:absolute;bottom:-1px;width:9px;height:9px;border-radius:50%}.disc .m1{background:#b06a38}.disc .m2{background:#d5dadd}.disc .m3{background:#f0c64f}.disc i[class^=m]:not(.m0){box-shadow:0 0 0 1px rgba(40,18,0,.8)}
 .disc:hover::before{transform:scale(1.07)}
+/* the classics are tiles with a colored side, as their courses are */
+.tiles .disc:not(.dream)::before{border-radius:4px;width:34px;height:32px;margin-top:-4px;background:linear-gradient(rgba(96,70,40,.3),rgba(96,70,40,.3)) 50% 0/1px 100% no-repeat,linear-gradient(rgba(96,70,40,.3),rgba(96,70,40,.3)) 0 50%/100% 1px no-repeat,linear-gradient(150deg,#fffdf5,#efe6d0);box-shadow:inset 0 0 0 1px rgba(255,255,255,.7),0 6px 0 var(--en),0 6px 0 1.500px rgba(40,18,0,.75),0 0 0 1.500px rgba(40,18,0,.75),0 11px 10px rgba(20,8,0,.4)}
+.tiles .disc:not(.dream) span{top:-4px}.tiles .disc[aria-current=true]:not(.dream)::before{background:linear-gradient(rgba(255,240,214,.3),rgba(255,240,214,.3)) 50% 0/1px 100% no-repeat,linear-gradient(rgba(255,240,214,.3),rgba(255,240,214,.3)) 0 50%/100% 1px no-repeat,var(--stamp);box-shadow:inset 0 0 0 1.500px var(--brass-hi),0 6px 0 var(--en),0 6px 0 1.500px rgba(40,18,0,.85),0 0 0 1.500px rgba(40,18,0,.85),0 12px 12px rgba(20,8,0,.45)}
+.rolled .disc{animation:rollin .62s cubic-bezier(.2,.75,.3,1) both}.rolled .disc:nth-child(2n){animation-delay:.05s}.rolled .disc:nth-child(3n){animation-delay:.1s}@keyframes rollin{0%{opacity:0;transform:translateX(calc(var(--d)*110px)) rotate(calc(var(--d)*260deg))}45%{opacity:1}100%{transform:none}}
+/* the shelf switch: two drawer labels on a brass bar, and a marble in the groove between them */
+.strip{position:relative}.shelves{position:absolute;left:50%;bottom:calc(100% + 9px);transform:translateX(-50%);display:flex;align-items:center;height:44px;padding:0 5px;border-radius:3px;white-space:nowrap}
+.shelves button{height:44px;display:grid;place-items:center}.shelves span{display:grid;place-items:center;min-width:92px;height:32px;padding:0 13px 2px;font-family:var(--title);font-size:19px;line-height:1}
+.shelves [aria-pressed=true] span{background:var(--paper) var(--fibre);box-shadow:inset 0 2px 3px rgba(60,34,8,.5),inset 0 0 0 1px rgba(90,60,20,.35);text-shadow:none}.shelves [aria-pressed=false]:hover span{color:#5d1009}
+.shelves i{position:relative;width:62px;height:14px;margin:0 9px;border-radius:9px;background:#5a3b1f var(--planks);box-shadow:inset 0 3px 4px rgba(20,8,0,.8),0 1px 0 rgba(255,243,205,.7);cursor:pointer}.shelves i::before{content:"";position:absolute;inset:-15px -4px}
+.shelves b{position:absolute;left:-3px;top:-5px;width:24px;height:24px;border-radius:50%;background:conic-gradient(from 40deg at 46% 54%,#8f1d12,#d8432b 18%,#f6e7cd 27%,#d8432b 36%,#8f1d12 56%,#f6e7cd 66%,#b5301d 78%,#8f1d12);transition:transform .6s cubic-bezier(.45,.05,.3,1.12)}.shelves i::after{content:"";position:absolute;left:-3px;top:-5px;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff 0 7%,transparent 17%),radial-gradient(circle at 40% 36%,rgba(255,255,255,.3),transparent 50%);box-shadow:inset -3px -4px 6px rgba(40,0,0,.6),0 4px 5px rgba(20,8,0,.6);transition:transform .6s cubic-bezier(.45,.05,.3,1.12);pointer-events:none}
+.shelves[data-on=classics] b{transform:translateX(44px) rotate(440deg)}.shelves[data-on=classics] i::after{transform:translateX(44px)}
+@media (max-height:560px) and (orientation:landscape),(max-width:640px) and (orientation:portrait){.shelves{height:36px;bottom:calc(100% + 5px)}.shelves span{height:28px;min-width:84px;font-size:18px;padding:0 10px 2px}}
+.sheet[data-sheet=scores] .who2{margin-bottom:10px}
+.tall .strip{flex-wrap:wrap}.tall .shelves{position:static;transform:none;flex:0 0 auto;margin:0 calc(50% - 160px) 6px;height:auto;min-height:48px;white-space:nowrap}
 .disc[aria-current=true]::before{transform:scale(1.22);background:var(--stamp);box-shadow:0 0 0 2.500px var(--brass-hi),0 0 0 3.500px rgba(50,26,4,.8),0 6px 12px rgba(20,8,0,.5)}
 .disc[aria-current=true] span,.disc[aria-current=true] .ico{color:#fff6e0;transform:scale(1.12)}
 .menu{grid-area:menu;justify-self:end;width:306px;display:grid;gap:10px}
@@ -308,6 +322,16 @@ input[type=radio]:checked{background:radial-gradient(circle,var(--stamp) 0 5.500
 .sentlink{display:block;margin:4px 0 -8px;padding:0;color:#7b1b12;text-align:left}.sentline{font-size:22px}.sentline b{font-size:40px;line-height:1.1;font-variant-numeric:tabular-nums;margin-right:4px}
 @media (max-height:560px) and (orientation:landscape){.lookglass{right:-6px;top:-10px}.sentlink{margin:0 0 -10px}.hang:has(.sentlink) .string{display:none}}
 @media (max-width:640px) and (orientation:portrait){.lookglass{right:10px;top:10px}.tag:has(+.lookglass:not([hidden])) h2{padding-right:44px}}
+/* the ghosts of the boards: a mark beside a name, a line on the card, a line on the result */
+.ghostly{flex:none;width:22px;height:22px;color:#7b1b12;stroke-width:1.5}
+.board .haunted{display:block;padding:0}.haunted button{display:grid;grid-template-columns:34px 1fr auto;gap:8px;align-items:center;width:calc(100% + 16px);min-height:44px;margin:0 -8px;padding:2px 8px;text-align:left;border-radius:3px;transition:background .16s}.haunted b{display:flex;align-items:center;gap:7px}.haunted button:hover{background:rgba(120,78,24,.16)}.haunted button:hover b{color:#7b1b12}.keys .haunted button:focus-visible{outline-offset:-3px;outline-color:var(--stamp);box-shadow:none!important}
+[aria-busy=true] .ghostly{animation:drift .7s ease-in-out infinite alternate}@keyframes drift{to{transform:translateX(9px);opacity:.35}}.calm [aria-busy=true] .ghostly{animation:none;opacity:.4}
+.ghostnote{display:flex;align-items:center;gap:7px;margin-top:8px}
+.champlink{position:relative;display:flex;align-items:center;gap:7px;max-width:100%;margin-bottom:-3px}.champlink span{text-wrap:balance;line-height:1.2}.champlink i{font-style:normal}.champlink .brief{display:none}
+@media (max-height:560px) and (orientation:landscape),(max-width:640px) and (orientation:portrait){.champlink{margin:2px 0 -6px}.champlink i{display:none}.champlink .brief{display:inline}}
+@media (max-height:600px) and (max-width:640px) and (orientation:portrait){.champlink{min-height:28px;margin:3px 0 -9px;gap:5px;font-size:15.5px;white-space:nowrap}.champlink::after{content:"";position:absolute;inset:-8px 0}.tag:has(.champlink){padding-top:9px}.tag:has(.champlink)+.lookglass{top:2px}}
+.chase{margin-top:6px;text-align:center}.chase button{display:inline-flex;align-items:center;gap:8px;min-height:44px;max-width:100%;padding:0 12px;border-radius:3px;color:#7b1b12;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}.chase button:hover{background:rgba(120,78,24,.16)}
+@media (max-width:640px) and (orientation:portrait),(max-height:560px) and (orientation:landscape){.chase{margin:0}.chase button{min-height:40px;padding:0 6px}.extra:has(.chase) :is(.orderline,.orderline button){min-height:40px;margin-top:0}}
 /* five things to do next on a short phone: two rows, not three, so the score stays in sight */
 @media (max-height:700px) and (max-width:640px) and (orientation:portrait){.buttons .pair:has(>:nth-child(5):last-child){grid-template-columns:repeat(6,1fr)}.buttons .pair:has(>:nth-child(5):last-child)>*{grid-column:span 2}.buttons .pair:has(>:nth-child(5):last-child)>:nth-child(-n+2){grid-column:span 3}.buttons .pair:has(>:nth-child(5):last-child)>:nth-child(n+3)>span{font-size:16px;padding:0 2px 1px}}
 
@@ -342,7 +366,7 @@ div.step{display:grid;grid-template-columns:86px 44px 1fr 44px;align-items:cente
 @media (max-height:560px) and (orientation:landscape){.sheet[data-sheet=workshop]{width:min(500px,62%)}.sheet[data-sheet=workshop] header{padding:6px 18px 2px 38px}.sheet[data-sheet=workshop] header h2{font-size:24px}.tabs .card>span{font-size:16px}.hint,.handle{min-height:46px;margin-top:4px}.tabs{margin:4px 0 8px}.foot{display:flex;align-items:center;gap:12px;padding-top:7px;padding-bottom:9px}.foot p{flex:1;font-size:14.5px;line-height:1.15}.foot .row{margin:0;flex:none;gap:6px}.foot .plate{padding:0 20px}.foot .plate::before,.foot .plate::after{display:none}.track{grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}.chip{height:44px}.chip .piece{width:34px;height:26px}.shoplink{min-height:40px;margin:0 0 -10px -10px;font-size:15px}.foot .card>span{font-size:16px}}
 
 /* ---------- the toymaker's orders and the calendar of daily dreams (ui/tasks.mjs) ---------- */
-.disc,.token{--en:#1f6f6b}[data-w=practice]{--en:#d0661a}[data-w=beginner]{--en:#17655f}[data-w=intermediate]{--en:#24479c}[data-w=aerial]{--en:#2f86a6}[data-w=silly]{--en:#b0306c}[data-w=ultimate]{--en:#4a2f8e}
+.disc,.token{--en:#1f6f6b}[data-w=practice]{--en:#d0661a}[data-w=beginner]{--en:#17655f}[data-w=intermediate]{--en:#24479c}[data-w=aerial]{--en:#2f86a6}[data-w=silly]{--en:#b0306c}[data-w=ultimate]{--en:#4a2f8e}[data-w=express]{--en:#8e2a22}[data-w=classic-practice]{--en:#be3e35}[data-w=classic-beginner]{--en:#259bc9}[data-w=classic-intermediate]{--en:#166275}[data-w=classic-aerial]{--en:#d98a38}[data-w=classic-silly]{--en:#8a6f9e}[data-w=classic-ultimate]{--en:#b49d34}
 /* guilloche: rays cut into the metal, seen through colored glass */
 .disc.made::before,.disc.made[aria-current=true]::before,.token.made{background:radial-gradient(circle at 36% 24%,rgba(255,255,255,.62),rgba(255,255,255,0) 40%),radial-gradient(circle,rgba(10,4,20,.66) 0 36%,rgba(10,4,20,0) 62%),repeating-conic-gradient(from 4deg,rgba(255,255,255,.3) 0 5deg,rgba(0,0,0,.14) 7.5deg 10deg,rgba(255,255,255,.3) 15deg),var(--en)}
 .disc.made::before{box-shadow:inset 0 0 0 1px rgba(255,230,170,.75),0 0 0 3px #d9a94c,0 0 0 4px rgba(50,26,4,.8),0 4px 8px rgba(20,8,0,.45)}.disc.made[aria-current=true]::before{box-shadow:inset 0 0 0 1px rgba(255,230,170,.9),0 0 0 3px #ffe9ae,0 0 0 4px rgba(50,26,4,.9),0 6px 12px rgba(20,8,0,.5)}
@@ -402,8 +426,8 @@ div.step{display:grid;grid-template-columns:86px 44px 1fr 44px;align-items:cente
 /* ---- Fingers: what is pressed is at least 44 px high, and as wide where there is room ---- */
 @media (pointer:coarse){
   input[type=range]{height:44px}.pick label{min-height:44px}.links a{padding-block:14px}
-  @media (max-height:560px) and (orientation:landscape){.menu .card{min-height:44px}@container dock (min-width:790px){.disc{width:44px}}}
-  @media (max-width:640px) and (orientation:portrait){@container dock (min-width:312px) and (max-width:396px){.strip .knob{display:none}.disc{width:44px}}}
+  @media (max-height:560px) and (orientation:landscape){.menu .card{min-height:44px}@container dock (min-width:790px){.disc{width:42px}}}
+  @media (max-width:640px) and (orientation:portrait){@container dock (min-width:312px) and (max-width:396px){.strip .knob{display:none}.disc{width:min(44px,(100vw - 8px)/8)}}}
 }
 /* everything at once on a phone: the line to sign comes first where the page has two columns, and the score stays in sight where it has one */
 @media (max-height:710px) and (orientation:landscape){.extra{display:flex;flex-direction:column}.extra>*{flex:none}.extra .rank{order:-1;margin:0 0 6px}}

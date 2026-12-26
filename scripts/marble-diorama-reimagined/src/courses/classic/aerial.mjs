@@ -7,10 +7,13 @@ export default () => {
   const k = classic('aerial', { blurb: 'Rails in the sky, hungry vacuums, a paddle that throws you to the black marble, pegs, two leaps and four hammers.', time: 118, grace: 12, par: { gold: 70, silver: 82, bronze: 98 }, camera: { dist: 26, pitch: 41 } });
   // Each mouth sleeps in the wall until a marble comes into its stretch of the zigzag, and stays out while one is in this stretch or the next.
   const A = { x: 23, z: 28, w: 6, d: 4 }, B = { x: 29, z: 28, w: 9, d: 4 }, C = { x: 38, z: 28, w: 7, d: 19 }, D = { x: 18, z: 34, w: 5, d: 4 }, E = { x: 23, z: 34, w: 11, d: 4 }, F = { x: 34, z: 34, w: 5, d: 13 };
-  k.machines('vacuum').forEach((m, i) => k.vacuum(m, { force: 5, reach: 2.2, gulp: 0.6, wake: [[A, B], [B, C], [C], [D, E], [E, F], [F]][i] }));
+  k.machines('vacuum').forEach((m, i) => k.vacuum(m, { force: 4, reach: 2.2, gulp: 0.45, wake: [[A, B], [B, C], [C], [D, E], [E, F], [F]][i] }));
   const black = k.creatures('steelie')[0]; k.steelie(black, { area: { x: 51.6, z: 36, w: 13, d: 11 }, speed: 4.6, shove: 2.6, mercy: 2.4, patrol: [1, 2, 3, 4, 5, 0].map((i) => black.nodes[i]) }); // it keeps the original round
   const beds = [0, 1, 2].map((bed) => k.lines(bed)); for (const m of k.machines('hammer')) k.hammer(m); k.paddle({ to: [54.8, 11.5, 43.6], t: 1.9, hold: 0.75 });
   // Behind each rail, at the end of either zigzag, on the blue road below the paddle, between the pegs, where the roads part and meet, and before the hammers.
+  k.haven({ x: 13, z: 15, w: 1, d: 1 }); // where the rails cross: on a rail one tile wide no other place would ever count as safe
+  // A breath from either side toward the middle of the rails and of the strips one lands on behind them, three units lower and just as narrow; nothing blows in the middle itself.
+  for (const [x, z, w, d, f] of [[8, 14, 15, 1.2, [0, 0, 12]], [8, 15.8, 15, 1.2, [0, 0, -12]], [12, 17, 1.2, 6, [12, 0, 0]], [13.8, 17, 1.2, 6, [-12, 0, 0]]]) k.b.wind({ box: { x, y: 12.6, z, w, h: 6, d }, force: f });
   k.checkpoint({ x: 13, z: 23, w: 7, d: 3 }, [15, 24.5]); k.checkpoint({ x: 23, z: 13, w: 3, d: 5 }, [24.5, 15.5]); k.checkpoint({ x: 35, z: 44, w: 3, d: 5 }, [36.8, 46.4]); k.checkpoint({ x: 42, z: 44, w: 3, d: 3 }, [43.6, 45.6]);
   k.checkpoint({ x: 39, z: 58, w: 3, d: 5 }, [40.5, 60.4]); k.checkpoint({ x: 55, z: 63, w: 2, d: 4 }); k.checkpoint({ x: 60, z: 61, w: 5, d: 3 }, [62.5, 62.4]); k.checkpoint({ x: 74, z: 65, w: 4, d: 2 }); k.checkpoint({ x: 67, z: 76, w: 3, d: 6 }, [68.5, 78]);
   k.checkpoint({ x: 81, z: 84, w: 3, d: 2 }); k.checkpoint({ x: 78, z: 96, w: 4, d: 2 }); k.checkpoint({ x: 91, z: 94, w: 2, d: 4 }); k.checkpoint({ x: 93, z: 102, w: 4, d: 2 });

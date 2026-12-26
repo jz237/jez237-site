@@ -1,11 +1,12 @@
 // Beginner, tile for tile: the tilted maze and its black guard, the long ramp, the pyramid room, the rising wedge in the neck, then two ways down:
 // the walk round by the green switchback, or past the second black marble into the blue pipe. Both end in the pipe with two mouths and the crater at the bottom.
-import { classic } from './kit.mjs';
+import { classic } from './kit.mjs'; import { curbs } from './curbs.mjs';
 export default () => {
-  const k = classic('beginner', { blurb: 'Black marbles, hungry slinkies and two ways down. The blue pipe is the short one.', time: 80, grace: 12, par: { gold: 47, silver: 58, bronze: 72 }, camera: { dist: 40, pitch: 41 } });
+  const k = classic('beginner', { blurb: 'Black marbles, hungry slinkies and two ways down. The blue pipe is the short one.', time: 90, grace: 22, par: { gold: 47, silver: 58, bronze: 72 }, camera: { dist: 40, pitch: 41 } });
   const [wedge] = k.ground(), round = wedge.motion[0].period, low = (sim) => { const u = (((sim.t / round) % 1) + 1) % 1; return u > 0.62 || u < 0.02; }; // the original's round of 3.65 s: up in half a second, up there for one, down again
   k.pipes(); // 4,000 points for coming through the tall one and 2,000 for the lower one, as in the original
   k.b.award({ box: { x: 61.2, y: 12, z: 64, w: 1.6, h: 3, d: 3.4 }, points: 4000, pass: true, group: 'upper-pipe' }); k.b.award({ box: { x: 76, y: 5.8, z: 82.4, w: 3, h: 3, d: 1.6 }, points: 2000, pass: true, group: 'lower-pipes' });
+  curbs(k, { skip: (x, z, dx, dz) => x < 64 || z < 51 || z > 78 || (dz > 0 && z > 75) }); // beads along the two switchbacks, three tiles wide over a deep drop, where most falls happened; none at the mouths of the pipe
   // The guards keep the original rounds; knocked off the board they are gone for good and pay a thousand.
   const [upper, lower] = k.creatures('steelie'), at = (c, L) => L.map((i) => c.nodes[i]);
   k.steelie(upper, { patrol: at(upper, [1, 8, 7, 6, 5, 2, 3, 4, 5, 6, 7, 8, 1, 0]), sure: true, gone: true, speed: 5, shove: 3.4, mercy: 1.6 });

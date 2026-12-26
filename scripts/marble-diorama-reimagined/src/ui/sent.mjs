@@ -27,7 +27,10 @@ export class Sent {
   /** Off against a run: the one that was sent, or one from the boards (ui/champions.mjs). */
   race(r = this.run) { const g = this.g; if (!r || !['title', 'results'].includes(g.state)) return; g.audio.ui('ui_ok'); g.reach(r.world); g.ui.close(); return g.race({ kind: 'solo', item: g.item, course: g.item.course, marbles: [g.store.data.marble], mirror: r.mirror, rival: r }); }
   /** Two lines for the result: how it compares, and what would otherwise have stood there. */
-  lines(s, time, line, note) { return s.rival ? { line: verdict(time, s.rival.time, s.rival.who && called(s.rival.who)), note: note || line } : { line, note }; }
+  lines(s, time, line, note, score) {
+    const r = s.rival; if (!r) return { line, note }; const quick = time < r.time, more = score > r.score; /* the boards count points: say so when the watch tells only half of it */
+    return { line: verdict(time, r.time, r.who && called(r.who)) + (r.score > 0 && quick !== more ? (quick ? ', but not on points' : ', but you have more points') : ''), note: note || line };
+  }
 
   // ---------- sending ----------
   /** Packs the run just finished, so that the link is ready the moment it is asked for. Returns the button for the result. */

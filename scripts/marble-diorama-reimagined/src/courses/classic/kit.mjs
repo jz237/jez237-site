@@ -113,7 +113,9 @@ export function classic(name, meta = {}) {
     /** Crystals lying `up` above the floor at x, z. */
     crystals(...P) { for (const [x, z, up = 0.8] of P) b.crystal(hang(x, z, up)); return kit; },
     /** Checkpoint over a stretch of floor; a marble comes back at `spawn` [x, z] (default the middle). */
-    checkpoint({ x, z, w, d }, spawn = [x + w / 2, z + d / 2]) { const p = hang(...spawn, R + 0.4), ys = []; for (let i = 0; i <= w; i++) for (let j = 0; j <= d; j++) { const y = floor(Math.min(x + i, x + w - 0.01), Math.min(z + j, z + d - 0.01)); if (y !== null) ys.push(y); } const y0 = Math.min(...ys); b.checkpoint({ box: { x, y: y0 - 0.2, z, w, h: Math.max(...ys) - y0 + 2.6, d }, spawn: p }); return kit; },
+    checkpoint({ x, z, w, d }, spawn = [x + w / 2, z + d / 2], kind = 'checkpoint') { const p = hang(...spawn, R + 0.4), ys = []; for (let i = 0; i <= w; i++) for (let j = 0; j <= d; j++) { const y = floor(Math.min(x + i, x + w - 0.01), Math.min(z + j, z + d - 0.01)); if (y !== null) ys.push(y); } const y0 = Math.min(...ys); b[kind]({ box: { x, y: y0 - 0.2, z, w, h: Math.max(...ys) - y0 + 2.6, d }, spawn: p }); return kit; },
+    /** The same without a word or a point: see haven in sim/builder.mjs. */
+    haven: (at, spawn) => kit.checkpoint(at, spawn, 'haven'),
   };
   // On a slope the centre of the marble stands a little higher over the tile than half a unit; the start itself is the original one.
   if (!meta.bare) kit.board(meta.cells || {}); kit.finish();
@@ -127,13 +129,13 @@ function tidy(P) { return P.filter((p, k) => { const a = P[(k + P.length - 1) % 
 // ---------- pipes ----------
 // The original path is the axis of the bore, whose bottom lies level with the floor at every mouth, so nothing steps. Marbles fall down a
 // shaft unhurt (a 'launch' zone steers them down the middle), pads push them along the level stretches and an updraught lifts them.
-/** Pads along a way: a marble never goes slower than `speed` in there. */
-function flow(b, P, speed, every = 2) { for (let k = 1; k < P.length; k++) { const a = P[k - 1], c = P[k], l = dist(a, c), n = Math.max(1, Math.round(l / every)); for (let j = 0; j < n; j++) { const p = add(a, mul(sub(c, a), (j + 0.4) / n)); b.boost({ box: { x: p[0] - 0.8, y: p[1] - 0.8, z: p[2] - 0.8, w: 1.6, h: 1.6, d: 1.6 }, dir: norm(sub(c, a)), speed }); } } }
+/** Pads along a way: a marble never goes slower than `speed` in there. free: seconds for which each pad makes the marble deaf to the keys, for a mouth that opens against the way one came. */
+function flow(b, P, speed, every = 2, free = 0) { for (let k = 1; k < P.length; k++) { const a = P[k - 1], c = P[k], l = dist(a, c), n = Math.max(1, Math.round(l / every)); for (let j = 0; j < n; j++) { const p = add(a, mul(sub(c, a), (j + 0.4) / n)); b.boost({ box: { x: p[0] - 0.8, y: p[1] - 0.8, z: p[2] - 0.8, w: 1.6, h: 1.6, d: 1.6 }, dir: norm(sub(c, a)), speed, free }); } } }
 /** A soft fall down a shaft: whatever enters the mouth at yTop is steered down the middle, lands unhurt at yLow and is slowed to about 8 on the way. */
 function shaft(b, [x, , z], r, yTop, yLow) {
   const g = 28, h = yTop - 1 - yLow, deep = h > 6, low = yLow + (deep ? 2.8 : 0), H = yTop - 1 - low, brake = Math.min(6, H * 0.6), up = Math.max(0, (g * H - 32) / brake); b.launch({ box: { x: x - r, y: yTop - 1.6, z: z - r, w: 2 * r, h: 1.1, d: 2 * r }, to: [x, yLow, z], t: 1.03 * Math.sqrt((2 * h) / g) });
   b.wind({ box: { x: x - r, y: low, z: z - r, w: 2 * r, h: brake, d: 2 * r }, force: [0, up, 0] }); for (let y = low + 0.4; y < low + brake + 1; y += 1.4) b.boost({ box: { x: x - r, y, z: z - r, w: 2 * r, h: 1, d: 2 * r }, dir: [0, -1, 0], speed: 6 }); // the pads see to it that a slow marble does not hang on the cushion
-  if (deep) b.launch({ box: { x: x - r, y: yLow + 1.7, z: z - r, w: 2 * r, h: 0.9, d: 2 * r }, to: [x, yLow, z], t: 0.27 }); // held once more just above the bend, so that the landing counts as a soft one
+  if (deep) b.launch({ box: { x: x - r, y: yLow + 1.7, z: z - r, w: 2 * r, h: 0.9, d: 2 * r }, to: [x, yLow, z], t: 0.27 }).free = 0.8; // held once more just above the bend, so that the landing counts as a soft one, and deaf to the keys round the bend, or a turbo held against the wall keeps it there
 }
 const near = (L, p) => L.reduce((a, q) => (dist(q, p) < dist(a, p) ? q : a)), box = (a, b, m) => { const lo = [0, 1, 2].map((i) => Math.min(a[i], b[i]) - m), hi = [0, 1, 2].map((i) => Math.max(a[i], b[i]) + m); return { x: lo[0], y: lo[1], z: lo[2], w: hi[0] - lo[0], h: hi[1] - lo[1], d: hi[2] - lo[2] }; };
 /** Two pipes that share a mouth: the second one starts (or ends) on the axis of the first, both walls are trimmed where they meet. */
@@ -141,7 +143,7 @@ function forked(b, main, branch, joint, o) { const at = near(rounded(main, o.ben
 const PIPES = {
   /** Beginner: down the hole at 56..58 / 64..68, out of the wall onto the upper switchback at x 62. */
   'upper-pipe'({ b, floor }, p, { speed = 7, mat = 'pipe' } = {}) {
-    const r = p.r, y = floor(55.5, 65.5), main = [[57, y - 1.4, 65.5], [57, 14.6, 65.5], [59.5, 13.9, 65.5], [61.5, 13.13, 65.5], [62, 12.92, 65.5]]; b.hopper({ x: 56, z: 64, w: 2, d: 4, y, to: [57, 65.5], r, deep: 1.4 }); b.pipe({ pts: main, r, bend: 1.9, mat }); shaft(b, main[0], r, y, 15.4); flow(b, main.slice(2), speed); return { main };
+    const r = p.r, y = floor(55.5, 65.5), main = [[57, y - 1.4, 65.5], [57, 14.6, 65.5], [59.5, 13.9, 65.5], [61.5, 13.13, 65.5], [62, 12.92, 65.5]]; b.hopper({ x: 56, z: 64, w: 2, d: 4, y, to: [57, 65.5], r, deep: 1.4 }); b.pipe({ pts: main, r, bend: 1.9, mat }); shaft(b, main[0], r, y, 15.4); flow(b, main.slice(2), speed, 2, 0.15); return { main };
   },
   /** Beginner: both ends of the switchbacks (z 76, x 74.5 and 80.5) lead into one pipe that comes out at 77.5 / 84. */
   'lower-pipes'({ b }, p, { speed = 7.5, mat = 'pipe' } = {}) {
@@ -150,7 +152,7 @@ const PIPES = {
   },
   /** Intermediate: down from the acid floor (hole 70..73 / 72..76) and through the tunnel to the green floor, coming out at 71.5 / 67.5. */
   'orange-pipe'({ b, floor }, p, { speed = 8, mat = 'pipe' } = {}) {
-    const y = floor(69.5, 73.5), r = 1.12, main = [[71.5, y - 1.6, 73.5], [71.5, 15.12, 73.5], [71.5, 15.12, 67.6]]; b.hopper({ x: 70, z: 72, w: 3, d: 4, y, to: [71.5, 73.5], r: 1.4, deep: 1.6 }); b.pipe({ pts: main, r, bend: 2.1, bore: [1.4, r], mat }); shaft(b, main[0], 1.4, y, 16.6); flow(b, [[71.5, 14.6, 72], [71.5, 14.6, 68]], speed); return { main };
+    const y = floor(69.5, 73.5), r = 1.12, main = [[71.5, y - 1.6, 73.5], [71.5, 15.12, 73.5], [71.5, 15.12, 67.6]]; b.hopper({ x: 70, z: 72, w: 3, d: 4, y, to: [71.5, 73.5], r: 1.4, deep: 1.6 }); b.pipe({ pts: main, r, bend: 2.1, bore: [1.4, r], mat }); shaft(b, main[0], 1.4, y, 16.6); flow(b, [[71.5, 14.6, 72], [71.5, 14.6, 68]], speed, 2, 0.4); b.boost({ box: { x: 70.4, y: 13.8, z: 67.4, w: 2.2, h: 1.6, d: 0.9 }, dir: [0, 0, -1], speed, free: 0.4 }); return { main }; // it comes out up the screen, against everything before it: whoever still holds the key down is carried clear of the rim all the same
   },
   /** Silly: hangs over the corner of the green room at 88.5 / 88.5, sucks a marble up and sets it down on the maze path at 85.5 / 85 or 91.5 / 85, by turns. */
   'red-transfer'({ b }, p, { every = 1.6, lift = 13, mat = 'pipe' } = {}) {

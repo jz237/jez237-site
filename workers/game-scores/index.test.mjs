@@ -4,6 +4,7 @@ import worker, { cleanGameId } from './index.mjs';
 
 function makeEnv({ limits = {} } = {}) {
   const store = new Map();
+  const ends = new Map();
   const writes = [];
   const deletes = [];
   const limiter = (name) => {
@@ -14,10 +15,10 @@ function makeEnv({ limits = {} } = {}) {
     } };
   };
   return {
-    store, writes, deletes,
+    store, writes, deletes, ends,
     SCORES: {
       async get(key) { return store.has(key) ? store.get(key) : null; },
-      async put(key, value) { store.set(key, value); writes.push(key); },
+      async put(key, value, options) { store.set(key, value); ends.set(key, options?.expirationTtl); writes.push(key); },
       async delete(key) { store.delete(key); deletes.push(key); },
       async list({ prefix }) { return { keys: [...store.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })) }; },
     },
@@ -126,9 +127,12 @@ test('retry after an unconfirmed response returns the original result without co
   assert.equal((await post(env, 'skyhold-test', { ...submission, submissionId: 'b6d8c47f-20cd-4949-a540-ff3788b180c1' })).status, 429);
 });
 
-// ---------- runs, kept for the first ten rows of the marble-diorama boards ----------
+// ---------- runs, kept for the first ten rows of the boards of Marble Madness courses ----------
 const B = 'marble-diorama-practice';
 const RUN = 'Y9wQo9kvyiSQ2qRbIM7AwMT4i8FBioGRiYGBPOIAKysFuhsY-RgYGRmZ';
+const COURSES = ['practice', 'beginner', 'intermediate', 'aerial', 'silly', 'ultimate', 'express', 'classic-practice', 'classic-beginner', 'classic-intermediate', 'classic-aerial', 'classic-silly', 'classic-ultimate'];
+const BOARDS = COURSES.flatMap((id) => [`marble-diorama-${id}`, `marble-diorama-${id}-mirror`]);
+const DAY = 86400;
 const runsIn = (env) => [...env.store.keys()].filter((k) => k.startsWith('run:'));
 const board = async (env, game = B) => (await get(env, `/scores/${game}`)).json();
 let host = 0;
@@ -153,36 +157,36 @@ test('a run is kept with its row and can be fetched by its id', async () => {
 
 test('ids are random, and an unknown or malformed one finds nothing', async () => {
   const env = makeEnv(); const ids = new Set();
-  for (let i = 0; i < 40; i++) {
-    const game = `${B}-${i}`; await post(env, game, { initials: 'AAA', score: 1, run: RUN }, nextIp());
+  for (const game of BOARDS) {
+    await post(env, game, { initials: 'AAA', score: 1, run: RUN }, nextIp());
     ids.add((await board(env, game))[0].run);
   }
-  assert.equal(ids.size, 40);
+  assert.equal(ids.size, 26);
   const [id] = ids;
-  for (const path of [`/runs/${B}/AAAAAAAAAAAA`, `/runs/${B}/${id}`, `/runs/${B}-0/${id}x`, `/runs/${B}-0/..%2F..`, `/runs/${B}-0/lb:${B}`]) {
+  for (const path of [`/runs/${B}/AAAAAAAAAAAA`, `/runs/${B}-mirror/${id}`, `/runs/${B}/${id}x`, `/runs/${B}/..%2F..`, `/runs/${B}/lb:${B}`]) {
     const res = await get(env, path);
     assert.equal(res.status, 404, path); assert.equal(res.headers.get('Cache-Control'), 'no-store');
     assert.deepEqual(await res.json(), { error: 'no such run' });
   }
-  assert.equal((await get(env, `/runs/${B}-0/${id}`)).status, 200, 'and only on its own board');
-  for (const path of [`/runs/${B}`, `/runs/${B}-0/${id}/x`, `/runs/asteroids-hd/${id}`, '/runs']) {
+  assert.equal((await get(env, `/runs/${B}/${id}`)).status, 200, 'and only on its own board');
+  for (const path of [`/runs/${B}`, `/runs/${B}/${id}/x`, `/runs/asteroids-hd/${id}`, `/runs/marble-diorama-journey-7/${id}`, '/runs']) {
     const res = await get(env, path);
     assert.equal(res.status, 404, path); assert.deepEqual(await res.json(), { error: 'not found', usage: 'GET/POST /scores/:gameId' });
   }
-  const put = await worker.fetch(new Request(`https://x/runs/${B}-0/${id}`, { method: 'POST', body: '{}' }), env);
+  const put = await worker.fetch(new Request(`https://x/runs/${B}/${id}`, { method: 'POST', body: '{}' }), env);
   assert.equal(put.status, 404);
 });
 
 test('a bad run is ignored and its score is kept', async () => {
   const env = makeEnv(); let n = 0;
-  for (const run of ['', 'short', RUN + '<b>', RUN + ' ', RUN + '\n', 'A'.repeat(8193), 'A'.repeat(12000), 42, null, true, [RUN], { run: RUN }, { a: 'x'.repeat(5000) }]) {
-    const res = await post(env, `${B}-${n}`, { initials: 'AAA', score: 7, run }, nextIp());
+  for (const run of ['', 'short', RUN + '<b>', RUN + ' ', RUN + '\n', 'A'.repeat(6001), 'A'.repeat(12000), 42, null, true, [RUN], { run: RUN }, { a: 'x'.repeat(5000) }]) {
+    const res = await post(env, BOARDS[n], { initials: 'AAA', score: 7, run }, nextIp());
     assert.equal(res.status, 200, JSON.stringify(run)?.slice(0, 40));
     assert.deepEqual(await res.json(), { ok: true, rank: 1, total: 1 });
-    const [row] = await board(env, `${B}-${n}`); assert.equal(row.score, 7); assert.ok(!Object.hasOwn(row, 'run')); n++;
+    const [row] = await board(env, BOARDS[n]); assert.equal(row.score, 7); assert.ok(!Object.hasOwn(row, 'run')); n++;
   }
   assert.deepEqual(runsIn(env), []);
-  await post(env, 'marble-diorama-long', { initials: 'AAA', score: 7, run: 'A'.repeat(8192) }, nextIp());
+  await post(env, BOARDS[20], { initials: 'AAA', score: 7, run: 'A'.repeat(6000) }, nextIp());
   assert.equal(runsIn(env).length, 1, 'the longest one allowed');
 });
 
@@ -190,6 +194,7 @@ test('the larger body is for the run alone, and only on these boards', async () 
   const env = makeEnv(); const big = 'A'.repeat(4000);
   assert.equal((await post(env, 'asteroids-hd', { initials: 'AAA', score: 1, run: big })).status, 413);
   assert.equal((await post(env, 'x-marble-diorama-practice', { initials: 'AAA', score: 1, run: big })).status, 413);
+  assert.equal((await post(env, 'marble-diorama-journey-7', { initials: 'AAA', score: 1, run: big })).status, 413);
   for (const body of [{ initials: 'AAA', score: 1, pad: big }, { initials: 'AAA', score: 1, run: RUN, pad: big }, [big], `"${big}"`, `{"initials":"${big}`, { initials: 'AAA', score: 1, run: 'A'.repeat(17000) }]) {
     const res = await post(env, B, body); assert.equal(res.status, 413); assert.deepEqual(await res.json(), { error: 'request too large' });
   }
@@ -240,6 +245,42 @@ test('a row that leaves the first ten loses its run, and its score stays', async
   for (const row of after.filter((r) => r.run)) assert.equal((await (await get(env, `/runs/${B}/${row.run}`)).json()).run, RUN + row.initials[1]);
 });
 
+test('only the boards of real courses keep runs, every run has an end, and impossible scores are refused there', async () => {
+  const env = makeEnv();
+  for (const game of ['marble-diorama-x1', 'marble-diorama-practice-b', 'marble-diorama-dream-20261226', 'marble-diorama-journey-7', 'marble-diorama-classic-campaign', 'marble-diorama-express-mirror-mirror']) {
+    assert.equal((await post(env, game, { initials: 'AAA', score: 300000, run: RUN }, nextIp())).status, 200, game);
+    assert.ok(!Object.hasOwn((await board(env, game))[0], 'run'), game);
+  }
+  assert.deepEqual(runsIn(env), []);
+  for (const game of BOARDS) assert.equal((await post(env, game, { initials: 'AAA', score: 200000, run: RUN }, nextIp())).status, 200, game);
+  assert.equal(runsIn(env).length, 26);
+  for (const key of runsIn(env)) assert.equal(env.ends.get(key), 730 * DAY);
+  for (const score of [200001, 999999999]) assert.equal((await post(env, B, { initials: 'XXX', score }, nextIp())).status, 400);
+  assert.equal((await post(env, 'asteroids-hd', { initials: 'XXX', score: 999999999 }, nextIp())).status, 200, 'other games as before');
+});
+
+test('a run that stood for a day rests for a month when it is pushed out, and comes back with its row', async () => {
+  const env = makeEnv(); const now = Date.now; let t = 1700000000000; Date.now = () => t;
+  try {
+    for (let i = 0; i < 10; i++) await post(env, B, { initials: 'A' + i, score: 100 + i, run: RUN + i }, nextIp());
+    t += 2 * DAY * 1000;
+    const real = await board(env); for (let i = 0; i < 10; i++) await post(env, B, { initials: 'X', score: 150000 }, nextIp());
+    assert.deepEqual(env.deletes, []); assert.equal(runsIn(env).length, 10);
+    for (const key of runsIn(env)) assert.equal(env.ends.get(key), 30 * DAY);
+    for (const row of await board(env)) assert.deepEqual(Object.keys(row), ['initials', 'score', 'ts'], 'nothing of it can be seen');
+    // the owner takes the false rows away
+    const honest = () => env.store.set(`lb:${B}`, JSON.stringify(JSON.parse(env.store.get(`lb:${B}`)).filter((r) => r.initials !== 'X')));
+    honest(); assert.deepEqual(await board(env), real, 'and all is as it was');
+    await post(env, B, { initials: 'NEW', score: 5 }, nextIp());
+    for (const key of runsIn(env)) assert.equal(env.ends.get(key), 730 * DAY, 'kept again');
+    assert.ok(!env.store.get(`lb:${B}`).includes('rest')); assert.equal((await board(env)).filter((r) => r.run).length, 10);
+    // left alone for longer than a month, the mark goes too
+    for (let i = 0; i < 10; i++) await post(env, B, { initials: 'X', score: 150000 }, nextIp());
+    t += 31 * DAY * 1000; honest(); assert.equal((await board(env)).filter((r) => r.run).length, 0);
+    await post(env, B, { initials: 'NEW', score: 6 }, nextIp()); assert.ok(!/"run"|"rest"/.test(env.store.get(`lb:${B}`)));
+  } finally { Date.now = now; }
+});
+
 test('rows from before runs existed stay as they are; a full board still works', async () => {
   const env = makeEnv(); const old = Array.from({ length: 50 }, (_, i) => ({ initials: 'OLD', score: 1000 - i, ts: i, level: 1 }));
   env.store.set(`lb:${B}`, JSON.stringify(old));
@@ -254,8 +295,8 @@ test('one post is still one post: the same limits, with and without a run', asyn
   const env = makeEnv({ limits: { write: 3, read: 2 } }); const body = { initials: 'AAA', score: 1, run: RUN };
   assert.equal((await post(env, B, body)).status, 200);
   assert.equal((await post(env, B, { ...body, score: 2 })).status, 429, 'the minute on one board');
-  assert.equal((await post(env, `${B}-b`, body)).status, 200);
-  assert.equal((await post(env, `${B}-c`, body)).status, 429, 'posts to all boards');
+  assert.equal((await post(env, BOARDS[2], body)).status, 200);
+  assert.equal((await post(env, BOARDS[4], body)).status, 429, 'posts to all boards');
   assert.equal(runsIn(env).length, 2);
   const id = JSON.parse(env.store.get(`lb:${B}`))[0].run;
   assert.equal((await get(env, `/runs/${B}/${id}`)).status, 200);

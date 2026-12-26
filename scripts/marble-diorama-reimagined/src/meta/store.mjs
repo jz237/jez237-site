@@ -94,7 +94,7 @@ export class Store {
   /** Marble unlock rules. progress is shown to the player in plain words. */
   rule(id) {
     const c = this.crystalTotal, g = this.golds, any = g > 0;
-    return { glass: { ok: true, text: 'Yours from the start' }, steel: { ok: this.world('practice').wins > 0, text: 'Finish First Light' }, wood: { ok: any, text: 'Win any gold medal' }, rubber: { ok: c >= 6, text: `Find 6 crystals (${Math.min(c, 6)} so far)` }, opal: { ok: this.data.journey.done > 0, text: 'Finish the Journey' }, galaxy: { ok: g >= 6 || c >= 18, text: `6 golds or 18 crystals. You have ${g} and ${c}` }, snow: { ok: anyWorld(this.data.orders), text: 'Make all three orders of any world' }, gilt: { ok: madeAll(this.data.orders) >= MASTERWORK, text: `Make ${MASTERWORK} orders (${madeAll(this.data.orders)} so far)` } }[id] || { ok: true, text: '' };
+    return { glass: { ok: true, text: 'Yours from the start' }, steel: { ok: this.world('practice').wins > 0, text: 'Finish First Light' }, wood: { ok: any, text: 'Win a gold medal in any world' }, rubber: { ok: c >= 6, text: `Find 6 crystals in the worlds (${Math.min(c, 6)} so far)` }, opal: { ok: this.data.journey.done > 0, text: 'Finish the Journey' }, galaxy: { ok: g >= 6 || c >= 18, text: `6 golds or 18 crystals in the worlds. You have ${g} and ${c}` }, snow: { ok: anyWorld(this.data.orders), text: 'Make all three orders of any world' }, gilt: { ok: madeAll(this.data.orders) >= MASTERWORK, text: `Make ${MASTERWORK} orders (${madeAll(this.data.orders)} so far)` } }[id] || { ok: true, text: '' };
   }
   unlocked(id) { return this.rule(id).ok; }
   /** The toymaker's orders of a world, one bit each. fresh: those this run has made for the first time; whole: the set is now complete. */

@@ -8,10 +8,10 @@ export const placeOf = (game) => (able() && PLACES.get(game)) || null;
 /** A row without usable letters has no name to say. */
 export const called = (who) => (/^[A-Z0-9]{1,3}$/.test(who) ? who : 'this run');
 const asked = new Map();
-/** The run of a row, ready to race: { who, id, first, world, time, mirror, raw, ... }, or { error: 'away' | 'gone' | 'changed' | 'broken' }.
+/** The run of a row, ready to race: { who, score, id, first, world, time, mirror, raw, ... }, or { error: 'away' | 'gone' | 'changed' | 'broken' }.
  *  All but 'away' (nobody answered) are final, and the row loses its ghost. first: it stands at the top. */
 export async function champion(game, row, courseOf, first = false) {
-  const id = row.run, place = placeOf(game); if (!id || !place) return { error: 'gone' }; if (!asked.has(id)) asked.set(id, open(game, id, place, courseOf)); const r = await asked.get(id); if (r.error === 'away') asked.delete(id); return r.error ? r : { ...r, who: row.initials, id, first };
+  const id = row.run, place = placeOf(game); if (!id || !place) return { error: 'gone' }; if (!asked.has(id)) asked.set(id, open(game, id, place, courseOf)); const r = await asked.get(id); if (r.error === 'away') asked.delete(id); return r.error ? r : { ...r, who: row.initials, score: row.score, id, first };
 }
 async function open(game, id, place, courseOf) {
   const code = await fetchRun(game, id); if (code === null) return { error: 'away' }; const r = code ? await decodeRun(code, (w) => (w === place.id ? courseOf(w) : null)) : { error: 'gone' };
@@ -19,5 +19,6 @@ async function open(game, id, place, courseOf) {
 }
 /** The nearest rows above a score that have a ghost, the nearest first. */
 export const above = (list, score, except) => (list || []).filter((e) => e.score > score && e.run && e.run !== except).reverse();
-/** What the announcer says when a race against a name from the boards is over: a key of audio.json, or null. */
-export function rivalry(r, time) { if (!r?.who) return null; const c = (t) => Math.floor(t * 100 + 1e-4), d = c(r.time) - c(time); return d < 0 ? 'outrun' : d > 0 && r.first ? 'beaten' : null; }
+/** What the announcer says when a race against a name from the boards is over: a key of audio.json, or null. The boards count
+ *  points, a race counts seconds: only who has more of both has beaten the champion. */
+export function rivalry(r, time, score) { if (!r?.who) return null; const c = (t) => Math.floor(t * 100 + 1e-4), d = c(r.time) - c(time); return d < 0 ? 'outrun' : d > 0 && r.first && score > r.score ? 'beaten' : null; }

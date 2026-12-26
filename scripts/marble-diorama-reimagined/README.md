@@ -67,6 +67,11 @@ Things to know:
   first ten rows, see `workers/game-scores/README.md`). Its ghost is raced like a run from a link, after the same checks; one that does not fit
   the course or the side of the glass only makes its row an ordinary one. Checked by `tests/champions.test.mjs` and
   `node tools/play-more.mjs champions,champphone`, both against the real service code in memory. A name is three letters, set as text.
+  The service keeps runs only for the courses it knows: a new course must be added to `RUN_BOARDS` there and deployed first (a test compares the lists).
+  A run that does not end at the finish, or comes home sooner than `soonest()` allows, is refused; a new course needs an honest gold time for that.
+  The boards rank by points and a race is about seconds, so "champion beaten" is only said when both are better.
+- The graphics device may go away at any time, also under the lid. Whoever waits for shaders waits with `stage.gone` beside them, and
+  `loadNow()` returns quietly when its stage is no longer the one in front. Checked by `node tools/play-more.mjs lamps`.
 - `NUMBERS` in `src/meta/challenge.mjs` are the course numbers inside run links: only add at the end, sixteen at most.
 - Changing a course's shape makes saved ghosts for it invalid, which is handled, but shared scores stay.
 - Files under `games/` are served by the `jez237-games` Worker. See the repository's `AGENTS.md` before releasing.

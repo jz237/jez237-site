@@ -3,13 +3,16 @@ All audio in assets/music, assets/voice and assets/sfx was made for this game wi
 
 music/*   ElevenLabs Music, model eleven_music_v2_5. Cut to bar lines, looped and normalised with ffmpeg and Python.
 voice/*   ElevenLabs Text to Speech, model eleven_v4, voice "Alistair Fox - Wizened Storyteller" (8JCUMl9Ev0c6NwL19LvI).
-          Two rounds: the first 30 lines, and 33 more ways of saying the ones heard again and again (2026-12-26).
+          Three rounds: the first 30 lines, 33 more ways of saying the ones heard again and again (2026-12-26), and 8 lines for
+          Snowbound Junction, the six classics and the champion's ghost (2026-12-26).
 sfx/*     ElevenLabs Sound Effects, model eleven_text_to_sound_v3, trimmed and normalised, except:
             splash, checkpoint                 synthesized by tools/audio-build.py
             spring, dome, hammer, assemble     ElevenLabs clips layered with synthesized or re-used parts
             hit_glass_2, hit_glass_3           re-pitched from clack_1 and hit_glass_1
+            hit_snow_1..3                      crunches out of the roll_snow take over a synthesized thump
+            train_pass                         levelled, so that a few clicks of the rail joints do not hide the train
 
 Everything else you hear (rolling texture, wind, resonances, reverb, heartbeat, small signals) is synthesized
 live by src/audio/synth.mjs and src/audio/audio.mjs. The short phrases for crystals, checkpoints and the goal, and the bells
 that join the tune at speed, are synthesized in the key of each track by src/audio/score.mjs.
-Rebuild: tools/audio-loops.py, tools/audio-build.py. Check: tools/audio-verify.py, tools/audio-check.mjs, tools/audio-mix.mjs (loudness of each world), node tools/play-more.mjs mix.
+Rebuild: tools/audio-loops.py, tools/audio-build.py (argument round3 adds the railway and the classics only). Check: tools/audio-verify.py, tools/audio-check.mjs, tools/audio-mix.mjs (loudness of each world), node tools/play-more.mjs mix.

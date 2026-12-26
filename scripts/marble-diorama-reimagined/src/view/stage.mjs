@@ -10,7 +10,7 @@ const DARK = new THREE.Lighting(); DARK.enabled = false; // for a pass that only
 const BLOOM_CAP = 5; // a glint may glow, but never enough to veil the picture
 const V1 = new THREE.Vector3(), V2 = new THREE.Vector3(), V3 = new THREE.Vector3(), RIGHT = new THREE.Vector3(), UP = new THREE.Vector3();
 export class Stage {
-  constructor(canvas) { this.canvas = canvas; this.level = 2; this.scale = 1; this.dofOn = true; this.rig = new CameraRig(1.6); this.ray = new THREE.Raycaster(); this.g = { sat: uniform(1), con: uniform(1), lift: uniform(new THREE.Vector3()), gain: uniform(new THREE.Vector3(1, 1, 1)), vig: uniform(0.3), grain: uniform(0.02), focus: uniform(40), focal: uniform(26), bokeh: uniform(2), flash: uniform(0), fade: uniform(0), fadeColor: uniform(new THREE.Color(0x0b0a0c)) }; }
+  constructor(canvas) { this.canvas = canvas; canvas.style.background = '#010101'; /* while the shaders of a new world are asked for, the canvas is drawn empty: the dark between two worlds has to stay dark, not show the page */ this.level = 2; this.scale = 1; this.dofOn = true; this.rig = new CameraRig(1.6); this.ray = new THREE.Raycaster(); this.g = { sat: uniform(1), con: uniform(1), lift: uniform(new THREE.Vector3()), gain: uniform(new THREE.Vector3(1, 1, 1)), vig: uniform(0.3), grain: uniform(0.02), focus: uniform(40), focal: uniform(26), bokeh: uniform(2), flash: uniform(0), fade: uniform(0), fadeColor: uniform(new THREE.Color(0x0b0a0c)) }; }
   /** Resolves when the graphics device is there. A world may be loaded meanwhile: what it has to paint first waits, see Kit.bake.
    *  card: a WebGPU adapter that has been asked for already. */
   init({ webgl = false, card = null } = {}) {

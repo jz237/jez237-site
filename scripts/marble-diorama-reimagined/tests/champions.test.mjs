@@ -11,6 +11,10 @@ test('which boards have ghosts', () => {
   assert.deepEqual(C.placeOf(B), { id: 'practice', mirror: false }); assert.deepEqual(C.placeOf(M), { id: 'practice', mirror: true }); for (const id of ALL) assert.ok(C.placeOf(S.gameFor(id)) && C.placeOf(S.gameFor(behind(id))), id);
   for (const x of [S.JOURNEY, S.CAMPAIGN, S.dreamGame(), 'marble-diorama-', 'asteroids', 'marble-diorama-constructor', undefined]) assert.equal(C.placeOf(x), null, x);
 });
+test('the service keeps runs for exactly the courses there are', { skip }, async () => {
+  const { kv } = service(), sent = []; for (const id of ALL.flatMap((id) => [id, behind(id)])) { assert.ok(await S.submit(S.gameFor(id), { initials: 'AAA', score: 40000, level: 1, run: code }), id); sent.push('run:' + S.gameFor(id)); }
+  assert.deepEqual([...kv.keys()].filter((k) => k.startsWith('run:')).map((k) => k.slice(0, k.lastIndexOf(':'))).sort(), sent.sort()); await S.submit(S.JOURNEY, { initials: 'AAA', score: 400000, level: 7, run: code }); assert.equal(JSON.parse(kv.get('lb:' + S.JOURNEY))[0].score, 400000);
+});
 test('rows: only a sound id counts as a run, and an ordinary row has no such field', () => {
   const l = S.clean([{ initials: 'A', score: 9, run: 'abcDEF12_-xy' }, { initials: 'B', score: 8 }, { initials: 'C', score: 7, run: '<img src=x>' }, { initials: 'D', score: 6, run: 5 }, { initials: '<b>', score: 5, run: '../../games/' }]); assert.deepEqual(l.map((e) => e.run), ['abcDEF12_-xy', undefined, undefined, undefined, undefined]); assert.ok(!Object.hasOwn(l[1], 'run')); assert.equal(l[4].initials, 'B');
   assert.equal(C.called('JEZ'), 'JEZ'); assert.equal(C.called('···'), 'this run'); assert.equal(C.called('<b>'), 'this run');
@@ -36,7 +40,11 @@ test('the score is never lost for the sake of the run', { skip }, async () => {
   s = service(); await S.submit(B, { initials: 'AAA', score: 5, level: 1, run: null }); assert.deepEqual(JSON.parse(s.seen[0][2]), { initials: 'AAA', score: 5, level: 1 }, 'without a run nothing new is said');
   let n = 0; for (const f of [async () => { n++; throw new Error('offline'); }, async () => { n++; return Response.json({ error: 'too fast' }, { status: 429 }); }]) { n = 0; globalThis.fetch = f; assert.equal(await S.submit(B, { initials: 'AAA', score: 5, level: 1, run: code }), false); assert.equal(n, 1, 'asked twice'); }
 });
+test('two who ask for a board at once share one answer', { skip }, async () => {
+  const { seen } = service(), G = S.gameFor('express'); const [a, b] = await Promise.all([S.load(G), S.load(G)]); assert.equal(a, b); assert.equal(seen.length, 1); await S.load(G); assert.equal(seen.length, 1);
+  const early = S.load(S.gameFor('silly'), true); await S.submit(S.gameFor('silly'), { initials: 'AAA', score: 5, level: 1 }); await early; assert.equal((await S.load(S.gameFor('silly'))).length, 1, 'an answer from before the signature is not kept');
+});
 test('who won, by name', () => {
   assert.equal(verdict(30.1, 31.42, 'JEZ'), 'You beat JEZ by 1.32'); assert.equal(verdict(31.92, 31.42, 'JEZ'), 'JEZ was 0.50 faster'); assert.equal(verdict(31.429, 31.42, 'JEZ'), 'A dead heat with JEZ'); assert.equal(verdict(31.92, 31.42, C.called('···')), 'This run was 0.50 faster');
-  const r = { who: 'JEZ', time: 31.42, first: true }; assert.equal(C.rivalry(r, 30), 'beaten'); assert.equal(C.rivalry({ ...r, first: false }, 30), null); assert.equal(C.rivalry(r, 32), 'outrun'); assert.equal(C.rivalry(r, 31.421), null); assert.equal(C.rivalry({ time: 5 }, 9), null); assert.equal(C.rivalry(undefined, 9), null);
+  const r = { who: 'JEZ', time: 31.42, first: true, score: 9000 }; assert.equal(C.rivalry(r, 30, 9001), 'beaten'); assert.equal(C.rivalry(r, 30, 9000), null, 'quicker, but the champion still leads'); assert.equal(C.rivalry({ ...r, first: false }, 30, 9001), null); assert.equal(C.rivalry(r, 32, 9001), 'outrun'); assert.equal(C.rivalry(r, 31.421), null); assert.equal(C.rivalry({ time: 5 }, 9), null); assert.equal(C.rivalry(undefined, 9), null);
 });

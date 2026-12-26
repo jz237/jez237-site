@@ -1,20 +1,22 @@
 // The board as a material: glazed mosaic, a fine grid, brass along every drop, enamelled brick below.
 import { THREE, U, A, gridMask, edgeDistance, fresnel, fbm } from '../../view/kit.mjs';
-import { PALETTES } from './palettes.mjs'; import { marks } from './practice-marks.mjs';
-import { uv, vec2, vec3, vec4, float, color, mix, smoothstep, step, clamp, abs, fract, floor, max, min, normalize, hash, normalWorld, normalWorldGeometry, positionWorld, cameraViewMatrix, fwidth, sin } from 'three/tsl';
+import { PALETTES } from './palettes.mjs'; import { marks } from './practice-marks.mjs'; import { relief } from './relief.mjs';
+import { uv, vec2, vec3, vec4, float, color, mix, smoothstep, step, clamp, abs, fract, floor, max, min, normalize, hash, normalWorld, normalWorldGeometry, positionWorld, cameraViewMatrix, fwidth, sin, texture } from 'three/tsl';
 const view = (n) => normalize(cameraViewMatrix.mul(vec4(n, 0)).xyz), odd = (c) => fract(c.x.add(c.y).mul(0.5)).mul(2), rnd = (c, k = 0) => hash(c.x.add(911).add(c.y.add(577).mul(1213)).add(k * 4703));
 export const palette = (course) => PALETTES[course.palette] || PALETTES.practice;
 /** How much of the finest pattern a pixel can still show (1 near, 0 far): patterns fade into their mean instead of shimmering. */
 const fine = (p, a, b) => { const w = fwidth(p); return smoothstep(b, a, max(w.x, w.y)); };
 
 export function materials(kit, course) {
-  const C = palette(course);
+  const C = palette(course), R = course.id?.startsWith('classic-') ? relief(kit, course.palette) : null;
+  /** Blue in the hollows, gold on the ridges and a breath of it along every drop: c, glazed by the lie of the land at p. Not under a bridge (its floor counts 99 tiles, see builder.cells). */
+  const lie = (c, p) => { const q = texture(R.map, p.sub(vec2(...R.from)).div(vec2(...R.size))).rg, h = q.r.sub(128 / 255).mul(2), open = step(0.5, abs(A.local.z.sub(99))); return mix(mix(c, color(C.dip), smoothstep(0.02, C.rise ?? 0.26, h.negate()).mul(0.88).mul(open)), color(C.hump), max(smoothstep(0.02, C.rise ?? 0.28, h).mul(0.8), q.g.mul(0.3)).mul(open)); };
   /** Mosaic of 4 x 4 little tiles in every square of the grid. a, b: glaze of odd and even squares. */
-  const mosaic = (o, { a = C.floor, b = C.floorB, slope = false, check = false, tone = 1, trim = true, line = C.line, gold = 0, inlay = null, ...rest } = {}) => {
+  const mosaic = (o, { a = C.floor, b = C.floorB, slope = false, check = false, tone = 1, trim = true, line = C.line, gold = 0, inlay = null, land = false, ...rest } = {}) => {
     const p = uv(), cell = floor(p), t = p.mul(4), tess = floor(t), near = fine(t, 0.12, 0.42), n = normalWorldGeometry, e = trim ? edgeDistance() : float(9);
     let c = mix(color(a), color(b), check ? odd(cell) : odd(cell).mul(0.55).add(rnd(cell).mul(0.45)));
-    if (slope) { const tilt = smoothstep(0.02, 0.4, float(1).sub(n.y).mul(4).sqrt().mul(0.5)); /* which way it leans is told by the glaze */ const lean = max(abs(n.x), abs(n.z)).add(1e-4), up = mix(color(C.floorB), color(C.line), 0.24), dir = mix(up, color(C.right), smoothstep(-0.25, 0.4, n.x.div(lean))), dz = mix(up, color(C.left), smoothstep(-0.25, 0.4, n.z.div(lean))); c = mix(c, mix(dz, dir, smoothstep(-0.2, 0.2, abs(n.x).sub(abs(n.z)))).mul(mix(float(1), rnd(cell).mul(0.08).add(0.95), near)), tilt.mul(0.4).add(0.6)); }
-    if (inlay) c = inlay(c, p);
+    if (slope) { const tilt = smoothstep(0.02, 0.4, float(1).sub(n.y).mul(4).sqrt().mul(0.5)); /* which way it leans is told by the glaze */ const lean = max(abs(n.x), abs(n.z)).add(1e-4), up = mix(color(C.floorB), color(C.line), 0.24), dir = mix(up, color(C.right), smoothstep(-0.25, 0.4, n.x.div(lean))), dz = mix(up, color(C.left), smoothstep(-0.25, 0.4, n.z.div(lean))); c = mix(c, mix(dz, dir, smoothstep(-0.2, 0.2, abs(n.x).sub(abs(n.z)))).mul(mix(float(1), rnd(cell).mul(0.08).add(0.95), near)), tilt.mul(0.4).add(0.6).mul(C.lean ?? 1)); }
+    if (land && R) c = lie(c, p); if (inlay) c = inlay(c, p);
     const bit = rnd(tess, 3), grout = gridMask(t, float(0.1)).mul(near), grid = gridMask(p, float(0.045)), rim = trim ? smoothstep(0.075, 0.06, e) : float(0), dark = trim ? smoothstep(0.075, 0.085, e).mul(smoothstep(0.13, 0.115, e)) : float(0);
     c = c.mul(mix(float(1), bit.mul(0.26).add(0.86), near)).mul(tone); c = mix(c, c.mul(0.7), grout.mul(0.7)); c = mix(c, color(line), max(grid.mul(0.8), dark.mul(0.85))); c = mix(c, color(C.metal), rim);
     const tip = vec2(bit, rnd(tess, 7)).sub(0.5).mul(0.05).mul(near), nn = normalize(normalWorld.add(vec3(tip.x, 0, tip.y).mul(float(1).sub(rim)))), dull = max(grout, max(grid, dark));
@@ -32,7 +34,7 @@ export function materials(kit, course) {
   const enamel = (c, o = {}) => kit.mat({ color: c, rough: 0.24, coat: 0.8, coatRough: 0.06, ...o }), metal = (o = {}) => kit.mat({ color: C.metal, metal: 1, rough: 0.3, ...o });
   const f = fresnel(2), glass = (c, o) => { return kit.mat({ color: mix(color(c), color(0xffffff), f.mul(0.35)), rough: 0.05, coat: 1, coatRough: 0.03, opacity: clamp(f.mul(0.62).add(0.24), 0, 0.92), emissive: color(c).mul(0.1), side: THREE.DoubleSide, env: 1.4, ...o }); };
   const s = { course: true }, cheq = { a: 0xf7f2e6, b: 0x16151b, check: true, line: 0x16151b }, m = {
-    floor: mosaic(s, course.palette === 'practice' ? { inlay: marks(kit) } : {}), ramp: mosaic(s, { slope: true }), floor2: mosaic(s, { a: C.accent, b: C.accentB }), floor3: mosaic(s, { a: C.left, b: C.up }), check: mosaic(s, cheq), deep: mosaic(s, { a: 0x14131a, b: 0x1b1a24, line: 0x50452c }), side: brick(s),
+    floor: mosaic(s, { land: true, ...(course.palette === 'practice' ? { inlay: marks(kit) } : {}) }), ramp: mosaic(s, { slope: true, land: true }), floor2: mosaic(s, { a: C.accent, b: C.accentB }), floor3: mosaic(s, { a: C.left, b: C.up }), check: mosaic(s, cheq), deep: mosaic(s, { a: 0x14131a, b: 0x1b1a24, line: 0x50452c }), side: brick(s),
     pipe: glass(C.pipe, s), glass: glass(0xdff2ff, s), funnel: enamel(C.pipe, { ...s, side: THREE.DoubleSide, color: mix(color(C.pipe), color(C.low), smoothstep(0.2, 2.2, uv().y).mul(0.75)) }), metal: metal(s), rail: C.rail ? enamel(C.rail, { ...s, rough: 0.16, coat: 1 }) : metal({ ...s, rough: 0.28, metal: 0.75 }), wall: enamel(C.sideZ, s), channel: enamel(C.floor, s), accent: enamel(C.accent, s), ice: mosaic(s, { a: 0xe6f6ff, b: 0xd2ecfa, line: 0x8fc4de }), sticky: enamel(0x6b4a2a, s), bouncy: enamel(0xd9483a, s),
   };
   // moving pieces do not take part in the assembly by themselves (pieces.mjs lowers them in), and are lifted a shade so that they stand out

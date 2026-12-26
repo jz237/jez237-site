@@ -28,7 +28,7 @@ export class CourseBuilder {
   constructor(meta) {
     this.meta = { gravity: 28, slope: 1, baseY: null, thick: 1.4, time: 60, ...meta };
     this.bufs = new Map(); // `${mat}|${kind}` -> Buf, kind: top | skirt | ghost(no collision)
-    this.pieces = 0; this.movers = []; this.props = []; this.zones = []; this.crystals = []; this.actors = []; this.path = []; this.decor = []; this.checkpoints = [];
+    this.pieces = 0; this.movers = []; this.props = []; this.zones = []; this.crystals = []; this.actors = []; this.path = []; this.decor = []; this.checkpoints = []; this.havens = [];
     this.ids = new Map();
   }
   buf(mat, kind) { const k = mat + '|' + kind; if (!this.bufs.has(k)) this.bufs.set(k, new Buf()); return this.bufs.get(k); }
@@ -247,7 +247,8 @@ export class CourseBuilder {
   // ---------- zones (boxes are {x,y,z,w,h,d}: min corner and size, tested against the marble centre) ----------
   zone(z) { this.zones.push(z); return z; }
   wind({ box, force, period = 0, on = 1, phase = 0 }) { return this.zone({ kind: 'wind', box, force, period, on, phase }); }
-  boost({ box, dir, speed = 16 }) { return this.zone({ kind: 'boost', box, dir: norm(dir), speed }); }
+  /** free: seconds for which steering does nothing after the push (the mouth of a pipe: no key held can pull a marble back in). */
+  boost({ box, dir, speed = 16, free = 0 }) { return this.zone({ kind: 'boost', box, dir: norm(dir), speed, ...(free ? { free } : {}) }); }
   bouncePad({ box, up = 13 }) { return this.zone({ kind: 'bounce', box, up }); }
   /** Catapult: throws a marble that enters the box so that it lands on `to` after `t` seconds. hold = seconds it is caught in the middle first. */
   launch({ box, to, t = 1.2, hold = 0 }) { return this.zone({ kind: 'launch', box, to, t, ...(hold ? { hold } : {}) }); }
@@ -258,6 +259,8 @@ export class CourseBuilder {
   /** Deadly region (ink pool, lava, void slit). cause: 'ink' | 'void' | 'laser' */
   hazard({ box, cause = 'ink' }) { return this.zone({ kind: 'hazard', box, cause }); }
   checkpoint({ box, spawn }) { this.checkpoints.push({ box, spawn }); }
+  /** A checkpoint nobody hears of: whoever comes through is put back here after a fall, but it pays nothing, says nothing and is not one of the numbered marks that splits and ghosts are compared by. */
+  haven({ box, spawn }) { this.havens.push({ box, spawn }); }
   goal({ box, look = 'gate', yaw = 0 }) { this.goalZone = { box, look, yaw }; }
   crystal(...ps) { for (const p of ps) this.crystals.push(p); }
 
@@ -284,7 +287,7 @@ export class CourseBuilder {
     for (const w of this.path) for (const k of ['or', 'then']) if (typeof w[k] === 'string') { const i = this.path.findIndex((q) => q.name === w[k]); if (i < 0) throw new Error(`${this.meta.id}: no waypoint called ${w[k]}`); w[k] = i; }
     const m = this.meta; if (!m.spawn) throw new Error(m.id + ': spawn missing'); if (!this.goalZone) throw new Error(m.id + ': goal missing');
     const lowTop = Math.min(...statics.filter((s) => s.kind === 'top').flatMap((s) => { let q = 1e9; for (let k = 1; k < s.positions.length; k += 3) q = Math.min(q, s.positions[k]); return q; }));
-    return { ...m, statics, movers: this.movers, props: this.props, zones: this.zones, crystals: this.crystals, actors: this.actors, path: this.path, decor: this.decor, checkpoints: this.checkpoints, goal: this.goalZone, bounds: { min, max }, killY: m.killY ?? lowTop - 7, pieces: hi - lo + 1, orderRange: [lo, hi] };
+    return { ...m, statics, movers: this.movers, props: this.props, zones: this.zones, crystals: this.crystals, actors: this.actors, path: this.path, decor: this.decor, checkpoints: this.checkpoints, havens: this.havens, goal: this.goalZone, bounds: { min, max }, killY: m.killY ?? lowTop - 7, pieces: hi - lo + 1, orderRange: [lo, hi] };
   }
 }
 function mix(a, b) { const s = [0, 0, 0]; for (const p of [...a, ...b]) for (let i = 0; i < 3; i++) s[i] += p[i] / 8; return s; }

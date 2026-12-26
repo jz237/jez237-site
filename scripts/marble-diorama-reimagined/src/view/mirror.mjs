@@ -1,9 +1,10 @@
 // The looking glass. The finished picture is turned left to right by the browser (the canvas itself knows nothing of it),
 // and every hand, ear and label that thinks in screen space asks side.x which way right is. The race underneath, its
 // ghosts, replays and autopilot are exactly those of the ordinary world.
-import { h, svg } from '../ui/dom.mjs'; import { behind } from '../meta/store.mjs'; import { gameFor } from '../meta/scores.mjs';
+import { h, svg } from '../ui/dom.mjs'; import { behind, shelfOf } from '../meta/store.mjs'; import { gameFor } from '../meta/scores.mjs';
 /** 1 in the ordinary world, -1 through the glass. Multiply anything that points right on the screen by it. */
 export const side = { x: 1 };
+const kind = (id) => (shelfOf(id) === 'classics' ? 'course' : 'world');
 const FACE = '<ellipse cx="12" cy="8.600" rx="5.600" ry="6.600"/><path d="M12 15.200v6.300M10.300 21.500h3.400M9.300 8.200c.3-1.700 1.200-2.800 2.500-3.200"/>';
 
 export class LookingGlass {
@@ -19,7 +20,7 @@ export class LookingGlass {
   /** The Journey and the dreams stay on this side; a run somebody sent decides for itself. */
   forRace(s) { return s.mirror ?? (['solo', 'duel', 'watch'].includes(s.kind) && this.shows(s.item)); }
   dress(it, tag) {
-    const on = this.shows(it), open = this.opened(it), b = this.button; tag.classList.toggle('silvered', on); b.hidden = !open; /* a closed one would only be a riddle: the first finish of a world tells of it */ b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', 'Looking glass: play this world mirrored'); b.title = on ? 'Back through the looking glass (G)' : 'Play it mirrored, in the looking glass (G)';
+    const on = this.shows(it), open = this.opened(it), b = this.button; tag.classList.toggle('silvered', on); b.hidden = !open; /* a closed one would only be a riddle: the first finish of a world tells of it */ b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', `Looking glass: play this ${kind(it.id)} mirrored`); b.title = on ? 'Back through the looking glass (G)' : 'Play it mirrored, in the looking glass (G)';
     if (on) { const c = tag.querySelector('.classic'); if (c) c.textContent = c.textContent.split(' · ')[0] + ' · in the looking glass'; }
   }
   toggle() {
@@ -36,7 +37,7 @@ export class LookingGlass {
     const a = on ? 0 : 180, at = (d, z) => `perspective(1800px) translateZ(${z}px) rotateY(${a + d}deg)`; this.moving = this.view.animate([{ transform: at(0, 0), easing: 'cubic-bezier(.5,0,.8,.6)' }, { transform: at(90, -260), easing: 'cubic-bezier(.2,.4,.4,1)' }, { transform: at(180, 0) }], { duration: 760 });
   }
   /** Said once, on the first finish of a world: what else that opened. */
-  news(s, rec) { return s.kind === 'solo' && !s.mirror && rec.best && rec.previous === null && this.opened(s.item) ? 'New on this world’s card: a looking glass, to play it mirrored' : null; }
+  news(s, rec) { return s.kind === 'solo' && !s.mirror && rec.best && rec.previous === null && this.opened(s.item) ? `New on this ${kind(s.course.id)}’s card: a looking glass, to play it mirrored` : null; }
   /** The boards behind the glass, for the worlds that are open there. */
   boards(items) { const S = this.g.store; return items.filter((i) => this.opened(i) && (S.settings.glass || S.world(behind(i.id)).wins > 0)).map((i) => ({ name: `${i.name}, mirrored`, game: gameFor(behind(i.id)) })); }
   /** Which board belongs to what is on the table. */

@@ -526,6 +526,7 @@ export class GameAudio {
    *   'train_bell' one burst (1.2 s) of the crossing bell: ask as often as you like while a gate is down, it rings again when the last
    *                burst is over and grows quieter the longer it goes on; n = which gate, each keeps its own time
    *   'train_pass' the train going by (4.3 s, loudest 1.5 s in: ask about that long before it is nearest), at most every 5 s
+   *   'train_mind', 'train_ontime' not sounds but the toymaker's lines 'Mind the train!' and 'Right on time.', each at most every 25 s
    * All are placed at pos, so far trains are faint; a call too far away to be heard does not use up the wait. */
   decor(name, pos, n = 0) {
     if (!this.ctx) return;
@@ -536,6 +537,7 @@ export class GameAudio {
   }
 
   _train(name, pos, n) {
+    if (name === 'train_mind' || name === 'train_ontime') return void this.say(name === 'train_mind' ? 'train' : 'ontime', { priority: 1 });
     const key = name === 'train_bell' ? name + n : name, now = performance.now(), T = (this._trains ||= {}), s = (T[key] ||= { at: -1e9, runs: 0 }), since = now - s.at;
     const wait = { train_whistle: 14000, train_bell: 1250, train_pass: 5000 }[name];
     if (!wait || since < wait || (pos && this._place(pos).gain < 0.03)) return;

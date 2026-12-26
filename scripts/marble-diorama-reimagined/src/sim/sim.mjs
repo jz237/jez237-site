@@ -93,6 +93,7 @@ export class Sim {
       if (age > d) { if (!o.fall) { o.c.setEnabled(false); this.emit('crumble', { pos: o.pose.p }); } o.fall = age - d; o.pose = { p: add(o.pose.p, [0, -14 * o.fall ** 2, 0]), q: o.pose.q }; o.solid = clamp(1 - o.fall * 1.2); }
       if (age > d + back) { o.touched = -1; o.fall = 0; o.solid = 1; o.shake = 0; o.c.setEnabled(true); o.pose = moverPose(m, this.t, { p: null, q: null }); this.emit('blink', { pos: o.pose.p, on: true }); }
     }
+    const q0 = o.prev.q, q1 = o.pose.q; if (q0[0] * q1[0] + q0[1] * q1[1] + q0[2] * q1[2] + q0[3] * q1[3] < 0) o.pose.q = q1.map((x) => -x); // the same attitude has two signs: a change of sign would be taken for a whole turn within one step, and fling whatever rides on the piece
     if (o.fall) o.body.setTranslation(V(o.pose.p), true); else { o.body.setNextKinematicTranslation(V(o.pose.p)); o.body.setNextKinematicRotation(Q(o.pose.q)); }
   }
   /** A piece with `wake: {boxes, rise, fall, sink}` lies `sink` units under its place until a marble enters one of the boxes, comes up within `rise` seconds and goes down again when all have left. */
@@ -162,10 +163,10 @@ export class Sim {
     if (z.kind === 'reverse' || !inBox(z.box, p)) return;
     if (z.kind === 'award') return this.award(z, m);
     const key = this.course.zones.indexOf(z); if ((m.cooldown[key] || 0) > this.t) return;
-    if (z.kind === 'boost') { const s = dot(m.v, z.dir); if (s < z.speed) m.body.setLinvel(V(add(sub(m.v, mul(z.dir, s)), mul(z.dir, z.speed))), true); m.cooldown[key] = this.t + 0.35; m.push = { dir: z.dir, until: this.t + 0.3 }; this.emit('boost', { i: m.i, pos: p, dir: z.dir }); }
+    if (z.kind === 'boost') { const s = dot(m.v, z.dir); if (s < z.speed) m.body.setLinvel(V(add(sub(m.v, mul(z.dir, s)), mul(z.dir, z.speed))), true); m.cooldown[key] = this.t + 0.35; m.push = { dir: z.dir, until: this.t + 0.3 }; if (z.free) m.flight = Math.max(m.flight, z.free); this.emit('boost', { i: m.i, pos: p, dir: z.dir }); }
     else if (z.kind === 'bounce') { m.body.setLinvel({ x: m.v[0], y: z.up, z: m.v[2] }, true); m.cooldown[key] = this.t + 0.4; m.peakY = p[1]; m.soft = this.t + 6; this.emit('bounce', { i: m.i, pos: p }); }
     else if (z.hold && !this.held(z, m)) return; // a catapult that first catches the marble
-    else if (z.kind === 'launch') { const d = sub(z.to, p), t = z.t; m.body.setLinvel({ x: d[0] / t, y: d[1] / t + 0.5 * this.course.gravity * t, z: d[2] / t }, true); m.flight = t * 0.96; m.cooldown[key] = this.t + 1; m.soft = this.t + t + 0.6; this.emit('launch', { i: m.i, pos: p, to: z.to, dur: t }); }
+    else if (z.kind === 'launch') { const d = sub(z.to, p), t = z.t; m.body.setLinvel({ x: d[0] / t, y: d[1] / t + 0.5 * this.course.gravity * t, z: d[2] / t }, true); m.flight = Math.max(t * 0.96, z.free || 0); m.cooldown[key] = this.t + 1; m.soft = this.t + t + 0.6; this.emit('launch', { i: m.i, pos: p, to: z.to, dur: t }); }
   }
   /** Points for a feat, once per marble and `group`: for landing here out of a real jump, or with z.pass for coming through. points: one number, or one for every strip of z.step units along z.axis from z.from on. */
   award(z, m) {
@@ -199,6 +200,7 @@ export class Sim {
     if (m.mode === MODE.rolling || m.mode === MODE.dizzy) {
       this.course.crystals.forEach((c, k) => { if (!this.taken[k] && dist(c, p) < 1.05) { this.taken[k] = 1; this.crystalCount++; m.crystals++; m.score += 1000; this.emit('crystal', { i: m.i, pos: c, k }); } });
       this.course.checkpoints.forEach((c, k) => { const had = m.check ?? -1; if (k > had && inBox(c.box, p)) { m.check = k; m.safe = { p: c.spawn.slice(), t: this.t }; m.history = [m.safe]; m.score += 500 * (k - had); this.emit('checkpoint', { i: m.i, k, pos: c.spawn }); } });
+      for (const c of this.course.havens || []) if (inBox(c.box, p)) { if (m.haven !== c) { m.haven = c; m.safe = { p: c.spawn.slice(), t: this.t }; m.history = [m.safe]; } } else if (m.haven === c) m.haven = null;
       if (inBox(this.course.goal.box, p) && this.phase === 'run') this.finish(m);
     }
   }
@@ -215,11 +217,23 @@ export class Sim {
     for (const o of this.movers) {
       const m = o.m, s = m.shape; if (m.ghost || !m.motion.length) continue;
       const slow = m.motion.every((k) => k.type === 'spin') && ['bar', 'box', 'cross'].includes(s.type) && moverPeriod(m) / (s.type === 'cross' ? 4 : 2) > 2.2; if (slow !== soon > 0) continue;
-      if (!o.sweep || slow) { const T = slow ? soon : moverPeriod(m), t0 = slow ? this.t : 0, n = Math.min(200, Math.max(24, Math.ceil(T / 0.05))), off = s.type === 'hammer' ? [0, -s.arm, 0] : [0, 0, 0]; let reach; if (s.type === 'box') reach = Math.hypot(...s.size) / 2; else if (s.type === 'bar') reach = Math.hypot(s.len, s.h, s.w) / 2; else if (s.type === 'wedge') reach = Math.hypot(...s.size) / 2; else reach = Math.hypot(s.r, (s.h || 0) / 2);
+      if (!o.sweep || slow) { const T = slow ? soon : moverPeriod(m), t0 = slow ? this.t : 0, n = Math.min(200, Math.max(24, Math.ceil(T / 0.05))), off = s.type === 'hammer' ? [0, -s.arm, 0] : [0, 0, 0]; let reach; if (s.type === 'box') reach = Math.hypot(...s.size) / 2; else if (s.type === 'bar') reach = Math.hypot(s.len, s.h, s.w) / 2; else if (s.type === 'wedge') reach = Math.hypot(...s.size) / 2; else if (s.type === 'ridge' || s.type === 'mallet') reach = Math.hypot(s.w, s.len, s.h); else reach = Math.hypot(s.r, (s.h || 0) / 2);
         o.sweep = { reach: reach + r, shape: ['hammer', 'ring', 'gear', 'cross'].includes(s.type) ? new r0.Cylinder(s.h / 2, s.r) : this.shapeDesc(s, false).shape, at: Array.from({ length: n }, (_, k) => { const q = moverPose(m, t0 + (k / n) * T, { p: null, q: null }); return { p: add(q.p, qRot(q.q, off)), q: q.q }; }) }; }
       for (const q of o.sweep.at) if (dist(q.p, at) < o.sweep.reach && o.sweep.shape.intersectsShape(V(q.p), Q(q.q), this.big, V(at), { x: 0, y: 0, z: 0, w: 1 })) return true;
     }
     return false;
+  }
+  /** Would a marble put down at p and left alone still be on the board after six seconds? Follows it down the slope with rays, on fixed terrain only: walls stop it, a bead or a guard rail does not count. */
+  stays(p) {
+    const c = this.course, w = this.world, dt = 1 / 20, still = (o) => this.info.get(o.handle)?.kind === 'static'; let [x, y, z] = p, vx = 0, vz = 0, idle = 0;
+    for (let t = 0; t < 6; t += dt) {
+      const h = w.castRayAndGetNormal(new this.R.Ray({ x, y: y + 0.3, z }, { x: 0, y: -1, z: 0 }), 5, true, undefined, undefined, undefined, undefined, still); if (!h) return false; y = y + 0.3 - h.timeOfImpact + R;
+      const n = h.normal, s = c.slope < 0 !== this.zoneOf('reverse', [x, y, z]) ? -Math.abs(c.slope || 1) : 1, a = c.gravity * n.y * s * dt * 5 / 7, v = Math.hypot(vx, vz), slow = 1 - (1 + (v < 1.5 ? 1.2 : 0)) * dt; // a rolling ball, and a little less braking than controlMarble has
+      vx = (vx + a * n.x) * slow; vz = (vz + a * n.z) * slow; const u = Math.hypot(vx, vz); if (u < 0.05) { if ((idle += dt) > 0.3) return true; continue; } idle = 0;
+      const o = w.castRayAndGetNormal(new this.R.Ray({ x, y, z }, { x: vx / u, y: 0, z: vz / u }), R + u * dt, true, undefined, undefined, undefined, undefined, still); if (o && o.normal.y < 0.6) { const k = Math.hypot(o.normal.x, o.normal.z) || 1, i = o.normal.x / k, j = o.normal.z / k, d = Math.min(0, vx * i + vz * j); vx -= d * i; vz -= d * j; }
+      x += vx * dt; z += vz * dt;
+    }
+    return true;
   }
   // Safe ground = still solid under a cross of points around the marble, on fixed terrain, away from danger.
   remember(m) {
@@ -229,7 +243,7 @@ export class Sim {
     for (const z of this.course.zones) if (z.kind === 'well' && dist(z.pos, m.p) < z.r + 0.5) return;
     for (const a of this.actors) if (a.danger && dist(a.p, m.p) < 3.5) return;
     for (const [dx, dz] of [[1.1, 0], [-1.1, 0], [0, 1.1], [0, -1.1]]) { const h = this.world.castRay(new this.R.Ray({ x: m.p[0] + dx, y: m.p[1] + 0.3, z: m.p[2] + dz }, { x: 0, y: -1, z: 0 }), 1.6, true, undefined, undefined, undefined, m.body); if (!h || this.info.get(h.collider.handle)?.kind !== 'static') return; }
-    if (this.swept(m.p)) return;
+    if (this.swept(m.p) || (m.n[1] < 0.9999 && !this.stays(m.p))) return;
     m.history.push({ p: add(m.p, [0, 0.35, 0]), t: this.t }); if (m.history.length > 8) m.history.shift();
     m.safe = m.history[Math.max(0, m.history.length - 2)];
   }
@@ -282,7 +296,7 @@ export class Sim {
   }
   respawn(m) {
     const p = m.safe.p; m.body.setEnabled(true); m.body.setTranslation(V(p), true); m.body.setLinvel({ x: 0, y: 0, z: 0 }, true); m.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
-    m.mode = MODE.rolling; m.p = p.slice(); m.v = [0, 0, 0]; m.vBefore = [0, 0, 0]; m.air = 0; m.peakY = p[1]; m.grounded = false; m.flight = 0; m.lastImpact = this.t; m.shield = this.t + 1.5; m.nest = true; this.emit('respawn', { i: m.i, pos: p });
+    m.mode = MODE.rolling; m.p = p.slice(); m.v = [0, 0, 0]; m.vBefore = [0, 0, 0]; m.air = 0; m.peakY = p[1]; m.grounded = false; m.flight = 0; m.lastImpact = this.t; m.again = m.back && dist(m.back, p) < 4 ? (m.again || 0) + 1 : 0; m.back = p.slice(); m.shield = this.t + 1.5 + Math.min(3, m.again); /* back at the same place again: creatures leave it alone a little longer each time */ m.nest = true; this.emit('respawn', { i: m.i, pos: p });
   }
   finish(m) {
     this.advance(m, this.path.length); m.mode = MODE.finished; m.finishT = this.t; m.paid = this.opt.timed ? Math.max(0, m.time - (this.course.grace || 0)) : 0; /* the clock's last `grace` seconds are there to get home in, not to be paid for: scores stay comparable */ m.score += 2500 + Math.round(m.paid * 100) + (m.falls === 0 ? 2000 : 0);

@@ -7,6 +7,7 @@ import { materials } from './railway/surfaces.mjs';
 import * as B from './railway/buildings.mjs';
 import { L, look, at, lathe, cyl, box, pillow, H } from './railway/make.mjs';
 import { track, viaduct, trestle, mouth, telegraph, signals, readClock } from './railway/line.mjs';
+import { sounds } from './railway/sounds.mjs'; import { signs } from './railway/signs.mjs';
 import { woods } from './railway/nature.mjs';
 import { runningGear, chimneys, folk, desk } from './railway/life.mjs';
 import { mover, prop, actor } from './railway/pieces.mjs';
@@ -29,11 +30,11 @@ function decor(course, kit) {
   }
   m.in(at(22, land.height(22, 53) + 0.05, 53)); B.green(m); m.out(); const roof = (x, z) => land.height(x, z) + 4.2; for (const [a, b, c, d] of [[18.5, 43, 22, 51.6], [18, 60.5, 22, 54.4], [33.5, 45, 23.6, 52], [14.5, 51, 20.6, 53]]) m.string([a, roof(a, b), b], [c, land.height(22, 53) + 5, d], { sag: 1.1, colors: [0xffb050, 0xff5a3c, 0xffd070, 0x6fc0ff, 0x7dffa0], gap: 0.75, power: 0.7 });
   gallery(m, one('gallery')); pit(m, one('pit')); yard(m, one('shedYard'), land); track(m, course); viaduct(m, one('viaduct'), land.height); trestle(m, one('trestle'), land.height); telegraph(m, course, land.height);
-  const sig = signals(kit, m, course), gear = runningGear(kit, course), people = folk(kit, land, B.Town), panel = desk(kit, course), trees = woods(kit, course, land); G.add(landMesh(kit, land), riverMesh(kit, land), board(kit, land)); const built = m.mesh(kit); G.add(built, sig.object, gear.object, people.object, panel.object, trees.object, chimneys(kit, m.smokes), lamps.bake(kit));
+  const names = signs(kit, m, course), sig = signals(kit, m, course), gear = runningGear(kit, course), people = folk(kit, land, B.Town), panel = desk(kit, course), trees = woods(kit, course, land); G.add(landMesh(kit, land), riverMesh(kit, land), board(kit, land)); const built = m.mesh(kit); G.add(built, names.object, sig.object, gear.object, people.object, panel.object, trees.object, chimneys(kit, m.smokes), lamps.bake(kit));
   G.add(kit.motes({ count: 1500, box: [[-24, 2, -20], [86, 48, 104]], size: 0.17, colors: [0xffffff, 0xcfe0ff], drift: [0.35, -0.9, 0.15], sway: 0.9, opacity: 0.55, glow: 0.8, additive: false }), kit.motes({ count: 420, box: [[-17, -9, -17], [17, 13, 17]], size: 0.075, colors: [0xffffff, 0xdbe8ff], drift: [0.4, -1, 0.2], sway: 0.6, opacity: 0.8, glow: 0.9, additive: false, follow: true }));
-  const locos = [0, 1, 2, 3].map((k) => course.movers.findIndex((q) => q.id === 'loco' + k)), T = tracks(); let clock = 0, last = -1;
+  const locos = [0, 1, 2, 3].map((k) => course.movers.findIndex((q) => q.id === 'loco' + k)), hear = sounds(locos, course.movers.flatMap((q, i) => (/^flat/.test(q.id) ? [i] : []))), T = tracks(); let clock = 0, last = -1;
   return { object: G, land, trees: trees.trees, update(dt, { info, stage }) {
-    clock = readClock(stage, locos, clock); sig.update(dt, clock); gear.update(dt, stage); people.update(U.time.value); panel.update(dt, stage, locos, gear.speed, sig.ring);
+    clock = readClock(stage, locos, clock); sig.update(dt, clock); gear.update(dt, stage); people.update(U.time.value); panel.update(dt, stage, locos, gear.speed, sig.ring); hear(dt, clock, stage, info); names.update(stage);
     for (let j = 0; j < 2; j++) { const c = course.crossings[j].pos, r = sig.ring[j]; S.glowAt.array[4 + j].set(c[0], c[1] + 2.4, c[2] - 3.6, 8); S.glowOf.array[4 + j].set(1, 0.09, 0.04).multiplyScalar(r * (2.2 + Math.sin(U.time.value * 16.8) * 0.8)); }
     for (const q of info) if (q.alive && q.grounded) T.press(q.pos[0], q.pos[2], 0.34, 1);
   } };
