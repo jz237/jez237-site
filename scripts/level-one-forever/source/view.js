@@ -17,6 +17,10 @@ import {Negative,makeProbe,frameSun} from './photography.js'
 import {Still} from './still.js'
 import {prime,drained} from './preflight.js'
 import {Mirror} from './reflect.js'
+import {Lookout} from './lookout.js'
+import {aimAt} from './pin.js'
+import {handoff} from './cadence.js'
+import {placeScene} from './dispatch.js'
 import composite from './composite.glsl'
 const {sin,cos,PI,abs,max,min,round}=Math
 const later=()=>new Promise(res=>threaded?setTimeout(res,1):requestAnimationFrame(res))
@@ -50,6 +54,7 @@ class Stage{
     if(!low){geology(this);botany(this)}
     this.sea=new Sea(this)
     this.air=new Air(this)
+    if(!low)this.lookout=new Lookout(this,compact)
     this.keeper=new Keeper(this);if(!low)this.detail.rig(this.keeper.rig);this.lantern=new Lantern(this)
   }
   async assemble(){
@@ -71,13 +76,19 @@ class Stage{
     }
     await later()
     this.animal=new Leviathan(this)
-    if(!this.low)ivyAtDistance(this)
+    if(!this.low){ivyAtDistance(this);this.detail.coast(this.scene)}
   }
   update(s,v){
     this.time.value=s.time
     const {camera,low,sun}=this
     camera.aspect=v.aspect;camera.fov=low?39:34
-    const arm=.5*v.height/Math.tan(PI*camera.fov/360)
+    // Zoom through the lens once the subject is close. The physical camera
+    // never has to enter the lamp, the keeper or the flower box.
+    let arm=.5*v.height/Math.tan(PI*camera.fov/360)
+    if(!low&&v.pin&&arm<v.pin.distance){
+      arm=v.pin.distance
+      camera.fov=360/PI*Math.atan(.5*v.height/arm)
+    }
     const x=v.x,y=v.y,ax=v.azimuth,el=v.elevation
     camera.near=max(.035,arm*.0025);camera.far=max(260,arm*3.2)
     camera.position.set(x+arm*sin(ax)*cos(el),Math.max(SEA+.63,y+arm*sin(el)),v.z+arm*cos(ax)*cos(el))
@@ -109,6 +120,7 @@ class Stage{
     this.keeper.update(s);this.lantern.update(s,v)
     this.sea.update(v,s);this.air.update(v,s,dx,dz);this.animal?.update(s,v)
     for(let fn of this.dynamic)fn(s,v)
+    placeScene(this.scene)
   }
 }
 export class Director{
@@ -144,7 +156,7 @@ export class Director{
   }
   async load(s,progress=()=>{}){
     if(!this.r)return
-    const tex={close:{value:0}}
+    const tex={close:{value:0},hdr:this.hdr}
     try{
       await materialSet(skyPlates,tex,this.lowPower)
       this.loaded=1;progress(2)
@@ -187,14 +199,32 @@ export class Director{
           renderer.setRenderTarget(null)
           await later()
         }
+        stage.lookout?.prepare(this.r,stage)
         prime(this,stage,index===4?this.modernRT:this.earlyRT)
         this.stages[index]=stage
         await later()
       }
       // The accelerated era dial exercises mixed retro/3D frames, too.
+      const check=threaded&&!this.lowPower&&this.quality==='auto'&&this.w*this.h>4590000
+      let slow=0
       for(let i of [.5,1.5,2.5,3.5]){
+        const start=performance.now()
         const demo=new Journey();demo.start();demo.era=i
         this.draw(demo,0,true)
+        if(check){
+          const stamp=performance.now()
+          await later()
+          const transfer=performance.now()-stamp
+          if(transfer>22&&transfer<102&&stamp-start<16)slow++
+        }
+      }
+      if(slow>=3){
+        this.limitTransfers()
+        // Warm the exact surface used on the crossing. Fix the dimensions
+        // before input begins, including the high-detail bell and harbour.
+        const pass=new Journey()
+        pass.start();pass.era=4;pass.hero.x=278
+        this.draw(pass,0,true);await later()
       }
       if(this.liveWidth<this.w&&this.quality!=='light')this.preparePhoto()
       this.still.prepare(this)
@@ -202,6 +232,7 @@ export class Director{
       this.loaded=5
     }catch(err){this.error=String(err);console.error(err)}
   }
+  aim(key,side){return aimAt(this.stages[4],key,side)}
   preparePhoto(){
     if(this.photoRT)return
     // Heads and hardware can fill a 4K display. Accumulating the jittered
@@ -215,7 +246,20 @@ export class Director{
     this.r.initRenderTarget(this.negative.contact)
     this.negative.resize(this.modernRT)
   }
+  limitTransfers(){
+    if(this.limitedTransfer)return
+    this.limitedTransfer=true
+    this.size(...this.dimensions)
+  }
+  output(still){
+    const ratio=handoff(this.w,this.h,this.limitedTransfer&&this.quality==='auto',still)
+    const w=round(this.w*ratio),h=round(this.h*ratio)
+    if(this.canvas.width===w&&this.canvas.height===h)return
+    this.r.setSize(w,h,false)
+    this.u.pixel.value.set(1/w,1/h)
+  }
   size(width,height,deviceRatio=globalThis.devicePixelRatio||1){
+    this.dimensions=[width,height,deviceRatio];this.pair=null
     if(this.liveRT){this.modernRT=this.liveRT;this.liveRT=null}
     const cheap=this.quality==='light'
     const high=this.quality==='fine'
@@ -224,18 +268,22 @@ export class Director{
     const ratio=min(deviceRatio,density,Math.sqrt(budget/(width*height)))
     // Preserve the crossing's pixel budget on HiDPI displays even when the
     // compositor and the stationary view have room for native pixels.
-    const motion=this.lowPower?.83:min(1,1.4/ratio,Math.sqrt(5250000/(width*height))/ratio)
+    const limit=this.limitedTransfer&&width*height*ratio*ratio>4590000?2822400:5250000
+    const motion=this.lowPower?.83:min(1,1.4/ratio,Math.sqrt(limit/(width*height))/ratio)
     this.pixelRatio=ratio
     if(this.aspect!==width/height&&this.retroTex)for(const tex of this.retroTex)tex.dispose()
     this.aspect=width/height
     const w=this.w=round(width*ratio),h=this.h=round(height*ratio)
+    const preview=handoff(w,h,this.limitedTransfer&&this.quality==='auto',false)
+    this.quarters=round(w*preview)*2===w&&round(h*preview)*2===h
     if(this.r){
       if(this.photoRT&&(w!==this.photoRT.width||h!==this.photoRT.height||cheap)){
         this.photoRT.dispose();this.photoRT=null
         this.negative.stillContact.dispose()
       }
       this.still.reset()
-      if(this.canvas.width!==w||this.canvas.height!==h)this.r.setSize(w,h,false);this.u.aspect.value=width/height;this.u.pixel.value.set(1/w,1/h)
+      this.output(false)
+      this.u.aspect.value=width/height
       let ww=round(min(w,451*this.aspect))
       this.earlyRT.setSize(ww,round(ww/this.aspect))
       const quality=cheap?.68:high?1:this.scale*motion
@@ -260,14 +308,48 @@ export class Director{
     if(!locked){
       stage.detail.update(v,this.quality,this.scale)
       stage.update(s,v)
+      if(i===4&&this.exposing)stage.lookout.expose(r,stage)
       if(i===4)this.mirror.paint(r,stage,v,this.lowPower,this.quality!=='light'&&(v.fixed||this.scale>.57))
     }
-    r.shadowMap.autoUpdate=!locked
+    // Preserve the last light projection while reusing it. Only do this
+    // for one frame and within the inner part of the light's footprint.
+    const shade=i===4&&v.recover&&!v.fixed&&!this.heldShadow&&
+      Math.abs(this.shadowX-v.x)<.79&&Math.abs(this.shadowY-v.y)<.36&&Math.abs(v.width-this.shadowSpan)<.68
+    if(i===4){
+      this.heldShadow=!!shade
+      if(!shade){this.shadowX=v.x;this.shadowY=v.y;this.shadowSpan=v.width}
+    }else this.shadowSpan=-50
+    r.shadowMap.autoUpdate=!locked&&!shade
     if(i===4)this.still.sample(this,stage,s)
     r.setRenderTarget(rt);r.render(stage.scene,stage.camera)
     r.shadowMap.autoUpdate=true
     if(i===4)this.negative.expose(r,this.ortho,stage,v,s,this.quality!=='light'&&(v.fixed||this.scale>.57))
     return rt.texture
+  }
+  keepPair(s,split){
+    const v=this.view
+    if(!v.compare||!v.fixed||!v.settled||!this.loaded){this.pair=null;return false}
+    // When only the divider moves both cameras, their depth buffers and
+    // the retro textures stay valid. Mix them again without a scene pass.
+    const key=[s.time,s.phase,s.era,s.night,v.sideL,v.sideR,v.subject,v.zoom,v.x,v.y,v.z,
+      v.height,v.azimuth,v.elevation,v.blur,v.manualFocus,v.focusX,v.focusY,v.reduce,split].join('/')
+    const p=this.pair
+    if(p?.key!==key){
+      this.pair={key,divider:v.divider,quiet:0}
+      return false
+    }
+    if(p.divider!==v.divider){
+      this.still.reset()
+      p.quiet=0
+      p.divider=this.u.divider.value=v.divider
+      this.r.setRenderTarget(null)
+      this.r.render(this.scene,this.ortho)
+    }else if(split&&this.still.strips<4){
+      // Allow another pointer event to arrive before starting a print.
+      if(++p.quiet===4)this.still.capturePair(this)
+      else if(p.quiet>4)this.still.section(this)
+    }
+    return true
   }
   draw(s,dt,snap=false){
     const v=this.view
@@ -280,7 +362,15 @@ export class Director{
     }
     // An adaptive drop during a jump never follows the player into a still.
     // Keep the live framebuffer intact when zooming on a slower device.
-    const hold=v.fixed&&v.zoom>=1.14&&this.quality!=='light'&&(i===4||j===4&&frac>0)
+    const hold=v.fixed&&(v.settled||this.w*this.h<4700000)&&v.zoom>=1.14&&this.quality!=='light'&&(i===4||j===4&&frac>0)
+    // Some systems spend more time handing an 8 MP surface back to the
+    // browser than shading it. Accumulate in GPU memory and present just
+    // the finished print. The last motion preview remains on screen.
+    this.deferPrint=hold&&this.limitedTransfer&&this.quality==='auto'&&
+      this.w*this.h>4590000&&v.settled&&!v.compare&&s.era===4
+    const split=v.fixed&&v.settled&&v.compare&&this.quarters&&this.splitPrint
+    if(!this.deferPrint)this.output(hold&&!split)
+    else if(this.quarters&&this.splitPrint)this.output(false)
     if(hold&&!this.liveRT&&this.liveWidth<this.w){
       this.preparePhoto()
       this.liveRT=this.modernRT
@@ -290,7 +380,10 @@ export class Director{
       this.modernRT=this.liveRT;this.liveRT=null
       this.negative.resize(this.modernRT)
     }
-    if(this.still.begin(this,s))return
+    if(this.keepPair(s,split))return
+    this.exposing=this.stages[4]?.lookout.begin(s,v,this.quality)
+    if(this.exposing)this.still.reset()
+    else if(this.still.begin(this,s))return
     const u=this.u
     const p=this.paint(s,i)
     const q=frac>0?this.paint(s,j):p

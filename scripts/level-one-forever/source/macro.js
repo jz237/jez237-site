@@ -1,0 +1,83 @@
+import {macroLimit} from './lens.js'
+
+const labels=[
+  ['visor','Visor'],['gauge','Gauge'],['lamp','Headlamp'],
+  ['scarf','Scarf'],['badge','Compass'],['laces','Boots'],
+  ['iris','Iris',0],['plate','Brass plate',2],['bee','Bumblebee',3]
+]
+export function macroMenu(screen,read,subject,timeline){
+  const v=screen.view,trigger=document.getElementById('macro')
+  const panel=document.getElementById('subjects')
+  const buttons=new Map()
+  const open=()=>!panel.hidden
+  let request=0
+  function active(){
+    const s=read()
+    return v.fixed&&!v.compare&&s.era===4&&s.goal===4&&screen.loaded===5&&
+      !screen.error&&s.phase!=='reveal'&&s.phase!=='start'
+  }
+  function draw(){
+    trigger.setAttribute('aria-pressed',String(!!v.pin))
+    for(const [id,button] of buttons){
+      button.hidden=id==='wide'?!v.pin:button.dataset.final==='true'&&read().phase!=='end'
+      button.setAttribute('aria-pressed',String(v.pin?.key===id))
+    }
+  }
+  function hide(focus=false){
+    panel.hidden=true
+    trigger.setAttribute('aria-expanded','false')
+    if(focus)trigger.focus({preventScroll:true})
+  }
+  function leave(){
+    request++;hide()
+    if(!v.pin)return
+    v.pin=null;v.manualFocus=false;v.peekX=v.peekY=v.orbit=v.pitch=0
+    if(read().phase==='end')subject(v.subject)
+    else v.zoom=screen.aspect<.78?3.45:2.65
+    draw()
+  }
+  function point(id,kind){
+    if(id==='wide'){leave();return}
+    const game=read(),number=++request
+    hide()
+    screen.aim(id,game.hero.face,pin=>{
+      if(!pin||!active()||number!==request||game!==read())return
+      if(game.phase==='end')subject(kind??1)
+      v.pin=pin;v.manualFocus=false;v.peekX=v.peekY=v.orbit=v.pitch=0
+      v.zoom=macroLimit(pin,screen.aspect);v.settled=false
+      draw()
+    })
+  }
+  for(const [key,label,kind] of [...labels,['wide','Wide view']]){
+    const b=document.createElement('button')
+    b.type='button';b.textContent=label
+    b.dataset.pin=key;b.dataset.final=String(kind!=null)
+    b.addEventListener('click',e=>{
+      b.blur()
+      point(key,kind)
+      if(!e.detail)trigger.focus({preventScroll:true})
+    })
+    panel.appendChild(b);buttons.set(key,b)
+  }
+  function toggle(keyboard=false){
+    if(!active())return
+    if(open()){hide(keyboard);return}
+    timeline(false);draw()
+    trigger.setAttribute('aria-expanded','true')
+    panel.hidden=false
+    if(keyboard)(buttons.get(v.pin?.key)||buttons.get('visor')).focus({preventScroll:true})
+  }
+  trigger.addEventListener('click',e=>{trigger.blur();toggle(!e.detail)})
+  document.addEventListener('pointerdown',e=>{
+    if(open()&&!panel.contains(e.target)&&!trigger.contains(e.target))hide()
+  },true)
+  document.addEventListener('focusin',e=>{
+    if(open()&&!panel.contains(e.target)&&!trigger.contains(e.target))hide()
+  })
+  return {open,toggle,hide,leave,update(){
+    const enabled=active()
+    if(trigger.hidden===enabled)trigger.hidden=!enabled
+    if(!enabled&&open())hide()
+    if(!enabled&&v.pin)leave()
+  }}
+}

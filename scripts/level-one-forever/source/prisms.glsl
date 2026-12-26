@@ -1,4 +1,23 @@
-uniform float t;
+uniform float t,exposure;
+vec2 pocket(vec2 v){
+  vec3 h=fract(v.xyx*vec3(.1021,.1143,.1371));
+  h+=dot(h,h.zxy+26.27);
+  return fract((h.xx+h.yz)*h.zy);
+}
+// Gas pockets in the cast glass have a dim core and opposite bright rims.
+vec2 seedGlass(vec2 p){
+  vec2 ij=floor(p),k=pocket(ij),f=fract(p)-.5-(k-.5)*.71;
+  vec2 s=pocket(ij+157.96);
+  float radius=.014+.094*s.y*s.y*s.y;
+  vec2 n=f*vec2(1.173,.789)/radius;
+  float r=length(n);
+  float span=clamp(fwidth(r),.071,1.4);
+  float foot=step(.841,s.x)*(1.-smoothstep(.91-span*.51,1.+span*.71,r));
+  float glint=exp(-3.1*length(n-vec2(-.251,.574)))+.52*exp(-5.3*length(n-vec2(.296,-.591)));
+  return vec2(foot,foot*(glint+.35*smoothstep(.62,1.,r)));
+}
+uniform samplerCube coastProbe;
+uniform mat4 modelMatrix;
 uniform sampler2D fjord,residue,abrasion;
 varying vec3 pt,fromEye;
 
@@ -45,6 +64,12 @@ void main(){
   float grazing=1.-smoothstep(.0,.34,dot(radial,eye));
   vec3 mirror=reflect(-eye,face);
   vec3 refl=harbour(mirror)*vec3(.81,.97,1.09);
+  if(exposure>.001){
+    vec3 direction=normalize(mat3(modelMatrix)*mirror);
+    vec3 rimGlass=textureLod(coastProbe,direction,.593+1.39*lead+.89*slope).rgb;
+    vec3 second=textureLod(coastProbe,direction+vec3(.009,.026,-.018),1.56).rgb;
+    refl=mix(refl,min(vec3(2.6),rimGlass+.17*second)*vec3(.92,1.,1.173),.72*exposure);
+  }
   // The metal frame and the windows across the water reflect twice.
   float bar=abs(fract(pane+.69*dot(side,mirror))-.5);
   float bounce=abs(fract(pane+1.183*dot(side,mirror)+.146)-.5);
@@ -103,5 +128,27 @@ void main(){
   float specks=texture2D(residue,etch*2.3).r;
   float haze=clamp(.36*marks+.31*specks*(.21+.79*rim(edge,.017,.21)),0.,.16);
   glass=mix(glass,refl+.37+gold*.294,haze);
+  if(exposure>.001){
+    // The blue and red returns move a different distance along the
+    // opposite facet. Keep the central ray for the wick.
+    vec3 dispersion=normalize(mat3(modelMatrix)*(radial*.68+face*.31));
+    vec3 dir=normalize(mat3(modelMatrix)*mirror);
+    vec3 dispersionR=textureLod(coastProbe,dir+dispersion*.0067,1.).rgb;
+    vec3 dispersionB=textureLod(coastProbe,dir-dispersion*.0074,1.).rgb;
+    vec3 sideImage=vec3(dispersionR.r,.46*(dispersionR.g+dispersionB.g),dispersionB.b);
+    float hazeLine=rim(f-.91,.019,.035+aa)*smoothstep(.004,.166,through);
+    glass+=sideImage*vec3(.239,.317,.358)*(.42*fr+.36*hazeLine+.15*polish)*exposure;
+    float groove=smoothstep(.28,.593,abs(q.x)*2.14+.123*lead+.173*abs(q.y));
+    vec2 blown=seedGlass(vec2(angle*15.67,pt.y*42.)+.019*eye.xy);
+    blown+=seedGlass(vec2(angle*33.63,pt.y*79.)+.132*refr.xy+7.61)*.54;
+    glass*=1.-exposure*(.23*blown.x+.271*lead+.138*groove);
+    glass+=(.76*gold+.45*min(refl,vec3(.91)))*blown.y*exposure;
+    float ghostWick=exp(-abs(hot.x-.044-.025*dot(eye,side))*112.)*entry;
+    float knurl=.5+.5*sin(312.*q.y-144.*hot.x);
+    float tungsten=rim(abs(q.y)-.114,.002,.006)*rim(q.x,.049,.009);
+    glass+=exposure*gold*(ghostWick*.46*knurl+.41*tungsten);
+    vec3 seamColor=mix(vec3(.152,.218,.21),gold,.5+.45*sin(10.*angle-.173*belt));
+    glass+=seamColor*rim(f-.047,.007,.018)*(.53+.75*knurl)*exposure;
+  }
   gl_FragColor=vec4(glass,1.);
 }

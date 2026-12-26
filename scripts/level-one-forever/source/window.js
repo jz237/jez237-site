@@ -8,18 +8,22 @@ export function portGlass(w){
   glass.envMapIntensity=.34
   glass.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,{dialTime:w.time,harborLight:w.sea.params.night,detailWeight:w.tex.close,
+      portScene:w.lookout.reflection,portStrength:w.lookout.strength,
       windowSky:{value:w.tex.sound},weather:{value:w.tex.bronze},
       scratches:{value:w.tex.scour},brine:{value:w.tex.brine}})
-    shader.vertexShader='varying vec3 platePoint,windowEye;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+    shader.vertexShader='varying vec3 platePoint,windowEye,portX,portY,portZ;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
       #include <begin_vertex>
       platePoint=position;
+      portX=normalMatrix[0];portY=normalMatrix[1];portZ=normalMatrix[2];
       vec3 eyeLine=cameraPosition-modelMatrix[3].xyz;
       windowEye=vec3(dot(eyeLine,modelMatrix[0].xyz)/dot(modelMatrix[0].xyz,modelMatrix[0].xyz),
         dot(eyeLine,modelMatrix[1].xyz)/dot(modelMatrix[1].xyz,modelMatrix[1].xyz),
         dot(eyeLine,modelMatrix[2].xyz)/dot(modelMatrix[2].xyz,modelMatrix[2].xyz));`)
     shader.fragmentShader=`
-      varying vec3 platePoint,windowEye;
+      varying vec3 platePoint,windowEye,portX,portY,portZ;
       uniform float dialTime,harborLight,detailWeight;
+      uniform samplerCube portScene;
+      uniform float portStrength;
       uniform sampler2D windowSky,weather,scratches,brine;
       vec2 randomGlass(vec2 k){
         vec3 p=fract(k.xyx*vec3(.1031,.1092,.121));
@@ -32,7 +36,11 @@ export function portGlass(w){
         vec2 cell=floor(uv),j=randomGlass(cell),k=randomGlass(cell+234.17);
         float r=.077+.211*pow(k.x,3.8);
         vec2 a=(fract(uv)-.5-(j-.5)*(.908-2.*r))/r;
-        a.y*=.82+.16*k.y;
+        float tail=.24*smoothstep(.112,.29,r);
+        a.y*=.82+.16*k.y-tail*.51;
+        a.x+=.073*(j.x-.5)*sin(a.y*3.2);
+        a.x*=clamp(1.+tail*a.y,.81,1.23);
+        a*=1.+.034*sin(a.y*6.3+j.x)*sin(a.x*4.63+j.y);
         float t=length(a);
         float z=max(.0,1.-t*t);
         float aa=clamp(.65*fwidth(t),.035,.47);
@@ -47,7 +55,8 @@ export function portGlass(w){
         vec2 centered=abs(p)/vec2(.345,.190);
         float outward=pow(dot(pow(centered,vec2(4.6)),vec2(1.)),1./4.6);
         float wipe=smoothstep(.70,.995,outward);
-        vec2 domeN=p*vec2(.95,3.16);
+        vec2 tangent=sign(p)*pow(centered,vec2(3.6))*pow(max(.001,outward),-2.6)*vec2(.33043,.6);
+        vec2 domeN=mix(p*vec2(.95,3.16),tangent,.515);
         vec3 portN=normalize(vec3(1.,domeN.y,domeN.x));
         float wear=texture2D(weather,p*2.95+.347).r;
         float etch=texture2D(scratches,p*1.9-.312).r*detailWeight*.71;
@@ -60,9 +69,8 @@ export function portGlass(w){
       `)
       .replace('#include <normal_fragment_maps>',`
         #include <normal_fragment_maps>
-        vec3 dF1=normalize(dFdx(-vViewPosition));
-        vec3 dF2=normalize(dFdy(-vViewPosition));
-        normal=normalize(normal+.37*(dF1*water.x+dF2*water.y));
+        vec3 outer=normalize(portX+portY*(domeN.y+.64*water.y)+portZ*(domeN.x+.64*water.x));
+        normal=normalize(mix(normal,outer,.965*detailWeight));
       `)
       .replace('#include <emissivemap_fragment>',`
         #include <emissivemap_fragment>
@@ -75,12 +83,30 @@ export function portGlass(w){
         float dist=length(max(point,0.))+min(0.,max(point.x,point.y))-.021;
         float aa=max(.00051,fwidth(dist)*.66);
         float light=1.-smoothstep(-aa,aa,dist);
-        vec2 loc=fract(panel*224.)-.5;
-        float pixels=smoothstep(.24,.5,length(loc))*(1.-smoothstep(.001,.006,fwidth(panel.y)));
+        // Glazed ceramic cells behind the pressure window. A micro-lens
+        // casts light on the backplate and the dies vary slightly in output.
+        vec2 cell=panel*261.,loc=fract(cell)-.5;
+        vec2 seed=randomGlass(floor(cell)+393.);
+        float res=detailWeight*(1.-smoothstep(.28,.97,max(fwidth(cell.y),fwidth(cell.x))));
+        float fillet=length(max(abs(loc)-.238,.0));
+        float pixels=smoothstep(.105,.262,fillet);
+        vec2 chip=abs(loc)-vec2(.179,.172);
+        float beadLight=1.-smoothstep(.0,.114,length(max(chip,0.)));
+        float rail=exp(-abs(loc.y+.368)*26.);
+        float prism=.5+.5*sin(13.64*loc.x+.52*seed.x);
+        vec3 rgb=vec3(.84*beadLight+.22*prism,.86+.591*beadLight,.79+.62*prism);
+        rgb*=.993+.192*(seed.y-.5);
+        rgb+=vec3(.51,.253,.161)*rail;
         float edge=1.-smoothstep(.64,.896,outward);
         float sensor=exp(-abs(dist-.004)*615.)*.122+exp(-abs(dist-.011)*566.)*.033;
         vec3 led=mix(vec3(.123,1.54,1.91),vec3(.435,2.,2.27),smoothstep(.0,.019,-dist));
-        totalEmissiveRadiance+=edge*led*(light*(1.555-.722*pixels)+.27*exp(-max(.0,dist)*66.)+sensor);
+        vec3 dots=led*mix(vec3(1.49),rgb*(1.287-1.063*pixels),res);
+        vec3 radial=led*(.237*exp(-max(.0,dist)*66.)+sensor);
+        // Recessed black seal. Its inside glimmer is offset from the emitter.
+        float innerRim=smoothstep(.001,.01,dist)*(1.-smoothstep(.012,.014,dist))*res;
+        totalEmissiveRadiance+=edge*(dots*light+radial);
+        totalEmissiveRadiance+=vec3(.036,.181,.227)*innerRim*(.6-.52*loc.y);
+        totalEmissiveRadiance+=vec3(.053,.184,.156)*res*exp(-abs(dist-.0143)*1412.);
         vec3 sight=inverseTransformDirection(reflect(-v,normal),viewMatrix);
         float fres=pow(1.-max(0.,dot(normal,v)),3.);
         float skyBand=smoothstep(.35,1.,normal.y*1.98+p.y*1.63+.11*normal.x);
@@ -92,6 +118,21 @@ export function portGlass(w){
         ridge*=mix(vec3(1.19,1.25,1.28),vec3(.115,.27,.5),harborLight);
         vec3 reflected=mix((dawn+ridge)*vec3(.075,.123,.163),ridge+dawn*.19,line);
         float sheen=(.128+.511*fres+.081*skyBand)*(.94+.46*wear)*(1.-.59*wipe);
+        float liveCoast=portStrength*detailWeight; // Inspect holds the current pose.
+        if(liveCoast>.001){
+          // The physical position is fixed while the reflected ray turns.
+          // Read the world at the outer surface and a fainter displaced
+          // return from the silvered inner surface.
+          float focusLod=.27+1.87*wipe+scratch*2.16;
+          vec3 glassView=textureLod(portScene,sight,focusLod).rgb;
+          vec3 ghost=textureLod(portScene,sight+vec3(.007,.019,-.013),focusLod+1.21).rgb;
+          float edging=smoothstep(.44,.99,outward);
+          reflected=mix(reflected,(glassView*1.06+ghost*.114)*vec3(.836,.951,1.09)*(1.-innerRim*.71),liveCoast*.925);
+          sheen+=liveCoast*(.048+.123*edging+.113*water.z);
+          // Fresnel splitting along the chamfered edge and local distortion.
+          float rimLight=clamp(dot(outer,normalize(vec3(-.336,.812,.401))),.0,1.);
+          totalEmissiveRadiance+=vec3(.094,.385,.564)*rimLight*exp(-abs(outward-.951)*219.);
+        }
         totalEmissiveRadiance+=reflected*sheen;
         // Second, weaker internal reflection in the rear face of the glass.
         totalEmissiveRadiance+=textureLod(windowSky,coast+vec2(-.012,.028),2.7).rgb*line*.042*(1.-harborLight);
@@ -107,7 +148,11 @@ export function portGlass(w){
         totalEmissiveRadiance+=vec3(.6,.763,.849)*scratchLight+.16*lamp*vec3(1.,.617,.26);
         float bead=pow(max(0.,1.-length(water.xy-vec2(-.387,.52))),7.);
         float beadRim=water.w*max(.0,.143-water.y*.457);
-        totalEmissiveRadiance+=vec3(.756,.869,1.)*(bead*1.84*water.z+beadRim);
+        float focusSpot=pow(max(.0,1.-length(water.xy-vec2(.143,-.62))),6.);
+        float pinLight=pow(max(.0,1.-length(water.xy-vec2(-.391,.577))),21.);
+        totalEmissiveRadiance*=1.-.57*water.z*(1.-water.w*.46);
+        totalEmissiveRadiance+=vec3(.756,.869,1.)*(bead*2.43*water.z+beadRim+pinLight*3.1);
+        totalEmissiveRadiance+=vec3(1.,.728,.419)*(focusSpot*1.63+water.w*max(0.,-water.y)*.42);
         totalEmissiveRadiance*=1.-.37*smoothstep(.917,1.,outward);
       `)
   }

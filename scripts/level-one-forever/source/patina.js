@@ -114,8 +114,26 @@ const leather=`
       diffuseColor.rgb*=1.+inspection*(hide-.21*flex+.17*tip-.21*bent);
       diffuseColor.rgb+=inspection*vec3(.159,.074,.027)*(.45*tip+.16*rim+.67*scratches);
       wearRoughness+=inspection*(.129*hide-.139*tip-.10*scratches+.119*bent);
-      height+=inspection*(hide*.48-.17*scratches-.106*flex);
-      gain=mix(gain,.0021,inspection);
+      height+=inspection*(hide*.284-.144*scratches-.131*flex);
+      // Place a worn patch across each toe and smaller scars on fingers.
+      vec3 wearPoint=vec3(p.x*2.57,p.y*2.37,p.z*2.41);
+      vec3 orient=pow(abs(normalP),vec3(7.));
+      orient/=max(.001,dot(orient,vec3(1.)));
+      vec2 first=.027+.942*insideSheet(wearPoint.zy+vec2(.537,.822));
+      vec2 top=.027+.942*insideSheet(wearPoint.xz+vec2(.219,.41));
+      vec2 side=.027+.942*insideSheet(wearPoint.xy+vec2(.577,.716));
+      vec3 sampleHide=vec3(texture2D(fibreCard,first).r,texture2D(fibreCard,top).r,texture2D(fibreCard,side).r);
+      vec3 flatHide=vec3(textureLod(fibreCard,first,5.).r,textureLod(fibreCard,top,5.).r,textureLod(fibreCard,side,5.).r);
+      float abrasion=dot(sampleHide,orient),grain=dot(sampleHide-flatHide,orient);
+      float rubbed=smoothstep(.194,.43,abrasion)*(.431+tip*.51);
+      float scratch=clamp(grain*4.28,-.33,.63);
+      float ridge=pow(.5+.5*sin(648.*p.y+stress*4.61+hide*3.),8.)*falloff(111.*p.y);
+      float toeFlex=flex*ridge*smoothstep(.067,.149,p.x);
+      diffuseColor.rgb*=1.+inspection*(.827*scratch+tip*.096-.33*toeFlex);
+      diffuseColor.rgb+=vec3(.192,.104,.038)*inspection*(rubbed+.109*rim*(1.13+grain)+max(0.,.39*scratch));
+      height+=inspection*(scratch*.148-rubbed*.141-toeFlex*.146);
+      wearRoughness+=inspection*(.31*scratch+.12*rubbed-.053*tip);
+      gain=mix(gain,.000704,inspection);
     }
 `
 const fabric=`
@@ -143,6 +161,14 @@ const ribbon=`
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.812,.381,.056),.76*stripe+.62*hem+.42*stitch)*nap;
     height=.55*b+.18*stitch;
     gain=.00083;
+    if(inspection>.0){
+      float loop=knitted(vec2(5.92*u,1.063*v)+vec2(.084*sin(v*6.281+u*12.),u*.055));
+      float rim=1.-abs(dot(normalize(vViewPosition),normalize(vNormal)));
+      diffuseColor.rgb*=1.+inspection*(.758*loop-.077*hem);
+      diffuseColor.rgb+=vec3(.201,.043,.019)*rim*rim*inspection*(.7+loop);
+      gain=mix(gain,.00159,inspection);
+      height+=inspection*(loop*.654+.091*hem);
+    }
 `
 const lime=`
     vec3 chalk=patina(detailTap,localP,normalP);
@@ -206,13 +232,14 @@ export function patinated(mat,tex,type,scale=1){
   const layer=({alloy:tex.bronze,enamel:tex.enamel,leather:tex.hide,fabric:tex.twill,coir:tex.twill,ribbon:tex.twill,lime:tex.chalk,planks:tex.clapboard})[type]
   if(type==='planks')mat.userData.porches=Array.from({length:4},()=>new T.Vector3(2,-3,-4))
   const detail=({enamel:paint,alloy:bronze,fabric:knit})[type]
-  const close=!!detail||type==='planks'||type==='leather'
+  const close=!!detail||type==='planks'||type==='leather'||type==='ribbon'
   mat.customProgramCacheKey=()=>type
   mat.onBeforeCompile=shader=>{
     if(close){
       shader.uniforms.engraving={value:tex.lathed}
       shader.uniforms.deposit={value:tex.scour}
-      shader.uniforms.panel={value:type==='fabric'?tex.fleece:type==='planks'?tex.teak:type==='leather'?tex.saddle:tex.chip}
+      shader.uniforms.panel={value:type==='fabric'?tex.fleece:type==='planks'?tex.teak:type==='leather'?tex.saddle:type==='alloy'?tex.foxing:tex.chip}
+      if(type==='fabric'||type==='leather'||type==='ribbon')shader.uniforms.fibreCard={value:type==='leather'?tex.welt:tex.knitloop}
       shader.uniforms.inspection=tex.close
     }
     shader.uniforms.detailTap={value:layer}

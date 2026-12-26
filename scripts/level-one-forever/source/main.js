@@ -1,4 +1,6 @@
 import {PresentationClock} from './cadence.js'
+import {macroMenu} from './macro.js'
+import {macroLimit} from './lens.js'
 import {Screen} from './screen.js'
 import {Journey,clamp,approach,eras,starCount,captions,secretData,getTrial,getLesson,validProgress} from './world.js'
 import {Mixer} from './audio.js'
@@ -39,6 +41,7 @@ const presentation=new PresentationClock()
 const gamepad={axis:0,jump:false,prev:{},active:false}
 function fail(msg){$('message').hidden=false;$('message').textContent=msg}
 try{d=new Screen(sea)}catch(e){fail('The display could not start. Enable hardware acceleration and reload.');throw e}
+const macro=macroMenu(d,()=>game,subject,timeline)
 function resize(){
   const v=d.view,limit=inspect?zoomLimit(d.aspect):1
   d.size(innerWidth,innerHeight)
@@ -166,6 +169,7 @@ function compare(show){
   if(show){
     if(d.loaded<5||d.error||!inspect)return
     timeline(false)
+    macro.leave()
     v.orbit=v.pitch=0
     pair(game.past===4?0:game.past,4)
     divider(.4)
@@ -191,6 +195,7 @@ function subject(id){
   $('subject').setAttribute('aria-label','Show '+['keeper','lighthouse','village','eye'][id]+' close-up')
 }
 function lens(on){
+  macro.leave()
   compare(false)
   inspect=on;d.view.fixed=on;body.classList.toggle('inspecting',inspect)
   timeline(false)
@@ -201,9 +206,11 @@ function lens(on){
   $('subject').hidden=game.phase!=='end'
   if(on){if(game.phase==='end')subject(0);else d.view.zoom=d.aspect<.78?3.45:2.65}
   else d.view.reset()
+  macro.update()
   document.activeElement?.blur()
 }
 function zoomLimit(aspect){
+  if(d.view.pin)return macroLimit(d.view.pin,aspect)
   if(game.phase!=='end')return Math.max(15.9,14.7/aspect)
   const i=d.view.subject
   const minimumHeight=Math.max([.568,.72,.69,.406][i],[.467,.695,.59,.329][i]/aspect)
@@ -219,6 +226,7 @@ function closest(){
 }
 function select(v,mode='dial'){
   if(d.view.compare)compare(false)
+  macro.leave()
   if(!inspect)start()
   if(booting){pendingEra=[v,mode];return}
   game.setEra(v,mode)
@@ -242,7 +250,7 @@ function buttons(){
   on('inspect',()=>lens(!inspect));on('lensBack',()=>lens(false))
   on('timelineSwitch',()=>timeline(!body.classList.contains('showTimeline')))
   on('lightSwitch',()=>{game.aurora=!game.aurora;hudKey=''})
-  on('subject',()=>subject((d.view.subject+1)%4))
+  on('subject',()=>{macro.leave();subject((d.view.subject+1)%4)})
   on('compare',()=>compare(!d.view.compare))
   for(const name of ['earlier','later'])$(name).onchange=()=>{
     const v=d.view,k=Number($(name).value)
@@ -351,6 +359,13 @@ function keyboard(e,down){
   const keys=['KeyA','KeyD','KeyW','Space','ArrowRight','ArrowLeft','ArrowUp']
   if(keys.includes(code))e.preventDefault()
   if(e.repeat)return
+  if(code==='Escape'&&macro.open()){e.preventDefault();macro.hide(true);return}
+  if(code==='KeyX'&&game.era===4){
+    e.preventDefault()
+    if(!inspect)lens(true)
+    macro.toggle(true)
+    return
+  }
   if(code==='Escape'||code==='KeyP'){e.preventDefault();if(inspect)lens(false);else pause(true);return}
   if(code==='KeyB'){if(!inspect)game.borrow();return}
   if(code==='KeyM'){$('sound').click();return}
@@ -534,6 +549,7 @@ function updated(){
   if($('quote').hidden!==caption)$('quote').hidden=caption
   if($('compare').hidden!==unavailable)$('compare').hidden=unavailable
   if(inspect){
+    macro.update()
     const label=$('glass').firstElementChild
     const hint=s.era>3.5&&d.view.blur&&!d.view.compare&&d.quality!=='light'?'Drag to look · Tap to focus':'Drag to look · Scroll or pinch to zoom'
     if(label.textContent!==hint)label.textContent=hint
@@ -559,6 +575,8 @@ function frame(ts){
     const {axis,held}=travelDir()
     for(;acc>=STEP;acc-=STEP)game.tick(STEP,axis,held)
   }else game.era=approach(game.era,game.goal,dt*game.rate)
+  // Day and night can change while the keeper and camera stay put.
+  d.view.lighting=inspect&&game.phase==='end'&&game.light(dt,true)
   events();updated()
   audio.sync(game)
   d.draw(game,dt,false,raw)

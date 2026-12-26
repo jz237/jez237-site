@@ -9,7 +9,7 @@ const fragment=vertex+`
  uniform sampler2D strata;
  uniform sampler2D mineral;
  uniform sampler2D patches;
- uniform sampler2D grains;
+ uniform sampler2D grains,flake;
  uniform float inspectStone;
  uniform float timeSea;
  uniform float distanceField;
@@ -114,7 +114,26 @@ const paving=`
       float wet=smoothstep(.46,.73,grit.g*.231+old.g*.29+path.g*.308+top.g*.151+.09*growth);
       diffuseColor.rgb*=max(.42,1.+inspectStone*(1.33*crystal-.174*wet-.24*pore));
       diffuseColor.rgb+=vec3(.082,.089,.091)*mica*inspectStone;
-      height+=inspectStone*(.034*crystal-.008*pore);
+      // The smallest grains live on a 23 cm piece of weathered granite.
+      // Vary compression along the terrain. At a joint, water darkens the
+      // surrounding pores and smooths the interface between crystals.
+      vec2 specimen=mat2(.439,.898,-.898,.439)*p.xz*3.928+p.y*.273+old.rb*.228;
+      vec2 stone=.089+.822*(1.-abs(fract(specimen*.5)*2.-1.));
+      vec3 sand=texture2D(flake,stone).rgb;
+      vec3 broad=textureLod(flake,stone,5.14).rgb;
+      float fleck=clamp(dot(sand-broad,vec3(.347,.554,.104)),-.283,.583);
+      float dark=smoothstep(.074,.176,-fleck);
+      float light=smoothstep(.173,.453,fleck);
+      float sharp=inspectStone*(1.-smoothstep(.004,.017,length(fwidth(p.xz))));
+      float joint=(1.-smoothstep(.018,.184,path.g))*(.62+.66*ink);
+      float puddle=smoothstep(.54,.95,wet*.79+.269*joint+.39*growth-.3*path.g);
+      float lichen=smoothstep(.029,.106,sand.g-sand.b)*(1.-smoothstep(.002,.141,sand.r-sand.g));
+      float leaf=lichen*max(soil,smoothstep(.05,.79,ink+.27*joint-.31));
+      diffuseColor.rgb*=max(.33,1.+sharp*(1.02*fleck-.18*dark-.19*puddle-.19*joint));
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.148,.181,.069)*(.32+2.21*sand.g),.628*sharp*leaf);
+      diffuseColor.rgb+=vec3(.035,.033,.033)*light*sharp;
+      height+=inspectStone*(.023*crystal-.0045*pore)+sharp*(.012*fleck+.009*leaf-.005*dark);
+      surfaceRoughness+=sharp*(.133*dark-.216*light-.258*puddle);
       surfaceRoughness=clamp(surfaceRoughness-inspectStone*(.18*wet+.206*mica-.079*pore),.15,.93);
     }
 `
@@ -145,6 +164,17 @@ const dock=`
     float height=.63*grain.g+.21*pulp.r+.19*oak.r+.011*ring*end-.052*gap;
     float grainGain=.00513;
     float surfaceRoughness=clamp(.687+.14*gap-.473*wet-.08*pulp.r,.193,.88);
+    if(inspectStone>.0){
+      vec2 fine=st*vec2(1.076,4.893)+.053*oak.r+.012*grain.g;
+      vec3 heart=texture2D(strata,fine).rgb;
+      float splitLine=clamp(heart.g-textureLod(strata,fine,4.).g,-.29,.39);
+      float splinter=smoothstep(.04,.139,-splitLine);
+      float resin=smoothstep(.21,.603,heart.r+splitLine)*smoothstep(.1,.48,pulp.g);
+      float weight=inspectStone*(1.-smoothstep(.0021,.0127,length(fwidth(st))));
+      diffuseColor.rgb*=1.+weight*(splitLine*1.74+.117*resin-.148*splinter);
+      height+=weight*(splitLine*.164-.046*splinter);
+      surfaceRoughness=clamp(surfaceRoughness+weight*(splinter*.18-resin*.15),.143,.91);
+    }
 `
 
 // Let contact darkening follow the surface of the tilted stone and decking.
@@ -180,6 +210,7 @@ function mineralSkin(w,pattern,coarse,grit,moss,scale=1){
       timeSea:w.time,distanceField:{value:scale}})
     if(pattern===paving){
       shader.uniforms.grains={value:w.tex.shale}
+      shader.uniforms.flake={value:w.tex.granules}
       shader.uniforms.inspectStone=w.tex.close
     }
     if(pattern===paving||pattern===dock){

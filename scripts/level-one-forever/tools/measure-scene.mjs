@@ -9,7 +9,7 @@ const web=serve('build',0)
 const base='qa/rounds/'+track+'/workload-'+mode
 mkdirSync(base,{recursive:true})
 try{
- const p=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1920,height:1080},hasTouch:mobile,deviceScaleFactor:mobile?3:1})
+ const p=await browser.newPage({viewport:mobile?{width:390,height:844}:mode==='uhd'?{width:3840,height:2160}:{width:1920,height:1080},hasTouch:mobile,deviceScaleFactor:mobile?3:1})
  p.on('pageerror',e=>console.error(e))
  await p.route('**/bench.html',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><html><body style="margin:0"></body></html>'}))
  await p.goto('http://127.0.0.1:'+web.address().port+'/bench.html')
@@ -86,7 +86,7 @@ try{
  await p.addScriptTag({content:bundle.outputFiles[0].text})
  await p.evaluate(()=>window.ready)
  const results=[]
- for(const x of [1,49,106.5,175,202,247,290.2,5.5]){
+ for(const x of [1,49,106.5,156,175,202,221.4,247,290.2,5.5]){
    let a=await p.evaluate(x=>window.take(x),x)
    let {frames,mats,...row}=a
    results.push(a)

@@ -71,7 +71,11 @@ vec3 focusSample(sampler2D src,vec2 uv,float dist,vec3 original,out float defocu
   float focus=lensInfo.z;
   if(lensInfo.w>.5)focus=depthAt(focusPoint);
   else if(photo.w<2.7)focus=automaticPlane(focus);
-  float coc=max(0.,abs(1.-focus/dist)-(lensInfo.w>.5?.013:.065));
+  // The whole visitor spans just a few millimetres of depth. Scale the
+  // focus tolerance with its projection, independent of screen resolution.
+  float macro=1.-smoothstep(.038,.133,photo.w);
+  float threshold=mix(lensInfo.w>.5?.013:.065,lensInfo.w>.5?.002:.009,macro);
+  float coc=max(0.,abs(1.-focus/dist)-threshold);
   float radius=lensInfo.y*min(coc,.86);
   float px=radius/pixelSize.y;
   defocus=smoothstep(.68,5.5,px);

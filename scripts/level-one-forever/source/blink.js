@@ -62,7 +62,7 @@ export function buildEye(w,eye,hull){
     return (a)=>{lens.scale.y=.46*a}
   }
   const aperture={value:1},night={value:0}
-  const layer=new T.ShaderMaterial({uniforms:{fjord:{value:w.tex.sound},skinGrain:{value:w.tex.blubber},stroma:{value:w.tex.hazel},tissuePores:{value:w.tex.outer},irisTime:w.time,skyNight:night,aperture},
+  const layer=new T.ShaderMaterial({uniforms:{fjord:{value:w.tex.sound},skinGrain:{value:w.tex.blubber},stroma:{value:w.tex.hazel},irisRoots:{value:w.tex.lacuna},tissuePores:{value:w.tex.outer},irisTime:w.time,skyNight:night,aperture},
     vertexShader:`varying vec3 lensP;varying vec3 lookFrom;
       void main(){
         lensP=position;
@@ -75,6 +75,8 @@ export function buildEye(w,eye,hull){
   const glass=(x,y)=>new T.SphereGeometry(1,x,y).scale(.66,.525,.4075)
   const cornea=mesh(eye,glass(124,84),layer,0,0,-.145)
   w.detail.add(cornea,glass(40,28))
+  w.lookout.register(0,layer)
+  if(eye.position.z>0)w.lookout.cornea=cornea
   const fit=socket(eye,hull)
   function lids(x,y){
     const skin=lidGeometry(false,fit,x,y),closed=lidGeometry(true,fit,x,y)

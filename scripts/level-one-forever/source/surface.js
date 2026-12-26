@@ -5,6 +5,13 @@ export const marks=`
  uniform sampler2D deposit;
  uniform float inspection;
  uniform sampler2D panel;
+ uniform sampler2D fibreCard;
+ // Mirror only inside the usable weave, keeping the yarn direction.
+ float knitted(vec2 p){
+   vec2 u=.059+.872*(1.-abs(fract(p*.5)*2.-1.));
+   float k=texture2D(fibreCard,u).r;
+   return clamp((k-.411)*2.46,-.82,.84);
+ }
  // The photographed brass coupon has a dark edge outside the cut area.
  // Reflect the usable interior before filtering, including the coarser mip.
  vec2 insideSheet(vec2 p){
@@ -36,7 +43,26 @@ export const bronze=`
    float cuts=clamp(strand-textureLod(engraving,pp,4.).r,-.33,.22);
    float nicks=clamp(hair*2.35,0.,.83);
    float pore=smoothstep(.043,.27,-cuts);
-   float luma=1.+clamp(cuts*2.65,-.64,.41)+nicks*.32;
+   // The photographed specimen has exposed copper salts near its
+   // perimeter. Bend a strip of that edge round the actual turned lip.
+   vec2 port=abs((p.zy-vec2(0.,.12))/vec2(.386,.22));
+   float radial=pow(dot(pow(port,vec2(4.6)),vec2(1.)),1./4.6);
+   float bevel=smoothstep(.46,.49,p.x)*(1.-smoothstep(.051,.12,abs(radial-1.)));
+   float distanceToLip=abs(radial-1.059);
+   vec2 flow=vec2(.5+.417*sin(atan(p.y-.12,p.z)+.76),.039+.77*distanceToLip);
+   vec2 grainCoord=.052+.896*(1.-abs(fract((p.zy+p.x*vec2(.23,.83))*1.41+.289)*2.-1.));
+   vec2 sheetUV=mix(grainCoord,flow,bevel);
+   vec3 brass=texture2D(panel,sheetUV).rgb;
+   float glaze=brass.r-textureLod(panel,sheetUV,4.).r;
+   float verde=clamp((brass.g-brass.r*.81)*4.6,0.,1.);
+   float line=cos(radial*479.+4.*glaze)*falloff(radial*83.);
+   float inlay=bevel*exp(-abs(radial-.981)*649.);
+   float crack=bevel*exp(-abs(radial-1.036)*880.);
+   float luma=1.+clamp(cuts*1.72+glaze*1.5,-.54,.56)+nicks*.31;
+   luma*=1.+bevel*(.032*line-.052)-.44*inlay-.23*crack;
+   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.044,.113,.088),verde*inspection*.83);
+   height+=inspection*(.298*glaze-.19*inlay-.127*crack+.016*line*bevel);
+   wearRoughness+=inspection*(.31*verde-.27*glaze-.039*bevel);
    diffuseColor.rgb*=mix(1.,luma,inspection);
    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.047,.12,.083),.54*pore*inspection);
    height+=inspection*(cuts*.83-.16*nicks-.056*pore);
@@ -97,19 +123,29 @@ export const knit=`
    float loose=clamp(.67+.53*wool+loops*.172,.31,1.43);
    float rim=1.-abs(dot(normalize(vNormal),normalize(vViewPosition)));
    if(scarf){
+      vec2 textile=vec2(threadUv.x*13.,threadUv.y*1.27)+vec2(.125,.431);
+      textile.x+=.011*sin(p.y*78.+5.2*p.x)+.0042*tuft;
+      textile.y+=.035*sin(4.4*p.x+2.1*p.z);
+      float yarn=knitted(textile);
+      float crevice=smoothstep(.19,.76,-yarn);
       float hem=1.-smoothstep(.001,.0032,abs(st.y-.773-.004*sin(st.x*46.)));
       float needle=hem*smoothstep(.0,.3,sin(st.x*579.));
       float border=1.-smoothstep(.0017,.0028,abs(st.y-.768));
       needle+=border*.29;
       float foldEdge=.6+.4*smoothstep(.045,.209,abs(threadUv.y-.53));
       diffuseColor.rgb*=mix(1.,foldEdge+.063*loops,inspection*.47);
-      height+=inspection*(.15*tuft+.26*loops+.22*needle);
-      diffuseColor.rgb*=mix(1.,loose+.24*tuft,inspection);
+      height+=inspection*(.107*tuft+.043*loops+.27*needle+.675*yarn-.092*crevice);
+      gain=mix(gain,.00174,inspection);
+      diffuseColor.rgb*=mix(1.,(.91+.25*tuft+.12*loose)*max(.18,1.038+.86*yarn-.10*crevice),inspection);
+      diffuseColor.rgb+=inspection*vec3(.181,.024,.019)*max(0.,yarn)*(.67+.69*rim);
       diffuseColor.rgb+=vec3(.31,.072,.023)*inspection*(needle+.73*rim*rim*(1.+tuft));
    }else{
+      // Tightly packed diagonal cotton twill is finer than the scarf.
+      vec2 bias=vec2(p.x+.712*p.z,p.y)*vec2(542.,673.);
+      float rib=cos((bias.x+bias.y*.573)*6.283+tuft*.44)*falloff(bias.x)*falloff(bias.y);
       float stitch=sin(st.x*1993.+.49*tuft)*cos(st.y*1584.+.64*tuft)*falloff(st.y*252.)*falloff(st.x*317.);
-      height+=inspection*(.11*tuft+.071*stitch);
-      diffuseColor.rgb*=1.+inspection*(.134*tuft+.119*stitch);
+      height+=inspection*(.098*tuft+.046*stitch+.142*rim+.09*rim*tuft+.118*rib);
+      diffuseColor.rgb*=1.+inspection*(.139*tuft+.084*stitch+.124*rim+.167*rib);
    }
  }
 `

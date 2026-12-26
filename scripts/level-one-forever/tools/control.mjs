@@ -4,12 +4,13 @@ import {chromium} from 'playwright'
 import {cpus} from 'node:os'
 import {mkdirSync,writeFileSync} from 'node:fs'
 const [name='20-control',span='90000']=process.argv.slice(2)
+const uhd=process.argv.includes('--uhd')
 const base='qa/rounds/'+name
 mkdirSync(base,{recursive:true})
 const c=await chromium.launch({headless:true,channel:'chrome',args:['--use-angle=d3d11','--disable-background-timer-throttling','--disable-renderer-backgrounding']})
 let sampling
 try{
- const p=await c.newPage({viewport:{width:1920,height:1080}})
+ const p=await c.newPage({viewport:uhd?{width:3840,height:2160}:{width:1920,height:1080}})
  const cd=await c.newBrowserCDPSession()
  let prev
  const cpu=[]
@@ -24,7 +25,7 @@ try{
  },155)
  const row=await p.evaluate(time=>new Promise(resolve=>{
     const canvas=document.body.appendChild(document.createElement('canvas'))
-    canvas.width=1920;canvas.height=1080
+    canvas.width=innerWidth;canvas.height=innerHeight
     const off=canvas.transferControlToOffscreen()
     function task(){
        let gl

@@ -1,3 +1,4 @@
+import {slot,gauge,capBolt} from './instrument.js'
 import {headlamp} from './lamplight.js'
 import {portGlass} from './window.js'
 import {Hardware} from './hardware.js'
@@ -35,9 +36,8 @@ function port(profile,power=4.6,sides=128){
 function bolt(b,x,y,z,s,rad,angle){
   b.add('pipe_14','solid',black,x,y,z-.002*s,rad*1.36,.012,rad*1.36,PI/2)
   b.add('pipe_18','copper',bronze,x,y,z+.004*s,rad*1.21,.007,rad*1.21,PI/2)
-  b.add('pipe_18','copper',nickel,x,y,z+.008*s,rad,.006,rad,PI/2,0,angle)
-  b.add('orb_16_8','copper',nickel,x,y,z+.01*s,rad,.92*rad,.009)
-  b.add('tile','solid','#322a22',x,y,z+.014*s,rad*.747,.0036,.0024,0,0,angle)
+  b.add('pipe_27','copper',nickel,x,y,z+.007*s,rad,.003,rad,PI/2,0,angle)
+  capBolt(b,x,y,z,s,rad,angle)
 }
 export function buildHelmet(w,shell,bag){
   const b=new Hardware(w),neck=.12
@@ -68,9 +68,7 @@ export function buildHelmet(w,shell,bag){
   for(let j=0;j<22;j++){
     const a=TAU*j/22,r=pow(abs(cos(a))**4.6+abs(sin(a))**4.6,-1/4.6)
     const y=neck+cos(a)*r*.22,z=sin(a)*r*.386
-    b.add('pipe_8','solid',black,.505,y,z,.017,.006,.017,0,0,-PI/2)
-    b.add('pipe_6','copper',nickel,.509,y,z,.012,.006,.012,0,0,-PI/2)
-    b.box('solid','#372b1f',.512,y,z,.001,.003,.009,a*3.21)
+    slot(b,.507,y,z,.0145,a*3.21)
   }
   // Continuous rubber compression ring and a narrow bright bevel, both
   // formed against the same profile as the lens.
@@ -78,12 +76,11 @@ export function buildHelmet(w,shell,bag){
   for(let s of [-1,1]){
     const x=-.052
     // The diver's screw-on radio cup, engraved outer dial and slotted fasteners.
-    for(const [z,r,h,col,key] of [[.427,.334,.084,'#182329','solid'],[.457,.306,.053,'#9a5426','copper'],[.484,.297,.021,brass,'copper'],[.496,.258,.023,'#452719','copper'],[.504,.183,.022,brass,'copper'],[.517,.158,.017,black,'solid'],[.53,.113,.03,'#ad5422','copper'],[.543,.087,.012,nickel,'copper']]){
+    for(const [z,r,h,col,key] of [[.427,.334,.084,'#182329','solid'],[.457,.306,.053,'#9a5426','copper'],[.484,.297,.021,brass,'copper'],[.496,.258,.023,'#452719','copper'],[.504,.183,.022,brass,'copper'],[.517,.158,.017,black,'solid'],[.515,.113,.014,'#ad5422','copper'],[.52,.087,.009,nickel,'copper']]){
       b.add('pipe_72',key,col,x,neck,z*s,r,h,r,PI/2)
     }
     b.add('crown_40_0.023','copper',brass,x,neck,.502*s,.246,.246,.151)
-    b.add('crown_40_0.05','solid','#322621',x,neck,.536*s,.102,.102,.072)
-    b.box('solid',black,x,neck,.55*s,.062,.012,.006,0,0,.67*s)
+    b.add('crown_64_0.021','copper','#d7a358',x,neck,.518*s,.191,.191,.19)
     for(let j=0;j<32;j++){
       const a=j*TAU/32
       b.box('copper',j%4?brass:nickel,x+.138*cos(a),neck+.138*sin(a),.498*s,j%4?.009:.021,.004,.009,0,0,a)
@@ -118,6 +115,7 @@ export function buildHelmet(w,shell,bag){
     b.add('cap','solid',black,-.424,.132+i*.03,0,.024,.018,.117)
     b.add('cap','copper',bronze,-.434,.14+i*.03,0,.011,.009,.144)
   }
+  gauge(w,b,shell)
   headlamp(w,b,shell)
   b.flush(shell)
 }

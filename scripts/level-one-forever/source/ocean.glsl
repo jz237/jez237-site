@@ -2,7 +2,8 @@ uniform sampler2D sky;
 uniform sampler2D reflection;
 uniform sampler2D coast;
 uniform mat4 mirrorPV;
-uniform float reflectAmount;
+uniform float reflectAmount,survey,micro;
+uniform sampler2D surf;
 uniform float lift;
 uniform float night;
 uniform float clock;
@@ -78,6 +79,14 @@ void main(){
   float sunD=abs((uv.x-sun.x)*W+grad.x*.68);
   vec2 s=vec2(uv.x+n.x*.22,.88-uv.y+.23*n.z);
   vec2 texCoord=vec2(.5,.345)+(s-.5)*vec2(min(.94,W*.45),min(.89,1.85/W))+offset;
+  // A panorama has six projections. Carry the sun across the joins in
+  // the same world direction as the reflected mountain light.
+  if(survey>.5){
+    vec3 beam=reflect(-V,n);
+    float spin=atan(beam.x,beam.z)*.318309886;
+    texCoord=vec2(.57+spin,.143+max(.0,beam.y)*.974);
+    sunD=length(beam.xz-vec2(.37,-.861))*.63;
+  }
   vec3 skyLight=texture2D(sky,texCoord).rgb*1.1;
   // The camera projection is evaluated at still-water height. Advect the
   // reflected image with the gradient, not with the mesh's wave amplitude.
@@ -124,6 +133,21 @@ void main(){
     float breaker=smoothstep(.528,.948,flood+.09*tide-.21+speck*.16);
     float froth=.201*bubbles+.16*line+.337*smoothstep(.51,.98,speck);
     scum=foam*edge*.931+breaker*.277+froth*laceBack*smoothstep(.31,.62,sheet+.192*kelp);
+    if(micro>.0&&dist<48.){
+      // The wash curls with the moving shoreline rather than sliding as a
+      // square across it. Resolve an outer lace and an advancing inner rim.
+      float drift=.073*clock+.026*current;
+      vec2 coastRun=vec2(.061*(xy.x+xy.y*.44)+drift,1.37*(flood-.754)+.5);
+      vec2 inland=vec2(.17*(xy.x*.88-xy.y*.73)+.19-drift,2.97*(flood-.913)+.497);
+      float large=texture2D(surf,coastRun).r;
+      float tiny=texture2D(surf,inland).r;
+      float shells=smoothstep(.728,.992,flood);
+      float film=large*(.95-shells*.65)+tiny*(.676*shells+.276);
+      float zone=1.-smoothstep(.269,.466,abs(flood-.81));
+      float bubble=micro*min(.977,film*zone)*(1.-smoothstep(24.,48.,dist));
+      scum=mix(scum,1.11,bubble);
+      col+=vec3(.059,.081,.071)*bubble*(.63+glimmer);
+    }
     col*=1.-.12*edge;
     col+=vec3(.021,.149,.133)*edge*(1.-bubbles);
   }

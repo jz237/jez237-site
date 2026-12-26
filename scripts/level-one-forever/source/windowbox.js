@@ -3,41 +3,88 @@ import {seedRandom} from './world.js'
 const {sin,cos,PI}=Math
 const foliage=['#4d7824','#7ba533','#355b20','#5b8727','#3f752c','#447344']
 const petalColours=['#ff4129','#ff7125','#f33b31','#ffc13b','#ffedb7','#ffb41f','#f83128','#fffbeb']
-let blade,corolla
-function folded(petal){
+let blade
+const petalForms=[]
+function folded(petal,k=0,close=false){
   const p=[],uv=[],c=[],idx=[]
-  const contour=petal?[.063,.171,.31,.383,.311,.162]:[.03,.21,.303,.201,.081,.006]
-  for(let j=0;j<6;j++)for(let i=0;i<5;i++){
-    const t=j/5,k=i*.5-1,s=Math.abs(k)
-    const tip=petal?.17*s*s+.163*t+.123*t*t-.064*sin(t*5.74):.174*sin(t*3.2)-.396*t*t+.068*s
-    const curl=s*.041*sin(k*2.94+4.9*t)
-    p.push(k*contour[j],t+(petal?.032*sin(9*k)*t:0),tip+curl)
-    uv.push(i/4,t)
-    let b=petal?.32+1.08*t+.106*sin(i*2.1)-s*s*.22:.48+.64*t+.11*k+(i===2?.47:0)
-    c.push(b,petal?b*(.55+t*.61):b,b)
+  const m=close?42:petal?11:6,n=close?48:petal?12:9
+  const phase=k*3.912
+  for(let j=0;j<=n;j++)for(let i=0;i<=m;i++){
+    const t=j/n,u=i/m,a=u*2-1,s=Math.abs(a)
+    let x,y,z,b
+    if(petal){
+      // The petal grows from a narrow claw to two uneven lobes. Arch the
+      // rib, flute the free end and roll just one side towards the viewer.
+      const cup=sin(t*PI),lip=t**4,edge=s**3
+      const width=.056+.484*Math.pow(Math.max(.0,sin(PI*(.033+.917*t**1.34))),.655)
+      const ruffle=.49*sin(21.*u+19.*t+phase)+.22*sin(9.41*u+phase+t)+.27*cos(37.*t-3.*a)
+      x=a*width*(.951+.061*sin(u*7.+phase))+.049*t*sin(phase+2.36*t)+.029*edge*ruffle
+      y=t+lip*(.047*sin(7.5*u+phase)-.058*s**5-.029*cos(6.29*a)+.016*ruffle)
+      z=.124*t+.157*t*t-.029*sin(4.73*t)+.153*edge*t+.064*cup*a
+      z+=.037*cup*sin(a*11.+4.*t+phase)+.029*lip*ruffle+.108*sin(phase)*lip-.042*lip
+      b=.239+.93*smoothRamp(t)+.11*s-.037*cup+.14*ruffle
+      c.push(b,b*(.54+t*.518),b*(.49+t*.519))
+    }else{
+      const width=.006+(.299+.1*sin(4.73*t-.271))*Math.pow(Math.max(0.,sin(t*PI)),.713)
+      const serrate=.039*sin(31.*t+3.*a)*s*s*sin(PI*t)
+      x=a*(width+serrate)+t*.108
+      y=t+.017*sin(7.19*a)*t
+      z=.192*sin(t*3.4)-.294*t*t+.103*s*sin(PI*t)+.018*sin(29.*t+a*2.)*s
+      b=.421+.523*t+.18*a+.094*sin(t*21.+2.*a)+(i===m/2?.267:0)
+      c.push(b,b,b)
+    }
+    p.push(x,y,z);uv.push(u,t)
     if(i&&j){
-      const h=j*5+i
-      idx.push(h-6,h-5,h,h-6,h,h-1)
+      const h=j*(m+1)+i
+      idx.push(h-m-2,h-m-1,h,h-m-2,h,h-1)
     }
   }
-  return dataGeo(p,null,uv,c,idx)
+  const g=dataGeo(p,null,uv,c,idx)
+  return g
+}
+function smoothRamp(v){v=Math.min(1,v*1.73);return v*v*(3-2*v)}
+// An annulus of individual pollen sacs around the ovary. Bake the tiny
+// florets into the existing window box material for one draw per surface.
+function pollen(b,center,lean,tilt,k,close){
+  const dust=seedRandom(12741)
+  const [x,y,z]=center
+  const random=seedRandom(k*28547+Math.round((x+z)*6153))
+  const top=(a,r,h)=>{
+    const u=r*cos(a),v=r*sin(a),p=sin(tilt)*h+cos(tilt)*u,s=cos(tilt)*h-sin(tilt)*u
+    return [x+p,y+v*cos(lean)-s*sin(lean),z+v*sin(lean)+cos(lean)*s]
+  }
+  const tone=k===0||k===6?'#68321a':'#bf4d08'
+  b.add('orb_14_9','cloth',tone,...center,.0084,.0084,.0057,lean,tilt)
+  for(let j=0;j<43;j++){
+    const a=j*2.39996+random()*.19,scale=Math.sqrt(j/42)
+    const r=scale*.0056,h=.0048-.0021*scale+.001*random(),w=.00091+random()*.00054
+    const tip=top(a,r,h)
+    if(j>19)b.beam('cloth',tint(tone,1.67),top(a,r*.67,-.00086),tip,.00049,'pipe_4')
+    b.add(close?'orb_16_11':'orb_5_4','cloth',tint(j%5?(k===6?'#ed8622':'#ffb314'):'#fff195',.9+random()*1.14),...tip,w,w*.87,w*1.36,lean,tilt,a)
+    if(close){
+      for(let t=0;t<23;t++){
+        const az=dust()*PI*2,v=dust()*1.67-.68
+        const radius=.491*Math.sqrt(1-v*v),p=dust()*.000114+.000064
+        const pos=top(a,r,h+.65*v*w)
+        pos[0]+=cos(az)*radius*w;pos[1]+=sin(az)*radius*w*.914
+        b.add('orb_5_4','cloth',tint(t%3?'#ffab24':'#ffcf44',dust()+.66),...pos,p,p*.92,p)
+      }
+    }
+  }
 }
 function bloom(b,x,y,z,k,r){
-  corolla??=folded(true)
-  const lean=(r()-.52)*.801,tilt=(r()-.5)*1.3,turn=3.26*r()
+  const close=b.visitor?.[0]===x
+  const lean=(r()-.52)*(close?.297:.801),tilt=(r()-.5)*(close?.41:1.3),turn=3.26*r()
   const n=k%3===0?6:8,len=(k%3===0?.017:.012)+r()*.006
   const hue=petalColours[k]
   for(let j=0;j<n;j++){
     const a=j*PI*2/n+turn
     const l=len*(.8+r()*.34)
-    b.add(corolla,'floret',tint(hue,1.16+r()*.55),x,y,z,l*(7.14/n),l,.82*l,lean+.21*sin(j*1.72),tilt+.16*cos(j*3.27),a)
+    const i=(k*2+j)%7,g=petalForms[i+(close?7:0)]??=folded(true,i,close)
+    b.add(g,'floret',tint(hue,1.04+r()*.42),x,y,z,l*(6.41/n),l,l,lean+(close?.14:.274)*sin(j*1.72),tilt+(close?.094:.192)*cos(j*3.27),a)
   }
-  const u=x+sin(tilt)*.004,h=y-sin(lean)*.004,d=z+.004
-  b.add('orb_7_5','cloth',tint('#ffc724',1.27),u,h,d,.01,.01,.006,lean,tilt)
-  for(let j=0;j<7;j++){
-    const a=j*2.39
-    b.add('rock_0','cloth',tint(j%3?'#ffa71b':'#fff381',1.81),u+.0034*cos(a),h+.0032*sin(a),d+.0028,.0025,.0025,.0028)
-  }
+  const start=[x+sin(tilt)*.0022,y-sin(lean)*.0022,z+.0021]
+  pollen(b,start,lean,tilt,k,close)
 }
 function sprig(b,x,y,z,r){
   blade??=folded(false)
@@ -77,7 +124,7 @@ export function planter(b,x,y,z,q,index,paint){
       const p=[a[0]+s*.009*sin(i*1.91),y+.039-i*.012,z+.071-.025/i]
       b.beam('cloth','#5b791d',a,p,.0021,'pipe_4')
       const l=.012+.006*r()
-      b.add(blade??=folded(false),'cloth',tint(foliage[i%5],1.62),...p,l,l,l,-.56,.28,PI+(i%2?1:-1)*1.01)
+      b.add(blade??=folded(false),'floret',tint(foliage[i%5],1.62),...p,l,l,l,-.56,.28,PI+(i%2?1:-1)*1.01)
       a=p
     }
   }
@@ -90,9 +137,15 @@ export function planter(b,x,y,z,q,index,paint){
     const u=x+length*((i+r()*.81)/10-.5)*.94
     const h=y+.053+r()*.067,d=z+(r()-.51)*.05
     const arm=[u,y+(h-y)*.69,d]
-    b.beam('cloth','#638c37',[u,y+.009,d],arm,.003,'pipe_5')
     const pt=[u+r()*.022-.011,h,d+.012]
-    b.beam('cloth','#739b38',arm,pt,.0022,'pipe_5')
+    const stem=t=>[u+(pt[0]-u)*t*t+.0045*sin(i*2.31)*sin(t*PI),y+.011+t*(h-y-.011),d+.012*t*t+.004*cos(i*.87)*sin(t*PI)]
+    for(let j=0;j<7;j++)b.beam('cloth',tint('#779b3d',.66+.071*j),stem(j/7),stem((j+1)/7),.00196-j*.000096,'pipe_8')
+    for(let j=0;j<3;j++){
+      const t=.34+.196*j,l=(.026-.0053*j)*(.95+.201*cos(i*1.43))
+      b.add(blade,'floret',tint(foliage[(i+j)%5],1.11),...stem(t),l*.73,l,l,.52+.37*sin(i+j),.39*cos(2*i+j),((i+j)%2?1:-1)*(1.293-.291*t+.181*sin(i*2)))
+    }
+    b.add('orb_10_6','cloth','#506717',pt[0],h-.0021,pt[2]-.0027,.007,.006,.007)
+    if(index===1&&x<-3.29&&i>=4&&i<7&&(!b.visitor||pt[1]>b.visitor[1]))b.visitor=pt
     sprig(b,u,(arm[1]+y)*.5,d,r)
     bloom(b,...pt,Math.floor(r()*8),r)
   }

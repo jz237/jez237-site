@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import {outline,simplerIndex} from './dispatch.js'
 const geometries=new Map()
 export const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z)
 export const C=(c)=>new T.Color(c)
@@ -75,8 +76,13 @@ export class Bake{
       else if(U)uv.push(U.getX(j)*repeat,U.getY(j)*repeat)
       else uv.push(0,0)
     }
+    const from=idx.length
     if(g.index)for(let j=0;j<g.index.count;j++)idx.push(offset+g.index.getX(j))
     else for(let j=0;j<P.count;j++)idx.push(offset+j)
+    if(idx.length-from>=144){
+      const outlineIndices=(geo==='tile'||geo==='cap')?outline(g,shape('cube')):g.underwater
+      if(outlineIndices)(obj.spans??=[]).push([from,idx.length,offset,outlineIndices])
+    }
   }
   box(...a){this.add('cube',...a)}
   beam(key,col,start,end,diam=.055,type='pipe_6'){
@@ -95,6 +101,7 @@ export class Bake{
   flush(parent,cast=true){
     for(const [key,obj] of this.parts){
       const g=dataGeo(obj.p,obj.n,obj.u,obj.c,obj.i)
+      if(obj.spans&&obj.i.length>=2200)g.underwaterShape=simplerIndex(g,obj.spans)
       let mat=this.m[key]||key
       const o=mesh(parent,g,mat);o.castShadow=cast&&!['lit','grass','ivy','spray','spruce','needles','sedge','poppy','pane'].includes(key);o.receiveShadow=cast
       // Vertices are already expressed in the parent frame. Only the
@@ -148,8 +155,11 @@ export function surfaceSet(low,tex,time){
   if(!low){
     add('floret',.634,0,null,0,T.DoubleSide)
     m.floret.onBeforeCompile=shader=>{
+      shader.uniforms.bloomPhoto={value:tex.bloomskin}
+      shader.uniforms.leafPhoto={value:tex.chlorophyll}
+      shader.uniforms.proximity=tex.close
       shader.vertexShader='varying vec2 petal;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\npetal=uv;')
-      shader.fragmentShader='varying vec2 petal;\n'+shader.fragmentShader
+      shader.fragmentShader='varying vec2 petal;uniform sampler2D bloomPhoto,leafPhoto;uniform float proximity;\n'+shader.fragmentShader
         .replace('#include <color_fragment>',`
           #include <color_fragment>
           float leaf=step(diffuseColor.r,diffuseColor.g*.82);
@@ -159,11 +169,33 @@ export function surfaceSet(low,tex,time){
           float branch=1.-smoothstep(.034,.17,abs(v-.5));
           float layer=mix(sin(petal.x*46.+petal.y*1.74)*.11,.44*rib+.23*branch,leaf);
           diffuseColor.rgb*=1.+layer*clamp(1.-fwidth(petal.x)*6.1,0.,1.);
-          diffuseColor.rgb+=vec3(.069,.086,.012)*leaf*rib;
+          diffuseColor.rgb+=vec3(.051,.083,.012)*leaf*rib;
+          vec2 surface=.046+.907*petal;
+          vec3 picture=leaf>.5?texture2D(leafPhoto,surface).rgb:texture2D(bloomPhoto,surface).rgb;
+          float sap=sqrt(picture.g);
+          float fire=sqrt(picture.r);
+          float veins=clamp(mix(.61*(fire-.773)+1.31*(sap-.177),2.1*(sap-.234),leaf),-.43,.78);
+          float lip=smoothstep(.638,1.,petal.y);
+          float clarity=proximity*(1.-smoothstep(.043,.181,fwidth(petal.x)));
+          diffuseColor.rgb*=1.+clarity*(veins*.927+.04*lip-.111);
+          diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.12,.36,.08)+picture*.55,leaf*clarity*.32);
+          diffuseColor.rgb+=vec3(.122,.105,.041)*leaf*max(0.,veins)*clarity;
+          float paper=veins*.49+.16*layer+.03*sin(84.*petal.x+petal.y*9.);
+          float veinHeight=paper*clarity*.000142;
         `)
+        .replace('#include <normal_fragment_maps>',`
+          #include <normal_fragment_maps>
+          vec3 d1=-dFdx(vViewPosition),d2=-dFdy(vViewPosition);
+          vec3 rx=cross(d2,normal),ry=cross(normal,d1);
+          float determinant=dot(rx,d1);
+          vec3 bump=(rx*dFdx(veinHeight)+ry*dFdy(veinHeight))*sign(determinant);
+          normal=normalize(normal-bump/max(max(1.e-13,abs(determinant)),2.8*length(bump)));`)
         .replace('#include <emissivemap_fragment>',`
           #include <emissivemap_fragment>
-          totalEmissiveRadiance+=diffuseColor.rgb*vec3(.126,.079,.027);
+          float transmission=.23+.68*lip+.91*pow(max(0.,1.-abs(dot(normal,normalize(vViewPosition)))),2.);
+          vec3 dye=mix(vec3(.52,.187,.108),vec3(.201,.294,.122),leaf);
+          totalEmissiveRadiance+=diffuseColor.rgb*(vec3(.106,.059,.022)+transmission*clarity*dye);
+          totalEmissiveRadiance+=diffuseColor.rgb*dye*max(0.,veins)*.37*clarity;
         `)
     }
   }

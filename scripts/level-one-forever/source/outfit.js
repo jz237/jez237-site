@@ -1,15 +1,16 @@
 import * as T from 'three'
 import {dataGeo} from './forms.js'
 import {Hardware} from './hardware.js'
+import {Yarn,scarfNap,rose} from './threadwork.js'
 import {patinated} from './patina.js'
 const {PI,sin,cos,abs,exp}=Math,TAU=2*PI
 const gold='#ffd37d',bronze='#985021',brown='#63311d',leather='#401e15',cream='#fce1a5',iron='#141e21'
 
 // Sew a closed, tapered section around a joint. The profile is in metres.
 // Folds diminish at the hems and stay attached as the skeleton turns.
-function sewn(profile,amplitude=0,folds=3,seed=0){
+function sewn(profile,amplitude=0,folds=3,seed=0,dense=false){
   const pos=[],index=[],color=[],uv=[]
-  const sides=amplitude>.081?76:38,rows=amplitude>.081?42:24
+  const sides=amplitude>.081||dense?94:44,rows=amplitude>.081?42:24
   for(let j=0;j<=rows;j++){
     let v=j/rows,q=v*(profile.length-1),i=Math.min(profile.length-2,Math.floor(q)),f=q-i
     const [y,mx,mz]=profile[i].map((e,n)=>e+(profile[i+1][n]-e)*f)
@@ -28,12 +29,22 @@ function sewn(profile,amplitude=0,folds=3,seed=0){
   }
   const g=dataGeo(pos,null,uv,color,index)
   g.userData.grid=[sides,rows,3,3,true]
+  return stitchNormals(g)
+}
+function stitchNormals(g){
+  const [sides,rows]=g.userData.grid,n=g.attributes.normal
+  const first=new T.Vector3(),last=new T.Vector3()
+  for(let y=0;y<=rows;y++){
+    const a=y*(sides+1),b=a+sides
+    first.fromBufferAttribute(n,a).add(last.fromBufferAttribute(n,b)).normalize()
+    n.setXYZ(a,first.x,first.y,first.z);n.setXYZ(b,first.x,first.y,first.z)
+  }
   return g
 }
 // Curved toe box and heel. The toe lifts gently off the ground and the
 // upper narrows as it meets the ankle.
 function last(profile){
-  const g=sewn(profile,0)
+  const g=sewn(profile,0,3,0,true)
   const p=g.attributes.position
   for(let j=0;j<p.count;j++){
     let x=p.getX(j),y=p.getY(j),z=p.getZ(j)
@@ -44,7 +55,8 @@ function last(profile){
     p.setXYZ(j,x+.045*tuck,y+lift,z)
   }
   g.computeVertexNormals()
-  return g
+  g.userData.grid[2]=5
+  return stitchNormals(g)
 }
 function stitch(b,a,c,n,color=cream,width=.0029){
   const at=t=>a.map((x,j)=>x+(c[j]-x)*t)
@@ -56,17 +68,21 @@ export function coatKit(w,body,bag){
   b.add(coat,'gabardine','#ffae16',0,0,0)
   b.add('pipe_42','copper','#d98c32',0,.407,0,.519,.017,.643)
   b.add('pipe_44','oilskin',leather,0,.548,0,.506,.091,.634)
-  for(let j=0;j<81;j++){
-    const a=j*TAU/81
-    for(let y of [.516,.582])b.box('solid',cream,.252*cos(a),y,.317*sin(a),.003,.003,.011,0,-a)
+  const stitching=new Yarn()
+  for(let j=0;j<117;j++){
+    for(let y of [.516,.582])stitching.sew(5,t=>{
+      let a=(j+t*.744)*TAU/117,r=.0029*sin(PI*t)-.00058
+      return [(.253+r)*cos(a),y+.0009*sin(a*41.),(.317+r)*sin(a)]
+    },.00127,cream,.5)
   }
-  // Rounded brass belt buckle and central tongue.
+  stitching.attach(w,body)
+  // Cast brass buckle and brass-tipped tongue.
   b.add('cap','oilskin',brown,.251,.55,0,.034,.093,.114)
   for(let u of [-1,1]){
     b.add('tile','copper',gold,.269,.55,u*.061,.021,.103,.014)
-    b.add('pipe_16','copper','#ffe9a7',.274,.55,u*.064,.021,.077,.021)
+    b.add('pipe_25','copper','#ffe9a7',.271,.55,u*.062,.0168,.081,.0168)
     for(let v of [-1,1]){
-      b.add('orb_12_8','copper','#f4c876',.27,.55+v*.046,u*.061,.022,.017,.017)
+      b.add('orb_18_13','copper','#f4c876',.27,.55+v*.046,u*.061,.022,.017,.017)
       b.add('pipe_12','copper','#c47942',.263,.55+v*.022,.091*u,.014,.005,.014,0,0,PI/2)
     }
     b.add('tile','copper',gold,.269,.55+.046*u,0,.021,.015,.121)
@@ -103,7 +119,9 @@ export function coatKit(w,body,bag){
     b.add('tile','copper','#b87938',.185,.545,.211*side,.026,.108,.036,0,-.43*side)
   }
   // Keep the piping in the weave so there is no loose band crossing a fold.
-  b.add(sewn([[.751,.27,.30],[.768,.339,.36],[.814,.339,.37],[.846,.346,.36],[.882,.32,.348],[.92,.258,.323]],.083,1.95,.62),'gabardine','#ce2f19',0,0,0,1,1,1,.02,0,-.022)
+  const collar=sewn([[.751,.27,.30],[.768,.339,.36],[.814,.339,.37],[.846,.346,.36],[.882,.32,.348],[.92,.258,.323]],.083,1.95,.62)
+  b.add(collar,'gabardine','#ce2f19',0,0,0,1,1,1,.02,0,-.022)
+  scarfNap(w,body,collar)
   b.add('orb_24_17','gabardine','#af2212',-.323,.828,.096,.213,.221,.254)
   b.flush(body)
   // A double-cylinder air supply. The pressure needle has its own glass cover.
@@ -133,7 +151,8 @@ export function coatKit(w,body,bag){
 }
 // Rolled eyelet rims and round waxed laces, threaded through the vamp.
 // The whole assembly shares the ankle's transform through each step.
-function lacing(b,s){
+function lacing(w,knee,b,s){
+  const lace=new Yarn(true)
   const col='#e0ac61',shade='#a06931'
   const point=(t,z,lift=0)=>{
     const curve=1.039*t
@@ -151,7 +170,16 @@ function lacing(b,s){
       const z=a*(.81+.22*t)
       const fold=.002*cos(.45+22*t+.09*sin(j*3))
       const l=(side?.004:-.002)+(outer?-.018:fold)
-      p.push(...point(t,z,l));uv.push(t,u)
+      const pad=point(t,z,l)
+      // Turn both pieces underneath the toe. Do not leave a square
+      // corner floating past the welt when viewed from the side.
+      const taper=Math.max(0,Math.min(1,(t-.744)*3.83))**2*side
+      pad[2]*=1.-taper*.349
+      pad[0]-=taper*(.006+.014*abs(pad[2])/.075)
+      pad[1]+=taper*.008-.0026*Math.max(0,t-.8)
+      if(i===m){pad[1]=-.159+.005*cos(a*42.);pad[0]=.096;pad[2]*=.569}
+      else if(i===m-1&&outer){pad[1]=-.142;pad[0]=.117;pad[2]*=.7}
+      p.push(...pad);uv.push(t,u)
       const b=outer?.46:Math.min(1.,.77+u*1.08,1.89-u)
       c.push(b,b,b)
       const h=(n+1)*i+j
@@ -165,33 +193,51 @@ function lacing(b,s){
   for(const dir of [-1,1]){
     if(dir===1)panel(.027,.094,'#804225',true)
     else panel(-.094,-.027,'#804225',true)
-    const hem=f=>point(f,dir*(.057+.011*f),.006)
-    for(let i=0;i<12;i++)run(hem(i/12),hem((i+.67)/12),.0022,'#ddb284')
+    const hem=f=>point(f*.858,dir*(.057+.009*f),.006)
+    for(let i=0;i<12;i++){
+      run(hem(i/12),hem((i+.67)/12),.002,'#9d6439')
+      lace.sew(6,f=>{
+        const p=hem((i+.67*f)/12)
+        p[0]+=.00241*sin(PI*f)-.00105
+        return p
+      },.00123,'#e4b36e',.53,6)
+    }
     for(let j=0;j<4;j++){
       const t=j*.296+.062,z=dir*(.039+.012*t)
       const tilt=PI*.5-1.039*t
       const edge=point(t,z,.007)
-      b.add('pipe_10','copper',bronze,...edge,.017,.005,.017,0,0,-tilt)
-      b.add('crown_13_0.113_5','copper',gold,...point(t,z,.01),.013,.013,.013,-PI/2,tilt)
+      b.add('pipe_24','copper',bronze,...edge,.017,.005,.017,0,0,-tilt)
+      b.add('crown_28_0.106_8','copper',gold,...point(t,z,.01),.013,.013,.013,-PI/2,tilt)
       b.add('pipe_8','solid','#1e1011',...point(t,z,.01),.011,.001,.011,0,0,-tilt)
       if(j===3)continue
       const out=t+.296,r=-dir*(.039+.012*out),over=(dir===1)===!!(j%2)
-      const at=f=>point(t+.296*f,z+(r-z)*f,.01+(over?.0048:-.0012)*Math.sin(PI*f))
-      for(let k=0;k<6;k++)run(at(k/6),at((k+1)/6),.0056,k<1||k>4?shade:col)
+      const at=f=>{
+        const dip=Math.max(0,1-Math.min(f,1-f)/.086)
+        const u=f-(f<.5?f:f-1)*dip*.86
+        return point(t+.296*u,z+(r-z)*u,.012+.0031*Math.sin(PI*f)+(over?.0054:-.0017)*Math.sin(PI*f)-.008*dip*dip)
+      }
+      for(let k=0;k<11;k++)run(at(k/11),at((k+1)/11),.00368,k<2||k>8?shade:'#a26d3a')
+      lace.cord(79,at,.00229,8.94)
     }
   }
   const bow=point(.09,.002,.019)
   b.add('orb_12_7','hemp',col,...bow,.018,.016,.021)
   for(let dir of [-1,1]){
-    run(point(.062,.04*dir,.009),bow)
+    const strut=point(.062,.04*dir,.0055)
+    run(strut,bow)
+    lace.cord(35,t=>strut.map((a,j)=>a+(bow[j]-a)*t+(j===0?.009*(1-(1-t)**7)*(1-t):0)),.00211,3.87)
     const loop=f=>{
       const bulge=sin(f*PI)
       return [bow[0]+.012*sin(f*TAU)+.013*bulge,bow[1]-.006*sin(f*TAU)+.012*bulge,bow[2]+dir*bulge*(.041+.004*dir*s)]
     }
-    for(let k=0;k<13;k++)run(loop(k/13),loop((k+1)/13),.0046)
+    for(let k=0;k<13;k++)run(loop(k/13),loop((k+1)/13),.0036)
+    lace.cord(76,loop,.00199,8.7)
     const knot=point(.318,.048*dir,.016),end=point(.367,.058*dir,.008)
-    run(bow,knot,.0047);run(knot,end,.0052,bronze)
+    run(bow,knot,.0037);run(knot,end,.0052,bronze)
+    lace.cord(53,t=>bow.map((a,j)=>a+(knot[j]-a)*t),.00204,5.7)
+    b.beam('copper',gold,knot,end,.00541,'pipe_13')
   }
+  lace.attach(w,knee,.727)
   const edge=f=>{
     const a=1.91*f-.955,x=.155*cos(a),z=.101*sin(a)*(1.09-.32*(x/.16)**4+.045*sin(x*27))
     return [x+.031,-.152+.017*(x/.16)**4,z]
@@ -205,12 +251,13 @@ export function limbKit(w,arm,wrist,hip,knee,s){
   // Gusseted sleeve. A machine-embroidered compass and brass press stud.
   b.add(sewn([[-.248,.072,.07],[-.222,.087,.086],[-.182,.09,.082],[-.138,.104,.094],[-.078,.096,.103],[0,.102,.097],[.032,.083,.079],[.055,.011,.023]],.127,2.76,.64),'gabardine','#fba818',0,0,0)
   b.add('pipe_18','gabardine','#773120',0,-.192,0,.19,.018,.179)
-  b.add('pipe_33','gabardine','#1f3541',0,-.074,.099*s,.119,.019,.119,PI/2)
-  b.add('crown_32_0.038','gabardine','#ffd483',0,-.074,.11*s,.104,.104,.1)
+  b.add('pipe_48','gabardine','#1f3541',0,-.074,.111*s,.119,.03,.119,PI/2)
+  b.add('crown_64_0.038','gabardine','#ffd483',0,-.074,.126*s,.104,.104,.1)
   for(let i=0;i<4;i++){
     const a=i*PI/2
-    b.add('cone_5','gabardine',i%2?'#e69439':cream,-sin(a)*.019,-.074+cos(a)*.019,.113*s,.021,i%2?.029:.046,.006,0,0,a)
+    b.add('cone_5','gabardine',i%2?'#e69439':cream,-sin(a)*.019,-.074+cos(a)*.019,.1258*s,.021,i%2?.029:.046,.006,0,0,a)
   }
+  rose(w,arm,s)
   b.flush(arm)
   b.add('pipe_26','oilskin',leather,0,-.042,0,.178,.045,.171)
   b.add('pipe_24','copper',gold,0,-.046,0,.181,.027,.18)
@@ -233,19 +280,27 @@ export function limbKit(w,arm,wrist,hip,knee,s){
   b.add(sewn([[-.197,.079,.084],[-.15,.096,.098],[-.089,.103,.104],[-.015,.097,.091],[.03,.087,.086]],.083,2.8,1.6),'gabardine','#313f4b',0,0,0)
   b.flush(hip)
   // Stacked leather welt, articulated ankle, brass eyelets, crossed waxed laces.
-  b.add('cap','oilskin',brown,0,-.079,0,.182,.19,.183)
+  b.add(sewn([[-.156,.081,.074],[-.107,.091,.089],[-.089,.096,.092],[-.06,.089,.088],[-.026,.087,.085],[-.003,.076,.076]],.046,2.16,1.4),'oilskin',brown,0,0,0)
   b.add('pipe_26','oilskin',leather,0,-.049,0,.204,.053,.195)
   b.add('tile','copper',gold,-.037,-.047,.097*s,.054,.039,.014)
   b.add('tile','oilskin',brown,-.038,-.047,.106*s,.033,.022,.007)
   b.add(last([[-.198,.147,.091],[-.177,.159,.103],[-.146,.154,.101],[-.133,.139,.096],[-.125,.125,.094],[-.081,.088,.078]]),'oilskin','#753819',0,0,0)
   b.add(last([[-.2,.148,.091],[-.181,.163,.103],[-.173,.16,.103]]),'oilskin','#461c0e',0,0,0)
-  lacing(b,s)
+  lacing(w,knee,b,s)
   b.add(last([[-.21,.157,.103],[-.201,.164,.107],[-.193,.164,.108],[-.185,.157,.102]]),'oilskin','#9d5029',0,0,0)
   b.add(last([[-.238,.001,.001],[-.235,.157,.101],[-.228,.165,.107],[-.211,.165,.107],[-.204,.16,.104]]),'solid','#241e1d',0,0,0)
-  for(let j=0;j<43;j++){
-    const a=TAU*j/43,x=.164*cos(a),z=.107*sin(a)*(1.09-.32*(x/.16)**4+.045*sin(x*27))
-    b.box('solid','#dda95c',x+.045,-.197+.017*Math.max(0,x/.16)**4,z,.004,.003,.014,0,-a)
+  const welt=new Yarn(true)
+  // A waxed lockstitch loops out from underneath the sole leather.
+  for(let j=0;j<71;j++){
+    const around=t=>{
+      const a=TAU*(j+t*.849)/71
+      const r=.0029*sin(PI*t)-.0012,x=(.164+r)*cos(a)
+      const z=(.108+r)*sin(a)*(1.09-.32*(x/.16)**4+.045*sin(x*27))
+      return [x+.044,-.197+.017*Math.max(0,x/.16)**4+.0014*sin(PI*t),z]
+    }
+    welt.sew(6,around,.001286,j%8?'#d7a875':'#deb985',.46,5)
   }
+  welt.attach(w,knee)
   for(let j=-2;j<5;j++)b.box('solid','#150f11',j*.039+.005,-.232+.009*Math.max(j/4,0)**5,0,.026,.015,.205-.115*((j-1)/3)**2)
   b.flush(knee)
 }

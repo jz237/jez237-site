@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {grasses,spruce} from './botany.js'
+import {pollinator} from './visitor.js'
 import {cottage} from './cottage.js'
 import {parlour} from './parlour.js'
 import {jetty} from './wharf.js'
@@ -30,6 +31,11 @@ function basalt(n,rand){
     }
   }
   let g=dataGeo(pos,null,uv,col,idx)
+  const tide=g.underwater=[]
+  for(let i=0;i<n;i++){
+    const a=i,b=i+2*(n+1),c=i+4*(n+1)
+    tide.push(a,a+1,b+1,a,b+1,b,b,b+1,c+1,b,c+1,c)
+  }
   return g
 }
 export function pine(b,x,y,z,h,r,low,far=false){
@@ -270,6 +276,7 @@ export function makeIsland(w,p){
     const buildings=new Hardware(w)
     grounded(b,p,p.w,r,low,w.forms,w.air,buildings)
     buildings.flush(g)
+    if(buildings.visitor)pollinator(w,g,buildings.visitor)
   }else grounded(b,p,p.w,r,low,w.forms,w.air)
   b.flush(g)
   if(p.i===0){

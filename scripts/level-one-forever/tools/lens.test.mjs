@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {Lens} from '../source/lens.js'
+import {Lens,macroLimit} from '../source/lens.js'
 import {Journey} from '../source/world.js'
 
 for(const [w,h] of [[390,844],[844,390],[1920,1080],[3440,1440]]){
@@ -54,4 +54,61 @@ test('A second exposure at the same magnification has identical framing',()=>{
   const first=expose(15.9)
   assert.notDeepEqual(expose(15.9/1.31),first)
   assert.deepEqual(expose(15.9),first)
+})
+
+for(const aspect of [16/9,32/9,1.01,.88,390/844,.3]){
+  test('Zoom continually narrows the field to the selected detail at aspect '+aspect,()=>{
+    const s=new Journey(),v=new Lens()
+    s.start()
+    s.era=4
+    v.fixed=true
+    for(const phase of ['out','return','end']){
+      s.phase=phase;s.t=16
+      v.pin={height:.447,width:.831,x:.23,y:.3,z:-.28,az:-1,el:.2}
+      const limit=macroLimit(v.pin,aspect)
+      let previous=Infinity
+      for(let i=0;i<=256;i++){
+        v.zoom=limit**(i/256)
+        v.frame(s,aspect,1/60,true)
+        assert.ok(v.height<previous,phase+' zoom '+v.zoom.toFixed(2)+' reversed direction')
+        previous=v.height
+      }
+      assert.ok(Math.abs(v.height-Math.max(.447,.831/aspect))<1e-6)
+      assert.ok(Math.abs(v.x-.23)+Math.abs(v.y-.3)+Math.abs(v.z+.28)<1e-6)
+      assert.ok(v.settled)
+    }
+  })
+}
+test('Pan across the visor follows the plane of the glass when looking sideways',()=>{
+  const s=new Journey(),v=new Lens()
+  s.start()
+  s.era=4
+  v.fixed=true
+  v.pin={height:.1,width:.2,x:.23,y:.3,z:-.28,az:Math.PI/2,el:0}
+  v.zoom=macroLimit(v.pin,2)
+  v.frame(s,2,1/60,true)
+  v.panBy(.5,-.5,false)
+  v.frame(s,2,1/60,true)
+  assert.ok(Math.abs(v.x-.23)+Math.abs(v.y-.25)+Math.abs(v.z+.38)<1e-6)
+  v.reset()
+  assert.equal(v.pin,null)
+})
+
+test('Changing light in a final close-up never advances the pose',()=>{
+ const s=new Journey(),v=new Lens()
+ s.start()
+ s.phase='end';s.era=4;s.stars=31;s.aurora=true;s.t=18;s.time=61.51;s.night=.48
+ v.fixed=true;v.zoom=54
+ const keeper=JSON.stringify(s.hero)
+ for(let bright of [false,true]){
+   s.aurora=!bright
+   for(let j=0;j<90;j++){
+     v.lighting=s.light(1/60,true)
+     v.frame(s,16/9,1/60,true)
+     assert.equal(v.settled,!v.lighting)
+   }
+   assert.equal(s.night,bright?0:1)
+   assert.equal(JSON.stringify(s.hero),keeper)
+   assert.equal(s.time,61.51)
+ }
 })

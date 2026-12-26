@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {mesh} from './forms.js'
 import {fullV} from './sea.js'
+import {splitId} from './prints.js'
 
 // Sample the lens only after the camera comes to rest. A single image stores
 // the running average. Never reuse a sample across input, poses or focus moves.
@@ -15,13 +16,16 @@ export class Still{
       depthBuffer:false,stencilBuffer:false,magFilter:T.NearestFilter,minFilter:T.NearestFilter
     })
     this.output=new T.Scene()
+    this.region=new T.Vector3(0,0,1)
+    this.raw={value:false}
     const mat=new T.ShaderMaterial({
-      uniforms:{print:{value:this.result.texture},linearPrint:{value:this.linear}},
+      uniforms:{raw:this.raw,region:{value:this.region},print:{value:this.result.texture},linearPrint:{value:this.linear}},
       vertexShader:fullV,
       fragmentShader:`
         varying vec2 vUv;
         uniform sampler2D print;
-        uniform bool linearPrint;
+        uniform bool linearPrint,raw;
+        uniform vec3 region;
         vec3 readAt(vec2 p){
           vec3 sampleValue=texture2D(print,p).rgb;
           return linearPrint?sqrt(max(vec3(0.),sampleValue)):sampleValue;
@@ -29,7 +33,9 @@ export class Still{
         void main(){
           vec2 texel=1./vec2(textureSize(print,0));
           vec2 u=vec2(texel.x,0.),v=vec2(0.,texel.y);
-          vec3 c=readAt(vUv),n=readAt(vUv+v),s=readAt(vUv-v),e=readAt(vUv+u),w=readAt(vUv-u);
+          vec2 q=vUv*region.z+region.xy;
+          if(raw){gl_FragColor=texture2D(print,q);return;}
+          vec3 c=readAt(q),n=readAt(q+v),s=readAt(q-v),e=readAt(q+u),w=readAt(q-u);
           vec3 top=max(c,max(max(n,s),max(e,w)));
           vec3 bottom=min(c,min(min(n,s),min(e,w)));
           vec3 delta=c-.25*(n+s+e+w);
@@ -45,7 +51,7 @@ export class Still{
     mesh(this.output,'plane',mat).frustumCulled=false
     this.reset()
   }
-  reset(){this.count=0;this.active=false;this.key=''}
+  reset(){this.count=0;this.active=false;this.key='';this.strips=0;this.part=null;this.cutting=false}
   prepare(d){
     // Compile the actual blended, half-float path with real depth and
     // colour attachments. Linking the opaque path alone misses this cost.
@@ -62,14 +68,17 @@ export class Still{
       this.reset();return
     }
     this.active=true
-    const key=[s.time,s.phase,s.night,v.subject,v.zoom,v.peekX,v.peekY,v.orbit,v.pitch,
+    const key=[s.time,s.phase,s.night,v.subject,v.pin?.key,v.zoom,v.peekX,v.peekY,v.orbit,v.pitch,
       v.manualFocus,v.focusX,v.focusY,v.blur,v.reduce,d.w,d.h,d.scale,d.quality].join(':')
     if(this.key!==key){
-      this.key=key;this.count=0
+      this.key=key;this.count=0;this.strips=0;this.cutting=false
       this.result.setSize(d.w,d.h)
     }
     // The compositor keeps the last completed canvas until a new draw.
-    if(this.count===this.limit)return true
+    if(this.count===this.limit){
+      if(this.cutting&&this.strips<4)this.section(d)
+      return true
+    }
     this.count++
   }
   sample(d,stage,s){
@@ -91,7 +100,7 @@ export class Still{
     if(v.blur&&!v.manualFocus){
       const arm=v.height/(2*Math.tan(c.fov*Math.PI/360))
       const focus=d.negative.focusDistance(v,s,arm)
-      const aperture=.0023+.0021*Math.min(1,Math.max(0,(v.height-.93)*.7))
+      const aperture=(v.pin?.00132:.0023)+.0021*Math.min(1,Math.max(0,(v.height-.93)*.7))
       const r=aperture*v.height*focus/arm*Math.sqrt((n*.618033989)%1)
       const dx=r*Math.cos(2.39996*n),dy=r*Math.sin(2.39996*n)
       c.translateX(dx);c.translateY(dy)
@@ -110,7 +119,45 @@ export class Still{
     r.render(d.scene,d.ortho)
     r.autoClear=true;mat.transparent=false
     d.u.shutter.value.set(1,.965926,.258819,0)
+    if(d.deferPrint){
+      if(n===this.limit&&d.splitPrint&&d.canvas.width*2===d.w&&d.canvas.height*2===d.h)this.cutting=true
+      if(n!==this.limit||this.cutting){
+        // A sequence of offscreen-only draws does not trigger a page swap.
+        // Submit each sample now so it cannot pile up at the last one.
+        r.setRenderTarget(null)
+        r.getContext().flush()
+        return
+      }
+      d.output(true)
+    }
     this.show(d)
+  }
+  capturePair(d){
+    // The comparison shader already supplies the correct display colour.
+    // Keep its moving gold border intact, with no exposure or sharpening.
+    this.result.setSize(d.w,d.h)
+    d.r.setRenderTarget(this.result)
+    d.r.render(d.scene,d.ortho)
+    d.r.setRenderTarget(null)
+    d.r.getContext().flush()
+  }
+  section(d){
+    this.raw.value=d.view.compare
+    const index=this.strips
+    this.region.set((index%2)*.5,index<2?.5:0,.5)
+    this.show(d)
+    try{
+      this.part={index,split:splitId(d.view),image:d.canvas.transferToImageBitmap()}
+      this.strips++
+    }catch{
+      d.splitPrint=false;this.strips=0;this.cutting=false
+      d.output(true)
+    }
+    // Leave a complete preview behind the print. A turn of the camera
+    // can interrupt this sequence without ever showing a partial image.
+    this.region.set(0,0,1)
+    this.show(d)
+    this.raw.value=false
   }
   show(d){
     d.r.setRenderTarget(null)

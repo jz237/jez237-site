@@ -239,6 +239,11 @@ export class Journey {
     this.setEra(4,'auto')
     this.send('reveal');this.burst(SQUARE,1.3,'spark',60)
   }
+  light(dt,inspect=false){
+    const intensity=this.stars===31&&this.aurora?smooth((this.t-9.9)/5.3):0
+    this.night=approach(this.night,intensity,dt*(inspect?.86:.43))
+    return this.night!==intensity
+  }
   tick(dt,axis=0,held=false){
     this.time+=dt;this.t+=dt
     this.bursts=this.bursts.filter(b=>this.time-b.t<2.4)
@@ -253,7 +258,7 @@ export class Journey {
     if(this.phase==='reveal'||this.phase==='end'){
       const old=this.t-dt
       this.rise=smooth((this.t-1.6)/7)
-      this.night=approach(this.night,this.stars===31&&this.aurora?smooth((this.t-9.9)/5.3):0,dt*.43)
+      this.light(dt)
       this.carryHeight=17*this.rise+Math.sin(this.time*.9)*.44*this.rise
       this.tower=smooth((this.t-.2)/4.8)*4.2
       h.x=ease(h.x,SQUARE,4,dt);h.y=BOX+this.carryHeight+this.tower

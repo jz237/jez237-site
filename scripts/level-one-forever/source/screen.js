@@ -1,5 +1,6 @@
-import {Cadence} from './cadence.js'
+import {Cadence,Recovery,Delivery} from './cadence.js'
 import {Lens} from './lens.js'
+import {Prints} from './prints.js'
 import {Retro} from './retro.js'
 const URL3D=new URL('studio.js',import.meta.url)
 URL3D.search=new URL(import.meta.url).search
@@ -9,9 +10,10 @@ export class Screen{
     this.ctx=canvas.getContext('2d',{alpha:false,willReadFrequently:true})
     this.mobile=matchMedia('(pointer:coarse)').matches
     this.stages={};this.start=[new Retro(0)]
+    this.delivery=new Delivery()
     this.quality='auto';this.error='';this.loaded=0;this.presented=false
     this.pending=0;this.submitted=0;this.rendered=0
-    this.modernRT={};this.gpu='';this.scale=1;this.cadence=new Cadence();this.cost=0
+    this.modernRT={};this.gpu='';this.scale=1;this.cadence=new Cadence();this.recovery=new Recovery();this.cost=0
     if(import.meta.env.DEV)this.history=[]
     canvas.style.imageRendering='pixelated'
   }
@@ -25,10 +27,18 @@ export class Screen{
     return {width:this.width,height:this.height,ratio:devicePixelRatio||1,quality:this.quality,mobile:this.mobile,scale:this.scale}
   }
   size(width,height){
+    this.prints?.clear()
     this.width=Math.max(1,width);this.height=Math.max(1,height)
     this.aspect=this.width/this.height
     if(this.worker)this.worker.postMessage({op:'size',...this.options()})
     if(this.local){this.local.quality=this.quality;this.local.scale=this.scale;this.local.size(this.width,this.height)}
+  }
+  aim(key,side,show){
+    if(this.local)return show(this.local.aim(key,side))
+    if(!this.worker)return
+    this.request=(this.request||0)+1
+    this.place=show
+    this.worker.postMessage({op:'aim',number:this.request,key,side})
   }
   async load(s){
     let finish
@@ -37,6 +47,7 @@ export class Screen{
       if(this.directMode)return
       this.directMode=true
       if(import.meta.env.DEV)this.directReason=String(why)
+      this.prints?.clear()
       this.worker?.terminate();this.worker=null
       this.presented=false;this.canvas.style.opacity='1'
       this.loaded=0;this.stages={}
@@ -61,17 +72,30 @@ export class Screen{
       const stage=this.surface()
       const worker=this.worker=new Worker(URL3D,{type:'module',name:'The causeway'})
       const offscreen=stage.transferControlToOffscreen()
+      const prints=this.prints=new Prints(stage)
       worker.onerror=e=>{e.preventDefault();direct(e.message)}
       worker.onmessage=({data})=>{
         if(worker!==this.worker)return
         if(data.op==='error'||data.op==='lost'){direct(data.error||'Graphics reset');return}
+        if(data.op==='aim'){
+          if(this.request===data.number){this.place?.(data.pin);this.place=null}
+          return
+        }
         if(data.op==='progress'){this.progress?.(data.n);return}
         if(data.op==='ready'){
+          this.delivery.limited=!!data.limited
           this.gpu=data.gpu;this.stages={3:true,4:true}
           this.loaded=5;finish()
         }else if(data.op==='drawn'){
           this.pending=Math.max(0,this.pending-1)
+          if(data.part&&prints.accept(data.part,this.view)===false)worker.postMessage({op:'flat'})
+          if(prints.wall&&!data.printing)prints.clear()
           this.cost=data.delta
+          if(this.delivery.observe(performance.now()-data.stamp,data.delta,data.outputPixels,
+            this.quality==='auto'&&!this.view.fixed&&!data.inspect&&!document.hidden)){
+            this.cadence.clear()
+            worker.postMessage({op:'handoff'})
+          }
           this.modernRT.width=data.width;this.modernRT.height=data.height
           if(import.meta.env.DEV){this.layers=data.layers;this.record(data.stamp,data.delta)}
           this.reveal()
@@ -83,7 +107,7 @@ export class Screen{
           }
         }
       }
-      worker.postMessage({op:'open',canvas:offscreen,...this.options()},[offscreen])
+      worker.postMessage({op:'open',canvas:offscreen,splitPrint:prints.enabled&&!!offscreen.transferToImageBitmap,...this.options()},[offscreen])
     }catch(e){return direct(e)}
     return settled
   }
@@ -110,8 +134,11 @@ export class Screen{
       }
     }
     const v=this.view
+    v.recover=this.recovery.step(elapsed*1000,this.cadence.step,this.pending>0,this.cost,
+      this.quality==='auto'&&this.presented&&s.era===4&&!v.fixed&&s.phase!=='start'&&s.phase!=='end')
     v.frame(s,this.aspect||1.7,dt,snap)
     if(this.worker&&this.loaded>=5){
+      if(this.prints?.wall&&!this.prints.fits(v))this.prints.clear()
       // One state in flight. If it straddles refresh, replace the waiting
       // view on every input tick. The worker always gets the newest pose.
       if(!this.pending){

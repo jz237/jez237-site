@@ -22,7 +22,9 @@ export function parlour(world){
       }`,
     fragmentShader:`
       uniform sampler2D hearth,study,kitchen,fjord,weather,scratches;
-      uniform float night;
+      uniform float night,exposure;
+      uniform samplerCube coastProbe;
+      uniform mat4 modelMatrix;
       varying vec3 eye,room;
       varying vec2 pane;
       void main(){
@@ -36,7 +38,13 @@ export function parlour(world){
         vec2 bevel=pow(abs(local)*2.,vec2(12.))*sign(local);
         vec2 warp=vec2(.017*sin(wobble*3.8),.039*cos(wobble))+.121*bevel;
         warp+=local*.033+vec2(.004*cos(pane.x*157.),.0016*sin(pane.y*319.));
-        vec2 slope=look.xy/max(.29,look.z)-.28*warp;
+        // The old blown panes are thickest just around the muntins.
+        float broad=texture2D(weather,pane*.618+room.rb).r;
+        float seed=texture2D(scratches,pane*1.21+.217).g;
+        float wave=sin(17.*pane.x+6.*pane.y+1.86*cell.y+11.*broad);
+        float run=sin(pane.y*98.+wave*.44+4.*pane.x+seed);
+        warp+=exposure*vec2(.014*wave+.026*broad,.0038*run+.027*seed);
+        vec2 slope=look.xy/max(.29,look.z)-.32*warp;
         vec2 p=(pane-.5)*vec2(.538,.902);
         float offset=(room.b-.5)*.39;
         float id=floor(3.*room.r);
@@ -85,6 +93,15 @@ export function parlour(world){
         vec3 view=mix(reflection,second,.28)*vec3(.84,1.13,1.35);
         view*=(.5+.69*smoothstep(.11,.83,pane.y))*(1.-.86*night);
         view+=vec3(.034,.056,.073)*(1.-.88*night);
+        if(exposure>.001){
+          vec3 travel=reflect(-look,normalize(vec3(warp+vec2(.21*bevel.x,.123*bevel.y),1.)));
+          vec3 dir=normalize(mat3(modelMatrix)*travel);
+          vec3 cloud=textureLod(coastProbe,dir,1.42+.67*nick).rgb;
+          vec3 echo=textureLod(coastProbe,dir+vec3(.009,.027,-.01),2.64).rgb;
+          vec3 reflected=min(vec3(2.93),cloud+echo*.164)*vec3(.707,.888,1.04);
+          view=mix(view,reflected,exposure*.84);
+          lit*=vec3(.911,.986,.999)-vec3(.183,.096,.012)*wax;
+        }
         float wash=smoothstep(.22,.83,pane.y)*(.364+.23*sliver);
         vec3 scene=mix(lit*strength*1.36+.005*vec3(1.,.62,.18),view,fres);
         scene+=wash*view+.014*vec3(.3,.62,.97)*(.83-night*.61);
@@ -96,4 +113,5 @@ export function parlour(world){
         gl_FragColor=vec4(scene*inset,1.);
       }`
   })
+  world.lookout.register(3,m.pane)
 }

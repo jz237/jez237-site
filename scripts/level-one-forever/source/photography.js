@@ -71,12 +71,15 @@ export class Negative {
     this.contact=still?this.stillContact:this.liveContact
     this.u.contactImage.value=this.contact.texture
     this.u.depthImage.value=target.depthTexture
-    const r=this.small?.4:.53
+    // The edge-aware reconstruction in the final pass is guided by the
+    // entire depth buffer. Spend the extra shadow samples on stills.
+    const r=this.small?.4:still?.53:Math.min(.53,682/target.height)
     this.contact.setSize(Math.round(target.width*r),Math.round(target.height*r))
     this.u.pixelSize.value.set(1/target.width,1/target.height)
     this.u.contactStep.value.set(1/this.contact.width,1/this.contact.height)
   }
   focusDistance(v,s,distance){
+    if(v.pin)return distance
     const preset=s.phase==='end'||s.phase==='reveal'?[.18,.31,.71-.55*smooth((5.87-v.height)/4.19),.438-.296*smooth((3.39-v.height)/2.38)-.08*smooth((1.013-Math.min(v.width,v.height))/.435)][v.subject]:.25
     const suit=s.phase!=='end'||v.subject===1
     const tilt=suit?smooth((-.23-v.peekY)/.37):0
@@ -90,7 +93,7 @@ export class Negative {
     const z=smooth((v.zoom-1.12)/1.48)
     const sun=stage.sea.sun
     u.sunlight.value.set(sun.x,sun.y,(1.-s.night)*(1.-z*.964)*(1.-smooth((Math.abs(v.azimuth)-.81)/.34)))
-    const aperture=v.blur===false||!enabled?0:z*(this.small?.017:.022)
+    const aperture=v.blur===false||!enabled?0:z*(this.small?.017:v.pin?.027:.022)
     u.focusPoint.value.set(v.focusX??.5,v.focusY??.5)
     u.lensInfo.value.set(enabled?1:0,aperture,this.focusDistance(v,s,distance),v.manualFocus?1:0)
     if(!enabled)return
@@ -106,15 +109,15 @@ const toward=new T.Vector3(.62,1,-.76).normalize(),vertical=new T.Vector3(0,1,0)
 right.crossVectors(vertical,toward).normalize()
 up.crossVectors(toward,right).normalize()
 export function frameSun(light,v){
-  let width=clamp(v.width*1.2,3.6,58)
+  let width=clamp(v.width*1.2,v.pin?.302:3.6,58)
   if(v.zoom<=1.1)width=Math.max(width,25)
   width=Math.round(width*12)/12
   const shadow=light.shadow,cam=shadow.camera,extent=width*.5
   if(cam.right!==extent){
     cam.left=cam.bottom=-extent;cam.right=cam.top=extent
     cam.updateProjectionMatrix()
-    shadow.normalBias=width*.0007+.0008
-    shadow.bias=-.000015-width*.0000029
+    shadow.normalBias=width*.0007+Math.min(.0008,width*.00063)
+    shadow.bias=-Math.min(.000015,width*.000018)-width*.0000029
     shadow.radius=1.64+smooth((v.zoom-1)/3)*1.48
   }
   const texel=width/shadow.mapSize.x

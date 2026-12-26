@@ -44,6 +44,19 @@ export class Cadence{
   }
 }
 
+// A missed refresh is a warning to postpone secondary views. Keep native
+// resolution and input timing through a short burst. Sustained shortages
+// still go through Cadence so only that path can resize the main buffer.
+export class Recovery{
+  constructor(){this.frames=0}
+  step(elapsed,refresh,busy,cost,active){
+    if(!active){this.frames=0;return false}
+    if(elapsed>refresh*1.47||busy||cost>refresh*.79)this.frames=9
+    else if(this.frames)this.frames--
+    return this.frames>0
+  }
+}
+
 // Count simulation time against the last frame the renderer completed. A
 // delayed worker must not run the keeper out of a jump window unseen. This
 // never changes the 120 Hz integrator and there is no catch-up burst.
@@ -58,4 +71,25 @@ export class PresentationClock{
     this.lead+=delta
     return delta
   }
+}
+
+// On some compositors, the cost of passing a large OffscreenCanvas back to
+// the page dominates even a trivially cheap draw. Lowering the scene detail
+// alone never touches that copy. Require several consecutive slow transfers
+// with a fast draw, and never learn from a frozen photograph or a long pause.
+export class Delivery{
+  streak=0
+  limited=false
+  observe(delay,draw,pixels,active){
+    if(this.limited)return false
+    const copied=active&&pixels>4590000&&delay>25&&delay<94&&draw<12.6&&delay-draw>18
+    this.streak=copied?this.streak+1:0
+    if(this.streak<6)return false
+    this.limited=true
+    return true
+  }
+}
+export function handoff(width,height,limited,inspect){
+  if(!limited||inspect||width*height<=4590000)return 1
+  return Math.min(1,Math.sqrt(2073600/(width*height)))
 }

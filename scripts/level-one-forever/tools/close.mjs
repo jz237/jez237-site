@@ -4,7 +4,7 @@ import {build} from 'esbuild'
 const [track,shots,W,H,source='now']=process.argv.slice(2)
 const base='qa/rounds/'+track+'/views'
 fs.mkdirSync(base,{recursive:true})
-const original=source==='v2',lib=original?'./qa/v2/': './'
+const original=source==='v2',lib=original?'./qa/v2/':source==='v3'?'./qa/v3/':'./'
 const browser=await chromium.launch({channel:'chrome',headless:true,args:['--use-angle=d3d11']})
 try{
  let p=await browser.newPage({viewport:{width:Number(W)||1280,height:Number(H)||720}})
@@ -18,7 +18,8 @@ try{
  document.body.style='background:#000;margin:0;overflow:hidden';document.body.appendChild(c)
  const d=new Director(c);d.size(innerWidth,innerHeight)
  window.ready=d.load(s); d.draw(s,0,true)
- window.paint=(era,x,reveal=0,zoom=1,rot=0,tilt=0,y=0,focus=0,stars=0,left=-1,split=.36,pan=0,face=0,phase=0,fixedTime=0,sail=false)=>{
+ window.paint=(era,x,reveal=0,zoom=1,rot=0,tilt=0,y=0,focus=0,stars=0,left=-1,split=.36,pan=0,face=0,phase=0,fixedTime=0,sail=false,detail='')=>{
+   d.view.pin=null
    s.phase=x===0&&!era?'start':reveal?'reveal':'out'
    s.stars=stars;s.night=stars===31?1:0;d.view.subject=focus;d.view.fixed=zoom!==1
    s.time=fixedTime||9.71+reveal;s.hero.x=x;s.t=reveal;s.hero.y=terrain(x,s.time);s.hero.feet=lands.find(p=>x>=p.l&&x<=p.r)?.i??0
@@ -38,8 +39,16 @@ try{
    c.style.width='100vw';c.style.height='100vh'
    let a=performance.now()
    for(let i=0;i<4;i++){s.time+=1/60;d.draw(s,1/60)}
+   if(detail){
+     const pin=d.view.pin=d.aim(detail,s.hero.face)
+     if(!pin)throw Error('Missing focus point '+detail)
+     d.view.zoom=Math.max(25,50.5/d.aspect)/Math.max(pin.height,pin.width/d.aspect)
+     d.draw(s,1/60,true)
+   }
    if(d.view.fixed&&era===4&&left<0)for(let i=0;i<44;i++)d.draw(s,1/60)
-   return [d.loaded,d.error,d.view.x,d.view.y,(performance.now()-a)/4,d.r?.info.memory,d.still?.count]
+   const scene=d.stages[4],bee=scene?.scene.getObjectByName('Pollen visitor')
+   const visitor=bee&&[bee.visible,bee.position.clone().setFromMatrixPosition(bee.matrixWorld).project(scene.camera).toArray().map(x=>x.toFixed(3)),bee.position.toArray().map(x=>x.toFixed(3))]
+   return [d.loaded,d.error,d.view.x,d.view.y,(performance.now()-a)/4,d.r?.info.memory,d.still?.count,d.stages[4]?.lookout?.camera?.position.toArray(),d.stages[4]?.lookout?.channel?.map(c=>c.value),visitor]
  }
  `,resolveDir:process.cwd()}})
  await p.route('http://test.local/**',route=>{
@@ -53,7 +62,7 @@ try{
  for(const a of tests){
    const report=await p.evaluate(a=>window.paint(...a),a)
    if(report[1]||report[0]!==5)throw Error(JSON.stringify(report))
-   console.log(a.join('_'),report[6])
+   console.log(a.join('_'),report[6],report[7]?.map(t=>t.toFixed(2)),report[8],report[9])
    await p.waitForTimeout(105)
    await p.screenshot({path:base+'/'+a.join('_')+'.jpg',quality:98})
  }

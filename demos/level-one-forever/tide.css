@@ -15,6 +15,8 @@ svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.96;strok
 .symbols{width:0;height:0;position:absolute}
 #sea,#stage,.shade{position:absolute;inset:0;width:100%;height:100%;z-index:-2;display:block}
 #stage{pointer-events:none;z-index:-3}
+#print{position:absolute;inset:0;pointer-events:none;z-index:-3;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
+#print canvas{display:block;width:100%;height:100%;min-width:0;min-height:0}
 .shade{z-index:-1;background:linear-gradient(to bottom,#050911a8,transparent 17%,transparent 70%,#030612ae 91%,#030610e0);transition:opacity .36s;pointer-events:none}
 .mono .shade{opacity:0}
 /* Draw the gradient once under the black title before its first fade. */
@@ -298,3 +300,29 @@ dialog select{background:#101b2b;padding:6px 9px;border-radius:7px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 #focusMark{pointer-events:none;opacity:0;position:fixed;z-index:12;width:44px;height:44px;margin:-22px;border:1.5px solid #ffda89;box-shadow:0 0 1px #121108;border-radius:50%}
+/* The loupe opens inward from the existing inspection controls. */
+#glass #macro{background:#b4efd8;color:#13241f;border-color:#dcfff480;font-weight:700}
+#glass #macro:hover,#glass #macro[aria-expanded=true]{background:#d6fff2}
+#glass #macro[aria-pressed=true]{background:#ffd68b;color:#1c130c}
+#subjects{position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:min(354px,93vw);padding:8px;gap:5px;background:#0c1221f5;border:1px solid #fbf4e04a;box-shadow:0 9px 42px #080b1342;border-radius:13px}
+#glass #subjects button{font:14px Space,sans-serif;background:#ffffff0c;color:#fff;border-color:#ffffff2e;padding:5px 4px;height:41px}
+#glass #subjects button:hover,#glass #subjects button:focus-visible{background:#ffffff21;border-color:#b8f9dfa6}
+#glass #subjects button[aria-pressed=true]{color:#141712;background:#b4efd8}
+#glass #subjects [data-pin=wide]{grid-column:span 3;color:#f8d790}
+@media(max-width:800px),(max-height:449px){
+  #glass > span{display:none}
+  #glass{max-width:98vw;gap:5px}
+  #glass #subjects button{font-size:13px;height:36px}
+}
+@media(max-width:419px){
+  #glass{gap:4px;width:98vw;max-width:98vw;padding-inline:4px}
+  #glass button{font-size:12px;padding:4px 6px;min-width:32px}
+  #glass #compare span{display:none}
+  #glass #lensBack{font-size:0}
+  #glass #lensBack:after{content:'Back';font-size:12px}
+  #glass #subjects button{min-width:0;font-size:13px}
+}
+@media(max-width:366px){
+  body[data-phase=end] #glass button{padding-inline:4px;min-width:29px}
+  #glass #subjects button{font-size:12px}
+}

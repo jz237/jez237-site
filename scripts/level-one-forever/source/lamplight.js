@@ -21,22 +21,28 @@ export function headlamp(w,b,shell){
     b.add('tile','solid','#30241b',.198,.416,.115*j,.028,.005,.002,.03,0,.79)
   }
   const mat=new T.ShaderMaterial({
-    uniforms:{field:{value:w.tex.sound},dust:{value:w.tex.scour},close:w.tex.close},
+    uniforms:{field:{value:w.tex.sound},dust:{value:w.tex.scour},close:w.tex.close,bay:w.lookout.reflection,strength:w.lookout.strength},
     vertexShader:`
-       varying vec3 N,V;
+       varying vec3 N,V,axis;
        varying vec2 pt;
        void main(){
          vec4 eye=modelViewMatrix*vec4(position,1.);
          V=-eye.xyz;
          N=normalMatrix*normal;
+         axis=vec3(dot(V,normalize(modelViewMatrix[2].xyz)),dot(V,normalize(modelViewMatrix[0].xyz)),dot(V,normalize(modelViewMatrix[1].xyz)));
          pt=position.zx;
          gl_Position=projectionMatrix*eye;
        }`,
     fragmentShader:`
-       varying vec3 N,V;
+       varying vec3 N,V,axis;
        varying vec2 pt;
        uniform sampler2D field,dust;
-       uniform float close;
+       uniform float close,strength;
+       uniform samplerCube bay;
+       float wire(vec2 p,vec2 a,vec2 end){
+         vec2 arm=end-a;
+         return length(p-a-arm*clamp(dot(p-a,arm)/dot(arm,arm),0.,1.));
+       }
        void main(){
          vec2 p=pt/.072;
          vec3 normal=normalize(N);
@@ -59,6 +65,55 @@ export function headlamp(w,b,shell){
          color+=reflected*(.127+.52*(1.-line));
          color+=vec3(.92,.61,.27)*dusting*1.46;
          color+=vec3(1.,.751,.385)*(1.-close)*1.06;
+         if(close>.001){
+           // The glass is in front of the filament, which in turn is
+           // in front of the socket. Deflect at each pressed step.
+           vec3 eye=normalize(axis);
+           vec2 slope=eye.xy/max(.402,eye.z);
+           float stepBand=fract((.9861-r)*11.804);
+           float fluting=(stepBand-.42)*smoothstep(.17,.41,r);
+           vec2 bend=p*(.19*fluting-.01)+.006*vec2(sin(p.y*56.),sin(197.*p.x));
+           vec2 lamp=p-.241*slope+bend;
+           vec2 deep=p-.467*slope+bend*1.71;
+           float d=length(deep);
+           float theta=atan(deep.y,deep.x);
+           float trough=1.-smoothstep(.211,.273,d);
+           float center=1.-smoothstep(.089,.195,d);
+           float rim=1.-smoothstep(.87,.984,r);
+           float lf=length(lamp);
+           float tube=exp(-abs(lf-.344)*201.)+.59*exp(-abs(lf-.365)*117.);
+           float narrow=pow(max(.0,cos(theta*38.+d*2.7)),31.);
+           float caustic=pow(.5+.5*cos((d-r*.5)*31.+.75),3.);
+           vec3 filament=vec3(1.,.56,.136);
+           vec3 honey=vec3(.87,.43,.13);
+           float striae=.54+.187*cos(37.*theta+3.*d)+.145*cos(theta*14.+1.);
+           vec3 silver=mix(vec3(.098,.047,.024),vec3(.942,.741,.513),striae);
+           vec3 bowl=silver*(.231+.651*caustic+.89*narrow+.14*cos(74.*r));
+           // A dark return below the rim of the spun reflector.
+           bowl*=.58+.41*smoothstep(-.72,.12,sin(theta*2.+.23)+r*.37);
+           bowl=mix(bowl,honey*.074,trough);
+           bowl+=vec3(.76,.47,.22)*(.61*exp(-abs(d-.237)*150.)+.82*exp(-abs(d-.145)*96.));
+           bowl=mix(bowl,vec3(.246,.121,.059),center*.75);
+           bowl*=.21+.79*rim;
+           vec2 arms=vec2(abs(lamp.x),lamp.y);
+           float support=min(wire(arms,vec2(.038,.282),vec2(.161,.19)),wire(arms,vec2(.161,.19),vec2(.187,-.038)));
+           float mount=1.-smoothstep(.008,.025,support);
+           bowl=mix(bowl,vec3(.068,.047,.019)+vec3(.47,.29,.118)*exp(-abs(support-.006)*317.),mount);
+           float core=lamp.y+.038-.015*cos(lamp.x*13.);
+           float coil=length(vec2(max(0.,arms.x-.19),core-.032*sin(155.*lamp.x)));
+           float glow=length(vec2(max(0.,arms.x-.16),core*1.32));
+           float ember=.47+pow(max(0.,cos(lamp.x*155.)),2.1);
+           bowl+=filament*(.346*exp(-lf*2.4)+1.41*exp(-glow*16.)+11.*exp(-coil*88.)*ember);
+           bowl+=vec3(1.,.883,.626)*(1.-smoothstep(.004,.021,coil))*8.;
+           bowl+=tube*(.23+.36*lamp.y)*vec3(.91,.812,.494);
+           vec3 bounce=mix(reflected,textureLod(bay,reflection,1.2).rgb,strength);
+           float grazing=1.-abs(dot(normal,v));
+           float edge=pow(max(0.,cos(stepBand*6.28318-.32)),8.)*smoothstep(.195,.32,r);
+           bowl*=1.-.431*edge;
+           bowl+=(.059+.67*grazing*grazing)*bounce+vec3(.91,.64,.31)*edge*(.17+.71*grazing);
+           bowl+=vec3(.94,.783,.443)*(.024+dusting*(.93+.71*edge));
+           color=mix(color,bowl,smoothstep(.18,.94,close));
+         }
          gl_FragColor=vec4(color,1.);
        }`
   })
@@ -71,5 +126,5 @@ export function headlamp(w,b,shell){
   const lamp=mesh(shell,lathe(profile,72),mat,.34,.454,0,1,1,1,0,0,-PI/2)
   lamp.castShadow=false
   const glow=halo(shell,.382,.454,0,.59,'#ffb745',.68)
-  w.dynamic.push((s,v)=>glow.material.opacity=.68-w.tex.close.value*.49)
+  w.dynamic.push((s,v)=>glow.material.opacity=.68-w.tex.close.value*.589)
 }

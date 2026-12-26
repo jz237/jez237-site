@@ -22,6 +22,11 @@ export function prime(d,stage,rt){
       detail.update({zoom:1},quality,1)
       r.render(s,stage.camera)
     }
+    if(detail.water?.length){
+      detail.reflected(true)
+      r.render(s,stage.camera)
+      detail.reflected(false)
+    }
     detail.update({zoom:1},d.quality,d.scale)
   }
   r.setRenderTarget(null)

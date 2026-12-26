@@ -49,6 +49,21 @@ export class Detail {
     for(const {object,fine,coarse,ocean} of this.variants)object.geometry=(ocean?oceanLow:reduced)?coarse:fine
     for(const item of this.hide)item.visible=!reduced
   }
+  coast(scene){
+    this.water=[]
+    const paired=new Set(this.variants.map(({object})=>object))
+    scene.traverse(node=>{
+      if(paired.has(node))return
+      const model=node.geometry
+      if(model?.underwaterShape)this.water.push({node,model,simple:model.underwaterShape})
+    })
+  }
+  reflected(enabled){
+    for(let i=0;i<this.water.length;i++){
+      const a=this.water[i]
+      a.node.geometry=enabled?a.simple:a.model
+    }
+  }
   sea(object){
     this.add(object,seaMesh(true),true)
   }

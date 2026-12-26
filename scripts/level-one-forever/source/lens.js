@@ -1,15 +1,19 @@
 import {clamp,ease,smooth,lerp,terrain,SEA,SQUARE} from './world.js'
 const {sin,cos,PI,abs,max,min,round}=Math
 const varyDepth=(v,era)=>smooth(((v.compare?max(v.sideL,v.sideR):era)-2)/.78)
+function baseHeight(aspect){return max(25,50.5/aspect)}
+export function macroLimit(pin,aspect){
+  return baseHeight(aspect)/max(pin.height,pin.width/aspect)
+}
 export class Lens{
   constructor(){
     this.x=3;this.y=2.13;this.z=0;this.subject=0;this.height=12.25;this.width=22;this.aspect=1;this.lead=2.9;this.zoom=1;this.base=0
     this.orbit=0;this.pitch=0;this.azimuth=.065;this.elevation=.142;this.peekX=0;this.peekY=0
     this.compare=false;this.sideL=0;this.sideR=4;this.divider=.45
-    this.blur=true;this.manualFocus=false;this.focusX=this.focusY=.5
-    this.shake=0;this.reduce=false;this.focus=0;this.fixed=false;this.settled=false;this.eye=false
+    this.lighting=false;this.blur=true;this.manualFocus=false;this.focusX=this.focusY=.5
+    this.shake=0;this.reduce=false;this.focus=0;this.fixed=false;this.settled=false;this.eye=false;this.pin=null
   }
-  reset(){this.zoom=1;this.manualFocus=false;this.subject=0;this.pitch=this.orbit=this.peekX=this.peekY=0}
+  reset(){this.pin=null;this.zoom=1;this.manualFocus=false;this.subject=0;this.pitch=this.orbit=this.peekX=this.peekY=0}
   panBy(dx,dy,end){
     // The travel needed to reach a boot or a window sill stays constant
     // in world units. A limit based only on screen size shrinks on zoom.
@@ -110,6 +114,20 @@ export class Lens{
       az=lerp(az,this.subject===0?.06:this.subject===2?-.038:-.19,ft)
       el=lerp(el,this.subject===0?.075:this.subject===2?.094:.16,ft)
     }
+    if(this.pin&&this.fixed&&!this.compare&&s.era===4){
+      const p=this.pin,bearing=p.az+this.orbit
+      const weight=smooth((this.zoom-1.12)/5.14)
+      // The crossing starts much closer than the final panorama. Interpolate
+      // in log space so that each pinch always magnifies in one direction.
+      const stops=Math.log(max(1,this.zoom))/Math.log(macroLimit(p,aspect))
+      targetH*=Math.pow(baseHeight(aspect)/targetH,stops)
+      // Horizontal pan follows the turned camera. A tiny detail can now
+      // be placed on either side of the frame, even in side profile.
+      xx=lerp(xx,p.x+(cos(bearing)-1.)*this.peekX,weight)
+      zz=lerp(zz,p.z-sin(bearing)*this.peekX,weight)
+      targetY=lerp(targetY,p.y,weight)
+      az=lerp(az,p.az,weight);el=lerp(el,p.el,weight)
+    }
     this.azimuth=snap?az+this.orbit:ease(this.azimuth,az+this.orbit,6.55,dt)
     this.elevation=snap?el+this.pitch:ease(this.elevation,el+this.pitch,6.55,dt)
     const newH=targetH/this.zoom
@@ -125,7 +143,7 @@ export class Lens{
       if(error<.00063*newH&&max(abs(this.elevation-el-this.pitch),abs(this.azimuth-az-this.orbit))<.00043){
         this.height=newH;this.width=aspect*newH;this.x=xx+this.peekX;this.y=targetY+this.peekY;this.z=zz
         this.azimuth=az+this.orbit;this.elevation=el+this.pitch
-        this.settled=true
+        this.settled=!this.lighting
       }
     }
   }

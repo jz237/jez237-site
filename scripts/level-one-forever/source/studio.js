@@ -10,6 +10,7 @@ if(typeof document==='undefined'){
     try{
       if(op==='open'){
         scene=new Director(data.canvas,data.mobile)
+        scene.splitPrint=!!data.splitPrint
         if(!scene.r)throw new Error('No GPU context in the worker')
         const gl=scene.r.getContext(),ext=import.meta.env.DEV&&gl.getExtension('WEBGL_debug_renderer_info')
         scene.quality=quality;scene.scale=data.scale
@@ -20,7 +21,14 @@ if(typeof document==='undefined'){
         await scene.load(beginning,n=>postMessage({op:'progress',n}))
         scene.draw(beginning,0,true)
         if(scene.error)throw new Error(scene.error)
-        postMessage({op:'ready',gpu:ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):null})
+        postMessage({op:'ready',limited:!!scene.limitedTransfer,gpu:ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):null})
+      }else if(op==='aim'){
+        const pin=scene.aim(data.key,data.side)
+        postMessage({op:'aim',number:data.number,pin})
+      }else if(op==='flat'){
+        scene.splitPrint=false;scene.pair=null;scene.still.reset()
+      }else if(op==='handoff'){
+        scene.limitTransfers()
       }else if(op==='size'){
         scene.quality=quality;scene.scale=data.scale
         scene.size(width,height,ratio)
@@ -29,7 +37,10 @@ if(typeof document==='undefined'){
         const t=performance.now()
         scene.draw(data.state,null)
         const delta=performance.now()-t
-        postMessage({op:'drawn',...(import.meta.env.DEV?{layers:scene.still.count}:{}),delta,stamp:data.stamp,width:scene.modernRT.width,height:scene.modernRT.height})
+        const part=scene.still.part,printing=!!scene.still.strips
+        scene.still.part=null
+        const outputPixels=scene.canvas.width*scene.canvas.height*(scene.still.strips===4?4:1)
+        postMessage({op:'drawn',part,printing,...(import.meta.env.DEV?{layers:scene.still.count}:{}),delta,stamp:data.stamp,outputPixels,inspect:!!scene.view.fixed,width:scene.modernRT.width,height:scene.modernRT.height},part?[part.image]:[])
       }
     }catch(e){postMessage({op:'error',error:String(e)})}
   }

@@ -1,5 +1,6 @@
 import {tint,lathe} from './forms.js'
 import {Hardware} from './hardware.js'
+import {capBolt} from './instrument.js'
 import {lightGlass} from './fresnel.js'
 const {sin,cos,PI,sqrt}=Math,TAU=PI*2
 const brass='#efb960',brass2='#ca8333',bronze='#915a3d',iron='#483537',deep='#192e32',red='#be3827'
@@ -182,8 +183,8 @@ function balcony(b){
         b.add('cube','copper',brass2,...point(.528,y+s*.008),.063,.006,.029,0,a)
       }
       b.add('pipe_16','copper',iron,...point(.721,y),.046,.014,.046,PI/2,0,-a)
-      b.add('orb_16_10','copper',brass,...point(.728,y),.036,.036,.017,0,a)
-      b.add('cube','enamel',deep,...point(.736,y),.029,.004,.002,0,a,.36+.53*sin(i*7.11))
+      b.add('crown_32_0.038_8','copper',brass,...point(.728,y),.043,.043,.046,0,a)
+      capBolt(b,...point(.72,y),1,.034,.36+.53*sin(i*7.11),a)
       b.add('pipe_18','copper',brass,...point(.568,y+.019),.019,.008,.019)
     }
   }

@@ -231,3 +231,65 @@ I went from a fresh start straight into Modern, zoomed to the limit, turned the 
 5. Limited simulation progress while the renderer is behind. With the renderer deliberately held for 353 ms, the keeper advanced just 0.188 metres, accepted a jump during the hold and cleared the first obstacle without a fall. The simulation still uses 120 steps per second.
 
 The Windows Modern run had 6 gaps over 50 ms in 5,376 submissions. Each coincided with over 80% system CPU load. The longest of the other 5,281 intervals was 36.5 ms. A blank Chrome canvas also stalled for 273 ms under heavy load. A second all-era hunt on Windows had 12 late submissions, all during high load. On the Radeon the same hunt had none in 2,822 submissions, with a maximum of 38.1 ms. Both hunts completed with five stars and no falls. A clean start and three successive zoom, orbit, focus and resume cycles passed on the revised build.
+
+## 21 | Finding the 4K delays
+
+I opened Demos in Chrome, played the public build b97db609ca at 3840 × 2160 and kept the modern picture while borrowing four earlier moves. The keeper made it home without a fall. Eight of 5,370 Modern submissions were over 50 ms apart. The longest was 167.4 ms. I measured the worker and GPU separately at ten points along the route.
+
+1. Hidden islands were still getting transforms. I now walk only visible branches after animation. The reflection, shadow and main cameras share that pose.
+2. The water rendered tiny bevels a second time. An alternate index follows the silhouette of each stone in the moving reflection. At 221.4 metres, reflected triangles fell from 244,524 to 188,716 while the main view retained all 291,666.
+3. The sky shaded pixels behind the cliffs. It now runs after the solid coast, at the far depth. The transparent surface also draws in a single pass.
+4. After a missed refresh the next frame still did every secondary render. Automatic can reuse a shadow for one frame and reproject the water briefly. Changes in framing and inspection end this reuse.
+5. Contact lighting and a moving inspection camera could both use oversized buffers. The motion pass now traces against a smaller guide and retains full depth. On a large screen the camera finishes moving before it switches to the full still.
+
+The 221.4-metre GPU peak in two short captures fell from 15.56 to 7.12 ms. The next full run still had ten gaps over 50 ms. I ran an empty Chrome canvas alongside a further crossing under load. Sixteen of 43 long game intervals overlapped a long control interval. The system CPU meter reached at least 90% in 41 of the 43. That left both frame delivery and contention to investigate.
+
+## 22 | Glass, light and depth
+
+I took the five-star route at 4K through all five eras. No falls. At the old zoom limit the glass showed the wrong horizon, drops looked flat, brass screws looked painted, a side fitting served no purpose and the headlamp had no visible light source.
+
+1. A stopped view gathers six directions of the nearby scene, one face per frame. The curved glass reflects the coast and excludes its own surface. Turning the camera no longer draws a false vertical horizon.
+2. The visor has a second faint reflection, light cells under the glass and droplets that bend the view, collect a highlight and cast a little pool of light.
+3. I cut slots into domed fasteners and gave the rolled brass separate scratches, pitting and tarnish.
+4. The side fitting now contains an altimeter. Its hand measures the keeper’s height, even if you open the lens in the air.
+5. I built a filament, supports and a reflector behind the lamp’s stepped glass. The ridges split the highlights when viewed from either side.
+
+I checked the helmet face-on, in profile and looking down over the harbour. The follow-up portrait run collected all five stars. On a second computer, Chrome on the Radeon 8060S, the early 4K run had 150 gaps over 50 ms in 1,984 submissions. The cost persisted even with simpler antialiasing. Reducing just the transferred surface changed the median from about 44 to 33 ms.
+
+## 23 | Details within reach
+
+I played the five-star route with portrait touch controls, then inspected the keeper from eight directions. The scarf edges were smooth, the badge was a flat symbol, leather seams broke the highlights, the boot cords looked hollow and the shore looked soft next to the keeper.
+
+1. Fine wool follows the actual triangles of the folded collar. The desktop scarf has 1,750 loose fibres, with a lighter set on phones. Whipstitches wrap underneath it.
+2. A raised compass rose uses two directions of satin stitch and a sewn border over diagonal twill. The harness has rows of lockstitches.
+3. I joined the normals along the rolled leather edges, added creases and rubbed highlights and toned down the first pass after seeing the toe caps at 1:1.
+4. Three twisted strands run through brass eyelets and into a bow. The laces have metal ends. Curved stitches run around the welt.
+5. Granite has damp recesses, mica and pale inclusions. Cut wood has visible end grain, resin and splinters.
+
+Two DGX Sparks supplied the new surface studies. I checked the final materials with the keeper on stone and timber. A separate Automatic setting now detects repeated slow deliveries of large buffers after quick draws. The next Radeon crossing had 13 late submissions, including several at startup. The next Windows 4K hunt still finished with every star and no falls.
+
+## 24 | A closer look at the ending
+
+I played from the first square to the five-star ending in a 4K browser, then revisited all four final subjects. The wet eye lacked depth, the tower lens had flat bands, the windows looked printed, the flowers ended in sharp polygons and the white water repeated.
+
+1. I put a moving layer of radial fibres under the cornea, followed the lid with the wet edge and anchored the reflection to the curved eye. A bright arc in the first pass was removed after checking daylight and night views.
+2. The lighthouse now has a stepped Fresnel lens. Its glass bends the cage behind it, splits the edges of highlights and contains small bubbles. A brass plate sits between the mounts.
+3. Six panes have slightly different distortions. The flower box reflects in the glass and a warm kitchen is visible behind it.
+4. I folded the petals and added veins, pollen and jointed stems. A bumblebee visits one red bloom. The closest inspection now reveals a faceted eye, branching wing veins, leg hairs and individual yellow grains. A later orbit caught the rear wing piercing a petal, so I adjusted their angles and clearance.
+5. Two scales of lace-like foam now break across the rock edges. The finer layer appears when the camera gets close to the shore.
+
+I checked the end in sunlight and under the northern lights. To catch the slow transfer case earlier, I measured four existing warm-up transitions before play. On the Radeon, Automatic could prepare the motion canvas before the first step. On the RTX 5090 it kept the 3840 × 2160 output throughout the crossing. A separate three-cycle 4K zoom test logged 1,024 renderer replies with a maximum interval of 19.2 ms.
+
+## 25 | Putting the close-ups under player control
+
+I played Modern in landscape touch mode, borrowed all four moves, reached home with no falls and restored the saved game. At maximum zoom, small features were hard to find. The framing missed on a turned or moving body, the camera could run into the subject, the touch controls moved under a finger, and switching to a 4K still was still expensive on the Radeon.
+
+1. Press X or select Macro in the magnifier. Six named details are available on the causeway and three more open at the end. Wide view gets you back. The keyboard, pointer and touch routes share the same controls.
+2. I took the focus points from the stopped skeleton, including the individual knee and sleeve. Both directions of travel now work. I moved the embroidered backing clear of the raised arm and tightened the plies of the thread and boot cords after seeing them at native size.
+3. The camera keeps a minimum distance and then narrows its field of view. The closest desktop view spans about 31 mm vertically. A logarithmic zoom curve fixes the reverse motion I reproduced on four screen shapes. Pan follows the turned camera.
+4. The whole toolbar appears together so a long press lands on +. A rotation retains the current detail. I also fixed a light switch that changed the icon while the actual light remained halfway to dawn. Changing the light now leaves the pose and clock untouched.
+5. Slow 4K transfers used to send all 16 intermediate exposures to the screen. The slow path now develops each sample on the GPU and sends the finished picture in four native-resolution pieces. They appear together. A new camera move cancels an incomplete set. The ordinary path still updates progressively.
+
+In a six-subject Radeon test, the first version recorded 102 intervals over 50 ms among 805 renderer replies. The final transfer experiment recorded four among 906, all while choosing or turning a view. No exposure or refocus interval exceeded 50 ms. Three lossless 4K comparisons of the two delivery paths differed by at most one unit per colour channel. On the Windows test PC, consecutive full Modern runs in Automatic and High had zero long submissions in 5,386 and 5,388 intervals respectively. Both reached home. These are browser timings under the load present during each run. They do not measure monitor scanout or guarantee the same result under contention.
+
+I also dragged the era divider twice at maximum zoom on the Radeon. The first pass had 74 gaps over 50 ms in 82 replies during the drags. The game was redrawing both views even with the pointer at rest. I kept their colour and depth buffers while the camera is still and made a change in either era invalidate the pair. The repeat had no long gaps in 129 replies during the drags. One 57.6 ms interval followed release. I compared seven pairs at full size against the regular path, including both directions across the Modern boundary. The largest change was one level out of 255 per channel.

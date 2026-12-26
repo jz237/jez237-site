@@ -31,8 +31,8 @@ export class Mirror{
     // while the camera moves. Don't retain a stale reflection after a jump,
     // a turn, a change of era or the start of an inspection.
     const older=stage.time.value-this.time
-    const close=older>=0&&older<(small?.058:.0301)&&
-      Math.abs(v.x-this.x)<.487&&Math.abs(v.y-this.y)<.27&&Math.abs(v.height-this.height)<.46
+    const close=older>=0&&older<(v.recover?.052:small?.058:.0301)&&
+      Math.abs(v.x-this.x)<(v.recover?.87:.487)&&Math.abs(v.y-this.y)<.27&&Math.abs(v.height-this.height)<.46
     if(!v.fixed&&this.frame&&close&&uniforms.reflection.value)return
     this.frame++
     this.time=stage.time.value;this.x=v.x;this.y=v.y;this.height=v.height
@@ -58,7 +58,10 @@ export class Mirror{
     mirror.layers.disable(2)
     r.setRenderTarget(this.target)
     r.setClearColor(0,0)
+    const coarse=!v.fixed&&stage.detail.reduced
+    if(coarse)stage.detail.reflected(true)
     r.render(scene,mirror)
+    if(coarse)stage.detail.reflected(false)
     r.setClearColor(this.color,alpha)
     sea.ocean.visible=true;sea.sky.visible=true
     r.shadowMap.autoUpdate=auto

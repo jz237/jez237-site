@@ -43,7 +43,7 @@ try{
        if(data.op==='ready')obs.ready=true
        if(data.op==='drawn'){
          const now=performance.now()
-         obs.data.push([obs.phase,prev?now-prev:0,data.delta,now-data.stamp,data.layers,data.width,data.height,now])
+         obs.data.push([obs.phase,prev?now-prev:0,data.delta,now-data.stamp,data.layers,data.width,data.height,now,data.outputPixels])
          prev=now
        }
      })

@@ -7,6 +7,7 @@ import {seaMesh} from './detail.js'
 import {shoreTexture} from './reflect.js'
 const {sin,cos,PI,abs,max,min}=Math
 export const fullV='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy*2.,0.,1.);}'
+export const farV='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy*2.,1.,1.);}'
 export class Sea{
   constructor(w){
     const {scene,texture,low,tex}=w
@@ -16,12 +17,14 @@ export class Sea{
     this.sun=V()
     const params={clock:w.time,travel:{value:new T.Vector2()},view:{value:this.view},offset:{value:this.offset},sun:{value:this.sun},age:{value:low?0:1},sky:{value:tex.sound},sound:{value:tex.sound},peak:{value:tex.peak},arm:{value:1}}
     if(!low)this.shore=shoreTexture()
-    Object.assign(params,{coast:{value:this.shore?.result||null},reflection:{value:null},mirrorPV:{value:new T.Matrix4()},reflectAmount:{value:0},lift:{value:0},night:{value:0}})
+    Object.assign(params,{coast:{value:this.shore?.result||null},surf:{value:low?tex.sound:tex.seafoam},micro:tex.close,reflection:{value:null},mirrorPV:{value:new T.Matrix4()},reflectAmount:{value:0},survey:{value:0},lift:{value:0},night:{value:0}})
     this.params=params
-    const sky=new T.ShaderMaterial({vertexShader:fullV,fragmentShader:skyFrag,uniforms:params,depthWrite:false,depthTest:false})
+    const sky=new T.ShaderMaterial({vertexShader:farV,fragmentShader:skyFrag,uniforms:params,depthWrite:false,depthTest:true,depthFunc:T.LessEqualDepth})
     this.sky=mesh(scene,'plane',sky)
     this.sky.frustumCulled=this.sky.castShadow=this.sky.receiveShadow=false
-    this.sky.renderOrder=-4000
+    // Fill untouched samples last. The sky is expensive at 4K and usually
+    // hidden behind the terrain. The sea still blends over its horizon.
+    this.sky.renderOrder=4000
     const mat=new T.ShaderMaterial({uniforms:params,side:T.DoubleSide,fragmentShader:seaFrag,vertexShader:`
       uniform float clock;
       uniform vec2 travel;
@@ -47,6 +50,8 @@ export class Sea{
       }`,transparent:!low,depthWrite:low})
     const surface=low?new T.PlaneGeometry(314,224,108,93):seaMesh()
     if(low)surface.rotateX(-PI/2)
+    // A single continuous height field is always seen from above.
+    mat.forceSinglePass=true
     this.ocean=mesh(scene,surface,mat,0,SEA,-58)
     this.ocean.castShadow=this.ocean.receiveShadow=false
     this.ocean.renderOrder=-100
