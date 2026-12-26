@@ -59,7 +59,18 @@ try{
  await page.screenshot({path:path.join(shots,'mobile.png'),fullPage:true});
  await page.locator('#battery-view').click();await settled(1);await page.waitForTimeout(1300);assert.equal((await read()).visible,11);assert.equal((await read()).system,'Battery');
  await page.screenshot({path:path.join(shots,'battery-mobile.png'),fullPage:true});
- await page.goto(new URL('manual.html',url).href);assert.equal(await page.locator('h1').count(),1);assert.ok(await page.locator('a[href*="tesla.com/ownersmanual"]').count()>5);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+ await page.locator('#reset').click();await settled(0);
+ await page.locator('#panel-toggle').click();
+ assert.equal(await page.locator('#panel-scroll').isVisible(),false);
+ await page.getByRole('button',{name:'Inspect hood'}).click();
+ assert.equal(await page.locator('#panel-scroll').isVisible(),true);
+ for(const selector of ['#isolate','#locate','#explode-button','#viewport']){
+  assert.ok(await page.locator(selector).evaluate(el=>{
+   const rect=el.getBoundingClientRect();
+   return rect.top>=0&&rect.bottom<=innerHeight;
+  }),selector+' fits the first phone screen');
+ }
+ await page.goto(new URL('manual',url).href);assert.equal(await page.locator('h1').count(),1);assert.ok(await page.locator('a[href*="tesla.com/ownersmanual"]').count()>5);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
  await page.screenshot({path:path.join(shots,'manual-mobile.png'),fullPage:true});
  await page.goto(new URL('?view=parts',url).href);await page.waitForFunction(()=>document.body.dataset.ready==='true',null,{timeout:60000});assert.equal((await read()).board,true);await checkBoard(308);
  // A requested explosion remains visible with reduced motion, using a shorter transition.

@@ -249,13 +249,18 @@ function placeFrame(now){
  if(u===1){state.placing=null;inspector.refresh()}
  updateUI();
 }
-function stopSequence(){explodeTween=null;state.sequence=false;$('animate').textContent='▷ Play sequence';}
+function sequenceButton(playing){
+ const button=$('animate'),label=playing?'Pause sequence':'Play sequence';
+ button.textContent=(playing?'Ⅱ ':'▷ ')+label;
+ button.title=label;button.setAttribute('aria-label',label);button.setAttribute('aria-pressed',playing);
+}
+function stopSequence(){explodeTween=null;state.sequence=false;sequenceButton(false);}
 function reset(){if(state.board)toggleBoard(false);stopSequence();controls.minDistance=2.5;state.target=0;state.system='all';state.cabin=false;state.isolated=false;state.labels=false;state.pins=true;$('pins').setAttribute('aria-pressed','true');state.view='hero';controls.autoRotate=false;$('system').value='all';$('search').value='';for(const id of ['cabin','rotate','label-toggle'])$(id).setAttribute('aria-pressed','false');selectPart(null);updateList();updateUI();setView('hero');}
 function bindControls(){
  for(const el of document.querySelectorAll('[data-light]'))el.onclick=()=>{if(state.board)toggleBoard(false);lighting.apply(el.dataset.light)};
  $('explode').addEventListener('input',e=>setAmount(Number(e.target.value)/100));
  $('explode-button').onclick=()=>setAmount(state.target>.5?0:1,{animate:true});
- $('animate').onclick=()=>{if(state.board)toggleBoard(false);if(state.sequence){stopSequence();return;}explodeTween=null;state.sequence=true;state.sequenceTime=0;state.isolated=false;selectPart(null);$('animate').textContent='Ⅱ Pause sequence';};
+ $('animate').onclick=()=>{if(state.board)toggleBoard(false);if(state.sequence){stopSequence();return;}explodeTween=null;state.sequence=true;state.sequenceTime=0;state.isolated=false;selectPart(null);sequenceButton(true);};
  $('all-parts').onclick=()=>{if(!state.board){state.system='all';state.cabin=false;state.isolated=false;$('system').value='all';$('cabin').setAttribute('aria-pressed','false');selectPart(null);updateList();}toggleBoard(!state.board);};
  $('fit-parts').onclick=()=>{board.fit();controls.target.set(0,0,0);window.scrollTo(0,0);};
  $('return-car').onclick=()=>toggleBoard(false);

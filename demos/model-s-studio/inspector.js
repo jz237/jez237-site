@@ -23,6 +23,24 @@ function row(p,choose,label,number){
 
 export function createInspector(parts,state,select){
  const search=$('search'),list=$('part-list'),results=$('results'),featuredRows=$('quick-parts');
+ const phone=matchMedia('(max-width:760px) and (orientation:portrait), (max-width:589px)');
+ const toggle=$('panel-toggle');
+ function setExpanded(open){
+  const collapsed=phone.matches&&!open;
+  document.body.classList.toggle('collapsed',collapsed);
+  toggle.setAttribute('aria-expanded',!collapsed);
+  toggle.setAttribute('aria-label',collapsed?'Expand controls':'Collapse controls');
+  $('panel-scroll').inert=collapsed;
+ }
+ toggle.onclick=e=>{
+  if(e.detail&&Math.abs(e.clientY-dragY)>=15)setExpanded(e.clientY<dragY);
+  else setExpanded(document.body.classList.contains('collapsed'));
+ };
+ phone.addEventListener('change',()=>setExpanded(true));
+ let dragY;
+ toggle.addEventListener('pointerdown',e=>{dragY=e.clientY;toggle.setPointerCapture(e.pointerId)});
+
+ document.querySelector('.skip-link').addEventListener('click',()=>setExpanded(true));
  const pins=[], leader=document.createElementNS('http://www.w3.org/2000/svg','svg');
  leader.setAttribute('aria-hidden','true');$('labels').append(leader);
  let options=[],filterKey='',origin=null;
@@ -113,8 +131,9 @@ export function createInspector(parts,state,select){
  }
  function reveal(){
   $('tooltip').hidden=true;
-  $('studio-controls').scrollTop=0;
+  $('panel-scroll').scrollTop=0;
   if(state.selected){
+   setExpanded(true);
    $('groups').open=false;
   }else{
    if(origin?.getClientRects().length)origin.focus({preventScroll:true});
@@ -159,5 +178,5 @@ export function createInspector(parts,state,select){
    dot.setAttribute('cx',x);dot.setAttribute('cy',y);
   }
  }
- return {refresh,reveal,updateMarkers};
+ return {refresh,reveal,updateMarkers,setExpanded};
 }
