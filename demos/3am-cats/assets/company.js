@@ -36,6 +36,7 @@ export function household(cast,walk,night,audio,scene){
         c.root.visible=false;m.to=m.angle=null;m.pace=0;continue;
       }
       const d=Math.hypot(b.x-p.x,b.z-p.z);
+      const x0=b.x,z0=b.z;
       const same=roomAt(b.x,b.z)===roomAt(p.x,p.z);
       const attention=same?1-step(.96,2.257,d):0;
       const low=same&&!walk.jumping&&!p.ledge&&!b.ledge;
@@ -64,7 +65,8 @@ export function household(cast,walk,night,audio,scene){
       c.root.visible=d>.214||Math.abs(p.floor-b.floor)>.42;
       c.root.position.set(b.x,b.floor+.009,b.z);c.root.rotation.set(0,m.angle,0);
       if(!action?.gaze||!m.pause)m.pause=t;
-      c.pose(action?.gaze?m.pause:t,m.pace,action?0:-b.pitch*(1-attention)+attention*.084);
+      m.distance=(m.distance||0)+Math.hypot(b.x-x0,b.z-z0);
+      c.pose(action?.gaze?m.pause:t,m.pace,action?0:-b.pitch*(1-attention)+attention*.084,0,m.distance);
       c.skull.rotation.y*=1-attention*.671;
       if(action&&'sniff' in action)c.habit(action,t);
     }

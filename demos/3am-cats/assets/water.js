@@ -1,6 +1,7 @@
 import * as T from './three.module.min.js';
 import {mesh,vec,PI} from './shapes.js';
 import {knocks} from './sound.js';
+import {polishGLSL,printGLSL,reflectionFields} from './polish.js';
 
 // Copy only the pixels around a visible tumbler after the solid room has
 // rendered. No duplicate room draw, uploaded photograph or readback.
@@ -28,21 +29,25 @@ function capture(lens,u){
   };
 }
 const cupVS=`
-varying vec3 wall,p,eye;
+varying vec3 wall,p,eye,place;
 varying vec2 axis;
 void main(){
   vec4 q=modelViewMatrix*vec4(position,1.);
   wall=normalMatrix*normal;
+  place=(modelMatrix*vec4(position,1.)).xyz;
   p=position;eye=-q.xyz;
   vec2 a=modelViewMatrix[1].xy;
   axis=length(a)>.001?normalize(a):vec2(0.,1.);
   gl_Position=projectionMatrix*q;
 }`;
 const cupFS=`
+uniform float embers,exposure;
+${polishGLSL}
+${printGLSL}
 uniform sampler2D room;
 uniform vec2 corner,span;
 uniform float radius,pulse,age;
-varying vec3 wall,p,eye;
+varying vec3 wall,p,eye,place;
 varying vec2 axis;
 float line(float d,float w){return 1.-smoothstep(0.,w+fwidth(d),abs(d));}
 void main(){
@@ -67,19 +72,31 @@ void main(){
   glass+=cold*(.397*f+vertical*(.54*line(x+.616,.047)+.223*line(x+.48,.029))+.123*base);
   glass+=warm*vertical*(.345*line(x-.756,.058)+.15*line(x-.425,.041));
   glass+=vec3(.67,.86,1.)*(.46+.21*x+.19*wobble)*band;
+  vec3 ray=reflect(normalize(place-cameraPosition),normalize(vec3(vec4(n,0.)*viewMatrix)));
+  vec3 glimmer=environmentAt(place,normalize(ray+vec3(wobble*.018,.022*sin(91.*y),0.)),1.13,true);
+  float arc=atan(p.x,p.z)*.047;
+  float mark=printAt(vec2(arc+.039,y-.083),.41)+.67*printAt(vec2(arc+.064,y-.061),-.27);
+  glass=mix(glass,glimmer,.072+f*.265);
+  glass+=vec3(.155,.161,.17)*mark*(.61+f+.26*vertical);
   gl_FragColor=vec4(glass,.937);
 }`;
 const topVS=`
 varying vec2 q;
+varying vec3 place,ax,ay,az;
 uniform float age,pulse;
 void main(){
   q=position.xy/.04355;
   vec3 p=position;
   p.z+=pulse*(.0027*cos(length(q)*15.-age*31.)+.0014*sin(21.*age)*q.x);
+  place=(modelMatrix*vec4(p,1.)).xyz;
+  ax=modelMatrix[0].xyz;ay=modelMatrix[1].xyz;az=modelMatrix[2].xyz;
   gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
 }`;
 const topFS=`
+uniform float embers,exposure;
+${polishGLSL}
 varying vec2 q;
+varying vec3 place,ax,ay,az;
 uniform float age,pulse;
 void main(){
   float r=length(q);
@@ -88,10 +105,14 @@ void main(){
   float sky=smoothstep(.324,.66,q.y+.18*q.x+rip*.56);
   float line=pow(max(0.,rip),3.);
   vec3 color=mix(vec3(.131,.285,.402),vec3(.535,.784,.932),sky);
+  vec2 slope=q/max(.001,r)*(.181*rim+.273*pulse*sin(r*15.-age*31.));
+  vec3 n=normalize(az+ax*(slope.x+.032*pulse*sin(21.*age))+ay*slope.y);
+  vec3 reflected=environmentAt(place,reflect(normalize(place-cameraPosition),n),.57,true);
+  color=mix(color,reflected,.69);
   gl_FragColor=vec4(color+vec3(.56,.69,.81)*(rim+line*.7),.424+.345*rim+.451*line);
 }`;
 export function crystal(cup){
-  const u={room:{value:null},radius:{value:0},corner:{value:new T.Vector2()},span:{value:new T.Vector2()},age:{value:0},pulse:{value:0}};
+  const u={...reflectionFields,room:{value:null},radius:{value:0},corner:{value:new T.Vector2()},span:{value:new T.Vector2()},age:{value:0},pulse:{value:0}};
   const profile=[[0,0],[.038,0],[.041,.002],[.05,.149],[.05,.151],[.046,.151],[.046,.147],[.037,.012],[0,.012]].map(p=>new T.Vector2(...p));
   const lens=mesh(cup,new T.LatheGeometry(profile,64),new T.ShaderMaterial({
     vertexShader:cupVS,fragmentShader:cupFS,uniforms:u,transparent:true,depthWrite:false
@@ -113,7 +134,7 @@ export function crystal(cup){
 export function spill(bits,fire){
   const age={value:0};
   const pool=mesh(bits,new T.CircleGeometry(.407,76),new T.ShaderMaterial({
-    transparent:true,depthWrite:false,uniforms:{age,fire:{value:vec(...fire)}},
+    transparent:true,depthWrite:false,uniforms:{...reflectionFields,age,fire:{value:vec(...fire)}},
     vertexShader:`
       varying vec3 place;
       varying vec2 q;
@@ -125,7 +146,8 @@ export function spill(bits,fire){
     fragmentShader:`
       varying vec3 place;
       varying vec2 q;
-      uniform float age;
+      uniform float age,embers,exposure;
+      ${polishGLSL}
       uniform vec3 fire;
       void main(){
         float r=length(q);
@@ -143,7 +165,11 @@ export function spill(bits,fire){
         float ember=exp(-d*d*9.)*smoothstep(-.71,1.162,stripes+.31);
         float rim=smoothstep(edge-.039-fwidth(r),edge,r);
         vec3 pool=vec3(.116,.266,.412)+.047*stripes+.093*ripple;
-        pool=mix(pool,vec3(.941,.351,.072),glow);
+        vec2 bend=q*(.065*ripple+.032*stripes);
+        vec3 n=normalize(vec3(bend.x,1.,bend.y));
+        vec3 mirror=environmentAt(place,reflect(normalize(place-cameraPosition),n),1.14,true);
+        pool=mix(pool,mirror,.677);
+        pool=mix(pool,vec3(.941,.351,.072)*embers,glow);
         pool+=vec3(.47,.52,.239)*ember+rim*vec3(.232,.333,.41);
         gl_FragColor=vec4(pool,.295+.225*rim+.38*glow+.081*stripes);
       }`

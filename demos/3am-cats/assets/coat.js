@@ -1,5 +1,7 @@
 import * as T from './three.module.min.js';
 import {vec,cos,sin,mesh,clamp,damp} from './shapes.js';
+import {model,step} from './shapes.js';
+import {glowLevel,sensitivity} from './optics.js';
 
 // Short hairs are stitched into the same draw as their hinge. For the
 // undercoat a tiny mipmapped field keeps distant fur from sparkling.
@@ -7,17 +9,17 @@ function sequence(seed){
   return ()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
 }
 const rand=sequence(301);
-const nap=new T.DataTexture(Uint8Array.from({length:16384},()=>rand()*256),128,128,T.RedFormat);
+export const nap=new T.DataTexture(Uint8Array.from({length:16384},()=>rand()*256),128,128,T.RedFormat);
 nap.wrapS=nap.wrapT=T.RepeatWrapping;nap.magFilter=T.LinearFilter;
 nap.generateMipmaps=true;nap.minFilter=T.LinearMipmapLinearFilter;nap.needsUpdate=true;
 export const satin=new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide,specular:0x0a0c14,shininess:7});
 satin.onBeforeCompile=s=>{
-  s.uniforms.nap={value:nap};
+  s.uniforms.nap={value:nap};s.uniforms.heat=glowLevel;s.uniforms.exposureLevel=sensitivity;
   const vary='varying vec3 napP,napN,napWorld;\n';
   s.vertexShader=vary+s.vertexShader.replace('#include <begin_vertex>',`
     #include <begin_vertex>
     napP=position; napN=normal; napWorld=(modelMatrix*vec4(position,1.)).xyz;`);
-  s.fragmentShader=vary+'uniform sampler2D nap;\n'+s.fragmentShader.replace('#include <normal_fragment_begin>',`
+  s.fragmentShader=vary+'uniform sampler2D nap;uniform float heat,exposureLevel;\n'+s.fragmentShader.replace('#include <normal_fragment_begin>',`
     #include <normal_fragment_begin>
     // A loose fibre can show either side; use the coat's outward normal.
     if(dot(normal,vViewPosition)<0.)normal=-normal;
@@ -38,6 +40,12 @@ satin.onBeforeCompile=s=>{
     float back=smoothstep(-.47,.48,dot(L,normal)-.275*dot(L,V));
     outgoingLight*=1.+fur*silk*.884;
     outgoingLight+=fur*(.6+silk*.87)*edge*(.27+.73*back)*vec3(.051,.103,.169);
+    vec3 fireRay=vec3(3.108,.48,-2.55)-napWorld;
+    if(napWorld.z<0.&&napWorld.x> -3.8){
+      float warm=heat*max(0.,dot(normal,normalize(mat3(viewMatrix)*fireRay)))*3.6/(1.98+dot(fireRay,fireRay));
+      outgoingLight+=vec3(1.67,.55,.185)*(.015+diffuseColor.rgb)*warm;
+    }
+    outgoingLight*=exposureLevel;
     #include <opaque_fragment>`);
 };
 
@@ -59,80 +67,116 @@ function brush(){
   }
   return {lock,sew};
 }
-export function cheeks(add,color,paint){
-  const {lock,sew}=brush(),r=sequence(4545),p=vec(),n=vec(),d=vec();
-  for(const s of [-1,1])for(let i=0;i<845;i++){
-    const h=r()*1.23-.804,a=r()*1.68-.94,R=Math.sqrt(1-h*h);
-    p.set(s*.105*cos(a)*R,h*.092,.098*sin(a)*R);
-    n.set(p.x/.105**2,p.y/.092**2,p.z/.098**2).normalize();
-    d.set(s*(.55+.36*r()),-.2-r()*.71,.16*r()-.43).addScaledVector(n,.095).normalize();
-    lock(p,n,d,(.0042+.0077*r())*(1-.39*Math.abs(h)),.00059+r()*.0014);
-  }
-  sew(add,color,paint);
-}
-
 // Eye-space coordinates remain fixed to the iris through a blink. The
 // highlights are projections of the room's lights into the curved cornea.
-const cornea=new T.SphereGeometry(1,32,22);
 const eyeVS=`
 varying vec2 where,windowAt,fireAt;
+varying float rim,returnLight;
 uniform vec3 windowPos;
 vec2 glint(vec3 light,vec3 view){
   vec3 h=normalize(view+light*.81);
   return vec2(dot(h,normalize(modelMatrix[0].xyz)),dot(h,normalize(modelMatrix[1].xyz)));
 }
 void main(){
-  where=position.xy;
+  where=uv;rim=abs(normal.x);
   vec3 centre=modelMatrix[3].xyz;
-  vec3 v=normalize(cameraPosition-centre);
-  windowAt=glint(normalize(windowPos-centre),v);
+  vec3 v=normalize(cameraPosition-centre),w=normalize(windowPos-centre);
+  vec3 front=normalize(modelMatrix[2].xyz);
+  // Retroreflection: unlike a specular glint, the tapetum sends light
+  // almost directly back towards its source. Both angles have to agree.
+  returnLight=smoothstep(.972,.9978,dot(w,v))*smoothstep(.47,.91,dot(front,w));
+  // A cat at floor level sees the weaker return from the lowest pane.
+  // Use the real sill height rather than turning the pupils into lamps.
+  float sill=centre.x< -3.8?1.22:centre.z>0.?.909:.789;
+  vec3 low=normalize(vec3(windowPos.x,sill,windowPos.z)-centre);
+  float reflex=smoothstep(.984,.9967,dot(low,v))*smoothstep(.46,.92,dot(front,low));
+  returnLight=max(returnLight,.517*reflex);
+  windowAt=glint(w,v);
   fireAt=glint(normalize(vec3(3.108,.44,-2.55)-centre),v);
   gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
 }`;
 const eyeFS=`
 varying vec2 where,windowAt,fireAt;
-uniform float dilation,warmth;
+varying float rim,returnLight;
+uniform float dilation,warmth,side,embers,exposure;
 uniform vec3 iris;
+uniform vec2 look;
 void main(){
   vec2 w=where;
-  float r=length(w);
-  float aa=max(.012,fwidth(r)*.52);
-  float a=atan(w.y,w.x)+.092*sin(r*7.);
-  float spokes=sin(a*53.+sin(a*17.)*2.)*.14+cos(a*95.+.68*sin(23.*a))*.16;
-  float vein=spokes*(1.-smoothstep(.012,.08,aa))+.103*sin(19.*a+sin(a*11.));
-  vec3 colour=iris*(.866-.378*w.y+vein);
-  float pupil=length(vec2(w.x/dilation,w.y/.869));
-  float edge=1.-smoothstep(.765,.966,r);
-  colour=mix(vec3(.021,.025,.017),colour,edge);
-  colour+=vec3(.15,.102,.032)*exp(-13.*abs(1.16-pupil));
-  float fw=max(.022,fwidth(pupil)*.61);
-  colour=mix(vec3(.003,.006,.012),colour,smoothstep(1.-fw,1.+fw,pupil));
-  colour+=vec3(.067,.099,.135)*smoothstep(.088,.885,w.y);
-  vec2 q=w-vec2(-.17,.347)-windowAt*.485;
-  q.y+=.215*q.x;
+  vec2 pupilAt=w-look+vec2(.052*side,.026);
+  float r=length(pupilAt);
+  float aa=max(.012,fwidth(r)*.42);
+  float a=atan(pupilAt.y,pupilAt.x)+.092*sin(r*7.);
+  float spokes=sin(a*53.+sin(a*17.)*2.)*.193+cos(a*95.+.68*sin(23.*a))*.18;
+  float vein=spokes*(1.-smoothstep(.012,.08,aa))+.097*sin(19.*a+sin(a*11.));
+  vec3 colour=iris*(.524-.362*w.y+vein*.869)*(.91+.09*cos(36.*r+.4*sin(12.*a)));
+  float pupil=length(vec2(pupilAt.x/dilation,pupilAt.y/.876));
+  colour=mix(vec3(.018,.024,.019),colour,1.-smoothstep(.768,.945,r));
+  colour+=vec3(.087,.058,.019)*exp(-12.*abs(1.13-pupil));
+  float fw=max(.019,fwidth(pupil)*.56);
+  vec3 tapetum=mix(iris,vec3(.319,.924,.331),.72);
+  float sheen=returnLight*(1.-.524*pupil*pupil)*(.793+.161*vein);
+  vec3 dark=vec3(.002,.004,.006)+tapetum*sheen*1.57;
+  colour=mix(dark,colour,smoothstep(1.-fw,1.+fw,pupil));
+  colour*=1.-.68*smoothstep(.66,.986,rim);
+  colour+=vec3(.064,.106,.135)*smoothstep(.048,.765,w.y);
+  vec2 q=w-vec2(-.147,.231)-windowAt*.587;
+  q.y+=.168*q.x;
   vec2 glass=abs(q);
-  float pane=1.-smoothstep(.134-aa,.172+aa,max(glass.x,glass.y*.88));
-  float frame=mix(.41,1.,smoothstep(.004,.025+aa,min(glass.x,glass.y)));
-  colour+=vec3(.72,.94,1.)*pane*frame+vec3(.16,.23,.29)*exp(-16.*dot(q,q));
-  vec2 hot=w-fireAt*.57-vec2(.203,-.15);
-  float tint=.25+.75*warmth;
-  colour+=vec3(1.,.58,.178)*tint*(1.-smoothstep(.053-aa,.106+aa,length(hot)));
-  colour+=vec3(.81,.94,1.)*(1.-smoothstep(.041-aa,.078+aa,length(q+vec2(.109,-.085))));
-  gl_FragColor=vec4(colour,1.);
+  float pane=1.-smoothstep(.094-aa,.143+aa,max(glass.x,glass.y*.891));
+  float bars=.47+.53*smoothstep(.002,.022+aa,min(glass.x,glass.y));
+  colour+=vec3(.68,.94,1.)*pane*bars+vec3(.09,.16,.25)*exp(-15.*dot(q,q));
+  vec2 hot=w-fireAt*.615-vec2(.179,-.151);
+  colour+=vec3(1.,.56,.178)*(.233+.83*warmth)*embers*(1.-smoothstep(.045-aa,.096+aa,length(hot)));
+  colour+=vec3(.72,.91,1.)*(1.-smoothstep(.036-aa,.071+aa,length(q+vec2(.098,-.065))));
+  float tear=smoothstep(.878,.99,rim)*smoothstep(.11,.57,-w.y);
+  colour+=vec3(.216,.332,.376)*tear*(.4+.49*cos(w.x*8.));
+  gl_FragColor=vec4(colour*exposure,1.);
   #include <colorspace_fragment>
 }`;
+function aperture(u,v,s){
+  const r=Math.sqrt(Math.max(0,1-u*u))*(1-.246*u*u);
+  const y=r*(v<0?.01134:.01387)*v+.00278*u;
+  return [s*.0194*u,y,.008*(1.-u*u-.835*r*r*v*v)-.0064*u];
+}
+function lens(s){
+  const pos=[],uv=[],rim=[],idx=[];
+  for(let j=0;j<=16;j++)for(let i=0;i<=32;i++){
+    const u=i/16-1,v=j/8-1,p=aperture(u,v,s);
+    pos.push(...p);uv.push(p[0]/.0187,p[1]/.018);
+    rim.push(Math.max(Math.abs(u)**3,Math.abs(v)),0,0);
+    if(i<32&&j<16){const a=j*33+i;idx.push(a,a+1,a+33,a+1,a+34,a+33)}
+  }
+  const geo=new T.BufferGeometry();
+  for(let [key,a,n]of [['position',pos,3],['uv',uv,2],['normal',rim,3]])geo.setAttribute(key,new T.Float32BufferAttribute(a,n));
+  geo.setIndex(idx);
+  return geo;
+}
+const rimMaterial=new T.MeshPhongMaterial({side:T.DoubleSide,vertexColors:true,shininess:65,specular:0x69635f});
 export function eyes(head,blink,colour,cosmo){
-  const centre=vec(),front=vec(),win=vec(),fire=vec(),delta=vec();
-  const uniforms={iris:{value:new T.Color(colour)},dilation:{value:.55},warmth:{value:0},windowPos:{value:win}};
-  const finish=new T.ShaderMaterial({uniforms,vertexShader:eyeVS,fragmentShader:eyeFS});
+  const centre=vec(),front=vec(),win=vec(),fire=vec(),delta=vec(),local=vec();
+  const shared={iris:{value:new T.Color(colour)},dilation:{value:.55},warmth:{value:0},windowPos:{value:win},exposure:sensitivity,embers:glowLevel};
+  const gaze=[];
   for(let x of [-1,1]){
-    const lens=mesh(blink,cornea,finish,x*.049,.002,.012);
-    lens.name='Iris';
-    lens.rotation.set(.091,x*.422,x*(cosmo?.282:.159),'YXZ');
-    lens.scale.set(.0275,.0235,.015);
+    const look=new T.Vector2();gaze.push(look);
+    const uniforms={...shared,side:{value:x},look:{value:look}};
+    const finish=new T.ShaderMaterial({uniforms,vertexShader:eyeVS,fragmentShader:eyeFS,side:T.DoubleSide});
+    const mid=x*.035,z=.0697;
+    const eye=mesh(blink,lens(x),finish,mid,0,z);eye.name='Iris';
+    model(blink,({cord,ball})=>{
+      for(let j of [-1,1]){
+        const rim=Array.from({length:29},(_,k)=>{
+          const [X,Y,Z]=aperture(-cos(k*Math.PI/28),j,x);
+          return [X+mid,Y,Z+z+.0004];
+        });
+        cord(j===1?'#1b1519':'#423338',rim,j===1?.00159:.00117,34,7);
+        if(j===-1)cord('#907671',rim.slice(4,18).map(([X,Y,Z])=>[X,Y+.00048,Z+.00122]),.00038,16,4);
+      }
+      ball('#864c4a',x*.01565,-.00285,.0765,.00212,.00139,.00196);
+    },rimMaterial);
   }
   let first=true;
-  return dt=>{
+  return (dt,time=0,attention=0,cam=null)=>{
     head.getWorldPosition(centre);head.getWorldDirection(front);
     const {x,z}=centre;
     if(x< -3.8)win.set(-7.94,1.92,-2.94);
@@ -145,24 +189,26 @@ export function eyes(head,blink,colour,cosmo){
     }
     const heat=x< -3.8||z>0?.032:exposure(fire.set(3.108,.439,-2.55),6.5);
     const light=clamp(heat*1.32+exposure(win,8)*1.42);
-    const width=(cosmo?.711:.672)-.476*light;
-    uniforms.warmth.value=heat;
-    const u=uniforms.dilation;
+    const width=(cosmo?.688:.657)-.484*light;
+    shared.warmth.value=heat;
+    const u=shared.dilation;
     u.value=first?width:damp(u.value,width,width<u.value?6.42:3.38,dt);
+    // Paired saccades, small independent vergence and a head-relative fix.
+    const glance=Math.tanh(6*sin(2.19*time+.62*sin(5.71*time)));
+    let dx=.089*glance+.046*cos(time*1.07),dy=.041*sin(2.37*time);
+    if(cam){
+      head.worldToLocal(local.copy(cam.position)).normalize();
+      const notice=step(.243,.844,local.z)*(.52+.48*attention);
+      dx+=notice*(clamp(local.x*.57,-.284,.284)-dx);
+      dy+=notice*(clamp(local.y*.47,-.193,.193)-dy);
+    }
+    for(let i=0;i<2;i++){
+      const g=gaze[i],s=i*2-1;
+      g.x=damp(g.x,dx+s*(.016*sin(3.74*time+i)-.022*attention),14+2*i,dt);
+      g.y=damp(g.y,dy+.011*sin(time*2.664+i),15,dt);
+    }
     first=false;
   };
-}
-export function tips(add,color,s){
-  const {lock,sew}=brush(),r=sequence(7128),a=vec(.028*s,.099,-.024);
-  const p=vec(),n=vec(),d=vec();
-  for(let j of [-1,1])for(let i=0;i<121;i++){
-    const t=r(),h=j===1;
-    p.set((h?.045:-.052)*s,.002,h?.008:.03).lerp(a,t);
-    n.set(s*j,.26,.52).normalize();
-    d.set(.34*j*s,.95,-.22+r()*.32).normalize();
-    lock(p,n,d,.004+r()*.008,.001+r()*.001);
-  }
-  sew(add,color);
 }
 export function plumeHair(add,color,paint,tube,fluff){
   const {lock,sew}=brush(),r=sequence(7124);

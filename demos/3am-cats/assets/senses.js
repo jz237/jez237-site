@@ -2,7 +2,7 @@ import * as T from './three.module.min.js';
 import {group,mesh,glow,gradient,vec,clamp,step,mix,PI,sin,cos} from './shapes.js';
 import {footfalls} from './sound.js';
 const tau=PI*2;
-function beat(t){
+export function beat(t){
   let v=0;
   for(const at of footfalls){
     const d=t-at;

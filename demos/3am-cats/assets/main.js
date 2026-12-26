@@ -29,6 +29,9 @@ export function newNight(){
 }
 import * as T from './three.module.min.js';
 import {makeHouse} from './house.js';
+import {shadows} from './shadows.js';
+import {lookingGlass} from './glazing.js';
+import {atmosphere} from './optics.js';
 import {inhabit} from './night.js';
 import {cat} from './cats.js';
 import {household} from './company.js';
@@ -38,9 +41,10 @@ import {pace} from './pace.js';
 import {step,vec,clamp,mix,damp,sin,cos,PI,bearing,wrap} from './shapes.js';
 import {walker,breeds,roomAt} from './walk.js';
 import {finale,truthTime,humanTime} from './story.js';
-import {senses} from './senses.js';
+import {senses,beat} from './senses.js';
 import {soundscape,knocks} from './sound.js';
-import {compression} from './weight.js';
+import {compression,softSeat} from './weight.js';
+import {pileHeight} from './matter.js';
 import {field,info,$,touch} from './field.js';
 import {controls} from './input.js';
 import {traces} from './traces.js';
@@ -71,7 +75,10 @@ async function play(){
   let searchAt=0,other=null,observing=false,sampleTime=1,guideUntil=0;
   const lightTheWay=()=>{senseUntil=guideUntil=night.time+10.4;searchAt=night.time+2.9};
   const animate=inhabit(scene,props,reduced,house.time),effects=senses(scene,props.anchors,audio);
-  const cast=Object.fromEntries(witnesses.map((id,i)=>[id,cat(scene,id,1.899*i)]));
+  const cast=Object.fromEntries(witnesses.map((id,i)=>[id,cat(scene,id,1.899*i,props)]));
+  const small=matchMedia('(pointer:coarse)').matches;
+  const project=shadows(render,cast,house.illumination,small),weather=atmosphere(house,reduced);
+  const reflect=lookingGlass(render,scene,house,cast,small);
   const tale=finale(scene,props,cast),toy=wool(scene,props,walk,reduced);
   const mates=household(cast,walk,night,audio,scene);let toyTip=false;
   const anchor=()=>props.anchors[night.cat];
@@ -333,17 +340,31 @@ async function play(){
     else if(night.phase==='bed')cinema(dt);
     else return;
     dim=Math.max(0,dim-dt*3.18);HUD.style.opacity=dim;
-    house.time.value=reduced?0:now;animate(now);
-    house.bed.clear();
+    house.time.value=reduced?0:now;
+    weather(cam,now,dt,night.phase==='hunt'&&night.cat==='cosmo'&&cue>=0?beat(cue):0,night.phase==='asleep');
+    animate(now);
+    house.bed.clear(dt);
     const film=part==='human',explore=night.phase==='hunt';
-    if(explore&&walk.p.ledge==='Patchwork bed'&&!walk.jumping)house.bed.stand(walk.p,walk.landing);
+    if(night.phase==='asleep')house.bed.forget();
+    if(explore&&!walk.jumping){
+      const p=walk.p;
+      if(softSeat(p.ledge))house.bed.stand(p,walk.landing);
+      else if(!p.ledge)house.bed.weight(p.x,p.z,walk.landing,p.speed);
+    }
     for(let i=0;i<witnesses.length;i++){
       const id=witnesses[i],cat=cast[id];
       if(!cat.root.visible)continue;
       const contact=film?elapsed-knocks[i]:-1;
-      const onBed=film?i===1&&contact>=0:explore&&walk.feet[id].ledge==='Patchwork bed';
-      cat.plant(house.bed,compression(contact),onBed);cat.light(dt);
+      const onBed=film?i===1&&contact>=0:explore&&softSeat(walk.feet[id].ledge);
+      const base=cat.root.position;
+      if(!onBed&&base.y<.018&&cat.shade.visible){
+        house.bed.weight(base.x,base.z,compression(contact),cat.legs[1].userData.flight);
+        base.y=pileHeight(base.x,base.z);
+      }
+      cat.plant(house.bed,compression(contact),onBed);cat.light(dt,cam);
     }
+    house.bed.settle();
+    project(cam.position,house.time.value);reflect(cam,now);
     render.render(scene,cam);
   }
   function state(){

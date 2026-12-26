@@ -7,13 +7,14 @@
     "description": "Luca hears a scratch between clock ticks. Cosmo feels the air shift. Taco picks up a stranger’s scent in the kitchen. Each cat knows one part of the story.",
     "url": "3am-cats/",
     "image": "assets/3am-cats.jpg",
-    "imageAlt": "Luca and Cosmo have black coats, with a small white spot under Cosmo’s chin. Tortoiseshell Taco stands beside them on the moonlit parlor rug.",
+    "imageAlt": "Luca and Cosmo, both black, stand beside tortoiseshell Taco on the moonlit rug. A small white spot shows just under Cosmo’s chin.",
     "imageWidth": 1680,
     "imageHeight": 1050,
     "source": "https://github.com/jz237/jez237-site/tree/main/demos/3am-cats",
     "features": [
       "Watch sounds ripple, feel drafts with whiskers and follow fading scent trails.",
       "Jump onto eight perches or open the field guide to watch each cat’s habits.",
+      "Look back from the parlor window to catch the moonlight in a cat’s eyes.",
       "Bat the yarn and see what the human remembers from the pillow."
     ],
     "facts": [

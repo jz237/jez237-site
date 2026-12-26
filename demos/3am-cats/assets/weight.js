@@ -8,20 +8,115 @@ function seam(X,Z){
   return .772+.044*sin(14*a+v*3)*cos(12*v-a*3)+.021*sin(a*38+v*4)
     +Math.exp(-((x-.08)**2)*4-(z+.06)**2*1.86)*.155+.018*sin(z*19)*cos(x*7);
 }
+function surface(x,z){
+  if(z>0)return seam(x,z);
+  const a=x-2.846,b=z+4.567,c=cos(.84),s=sin(.84);
+  const u=(a*c+b*s)/.435,v=(b*c-a*s-.066)/.465;
+  return .39+.143*Math.sqrt(Math.max(.09,1-u*u-v*v));
+}
+// Index just the stitched top faces. A paw often lands between two seams,
+// where the analytic curve is not the same height as the drawn triangle.
+function clothMap(geo,chair){
+  const p=geo.attributes.position,idx=geo.index.array,cells=new Map();
+  const cell=x=>Math.floor(x*9);
+  for(let i=0;i<idx.length;i+=3){
+    const a=idx[i],b=idx[i+1],c=idx[i+2];
+    const x=p.getX(a),z=p.getZ(a),y=p.getY(a);
+    if(chair?(y<.389||y>.539||x<2.29||z> -3.93):y<.54)continue;
+    const u=p.getX(b)-x,v=p.getZ(b)-z,s=p.getX(c)-x,t=p.getZ(c)-z;
+    const area=u*t-v*s;
+    if(Math.abs(area)<1e-10)continue;
+    const face={x,z,u,v,s,t,a,b,c,inv:1/area};
+    for(let j=cell(x+Math.min(0,u,s));j<=cell(x+Math.max(0,u,s));j++)
+      for(let k=cell(z+Math.min(0,v,t));k<=cell(z+Math.max(0,v,t));k++){
+        const id=j*256+k;
+        if(!cells.has(id))cells.set(id,[]);
+        cells.get(id).push(face);
+      }
+  }
+  return (x,z,deform)=>{
+    const tris=cells.get(cell(x)*256+cell(z));
+    let h=-1;
+    if(tris)for(let f of tris){
+      const u=x-f.x,v=z-f.z;
+      const a=(u*f.t-v*f.s)*f.inv,b=(v*f.u-u*f.v)*f.inv;
+      if(a<-.00001||b<-.00001||a+b>1.00001)continue;
+      const A=deform(p,f.a),B=deform(p,f.b),C=deform(p,f.c);
+      h=Math.max(h,A+a*(B-A)+b*(C-A));
+    }
+    return h<0?surface(x,z):h;
+  };
+}
+export const softSeat=id=>id==='Patchwork bed'||id==='Reading chair';
 export function bedding(){
-  const pads={value:Array.from({length:12},()=>new T.Vector3())};
-  const count={value:0};
-  function press(x,z,depth){
-    if(count.value<pads.value.length)pads.value[count.value++].set(x,z,depth);
-    return seam(x,z)-depth*.88;
+  const vectors=n=>({value:Array.from({length:n},()=>new T.Vector4())});
+  const pads=vectors(12),after=vectors(16),force={value:Array.from({length:3},()=>vec())};
+  const count={value:0},traces={value:0},loads={value:0};
+  const memory=vectors(16).value;
+  let held=0,chair,quilt;
+  function bind(geo,isChair){
+    if(isChair)chair=clothMap(geo,true);else quilt=clothMap(geo,false);
+  }
+  function deformed(p,k){
+    let h=p.getY(k);
+    for(let i=0;i<count.value;i++){
+      const pad=pads.value[i],x=p.getX(k)-pad.x,z=p.getZ(k)-pad.y;
+      const d=x*x+z*z;
+      if(d<.059)h-=pad.z*Math.exp(-142*d);
+    }
+    return h;
+  }
+  function height(x,z){
+    const mesh=z>0?quilt:chair;
+    return mesh?mesh(x,z,deformed):surface(x,z);
+  }
+  function press(x,z,depth,angle=0){
+    if(count.value<pads.value.length)pads.value[count.value++].set(x,z,depth,angle);
+    return surface(x,z)-depth*.88;
   }
   function stand(p,pulse){
     const a=sin(p.yaw),b=-cos(p.yaw);
-    for(let w of [-.064,.064])for(let l of [-.11,.172]){
-      press(p.x+a*l-b*w,p.z+b*l+a*w,.014+.024*pulse);
+    for(let w of [-.064,.064])for(let l of [-.11,.172])
+      press(p.x+a*l-b*w,p.z+b*l+a*w,.014+.024*pulse,Math.PI-p.yaw-1.2*w);
+  }
+  function weight(x,z,impact,walk=0){
+    if(x< -3.8||loads.value===3)return;
+    const depth=.00236+.00338*impact+.00123*walk;
+    force.value[loads.value++].set(x,z,depth);
+  }
+  function clear(dt=0){
+    count.value=loads.value=traces.value=0;
+    // Retain the deepest part of a landing. The stuffing in the chair
+    // returns more slowly than the cotton quilt. Age in game time only.
+    let keep=0;
+    for(let i=0;i<held;i++){
+      const p=memory[i];
+      p.z*=Math.exp(-(p.y>0?1.38:.933)*dt);
+      if(p.z>.00046)memory[keep++].copy(p);
+    }
+    held=keep;
+  }
+  const near=(a,b)=>Math.abs(a.x-b.x)<.037&&Math.abs(a.y-b.y)<.037;
+  function settle(){
+    for(let i=0;i<count.value;i++){
+      const p=pads.value[i];let k=0,small=0;
+      while(k<held&&!near(p,memory[k])){
+        if(memory[k].z<memory[small].z)small=k;
+        k++;
+      }
+      if(k===held){
+        if(held===memory.length)k=small;else held++;
+        memory[k].z=0;
+      }
+      memory[k].set(p.x,p.y,Math.max(memory[k].z,p.z*.59),p.w);
+    }
+    outer:for(let i=0;i<held;i++){
+      const p=memory[i];
+      for(let j=0;j<count.value;j++)if(near(p,pads.value[j]))continue outer;
+      after.value[traces.value++].copy(p);
     }
   }
-  return {pads,count,press,stand,clear(){count.value=0}};
+  return {pads,count,after,traces,force,loads,press,stand,weight,clear,settle,bind,height,forget(){held=0;clear()}};
 }
 export const compression=t=>t<0?0:step(0,.083,t)*(1-step(.086,.341,t));
 
@@ -32,6 +127,13 @@ export function balance(root,hip,skull,legs,tail,shade){
   const chest=shadow(shade,.577,.738),rump=shadow(shade,.52,.574),jaw=shadow(shade,.405,.421);
   const paw=vec(),tip=vec();
   const rest=legs.map(f=>f.position.clone());
+  const flat=new T.Quaternion().setFromAxisAngle(vec(1,0,0),-Math.PI*.5);
+  const orient=new T.Quaternion(),yaw=new T.Quaternion(),up=vec(0,1,0),slope=vec(),bound=vec(),size=vec();
+  const invHip=new T.Matrix4(),invRoot=new T.Matrix4();
+  for(const leg of legs){
+    leg.userData.sole=new T.Matrix4();
+    leg.userData.target=vec();
+  }
   function reset(){
     hip.scale.set(1,1,1);
     for(let i=0;i<legs.length;i++){
@@ -41,24 +143,51 @@ export function balance(root,hip,skull,legs,tail,shade){
   function plant(bed,impact,onBed,running){
     const turn=root.rotation.y,ct=cos(turn),st=sin(turn),S=sin(hip.rotation.x);
     const depth=.013+.028*impact;
-    if(onBed)root.position.y=seam(root.position.x,root.position.z)+.013-.022*impact;
+    if(onBed)root.position.y=surface(root.position.x,root.position.z)+.013-.022*impact;
     const Y=root.scale.y,base=root.position.y;
     const low=hip.position.y;
     hip.scale.y=1-.084*impact;
     const X=root.position.x,Z=root.position.z;
     for(let i=0;i<legs.length;i++){
       const leg=legs[i],pad=pads[i],r=leg.rotation.x;
-      const z=leg.position.z+.03*cos(r)-.146*sin(r);
+      const z=leg.position.z+.018*cos(r)-.1689*sin(r);
       const x=leg.position.x;
       const dx=x*root.scale.x,dz=z*root.scale.z;
-      const floor=onBed?(bed.press(X+dx*ct+dz*st,Z+dz*ct-dx*st,depth)-base)/Y:0;
+      const target=leg.userData.target;
+      target.set(X+dx*ct+dz*st,base,Z+dz*ct-dx*st);
+      const floor=onBed?(bed.press(target.x,target.z,depth,turn+x*1.28)-base)/Y:0;
       const stretch=clamp((low*(1-running*.84)-S*z-floor)/(.17*hip.scale.y),-.41,.49);
       leg.position.y-=impact*.017;
       leg.scale.set(1+.187*impact,1-.1*impact+stretch,1+.131*impact);
-      const lift=Math.max(0,.17*(1-cos(r))-.027*sin(r));
+      const lift=running>.16?.054*(leg.userData.flight||0):Math.max(0,.17*(1-cos(r))-.027*sin(r));
+      leg.userData.grip=1-step(.002,.043,lift);
       pad.position.set(x,floor+.002,z);
       pad.scale.set(.193+lift*.44+.023*impact,.251+.35*lift,1);
       pad.material.opacity=(onBed?.52:.89)*(1-step(.002,.049,lift));
+    }
+    // Match the pad plane to the compressed surface after ALL paws have
+    // pressed down. Keep the wrist free above it during weight transfer.
+    hip.updateWorldMatrix(true,false);
+    invHip.copy(hip.matrixWorld).invert();invRoot.copy(root.matrixWorld).invert();
+    yaw.setFromAxisAngle(up,turn);
+    for(let i=0;i<legs.length;i++){
+      const leg=legs[i],pad=pads[i],{target,grip,sole}=leg.userData;
+      if(!grip)continue;
+      const {x,z}=target;
+      orient.copy(yaw);
+      if(onBed){
+        const d=.023;
+        target.y=bed.height(x,z);
+        slope.set(bed.height(x-d,z)-bed.height(x+d,z),2*d,bed.height(x,z-d)-bed.height(x,z+d));
+        slope.x=clamp(slope.x,-.029,.029);slope.z=clamp(slope.z,-.029,.029);
+        orient.setFromUnitVectors(up,slope.normalize()).multiply(yaw);
+      }
+      size.copy(root.scale).multiply(leg.scale);
+      size.y=Y*(1-impact*.113);
+      bound.set(i<2?.06:-.06,-.0011,(i%2?-.139:.139)-.018).multiply(size).applyQuaternion(orient).add(target);
+      sole.compose(bound,orient,size).premultiply(invHip);
+      pad.position.copy(target).applyMatrix4(invRoot);pad.position.y+=.0022;
+      pad.quaternion.copy(root.quaternion).invert().multiply(orient).multiply(flat);
     }
     const offset=.028*sin(tail.rotation.z);
     const spread=.051*running+.072*impact;

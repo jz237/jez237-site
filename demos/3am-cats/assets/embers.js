@@ -1,4 +1,5 @@
 import * as T from './three.module.min.js';
+import {glowLevel} from './optics.js';
 import {mesh,PI} from './shapes.js';
 
 // Two separated banks of flame, held below the firebrick lintel.
@@ -8,7 +9,7 @@ const vs=`
 `;
 const fs=`
   varying vec2 vUv;
-  uniform float clock,bank;
+  uniform float clock,bank,embers;
   float hash(vec2 p){
     vec3 v=fract(p.xyx*vec3(.11369,.17991,.13787));
     v+=dot(v,v.yzx+19.19);
@@ -35,17 +36,17 @@ const fs=`
     float edge=smoothstep(.0,.147,p.y)*(1.-smoothstep(.749,1.,p.y));
     float foot=.54*exp(-5.*abs(p.y-.184))*sin(p.x*3.14159);
     color=core*color*mix(.78,.35,bank)+foot*vec3(.924,.196,.038);
-    gl_FragColor=vec4(color,edge);
+    gl_FragColor=vec4(color*(.39+.656*embers),edge);
   }
 `;
 export function hearth(scene,clock){
   for(let i=0;i<2;i++){
     const bank=mesh(scene,new T.PlaneGeometry(.798-i*.069,.609-i*.249),
       new T.ShaderMaterial({
-        uniforms:{clock,bank:{value:i}},vertexShader:vs,fragmentShader:fs,depthWrite:false,
+        uniforms:{clock,bank:{value:i},embers:glowLevel},vertexShader:vs,fragmentShader:fs,depthWrite:false,
         transparent:true,blending:T.AdditiveBlending,side:T.DoubleSide,forceSinglePass:true
       }),3.16-i*.131,.566-i*.156,-2.55);
-    bank.rotation.y=-PI*.5;
+    bank.rotation.y=-PI*.5;bank.name='Flame';
   }
   const n=17,spots=new Float32Array(n*3);
   const ash=new T.BufferGeometry();
