@@ -26,7 +26,7 @@ const TOOLS = { orbit: -1, raise: 0, dig: 1, lava: 2, cool: 3, vent: 4 };
 const st = {
   time: 0, speed: 1, paused: false, style: 'rest', p: { ...STYLES.rest }, hour: 16.7, hourAuto: true, wind: [0.42, -0.10], rain: 0,
   shock: [0, 0], coll: [0, 0.6, 0, 0], surge: 0, surgeDir: 1, kick: 0, burst: 0, bolt: [0, 3, 0, 0], boltT: 0, fissures: [], bombs: [], shake: 0, tremor: 0.1,
-  tool: 'orbit', brushR: 0.24, story: true, cinema: true, script: null, defend: null, visc: 1, cool: 1, homes0: 0, next: 0, exposure: 1, clear: 0, vent: [0, 2.0, 0],
+  tool: 'orbit', brushR: 0.24, story: true, cinema: !reduced, script: null, defend: null, visc: 1, cool: 1, homes0: 0, next: 0, exposure: 1, clear: 0, vent: [0, 2.0, 0],
 };
 const cam = { az: 1.42, el: 0.10, dist: 10.5, tx: 0, ty: 1.55, tz: 0, fov: 0.62, g: null }; cam.g = { ...cam };
 const mouse = { x: 0.5, y: 0.5, down: false, sculpt: false, over: false };
@@ -69,7 +69,7 @@ const STORY = [
 ];
 let si = 0, sT = 0;
 function story(dt) {
-  if (st.story) { sT += dt; if (sT > STORY[si][1]) { sT = 0; si++; if (si >= STORY.length) { si = 0; reset(true); return; } setStyle(STORY[si][0], false); } }
+  if (st.story && started) { sT += dt; if (sT > STORY[si][1]) { sT = 0; si++; if (si >= STORY.length) { si = 0; reset(true); return; } setStyle(STORY[si][0], false); } }
   if (st.cinema) { const s = STORY[st.story ? si : Math.max(0, STORY.findIndex(x => x[0] === st.style))][2], t = st.time; const g = cam.g, k = 1 - Math.exp(-dt * 0.42); const portrait = innerWidth < innerHeight ? 1.45 : 1;
     g.az += (s.az + Math.sin(t * 0.045) * 0.34 - g.az) * k; g.el += (s.el + Math.sin(t * 0.07 + 1) * 0.028 - g.el) * k; g.dist += (s.dist * portrait - g.dist) * k; g.tx += (0 - g.tx) * k; g.ty += (s.ty - g.ty) * k; g.tz += (0 - g.tz) * k; }
   if (st.hourAuto && started && st.story) { const d = STORY[si][2].hour - st.hour; st.hour += clamp(d * (1 - Math.exp(-dt * 0.42)), -3.0 * dt, 3.0 * dt); }
@@ -98,7 +98,7 @@ function step(dt) {
   if (st.shock[1] > 0) { st.shock[0] += dt * 2.7; st.shock[1] *= Math.exp(-dt * 0.42); if (st.shock[0] > 16) st.shock[1] = 0; }
   st.clear += ((st.style === 'rest' ? 0.30 : st.style === 'hawaii' ? 0.05 : 0.0) - st.clear) * Math.min(1, dt * 0.5); st.burst *= Math.exp(-dt * 1.5); st.kick *= Math.exp(-dt * 0.9); st.surge *= Math.exp(-dt * 0.62); if (st.surge < 0.02) st.surge = 0; st.shake *= Math.exp(-dt * 1.6); st.tremor += (T.tremor - st.tremor) * Math.min(1, dt * 1.2);
   for (const b of st.bombs) { b.t += dt; b.v[1] -= 0.42 * dt; for (let i = 0; i < 3; i++) b.p[i] += b.v[i] * dt; if (b.p[1] < Math.max(0, eng.heightAt(b.p[0], b.p[2])) && b.t > 0.5) b.t = 99; } st.bombs = st.bombs.filter(b => b.t < 9);
-  st.boltT -= dt; if (st.boltT > 0) { const x = st.boltT / 0.42; st.bolt[3] = st.boltK * 9 * x * (0.35 + 0.65 * (Math.sin(st.boltT * 95) > -0.2)); } else { st.bolt[3] = 0; if (Math.random() < p.bolt * dt * 1.5) lightning(); }
+  st.boltT -= dt; if (st.boltT > 0) { const x = st.boltT / 0.42; st.bolt[3] = st.boltK * 9 * x * (reduced ? 0.4 : 0.35 + 0.65 * (Math.sin(st.boltT * 95) > -0.2)); } else { st.bolt[3] = 0; if (Math.random() < p.bolt * dt * 1.5) lightning(); }
   if (st.defend) defendStep(dt);
 }
 
@@ -140,8 +140,8 @@ function defendStep(dt) {
   const d = st.defend; d.t -= dt; d.wave -= dt; if (d.wave <= 0 && d.n < 3) { const f = [[1.42, 2.30], [1.78, 2.12], [1.10, 2.62]][d.n++]; st.fissures.push([f[0], f[1], 0.032 + d.n * 0.007, 0.04, 1]); st.shake = 0.6; snd.play('rockfall', 0.8, 0.9, 3); toast(['Fissure open above the town', 'Second fissure', 'Third fissure'][d.n - 1]); d.wave = 26; }
   if (mouse.sculpt && (st.tool === 'raise' || st.tool === 'dig')) d.rock = Math.max(0, d.rock - dt * 7);
   if (d.t < 14) st.fissures = [];
-  const h = eng.stats?.homes ?? st.homes0; if (d.t <= 0 || (h === 0 && st.homes0)) { const pct = Math.round(100 * h / Math.max(1, st.homes0)); endDefend(); const best = Math.max(pct, +(localStorage.getItem('volcano.best') || 0)); try { localStorage.setItem('volcano.best', best); } catch { /* private mode */ }
-    $('#result b').textContent = `${h} of ${st.homes0} homes standing`; $('#result p').textContent = (pct > 90 ? 'The harbor sleeps through it.' : pct > 60 ? 'Port Ember will rebuild.' : pct > 0 ? 'The lava found a way around.' : 'The town is under new rock.') + ` Best: ${best}%.`; $('#result').hidden = false; }
+  const h = eng.stats?.homes ?? st.homes0; if (d.t <= 0 || (h === 0 && st.homes0)) { const pct = Math.round(100 * h / Math.max(1, st.homes0)); endDefend(); let best = pct; try { best = Math.max(pct, +(localStorage.getItem('volcano.best') || 0)); localStorage.setItem('volcano.best', best); } catch { /* storage blocked */ }
+    $('#result b').textContent = `${h} of ${st.homes0} homes standing`; $('#result p').textContent = (pct > 90 ? 'The harbor sleeps through it.' : pct > 60 ? 'Port Ember will rebuild.' : pct > 0 ? 'The lava found a way around.' : 'The town is under new rock.') + ` Best: ${best}%.`; $('#result').hidden = false; $('#result').focus(); }
 }
 function endDefend() { if (st.defend) { st.defend = null; st.fissures = []; setTool('orbit'); setStyle('rest', false); } $('#mission').hidden = true; document.body.classList.remove('mission'); }
 
@@ -177,8 +177,8 @@ function bindUI() {
   const cv = $('#gl'), ptr = new Map(); let pinch = 0, moved = 0;
   $('#scale').innerHTML = Object.entries(STYLES).map(([k, s], i) => `<button data-k="${k}" aria-pressed="${k === 'rest'}"><i style="height:${7 + i * i * 1.15}px"></i><span>${s.name}</span></button>`).join('');
   $('#scale').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setStyle(b.dataset.k); }); $('#tools').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setTool(b.dataset.t); });
-  $('#erupt').onclick = () => { blast(1.25); }; $('#pause').onclick = () => pause(); $('#photo').onclick = photo; $('#reset').onclick = () => { endDefend(); reset(false); toast('Island restored'); }; $('#defend').onclick = startDefend; $('#again').onclick = startDefend; $('#done').onclick = () => { $('#result').hidden = true; };
-  $('#cinema').onclick = () => { st.cinema = !st.cinema; if (st.cinema) setTool('orbit'); syncStory(); }; $('#story').onclick = () => { endDefend(); st.cinema = true; st.hourAuto = true; reset(true); syncStory(); };
+  $('#erupt').onclick = () => { blast(1.25); }; $('#pause').onclick = () => pause(); $('#photo').onclick = photo; $('#reset').onclick = () => { endDefend(); st.story = false; reset(false); syncStory(); toast('Island restored'); }; $('#defend').onclick = startDefend; $('#again').onclick = startDefend; $('#done').onclick = () => { $('#result').hidden = true; };
+  $('#cinema').onclick = () => { st.cinema = !st.cinema; if (st.cinema) setTool('orbit'); syncStory(); }; $('#story').onclick = () => { endDefend(); st.cinema = !reduced; st.hourAuto = true; reset(true); syncStory(); };
   $('#sound').onclick = () => { const v = !snd.on; snd.start(); snd.toggle(v); $('#sound').setAttribute('aria-pressed', v); };
   $('#more').onclick = () => { const o = $('#panel').classList.toggle('on'); $('#more').setAttribute('aria-expanded', o); };
   $('#hour').oninput = e => { st.hour = +e.target.value; st.hourAuto = false; }; $('#speed').oninput = e => { st.speed = +e.target.value; $('#speed-v').textContent = st.speed.toFixed(2).replace(/0$/, '') + '×'; };
@@ -186,23 +186,29 @@ function bindUI() {
   $('#rain').oninput = e => { st.rain = +e.target.value; $('#rain-v').textContent = st.rain ? Math.round(st.rain * 100) + '%' : 'Off'; }; $('#size').oninput = e => { st.brushR = +e.target.value; $('#size-v').textContent = Math.round(st.brushR * 1000) + ' m'; };
   $('#quality').value = eng.tierName; $('#quality').onchange = e => { const u = new URL(location.href); u.searchParams.set('q', e.target.value); location.href = u; };
   const pos = e => { mouse.x = e.clientX / innerWidth; mouse.y = e.clientY / innerHeight; };
-  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId, [e.clientX, e.clientY]); pos(e); mouse.over = true; moved = 0; mouse.sculpt = st.tool !== 'orbit' && e.button === 0 && ptr.size === 1; if (ptr.size === 2) mouse.sculpt = false; cv.style.cursor = st.tool === 'orbit' ? 'grabbing' : 'crosshair'; });
+  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId, [e.clientX, e.clientY]); pos(e); mouse.over = true; moved = 0; mouse.sculpt = st.tool !== 'orbit' && e.button === 0 && ptr.size === 1; if (ptr.size === 2) mouse.sculpt = false; if (mouse.sculpt && st.story) { st.story = false; syncStory(); } cv.style.cursor = st.tool === 'orbit' ? 'grabbing' : 'crosshair'; });
   cv.addEventListener('pointermove', e => { pos(e); mouse.over = true; const o = ptr.get(e.pointerId); if (!o) return; const dx = e.clientX - o[0], dy = e.clientY - o[1]; ptr.set(e.pointerId, [e.clientX, e.clientY]); moved += Math.abs(dx) + Math.abs(dy); if (mouse.sculpt) return; if (moved > 4 && st.cinema) { st.cinema = false; cam.g = { ...cam.g, ...{ az: cam.az, el: cam.el, dist: cam.dist, tx: cam.tx, ty: cam.ty, tz: cam.tz } }; syncStory(); }
     if (ptr.size === 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) cam.g.dist *= pinch / d; pinch = d; cam.g.az += dx * 0.002; cam.g.el += dy * 0.002; }
     else if (e.shiftKey || e.buttons === 4) { const s = cam.dist * 0.0011, r = [Math.sin(cam.az), -Math.cos(cam.az)]; cam.g.tx = clamp(cam.g.tx - r[0] * dx * s, -6, 6); cam.g.tz = clamp(cam.g.tz - r[1] * dx * s, -6, 6); cam.g.ty = clamp(cam.g.ty + dy * s, 0, 7); }
     else { cam.g.az += dx * 0.005; cam.g.el += dy * 0.004; } });
-  const up = e => { if (ptr.has(e.pointerId) && moved < 6 && e.type === 'pointerup' && e.button === 0) { if (st.tool === 'vent') eng.wantPick = a => { if (a[3] > 0 && a[1] > 0.01) { st.fissures = [...st.fissures.slice(-5), [a[0], a[2], 0.034, 0.045, 1]]; st.shake = 0.5; snd.play('rockfall', 0.8, 1, 3); toast('New vent open'); } else toast('Pick a spot on land'); }; } ptr.delete(e.pointerId); pinch = 0; mouse.sculpt = false; if (e.pointerType === 'touch') mouse.over = false; cv.style.cursor = st.tool === 'orbit' ? 'grab' : 'crosshair'; };
+  const up = e => { if (ptr.has(e.pointerId) && moved < 6 && e.type === 'pointerup' && e.button === 0) { if (!ui && e.pointerType !== 'mouse') hideUI(false); else if (st.tool === 'vent') eng.wantPick = a => { if (a[3] > 0 && a[1] > 0.01) { st.fissures = [...st.fissures.slice(-5), [a[0], a[2], 0.034, 0.045, 1]]; st.shake = 0.5; snd.play('rockfall', 0.8, 1, 3); toast('New vent open'); } else toast('Pick a spot on land'); }; } ptr.delete(e.pointerId); pinch = 0; mouse.sculpt = false; if (e.pointerType === 'touch') mouse.over = false; cv.style.cursor = st.tool === 'orbit' ? 'grab' : 'crosshair'; };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('pointerleave', () => { mouse.over = false; }); cv.addEventListener('dblclick', () => { if (st.tool === 'orbit') blast(1.25); }); cv.addEventListener('contextmenu', e => e.preventDefault());
   cv.addEventListener('wheel', e => { e.preventDefault(); if (st.cinema) { st.cinema = false; Object.assign(cam.g, { az: cam.az, el: cam.el, dist: cam.dist, ty: cam.ty }); syncStory(); } cam.g.dist *= Math.exp(e.deltaY * 0.0011); }, { passive: false });
-  addEventListener('keydown', e => { if (e.target.matches('input,select') && e.code !== 'Escape' || e.metaKey || e.ctrlKey || e.altKey || !started) return; const n = +e.key; if (n >= 1 && n <= 6) setStyle(Object.keys(STYLES)[n - 1]); else if (e.code === 'Space') { if (e.target.matches('button')) return; e.preventDefault(); pause(); } else if (e.code === 'KeyE') blast(1.25); else if (e.code === 'KeyH') hideUI(); else if (e.code === 'KeyC') $('#cinema').click(); else if (e.code === 'KeyM') $('#sound').click(); else if (e.code === 'KeyP') photo(); else if (e.code === 'KeyR') $('#reset').click(); else if (e.code === 'Escape') { if (!ui) hideUI(false); setTool('orbit'); } });
+  addEventListener('keydown', e => { if (e.target.matches('select') && e.code !== 'Escape' || e.metaKey || e.ctrlKey || e.altKey || !started) return; const n = +e.key; if (n >= 1 && n <= 6) setStyle(Object.keys(STYLES)[n - 1]); else if (e.code === 'Space') { if (e.target.matches('button')) return; e.preventDefault(); pause(); } else if (e.code === 'KeyE') blast(1.25); else if (e.code === 'KeyH') hideUI(); else if (e.code === 'KeyC') $('#cinema').click(); else if (e.code === 'KeyM') $('#sound').click(); else if (e.code === 'KeyP') photo(); else if (e.code === 'KeyR') $('#reset').click(); else if (/^Arrow/.test(e.code) && !e.target.matches('input') || '+=-'.includes(e.key)) {
+      e.preventDefault(); const g = cam.g; if (st.cinema) { st.cinema = false; for (const n of ['az', 'el', 'dist', 'tx', 'ty', 'tz']) g[n] = cam[n]; syncStory(); }
+      if (e.code === 'ArrowLeft') g.az -= 0.12; else if (e.code === 'ArrowRight') g.az += 0.12; else if (e.code === 'ArrowUp') g.el += 0.08; else if (e.code === 'ArrowDown') g.el -= 0.08; else g.dist *= e.key === '-' ? 1.12 : 0.89;
+    } else if (e.code === 'Escape') { $('#result').hidden = true; if (!ui) hideUI(false); setTool('orbit'); } });
   addEventListener('resize', () => eng.resize(innerWidth, innerHeight)); $('#bare').onclick = () => hideUI(); $('#unbare').onclick = () => hideUI(false);
+  addEventListener('click', e => { if (e.detail > 0) e.target.closest?.('button')?.blur(); }); // keep shortcuts working after a mouse click
+  document.addEventListener('visibilitychange', () => { if (!snd.ac) return; if (document.hidden) snd.ac.suspend(); else if (started && !eng.dead) snd.ac.resume(); });
 }
 
 // ------------------------------------------------------------------ loop with adaptive resolution
-let slow = 0, fast = 0;
+let slow = 0, fast = 0, stall = 0, cap = false; // cap: the browser itself limits us to about 30 fps
 function adapt(ms) {
-  fps += (1000 / Math.max(ms, 1) - fps) * 0.05; if (ms > 250 || document.hidden) return; if (ms > 27) { slow++; fast = 0; } else if (ms < 17.5) { fast++; slow = Math.max(0, slow - 1); } else slow = Math.max(0, slow - 1);
-  if (slow > 40 && eng.scale > 0.5) { eng.scale = Math.max(0.5, eng.scale * 0.86); slow = 0; eng.resize(innerWidth, innerHeight); } else if (fast > 900 && eng.scale < 1) { eng.scale = Math.min(1, eng.scale * 1.08); fast = 0; eng.resize(innerWidth, innerHeight); }
+  fps += (1000 / Math.max(ms, 1) - fps) * 0.05; if (document.hidden) { stall = 0; return; }
+  if (ms > 250) { fast = 0; if (++stall < 3) return; slow += 14; } else { stall = 0; if (ms > (cap ? 42 : 27)) { slow++; fast = 0; } else { slow = Math.max(0, slow - 1); if (ms < 17.5 && ++fast > 240) cap = false; } }
+  if (slow > 40) { slow = 0; if (eng.scale > 0.5) { eng.scale = Math.max(0.5, eng.scale * 0.86); eng.resize(innerWidth, innerHeight); } else if (!cap && fps > 27) { cap = true; eng.scale = 1; eng.resize(innerWidth, innerHeight); } } else if (fast > 900 && eng.scale < 1) { eng.scale = Math.min(1, eng.scale * 1.08); fast = 0; eng.resize(innerWidth, innerHeight); }
 }
 function frame(now) {
   requestAnimationFrame(frame); const ms = now - last; last = now; if (eng.dead) return; adapt(ms); tick(clamp(ms / 1000, 1 / 240, 1 / 30));
@@ -211,7 +217,7 @@ function tick(real) {
   const dt = st.paused ? 0 : real * st.speed; if (dt) { story(dt); step(dt); } eng.render(scene(real), dt, dt > 0); hud(real);
   snd.update({ dist: dist(), power: clamp(st.p.up / 4.6 + st.burst * 0.35, 0, 1.2), fountain: st.p.f, rain: st.rain, tremor: Math.min(1.2, st.tremor), paused: st.paused });
 }
-function classic(why) { console.warn('[volcano]', why); $('#boot').classList.add('fail'); $('#boot-msg').textContent = why === 'nogpu' ? 'The new eruption runs on WebGPU, which this browser does not offer yet. The earlier version still runs here.' : 'The graphics device stopped responding. Reload to try again, or open the earlier version.'; $('#go').hidden = true; $('#old').hidden = false; }
+function classic(why) { console.warn('[volcano]', why); snd.ac?.suspend(); document.body.classList.remove('live', 'bare'); $('#boot').classList.remove('gone'); $('#boot').classList.add('fail'); $('#boot-msg').textContent = why === 'nogpu' ? 'The new eruption runs on WebGPU, which this browser does not offer yet. The earlier version still runs here.' : 'The graphics device stopped responding. Reload to try again, or open the earlier version.'; $('#go').hidden = true; $('#old').hidden = false; }
 
 async function boot() {
   try { eng = await Engine.create($('#gl'), qs.get('q'), p => { $('#bar i').style.transform = `scaleX(${p})`; }); }

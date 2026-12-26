@@ -78,7 +78,7 @@ export const SKYDRAW = FULLVS + SKYL + /* wgsl */`
     // stars and a faint galactic band
     let gp = d * 230.0; let ce = floor(gp); let h = h3(bitcast<vec3u>(vec3i(ce) + 4096)); let f = fract(gp) - 0.5 - (h - 0.5) * 0.6;
     let tw = 0.75 + 0.25 * sin(U.cam.w * (2.0 + h.z * 5.0) + h.x * 40.0);
-    let band = exp(-pow(dot(d, normalize(vec3f(0.5, 0.45, -0.74))) * 3.2, 2.0)); let mw = textureSampleLevel(tNo, sR, d * 0.8, 0.0);
+    let bx = dot(d, normalize(vec3f(0.5, 0.45, -0.74))) * 3.2; let band = exp(-bx * bx); let mw = textureSampleLevel(tNo, sR, d * 0.8, 0.0);
     let br = step(0.90 - band * 0.16, h.x) * (pow(h.y, 9.0) * 2.4 + 0.10 * h.y * h.y);
     c += night * smoothstep(0.0, 0.18, d.y) * (mix(vec3f(1.0, 0.8, 0.62), vec3f(0.7, 0.82, 1.0), h.z) * br * tw * smoothstep(0.24, 0.05, length(f)) + vec3f(0.022, 0.022, 0.03) * band * smoothstep(0.35, 0.75, mw.z) * (0.4 + mw.x));
   }
@@ -191,7 +191,7 @@ struct OV { @builtin(position) pos: vec4f, @location(0) wp: vec3f };
   let rad = length(wp.xz - U.vent.xz); var foam = 0.0;
   if (U.coll.w > 0.0) { let x = (rad - U.coll.z) / 0.16; let g = exp(-x * x) * U.coll.w; sl += normalize(wp.xz) * x * g * 0.55; foam += g * smoothstep(0.3, 0.7, w1.z + 0.6) * 0.8; }
   if (U.shock.y > 0.0) { let x = (rad - U.shock.x) / 0.10; sl += normalize(wp.xz) * exp(-x * x) * U.shock.y * 0.16; }
-  var n = normalize(vec3f(-sl.x, 1.0, -sl.y)); let ndv = max(dot(n, V), 0.02); if (dot(n, V) < 0.05) { n = normalize(n + V * 0.12); }
+  var n = normalize(vec3f(-sl.x, 1.0, -sl.y)); let ndv = clamp(dot(n, V), 0.02, 1.0); if (dot(n, V) < 0.05) { n = normalize(n + V * 0.12); }
   let F = 0.02 + 0.98 * pow(1.0 - ndv, 5.0) / (1.0 + 1.1 * smoothstep(0.25, 0.0, ndv)); var R = reflect(-V, n); R.y = abs(R.y) + 0.05 + 0.05 * smoothstep(2.0, 30.0, dist); R = normalize(R);
   let ps = plumeShade(wp); let sh = select(1.0, textureSampleLevel(tSh, sL, uv, 0.0).x, inside);
   var rc = skyL(R); let glit = U.sunc.rgb * sh * ps.x;

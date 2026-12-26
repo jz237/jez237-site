@@ -144,7 +144,7 @@ export const LAVA_K = LAVA_COMMON + /* wgsl */`
       sum += max(0.0, s.x + s.y - t.x - t.y - y) * wt(i);
     }
     if (sum > 0.0) {
-      let m = mob(s.z) * 0.13 * U.misc.x * (s.y / (s.y + 0.004));
+      let m = min(mob(s.z) * 0.13 * U.misc.x * U.wind.z * 60.0, 0.26) * (s.y / (s.y + 0.004));
       k = m * min(1.0, s.y * 0.62 / (sum * m + 1e-9));
     }
   }
@@ -152,6 +152,7 @@ export const LAVA_K = LAVA_COMMON + /* wgsl */`
 }`;
 export const LAVA_STEP = LAVA_COMMON + /* wgsl */`
 fn plume(xz: vec2f) -> f32 { return textureSampleLevel(tLV, sL, vec3f(xz.x / BX + 0.5, 0.45, xz.y / BX + 0.5), 0.0).y; }
+fn q11(x: f32, r: f32) -> f32 { return min(floor(clamp(x, 0.0, 1.0) * 2048.0 + r) / 2048.0, 1.0); }
 @compute @workgroup_size(8, 8) fn main(@builtin(global_invocation_id) id: vec3u) {
   let c = vec2i(id.xy); let n = vec2i(textureDimensions(tA)); let s = textureLoad(tA, c, 0); let B = textureLoad(tB, c, 0);
   let p = ((vec2f(id.xy) + 0.5) / vec2f(n) - 0.5) * L; let dt = U.wind.z / U.mouse.z; let first = U.wind.w;
@@ -204,7 +205,9 @@ fn plume(xz: vec2f) -> f32 { return textureSampleLevel(tLV, sL, vec3f(xz.x / BX 
   let scorch = clamp(max(B.x, max(smoothstep(0.3, 0.9, nearHot * step(0.002, d + inn) + step(0.002, d)), smoothstep(0.015, 0.06, sg.x) * sg.y * 1.6)) - dt * 0.0012, 0.0, 1.0);
   let v = mix(B.zw, flow / (d + 0.0025), 0.12);
   textureStore(oA, c, vec4f(h, d, clamp(T, 0.0, 1.2), fresh));
-  textureStore(oB, c, vec4f(scorch, clamp(ash + smoothstep(0.01, 0.05, sg.x) * dt * 0.25, 0.0, 1.0), v));
+  // small steps vanish in half floats, so round to 1/2048 at random
+  let rq = h3(vec3u(id.xy, u32(U.wind.w))).xy;
+  textureStore(oB, c, vec4f(q11(scorch, rq.x), q11(ash + smoothstep(0.01, 0.05, sg.x) * dt * 0.25, rq.y), v));
 }`;
 
 // normals of the live surface + render-friendly lava texture + emission map
@@ -280,7 +283,7 @@ fn H(uv: vec2f) -> f32 { return max(textureSampleLevel(tN, sL, uv, 0.0).w, 0.0);
   let d = p - U.vent.xz; let rr = length(d);
   if (U.surge.x > 0.0) {
     let ang = atan2(d.y, d.x); let lobes = 0.55 + 0.45 * sin(ang * 2.0 - U.surge.w * 2.0 + 1.57) + 0.35 * gn(vec2f(ang * 2.0, U.cam.w * 0.4));
-    let g = exp(-pow((rr - U.surge.y) / 0.14, 2.0)) * U.surge.x * dt * max(lobes, 0.05);
+    let rx = (rr - U.surge.y) / 0.14; let g = exp(-rx * rx) * U.surge.x * dt * max(lobes, 0.05);
     q += g; v += normalize(d + 1e-4) * g * 4.0; s.y = mix(s.y, U.surge.z, sat(g * 20.0));
   }
   let edge = smoothstep(0.0, 0.05, min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y)));
@@ -323,7 +326,7 @@ fn C(c: vec3i) -> f32 { return textureLoad(tC, clamp(c, vec3i(0), vec3i(textureD
   let wi = vec3f(U.wind.x, 0.0, U.wind.y) * (0.25 + 0.75 * smoothstep(1.0, 7.0, p.y));
   v += (wi - v) * dt * vec3f(0.22, 0.05, 0.22) * (1.0 + 2.0 * (1.0 - sat(q.x * 3.0)));
   // the vent jet
-  let d = p - U.vent.xyz; let r = length(d.xz) / U.vent.w;
+  let d = p - vec3f(U.vent.x, max(U.vent.y, ground(U.vent.xyz)), U.vent.z); let r = length(d.xz) / U.vent.w;
   if (U.er.x > 0.0 && abs(d.y - 0.18) < 0.34 && r < 1.8) {
     let t = U.cam.w; let puff = 0.62 + 0.75 * textureSampleLevel(tNo, sR, vec3f(p.xz * 0.9, t * 0.31), 0.0).z + 0.4 * sin(t * 2.7) * sin(t * 1.13 + 2.0);
     let k = exp(-r * r) ;
@@ -335,7 +338,7 @@ fn C(c: vec3i) -> f32 { return textureLoad(tC, clamp(c, vec3i(0), vec3i(textureD
   let near = p.y - h;
   if (near < 0.55) { let s = textureSampleLevel(tS, sL, huv(p.xz), 0.0); let k = smoothstep(0.002, 0.02, s.x) * smoothstep(0.12 + s.x * 3.0, 0.0, near); v = mix(v, vec3f(s.z, 0.18, s.w), k * 0.5); }
   // blast wave shoves everything outward
-  if (U.shock.y > 0.0) { let l = length(d); let k = exp(-pow((l - U.shock.x) / 0.28, 2.0)) * U.shock.y; v += normalize(d + 1e-4) * k * dt * 5.0; }
+  if (U.shock.y > 0.0) { let l = length(d); let sx = (l - U.shock.x) / 0.28; let k = exp(-sx * sx) * U.shock.y; v += normalize(d + 1e-4) * k * dt * 5.0; }
   let ed = min(min(g.x, 1.0 - g.x), min(g.z, 1.0 - g.z)); v *= mix(0.96, 1.0, smoothstep(0.0, 0.06, min(ed, (1.0 - g.y))));
   v = clamp(v, vec3f(-6.0), vec3f(7.0));
   textureStore(o3, id, vec4f(v, 0.0));
@@ -347,7 +350,7 @@ export const AIR_DIV = AIR + /* wgsl */`
   let b = textureLoad(tV, max(c - vec3i(0, 1, 0), vec3i(0)), 0).y; let t = textureLoad(tV, min(c + vec3i(0, 1, 0), n - 1), 0).y;
   let d = textureLoad(tV, max(c - vec3i(0, 0, 1), vec3i(0)), 0).z; let f = textureLoad(tV, min(c + vec3i(0, 0, 1), n - 1), 0).z;
   let g = (vec3f(id) + 0.5) / vec3f(n); let p = vec3f((g.x - 0.5) * BX, g.y * BY, (g.z - 0.5) * BX);
-  let cell = BX / f32(n.x); let e = length(p - U.vent.xyz - vec3f(0.0, 0.22, 0.0)) / (U.vent.w * 1.5);
+  let cell = BX / f32(n.x); let e = length(p - vec3f(U.vent.x, max(U.vent.y, ground(U.vent.xyz)) + 0.22, U.vent.z)) / (U.vent.w * 1.5);
   let burst = U.er.w * exp(-e * e) * cell;
   let solid = select(0.0, 1.0, p.y < ground(p) - BY / f32(n.y) * 0.5);
   textureStore(o3, id, vec4f(0.5 * (r - l + t - b + f - d) - burst, solid, 0.0, 0.0));
@@ -399,7 +402,7 @@ export const DYE_B = AIR + /* wgsl */`
   q.y -= dt * v.y * 0.225 * smoothstep(0.02, 0.2, q.x + q.z + abs(q.y));
   q *= exp(-dt * (vec4f(0.012 + 0.03 * (1.0 - sat(q.x * 4.0)), 0.045, 0.16, 1.5) + U.misc.w * vec4f(1.0, 0.6, 1.0, 0.0)));
   // vent
-  let d = p - U.vent.xyz; let r = length(d.xz) / U.vent.w;
+  let d = p - vec3f(U.vent.x, max(U.vent.y, ground(U.vent.xyz)), U.vent.z); let r = length(d.xz) / U.vent.w;
   if (abs(d.y - 0.14) < 0.24 && r < 1.7) {
     let k = sat(exp(-r * r * 1.3) * 1.3) * sat(dt * 9.0); let nz = 0.55 + 0.9 * textureSampleLevel(tNo, sR, vec3f(p.xz * 1.2, U.cam.w * 0.4), 0.0).x;
     q = vec4f(mix(q.x, U.er.y * nz, k), mix(q.y, U.er.z * nz, k), mix(q.z, 0.12, k), mix(q.w, min(1.0, U.er.x * 0.5) * nz, k));

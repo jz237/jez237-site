@@ -25,7 +25,7 @@ export class Engine {
     e.ctx = canvas.getContext('webgpu'); e.format = navigator.gpu.getPreferredCanvasFormat();
     e.ctx.configure({ device, format: e.format, alphaMode: 'opaque' });
     e.g = new Gpu(device, COMMON); e.frame = 0; e.scale = 1;
-    await e._init(tier, onProgress);
+    await e._init(tier, onProgress); if (e.dead) throw Error('lost');
     return e;
   }
 
@@ -44,6 +44,8 @@ export class Engine {
     await g.check(); progress(0.12);
     const bake = () => { const en = d.createCommandEncoder(), p = en.beginComputePass(); noise(p, { o3: this.noise }, 32, 32, 32); p.end(); d.queue.submit([en.finish()]); return d.queue.onSubmittedWorkDone(); };
     await bake(); const t0 = performance.now(); await bake(); await bake(); this.bench = (performance.now() - t0) / 2;
+    // some browsers only report finished work every 100 ms, so time a batch before believing a slow result
+    if (this.bench > 60) { const t1 = performance.now(); let w; for (let i = 0; i < 16; i++) w = bake(); await w; this.bench = Math.min(this.bench, (performance.now() - t1) / 16); }
     { const en = d.createCommandEncoder(), p = en.beginComputePass(); det(p, { o2: this.detail.mip[0] }, 128, 128); for (let i = 1; i < 10; i++) { const n = Math.max(1, (1024 >> i) / 8 | 0); mip8(p, { src: this.detail.mip[i - 1], dst: this.detail.mip[i] }, n, n); } p.end(); d.queue.submit([en.finish()]); }
     const mobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && Math.min(screen.width, screen.height) < 900);
     this.tierName = tier && TIERS[tier] ? tier : mobile ? (this.bench < 45 ? 'med' : 'low') : this.bench < 7 ? 'ultra' : this.bench < 24 ? 'high' : this.bench < 90 ? 'med' : 'low';

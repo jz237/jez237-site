@@ -21,9 +21,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);color:var(-
 button,select,input{font:inherit;color:inherit}
 button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
 :focus-visible{outline:2px solid var(--sulfur);outline-offset:2px}
-.ui{position:fixed;z-index:5;opacity:0;transition:opacity .7s;pointer-events:none}
-.live .ui{opacity:1;pointer-events:auto}.bare .ui{opacity:0!important;pointer-events:none!important;visibility:hidden}
+.ui{position:fixed;z-index:5;opacity:0;visibility:hidden;transition:opacity .7s;pointer-events:none}
+.live .ui{opacity:1;visibility:visible;pointer-events:auto}.bare .ui{opacity:0!important;pointer-events:none!important;visibility:hidden}
 #unbare{position:fixed;right:12px;top:12px;z-index:6;width:44px;height:44px;opacity:0;display:none}.bare #unbare{display:block}#unbare:focus-visible{opacity:1;background:var(--panel)}
+@media(hover:none),(pointer:coarse){.bare #unbare{opacity:.6;background:var(--panel);border-radius:4px;font-size:12.5px}.bare #unbare::before{content:"Show"}}
+#gl:focus-visible{outline:2px solid var(--sulfur);outline-offset:-3px}#result:focus{outline:none}
 
 /* readings */
 #read{left:var(--pad);top:max(16px,env(safe-area-inset-top));width:236px;background:var(--panel);border-radius:4px;padding:12px 14px 10px}
@@ -84,10 +86,14 @@ button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulati
   #tools{top:auto;bottom:174px;left:16px;right:16px;transform:none;flex-direction:row;overflow-x:auto;scrollbar-width:none}#tools button{min-width:0;flex:1;padding:0 9px;text-align:center;height:40px}
   #panel{background:rgba(17,13,14,.96);z-index:6}
   #dock{width:calc(100vw - 32px);padding:8px}#scale button{font-size:10.5px;padding-inline:1px;min-height:56px}#erupt{flex-basis:62px;font-size:14px}.dockrow{gap:6px}#toast{bottom:232px}
-  #mission{top:74px;gap:14px;padding:8px 12px;white-space:nowrap}#mission .rock{width:74px}
+  #mission{top:calc(max(16px,env(safe-area-inset-top)) + 58px);gap:14px;padding:8px 12px;white-space:nowrap}#mission .rock{width:86px}
 }
-@media(max-width:420px){#scale button{font-size:9.5px;letter-spacing:-.02em}#tools button{padding:0 6px;font-size:12px}}
-@media(max-height:560px){#tools{top:auto;bottom:132px;transform:none;flex-direction:row}#tools button{min-width:0}.head{display:none}#read .opt,#seis{display:none}#toast{bottom:190px}}
+@media(max-width:520px){#read{top:calc(max(16px,env(safe-area-inset-top)) + 54px)}.mission #read{display:none}}@media(max-width:420px){#scale button{font-size:9.5px;letter-spacing:-.02em}#tools button{padding:0 6px;font-size:12px}}
+@media(min-width:821px) and (max-width:1080px){#mission{top:74px;gap:14px;padding:10px 12px}#mission .rock{width:96px}}
+@media(max-height:640px) and (min-width:861px){#tools{top:204px;transform:none}}
+@media(max-height:560px){#tools{top:auto;bottom:156px;transform:none;flex-direction:row}#tools button{min-width:0}#note{display:none}.head{justify-content:flex-end;margin:-6px 2px 0}#read .opt,#seis{display:none}#toast{bottom:210px}.mission #read{display:none}#mission{left:var(--pad);top:max(16px,env(safe-area-inset-top));transform:none}}
+@media(max-width:365px){.dockrow{flex-wrap:wrap}#scale,#erupt{flex:1 0 100%}#erupt{height:40px}#tools{bottom:220px}#toast{bottom:278px}}
+@media(max-width:365px) and (max-height:560px){#tools{bottom:200px}#toast{bottom:258px}}
 @media(prefers-reduced-motion:reduce){*{transition-duration:.01ms!important}}
 </style>
 <!-- Google tag (gtag.js) -->
@@ -125,13 +131,13 @@ button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulati
   <label><span>Tool size</span><span id="size-v">240 m</span><input id="size" type="range" min="0.08" max="0.6" step="0.01" value="0.24"></label>
   <label><span>Quality</span><span id="fps"></span><select id="quality"><option value="low">Low</option><option value="med">Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select></label>
   <button id="story" class="pbtn" hidden>Replay the whole night</button><button id="reset" class="pbtn">Restore the island</button><button id="bare" class="pbtn">Hide controls</button>
-  <p id="keys">Drag to orbit, Shift-drag to move, scroll to zoom. With a tool selected, right-drag orbits. Keys: 1–6 eruption, E blast, C camera, P photo, H hide controls.</p>
+  <p id="keys">Drag to orbit, Shift-drag to move, scroll to zoom. Arrow keys orbit, + and − zoom. With a tool selected, right-drag orbits. Keys: 1–6 eruption, E blast, C camera, P photo, H hide controls.</p>
 </aside>
 
 <div id="dock" class="ui"><div class="head"><p id="note">Gas and steam. The lake in the crater stays molten.</p><button id="defend">Defend the town</button></div><div class="dockrow"><div id="scale" role="group" aria-label="Eruption strength"></div><button id="erupt">Erupt</button></div></div>
 
 <div id="mission" class="ui" hidden><div>Time left<b id="m-time">120 s</b></div><div>Homes<b id="m-home">–</b></div><div class="rock">Rock to move<div><span id="m-rock" style="width:100%"></span></div></div></div>
-<div id="result" class="ui" role="dialog" aria-label="Result" hidden><b></b><p></p><button id="again" class="pbtn">Try again</button><button id="done" class="pbtn">Keep exploring</button></div>
+<div id="result" class="ui" role="dialog" tabindex="-1" aria-labelledby="r-t" aria-describedby="r-p" hidden><b id="r-t"></b><p id="r-p"></p><button id="again" class="pbtn">Try again</button><button id="done" class="pbtn">Keep exploring</button></div>
 <div id="toast" role="status"></div><button id="unbare" aria-label="Show controls"></button>
 
 <div id="boot"><strong>Volcano</strong>
