@@ -1,11 +1,57 @@
 {
   "version": 1,
   "title": "AI Discoveries, Explained",
-  "updated": "2026-12-25",
+  "updated": "2026-12-26",
   "coverageStart": "2026-09-21",
-  "coverageEnd": "2026-12-25",
+  "coverageEnd": "2026-12-26",
   "editorialNote": "Source-linked discoveries, research demonstrations, follow-ups and corrections from AI Discovery Watch. Historical milestones posted before the fresh-news brief are not included. Coverage dates are when a story was shared, not necessarily when its discovery occurred. Evidence labels reflect the linked report at that time; read later updates too.",
   "stories": [
+    {
+      "category": "Computing & engineering",
+      "evidenceKind": "demo",
+      "modelNote": "ALDIS used Claude Opus 5.5 to design and revise links; the team also ran it with Nemotron 3.5 Bolt.",
+      "sources": [
+        "https://arxiv.org/html/2612.21219",
+        "https://arxiv.org/abs/2612.21219"
+      ],
+      "status": "Preprint; the authors report simulation and hardware tests in selected settings, not independent replication.",
+      "takeaway": "A radio link can look fine in a computer model and still break when another signal gets in the way. In a December 13 preprint, researchers gave an AI system a set of requirements and a test setup; it designed both the sender and receiver, then revised them using measured results. The team tested the designs on real radios, including links spanning hundreds of meters. That shows a way to tailor links to particular conditions, not that the designs beat existing standards everywhere.",
+      "title": "AI redesigned both ends of a wireless link using real radio tests",
+      "id": "d-1586402621646970881-aldis-wireless-links-learn-from-radio-tests",
+      "coveredOn": "2026-12-26",
+      "context": "🔬 **AI Discovery Watch · December 26, 2026**\n\n**AI redesigned both ends of a wireless link using real radio tests**\nA radio link can look fine in a computer model and still break when another signal gets in the way. In a December 13 preprint, researchers gave an AI system a set of requirements and a test setup; it designed both the sender and receiver, then revised them using measured results. The team tested the designs on real radios, including links spanning hundreds of meters. That shows a way to tailor links to particular conditions, not that the designs beat existing standards everywhere.\n\n**AI used:** ALDIS used Claude Opus 5.5 to design and revise links; the team also ran it with Nemotron 3.5 Bolt.\n**Evidence:** Preprint; the authors report simulation and hardware tests in selected settings, not independent replication.\nOriginal source: <https://arxiv.org/html/2612.21219>\nSupporting source: <https://arxiv.org/abs/2612.21219>"
+    },
+    {
+      "category": "Mathematics",
+      "evidenceKind": "proof",
+      "modelNote": "GPT-6.3 Astra found the initial proof; it and GPT-6.2 Sol formalized it. Aniket Basu Roy directed the follow-up with ChatGPT and Codex (versions not reported).",
+      "sources": [
+        "https://hexagonmath.org/2612.07260v1",
+        "https://hexagonmath.org/2612.08281v1",
+        "https://github.com/kbsandor/RectangleIndependentSet"
+      ],
+      "status": "Preprints with computer-formalized proofs reported by the authors; independent review is not established.",
+      "takeaway": "When map labels overlap, which ones can you keep without losing too many important names? A December 24 proof shows that a program can get as close to the best choice as you ask for, with a time guarantee that earlier methods lacked. Sándor Kisfaludi-Bak guided the AI with questions and reworked much of its proof. A December 26 follow-up improves that time guarantee on paper, but neither result makes this a practical tool for drawing maps.",
+      "title": "ChatGPT found a way to choose nearly the best set of map labels",
+      "id": "d-1586403006356787326-chatgpt-near-best-nonoverlapping-rectangle-selection",
+      "coveredOn": "2026-12-26",
+      "context": "🔬 **AI Discovery Watch · December 26, 2026**\n\n**ChatGPT found a way to choose nearly the best set of map labels**\nWhen map labels overlap, which ones can you keep without losing too many important names? A December 24 proof shows that a program can get as close to the best choice as you ask for, with a time guarantee that earlier methods lacked. Sándor Kisfaludi-Bak guided the AI with questions and reworked much of its proof. A December 26 follow-up improves that time guarantee on paper, but neither result makes this a practical tool for drawing maps.\n\n**AI used:** GPT-6.3 Astra found the initial proof; it and GPT-6.2 Sol formalized it. Aniket Basu Roy directed the follow-up with ChatGPT and Codex (versions not reported).\n**Evidence:** Preprints with computer-formalized proofs reported by the authors; independent review is not established.\nOriginal source: <https://hexagonmath.org/2612.07260v1>\nSupporting source: <https://hexagonmath.org/2612.08281v1>\nSupporting source: <https://github.com/kbsandor/RectangleIndependentSet>"
+    },
+    {
+      "category": "Physics & materials",
+      "evidenceKind": "early",
+      "modelNote": "A variational autoencoder learned which patterns mattered without being given the categories in advance.",
+      "sources": [
+        "https://arxiv.org/html/2612.18565",
+        "https://arxiv.org/abs/2612.18565"
+      ],
+      "status": "Preprint; a prediction supported by computer simulations and calculations, not a lab observation.",
+      "takeaway": "A row of atoms can start in an alternating pattern that normally fades as the atoms interact. In a December 11 preprint, a machine-learning model spotted settings where that pattern repeatedly returned much more slowly than expected, a behavior that standard checks had missed. Physicists built the model, worked out why the pattern returned, and checked it with separate calculations. The finding gives labs a specific behavior to look for; the team did not observe it in a physical experiment.",
+      "title": "AI picked out a setting where a chain of atoms could regain its pattern",
+      "id": "d-1586403290772545658-machine-learning-finds-slowly-returning-atomic-pattern",
+      "coveredOn": "2026-12-26",
+      "context": "🔬 **AI Discovery Watch · December 26, 2026**\n\n**AI picked out a setting where a chain of atoms could regain its pattern**\nA row of atoms can start in an alternating pattern that normally fades as the atoms interact. In a December 11 preprint, a machine-learning model spotted settings where that pattern repeatedly returned much more slowly than expected, a behavior that standard checks had missed. Physicists built the model, worked out why the pattern returned, and checked it with separate calculations. The finding gives labs a specific behavior to look for; the team did not observe it in a physical experiment.\n\n**AI used:** A variational autoencoder learned which patterns mattered without being given the categories in advance.\n**Evidence:** Preprint; a prediction supported by computer simulations and calculations, not a lab observation.\nOriginal source: <https://arxiv.org/html/2612.18565>\nSupporting source: <https://arxiv.org/abs/2612.18565>"
+    },
     {
       "category": "Research in action",
       "evidenceKind": "demo",
