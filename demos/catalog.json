@@ -804,16 +804,16 @@
     "id": "007",
     "title": "Model S Studio",
     "category": "3D · Electric vehicle",
-    "description": "Explore a silver Model S Plaid in 308 selectable pieces, then take the driver’s seat. Take a guided tour, inspect four interior close-ups, try the interactive display and discover the schematic battery anatomy.",
+    "description": "Explore 308 selectable pieces of a Model S Plaid. Open the doors, turn the steering yoke and try the cockpit touchscreen. Follow six animated engineering diagrams or take a 16-stop tour with optional narration.",
     "url": "model-s-studio/",
     "image": "assets/model-s-studio.jpg",
-    "imageAlt": "Actual Model S Studio showing a silver Tesla Model S Plaid with separated body panels, glass, wheels, cabin surfaces and an added schematic battery",
+    "imageAlt": "Silver Model S Plaid seen from the front left, reflected in a dark circular studio floor",
     "source": "https://github.com/jz237/jez237-site/tree/main/demos/model-s-studio",
     "features": [
-      "All 308 pieces on one board",
-      "Driver’s seat & interactive display",
-      "Layered schematic battery anatomy",
-      "Infographic, manual & technical reference"
+      "Numbered hotspots and searchable parts",
+      "Moving panels, lights and charging",
+      "Energy flow, cooling, suspension and airflow",
+      "16-stop tour with captions and optional narration"
     ],
     "facts": [
       "Tesla Model S Plaid",
@@ -826,7 +826,7 @@
     "topics": [
       "engineering"
     ],
-    "summary": "Explore a Model S Plaid in 308 selectable pieces, then take the driver's seat and try the display."
+    "summary": "Open the doors, inspect 308 parts and follow the energy flowing between the battery and three motors."
   },
   {
     "id": "008",
