@@ -1,4 +1,4 @@
-# Marble Madness: Six Living Dioramas
+# Marble Madness: Seven Living Dioramas
 
 Source of `/games/2026-07-13/marble-madness/diorama/` since December 2026. It replaced the Diorama Workshop, whose
 source is still in `scripts/marble-diorama/` and now builds to `../original/`. That folder holds its last published files
@@ -21,7 +21,7 @@ budgets. Read it before changing a course or a theme.
 | Folder | What is there |
 |---|---|
 | `src/sim` | Physics (Rapier, fixed 120 Hz), course builder, creatures, autopilot. Runs in Node without a browser. |
-| `src/courses` | The six courses. |
+| `src/courses` | The seven worlds, and the six classics in `classic/`. |
 | `src/themes` | How each world looks. |
 | `src/themes/living` | One living thing for every world (tin mice, clockwork birds, a whale, a paper dragon, balloons, glass rays) and its own celebration at the finish. Dreams borrow them too. Checked by `node tools/play-more.mjs alive`. |
 | `src/view` | Renderer, camera, marbles, effects. |
@@ -36,6 +36,18 @@ Things to know:
   Rapier upgrade changes how that binary is packed.
 - three.js is pinned at 0.188.0. `src/main.mjs` uses a few private renderer fields to compile shaders side by side and
   to free memory; check them when upgrading.
+- Starting is staged. The page asks for the graphics device first and builds the first world while it waits. The lid opens as soon as
+  everything the title shows is compiled; the rest (marbles, crystals, the far side of effects) is held back by `Stage.hold()` and
+  finished behind the assembly by `finish()` in `src/main.mjs`, in slices of a few milliseconds. `race()` waits for `ready()`,
+  so no fly-in and no clock runs before the last shader is there. If a late shader is refused, `plainly()` changes to WebGL 2.
+  A richer detail level is tried only after the title has been idle for five seconds (`better()`).
+  The slowest material of a first view may carry `userData.slow = 1` and is then asked for first.
+- `src/view/noise.mjs` replaces three's MaterialX noise in the bundle with shorter code that gives the same numbers
+  (`node tools/noise-check.mjs` compares them on both backends). Themes bake textures with `kit.bake()` and light with
+  `kit.photograph()`, never with a renderer call of their own: the device may not be there yet.
+- `node tools/load-check.mjs` times the start: lid, Play pressed at once, going from world to world. To compare two versions, build
+  each with `node build.mjs --out <folder>` (`--src <folder>` for other sources) and pass `--dir a,b`; runs alternate between them.
+  `performance.getEntriesByType('mark')` holds the steps under `?qa=1`.
 - Workshop links name each piece, world and light by one letter (`src/workshop/pieces.mjs`). Never change a letter, only add. After
   touching a piece or the layout search, run `node tools/workshop-check.mjs --n 1000` and `--set pairs`.
 - `?qa=1` turns score posting off and exposes `window.MM`. `?webgl` forces the WebGL 2 path, `?quality=0..3` the detail.
@@ -46,5 +58,15 @@ Things to know:
   Its records and boards are those of `<world>-mirror` and unlock nothing.
 - "Send this run" (`src/meta/challenge.mjs`, `src/ui/sent.mjs`) puts a ghost in the address after `#run=`. A changed course
   refuses older links politely; raise `VERSION` if the packing changes.
+- The cabinet has two shelves, `worlds` and `classics` (`src/meta/store.mjs`); `C`, gamepad X or the switch turns them. In
+  `src/main.mjs` `items` is the shelf in front, its last item is always the Dream machine (`dreamAt`), and `find(id)` finds a
+  course on either. Never count to six. The classics unlock nothing, and the marbles keep the thresholds they had with six worlds.
+- What a release does not know, it drops when it saves. Records newer than the six worlds are therefore also kept under
+  `mm-diorama-3:shelves`. `tests/live` holds that older release, frozen, and `tests/shelves.test.mjs` plays the two together.
+- A signature on the board of a course carries the run (`src/meta/champions.mjs`, `src/ui/champions.mjs`; the service keeps it for the
+  first ten rows, see `workers/game-scores/README.md`). Its ghost is raced like a run from a link, after the same checks; one that does not fit
+  the course or the side of the glass only makes its row an ordinary one. Checked by `tests/champions.test.mjs` and
+  `node tools/play-more.mjs champions,champphone`, both against the real service code in memory. A name is three letters, set as text.
+- `NUMBERS` in `src/meta/challenge.mjs` are the course numbers inside run links: only add at the end, sixteen at most.
 - Changing a course's shape makes saved ghosts for it invalid, which is handled, but shared scores stay.
 - Files under `games/` are served by the `jez237-games` Worker. See the repository's `AGENTS.md` before releasing.

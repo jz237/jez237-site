@@ -23,12 +23,11 @@ export const skyColor = (d, stars = 1) => { const c = skyTexNode.sample(equirect
 
 export function makeSky(kit) {
   const r = kit.renderer, rt = new THREE.RenderTarget(2048, 1024, { type: THREE.HalfFloatType, depthBuffer: false, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping }); rt.texture.wrapS = THREE.RepeatWrapping; rt.texture.generateMipmaps = false;
-  const m = new THREE.NodeMaterial(); m.fragmentNode = vec4(nebula(equirectDirection(uv())), 1); const q = new THREE.QuadMesh(m), was = r.getRenderTarget(), tone = r.toneMapping; r.toneMapping = THREE.NoToneMapping; r.setRenderTarget(rt); q.render(r); r.setRenderTarget(was); r.toneMapping = tone; m.dispose();
+  const m = new THREE.NodeMaterial(); m.fragmentNode = vec4(nebula(equirectDirection(uv())), 1); kit.bake(() => { const q = new THREE.QuadMesh(m), was = r.getRenderTarget(), tone = r.toneMapping; r.toneMapping = THREE.NoToneMapping; r.setRenderTarget(rt); q.render(r); r.setRenderTarget(was); r.toneMapping = tone; m.dispose(); });
   nebulaTex = rt.texture; skyTexNode.value = nebulaTex; kit.disposables.push(rt);
   // image-based light: the nebula, brightened, plus studio lamps that never show in the picture
   const s = new THREE.Scene(), bg = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide }); bg.colorNode = Fn(() => { const d = normalize(positionLocal), sheen = exp(length(d.sub(normalize(vec3(-0.55, 0.62, -0.55)))).pow(2).mul(-5)); return skyColor(d, 0).mul(3.4).add(vec3(0.1, 0.17, 0.32).mul(sheen).mul(1.5)).add(vec3(0.012, 0.016, 0.035)); })(); s.add(new THREE.Mesh(new THREE.SphereGeometry(50, 64, 32), bg));
   const lamp = (dir, w, h, c, p) => { const b = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide }); b.colorNode = color(c).mul(p); const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), b); o.position.set(...dir).normalize().multiplyScalar(30); o.lookAt(0, 0, 0); s.add(o); };
   lamp([-0.2, 1, 0.3], 13, 9, 0xe8f1ff, 9); lamp([1, 0.45, -0.35], 5, 22, 0x7fd0ff, 7); lamp([-0.5, 0.3, 1], 18, 4, 0xffc58a, 8); lamp([0.9, 0.2, 0.8], 8, 12, 0xb793ff, 4.5); lamp([0, -1, 0.1], 26, 26, 0x2a3a8a, 1.1);
-  const p = new THREE.PMREMGenerator(r), e = p.fromScene(s, 0.015, 0.1, 100); kit.disposables.push(e);
-  return { env: e.texture, background: skyColor(normalize(positionLocal)) };
+  return { env: kit.photograph(s, 0.015), background: skyColor(normalize(positionLocal)) };
 }

@@ -30,6 +30,6 @@ for kind in ('music', 'voice', 'sfx'):
             elif kind == 'sfx' or kind == 'voice':
                 on = np.argmax(np.abs(x) > pk * (.1 if kind == 'sfx' else .02)) / sr * 1000
                 line += f'  onset {on:5.1f}ms'
-                if on > (10 if kind == 'sfx' else 60) and key not in ('fall', 'boost', 'vanish', 'page', 'timeup'): bad.append((f, 'late onset', on))
+                if on > (10 if kind == 'sfx' else 60) and key not in ('fall', 'boost', 'vanish', 'page', 'timeup', 'train_whistle', 'train_pass'): bad.append((f, 'late onset', on))
             print(line)
 print({k: f'{v/1e6:.2f} MB' for k, v in total.items()}); print('PROBLEMS', bad); sys.exit(bool(bad))

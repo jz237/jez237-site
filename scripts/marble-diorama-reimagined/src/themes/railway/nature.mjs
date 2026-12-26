@@ -1,0 +1,21 @@
+// What grows and lies about in the cold: pines under snow, boulders, a frozen fall.
+import { THREE, quality } from '../../view/kit.mjs';
+import { Make, made, L, look, at, cone, cyl, pillow, H, TAU } from './make.mjs';
+import { LAND } from './shared.mjs'; import { inland } from './land.mjs';
+import { LINE } from '../../courses/express.mjs';
+import { rng } from '../../sim/math.mjs';
+
+/** One pine, three to make: tiers of drooping boughs, each with its own load of snow. */
+function pine(kind) {
+  const m = new Make(), R = rng('pine' + kind), tiers = [4, 5, 3][kind], tall = [3.4, 4.6, 2.3][kind], seg = [6, 7, 9, 11][quality.level], green = look([0x2b6a50, 0x22594c, 0x34765a][kind], 0.9, { s: 0.22 }); m.add(cyl(0.13, 0.9, 5, 0.09), L.dark, at(0, 0.35, 0));
+  for (let k = 0; k < tiers; k++) { const u = k / tiers, r = (1.15 - u * 0.86) * [1, 0.95, 0.85][kind], h = (tall / tiers) * 1.55, y = 0.55 + u * (tall - 0.4), skirt = (r_, h_, y_, look_, ry, droop) => { const g = new THREE.ConeGeometry(r_, h_, seg * 2, 2, true), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const e = (h_ / 2 - p.getY(i)) / h_, a = Math.atan2(p.getZ(i), p.getX(i)), j = Math.round((a / TAU) * seg * 2), q = 1 + (j & 1 ? 0.13 : -0.13) * e; p.setX(i, p.getX(i) * q); p.setZ(i, p.getZ(i) * q); p.setY(i, p.getY(i) - (j & 1 ? droop : 0) * e * e + (1 - e) * e * -0.12); } g.computeVertexNormals(); m.add(g, look_, at(0, y_ + h_ / 2, 0, { ry })); }; const ry = R() * 6; skirt(r, h, y, green, ry, 0.12); skirt(r * 0.74, h * 0.7, y + h * 0.335, { ...L.snow }, ry, 0.03); }
+  return m.geometry();
+}
+/** Where the trees stand: the woods on the plan, and a scattering wherever the land is free, gentle and out of the way. */
+export function woods(kit, course, land) {
+  const R = rng('woods'), P = [], track = []; for (let s = 0; s < LINE.length; s += 1.5) track.push(LINE.at(s).p); const houses = course.decor.filter((d) => ['house', 'church', 'station', 'roundhouse', 'signalBox', 'halt', 'waterTower', 'skateHut', 'coalHeap', 'coalStage', 'terminus', 'shedYard', 'signal', 'tunnelMouth', 'bridge'].includes(d.kind)).map((d) => [d.pos[0], d.pos[2], { house: 3.9, church: 5, station: 9, roundhouse: 9.5, terminus: 8.5, shedYard: 9, coalHeap: 3.2, tunnelMouth: 5, bridge: 5 }[d.kind] || 3]); houses.push([22, 53, 5.4]);
+  const free = (x, z, h, r) => { if (inland(x, z) < 1.6) return false; const y = land.height(x, z); if (y > 36 || land.slope(x, z) > 1.15) return false; for (const p of track) if (Math.hypot(x - p[0], z - p[2]) < 2.7 + r * 0.6 && p[1] < y + h + 1 && p[1] > y - 5) return false; for (const [a, b, q] of houses) if (Math.hypot(x - a, z - b) < q) return false; if (land.wet(x, z) < 2.6 + r) return false; for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) if (land.room(x + a, z + b) < y + h * 0.82) return false; for (const t of P) if (Math.hypot(x - t[0], z - t[1]) < (t[3] + r) * 0.78) return false; return y; };
+  const plant = (x, z, k0) => { const s = 0.75 + R() * 0.75; for (const [kind, q] of [[k0, s], [2, s * 0.9], [2, 0.6]]) { const y = free(x, z, [3.9, 5.1, 2.9][kind] * q, 1.05 * q); if (y !== false) { P.push([x, z, y, 1.05 * q, kind, q]); return; } } }, many = [0.35, 0.65, 1, 1.15][quality.level];
+  for (const f of course.decor) if (f.kind === 'forest') for (let k = 0; k < f.n * 3.2 * many; k++) plant(f.area.x + R() * f.area.w, f.area.z + R() * f.area.d, R() < 0.45 ? 1 : 0); for (let k = 0; k < 520 * many; k++) { const x = LAND.x0 + R() * (LAND.x1 - LAND.x0), z = LAND.z0 + R() * (LAND.z1 - LAND.z0); if (Math.sin(x * 0.21 + 1) + Math.sin(z * 0.17 + x * 0.05) > -0.35) plant(x, z, R() < 0.3 ? 1 : R() < 0.5 ? 0 : 2); }
+  const G = new THREE.Group(), mat = made(kit); for (let part = 0; part < 12; part++) { /* three kinds in four quarters of the board */ const k = part % 3, L_ = P.filter((t) => t[4] === k && (t[0] > 31) * 1 + (t[1] > 42) * 2 === part / 3 >> 0); if (!L_.length) continue; const tall = [3.4, 4.6, 2.3][k]; G.add(kit.scatter(pine(k), mat, L_.map((t) => ({ pos: [t[0], t[2] - 0.12, t[1]], yaw: R() * 6, scale: [t[5], t[5] * (0.92 + R() * 0.2), t[5]], tilt: [(R() - 0.5) * 0.09, (R() - 0.5) * 0.09] })), { shade: new THREE.ConeGeometry(0.98, tall + 0.4, 7).translate(0, tall / 2 + 0.75, 0) })); } return { object: G, trees: P };
+}

@@ -80,6 +80,26 @@
    "loopStart": 20.812438,
    "loopEnd": 69.622438,
    "firstBeat": 0.4582
+  },
+  "railway": {
+   "file": "music/railway.mp3",
+   "gain": 1,
+   "bpm": 126.0,
+   "beat": 0.47619,
+   "bars": 24,
+   "loopStart": 42.96425,
+   "loopEnd": 88.67425,
+   "firstBeat": 0.012
+  },
+  "classic": {
+   "file": "music/classic.mp3",
+   "gain": 1,
+   "bpm": 120.0,
+   "beat": 0.5,
+   "bars": 24,
+   "loopStart": 41.515021,
+   "loopEnd": 89.515021,
+   "firstBeat": 0.4716
   }
  },
  "voice": {
@@ -460,6 +480,54 @@
    "gain": 1.522,
    "duration": 2.063,
    "text": "Ink. It gets everywhere."
+  },
+  "w_railway": {
+   "file": "voice/w_railway.mp3",
+   "gain": 1.044,
+   "duration": 4.871,
+   "text": "Snowbound Junction. I may have made just one more."
+  },
+  "w_classic": {
+   "file": "voice/w_classic.mp3",
+   "gain": 1.015,
+   "duration": 3.15,
+   "text": "The six classics. Older than I am."
+  },
+  "champion": {
+   "file": "voice/champion.mp3",
+   "gain": 1.311,
+   "duration": 2.541,
+   "text": "The champion's ghost. Try to keep up."
+  },
+  "beaten": {
+   "file": "voice/beaten.mp3",
+   "gain": 1.273,
+   "duration": 1.643,
+   "text": "You beat the champion!"
+  },
+  "outrun": {
+   "file": "voice/outrun.mp3",
+   "gain": 1.241,
+   "duration": 2.157,
+   "text": "The ghost was quicker. This time."
+  },
+  "campaign": {
+   "file": "voice/campaign.mp3",
+   "gain": 0.877,
+   "duration": 3.574,
+   "text": "All six classics. Just as they used to be rolled."
+  },
+  "train": {
+   "file": "voice/train.mp3",
+   "gain": 1.163,
+   "duration": 0.91,
+   "text": "Mind the train!"
+  },
+  "ontime": {
+   "file": "voice/ontime.mp3",
+   "gain": 1.244,
+   "duration": 1.11,
+   "text": "Right on time."
   }
  },
  "sfx": {
@@ -811,6 +879,63 @@
    "loopStart": 0.292925,
    "loopEnd": 7.942925,
    "duration": 8.25
+  },
+  "hit_snow": {
+   "files": [
+    "sfx/hit_snow_1.mp3",
+    "sfx/hit_snow_2.mp3",
+    "sfx/hit_snow_3.mp3"
+   ],
+   "gain": 1,
+   "duration": 0.22
+  },
+  "train_whistle": {
+   "files": [
+    "sfx/train_whistle.mp3"
+   ],
+   "gain": 0.4,
+   "duration": 1.68
+  },
+  "train_bell": {
+   "files": [
+    "sfx/train_bell.mp3"
+   ],
+   "gain": 0.45,
+   "duration": 1.208
+  },
+  "train_pass": {
+   "files": [
+    "sfx/train_pass.mp3"
+   ],
+   "gain": 0.55,
+   "duration": 4.25
+  },
+  "amb_railway": {
+   "files": [
+    "sfx/amb_railway.mp3"
+   ],
+   "gain": 1,
+   "loopStart": 0.413016,
+   "loopEnd": 21.313016,
+   "duration": 21.5
+  },
+  "amb_classic": {
+   "files": [
+    "sfx/amb_classic.mp3"
+   ],
+   "gain": 1,
+   "loopStart": 0.322245,
+   "loopEnd": 21.222245,
+   "duration": 21.5
+  },
+  "roll_snow": {
+   "files": [
+    "sfx/roll_snow.mp3"
+   ],
+   "gain": 1,
+   "loopStart": 0.349342,
+   "loopEnd": 4.899365,
+   "duration": 5.15
   }
  }
 }

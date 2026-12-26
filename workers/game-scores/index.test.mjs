@@ -5,6 +5,7 @@ import worker, { cleanGameId } from './index.mjs';
 function makeEnv({ limits = {} } = {}) {
   const store = new Map();
   const writes = [];
+  const deletes = [];
   const limiter = (name) => {
     const seen = new Map();
     return { async limit({ key }) {
@@ -13,10 +14,11 @@ function makeEnv({ limits = {} } = {}) {
     } };
   };
   return {
-    store, writes,
+    store, writes, deletes,
     SCORES: {
       async get(key) { return store.has(key) ? store.get(key) : null; },
       async put(key, value) { store.set(key, value); writes.push(key); },
+      async delete(key) { store.delete(key); deletes.push(key); },
       async list({ prefix }) { return { keys: [...store.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })) }; },
     },
     WRITE_LIMIT: limiter('write'), NEW_BOARD_LIMIT: limiter('board'), READ_LIMIT: limiter('read'),
@@ -122,4 +124,163 @@ test('retry after an unconfirmed response returns the original result without co
   assert.equal(rows[0].submissionId, undefined);
   assert.equal((await post(env, 'skyhold-test', { ...submission, submissionId: 'invalid' })).status, 400);
   assert.equal((await post(env, 'skyhold-test', { ...submission, submissionId: 'b6d8c47f-20cd-4949-a540-ff3788b180c1' })).status, 429);
+});
+
+// ---------- runs, kept for the first ten rows of the marble-diorama boards ----------
+const B = 'marble-diorama-practice';
+const RUN = 'Y9wQo9kvyiSQ2qRbIM7AwMT4i8FBioGRiYGBPOIAKysFuhsY-RgYGRmZ';
+const runsIn = (env) => [...env.store.keys()].filter((k) => k.startsWith('run:'));
+const board = async (env, game = B) => (await get(env, `/scores/${game}`)).json();
+let host = 0;
+const nextIp = () => `198.51.100.${++host}`;
+
+test('a run is kept with its row and can be fetched by its id', async () => {
+  const env = makeEnv();
+  const res = await post(env, B, { initials: 'JEZ', score: 14250, level: 1, run: RUN });
+  assert.equal(await res.text(), '{"ok":true,"rank":1,"total":1}');
+  const [row] = await board(env);
+  assert.deepEqual(Object.keys(row), ['initials', 'score', 'ts', 'level', 'run']);
+  assert.match(row.run, /^[A-Za-z0-9_-]{12}$/);
+  assert.deepEqual(runsIn(env), [`run:${B}:${row.run}`]);
+  assert.ok(!env.store.get(`lb:${B}`).includes(RUN), 'the board itself stays small');
+  const run = await get(env, `/runs/${B}/${row.run}`);
+  assert.equal(run.status, 200);
+  assert.equal(run.headers.get('Cache-Control'), 'public, max-age=86400, immutable');
+  assert.equal(run.headers.get('Access-Control-Allow-Origin'), '*');
+  assert.deepEqual(await run.json(), { run: RUN });
+  assert.deepEqual(await (await get(env, '/games')).json(), [B], 'runs are not boards');
+});
+
+test('ids are random, and an unknown or malformed one finds nothing', async () => {
+  const env = makeEnv(); const ids = new Set();
+  for (let i = 0; i < 40; i++) {
+    const game = `${B}-${i}`; await post(env, game, { initials: 'AAA', score: 1, run: RUN }, nextIp());
+    ids.add((await board(env, game))[0].run);
+  }
+  assert.equal(ids.size, 40);
+  const [id] = ids;
+  for (const path of [`/runs/${B}/AAAAAAAAAAAA`, `/runs/${B}/${id}`, `/runs/${B}-0/${id}x`, `/runs/${B}-0/..%2F..`, `/runs/${B}-0/lb:${B}`]) {
+    const res = await get(env, path);
+    assert.equal(res.status, 404, path); assert.equal(res.headers.get('Cache-Control'), 'no-store');
+    assert.deepEqual(await res.json(), { error: 'no such run' });
+  }
+  assert.equal((await get(env, `/runs/${B}-0/${id}`)).status, 200, 'and only on its own board');
+  for (const path of [`/runs/${B}`, `/runs/${B}-0/${id}/x`, `/runs/asteroids-hd/${id}`, '/runs']) {
+    const res = await get(env, path);
+    assert.equal(res.status, 404, path); assert.deepEqual(await res.json(), { error: 'not found', usage: 'GET/POST /scores/:gameId' });
+  }
+  const put = await worker.fetch(new Request(`https://x/runs/${B}-0/${id}`, { method: 'POST', body: '{}' }), env);
+  assert.equal(put.status, 404);
+});
+
+test('a bad run is ignored and its score is kept', async () => {
+  const env = makeEnv(); let n = 0;
+  for (const run of ['', 'short', RUN + '<b>', RUN + ' ', RUN + '\n', 'A'.repeat(8193), 'A'.repeat(12000), 42, null, true, [RUN], { run: RUN }, { a: 'x'.repeat(5000) }]) {
+    const res = await post(env, `${B}-${n}`, { initials: 'AAA', score: 7, run }, nextIp());
+    assert.equal(res.status, 200, JSON.stringify(run)?.slice(0, 40));
+    assert.deepEqual(await res.json(), { ok: true, rank: 1, total: 1 });
+    const [row] = await board(env, `${B}-${n}`); assert.equal(row.score, 7); assert.ok(!Object.hasOwn(row, 'run')); n++;
+  }
+  assert.deepEqual(runsIn(env), []);
+  await post(env, 'marble-diorama-long', { initials: 'AAA', score: 7, run: 'A'.repeat(8192) }, nextIp());
+  assert.equal(runsIn(env).length, 1, 'the longest one allowed');
+});
+
+test('the larger body is for the run alone, and only on these boards', async () => {
+  const env = makeEnv(); const big = 'A'.repeat(4000);
+  assert.equal((await post(env, 'asteroids-hd', { initials: 'AAA', score: 1, run: big })).status, 413);
+  assert.equal((await post(env, 'x-marble-diorama-practice', { initials: 'AAA', score: 1, run: big })).status, 413);
+  for (const body of [{ initials: 'AAA', score: 1, pad: big }, { initials: 'AAA', score: 1, run: RUN, pad: big }, [big], `"${big}"`, `{"initials":"${big}`, { initials: 'AAA', score: 1, run: 'A'.repeat(17000) }]) {
+    const res = await post(env, B, body); assert.equal(res.status, 413); assert.deepEqual(await res.json(), { error: 'request too large' });
+  }
+  const claimed = new Request(`https://x/scores/${B}`, { method: 'POST', headers: { 'Content-Length': '17000' }, body: '{}' });
+  assert.equal((await worker.fetch(claimed, env)).status, 413);
+  assert.equal(env.writes.length, 0);
+  assert.equal((await post(env, B, '{nope')).status, 400);
+  assert.equal((await post(env, B, { initials: 'AAA', score: 1, run: big })).status, 200, 'none of those used up the minute');
+});
+
+test('other games are not touched: a run is ignored, answers and stored text stay the same', async () => {
+  const env = makeEnv(); const now = Date.now; Date.now = () => 1700000000000;
+  try {
+    const res = await post(env, 'asteroids-hd', { initials: 'jez', score: 12, level: 3, run: RUN });
+    assert.equal(await res.text(), '{"ok":true,"rank":1,"total":1}');
+    for (let i = 0; i < 12; i++) await post(env, 'asteroids-hd', { initials: 'B', score: 100 + i, run: RUN }, nextIp());
+  } finally { Date.now = now; }
+  assert.deepEqual([runsIn(env), env.deletes], [[], []]);
+  const rows = JSON.parse(env.store.get('lb:asteroids-hd'));
+  assert.equal(JSON.stringify(rows.at(-1)), '{"initials":"JEZ","score":12,"ts":1700000000000,"level":3}');
+  assert.ok(rows.every((r) => !Object.hasOwn(r, 'run')));
+  assert.equal(await (await get(env, '/scores/asteroids-hd')).text(), env.store.get('lb:asteroids-hd'));
+  // a foreign row that happens to have such a field is passed through as it always was
+  env.store.set('lb:odd', JSON.stringify(Array.from({ length: 12 }, (_, i) => ({ initials: 'A', score: 99 - i, run: 'mine' }))));
+  await post(env, 'odd', { initials: 'B', score: 1 }, nextIp());
+  assert.equal(JSON.parse(env.store.get('lb:odd')).filter((r) => r.run === 'mine').length, 12);
+});
+
+test('a row that leaves the first ten loses its run, and its score stays', async () => {
+  const env = makeEnv();
+  for (let i = 0; i < 10; i++) await post(env, B, { initials: 'A' + i, score: 100 + i, run: RUN + i }, nextIp());
+  assert.equal(runsIn(env).length, 10); assert.equal(env.deletes.length, 0);
+  const before = await board(env), last = before[9]; assert.equal(last.initials, 'A0');
+  // below the first ten: on the board, but its run is not kept
+  assert.equal((await (await post(env, B, { initials: 'LOW', score: 5, run: RUN }, nextIp())).json()).rank, 11);
+  assert.equal(runsIn(env).length, 10); assert.ok(!Object.hasOwn((await board(env))[10], 'run'));
+  // equal to the tenth: the older row keeps its place
+  assert.equal((await (await post(env, B, { initials: 'EQ', score: 100, run: RUN }, nextIp())).json()).rank, 11);
+  assert.equal(env.deletes.length, 0);
+  // into the first ten without a run: the one pushed out still goes
+  await post(env, B, { initials: 'TOP', score: 999 }, nextIp());
+  const after = await board(env);
+  assert.deepEqual(env.deletes, [`run:${B}:${last.run}`]); assert.equal(runsIn(env).length, 9);
+  assert.equal(after[0].initials, 'TOP'); assert.ok(!Object.hasOwn(after[0], 'run'));
+  assert.equal(after[10].initials, 'A0'); assert.ok(!Object.hasOwn(after[10], 'run'));
+  assert.equal((await get(env, `/runs/${B}/${last.run}`)).status, 404);
+  assert.deepEqual(new Set(after.filter((r) => r.run).map((r) => `run:${B}:${r.run}`)), new Set(runsIn(env)), 'rows and runs agree');
+  for (const row of after.filter((r) => r.run)) assert.equal((await (await get(env, `/runs/${B}/${row.run}`)).json()).run, RUN + row.initials[1]);
+});
+
+test('rows from before runs existed stay as they are; a full board still works', async () => {
+  const env = makeEnv(); const old = Array.from({ length: 50 }, (_, i) => ({ initials: 'OLD', score: 1000 - i, ts: i, level: 1 }));
+  env.store.set(`lb:${B}`, JSON.stringify(old));
+  assert.deepEqual(await (await post(env, B, { initials: 'LOW', score: 5, run: RUN }, nextIp())).json(), { ok: true, rank: -1, total: 50 });
+  assert.deepEqual([runsIn(env), env.writes.filter((k) => !k.startsWith('rl:'))], [[], []], 'nothing written for a score that does not enter');
+  assert.deepEqual(await (await post(env, B, { initials: 'NEW', score: 998, run: RUN }, nextIp())).json(), { ok: true, rank: 4, total: 50 });
+  const rows = await board(env); assert.deepEqual(rows.filter((r) => r.initials === 'OLD'), old.slice(0, 49)); assert.ok(rows[3].run);
+  assert.equal(env.deletes.length, 0);
+});
+
+test('one post is still one post: the same limits, with and without a run', async () => {
+  const env = makeEnv({ limits: { write: 3, read: 2 } }); const body = { initials: 'AAA', score: 1, run: RUN };
+  assert.equal((await post(env, B, body)).status, 200);
+  assert.equal((await post(env, B, { ...body, score: 2 })).status, 429, 'the minute on one board');
+  assert.equal((await post(env, `${B}-b`, body)).status, 200);
+  assert.equal((await post(env, `${B}-c`, body)).status, 429, 'posts to all boards');
+  assert.equal(runsIn(env).length, 2);
+  const id = JSON.parse(env.store.get(`lb:${B}`))[0].run;
+  assert.equal((await get(env, `/runs/${B}/${id}`)).status, 200);
+  assert.equal((await get(env, `/runs/${B}/${id}`)).status, 200);
+  const over = await get(env, `/runs/${B}/${id}`);
+  assert.equal(over.status, 429); assert.equal(over.headers.get('Retry-After'), '60');
+  assert.equal((await get(env, `/scores/${B}`)).status, 429, 'boards and runs are read from one allowance');
+});
+
+test('submission ids stay private beside a run, and a retry keeps the first run', async () => {
+  const env = makeEnv(); const s = { initials: 'TST', score: 5, run: RUN, submissionId: 'a6d8c47f-20cd-4949-a540-ff3788b180c1' };
+  await post(env, B, s); const [row] = await board(env); assert.ok(row.run); assert.ok(!Object.hasOwn(row, 'submissionId'));
+  assert.deepEqual(await (await post(env, B, { ...s, run: RUN + 'zz' })).json(), { ok: true, rank: 1, total: 1 });
+  assert.equal(runsIn(env).length, 1); assert.equal((await board(env))[0].run, row.run);
+  assert.equal((await (await get(env, `/runs/${B}/${row.run}`)).json()).run, RUN);
+});
+
+test('storage trouble with a run never costs the score', async () => {
+  const env = makeEnv(); const { put } = env.SCORES; const quiet = console.error; console.error = () => {};
+  try {
+    env.SCORES.put = async (k, v) => { if (k.startsWith('run:')) throw new Error('full'); return put(k, v); };
+    assert.equal((await post(env, B, { initials: 'AAA', score: 5, run: RUN }, nextIp())).status, 200);
+    assert.deepEqual((await board(env)).map((r) => [r.score, Object.hasOwn(r, 'run')]), [[5, false]]);
+    env.SCORES.put = put; env.SCORES.delete = async () => { throw new Error('busy'); };
+    for (let i = 0; i < 11; i++) assert.equal((await post(env, B, { initials: 'BBB', score: 10 + i, run: RUN }, nextIp())).status, 200);
+    assert.equal((await board(env)).filter((r) => r.run).length, 10);
+  } finally { console.error = quiet; }
 });

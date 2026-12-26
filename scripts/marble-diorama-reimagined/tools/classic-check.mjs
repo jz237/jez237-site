@@ -1,0 +1,6 @@
+// Drives a classic with every marble and several starting delays (moving parts then stand differently): node tools/classic-check.mjs practice [--delays 0,1.3,2.9,4.4] [--limit 150]
+import RAPIER from '@dimforge/rapier3d-compat'; import { autorun } from './run.mjs'; import { getCourse } from '../src/courses/index.mjs'; import { MARBLES } from '../src/sim/sim.mjs';
+const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : process.argv[i + 1]; }; await RAPIER.init({});
+const id = 'classic-' + (process.argv[2] || 'practice').replace('classic-', ''), delays = arg('delays', '0,1.3,2.9,4.4').split(',').map(Number); let bad = 0; const times = [];
+for (const m of MARBLES) for (const delay of delays) { const r = await autorun(getCourse(id), { marble: m.id, delay, limit: +arg('limit', 150) }); times.push(r.time); if (!r.done || r.falls) { bad++; console.log(m.id.padEnd(7), 'delay', delay, r.done ? 'finished' : 'NOT FINISHED', r.time + ' s', 'falls', r.falls, 'waypoint', r.wp, JSON.stringify(r.deaths.slice(0, 4))); } }
+console.log(`${id}: ${times.length} runs, ${times.length - bad} clean, ${Math.min(...times)} to ${Math.max(...times)} s`); process.exitCode = bad ? 1 : 0;

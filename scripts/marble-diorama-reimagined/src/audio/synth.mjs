@@ -42,10 +42,11 @@ const BODY = {
   metal: [[1180, 0.7, 0.26], [2790, 0.55, 0.19], [4630, 0.3, 0.11], [6900, 0.12, 0.07]],
   porcelain: [[1640, 0.8, 0.12], [3120, 0.5, 0.09], [5230, 0.25, 0.05]],
   paper: [[165, 1, 0.04], [320, 0.4, 0.03]],
+  snow: [[128, 1, 0.045], [240, 0.35, 0.03]],
   candy: [[1320, 0.7, 0.03], [2480, 0.5, 0.022], [3900, 0.2, 0.015]],
   glass: [[2090, 0.8, 0.2], [3380, 0.45, 0.16], [5560, 0.25, 0.09]],
 };
-const NOISE = { wood: 5200, metal: 11000, porcelain: 9500, paper: 2600, candy: 9000, glass: 11500 };
+const NOISE = { wood: 5200, metal: 11000, porcelain: 9500, paper: 2600, snow: 3400, candy: 9000, glass: 11500 };
 
 const hit = (fam) => [fam === 'metal' || fam === 'glass' ? 0.9 : 0.35, (d, sr, r) => {
   addNoise(d, sr, 0, { a: 1.4, len: 0.03, tau: 0.005, lo: 300, hi: NOISE[fam], r });
@@ -94,6 +95,9 @@ const RECIPES = {
   ui_move: [0.06, (d, sr) => addTone(d, sr, 0, [1500, 0.6, 0.008])],
   ui_ok: bells([880, 1318.5], 0.03, 0.12, 0.5),
   ui_back: [0.2, (d, sr) => addTone(d, sr, 0, [420, 0.8, 0.03, 260])],
+  train_whistle: [1.6, (d, sr, r) => { for (const [f, a] of [[524, 0.7], [628, 1], [750, 0.4], [1884, 0.12]]) { let ph = 0; for (let i = 0; i < d.length; i++) { const t = i / sr, k = Math.min(1, t / 0.22) * Math.min(1, Math.max(0, (1.45 - t) / 0.2)); ph += (TAU * f * (0.985 + 0.015 * Math.min(1, t / 0.25))) / sr; d[i] += a * k * Math.sin(ph); } } addNoise(d, sr, 0, { a: 0.5, len: 1.4, rise: 0.2, tau: 1.2, lo: 900, hi: 5000, r }); }],
+  train_bell: bells([1058, 1058, 1058], 0.24, 0.16, 1.2),
+  train_pass: [4.2, (d, sr, r) => { for (let t = 0.2; t < 3.8; t += 0.13) { const k = Math.exp(-(((t - 1.5) / 0.75) ** 2)); addNoise(d, sr, t, { a: 1.6 * k, len: 0.12, rise: 0.015, tau: 0.035, lo: 250, hi: 3200, r }); addTone(d, sr, t, [210, 0.4 * k, 0.03, 120]); } }],
   page: [0.35, (d, sr, r) => addNoise(d, sr, 0, { a: 1.6, len: 0.35, rise: 0.08, tau: 0.07, lo: 900, hi: 6000, r })],
 };
 
@@ -167,11 +171,11 @@ export function roomImpulse(ctx, { size = 0.6, bright = 0.5, pre = 0.006 }) {
   return buf;
 }
 
-export const SCALES = { cabinet: [0, 2, 3, 7, 10], workbench: [0, 2, 4, 7, 9], clockwork: [0, 3, 5, 7, 10], porcelain: [0, 2, 4, 7, 11], papersky: [0, 2, 4, 7, 9], sweetshop: [0, 4, 5, 7, 9], starglass: [0, 2, 3, 7, 8], dream: [0, 2, 4, 6, 9] };
+export const SCALES = { cabinet: [0, 2, 3, 7, 10], workbench: [0, 2, 4, 7, 9], clockwork: [0, 3, 5, 7, 10], porcelain: [0, 2, 4, 7, 11], papersky: [0, 2, 4, 7, 9], sweetshop: [0, 4, 5, 7, 9], starglass: [0, 2, 3, 7, 8], dream: [0, 2, 4, 6, 9], railway: [0, 2, 3, 7, 10], classic: [0, 2, 4, 7, 9] };
 
 /** Stand-in music when a track cannot be loaded: eight bars of plucked notes over a soft drone. */
 export function synthMusic(ctx, theme) {
-  const sr = 22050, bpm = { cabinet: 76, workbench: 112, clockwork: 124, porcelain: 116, papersky: 130, sweetshop: 138, starglass: 134, dream: 118 }[theme] || 110;
+  const sr = 22050, bpm = { cabinet: 76, workbench: 112, clockwork: 124, porcelain: 116, papersky: 130, sweetshop: 138, starglass: 134, dream: 118, railway: 126, classic: 120 }[theme] || 110;
   const beat = 60 / bpm, len = beat * 32, buf = ctx.createBuffer(1, Math.floor(len * sr), sr), d = buf.getChannelData(0), r = rng(hash(theme)), sc = SCALES[theme] || SCALES.workbench;
   const note = (at, midi, a, tau) => {
     const f = 440 * 2 ** ((midi - 69) / 12), n = Math.floor(tau * 5 * sr), i0 = Math.floor(at * sr);

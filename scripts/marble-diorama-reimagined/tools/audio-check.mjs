@@ -50,6 +50,8 @@ try {
     ok('no rolling in the air', R.airDb < -55, `${R.airDb} dB`);
     const quiet = Object.entries(R.events).filter(([k, v]) => v < -50 && !/unknownThing|^done$/.test(k));
     ok('every event sounds', !quiet.length, JSON.stringify(quiet)); console.log('     ', Object.entries(R.events).map((x) => x.join(' ')).join(' | '));
+    ok('train sounds: heard near, one at a time, a far one does not use up the wait', Object.values(R.decor).every(([v, n, far]) => v > -40 && n === 1 && !far), JSON.stringify(R.decor));
+    ok('a gate that keeps ringing fades', R.ringing.length >= 3 && R.ringing.length <= 4 && R.ringing[0] === 1 && R.ringing.every((g, i) => !i || g < R.ringing[i - 1]), JSON.stringify(R.ringing));
     ok('barrage stays under full scale', R.barragePeak < 1, `peak ${R.barragePeak.toFixed(3)}, ${R.shots} shots, ${R.hits} impacts`);
     ok('at most ten impacts', R.hits <= 10);
     if (real) {

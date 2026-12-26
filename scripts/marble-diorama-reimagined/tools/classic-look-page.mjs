@@ -1,0 +1,15 @@
+// The page behind classic-look.mjs: one board seen by the playing camera from any spot, with everything the kit can put on it.
+import RAPIER from '@dimforge/rapier3d-compat'; import { Stage } from '../src/view/stage.mjs'; import { Sim } from '../src/sim/sim.mjs'; import { classic } from '../src/courses/classic/kit.mjs'; import { getCourse } from '../src/courses/index.mjs';
+const q = new URLSearchParams(location.search); await RAPIER.init({}); const stage = new Stage(document.querySelector('canvas')); await stage.init({ webgl: q.has('webgl') }); stage.setQuality(+(q.get('quality') ?? 3)); addEventListener('resize', () => stage.resize());
+/** The bare board of the kit with all its machines and creatures, for as long as nobody has written the course. */
+export function dressed(name) {
+  const k = classic(name, { blurb: '', time: 60, grace: 9, par: { gold: 1, silver: 2, bronze: 3 } }), D = k.data; if (D.moving) k.ground(); if (D.wave) k.waves(); k.rails(); k.pipes(); for (const m of k.machines('hammer')) k.hammer(m); for (const m of k.machines('vacuum')) k.vacuum(m); for (const [bed, pattern] of [[0, 'row'], [1, 'zigzag'], [2, 'column']]) k.pegs(bed, { pattern }); if (k.machines('paddle').length) k.paddle();
+  for (const c of k.creatures()) { if (c.kind === 'steelie') k.steelie(c); if (c.kind === 'slinky') k.slinky(c); if (c.kind === 'bird') k.bird(c); if (c.kind === 'acid') k.acid(c.choices[0][0]); if (c.kind === 'room') k.minis(); } k.crystals(); return k.b.build();
+}
+const name = q.get('name'), written = getCourse('classic-' + name), course = written.palette === name && !q.has('dressed') ? written : dressed(name), floor = classic(name, { bare: true, blurb: '', time: 60, grace: 9, par: {} }); let sim, a, b;
+window.LOOK = {
+  course: course === written ? 'written course' : 'kit board', stage,
+  async at(x, z, t) { const s = course.spawn, y = x === null ? null : (floor.floor(x, z) ?? s[1]); if (x !== null) course.spawn = [x, y + 0.6, z]; sim?.dispose(); stage.load(course, { marbles: ['glass'] }); sim = new Sim(RAPIER, course, { timed: false, marbles: ['glass'] }); a = sim.writeFrame(); b = sim.writeFrame(); sim.start(); stage.rig.setMode(q.get('cam') || 'follow', { cut: true }); for (let k = 0; k < t * 120; k++) { a.set(b); sim.step([{ x: 0, z: 0 }]); sim.drain(); sim.writeFrame(b); if (k % 2) stage.update(1 / 60, a, b, 1, { build: 1.2 }); } course.spawn = s; const u = stage.rig.user; u.zoom = +(q.get('zoom') || 1); u.yaw = +(q.get('yaw') || 0); u.pitch = +(q.get('pitch') || 0); stage.rig.touched = -99; },
+  async frames(n) { for (let k = 0; k < n; k++) { stage.rig.touched = -99; stage.update(1 / 60, a, b, 1, { build: 1.2 }); stage.render(); await new Promise(requestAnimationFrame); } },
+  async info() { const I = stage.renderer.info; I.autoReset = false; I.reset(); await this.frames(1); const r = { ...I.render }; I.autoReset = true; return { calls: r.drawCalls ?? r.calls, triangles: r.triangles, marble: sim.marbles[0].p.map((v) => +v.toFixed(1)) }; },
+}; window.READY = true;

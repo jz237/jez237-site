@@ -12,7 +12,7 @@ export class Workshop {
     this.ui.root.append((this.live = h('p.quiet', { role: 'status' }))); const nav = this.ui.nav.bind(this.ui); this.ui.nav = (dir) => (this.ui.sheet === 'workshop' && this.steer(dir)) || nav(dir);
     const close = this.ui.close.bind(this.ui); this.ui.close = () => { if (this.ui.sheet === 'workshop') this.view(false); close(); }; const tagged = this.ui.tagged; this.ui.tagged = (it, tag) => { tagged?.(it, tag); this.door(it, tag); };
   }
-  /** The card of the seventh disc on the first screen leads here too. */
+  /** The card of the Dream machine on the first screen leads here too. */
   door(it, tag) { if (it.dream && it.course) tag.append(h('button.link.shoplink', { type: 'button', onclick: () => { this.g.audio.ui('ui_ok'); if (it.workshop) this.change(it); else this.ui.open('workshop', {}); } }, it.workshop ? 'Change it in the workshop' : 'Or build one by hand')); }
   get since() { return this.g.store.data.cleared; }
   /** Steps back a little, so that the whole model fits in what the panel leaves free. */
@@ -50,7 +50,7 @@ export class Workshop {
   }
   refoot() { const f = this.foot(); this.footEl?.replaceWith(f); this.footEl = f; }
   /** Is this very course the one on the table? */
-  standing() { const it = this.g.items[6]; return this.draft.p.length >= LEAST && this.g.index === 6 && it.workshop?.code === toCode(this.draft) && it.workshop.spec.name === this.draft.name; }
+  standing() { const it = this.g.dream; return this.draft.p.length >= LEAST && this.g.item === it && it.workshop?.code === toCode(this.draft) && it.workshop.spec.name === this.draft.name; }
 
   changed(t) { this.problem = ''; this.copied = false; if (t) this.say(t); this.draw(); }
   pick(i) { this.at = this.at === i ? -1 : i; this.g.audio.ui('ui_move'); this.draw(); if (this.at >= 0) this.ui.sheetBox.querySelector('.body').scrollTop = 0; /* where its buttons are */ }
@@ -80,16 +80,16 @@ export class Workshop {
   async build(keep = true) {
     const g = this.g, draft = this.draft; if (this.busy || g.growing || !draft) return; const s = copy(draft); /* the bench stays open meanwhile: what is built, shown and kept is what stood there now */ if (s.p.length < LEAST) { this.g.audio.ui('ui_back'); return this.draw(); } this.busy = g.growing = true; this.problem = ''; this.copied = false; if (keep) { this.example = false; } this.draw(); await nextFrame(); let r;
     try { r = await buildSoon(s, nextFrame); } catch (e) { g.errors.push(String(e?.stack || e)); r = { why: 'Something slipped while building that. Try moving a piece.' }; } this.busy = g.growing = false; if (g.state !== 'title') return; if (!r.course) { this.problem = r.why; g.audio.ui('ui_back'); return this.draw(); }
-    if (g.shown?.course.id === r.course.id && g.shown.course.name !== r.course.name) g.have = ''; /* some worlds have the name on a plate: set it up again */ this.table(r.course, s); g.ui.exhibits(g.items, 6); g.ui.world(g.item, r.course); if (keep && this.draft === draft && this.standing()) this.keep(); this.say(`${r.course.name} is built`); this.draw(); g.audio.preload?.('dream'); return g.present(r.course, [g.store.data.marble]);
+    if (g.shown?.course.id === r.course.id && g.shown.course.name !== r.course.name) g.have = ''; /* some worlds have the name on a plate: set it up again */ this.table(r.course, s); g.ui.exhibits(g.items, g.index); g.ui.world(g.item, r.course); if (keep && this.draft === draft && this.standing()) this.keep(); this.say(`${r.course.name} is built`); this.draw(); g.audio.preload?.('dream'); return g.present(r.course, [g.store.data.marble]);
   }
   /** The course takes the Dream Machine's place in the row of worlds, until a word is grown or a page is opened again. */
   table(course, s) {
-    const me = this, it = this.g.items[6], sent = this.sent, name = s.name ? plateName(s.name) : '', source = sent ? 'Somebody sent you this' + (name ? `, and calls it “${name}”` : '') : this.example ? 'An example from the workshop' : 'From your workshop';
-    Object.assign(it, { course, word: '', seed: '', difficulty: s.d, day: null, today: false, fromLink: false, workshop: { code: course.workshop.code, spec: copy(s), id: this.id, sent, source, get tag() { const t = me.shelf.best(course.workshop.shape, me.since); return this.source + (t ? `. Best ${clock(t)}` : ''); } } }); this.g.index = 6;
+    const me = this, it = this.g.dream, sent = this.sent, name = s.name ? plateName(s.name) : '', source = sent ? 'Somebody sent you this' + (name ? `, and calls it “${name}”` : '') : this.example ? 'An example from the workshop' : 'From your workshop';
+    Object.assign(it, { course, word: '', seed: '', difficulty: s.d, day: null, today: false, fromLink: false, workshop: { code: course.workshop.code, spec: copy(s), id: this.id, sent, source, get tag() { const t = me.shelf.best(course.workshop.shape, me.since); return this.source + (t ? `. Best ${clock(t)}` : ''); } } }); this.g.index = this.g.dreamAt;
   }
   keep(asked) { if (asked && this.sent) { this.sent = false; return this.build(); } const s = this.draft, id = this.shelf.put(s, this.id); if (id) { this.id = id; if (asked) { this.g.audio.ui('ui_ok'); this.say('On your shelf'); } this.mine(); } else this.problem = `The shelf is full. Take one down to keep this one.`; if (asked) this.draw(); }
   /** From here on it is this player's own, under the name on the bench. */
-  mine() { const it = this.g.items[6], s = this.draft; this.sent = this.example = false; if (it.workshop?.code !== toCode(s)) return; Object.assign(it.workshop, { id: this.id, sent: false, spec: copy(s), source: 'From your workshop' }); if (this.g.index === 6) this.g.ui.world(it, it.course); }
+  mine() { const it = this.g.dream, s = this.draft; this.sent = this.example = false; if (it.workshop?.code !== toCode(s)) return; Object.assign(it.workshop, { id: this.id, sent: false, spec: copy(s), source: 'From your workshop' }); if (this.g.item === it) this.g.ui.world(it, it.course); }
   async share() { const s = this.draft, u = new URL(location.href); u.search = ''; u.hash = ''; u.searchParams.set('made', toCode(s)); if (s.name) u.searchParams.set('name', s.name); try { await navigator.clipboard.writeText(u.href); this.copied = true; this.g.audio.ui('ui_ok'); this.say('Link copied'); this.refoot(); this.ui.sheetBox.querySelector('[data-k=share]')?.focus({ preventScroll: true }); } catch { this.ui.toast(u.href, 9000); } }
   /** A course that came in a link is built before the lid opens. Its name is somebody else's, so it is only ever quoted. */
   async arrive(code, name) {
@@ -98,6 +98,6 @@ export class Workshop {
     if (s.dropped) tell('Some pieces in that link are not in this box. The rest is here.'); delete s.dropped; this.draft = s; this.id = null; this.sent = true; this.example = false; this.at = -1; this.mode = 'bench'; this.table(r.course, s); return true;
   }
   /** After a race: back to the title with this course on the bench. */
-  change(it = this.g.items[6]) { const W = it.workshop; this.g.toTitle(); if (!W) return; this.draft = copy(W.spec); this.id = W.id; this.sent = W.sent; this.at = -1; this.mode = 'bench'; this.problem = ''; this.g.index = 6; this.g.acts.open('workshop'); }
+  change(it = this.g.dream) { const W = it.workshop; this.g.toTitle(); if (!W) return; this.draft = copy(W.spec); this.id = W.id; this.sent = W.sent; this.at = -1; this.mode = 'bench'; this.problem = ''; this.g.index = this.g.dreamAt; this.g.acts.open('workshop'); }
   finished(course, time) { return this.shelf.race(course.workshop.shape, time, this.since); }
 }

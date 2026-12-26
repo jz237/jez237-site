@@ -5,13 +5,18 @@ import { THREE } from './kit.mjs'; import { shapeMesh } from '../sim/shapes.mjs'
 const LEAF = 4, stack = new Int32Array(128);
 /** Bounding volume tree over triangles. T: nine numbers per triangle. */
 export class Tree {
-  constructor(T) {
-    const n = (this.n = T.length / 9 | 0), C = new Float32Array(n * 3), O = new Int32Array(n); this.r2 = 0; for (let i = 0; i < n; i++) { O[i] = i; for (let k = 0; k < 3; k++) { const a = T[i * 9 + k], b = T[i * 9 + 3 + k], c = T[i * 9 + 6 + k]; C[i * 3 + k] = (Math.min(a, b, c) + Math.max(a, b, c)) / 2; } for (let k = 0; k < 9; k += 3) this.r2 = Math.max(this.r2, T[i * 9 + k] ** 2 + T[i * 9 + k + 1] ** 2 + T[i * 9 + k + 2] ** 2); }
-    const B = [], L = [], make = (from, to) => { // box, then either (first, count) or (-right child, 0); the left child follows its parent
-      const id = L.length / 2, lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity], c0 = [Infinity, Infinity, Infinity], c1 = [-Infinity, -Infinity, -Infinity]; for (let i = from; i < to; i++) { const t = O[i] * 9, q = O[i] * 3; for (let k = 0; k < 3; k++) { const a = T[t + k], b = T[t + 3 + k], c = T[t + 6 + k], m = C[q + k]; if (a < lo[k]) lo[k] = a; if (b < lo[k]) lo[k] = b; if (c < lo[k]) lo[k] = c; if (a > hi[k]) hi[k] = a; if (b > hi[k]) hi[k] = b; if (c > hi[k]) hi[k] = c; if (m < c0[k]) c0[k] = m; if (m > c1[k]) c1[k] = m; } }
-      B.push(...lo, ...hi); L.push(from, to - from); if (to - from <= LEAF) return; let ax = 0; for (let k = 1; k < 3; k++) if (c1[k] - c0[k] > c1[ax] - c0[ax]) ax = k; const cut = (c0[ax] + c1[ax]) / 2; let i = from, j = to - 1; while (i <= j) { if (C[O[i] * 3 + ax] < cut) i++; else { const s = O[i]; O[i] = O[j]; O[j--] = s; } }
-      if (i === from || i === to) i = (from + to) >> 1; make(from, i); L[id * 2] = -(L.length / 2); L[id * 2 + 1] = 0; make(i, to);
-    }; if (n) make(0, n); this.B = new Float32Array(B); this.L = new Int32Array(L); this.T = new Float32Array(n * 9); for (let i = 0; i < n; i++) for (let k = 0; k < 9; k++) this.T[i * 9 + k] = T[O[i] * 9 + k];
+  constructor(T) { const g = Tree.grow(T); let r; while (!(r = g.next()).done); Object.assign(this, r.value); }
+  /** The making of one, in pieces: pauses every few thousand triangles. Returns the fields of the tree. */
+  static *grow(T) {
+    const n = T.length / 9 | 0, C = new Float32Array(n * 3), O = new Int32Array(n); let r2 = 0, busy = 0; for (let i = 0; i < n; i++) { O[i] = i; for (let k = 0; k < 3; k++) { const a = T[i * 9 + k], b = T[i * 9 + 3 + k], c = T[i * 9 + 6 + k]; C[i * 3 + k] = (Math.min(a, b, c) + Math.max(a, b, c)) / 2; } for (let k = 0; k < 9; k += 3) r2 = Math.max(r2, T[i * 9 + k] ** 2 + T[i * 9 + k + 1] ** 2 + T[i * 9 + k + 2] ** 2); }
+    yield; const B = [], L = [], todo = n ? [0, n, -1] : [];
+    while (todo.length) { // box, then either (first, count) or (-right child, 0); the left child follows its parent
+      const mum = todo.pop(), to = todo.pop(), from = todo.pop(), id = L.length / 2, lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity], c0 = [Infinity, Infinity, Infinity], c1 = [-Infinity, -Infinity, -Infinity]; if (mum >= 0) { L[mum * 2] = -id; L[mum * 2 + 1] = 0; } if ((busy += to - from) > 4000) { busy = 0; yield; }
+      for (let i = from; i < to; i++) { const t = O[i] * 9, q = O[i] * 3; for (let k = 0; k < 3; k++) { const a = T[t + k], b = T[t + 3 + k], c = T[t + 6 + k], m = C[q + k]; if (a < lo[k]) lo[k] = a; if (b < lo[k]) lo[k] = b; if (c < lo[k]) lo[k] = c; if (a > hi[k]) hi[k] = a; if (b > hi[k]) hi[k] = b; if (c > hi[k]) hi[k] = c; if (m < c0[k]) c0[k] = m; if (m > c1[k]) c1[k] = m; } }
+      B.push(...lo, ...hi); L.push(from, to - from); if (to - from <= LEAF) continue; let ax = 0; for (let k = 1; k < 3; k++) if (c1[k] - c0[k] > c1[ax] - c0[ax]) ax = k; const cut = (c0[ax] + c1[ax]) / 2; let i = from, j = to - 1; while (i <= j) { if (C[O[i] * 3 + ax] < cut) i++; else { const s = O[i]; O[i] = O[j]; O[j--] = s; } }
+      if (i === from || i === to) i = (from + to) >> 1; todo.push(i, to, id, from, i, -1);
+    }
+    const V = new Float32Array(n * 9); for (let i = 0; i < n; i++) for (let k = 0; k < 9; k++) V[i * 9 + k] = T[O[i] * 9 + k]; return { n, r2, B: new Float32Array(B), L: new Int32Array(L), T: V };
   }
   /** Does the segment o + d * t, t in 0..far, touch anything? */
   hit(ox, oy, oz, dx, dy, dz, far) {
@@ -32,16 +37,19 @@ function put(T, g, m, keep = null) { const p = g.attributes.position, ix = g.ind
 const boxed = (g) => { if (!g.boundingBox) g.computeBoundingBox(); const { min, max } = g.boundingBox, b = new THREE.BufferGeometry(), v = []; for (let k = 0; k < 8; k++) v.push(k & 4 ? max.x : min.x, k & 2 ? max.y : min.y, k & 1 ? max.z : min.z); b.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); b.setIndex(BOX.flat()); return b; };
 
 export class Sight {
-  constructor(stage, course) {
+  constructor(stage, course) { this.work = this.raise(stage, course); }
+  /** Goes on with the making of it for so many milliseconds. True when it is ready to be asked. */
+  step(ms = Infinity) { const end = performance.now() + ms; while (this.work) { if (this.work.next().done) this.work = null; else if (performance.now() > end) break; } return !this.work; }
+  *raise(stage, course) {
     const T = []; this.stage = stage; for (const o of stage.statics.children) if (!o.material.transparent) put(T, o.geometry, I);
     // scenery below every line of sight to the route can never hide a marble: skip it
     const CELL = 3, seen = new Map(), low = (x, z) => { const i = Math.floor(x / CELL), j = Math.floor(z / CELL), k = i * 4096 + j; let y = seen.get(k); if (y === undefined) { y = Infinity; for (const { p } of course.path) y = Math.min(y, p[1] - 0.6 + Math.max(0, Math.hypot((i + 0.5) * CELL - p[0], (j + 0.5) * CELL - p[2]) - 6) * 0.2); seen.set(k, y); } return y; }, keep = (x, y, z) => y > low(x, z);
     const add = (o) => { const g = o.geometry, n = count(g); if (!o.isInstancedMesh) { if (n < 60000) put(T, g, o.matrixWorld, keep); return; } if (o.count > 1500) return; const q = n * o.count > 20000 && n > 12 ? boxed(g) : g; for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, M); M2.multiplyMatrices(o.matrixWorld, M); put(T, q, M2, keep); } };
-    const D0 = stage.decor?.object; if (D0) { D0.updateMatrixWorld(true); D0.traverseVisible((o) => { if (solid(o) && !o.userData.seeThrough) add(o); }); }
+    const D0 = stage.decor?.object; if (D0) { D0.updateMatrixWorld(true); const L = []; D0.traverseVisible((o) => { if (solid(o) && !o.userData.seeThrough) L.push(o); }); for (const o of L) { add(o); yield; } }
     for (const o of stage.decor?.occluders || []) { if (o.isObject3D) { o.updateWorldMatrix(true, false); add(o); continue; } const [x, y, z] = o.at, h = (o.h ?? o.r * 2) / 2; put(T, new THREE.CylinderGeometry(o.r * 0.8, o.r * 0.8, h * 2, 10), M.makeTranslation(x, y, z)); put(T, new THREE.CylinderGeometry(o.r, o.r, h, 10), M); }
-    const goal = stage.pieces.goal.object; goal.updateMatrixWorld(true); goal.traverse((o) => { if (solid(o)) add(o); }); this.still = new Tree(T);
-    const A = stage.pieces, defs = [...course.movers, ...course.props]; this.moving = [...A.movers, ...A.props, ...A.actors].map(({ object: o }, i) => { const L = [], inv = new THREE.Matrix4(); o.updateMatrixWorld(true); inv.copy(o.matrixWorld).invert(); o.traverse((c) => { if (!solid(c) || c.isInstancedMesh) return; const n = count(c.geometry); put(L, n > 6000 ? boxed(c.geometry) : c.geometry, M.multiplyMatrices(inv, c.matrixWorld)); }); if (!L.length && defs[i]?.shape) { const { positions: p, indices: x } = shapeMesh(defs[i].shape); for (const k of x) L.push(p[k * 3], p[k * 3 + 1], p[k * 3 + 2]); } // blocks drawn from a shared pool have no mesh of their own
-      const tree = new Tree(L); return tree.n ? { o, tree, r: Math.sqrt(tree.r2) } : null; }).filter(Boolean);
+    const goal = stage.pieces.goal.object; goal.updateMatrixWorld(true); goal.traverse((o) => { if (solid(o)) add(o); }); this.still = Object.assign(Object.create(Tree.prototype), yield* Tree.grow(T));
+    const A = stage.pieces, defs = [...course.movers, ...course.props]; this.moving = []; for (const [i, { object: o }] of [...A.movers, ...A.props, ...A.actors].entries()) { const L = [], inv = new THREE.Matrix4(); o.updateMatrixWorld(true); inv.copy(o.matrixWorld).invert(); o.traverse((c) => { if (!solid(c) || c.isInstancedMesh) return; const n = count(c.geometry); put(L, n > 6000 ? boxed(c.geometry) : c.geometry, M.multiplyMatrices(inv, c.matrixWorld)); }); if (!L.length && defs[i]?.shape) { const { positions: p, indices: x } = shapeMesh(defs[i].shape); for (const k of x) L.push(p[k * 3], p[k * 3 + 1], p[k * 3 + 2]); } // blocks drawn from a shared pool have no mesh of their own
+      const tree = new Tree(L); if (tree.n) this.moving.push({ o, tree, r: Math.sqrt(tree.r2) }); yield; }
   }
   /** Is the straight line from a to b (THREE vectors) free? gap: distance left out at the far end. */
   clear(a, b, gap = 0.8) {

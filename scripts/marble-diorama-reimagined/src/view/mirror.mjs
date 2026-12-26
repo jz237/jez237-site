@@ -39,7 +39,8 @@ export class LookingGlass {
   news(s, rec) { return s.kind === 'solo' && !s.mirror && rec.best && rec.previous === null && this.opened(s.item) ? 'New on this world’s card: a looking glass, to play it mirrored' : null; }
   /** The boards behind the glass, for the worlds that are open there. */
   boards(items) { const S = this.g.store; return items.filter((i) => this.opened(i) && (S.settings.glass || S.world(behind(i.id)).wins > 0)).map((i) => ({ name: `${i.name}, mirrored`, game: gameFor(behind(i.id)) })); }
-  boardAt(index) { const g = this.g, it = g.items[index]; return this.shows(it) ? g.games().findIndex((x) => x.game === gameFor(behind(it.id))) : Math.min(index, 5); }
+  /** Which board belongs to what is on the table. */
+  boardAt(it) { const list = this.g.games(); return Math.max(0, it.dream ? (it.today ? list.length - 1 : 0) : list.findIndex((x) => x.game === gameFor(this.shows(it) ? behind(it.id) : it.id))); }
   /** A saved picture is taken from the canvas, so it has to be turned as well. */
   async picture(blob) { if (!blob || !this.on) return blob; try { const im = await createImageBitmap(blob), c = document.createElement('canvas'), k = c.getContext('2d'); c.width = im.width; c.height = im.height; k.translate(c.width, 0); k.scale(-1, 1); k.drawImage(im, 0, 0); im.close(); return (await new Promise((r) => c.toBlob(r, 'image/png'))) || blob; } catch { return blob; } }
 }

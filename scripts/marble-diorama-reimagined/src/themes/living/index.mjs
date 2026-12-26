@@ -3,10 +3,10 @@
 // 'living'. A living thing is made by make(course, kit, S) -> { object, update(dt, env, t), finish?(env) }; S is the survey
 // of the course (what stands where, where the marble goes), so the same creatures also find their places in a dream.
 // t counts the seconds since a marble came home and is -1 before that. Nothing here is solid: the race never notices.
-import workbench from '../workbench.mjs'; import clockwork from '../clockwork.mjs'; import porcelain from '../porcelain.mjs'; import papersky from '../papersky.mjs'; import sweetshop from '../sweetshop.mjs'; import starglass from '../starglass.mjs';
+import workbench from '../workbench.mjs'; import clockwork from '../clockwork.mjs'; import porcelain from '../porcelain.mjs'; import papersky from '../papersky.mjs'; import sweetshop from '../sweetshop.mjs'; import starglass from '../starglass.mjs'; import railway from '../railway.mjs';
 import { THREE, U } from '../../view/kit.mjs'; import { MODE } from '../../sim/sim.mjs'; import { survey } from '../../dream/scenes.mjs'; import { smooth, clamp } from '../../sim/math.mjs';
-import { mice } from './mice.mjs'; import { birds } from './birds.mjs'; import { whale } from './whale.mjs'; import { dragon } from './dragon.mjs'; import { balloons } from './balloons.mjs'; import { rays } from './rays.mjs';
-const MAKE = new Map([[workbench, mice], [clockwork, birds], [porcelain, whale], [papersky, dragon], [sweetshop, balloons], [starglass, rays]]);
+import { mice } from './mice.mjs'; import { birds } from './birds.mjs'; import { whale } from './whale.mjs'; import { dragon } from './dragon.mjs'; import { balloons } from './balloons.mjs'; import { rays } from './rays.mjs'; import { fox } from './fox.mjs';
+const MAKE = new Map([[workbench, mice], [clockwork, birds], [porcelain, whale], [papersky, dragon], [sweetshop, balloons], [starglass, rays], [railway, fox]]);
 export function alive(scene, make, course, kit) {
   let life; try { life = make(course, kit, survey(course)); } catch (e) { console.error('Nothing alive here', e); return scene; }
   const G = new THREE.Group(), before = scene.update; G.name = 'living'; G.add(life.object); scene.object.add(G); scene.life = life; let t = -1; life.grown = 0;

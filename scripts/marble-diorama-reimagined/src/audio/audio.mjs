@@ -20,9 +20,11 @@ const WORLDS = {
   papersky: { mats: family('paper', { rail: 'wood' }), room: { size: 1.6, bright: 0.4 }, wet: 0.14, music: 1.02, amb: 1.1, fx: 0.84 },
   sweetshop: { mats: family('candy'), room: { size: 0.5, bright: 0.8 }, wet: 0.15, music: 1, amb: 0.9, fx: 1.04 },
   starglass: { mats: family('glass'), room: { size: 2.8, bright: 0.65, pre: 0.02 }, wet: 0.3, music: 1, amb: 1, fx: 0.93 },
+  railway: { mats: family('wood', { floor2: 'snow', side: 'snow', sticky: 'snow', bouncy: 'snow', channel: 'metal', rail: 'metal' }), room: { size: 0.8, bright: 0.3 }, wet: 0.13, music: 1.12, amb: 1, fx: 1.14 },      // boards, rails, and snow that swallows the echo
+  classic: { mats: family('porcelain', { sticky: 'paper', bouncy: 'candy' }), room: { size: 1.9, bright: 0.5, pre: 0.018 }, wet: 0.2, music: 1.15, amb: 1, fx: 1.1 },      // glazed mosaic in a dark museum hall
   dream: { mats: family('wood', { floor2: 'porcelain', ramp: 'paper', channel: 'glass', side: 'paper', accent: 'candy', bouncy: 'candy', sticky: 'candy' }), room: { size: 2.1, bright: 0.45, pre: 0.015 }, wet: 0.26, music: 1, amb: 1.1 },
 };
-const FAMILIES = ['wood', 'metal', 'porcelain', 'paper', 'candy', 'glass'];
+const FAMILIES = ['wood', 'metal', 'porcelain', 'paper', 'candy', 'glass', 'snow'];
 // loop: recorded roll and its pitch; lp: low-pass at rest and at full speed; gr: grain band-pass at rest and full speed, level
 const ROLL = {
   wood: { loop: 'roll_wood', rate: 1, gain: 1, lp: [300, 5200], gr: [380, 1500, 0.55], body: 0.5, joint: 0.5, jointRate: 1.25 },
@@ -31,6 +33,7 @@ const ROLL = {
   paper: { loop: 'roll_paper', rate: 0.95, gain: 1.15, lp: [240, 3000], gr: [1300, 3000, 0.6], body: 0.7, joint: 0.45, jointRate: 1.2 },
   candy: { loop: 'roll_glass', rate: 1.28, gain: 0.85, lp: [420, 6800], gr: [1000, 3400, 0.36], body: 0.5, joint: 0.4, jointRate: 1.1 },
   glass: { loop: 'roll_glass', rate: 1, gain: 1, lp: [360, 7800], gr: [700, 2900, 0.3], body: 0.45, joint: 0.32, jointRate: 1.15 },
+  snow: { loop: 'roll_snow', rate: 0.9, gain: 1, lp: [380, 6000], gr: [900, 2400, 0.4], body: 0.6, joint: 0, jointRate: 1 },       // no seams under snow
 };
 // how a surface slot bends its family's rolling sound: gain, brightness, pitch, grain, joints
 const SLOT = {
@@ -47,6 +50,8 @@ export const GROUPS = {
   crystal: ['crystal', 'crystal2', 'crystal3'], crystals: ['crystals', 'crystals2'], timeup: ['timeup', 'timeup2', 'timeup3'],
   goal: ['goal1', 'goal3', 'goal4', 'goal5'], record: ['record', 'record2', 'record3'], gold: ['gold', 'gold2', 'gold3'], clean: ['clean', 'clean2'],
 };
+// lines for something that comes round again and again: seconds before they may be said once more, whatever their priority
+const REST = { train: 25, ontime: 25, w_classic: 300 };                     // six courses share the last one: turning the discs must not repeat it
 const MUSIC_TRIM = 0.62, MAX_HITS = 10, MAX_SHOTS = 30, KEEP_TRACKS = 3;
 
 export class GameAudio {
@@ -489,6 +494,7 @@ export class GameAudio {
       case 'tick': this.play('tick', { gain: lerp(1, 0.5, clamp((e.left ?? 5) / 10)), rate: lerp(1.25, 1, clamp((e.left ?? 5) / 10)), vary: 0.01, wet: 0.4 }); break;
       case 'timeup': this._setHurry(false); this._dip(0.25, 1.4, 1); if (this._due('timeup-sound', 3000)) this.play('timeup', { gain: 1, vary: 0 }); break;
       case 'time': this.play((e.s ?? 1) >= 0 ? 'bonus' : 'penalty', { gain: 0.6, vary: 0, pos }); break;
+      case 'award': this.play('bonus', { gain: 0.75, rate: this.score.tune(0, false), vary: 0, pos }); break;
       case 'squash': this.play('squash', { gain: 1, vary: 0.12, pos }); break;
       case 'steelie': this.play('body_metal', { gain: 0.7, rate: 0.42, vary: 0, pos }); this.play('void', { gain: 0.35, rate: 1.3, pos }); break;
       case 'clash': this.play('clash', { gain: clamp((e.speed ?? 9) / 11, 0.35, 1), vary: 0.06, pos, hit: true }); break;
@@ -514,11 +520,31 @@ export class GameAudio {
       default: this.play('fall', { gain: 1, pos }); if (sea) this.play('splash', { gain: 1, rate: 0.85, vary: 0.08, pos, when: this.ctx.currentTime + 0.12 }); break;
     }
   }
-  /** Small sounds made by the scenery: a bell that was struck, a bar of the xylophone. */
+  /** Small sounds made by the scenery, asked for with stage.onDecor(name, pos, n) from a theme's update; n defaults to 0.
+   *   'bell' a bell that was struck; 'note' bar n (0 to 7) of the xylophone
+   *   'train_whistle' the engine's two-second whistle, at most every 14 s
+   *   'train_bell' one burst (1.2 s) of the crossing bell: ask as often as you like while a gate is down, it rings again when the last
+   *                burst is over and grows quieter the longer it goes on; n = which gate, each keeps its own time
+   *   'train_pass' the train going by (4.3 s, loudest 1.5 s in: ask about that long before it is nearest), at most every 5 s
+   * All are placed at pos, so far trains are faint; a call too far away to be heard does not use up the wait. */
   decor(name, pos, n = 0) {
-    if (!this.ctx || !this._due('decor' + name + n, 70)) return;
+    if (!this.ctx) return;
+    if (String(name).startsWith('train_')) { try { this._train(name, pos, n); } catch (err) { this._oops(`decor ${name}`, err); } return; }
+    if (!this._due('decor' + name + n, 70)) return;
     if (name === 'bell') this.play('bell', { gain: 0.9, vary: 0.01, pos });
     else if (name === 'note') this.play('bar', { gain: 1, rate: semis(-[0, 1, 3, 5, 7, 8, 10, 12][n]), vary: 0, pos });
+  }
+
+  _train(name, pos, n) {
+    const key = name === 'train_bell' ? name + n : name, now = performance.now(), T = (this._trains ||= {}), s = (T[key] ||= { at: -1e9, runs: 0 }), since = now - s.at;
+    const wait = { train_whistle: 14000, train_bell: 1250, train_pass: 5000 }[name];
+    if (!wait || since < wait || (pos && this._place(pos).gain < 0.03)) return;
+    const runs = since < wait * 2 ? s.runs + 1 : 0;                                                       // the same gate, still ringing
+    let shot = null;
+    if (name === 'train_whistle') shot = this.play(name, { rate: this.score.tune(0, false), vary: 0.004, pos });
+    else if (name === 'train_bell') shot = this.play(name, { gain: Math.max(0.3, 0.8 ** runs), vary: 0.006, pos });
+    else shot = this.play(name, { vary: 0.04, pos });
+    if (shot) { s.at = now; s.runs = runs; }
   }
 
   ui(name) {
@@ -565,7 +591,7 @@ export class GameAudio {
     this._wind = { src, f, g, p };
   }
 
-  _rollNoise(fam) { return this._synthBuf(`roll_${fam}`, () => noiseLoop(this.ctx, 3, { wood: 0.7, metal: 0.35, porcelain: 0.4, paper: 0.8, candy: 0.4, glass: 0.45 }[fam], 1, 31)); }
+  _rollNoise(fam) { return this._synthBuf(`roll_${fam}`, () => noiseLoop(this.ctx, 3, { wood: 0.7, metal: 0.35, porcelain: 0.4, paper: 0.8, candy: 0.4, glass: 0.45, snow: 0.55 }[fam], 1, 31)); }
   _makeRoll() {
     const ctx = this.ctx, out = ctx.createGain(), pan = ctx.createStereoPanner?.();
     if (pan) { out.connect(pan); pan.connect(this.n.roll); } else out.connect(this.n.roll);
@@ -678,6 +704,7 @@ export class GameAudio {
     try {
       if (!this.ctx || Math.random() >= chance) return false;
       const V = this._voice, now = this.ctx.currentTime, group = GROUPS[key] ? key : null;
+      if (REST[key] && now - (V.said?.[key] ?? -99) < REST[key]) return false;
       if (V.now) {
         if (priority > V.now.priority) this._hush();
         else { if (priority > 0) V.next = { key, priority, until: now + 3 }; return priority > 0; }
@@ -698,6 +725,7 @@ export class GameAudio {
       this._lastVariant.set(`say-${group}`, key);
       V.groupAt.set(group, asked);
     }
+    if (REST[key]) (V.said ||= {})[key] = asked;
     const line = (V.now = { key, priority });
     const over = () => { if (V.now === line) { V.now = null; V.endedAt = this.ctx.currentTime; this._to(this.n.speechDuck.gain, 1, 0.3); this._to(this.n.rollDuck.gain, 1, 0.3); this._nextLine(); } };
     this._manifestReady.then((m) => (m.voice?.[key] ? this._load(m.voice[key].file, true) : null)).then((buf) => {

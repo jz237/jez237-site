@@ -38,7 +38,7 @@ export class Sim {
       const pose = moverPose(m, 0), body = w.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(...pose.p).setRotation(Q(pose.q)));
       const c = m.ghost ? null : this.collider(this.shapeDesc(m.shape, true), body, m.mat, { kind: 'mover', mover: i });
       for (const f of m.fence) this.collider(RAPIER.ColliderDesc.cuboid(f.size[0] / 2, f.size[1] / 2, f.size[2] / 2).setTranslation(...f.at), body, 'rail', { kind: 'mover', mover: i });
-      return { m, body, c, pose, prev: { p: pose.p, q: pose.q }, solid: 1, shake: 0, touched: -1, fall: 0 };
+      const o = { m, body, c, pose, prev: { p: pose.p, q: pose.q }, solid: 1, shake: 0, touched: -1, fall: 0, open: 0 }; if (m.wake) { o.pose = this.asleep(o, pose); o.prev = { p: o.pose.p, q: o.pose.q }; body.setTranslation(V(o.pose.p), true); } return o;
     });
     this.props = course.props.map((p, i) => {
       const body = w.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(...p.pos).setRotation(Q(p.quat)).setLinearDamping(0.05).setAngularDamping(0.15).setSleeping(true));
@@ -85,6 +85,7 @@ export class Sim {
   }
   stepMover(o, i, dt) {
     const m = o.m; o.prev = { p: o.pose.p, q: o.pose.q }; o.pose = moverPose(m, this.t, { p: null, q: null });
+    if (m.wake) { const w = m.wake, on = this.marbles.some((q) => (q.mode === MODE.rolling || q.mode === MODE.dizzy) && w.boxes.some((b) => inBox(b, q.p))); o.open = clamp(o.open + (on ? dt / w.rise : -dt / w.fall)); o.pose = this.asleep(o, o.pose); }
     if (m.blink) { const s = blinkState(m.blink, this.t); if (s < 0.5 && o.solid >= 0.5) { o.c?.setEnabled(false); this.emit('blink', { pos: o.pose.p, on: false }); } if (s >= 0.5 && o.solid < 0.5) { o.c?.setEnabled(true); this.emit('blink', { pos: o.pose.p, on: true }); } o.solid = s; }
     if (m.crumble && o.touched >= 0) {
       const age = this.t - o.touched, d = m.crumble.delay ?? 0.9, back = m.crumble.respawn ?? 5;
@@ -94,6 +95,8 @@ export class Sim {
     }
     if (o.fall) o.body.setTranslation(V(o.pose.p), true); else { o.body.setNextKinematicTranslation(V(o.pose.p)); o.body.setNextKinematicRotation(Q(o.pose.q)); }
   }
+  /** A piece with `wake: {boxes, rise, fall, sink}` lies `sink` units under its place until a marble enters one of the boxes, comes up within `rise` seconds and goes down again when all have left. */
+  asleep(o, pose) { return { p: add(pose.p, [0, -o.m.wake.sink * (1 - o.open * o.open * (3 - 2 * o.open)), 0]), q: pose.q }; }
   // Which surface is underfoot, its normal, its velocity at the contact and what else is being touched.
   // The shoulder of a guard rail is not ground: if it were, the drive would push a marble straight up and over it.
   probe(m) {
@@ -111,7 +114,7 @@ export class Sim {
   controlMarble(m, input, dt) {
     if (m.mode === MODE.hidden || m.mode === MODE.broken) return;
     const b = m.body, c = this.course, ty = m.type; m.p = A(b.translation()); m.v = A(b.linvel());
-    const g = this.probe(m), v = m.v; m.wasGrounded = m.grounded; m.grounded = !!g; m.air = g ? 0 : m.air + dt;
+    const g = this.probe(m), v = m.v; m.wasGrounded = m.grounded; m.grounded = !!g; if (g && !m.wasGrounded) m.hang = m.air; /* how long the jump was that ends here */ m.air = g ? 0 : m.air + dt;
     if (g) {
       m.n = g.n; m.ground = g.info;
       const body = g.other.parent(), was = m.support, on = g.info.mover ?? -1; m.support = [0, 0, 0];
@@ -141,7 +144,7 @@ export class Sim {
       F = add(F, mul(vt, -(1.15 + (sp < 1.5 ? 1.4 : 0)) * (surf.grip ?? 1)));
     }
     if (m.grounded) {
-      if (reversed) { const gv = [0, -c.gravity, 0], gt = sub(gv, mul(n, dot(gv, n))); F = add(F, mul(gt, -2)); } // everything you know is wrong
+      if (reversed) { const gv = [0, -c.gravity, 0], h = c.slope < 0 && c.slope !== -1 && il > 0.02 ? m.touch.reduce((a, q) => (q.n[1] > 0.75 && q.info.mat !== 'rail' && q.n[0] * ix + q.n[2] * iz < a[0] * ix + a[2] * iz - 1e-3 ? q.n : a), n) : n /* in a crease between two hills the one it is pushed against pulls it up, or it would sit there for good */, gt = sub(gv, mul(h, dot(gv, h))); F = add(F, mul(gt, -1 - Math.abs(c.slope || 1))); } // everything you know is wrong. slope: -0.6 pulls uphill with six tenths of the weight
       if (surf.drag) F = add(F, mul(vt, -surf.drag));
       if (m.mode === MODE.finished) F = add(F, mul(vt, -4));
     }
@@ -150,17 +153,29 @@ export class Sim {
     b.applyImpulse(V(mul(F, mass * dt)), true); m.vBefore = v;
   }
   zoneOf(kind, p) { for (const z of this.course.zones) if (z.kind === kind && inBox(z.box, p)) return true; return false; }
-  zoneActive(z, t = this.t) { if (!z.period) return true; const x = ((((t / z.period + (z.phase || 0)) % 1) + 1) % 1); return x < (z.on ?? 1); }
+  zoneActive(z, t = this.t) { if (z.with) return this.movers.find((o) => o.m.id === z.with).open >= 1; /* works while the piece it belongs to is awake */ if (!z.period) return true; const x = ((((t / z.period + (z.phase || 0)) % 1) + 1) % 1); return x < (z.on ?? 1); }
   applyZone(z, m, F) {
     const cur = this.zoneF || F, p = m.p;
     if (z.kind === 'wind') { if (inBox(z.box, p) && this.zoneActive(z)) this.zoneF = add(cur, z.force); return; }
     if (z.kind === 'well') { const d = sub(z.pos, p), l = len(d); if (l < z.r && l > 0.2) { if (!(m.shield > this.t && len(m.v) < 4)) this.zoneF = add(cur, mul(d, (z.pull * (1 - l / z.r) ** 1.2) / l)); /* no tug on a marble that has only just come back */ if (z.core && l < z.core) this.kill(m, 'void'); } return; }
-    if (z.kind === 'hazard') { if (inBox(z.box, p) && m.mode !== MODE.finished) this.kill(m, z.cause); return; }
+    if (z.kind === 'hazard') { if (inBox(z.box, p) && m.mode !== MODE.finished && (!z.with || this.zoneActive(z))) this.kill(m, z.cause); return; }
     if (z.kind === 'reverse' || !inBox(z.box, p)) return;
+    if (z.kind === 'award') return this.award(z, m);
     const key = this.course.zones.indexOf(z); if ((m.cooldown[key] || 0) > this.t) return;
     if (z.kind === 'boost') { const s = dot(m.v, z.dir); if (s < z.speed) m.body.setLinvel(V(add(sub(m.v, mul(z.dir, s)), mul(z.dir, z.speed))), true); m.cooldown[key] = this.t + 0.35; m.push = { dir: z.dir, until: this.t + 0.3 }; this.emit('boost', { i: m.i, pos: p, dir: z.dir }); }
     else if (z.kind === 'bounce') { m.body.setLinvel({ x: m.v[0], y: z.up, z: m.v[2] }, true); m.cooldown[key] = this.t + 0.4; m.peakY = p[1]; m.soft = this.t + 6; this.emit('bounce', { i: m.i, pos: p }); }
+    else if (z.hold && !this.held(z, m)) return; // a catapult that first catches the marble
     else if (z.kind === 'launch') { const d = sub(z.to, p), t = z.t; m.body.setLinvel({ x: d[0] / t, y: d[1] / t + 0.5 * this.course.gravity * t, z: d[2] / t }, true); m.flight = t * 0.96; m.cooldown[key] = this.t + 1; m.soft = this.t + t + 0.6; this.emit('launch', { i: m.i, pos: p, to: z.to, dur: t }); }
+  }
+  /** Points for a feat, once per marble and `group`: for landing here out of a real jump, or with z.pass for coming through. points: one number, or one for every strip of z.step units along z.axis from z.from on. */
+  award(z, m) {
+    if (this.phase !== 'run' || (m.mode !== MODE.rolling && m.mode !== MODE.dizzy) || (!z.pass && !(m.grounded && !m.wasGrounded && m.hang > 0.2)) || (m.won ||= {})[z.group]) return;
+    const L = [z.points].flat(), k = L.length > 1 ? clamp(Math.floor((m.p[z.axis === 'x' ? 0 : 2] - z.from) / z.step), 0, L.length - 1) : 0; m.won[z.group] = true; m.score += L[k]; this.emit('award', { i: m.i, pos: m.p, points: L[k], group: z.group });
+  }
+  /** Keeps a marble in the middle of a catapult for z.hold seconds. True when it is time to let fly. */
+  held(z, m) {
+    const C = m.caught, b = z.box; if (!C || C.z !== z || this.t > C.until + 0.2) { m.caught = { z, until: this.t + z.hold }; this.emit('caught', { i: m.i, pos: m.p }); } else if (this.t >= C.until) { m.caught = null; return true; }
+    m.flight = 0.05; m.body.setLinvel({ x: (b.x + b.w / 2 - m.p[0]) * 9, y: m.v[1], z: (b.z + b.d / 2 - m.p[2]) * 9 }, true); return false;
   }
   afterStep(m, dt) {
     if (m.mode === MODE.hidden) return;
@@ -290,7 +305,7 @@ export class Sim {
     out[0] = this.t; let k = 1; const put = (p, q, a = 0, b = 0, c = 0) => { out[k] = p[0]; out[k + 1] = p[1]; out[k + 2] = p[2]; out[k + 3] = q[0]; out[k + 4] = q[1]; out[k + 5] = q[2]; out[k + 6] = q[3]; out[k + 7] = a; out[k + 8] = b; out[k + 9] = c; k += STRIDE; };
     const body = (b) => { const p = b.translation(), q = b.rotation(); return [[p.x, p.y, p.z], [q.x, q.y, q.z, q.w]]; };
     for (const m of this.marbles) { const [p, q] = body(m.body); put(p, q, m.mode, m.grounded ? 1 : 0, len(m.v)); }
-    for (const o of this.movers) put(o.pose.p, o.pose.q, o.solid, o.shake, o.touched >= 0 ? 1 : 0);
+    for (const o of this.movers) put(o.pose.p, o.pose.q, o.solid, o.shake, o.m.wake ? o.open : o.touched >= 0 ? 1 : 0);
     for (const o of this.props) { const [p, q] = body(o.body); put(p, q); }
     for (const a of this.actors) put(a.p, a.q, a.mode, a.param || 0, a.scale ?? 1);
     return out;

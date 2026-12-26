@@ -1,6 +1,7 @@
 """Rebuild assets/{music,voice,sfx} + assets/audio.json from the raw ElevenLabs downloads.
-   python tools/audio-build.py <raw-dir> <loops.json> [music] [voice | voice2] [sfx]
-raw-dir holds music/<theme>.mp3, voice/v1..v10.mp3, sfx/<key>[_n].mp3; loops.json comes from tools/audio-loops.py.
+   python tools/audio-build.py <raw-dir> <loops.json> [music] [voice | voice2] [sfx] [round3]
+round3 only adds the seventh world and the classics (2026-12-26) to what is there; it changes no other file. After a full rebuild, run it too.
+raw-dir holds music/<theme>.mp3, voice/v1..v10.mp3 (round3: v11 v12), sfx/<key>[_n].mp3; loops.json comes from tools/audio-loops.py.
 
 Loops: the crossfade is baked into the PCM and the file is extended periodically past both loop points.
 Playing it with AudioBufferSourceNode.loop between loopStart and loopEnd is therefore seamless even when a
@@ -52,11 +53,12 @@ def bake_loop(x, s, n, fade, intro, post):
     lead = x[s - intro:s].copy() if intro is not None else None
     return body, lead, np.concatenate([body] * (1 + post // n))[:post]
 
-def settle(path, x_sr, m):
-    """The mp3 encodes the two copies of the join slightly differently: slide both points together to where they agree best."""
+def settle(path, x_sr, m, back=.12):
+    """The mp3 encodes the two copies of the join slightly differently: slide both points together to where they agree best.
+    back=0 only looks behind the join, where both copies are the same audio: for tracks whose blend is still under way just before it."""
     y = load(path, 1, x_sr)[:, 0]
     a, b = round(m['loopStart'] * x_sr), round(m['loopEnd'] * x_sr)
-    d = np.arange(-int(.12 * x_sr), int(.12 * x_sr)); d = d[(b + d + 3 < len(y)) & (a + d > 3)]
+    d = np.arange(-int(back * x_sr), int(.12 * x_sr)); d = d[(b + d + 3 < len(y)) & (a + d > 3)]
     cost = sum(np.abs(y[a + d + j] - y[b + d + j]) for j in (-2, -1, 0, 1, 2))
     q = int(d[cost.argmin()])
     m['loopStart'], m['loopEnd'] = round((a + q) / x_sr, 6), round((b + q) / x_sr, 6)
@@ -68,7 +70,7 @@ def seam(x, a, b, w=2048):
     return dict(levelDb=round(20 * np.log10(rms(left) / rms(right)), 2), step=round(float(j), 3))
 
 # ------------------------------------------------------------------ music
-def build_music(raw, loops):
+def build_music(raw, loops, back=.12):
     out = {}
     for k, L in loops.items():
         sr = 48000
@@ -82,7 +84,7 @@ def build_music(raw, loops):
         save(f'{ASSETS}/music/{k}.mp3', y, 112, sr, f'alimiter=limit={db(-3):.4f}:level=false:attack=4:release=60' if np.abs(y).max() > db(-1.5) else None)
         out[k] = dict(file=f'music/{k}.mp3', gain=1, bpm=round(L['bpm'], 2), beat=round(60 / L['bpm'], 5), bars=L['bars'],
                       loopStart=round(s / sr, 5), loopEnd=round((s + n) / sr, 5), firstBeat=round((L['start'] % (60 / L['bpm'])), 4))
-        settle(f'{ASSETS}/music/{k}.mp3', sr, out[k])
+        settle(f'{ASSETS}/music/{k}.mp3', sr, out[k], back)
         print('music', k, out[k], 'seam', seam(y, s, s + n), 'gain dB', round(20 * np.log10(g), 1))
     return out
 
@@ -137,12 +139,19 @@ def cut(x, loud, h, a, b, before, after):
 
 VOICE_FILTER = f'highpass=f=70,alimiter=limit={db(-1.5):.4f}:level=false:attack=3:release=50'
 
-def build_round2(raw):
+# third round (2026-12-26): Snowbound Junction, the six classics, the champion's ghost. One prompt, two takes: v11 v12.
+ROUND3 = [
+    [('w_railway', 'Snowbound Junction. I may have made just one more.', (.11, 4.79), (.12, 4.79)), ('w_classic', 'The six classics. Older than I am.', (5.56, 8.59), (5.49, 8.52)),
+     ('champion', "The champion's ghost. Try to keep up.", (9.22, 11.53), (9.15, 11.81)), ('beaten', 'You beat the champion!', (12.14, 13.66), (12.29, 13.81)),
+     ('outrun', 'The ghost was quicker. This time.', (14.12, 16.15), (14.27, 16.35)), ('campaign', 'All six classics. Just as they used to be rolled.', (16.73, 20.18), (16.92, 20.32)),
+     ('train', 'Mind the train!', (20.60, 21.41), (20.75, 21.54)), ('ontime', 'Right on time.', (21.90, 22.87), (21.98, 22.99))]]
+
+def build_takes(raw, rounds=ROUND2, first=5):
     out = {}
-    for p, lines in enumerate(ROUND2):
+    for p, lines in enumerate(rounds):
         takes = []
         for q in (0, 1):
-            x = load(f'{raw}/voice/v{5 + p * 2 + q}.mp3'); h = SR // 200
+            x = load(f'{raw}/voice/v{first + p * 2 + q}.mp3'); h = SR // 200
             e = np.array([rms(x[j:j + h]) for j in range(0, len(x) - h, h)])
             takes.append((x, e > e.max() * db(-42), h))
         for n, line in enumerate(lines):
@@ -267,9 +276,13 @@ def build_sfx(raw):
         base = k.rsplit('_', 1)[0] if k[-1].isdigit() else k
         g = out.setdefault(base, dict(files=[], gain=GAIN.get(base, 1)))
         g['files'].append(f'sfx/{k}.mp3'); g['duration'] = round(max(g.get('duration', 0), len(y) / SR), 3)
-    loops = [(f'amb_{k}', 2, v, 96, 1.0) for k, v in AMB.items()] + [(f'roll_{k}', 1, -20, 96, .25) for k in ('wood', 'metal', 'porcelain', 'paper', 'glass')]
+    out.update(build_loops(raw, [(f'amb_{k}', 2, v, 96, 1.0) for k, v in AMB.items()] + [(f'roll_{k}', 1, -20, 96, .25) for k in ('wood', 'metal', 'porcelain', 'paper', 'glass')]))
+    return out
+
+def build_loops(raw, loops, get=None):
+    out = {}
     for k, ch, target, kbps, fade in loops:
-        x = tidy(load(f'{raw}/sfx/{k}.mp3', ch))
+        x = tidy(get(k, ch) if get else load(f'{raw}/sfx/{k}.mp3', ch))
         if k.startswith('roll_'):                                        # flatten knocks so constant speed sounds constant
             h = int(.03 * SR); env = np.sqrt(np.convolve(x[:, 0] ** 2, np.hanning(h) / np.hanning(h).sum(), 'same')) + 1e-5
             x = x * (np.median(env) / env)[:, None] ** .8
@@ -285,13 +298,49 @@ def build_sfx(raw):
         print('loop', k, out[k], 'seam', seam(y, int(.3 * SR), int(.3 * SR) + n), 'rms', round(20 * np.log10(rms(y)), 1), 'pk', round(20 * np.log10(np.abs(y).max()), 1))
     return out
 
+# ------------------------------------------------------------------ round 3: the railway, the classics
+def build_round3(raw):
+    get = lambda k, ch=1: load(f'{raw}/sfx/{k}.mp3', ch)
+    seg = lambda x, a, b: x[int(a * SR):int(b * SR)]
+    pcm = {}
+    # snow gives way: the thump of something heavy in something soft, and a handful of real crunches out of the rolling take
+    roll = tidy(get('roll_snow')); roll = roll / np.abs(roll).max()
+    e = np.convolve(roll[:, 0] ** 2, np.ones(int(.05 * SR)), 'same'); spots = []
+    for i in np.argsort(-e[int(1 * SR):int(6.4 * SR)])[::1] + SR:            # the three loudest moments, well apart
+        if all(abs(i - j) > .35 * SR for j in spots): spots.append(int(i))
+        if len(spots) == 3: break
+    for q, (i, f, tau) in enumerate(zip(spots, (150, 132, 170), (.034, .045, .028))):
+        y = roll[i - int(.02 * SR):i + int(.2 * SR)]; y = y / np.sqrt((y ** 2).mean()) * .16
+        n = len(y); t = np.arange(n) / SR; crunch = np.tanh(y * 1.6) * (np.exp(-t / .045) * np.minimum(1, t / .0015))[:, None]
+        pcm[f'hit_snow_{q + 1}'] = (ramp(mix(.22, (0, 1, crunch), (0, .42, tone(f, .2, tau, 1, f * .5))), .3, 70), -4)
+    pcm['train_whistle'] = (ramp(seg(tidy(get('train_whistle')), .06, 1.74), 60, 260), -4)
+    y = seg(tidy(get('train_bell')), .1, 1.45); y = y[max(0, np.argmax(np.abs(y) > np.abs(y).max() * .09) - 88):]; pcm['train_bell'] = (ramp(y, .5, 350), -2)
+    y = seg(tidy(get('train_pass')), .35, 4.6); y = y / np.sqrt((seg(y, 1.1, 2.2) ** 2).mean()) * db(-17); pcm['train_pass'] = (ramp(np.tanh(y * 1.25) / 1.25, 350, 900), -2)     # a few loud clicks on the rail joints would keep all the rest quiet
+    out = {}
+    for k, (y, pk) in pcm.items():
+        y = ramp(y / np.abs(y).max() * db(pk), .3, 12); save(f'{ASSETS}/sfx/{k}.mp3', y, 96)
+        base = k.rsplit('_', 1)[0] if k[-1].isdigit() else k; g = out.setdefault(base, dict(files=[], gain=GAIN3.get(base, 1)))
+        g['files'].append(f'sfx/{k}.mp3'); g['duration'] = round(max(g.get('duration', 0), len(y) / SR), 3); print('sfx', k, round(len(y) / SR, 2), 's rms', round(20 * np.log10(rms(y)), 1))
+    def source(k, ch):
+        x = get(k, ch)
+        if k == 'roll_snow': return seg(x, 1.4, 6.3)                       # the marble comes to rest at both ends of the take
+        if k == 'amb_railway': m = x.mean(1, keepdims=True); x = m + (x - m) * .6     # the take is half out of phase: on one speaker it would fade away
+        return x
+    out.update(build_loops(raw, [('amb_railway', 2, AMB3['railway'], 96, 1.0), ('amb_classic', 2, AMB3['classic'], 96, 1.0), ('roll_snow', 1, -20, 96, .25)], source))
+    return out
+GAIN3 = dict(train_whistle=.4, train_bell=.45, train_pass=.55)
+AMB3 = dict(railway=-31, classic=-32)
+
 if __name__ == '__main__':
     raw, loops, which = sys.argv[1], json.load(open(sys.argv[2])), sys.argv[3:] or ['music', 'voice', 'sfx']
     path = f'{ASSETS}/audio.json'
     man = json.load(open(path, encoding='utf8')) if os.path.exists(path) else {}
     man['version'] = 1
     if 'music' in which: man['music'] = build_music(raw, loops)
-    if 'voice' in which: man['voice'] = even({k: v for k, v in {**build_voice(raw), **build_round2(raw)}.items() if k not in RETIRED})
-    elif 'voice2' in which: man['voice'] = even({k: v for k, v in {**man['voice'], **build_round2(raw)}.items() if k not in RETIRED})   # only the second round's takes at hand
+    if 'voice' in which: man['voice'] = even({k: v for k, v in {**build_voice(raw), **build_takes(raw)}.items() if k not in RETIRED})
+    elif 'voice2' in which: man['voice'] = even({k: v for k, v in {**man['voice'], **build_takes(raw)}.items() if k not in RETIRED})   # only the second round's takes at hand
     if 'sfx' in which: man['sfx'] = build_sfx(raw)
+    if 'round3' in which:
+        man['music'].update(build_music(raw, {k: v for k, v in loops.items() if k in ('railway', 'classic')}, 0))
+        man['voice'].update(even(build_takes(raw, ROUND3, 11))); man['sfx'].update(build_round3(raw))
     json.dump(man, open(path, 'w', encoding='utf8'), indent=1, ensure_ascii=False)

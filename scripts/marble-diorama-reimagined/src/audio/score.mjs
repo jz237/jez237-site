@@ -9,6 +9,7 @@ const semis = (n) => 2 ** (n / 12);
 export const KEYS = {
   cabinet: [7, false], workbench: [11, false], clockwork: [7, false], porcelain: [2, true],
   papersky: [9, false], sweetshop: [5, false], starglass: [1, true], dream: [0, true],
+  railway: [2, true], classic: [0, false],
 };
 // Semitones above the tonic. Three crystals make one sentence: each phrase starts and ends higher, and only the third comes home.
 const PHRASES = {
@@ -27,6 +28,7 @@ const BELLS = {
   clockwork: [[[1, 1, 0.95], [2, 0.3, 0.5], [6.27, 0.18, 0.16]], 0.001], porcelain: [[[1, 1, 0.8], [3, 0.32, 0.4], [5, 0.14, 0.14]], 0.001],
   papersky: [[[1, 1, 0.6], [2, 0.36, 0.32], [3, 0.14, 0.2]], 0.008], sweetshop: [[[1, 1, 0.3], [3, 0.3, 0.12], [6.1, 0.12, 0.05]], 0.001],
   starglass: [[[1, 1, 1.2], [2, 0.2, 0.8], [3.01, 0.08, 0.5]], 0.022], dream: [[[1, 0.7, 1], [1.005, 0.5, 1], [2.01, 0.2, 0.6], [4.1, 0.1, 0.2]], 0.006],
+  railway: [[[1, 1, 0.75], [2.76, 0.28, 0.3], [5.4, 0.12, 0.1]], 0.001], classic: [[[1, 1, 0.5], [2, 0.3, 0.34], [7, 0.13, 0.045]], 0.001],     // a cold little station chime; an arcade's electric bell
 };
 const BASE = 79;                                          // G5, the middle of the range the phrases use, so no copy is bent far
 

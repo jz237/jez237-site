@@ -24,7 +24,7 @@ export const gem = (on) => svg('<path class="body" d="M12 1.500 20.500 10 12 22.
 export const gems = (mask, n = 3) => { const w = h('span.gems', { role: 'img', 'aria-label': `${[0, 1, 2].filter((k) => mask & (1 << k)).length} of ${n} crystals` }); for (let k = 0; k < n; k++) w.append(gem(mask & (1 << k))); return w; };
 /** A name whose hyphenated words stay in one piece when it wraps. */
 export const named = (t) => String(t).split(/(\S+-\S+)/).map((w, i) => (i % 2 ? h('span.nb', {}, w) : w));
-export const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI'];
+export const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII'];
 export const thousands = (n) => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 export const focusables = (root) => [...root.querySelectorAll('button,a[href],input,select,textarea,[tabindex="0"]')].filter((e) => !e.disabled && !e.closest('[inert],[hidden]') && e.getClientRects().length);
 /** The control that lies in a direction, or null. Something level with where you are (left, right) or in the same column

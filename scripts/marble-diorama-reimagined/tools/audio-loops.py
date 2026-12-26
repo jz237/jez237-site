@@ -1,8 +1,8 @@
-"""Find musically seamless loop points: python tools/audio-loops.py <raw-music-dir> <out.json>"""
+"""Find musically seamless loop points: python tools/audio-loops.py <raw-music-dir> <out.json> [names,…]   (only the names given, or every track found in the folder)"""
 import json, os, subprocess, sys
 import numpy as np
 
-NOMINAL = dict(cabinet=76, workbench=112, clockwork=124, porcelain=116, papersky=130, sweetshop=138, starglass=134, dream=118)
+NOMINAL = dict(cabinet=76, workbench=112, clockwork=124, porcelain=116, papersky=130, sweetshop=138, starglass=134, dream=118, railway=126, classic=120)
 SR, HOP, WIN = 24000, 240, 1024
 
 def load(path, sr, ch):
@@ -41,10 +41,11 @@ def tempo(flux, nominal):
 
 def cos(a, b): return float((a * b).sum() / (np.linalg.norm(a) * np.linalg.norm(b) + 1e-9))
 
-def main(src, out):
+def main(src, out, only=''):
     res = {}
     fps = SR / HOP
     for name, nominal in NOMINAL.items():
+        if only and name not in only.split(',') or not only and not os.path.exists(os.path.join(src, name + '.mp3')): continue
         x = load(os.path.join(src, name + '.mp3'), SR, 1)[:, 0]
         log, flux, chroma = features(x)
         lz = log - log.mean(0)
@@ -56,7 +57,7 @@ def main(src, out):
         pre, post = int(2.0 * fps), int(3.0 * fps)
         for bars in range(8, 64, 4):  # at least ~half of the track, so the loop does not wear thin
             L = bars * 4 * beat
-            if L < .5 * dur: continue
+            if L < .49 * dur: continue
             for k in range(int((dur * .5 - off) / beat)):
                 s = off + k * beat
                 if s < 2.05 or s + L > dur - 3.1: continue
@@ -76,4 +77,4 @@ def main(src, out):
         print(name, res[name])
     json.dump(res, open(out, 'w'), indent=1)
 
-main(*sys.argv[1:3])
+main(*sys.argv[1:4])

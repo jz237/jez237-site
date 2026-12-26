@@ -45,7 +45,7 @@ export class Input {
   recentre() { this.rest = null; }
   pads() { try { return [...(navigator.getGamepads?.() || [])].filter((p) => p && p.connected && p.axes.length >= 2); } catch { return []; } }
   /** Menu navigation from a pad: returns the newly pressed directions and buttons. */
-  poll() { const P = this.pads()[0], now = {}, hit = []; if (P) { const b = (k) => !!P.buttons[k]?.pressed; Object.assign(now, { up: b(12) || P.axes[1] < -0.6, down: b(13) || P.axes[1] > 0.6, left: b(14) || P.axes[0] < -0.6, right: b(15) || P.axes[0] > 0.6, ok: b(0), back: b(1), restart: b(3), start: b(9), photo: b(8), prev: b(4), next: b(5) }); for (const k in now) if (now[k] && !this.pad[k]) hit.push(k); } this.pad = now; return hit; }
+  poll() { const P = this.pads()[0], now = {}, hit = []; if (P) { const b = (k) => !!P.buttons[k]?.pressed; Object.assign(now, { up: b(12) || P.axes[1] < -0.6, down: b(13) || P.axes[1] > 0.6, left: b(14) || P.axes[0] < -0.6, right: b(15) || P.axes[0] > 0.6, ok: b(0), back: b(1), restart: b(3), shelf: b(2), start: b(9), photo: b(8), prev: b(4), next: b(5) }); for (const k in now) if (now[k] && !this.pad[k]) hit.push(k); } this.pad = now; return hit; }
   /** One player's controls this frame. at: the marble on screen in CSS pixels, for hold-and-point. */
   read(i, dt, at) {
     const o = this.out[i], K = this.keys, two = this.players > 1; let x = 0, y = 0, analog = false, turbo = false, brake = false; for (const [m, who] of [[LEFT, 0], [RIGHT, 1]]) if (!two || who === i) for (const k in m) if (K.has(k)) { x += m[k][0]; y += m[k][1]; }

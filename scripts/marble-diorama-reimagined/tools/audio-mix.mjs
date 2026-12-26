@@ -1,9 +1,10 @@
 // Records what the real game plays while the autopilot rolls each world, whole mix and separate parts, and measures it.
-//   node tools/audio-mix.mjs [world,world] [--keep] [--out tmp/mix] [--quality 0]      needs ffmpeg; about a minute a world, three at a time
+//   node tools/audio-mix.mjs [world,world] [--keep] [--out tmp/mix] [--quality 0] [--jobs 3]      needs ffmpeg; about a minute a world, three browsers at a time
+// Any course id will do (classic-beginner …); by default the seven worlds and one classic, since the six classics share their sound.
 // Prints per world: integrated loudness of the race (LUFS), true peak, the level of music, effects and voice on their own,
 // how far the music steps back under the voice, and the loudness of the last seconds. Exits with 1 when a target is missed.
 import { serve, launch, open, arg } from './play.mjs'; import { spawnSync } from 'node:child_process'; import { mkdir, writeFile, rm } from 'node:fs/promises';
-const ALL = ['practice', 'beginner', 'intermediate', 'aerial', 'silly', 'ultimate'], out = String(arg('out', 'tmp/mix')), PARTS = ['mix', 'music', 'sfx', 'voice'];
+const ALL = ['practice', 'beginner', 'intermediate', 'aerial', 'silly', 'ultimate', 'express', 'classic-practice'], out = String(arg('out', 'tmp/mix')), PARTS = ['mix', 'music', 'sfx', 'voice'];
 const ids = process.argv[2] && !process.argv[2].startsWith('--') ? process.argv[2].split(',') : ALL;
 /** In the page: four lossless recorders on the audio thread, so a slow frame cannot tear the recording. */
 export const RECORD = () => {
@@ -21,7 +22,7 @@ export const lufs = (f, from = 0, len = 1e4) => { const e = ff('-ss', String(fro
 export const db = (x, a = 0, z = x.length) => { let s = 0; a = Math.max(0, a | 0); z = Math.min(x.length, z | 0); for (let i = a; i < z; i++) s += x[i] * x[i]; return 10 * Math.log10(s / Math.max(1, z - a) + 1e-12); };
 export async function record(b, url, id, end = 'MM.state==="results"') {
   const g = await open(b, url, { size: [640, 360], query: `qa=1&noidle=1&autoplay=1&quality=${arg('quality', 0)}` }), ev = (f, a) => g.page.evaluate(f, a); await g.ready();
-  await ev(() => MM.game.audio.unlock()); await ev((i) => MM.game.pick(i), ALL.indexOf(id)); await g.until('!MM.game.presenting', 60000); await ev(() => MM.go('play')); await g.until('MM.state==="race"', 40000); await ev(RECORD); await g.until(end, 150000); await g.page.waitForTimeout(400);
+  await ev(() => MM.game.audio.unlock()); await ev(async (id) => { const G = MM.game; if (!G.items.some((x) => x.id === id)) await G.shelf(id.startsWith('classic-') ? 'classics' : 'worlds'); await G.pick(G.items.findIndex((x) => x.id === id)); }, id); await g.until('!MM.game.presenting', 60000); await ev(() => MM.go('play')); await g.until('MM.state==="race"', 40000); await ev(RECORD); await g.until(end, 150000); await g.page.waitForTimeout(400);
   const r = { id, log: await ev(() => LOG), t: await ev(() => MM.sim.marbles[0].finishT), errs: await ev(() => MM.game.audio.errors), files: {} };
   for (const k of PARTS) { const f = `${out}/${id}-${k}.webm`; await writeFile(f, Buffer.from(await ev(TAKE, k), 'base64')); r.files[k] = f; } await writeFile(`${out}/${id}.json`, JSON.stringify(r)); await g.ctx.close(); return r;
 }
@@ -33,7 +34,7 @@ export function measure(r) {
 }
 if (process.argv[1].replaceAll('\\', '/').endsWith('tools/audio-mix.mjs')) {
   await mkdir(out, { recursive: true }); const s = await serve(), rows = [], todo = [...ids]; let bad = 0;
-  await Promise.all([0, 1, 2].map(async () => { const b = await launch(); for (let id; (id = todo.shift()); ) { try { const r = await record(b, s.url, id), m = measure(r); if (r.errs.length) { bad++; console.log(id, 'errors', r.errs); } rows.push(m); console.log(id.padEnd(13), `race ${m.race} LUFS, range ${m.LRA}, peak ${m.peak} | music ${m.music}, effects ${m.sfx}, voice ${m.voice} | ${r.t?.toFixed(1)} s | voice over music: ${m.lines.map((l) => `${l[0]} ${(l[1] - l[2]).toFixed(1)}`).join(', ')}`); if (!arg('keep', false)) for (const f of Object.values(r.files)) await rm(f, { force: true }); } catch (e) { bad++; console.log('FAIL', id, String(e.message).slice(0, 500)); } } await b.close(); })); s.close();
+  await Promise.all(Array.from({ length: +arg('jobs', 3) }, async () => { const b = await launch(); for (let id; (id = todo.shift()); ) { try { const r = await record(b, s.url, id), m = measure(r); if (r.errs.length) { bad++; console.log(id, 'errors', r.errs); } rows.push(m); console.log(id.padEnd(13), `race ${m.race} LUFS, range ${m.LRA}, peak ${m.peak} | music ${m.music}, effects ${m.sfx}, voice ${m.voice} | ${r.t?.toFixed(1)} s | voice over music: ${m.lines.map((l) => `${l[0]} ${(l[1] - l[2]).toFixed(1)}`).join(', ')}`); if (!arg('keep', false)) for (const f of Object.values(r.files)) await rm(f, { force: true }); } catch (e) { bad++; console.log('FAIL', id, String(e.message).slice(0, 500)); } } await b.close(); })); s.close();
   if (rows.length > 1) { const L = rows.map((r) => r.race), spread = Math.max(...L) - Math.min(...L); if (spread > 1.5) bad++; console.log(`spread between worlds ${spread.toFixed(1)} LU (1.5 allowed)`); } if (rows.some((r) => r.peak > -0.3)) { bad++; console.log('a peak is too close to full scale'); }
   process.exit(bad ? 1 : 0);
 }

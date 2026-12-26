@@ -6,21 +6,29 @@ import { Kit, U, quality } from './kit.mjs'; import { CameraRig } from './camera
 
 export const QUALITY = ['Low', 'Medium', 'High', 'Ultra'];
 const DEFAULT_GRADE = { saturation: 1.06, contrast: 1.16, lift: [0, 0, 0], gain: [1, 1, 1], vignette: 0.28, grain: 0.025, bloom: 0.22, bloomRadius: 0.4, bloomThreshold: 1.6, dof: 1, gi: 5, ao: 1 };
+const DARK = new THREE.Lighting(); DARK.enabled = false; // for a pass that only wants normals and movement: building the whole light of every material for it, to be thrown away, took a fifth of a cold start
 const BLOOM_CAP = 5; // a glint may glow, but never enough to veil the picture
 const V1 = new THREE.Vector3(), V2 = new THREE.Vector3(), V3 = new THREE.Vector3(), RIGHT = new THREE.Vector3(), UP = new THREE.Vector3();
 export class Stage {
   constructor(canvas) { this.canvas = canvas; this.level = 2; this.scale = 1; this.dofOn = true; this.rig = new CameraRig(1.6); this.ray = new THREE.Raycaster(); this.g = { sat: uniform(1), con: uniform(1), lift: uniform(new THREE.Vector3()), gain: uniform(new THREE.Vector3(1, 1, 1)), vig: uniform(0.3), grain: uniform(0.02), focus: uniform(40), focal: uniform(26), bokeh: uniform(2), flash: uniform(0), fade: uniform(0), fadeColor: uniform(new THREE.Color(0x0b0a0c)) }; }
-  async init({ webgl = false } = {}) {
-    this.renderer = new THREE.WebGPURenderer({ canvas: this.canvas, antialias: false, forceWebGL: webgl, powerPreference: 'high-performance' }); await this.renderer.init();
-    this.gpu = !!this.renderer.backend.isWebGPUBackend; const r = this.renderer; this.jobs = 0; this.doomed = [];
+  /** Resolves when the graphics device is there. A world may be loaded meanwhile: what it has to paint first waits, see Kit.bake.
+   *  card: a WebGPU adapter that has been asked for already. */
+  init({ webgl = false, card = null } = {}) {
+    const r = (this.renderer = new THREE.WebGPURenderer({ canvas: this.canvas, antialias: false, forceWebGL: webgl, powerPreference: 'high-performance' })); this.gpu = !webgl; this.jobs = 0; this.doomed = [];
+    r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.AgXToneMapping; r.toneMappingExposure = 1; this.pipe = new THREE.RenderPipeline(r); this.pipe.outputColorTransform = false; this.resize(); return (this.awake = this.wake(webgl ? null : card));
+  }
+  async wake(card) {
+    const r = this.renderer; if (card) try { r.backend.parameters.device = await card.requestDevice({ requiredFeatures: [...card.features] }); } catch { /* three asks again itself */ } await r.init(); this.gpu = !!r.backend.isWebGPUBackend; /* three itself goes over to WebGL 2 where WebGPU does not start */
     // On WebGL 2 three asks again and again whether a program is ready; one deleted meanwhile (its marble or world was exchanged) never is, and whoever waits for it waits in vain. So nothing is deleted while shaders are being made.
     if (!this.gpu) { const B = r.backend, end = B.destroyPipeline.bind(B); this.bury = () => { for (const p of this.doomed.splice(0)) end(p); }; B.destroyPipeline = (p) => { if (this.jobs) this.doomed.push(p); else end(p); }; }
-    r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.AgXToneMapping; r.toneMappingExposure = 1; this.pipe = new THREE.RenderPipeline(r); this.pipe.outputColorTransform = false; this.resize(); return this;
+    if (!r.later) this.paint(); return this;
   }
-  setQuality(level) { this.level = level; quality.level = level; if (this.scene) { this.forget(); this.compose(); } this.resize(); }
+  /** Does what Kit.bake put off. */
+  paint() { const r = this.renderer; r.later = false; for (const paint of (r.waiting || []).splice(0)) paint(); }
+  setQuality(level) { this.level = level; quality.level = level; if (this.scene) { this.old = [...(this.renderer._objects?._renderObjects || [])]; this.used = new Set(); this.compose(); } this.resize(); }
   /** three keeps every object's shader for every picture it was ever part of, until the object itself goes. The pictures of
-   *  the old tier are never drawn again, so let go of them all; what is still wanted is made anew in the rehearsal. */
-  forget() { for (const o of [...(this.renderer._objects?._renderObjects || [])]) o.dispose(); }
+   *  the old tier are never drawn again, so let go of them once the rehearsal has asked for what the new one shares with them. */
+  forget() { const { old = [], used } = this; this.old = this.used = undefined; for (const o of old) if (!used.has(o)) o.dispose(); }
   /** Pixels drawn per CSS pixel. The tier sets it for a desk; a phone's picture is so small that this would leave it soft, so
    *  a small picture may be drawn finer, as long as it stays under a budget of pixels. */
   ratio(w, h) { const cap = [1, 1.25, 1.5, 2][this.level], most = devicePixelRatio || 1, r = Math.min(most, Math.max(cap, Math.min(2, Math.sqrt([5e5, 9e5, 1.4e6, 0][this.level] / (w * h))))); this.finer = r / Math.min(most, cap); return r; }
@@ -44,12 +52,17 @@ export class Stage {
     const old = this.marbles?.[i]; if (!old || (old.type === type && old.tint === tint)) return old; const m = this.ball(type, tint, i), O = m.object, o = old.object; O.position.copy(o.position); O.quaternion.copy(o.quaternion); O.visible = o.visible; this.scene.add(O); this.marbles[i] = m; this.fx.swap(i, m); o.removeFromParent();
     const gone = new Set(old.owned); this.kit.disposables = this.kit.disposables.filter((d) => !gone.has(d)); for (const d of gone) d.dispose?.(); return m;
   }
-  /** The scene in helpings of n materials, for writing its shaders a few at a time: each is a function that shows only its
-   *  own things, wherever they stand, and returns the one that puts everything back. */
+  /** The scene in helpings of n materials, for writing its shaders a few at a time: `only` shows just its own things, wherever
+   *  they stand, and returns what puts everything back. First what the title shows while the model comes together; then, marked
+   *  late, the marble, crystals and goal, which arrive last, and all that stays hidden until a race. Ask after update(). */
   helpings(n = 8) {
-    const all = [], by = new Map(); this.scene.traverse((o) => { const m = [o.material].flat()[0]; if (!m) return; all.push(o); by.has(m) ? by.get(m).push(o) : by.set(m, [o]); }); const L = [...by.values()], out = [];
-    for (let k = 0; k < L.length; k += n) { const mine = new Set(L.slice(k, k + n).flat()); out.push(() => { const was = all.map((o) => [o, o.layers.mask, o.frustumCulled]); for (const o of all) if (mine.has(o)) o.frustumCulled = false; else o.layers.mask = 0; return () => { for (const [o, m, c] of was) { o.layers.mask = m; o.frustumCulled = c; } }; }); } return out;
+    const all = [], seen = new Set(), last = new Set(), T = [new Map(), new Map(), new Map()], out = []; this.scene.traverseVisible((o) => { if (o.count !== 0) seen.add(o); }); for (const o of [...this.marbles, ...this.pieces.crystals, this.pieces.goal]) o.object.traverse((c) => last.add(c));
+    this.scene.traverse((o) => { const m = [o.material].flat()[0]; if (!m) return; all.push(o); const by = T[!seen.has(o) ? 2 : last.has(o) ? 1 : 0]; by.has(m) ? by.get(m).push(o) : by.set(m, [o]); }); T[0] = new Map([...T[0]].sort(([a], [b]) => (b.userData.slow || 0) - (a.userData.slow || 0))); /* one that is known to take long starts before the rest */ if (!this.kept) this.late = [...T[1].values(), ...T[2].values()].flat();
+    T.forEach((by, late) => { const L = [...by.values()]; for (let k = 0; k < L.length; k += n) { const mine = new Set(L.slice(k, k + n).flat()); out.push({ late: late > 0, only: () => { const was = all.map((o) => [o, o.layers.mask, o.frustumCulled]); for (const o of all) if (mine.has(o)) o.frustumCulled = false; else o.layers.mask = 0; return () => { for (const [o, m, c] of was) { o.layers.mask = m; o.frustumCulled = c; } }; } }); } }); return out;
   }
+  /** Keeps what comes late out of the picture until all of its shaders are there, so that nothing is ever seen half made;
+   *  hold(false) lets it in. While `dry` is set nobody looks for the marble, and the ray index is not needed yet. */
+  hold(on = true) { if (this.kept) { for (const [o, m] of this.kept) o.layers.mask = m; this.kept = null; } if (on && this.late) { this.kept = this.late.map((o) => [o, o.layers.mask]); for (const o of this.late) o.layers.mask = 0; } }
   /** Rehearsal: true shows every hidden piece, shard and effect for one dry frame so that its shader is ready before
    *  the race; false puts everything back. Call it after update(), which sets the same flags. */
   warm(on) {
@@ -59,7 +72,7 @@ export class Stage {
   compose() {
     const { scene: s, rig } = this, cam = rig.cam, G = this.grade, L = this.level; this.stop?.(); const dead = []; let hdr, viewZ, gi = null;
     if (L >= 2) {
-      const pre = pass(s, cam, { type: THREE.UnsignedByteType }); pre.setMRT(mrt({ output: packNormalToRGB(normalView), velocity: vec3(velocity, velocityViewZ) })); pre.getTexture('velocity').type = THREE.HalfFloatType; dead.push(pre); pre.transparent = false;
+      const pre = pass(s, cam, { type: THREE.UnsignedByteType }); pre.setMRT(mrt({ output: packNormalToRGB(normalView), velocity: vec3(velocity, velocityViewZ) })); pre.getTexture('velocity').type = THREE.HalfFloatType; dead.push(pre); pre.transparent = false; pre.lighting = DARK;
       const depth = pre.getTextureNode('depth'), nrm = pre.getTextureNode(), vel = pre.getTextureNode('velocity'), normal = sample((uv) => unpackRGBToNormal(nrm.sample(uv))), beauty = pass(s, cam); dead.push(beauty); viewZ = pre.getViewZNode();
       if (L >= 3) { gi = ssgi(rtt(reprojectedBeauty(beauty, pre)), depth, normal, cam); gi.stepCount.value = 10; gi.sliceCount.value = 2; gi.giIntensity.value = G.gi; gi.radius.value = 9; gi.thickness.value = 1.2; gi.aoIntensity.value = G.ao; dead.push(gi); beauty.contextNode = builtinIndirectDiffuseContext(vec4(gi.getGINode().sample(screenUV).rgb.mul(Math.PI), gi.getAONode().sample(screenUV).r.oneMinus())); }
       else { const a = ao(depth, normal, cam); a.resolutionScale = 0.5; a.useTemporalFiltering = true; a.radius.value = 1.6; a.scale.value = G.ao * 1.1; dead.push(a); beauty.contextNode = builtinAOContext(a.getTextureNode().sample(screenUV).r); }
@@ -90,10 +103,12 @@ export class Stage {
     if (this.covered()) { this.hidden = true; this.held = 0.12; } else if ((this.held -= dt) <= 0) this.hidden = false; this.rig.blocked = this.hidden; { const R = this.rig, l = this.info.length > 1 ? 0 : Math.min(0.35, 2.6 / Math.max(1e-3, R.vel.length())); U.lead.value.set(R.vel.x * l, R.vel.y * l, R.vel.z * l, cl(Math.tan((R.pitch * Math.PI) / 180) * 0.6, 0, 0.55)); } U.xray.value += ((this.hidden ? 1 : 0) - U.xray.value) * (1 - Math.exp((this.hidden ? -30 : -6) * dt)); const g = this.g, D = this.grade.dof; g.focus.value += (this.rig.focus - g.focus.value) * (1 - Math.exp(-6 * dt)); const near = this.rig.mode === 'title' ? 0.75 : this.rig.mode === 'replay' ? 0.32 : 0.62; g.focal.value = this.rig.focus * near / D; g.bokeh.value = this.rig.mode === 'replay' ? 3 : 2; g.flash.value *= Math.exp(-7 * dt);
   }
   /** The ray index of this course, made when it is first asked for (the title never does). */
-  seer() { return (this.sight ||= new Sight(this, this.course)); }
+  seer() { const s = this.eyes(); s.step(); return s; }
+  /** The same, perhaps still in the making. */
+  eyes() { return (this.sight ||= new Sight(this, this.course)); }
   /** Is a marble covered now, or about to be? The middle counts on its own, the rim when half of it is gone. */
   covered() {
-    const R = this.rig, c = R.cam; if (R.mode === 'title') return false; const S = this.seer(), e = c.matrixWorld.elements; RIGHT.set(e[0], e[1], e[2]); UP.set(e[4], e[5], e[6]);
+    const R = this.rig, c = R.cam; if (R.mode === 'title' || this.dry) return false; const S = this.seer(), e = c.matrixWorld.elements; RIGHT.set(e[0], e[1], e[2]); UP.set(e[4], e[5], e[6]);
     for (const m of this.info) {
       if (!m.alive || m.home) continue; V1.set(m.pos[0], m.pos[1], m.pos[2]); if (!S.clear(c.position, V1)) return true; let n = 0; for (let k = 0; k < 4; k++) { V2.copy(V1).addScaledVector(k < 2 ? RIGHT : UP, k & 1 ? 0.34 : -0.34); if (!S.clear(c.position, V2)) n++; } if (n > 1) return true;
       V3.set(m.vel[0], m.vel[1], m.vel[2]).multiplyScalar(0.16); V2.copy(c.position).add(V3); V1.add(V3); if (!S.clear(V2, V1, 0.8)) return true;
@@ -102,8 +117,12 @@ export class Stage {
   }
   render() { this.pipe.render(); }
   /** Runs draw() once without waiting for shaders: all are requested at once and made side by side. Resolves when they are ready. */
-  async compile(draw = () => this.render()) { const P = this.renderer._pipelines, jobs = []; if (!P?.getForRender || !P.isReady) return 0; P.updateForRender = (o) => { P.getForRender(o, jobs); }; this.jobs++; try { try { draw(); } finally { delete P.updateForRender; } await Promise.race([Promise.allSettled(jobs), new Promise((r) => setTimeout(r, 45000))]); } finally { if (!--this.jobs) this.bury?.(); } return jobs.length; }
+  async compile(draw = () => this.render()) {
+    const r = this.renderer, P = r._pipelines, jobs = [], all = new Set(), late = (o) => { const p = P.get(o).pipeline; return p && !P.isReady(o) && !r.backend.get(p).error; }, end = performance.now() + 45000; if (!P?.getForRender || !P.isReady) return 0; P.updateForRender = (o) => { this.used?.add(o); all.add(o); P.getForRender(o, jobs); }; this.jobs++; try { try { draw(); } finally { delete P.updateForRender; } await Promise.race([Promise.allSettled(jobs), new Promise((ok) => setTimeout(ok, 45000))]);
+      while (performance.now() < end && [...all].some(late)) await new Promise((ok) => setTimeout(ok, 30)); /* asked for by somebody else a moment ago */ } finally { if (!--this.jobs) this.bury?.(); }
+    return jobs.length;
+  }
   /** How many shaders this browser refused. Three carries on without what they paint, so somebody has to ask. */
   refused() { let n = 0; const r = this.renderer; for (const p of r._pipelines?.caches?.values?.() || []) if (r.backend.get(p)?.error) n++; return n; }
-  unload() { this.stop?.(); this.stop = null; this.decor?.dispose?.(); this.fx?.dispose(); this.pieces?.dispose(); this.kit?.dispose(); this.scene?.backgroundNode?.dispose?.(); /* the dome behind the model belongs to it */ this.scene?.clear(); this.scene = null; this.sight = null; this.warmed = null; }
+  unload() { this.stop?.(); this.stop = null; this.decor?.dispose?.(); this.fx?.dispose(); this.pieces?.dispose(); this.kit?.dispose(); this.scene?.backgroundNode?.dispose?.(); /* the dome behind the model belongs to it */ this.scene?.clear(); this.scene = null; this.sight = null; this.warmed = this.late = this.kept = null; }
 }

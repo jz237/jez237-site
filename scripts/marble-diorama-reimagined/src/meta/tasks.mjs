@@ -1,4 +1,4 @@
-// Reasons to come back: the toymaker's orders (three for each world, eighteen in all), the two keepsake marbles they
+// Reasons to come back: the toymaker's orders (three for each world), the two keepsake marbles they
 // earn, and the diary of daily dreams. No drawing and no storage here: what is kept lives in store.mjs, the panels in
 // ui/tasks.mjs. Every order was driven to the end by a scripted marble: see tests/tasks.test.mjs before changing one.
 import { MARBLES } from '../sim/sim.mjs';
@@ -20,6 +20,8 @@ const all = (w, n) => `${Math.min(w, n)} of ${n}`;
 export function upset(S, look, far = 0.5) {
   let n = 0; for (const o of S.props) { if (o.p.look !== look) continue; const p = o.body.translation(), q = o.body.rotation(), a = o.p.pos, up = 1 - 2 * (q.x * q.x + q.z * q.z); if (up < 0.75 || Math.abs(p.x - a[0]) + Math.abs(p.y - a[1]) + Math.abs(p.z - a[2]) > far) n++; } return n;
 }
+/** Has the marble been on any vehicle of the night mail? (The wagons in the shunting yard are no train.) */
+const boarded = (w) => [...w.rode].some((id) => /^(loco|flat|van)/.test(id));
 /* ok(w, S): has it been done, asked when the marble gets home. lost: it can no longer be done in this run. now: how it
    stands, in a few words. fair: only counts with the clock running and without soft landings; the others do not mind.
    w is the Watcher below, S the simulation. Places are boxes [x0, y0, z0, x1, y1, z1] a marble has rolled through. */
@@ -53,6 +55,11 @@ export const ORDERS = {
     { text: 'Catch both sprites on Saturn’s ring.', ok: (w) => w.n.squash >= 2, now: (w) => all(w.n.squash, 2) + ' caught' },
     { text: 'Leave the crumbling glass alone: the long way round, without a fall.', ok: (w, S, m) => !m.falls && !w.n.crack, lost: (w, S, m) => m.falls > 0 || w.n.crack > 0, now: () => 'So far, so good' },
     { text: 'Home inside a minute, without a fall.', fair: true, home: 60, ok: (w, S, m) => !m.falls, lost: (w, S, m) => m.falls > 0, now: () => 'No falls so far' },
+  ],
+  express: [
+    { text: 'Catch all four robins in one run.', ok: (w) => w.n.squash >= 4, now: (w) => all(w.n.squash, 4) + ' caught' },
+    { text: 'Take the footway beside the viaduct, and never set foot on a train.', place: { footway: [20.6, 20, 80.8, 24.6, 21.4, 84] }, ok: (w) => w.been.footway && !boarded(w), lost: boarded, now: (w) => (w.been.footway ? 'Footway taken' : 'No train so far') },
+    { text: 'Over the signal gantry, and home in 46 seconds.', fair: true, home: 46, place: { gantry: [46, 31, 14, 49.8, 32.6, 19] }, ok: (w) => w.been.gantry, now: (w) => (w.been.gantry ? 'Gantry crossed' : '') },
   ],
 };
 export const PER = 3, TOTAL = Object.keys(ORDERS).length * PER;

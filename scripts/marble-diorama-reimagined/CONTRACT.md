@@ -1,6 +1,6 @@
 # Marble Madness: the living dioramas — working contract
 
-Six miniature worlds from an old toymaker's cabinet. A glass marble, a clock, and intricate little courses that
+Seven miniature worlds from an old toymaker's cabinet, and six classic courses on the shelf below. A glass marble, a clock, and intricate little courses that
 assemble themselves piece by piece. The look to hit: **a macro photograph of an exquisite hand-made model that has
 come alive** — real materials, real light, tiny crafted detail, shallow depth of field. Never "default Three.js".
 
@@ -31,7 +31,7 @@ A marble needs a floor ≥ 3 wide to feel fair, 2 is tense, 1.4 is cruel. Cleara
 See `src/sim/builder.mjs` (all geometry helpers are documented there) and `src/courses/practice.mjs` (first draft).
 `new CourseBuilder({ id, name, classic, theme, blurb, time, grace, par:{gold,silver,bronze}, spawn:[x,y+1,z], baseY, thick, slope,
 camera:{dist,pitch}, softLandings, music })`. `baseY: number` = every piece is a solid block standing on that level;
-`baseY: null` = floating slabs of `thick`. A piece may override with `base` or `thick`. slope: -1 = gravity runs uphill.
+`baseY: null` = floating slabs of `thick`. A piece may override with `base` or `thick`. slope: -1 = gravity runs uphill, -0.5 = with half the weight.
 - Floors: flat, ramp, terrain(h), curve(bank,dish), stairs, disc(dish,hole), funnel, channel(half|gutter|tube), patch (anything).
   Neighbouring pieces must meet at exactly the same height and edge; the joint is then perfectly smooth.
 - Walls: wall, rail, edge. Rails are forgiving: use them generously on early courses, hardly at all on late ones.
@@ -42,8 +42,12 @@ camera:{dist,pitch}, softLandings, music })`. `baseY: number` = every piece is a
 - Zones: wind, boost, bouncePad, launch (catapult to an exact landing point), well (gravity well / black hole), reverse, hazard,
   checkpoint({box, spawn}) (add 1-2 per course), goal({box}), crystal(...) exactly **3** per course: one easy, one off the
   racing line, one daring.
+- `award({ box, points, group, pass, axis, from, step })`: points for landing in a box out of a jump (`pass: true`: for just coming through), once per marble and group; a list of points = strips `step` wide along `axis`.
 - Creatures: `actor({kind:'steelie'|'ink'|'hopper'|'mini'|'glider', ...})`, see `src/sim/actors.mjs`.
 - Autopilot route: `wp([x,y,z], {v, r, gate:(sim)=>bool, on:moverId, at:[dx,dy,dz], stop, turbo, strict})`. Gate = wait there until true.
+  Roads that part: `name` a waypoint, `or: name` = the first one of the other road (the pilot takes the nearer), `then: name` = where a road joins again.
+  `look: true` = the floor on the way there comes and goes: wait at its edge while it is away.
+- Glider extras: `once: {rise, sink, rest}` flies one way, vanishes, comes again; `fatal: true` breaks a marble. Mini: `points`.
 - `deco({kind, pos, yaw, scale, seed, ...})` marks places for your theme's scenery. Keep scenery off the path.
 Size: a clean autopilot run of **32-50 s** at sensible speeds; span about 60-90 units each way and 22-40 of descent; 10-16 distinct
 moments, each with one readable idea; at least one real alternative route (risky shortcut vs safe way), one breathing space, one
@@ -80,4 +84,4 @@ No downloaded assets or photos; everything is modelled and shaded in code. No re
 marble a=MODE b=grounded c=speed; mover a=solid 0..1 b=shake; actor a=mode b=param c=scale. The view and replays use only frames.
 Events from `sim.drain()`: {type,t,...}: start impact{i,pos,speed,mat,kind,normal} land{drop} bounce boost{dir} launch{to,dur} crystal{k} checkpoint{k}
 death{cause:fall|shatter|ink|void|gulp|laser, vel} respawn dizzy goal{time,left,first} done failed tick{left} timeup time{s,why} squash steelie clash
-steelieFall hop gust blink{on} crack crumble.
+steelieFall hop gust blink{on} crack crumble award{points,group}.

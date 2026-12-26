@@ -112,8 +112,15 @@ export class Kit {
     const s = new THREE.Scene(), dir = normalize(positionLocal), m = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide }); m.colorNode = mix(mix(color(horizon), color(top), smoothstep(0, 0.75, dir.y)), color(ground), smoothstep(0.02, -0.25, dir.y)).mul(power);
     s.add(new THREE.Mesh(new THREE.SphereGeometry(50, 48, 24), m));
     for (const l of lights) { const b = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide }); b.colorNode = color(l.color ?? 0xffffff).mul(l.power ?? 10); const q = new THREE.Mesh(l.round ? new THREE.CircleGeometry(l.size / 2 || 5, 32) : new THREE.PlaneGeometry(l.size || 10, l.sizeY || l.size || 10), b); q.position.set(...l.dir).normalize().multiplyScalar(30); q.lookAt(0, 0, 0); s.add(q); }
-    const p = new THREE.PMREMGenerator(this.renderer), rt = p.fromScene(s, 0.02, 0.1, 100); this.disposables.push(rt); return rt.texture;
+    return this.photograph(s, 0.02);
   }
+  /** Photographs a small lighting scene for reflections. */
+  photograph(scene, blur) { // one camera for every world, so that its own shaders are made once; the scene is not needed afterwards
+    const p = (this.renderer.photographer ||= new THREE.PMREMGenerator(this.renderer)); p._setSize(256); /* the default */ const renderTarget = p._allocateTarget(); this.disposables.push(renderTarget); this.bake(() => { p.fromScene(scene, blur, 0.1, 100, { renderTarget }); scene.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); }); }); return renderTarget.texture;
+  }
+  /** Paints something on the graphics card now or, when the page has just opened and the card is still on its way, as soon as
+   *  it is there. While a world is loaded, `renderer.later` puts it off until every shader has been asked for. See Stage.paint. */
+  bake(paint) { const r = this.renderer; if (r.hasInitialized() && !r.later) paint(); else (r.waiting ||= []).push(paint); }
   /** Engraved lettering as a texture: white text on transparent, for plates, books and signs. */
   label(text, { w = 1024, h = 192, font = '600 92px Georgia, serif', align = 'center', lines = null } = {}) {
     if (typeof document === 'undefined') return new THREE.Texture(); const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.font = font; g.textAlign = align; g.textBaseline = 'middle'; const L = lines || [text]; for (let px = +(font.match(/(\d+)px/)?.[1] || 0); px > 20 && Math.max(...L.map((t) => g.measureText(t).width)) > w * 0.94; ) { px -= 4; g.font = font.replace(/\d+px/, px + 'px'); } L.forEach((t, i) => g.fillText(t, align === 'center' ? w / 2 : 24, (h * (i + 0.5)) / L.length + 4)); const t = new THREE.CanvasTexture(c); t.anisotropy = 8; this.disposables.push(t); return t;

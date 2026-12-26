@@ -10,10 +10,36 @@ namespace under `lb:<gameId>`; each keeps the best 50 entries.
   digits and every other field as a whole number, so a board never holds
   markup.
 - `GET /games` lists the ids of boards that have a score.
+- `GET /runs/:gameId/:id` returns `{ run }`, the run behind one row (see below).
 
 Any game may use any id (letters, digits, `-`, `_`, up to 64 characters);
 there is no list to register a new game in. Daily and per-table boards rely
 on that.
+
+## Runs
+
+Boards whose id starts with `marble-diorama-` may keep the run itself, so that
+others can race its ghost. A post to such a board may carry `run`: up to 8,192
+letters, digits, `-` and `_`, opaque to this service (the game packs it with
+`encodeRun` in `scripts/marble-diorama-reimagined/src/meta/challenge.mjs` and
+checks every number in it before use).
+
+- A run is kept only if its row enters the **top 10**, in KV under
+  `run:<gameId>:<id>` with a random twelve-letter id. The public row then has
+  `run: "<id>"`. When the row leaves the top 10 the run is deleted and the row
+  loses the field; the score stays on the board.
+- A run that is malformed or too long is ignored and the score still counts.
+- These boards accept a body of up to 16 KB, for the run alone: everything else
+  must fit in the usual 2 KB. All other boards behave exactly as before and
+  ignore a `run` field.
+- One post is still one post for every limit. `GET /runs` uses the read limit;
+  answers may be cached for a day because an id never changes its run.
+- Entering the top 10 with a run costs one more KV write, and one delete when it
+  pushes another run out. Two posts to one board in the same instant can leave a
+  run without a row or a row without its run (`404`, which the game expects).
+
+Deploy this before the version of the game that sends runs, or after it: the
+game sends the score again without the run if an older service refuses the size.
 
 ## Limits
 

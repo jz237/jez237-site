@@ -10,6 +10,9 @@ export function guess(gpu, info = {}) {
 const NORMAL = 1000 / 60, STEP = 1.07; // a step down has to win at least 7% to count
 /** The display's own frame interval, from gaps between frames in which nothing was drawn. */
 export function rhythm(gaps) { if (gaps.length < 8) return NORMAL; const g = [...gaps].sort((a, b) => a - b), low = g[Math.floor(g.length * 0.2)]; return g[Math.floor(g.length * 0.6)] < low * 1.12 && low >= 4 && low <= 50 ? low : NORMAL; }
+/** The same from the frames of a busy page, which come one or more beats apart. Only a display slower than usual matters to
+ *  the watching below, and it is one only if frames never came any faster. */
+export function undertone(gaps) { const g = [...gaps].sort((a, b) => a - b), k = g.findIndex((x, i) => i + 4 < g.length && g[i + 4] < x * 1.06); return g.length >= 20 && k >= 0 && k < 2 && g[k] > NORMAL * 1.06 && g[k] <= 50 ? g[k + 2] : NORMAL; }
 export class Adaptive {
   /** apply(level, scale) changes the stage; busy() is true while the tier must not change; pace is what rhythm() found */
   constructor({ level, scale = 1, max = 3, pace = NORMAL, apply, busy, save }) { Object.assign(this, { level, scale, max, pace, apply, busy, save }); this.auto = true; this.skip(3); this.good = 0; this.ceiling = max; this.trial = null; this.accept = 0; }

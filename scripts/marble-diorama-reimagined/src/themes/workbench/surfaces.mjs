@@ -47,7 +47,7 @@ export function blockMaterial(kit, size, o = {}) {
 
 // ---------- ruler ----------
 function rulerTexture(kit) {
-  if (typeof document === 'undefined') return new THREE.Texture(); const W = 256, H = 4096, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.fillStyle = '#fff'; const mm = H / 195.2; // 12.2 units of 16 mm
+  if (typeof document === 'undefined') return new THREE.Texture(); const W = 256, H = 4096, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true }); /* drawn by the processor: at the start the graphics process is too busy to be waited for */ g.fillStyle = '#fff'; const mm = H / 195.2; // 12.2 units of 16 mm
   for (let k = 0; k * mm < H; k++) { const L = k % 10 === 0 ? 62 : k % 5 === 0 ? 44 : 27, w = k % 10 === 0 ? 5 : 3.4; g.fillRect(0, k * mm - w / 2 + 14, L, w); if (k % 2 === 0) g.fillRect(W - (k % 20 === 0 ? 58 : 30), k * mm - w / 2 + 14, 80, w); if (k % 10 === 0 && k) { g.save(); g.translate(98, k * mm + 14); g.rotate(-Math.PI / 2); g.font = '600 50px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(k / 10), 0, 0); g.restore(); } }
   const t = new THREE.CanvasTexture(c); t.anisotropy = 16; t.generateMipmaps = true; kit.disposables.push(t); return t;
 }
