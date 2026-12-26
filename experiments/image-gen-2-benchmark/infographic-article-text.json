@@ -24487,5 +24487,60 @@
     ]
    }
   ]
+ },
+ "2026-12-26-factual-infographic-factual-infographic-lilapsophobia": {
+  "dek": "Lilapsophobia is a fear of tornadoes or hurricanes that can be much greater than the actual risk. Even thinking about one of these storms can cause intense anxiety.",
+  "glance": [
+   [
+    "Trigger",
+    "Tornadoes, hurricanes, or thoughts about them"
+   ],
+   [
+    "Clinical category",
+    "Specific phobia"
+   ],
+   [
+    "Possible responses",
+    "Shakiness, muscle tension, nausea, or severe worry"
+   ],
+   [
+    "Treatment",
+    "Clinician-guided exposure therapy using safe reminders"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "When a forecast changes plans",
+    "body": [
+     "Thinking about a tornado or hurricane can cause intense anxiety. A forecast for bad weather may set off repeated weather checks or lead someone to stay home. Physical responses can include muscle tension, shakiness, or nausea. The fear sometimes escalates into a panic attack.",
+     "Avoidance can bring short-term relief, but fear and avoidance can keep each other going. That cycle can disrupt activities a person used to enjoy. A distressing experience with severe weather may contribute, but some people develop the fear without having lived through a tornado or hurricane. The cause is not always clear."
+    ],
+    "sources": [
+     "cc",
+     "nhs"
+    ]
+   },
+   {
+    "heading": "Fear and real danger",
+    "body": [
+     "Tornadoes and hurricanes can pose real danger. Feeling threatened does not always reflect the actual risk, and ordinary preparedness is not in itself a phobia. During a tornado warning at home, the National Weather Service directs people to a basement, safe room, or interior room away from windows."
+    ],
+    "sources": [
+     "cc",
+     "nws"
+    ]
+   },
+   {
+    "heading": "How treatment uses safe reminders",
+    "body": [
+     "Lilapsophobia names a fear within the clinical category of specific phobia, not a separate diagnosis. When fear disrupts everyday life, a clinician can assess symptoms, distress, and changes in daily activities. In clinician-guided exposure therapy, safe reminders such as photos and then videos may become less distressing over time. A real storm is a safety issue, not a therapy exercise."
+    ],
+    "sources": [
+     "cc",
+     "nhs",
+     "nws"
+    ]
+   }
+  ]
  }
 }

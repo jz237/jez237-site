@@ -47508,5 +47508,113 @@
       "imageSha256": "06eaad5509629db08b27694e6e4bf03b41105dbc42d031e66b39417b998efbc7",
       "imageDHash": "702c0ac4e4524804"
     }
+  },
+  {
+    "id": "2026-12-26-factual-infographic-factual-infographic-lilapsophobia",
+    "title": "Factual infographic: Lilapsophobia",
+    "tests": "factual_subtype: phobia-infographic; factual_subtype: phobia-infographic; phobia: Lilapsophobia; archive_slot=2026-12-26T04:08; concept=lilapsophobia-tornado-funnel-basement-stair; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a single completed portrait factual phobia infographic, directly on the canvas: an arresting documentary-style photorealistic scene with naturally integrated educational text. The focal subject is the actual tornado funnel, not rain, thunder, lightning, or a frightened face. Place the camera at shoulder height just behind the protagonist at the head of a steep basement stair, at the instant he turns from the mudroom toward shelter. A narrow line of sight past the stair's rough jamb and across the adjacent mudroom reveals an enormous, realistically close tornado bearing down across the next field beyond a rain-streaked side window. The low cloud base and funnel visibly join a turbulent dust-and-debris skirt at ground level; a leaning fencerow and the corner of an ordinary tin-roof shed give brutally immediate scale. See wet grass pressed sideways, fine grit nearly lost against the window, wind-raked drops and a bare slant of gray daylight. The funnel must occupy much of the main field, not a speck on a scenic horizon. Hard near-to-far perspective from the rough handrail and scuffed tread to the close funnel creates urgency and a sense of confinement. No lightning bolts, supernatural shapes, gore, or disaster spectacle; it is an invented scene, not a real patient photograph. He is leaving the window behind, never standing to watch or using a real storm as exposure practice.\nCasting: Fictional 63-year-old broad-shouldered Black man with deep brown skin, a wide nose, a close-shaved head and a salt-and-pepper goatee, in washed ocher work overalls over a gray thermal shirt; seen low in rear three-quarter profile turning toward the steep basement stairs, one hand reaching for the rail.\nPrint these exact three lines in this vertical order near the top against a calm gray sky margin, first in strong bold charcoal type, second directly underneath, third directly below and smaller but easily readable:\nLilapsophobia\nIntense, disproportionate fear of tornadoes or hurricanes\nPronunciation: lih-lap-suh-FOH-bee-uh\n\nBuild an asymmetrical editorial flow. Keep the tornado and stairway dominant and the text well clear of the funnel. Let an open cue travel down one side of the photograph, parallel to the handrail, with a subtle curved return arrow only round the avoidance strip. Set the risk distinction apart at the base along a pale seamless photographic falloff. A small supporting detail of a believable hand hovering over a phone with an abstract, unreadable forecast view can sit in the quieter margin; do not invent forecast labels or real alert graphics. Use generous line spacing, ink-black or warm off-white type on naturally contrasting quiet tones, and bold short subheads. No grid, detached cards, bibliography, signatures, frames, mockup, or clutter. Print only the requested text. Use these readable groupings:\nBefore a storm\n“Even thinking about a tornado or hurricane can set off intense worry. Repeated forecast checks or staying home can disrupt ordinary plans.”\nBody alarm\n“Shakiness, tight muscles or nausea can accompany the fear. Sometimes the anxiety builds into a panic attack.”\nThe avoidance loop\n“Storm cues → fear → avoidance → brief relief.” “That relief can keep avoidance going.”\nWhat may contribute\n“A distressing weather experience can play a part, but not everyone with this fear has lived through a tornado or hurricane.”\nReal danger vs. feared danger\n“A real tornado is dangerous. During a warning at home, shelter in a basement, safe room or interior room away from windows. Fear can stay high even when the danger is low.”\nWhen help can make a difference\n“Lilapsophobia names a fear within specific phobia. If it disrupts daily life, a clinician can assess it. Guided exposure uses safe reminders, such as photos or videos, to reduce distress over time, never a real storm.”\n",
+    "image": "images/2026-12-26-factual-infographic-factual-infographic-lilapsophobia.jpg",
+    "thumb": "thumbs/2026-12-26-factual-infographic-factual-infographic-lilapsophobia.webp",
+    "color": "#6d675d",
+    "date": "2026-12-26",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "lilapsophobia-tornado-funnel-basement-stair",
+      "imageSha256": "8f1220d23c3c2db3d9778458043b73ee4d8d95901615f0898b9b59f0785095eb",
+      "imageDHash": "934c4d496678fe27"
+    },
+    "factualInfographic": {
+      "topic": "Lilapsophobia: disproportionate fear of tornadoes or hurricanes, forecast checking, avoidance, and evidence-based help",
+      "description": "A fictional scene of a tornado from a basement landing illustrates disproportionate storm fear, forecast checking, avoidance, and the difference between guided therapy and real storm safety.",
+      "sourceNote": "Cleveland Clinic (https://my.clevelandclinic.org/health/diseases/22375-lilapsophobia); National Health Service (https://www.nhs.uk/mental-health/conditions/phobias/); National Weather Service (https://www.weather.gov/safety/tornado-during). Sources support the named fear, symptom and treatment context, and tornado-warning safety.",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-26T09:09:58.437428+00:00",
+        "sources": [
+          {
+            "id": "cc",
+            "publisher": "Cleveland Clinic",
+            "title": "Lilapsophobia (Fear of Tornadoes or Hurricanes)",
+            "sourceType": "university",
+            "url": "https://my.clevelandclinic.org/health/diseases/22375-lilapsophobia"
+          },
+          {
+            "id": "nhs",
+            "publisher": "National Health Service",
+            "title": "Phobias",
+            "sourceType": "government-agency",
+            "url": "https://www.nhs.uk/mental-health/conditions/phobias/"
+          },
+          {
+            "id": "nws",
+            "publisher": "National Weather Service",
+            "title": "What to Do During a Tornado",
+            "sourceType": "government-agency",
+            "url": "https://www.weather.gov/safety/tornado-during"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Lilapsophobia means an intense, disproportionate fear of tornadoes or hurricanes. It names a fear within the clinical category of specific phobia, not a separate diagnosis.",
+            "sourceIds": [
+              "cc"
+            ]
+          },
+          {
+            "claim": "Even thinking about a tornado or hurricane can cause intense anxiety. A forecast for bad weather may set off repeated checking or lead someone to stay home, disrupting daily plans.",
+            "sourceIds": [
+              "cc"
+            ]
+          },
+          {
+            "claim": "Responses can include muscle tension, shakiness or nausea, and severe worry; the fear may sometimes escalate to a panic attack.",
+            "sourceIds": [
+              "cc",
+              "nhs"
+            ]
+          },
+          {
+            "claim": "Avoiding situations that trigger fear may bring short-term relief, but the anxiety and avoidance can keep each other going. Avoidance can disrupt activities a person previously enjoyed.",
+            "sourceIds": [
+              "cc",
+              "nhs"
+            ]
+          },
+          {
+            "claim": "A distressing experience involving severe weather may contribute; some people develop the fear without having lived through a tornado or hurricane. The cause of a phobia is not always clear.",
+            "sourceIds": [
+              "cc",
+              "nhs"
+            ]
+          },
+          {
+            "claim": "Real tornadoes and hurricanes can be dangerous. A feeling of danger can be much greater than the actual risk; ordinary weather preparedness is not in itself a phobia. In a tornado warning at home, the National Weather Service directs people to a basement, safe room, or interior room away from windows.",
+            "sourceIds": [
+              "cc",
+              "nws"
+            ]
+          },
+          {
+            "claim": "If fear interferes with everyday activities, a clinician can assess symptoms, distress, and how much daily life has changed.",
+            "sourceIds": [
+              "cc",
+              "nhs"
+            ]
+          },
+          {
+            "claim": "Clinician-guided exposure therapy can gradually make safe reminders less distressing, beginning, for example, with storm photos and later videos. Real storms are a safety issue, not a therapy exercise.",
+            "sourceIds": [
+              "cc",
+              "nws"
+            ]
+          }
+        ]
+      },
+      "group": "phobias"
+    }
   }
 ]
