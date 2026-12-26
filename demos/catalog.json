@@ -1,5 +1,37 @@
 [
   {
+    "id": "051",
+    "title": "3 A.M., According to Cats",
+    "category": "Three.js · First-person mystery",
+    "summary": "Something is moving inside the walls. Follow it through a sleeping house as Luca, Cosmo and Taco, then find out what woke the human.",
+    "description": "Luca hears a scratch between clock ticks. Cosmo feels the air shift. Taco picks up a stranger’s scent in the kitchen. Each cat knows one part of the story.",
+    "url": "3am-cats/",
+    "image": "assets/3am-cats.jpg",
+    "imageAlt": "Three cats in gold, green and pink collars stand on a patterned rug beside a grandfather clock. Moonlight falls through a snowy parlor window.",
+    "imageWidth": 1680,
+    "imageHeight": 1050,
+    "source": "https://github.com/jz237/jez237-site/tree/main/demos/3am-cats",
+    "features": [
+      "Watch sounds ripple, feel drafts with whiskers and follow fading scent trails.",
+      "Jump onto eight perches, bat the yarn and read the tiny book on the rug.",
+      "Compare the cats’ discovery with the same night from the pillow."
+    ],
+    "facts": [
+      "WebGL 2",
+      "Three rooms",
+      "Spatial sound"
+    ],
+    "note": "Headphones recommended. Drag to look. Use WASD or the thumb pad to walk, or tap the floor. Switch cats with 1–3 or their names. Tap a glimmer to follow it, then Listen, Feel or Sniff up close.",
+    "topics": [
+      "nature",
+      "simulations"
+    ],
+    "controls": [
+      "touch",
+      "keyboard"
+    ]
+  },
+  {
     "id": "050",
     "title": "The AI Singularity",
     "category": "Three.js · Interactive film",
