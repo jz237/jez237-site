@@ -1,6 +1,44 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Guided Tour · Model S Studio</title><meta name="description" content="Nine stops through the silver Model S: exploded anatomy, schematic battery, driver’s seat, interior details and interactive display."><meta name="theme-color" content="#090e14"><link rel="icon" href="../../assets/brand.svg" type="image/svg+xml"><link rel="canonical" href="https://jez237.com/demos/model-s-studio/tour"><link rel="stylesheet" href="studio.css?v=2"><link rel="stylesheet" href="polish.css?v=2"><link rel="stylesheet" href="tour.css?v=1"></head>
-<body><a class="skip-link" href="#tour-controls">Skip to tour controls</a><header class="topbar"><a class="brand" href="../">JEZ237 <span>/ MODEL S STUDIO</span></a><nav class="studio-nav" aria-label="Model S views"><a href="./">Exterior</a><a href="cockpit">Interior</a><a href="tour" aria-current="page">Tour</a><a href="infographic">Infographic</a><a href="manual">Manual</a></nav></header>
-<main class="tour-layout"><section class="tour-scene" aria-label="Guided 3D view"><iframe id="tour-frame" title="Model S guided tour scene" allow="fullscreen"></iframe><div id="tour-loading" role="status">Preparing your tour…</div><p id="tour-error" hidden role="alert">The 3D scene could not load. <a href="infographic">View the illustrated tour →</a> <button id="tour-retry">Try again</button></p></section>
-<section id="tour-controls" class="tour-controls" tabindex="-1" aria-label="Guided tour controls"><div class="tour-copy" aria-live="polite" aria-atomic="true"><span id="tour-count" class="eyebrow">01 / 09 · GUIDED TOUR</span><h1 id="tour-title">An electric silhouette.</h1><p id="tour-description">Explore the silver Model S, one perspective at a time.</p></div><div class="tour-actions"><label for="tour-step">Jump to a stop</label><select id="tour-step"></select><div class="tour-buttons"><button id="tour-back">← Back</button><button id="tour-play" aria-pressed="false">Play tour</button><button id="tour-next" class="primary">Next →</button></div><a id="tour-explore" href="./">Explore this view →</a><button id="tour-display" hidden>Try the touchscreen ↗</button><p class="tour-hint">Drag the scene to look around. Play advances every 10 seconds; pause whenever you like.</p><progress id="tour-progress" max="9" value="1" aria-label="Tour progress"></progress></div></section></main>
-<noscript><style>.tour-layout{display:none}</style><p class="static-fallback">The guided tour needs JavaScript. <a class="fallback-link" href="infographic">Explore the illustrated breakdown →</a></p></noscript><script type="module" src="tour.js?v=1"></script></body></html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Guided Tour · Model S Studio</title><meta name="description" content="Take a 16-stop 3D tour of the Model S with optional narration. Explore the body, six engineering animations, the cabin and the interactive touchscreen."><meta name="theme-color" content="#090e14"><link rel="icon" href="../../assets/brand.svg" type="image/svg+xml"><link rel="canonical" href="https://jez237.com/demos/model-s-studio/tour"><link rel="stylesheet" href="studio.css?v=2"><link rel="stylesheet" href="polish.css?v=2"><link rel="stylesheet" href="tour.css?v=3"></head>
+<body class="tour-page"><a class="skip-link" href="#tour-controls">Skip to tour controls</a><header class="topbar"><a class="brand" href="../">JEZ237 <span>/ MODEL S STUDIO</span></a><nav class="studio-nav" aria-label="Model S views"><a href="./">Exterior</a><a href="cockpit">Interior</a><a href="tour" aria-current="page">Tour</a><a href="infographic">Infographic</a><a href="manual">Manual</a></nav></header>
+<main class="tour-layout">
+ <section class="tour-scene" aria-label="Guided 3D view">
+  <iframe id="tour-frame" title="Interactive Model S tour scene" allow="fullscreen"></iframe>
+  <div id="tour-loading" role="status"><span class="spinner"></span>Preparing your tour…</div>
+  <p id="tour-error" hidden role="alert">The 3D scene could not load. <a href="infographic">See the illustrated tour →</a> <button id="tour-retry">Try again</button></p>
+ </section>
+ <section id="tour-controls" class="tour-controls" tabindex="-1" aria-label="Guided tour controls">
+  <div class="tour-timeline" aria-hidden="true"></div>
+  <progress id="tour-progress" max="16" value="1" aria-label="Tour stop"></progress>
+  <div class="tour-copy" aria-live="polite" aria-atomic="true">
+   <span id="tour-count" class="eyebrow">01 / 16 · EXTERIOR</span>
+   <h1 id="tour-title">A single curve</h1>
+   <p id="tour-description">Follow the light across the hood of the Model S.</p>
+  </div>
+  <div class="tour-actions">
+   <div class="tour-tools">
+    <label class="visually-hidden" for="tour-step">Jump to a stop</label>
+    <select id="tour-step"></select>
+    <button id="tour-narration" aria-pressed="false" title="Include the recorded voice during playback">
+     <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M3 9h4l5-5v16l-5-5H3z"/><path class="voice-off" d="m16 10 5 5m0-5-5 5"/><path class="voice-on" d="M16 8q4 4 0 8m3-11q7 7 0 14"/></svg>
+     <span>Narration off</span>
+    </button>
+   </div>
+   <div class="tour-buttons">
+    <button id="tour-back">← Back</button>
+    <button id="tour-play" class="primary" aria-pressed="false">Play tour</button>
+    <button id="tour-next">Next →</button>
+   </div>
+   <div class="tour-links">
+    <span class="tour-hint">Drag to pause and look around</span>
+    <button id="tour-display" hidden>Try the touchscreen ↗</button>
+    <a id="tour-explore" href="./">Explore this view →</a>
+   </div>
+   <p id="audio-status" role="status" hidden></p>
+  </div>
+ </section>
+</main>
+<noscript><style>.tour-layout{display:none}</style><p class="static-fallback">The guided tour needs JavaScript. <a class="fallback-link" href="infographic">Explore the illustrated breakdown →</a></p></noscript>
+<audio id="tour-audio" preload="none"></audio>
+<script type="module" src="tour.js?v=3"></script>
+</body></html>

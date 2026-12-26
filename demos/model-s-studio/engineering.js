@@ -283,6 +283,7 @@ export function createEngineering(parts,rig,ghost,reduce){
   return true;
  }
  return {root,show,update,
+  seek(seconds){running=false;time=seconds;dirty=true},
   step(){running=false;time+=.25;dirty=true},
   setRunning(v){running=v;dirty=true},
   setSpeed(v){speed=v},

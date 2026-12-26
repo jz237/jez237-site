@@ -1,5 +1,7 @@
-.tour-embed .topbar,.tour-embed .skip-link,.tour-embed .inspector,.tour-embed .cockpit-sidebar,.tour-embed .hero,.tour-embed .scene-badge,.tour-embed .view-toolbar,.tour-embed .transport,.tour-embed .gesture-hint,.tour-embed .cockpit-heading,.tour-embed .cockpit-viewbar,.tour-embed .cockpit-hint,.tour-embed .open-screen{display:none}
-.tour-embed .workspace,.tour-embed .cockpit-workspace{display:block;min-height:0}
-.tour-embed .stage,.tour-embed .cockpit-stage{height:100dvh;min-height:0}
-.tour-embed #viewport,.tour-embed .labels,.tour-embed .loading{inset:0}
-.tour-embed body{overflow:hidden}
+/* The parent tour supplies the navigation and reserves the whole frame for 3D. */
+html.tour-embed :is(.topbar,.skip-link,.inspector,.cockpit-sidebar,.hero,.scene-badge,.view-toolbar,.transport,.gesture-hint,.cockpit-heading,.cockpit-viewbar,.cockpit-hint,.open-screen){display:none!important}
+html.tour-embed :is(.workspace,.cockpit-workspace,.stage,.cockpit-stage,.scene-area){
+ display:block;width:100%;height:100dvh;min-width:0;min-height:0;max-height:none
+}
+html.tour-embed :is(#viewport,#cockpit-viewport,.labels,.loading){inset:0}
+html.tour-embed body{overflow:hidden}

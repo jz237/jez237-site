@@ -48,7 +48,7 @@ async function load(){
   if(name&&name!==view)setCamera(name);
  });
  renderer.shadowMap.needsUpdate=true;ready=true;document.body.dataset.ready='true';$('cockpit-loading').hidden=true;$('open-screen').disabled=false;setCamera('driver',true);applySoftware(software.state);
- window.modelSCockpit={getState:()=>({ready,view,software:software.getState(),motion:rig.read(),screenOpen:$('screen-dialog').open,camera:camera.position.toArray(),look:camera.quaternion.toArray(),triangles:renderer.info.render.triangles,drawCalls:renderer.info.render.calls,interior:detailStats}),getScreenTargets:()=>screenTargets(),showView:name=>{if(!Object.hasOwn(presets,name))return false;setCamera(name);return true;},openScreen:()=>openScreen('navigation'),closeScreen:()=>$('screen-dialog').close()};
+ window.modelSCockpit={getState:()=>({ready,view,software:software.getState(),motion:rig.read(),screenOpen:$('screen-dialog').open,camera:camera.position.toArray(),look:camera.quaternion.toArray(),triangles:renderer.info.render.triangles,drawCalls:renderer.info.render.calls,interior:detailStats}),getScreenTargets:()=>screenTargets(),showTourView,tourProgress,showView:name=>{if(!Object.hasOwn(presets,name))return false;setCamera(name);return true;},openScreen:()=>openScreen('navigation'),closeScreen:()=>$('screen-dialog').close()};
  const initialCamera=new URLSearchParams(location.search).get('view');if(Object.hasOwn(presets,initialCamera))setCamera(initialCamera,true);
  const initial=new URLSearchParams(location.search).get('app');if(['navigation','climate','charging','controls'].includes(initial))openScreen(initial);
 }
@@ -80,6 +80,30 @@ function setCamera(name,immediate=false){
  const p=presets[name];view=name;fov=p.fov;const dest=new THREE.Vector3(...p.position),target=new THREE.Vector3(...p.target),dir=target.clone().sub(dest).normalize();if(name==='driver'&&rig)dest.z+=rig.actual.driverSeat*.001;yaw=Math.atan2(dir.x,dir.z);pitch=Math.asin(dir.y);
  if(immediate||reduced){camera.position.copy(dest);aim();transition=null;}else transition={start:performance.now(),from:camera.position.clone(),to:dest,fromQ:camera.quaternion.clone(),toQ:new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(dest,target,new THREE.Vector3(0,1,0)))};
  resize();document.querySelector('.cockpit-heading h1').textContent=({seats:'Seats & stitching.',door:'The door details.',pedals:'Into the footwell.',console:'The center console.'})[name]||'Take your seat.';$('camera-caption').textContent=p.caption;document.querySelectorAll('[data-camera]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.camera===name));
+}
+function showTourView(name){
+ if(!document.documentElement.classList.contains('tour-embed')||!Object.hasOwn(presets,name))return false;
+ $('screen-dialog').close();
+ setCamera(name,true);
+ tourProgress(null);
+ return true;
+}
+// Use short controlled moves within the cabin. Long straight interpolations
+// between the detail cameras would pass through the seats and console.
+function tourProgress(seconds){
+ const p=presets[view],base=new THREE.Vector3(...p.position);
+ const d=new THREE.Vector3(...p.target).sub(base).normalize();
+ const t=reduced||seconds==null?0:THREE.MathUtils.smoothstep(seconds,0,10)-.5;
+ const pan={driver:-.13,seats:.11,door:.15,pedals:-.10,console:.05,display:-.04};
+ camera.position.copy(base);
+ camera.position.x+=t*.035;
+ camera.position.y+=t*(view==='console'?.05:-.017);
+ yaw=Math.atan2(d.x,d.z)+(pan[view]||0)*t;
+ pitch=Math.asin(d.y)+t*(view==='console'?.24:view==='seats'?-.13:.03);
+ fov=p.fov-5*t;
+ camera.fov=camera.aspect<.85?Math.min(98,fov+18):fov;
+ camera.updateProjectionMatrix();
+ aim();
 }
 function openScreen(tab){if(!ready)return;if(tab)software.tab(tab);if(!$('screen-dialog').open)$('screen-dialog').showModal();}
 function hit(event){const r=host.getBoundingClientRect();pointer.set((event.clientX-r.left)/r.width*2-1,-(event.clientY-r.top)/r.height*2+1);raycaster.setFromCamera(pointer,camera);return model?raycaster.intersectObject(model,true)[0]:null;}

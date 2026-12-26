@@ -41,7 +41,7 @@ const parts = [], raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2
 let renderer, controls, camera, scene, model, last=performance.now(), pointerStart=null, viewTween=null, lastAppliedAmount=-1,explodeTween=null;
 let board, carCamera, carControls, boardControls, studioObjects=[], studioFog,boardKey='';
 const baseTarget = new THREE.Vector3(0,.7,0);
-let frameCar, followSeparation = false;
+let frameCar, followSeparation = false,shot='',shotTime=null;
 const descriptions = {
  Body:'A painted exterior surface. The Model S silhouette is built from sculpted panels around a low, elongated passenger cabin.',
  Glass:'Glazing from the windshield, panoramic roof or side windows. Separating the glass reveals the shape and layout of the cabin.',
@@ -81,7 +81,7 @@ function init() {
  controls.addEventListener('start',()=>{viewTween=null;followSeparation=false;document.querySelectorAll('[data-view]').forEach(b=>b.classList.remove('active'));});
  lighting=createLighting(scene,renderer,camera);
  carCamera=camera;carControls=controls;studioFog=scene.fog;studioObjects=[lighting.deck];
- const resize=()=>{dirty=true;const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h);carCamera.aspect=w/h;carCamera.updateProjectionMatrix();if(state.ready){if(state.board)reflowBoard(true);else if(state.isolated)focusSelected();else setView(state.view,true);}};new ResizeObserver(resize).observe(host);resize();
+ const resize=()=>{dirty=true;const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h);carCamera.aspect=w/h;carCamera.updateProjectionMatrix();if(state.ready){if(shot)tourProgress(shotTime);else if(state.board)reflowBoard(true);else if(state.isolated)focusSelected();else setView(state.view,true);}};new ResizeObserver(resize).observe(host);resize();
  renderer.domElement.addEventListener('webglcontextlost',event=>{event.preventDefault();fail(new Error('WebGL context lost'));});
  renderer.domElement.addEventListener('pointerdown',e=>{
   $('tooltip').hidden=true;
@@ -136,14 +136,79 @@ async function loadModel() {
  setupModes();
   updateList();updateUI();setView('hero',true);
  // Tour controls and diagnostics for geometry and interaction validation.
- window.modelSStudio={setMode,showSystem,operate:(name,value)=>{setMode('operate');vehicle.set({[name]:value});focusMechanism(name)},getState:()=>({mode:state.mode,engineering:engineering?.read(),vehicle:vehicle.get(),motion:rig?.read(),view:state.view,lighting:lighting.mode,ready:state.ready,pieces:parts.length,visible:parts.filter(p=>p.mesh.visible).length,amount:state.amount,target:state.target,selected:state.selected?.label??null,ghost:state.ghost,placing:!!state.placing,pins:state.pins,isolated:state.isolated,system:state.system,cabin:state.cabin,board:state.board,paint:state.paint,triangles:renderer.info.render.triangles,drawCalls:renderer.info.render.calls}),getParts:()=>parts.map(p=>({id:p.id,name:p.name,group:p.group,position:p.mesh.position.toArray(),base:p.base.toArray(),schematic:p.schematic})),getBoardRectangles:()=>board.rectangles(),showTourView:name=>{if(!['exterior','exploded','battery'].includes(name))return false;reset();document.querySelector('[data-color="#aeb7c2"]').click();if(name==='exploded')setAmount(1);if(name==='battery')$('battery-view').click();return true;}};
+ window.modelSStudio={setMode,showSystem,operate:(name,value)=>{setMode('operate');vehicle.set({[name]:value});focusMechanism(name)},getState:()=>({camera:camera.position.toArray(),mode:state.mode,engineering:engineering?.read(),vehicle:vehicle.get(),motion:rig?.read(),view:state.view,lighting:lighting.mode,ready:state.ready,pieces:parts.length,visible:parts.filter(p=>p.mesh.visible).length,amount:state.amount,target:state.target,selected:state.selected?.label??null,ghost:state.ghost,placing:!!state.placing,pins:state.pins,isolated:state.isolated,system:state.system,cabin:state.cabin,board:state.board,paint:state.paint,triangles:renderer.info.render.triangles,drawCalls:renderer.info.render.calls}),getParts:()=>parts.map(p=>({id:p.id,name:p.name,group:p.group,position:p.mesh.position.toArray(),base:p.base.toArray(),schematic:p.schematic})),getBoardRectangles:()=>board.rectangles(),showTourView,tourProgress};
  const initialView=new URLSearchParams(location.search).get('view');const study=new URLSearchParams(location.search).get('system');
  if(initialView==='systems'||Object.hasOwn(studies,study))showSystem(study||'drive',true);
  if(initialView==='operate')setMode('operate');if(initialView==='parts')toggleBoard(true);if(initialView==='battery')$('battery-view').click();
 }
 
+// The player owns time. A paused chapter is a usable still, including on
+// deep links. Playback scrubs the actual geometry and camera together.
+function showTourView(name){
+ if(!embedded)return false;
+ const system=Object.hasOwn(studies,name);
+ if(!system&&!['exterior','exploded','battery','access'].includes(name))return false;
+ shot=name;
+ if(system){
+  showSystem(name,true);
+  if(name==='suspension')engineering.bump('0');
+ }else if(name==='access'){
+  setMode('operate');vehicle.set({hood:true,hatch:true});
+ }else{
+  setMode('inspect');reset();
+  if(name==='battery'){state.system=$('system').value='Battery';updateVisibility()}
+ }
+ // Discard any residual inertia from a visitor's orbit on the last shot.
+ controls.enableDamping=false;controls.update();controls.enableDamping=true;
+ viewTween=null;followSeparation=false;
+ tourProgress(null);
+ return true;
+}
+function tourProgress(seconds){
+ if(!shot)return;
+ shotTime=seconds;
+ const still=seconds==null||reducedMotion;
+ const t=still?.5:THREE.MathUtils.smoothstep(seconds,0,10);
+ const ease=(a,b)=>still?1:THREE.MathUtils.smoothstep(seconds,a,b);
+ const spherical=new THREE.Spherical();
+ let pose;
+ if(state.mode==='systems'){
+  engineering.seek(still?.12:seconds+.04);
+  pose=studyView('hero');
+  spherical.setFromVector3(pose.to.sub(pose.target));
+  spherical.theta+=(t-.5)*(shot==='airflow'?.09:shot==='regen'?-.3:.3);
+  spherical.phi+=(.5-t)*.07;
+ }else if(shot==='access'){
+  rig.sync({...vehicle.get(),hood:ease(.3,2.7),hatch:ease(4.2,6.8)});
+  rig.update(0,0,true);lighting.invalidate();
+  pose=operatingView('hero');
+  pose.target.set(0,1.03,0);
+  spherical.setFromVector3(pose.to.sub(pose.target));
+  spherical.theta=.88+1.39*t;
+  spherical.phi=1.21;
+  spherical.radius=Math.max(6.6,10.9/camera.aspect);
+ }else{
+  const battery=shot==='battery';
+  const amount=battery?ease(1.1,6.2):shot==='exploded'?ease(.2,6):0;
+  state.target=state.amount=amount;
+  if(battery){
+   pose={target:new THREE.Vector3(amount*4.3,.26+amount*1.16,-.03-amount*.5)};
+   spherical.set(Math.max(5.2+amount*1.7,6.4/camera.aspect),.83+t*.37,.69+t*.49);
+  }else{
+   pose=frameCar('hero',amount);
+   spherical.setFromVector3(pose.to.sub(pose.target));
+   spherical.theta+=(t-.5)*(shot==='exterior'?.48:.29);
+   spherical.phi+=(.5-t)*.09;
+   spherical.radius*=1.04-.07*t;
+  }
+ }
+ controls.target.copy(pose.target);
+ camera.position.setFromSpherical(spherical).add(controls.target);
+ dirty=true;
+}
+
 function pick(e){const rect=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1);raycaster.setFromCamera(pointer,camera);
- if(state.mode==='systems')return null;
+ if(embedded||state.mode==='systems')return null;
  if(state.mode==='operate'){
   const m=raycaster.intersectObjects(rig.pickables,false)[0]?.object;
   return m?.userData.action?m:null;
@@ -387,7 +452,7 @@ function bindControls(){
  $('label-toggle').onclick=()=>{state.labels=!state.labels;if(state.labels){state.pins=true;$('pins').setAttribute('aria-pressed','true')}$('label-toggle').setAttribute('aria-pressed',state.labels);};
  $('fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch{ $('fullscreen').textContent='Fullscreen unavailable'; }};
  document.addEventListener('fullscreenchange',()=>{$('fullscreen').textContent=document.fullscreenElement?'⛶ Exit fullscreen':'⛶ Fullscreen';});
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&state.selected){selectPart(null);return}if(/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey||!state.ready)return;if(e.key.toLowerCase()==='e')setAmount(state.target>.5?0:1,{animate:true});if(e.key.toLowerCase()==='r')reset();});
+ document.addEventListener('keydown',e=>{if(embedded)return;if(e.key==='Escape'&&state.selected){selectPart(null);return}if(/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey||!state.ready)return;if(e.key.toLowerCase()==='e')setAmount(state.target>.5?0:1,{animate:true});if(e.key.toLowerCase()==='r')reset();});
 }
 // Interpolate the shortest azimuth around the car. A straight camera chord
 // can pass through the roof when switching from a front to a rear angle.
