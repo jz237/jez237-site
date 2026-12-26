@@ -19,6 +19,25 @@
     }
   },
   {
+    "id": "2026-12-25-retro-tech-ad-retro-ad-smart-doorbell-1936",
+    "title": "Retro Ad: Smart Doorbell (1936)",
+    "tests": "; archive_slot=2026-12-25T20:20; concept=latchlight-gardener-answers-front-door-from-back-garden-enamel-counter-sign; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: smart doorbell — Latchlight",
+    "prompt": "Create the finished fictional 1936 American hardware-store advertisement as a single broad, softly rounded rectangular porcelain-enamel counter sign. The sign is nearly full bleed and camera-square, with a fine dark rolled edge, a trace of edge wear and two tiny mounting holes; no store backdrop or surrounding props. Warm ivory enamel, black-cherry lettering, dark petrol blue shadows and spring leaf green in a disciplined period spot palette. Slight enamel pooling at the rim and a delicate gloss across the cream, but no reflections over lettering. It should feel like a surviving object designed by a terrific 1936 sign painter, not like a modern poster with a vintage filter.\n\nThe upper left has one extremely legible stepped black-cherry wordmark, “LATCHLIGHT”, with short flat Art Deco speed rules. Beneath it, two small strong lines of sales copy: “ANSWER THE FRONT DOOR” and “FROM THE BACK GARDEN”. Make the central illustration one flowing diagonal, not separate panels: on the right foreground, a sturdy middle-aged Black woman in a rolled-sleeve blue gardening dress, green apron and practical cloche kneels by sweet peas on a trellis, one muddy trowel laid against the border. She addresses a small palm-size ivory wireless handset with a speaker grille and a single push-to-talk key, shaped like a miniature 1930s tabletop radio. Her smile is directed at the handset, not the camera. A cream stucco side wall and low clipping hedge guide the eye to the upper left background, where a parcel carrier in a period billed cap touches a single ivory-and-chrome wired-looking bell unit by a dark green front door. Make the front-door unit readable as a camera doorbell through its small round glass lens over a black push button. Echo its chrome bevel in the handset; use one restrained pair of hand-painted radio arcs by the handset to suggest the conversation, not an infographic. Porch and garden are parts of one continuous house scene. Graphic gouache/sign-painter treatment: clean contour, sculpted flat shadows, tiny accents of dry stipple, economical forms, carefully observed trellis joinery and parcel twine. Limit secondary detail so the words and picture read from across a hardware counter.\n\nUse a narrow black-cherry footer with precisely this ivory type: “ASK FOR A DEMONSTRATION”. Only the quoted ad copy; no extra slogans, real logos, modern screens, watermarks, interface, decorative lettering or captions. Distinctive period proportions and sincere retail salesmanship; the joke is entirely in treating the wireless smart doorbell as an ordinary new convenience.",
+    "image": "images/2026-12-25-retro-tech-ad-retro-ad-smart-doorbell-1936.jpg",
+    "thumb": "thumbs/2026-12-25-retro-tech-ad-retro-ad-smart-doorbell-1936.webp",
+    "color": "#91795c",
+    "date": "2026-12-25",
+    "batch": "Daily Prompt",
+    "slot": "retro-tech-ad",
+    "model": "openai/gpt-image-2.6-flare",
+    "size": "1536x1024",
+    "dedup": {
+      "conceptKey": "latchlight-gardener-answers-front-door-from-back-garden-enamel-counter-sign",
+      "imageSha256": "e47c263c41e24f3087610565b30009ea57fbb641a16eb1c3958b44965c928a9e",
+      "imageDHash": "c5a9b999b1ac6063"
+    }
+  },
+  {
     "id": "2026-12-25-lost-prog-album-lost-prog-album-brass-undertow-embassy-of-c",
     "title": "Lost Prog Album: Brass Undertow — Embassy of Crows",
     "tests": "; archive_slot=2026-12-25T12:20; concept=stage-prompter-unspools-velvet-ribbon-abandoned-crow-embassy-gatefold; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: Brass Undertow — Embassy of Crows; cover_artist_style: Mark Wilkinson",
