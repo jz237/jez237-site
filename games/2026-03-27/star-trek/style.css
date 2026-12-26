@@ -235,3 +235,10 @@ input[type=range]{-webkit-appearance:none;appearance:none;background:none;height
 html.calm *,html.calm *::before,html.calm *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;animation-delay:0s!important;transition-duration:.01ms!important}
 html.calm .float{animation:none!important;transform:translate(-50%,-90%)}html.calm .announce.on{animation:ann var(--ms,2600ms) steps(1) both!important;animation-duration:var(--ms,2600ms)!important}html.calm .point::after{animation:none!important}html.calm .stamp{animation:none!important}
 @media (forced-colors:active){.press::before{border-color:ButtonText}.beat.sel{outline:3px solid Highlight}}
+/* the bar shown while the ship plays itself: under the heading in play, above the page elsewhere, never over either */
+.screens:has(.on :is(.battlehead,.charthead)) ~ .ribbon{left:calc(1.2rem + var(--sal));top:calc(5.2rem + var(--sat));transform:none;flex-direction:column;align-items:flex-start;gap:.4rem}
+.screens:has(~ .ribbon:not([hidden])) .scroller{padding-top:calc(4rem + var(--sat))}
+@media (max-width:760px),(max-height:520px){.ribbon>span{display:none}.ribbon .press{font-size:1rem}
+ .screens:has(.on :is(.battlehead,.charthead)) ~ .ribbon{left:calc(.5rem + var(--sal));top:calc(4.9rem + var(--sat))}}
+@media (max-width:760px) and (min-height:521px){.screens:has(.on .battlehead .ot) ~ .ribbon{top:calc(7rem + var(--sat))}.screens:has(.on .bossbar) ~ .ribbon{top:calc(7.3rem + var(--sat))}.screens:has(.on .bossbar):has(.on .battlehead .ot) ~ .ribbon{top:calc(9.4rem + var(--sat))}}
+@media (min-width:761px) and (max-width:1000px) and (orientation:portrait){.screens:has(.on .bossbar) ~ .ribbon{top:calc(8.4rem + var(--sat))}}
