@@ -3,7 +3,7 @@
 // Things that glow register light "emitters" the renderer's light pool can aim at.
 // The wonders (one per level in the campaign) are big set pieces in a room whose back wall is pushed far back.
 import * as THREE from '../vendor/three.module.min.js';
-import { T, SOLID } from './config.js?v=21';
+import { T, SOLID } from './config.js?v=22';
 
 function rng(seed) { let s = seed >>> 0 || 1; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
@@ -159,19 +159,9 @@ export function buildDecor(M, look, W, K) {
   shuffle(floors); shuffle(ceils);
   const near = (x, y, list, d) => list.some((p) => Math.abs(p[0] - x) < d && Math.abs(p[1] - y) < d);
   const avoid = [[M.start.x, M.start.y]].concat(M.exit ? [[M.exit.x, M.exit.y]] : []);
-  // ---- stalactites and stalagmites everywhere (background and a few framing the foreground)
-  const nStal = Math.round(ceils.length * 0.22 * dens);
-  for (let i = 0; i < nStal && i < ceils.length; i++) {
-    const [x, y] = ceils[i];
-    const back = R() < 0.75;
-    const len = 0.6 + R() * (back ? 2.2 : 1.2);
-    place(make('stalactite', len), x + R(), y + 1.05, back ? -1.4 - R() * 2.5 : 1.3 + R() * 1.1, 0.8 + R() * 0.6, R() * 6);
-  }
-  const nMite = Math.round(floors.length * 0.08 * dens);
-  for (let i = 0; i < nMite && i < floors.length; i++) {
-    const [x, y] = floors[i];
-    const g = obj(make('stalactite', 0.8 + R() * 1.6)); g.rotation.z = Math.PI; g.position.set(x + R(), y - 0.05, -1.6 - R() * 2.5); g.scale.setScalar(0.8 + R() * 0.7); statics.push(g);
-  }
+  // (stalactites and stalagmites grow out of the rock itself: detail.js, drips.js)
+  // their old draws are still taken, so everything after them in this level stands where it always has
+  for (let n = Math.min(ceils.length, Math.round(ceils.length * 0.22 * dens)) * 6 + Math.min(floors.length, Math.round(floors.length * 0.08 * dens)) * 4; n > 0; n--) R();
   // ---- dressing: each level's set (render.js VARIANTS) has its own props
   const fl = floors.slice();
   const take = (n, minGap = 3, pred = () => true) => {

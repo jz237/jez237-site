@@ -617,31 +617,6 @@ function buildEel() {
 export function eel() { const g = make('eel', buildEel); return { group: g, head: by(g, 'head'), segs: Array.from({ length: 10 }, (_, i) => by(g, 'seg' + i)) }; }
 
 // ================================================================== CAVE PIECES AND PICKUPS
-function buildStalactite(len) {
-  const K = new Kit(), R = K.root;
-  const r = rng(Math.round(len * 100) + 3);
-  const pts = [];
-  const N = 18;
-  for (let i = 0; i <= N; i++) {
-    const t = i / N;
-    // a drip-built cone: bulges where it grew fast, a thin straw near the tip
-    const rad = (0.21 * Math.pow(1 - t, 1.5) + 0.018 * (1 - t) + 0.01) * (1 + Math.sin(t * 19 + r() * 2) * 0.07 * (1 - t) + (r() - 0.5) * 0.12 * (1 - t));
-    pts.push([i === N ? 0 : rad, -t * len]);
-  }
-  pts.unshift([0.26, 0.06]); pts.unshift([0, 0.06]);
-  const g = roughen('stal' + len, lathe('stal' + len, pts.reverse(), 16), 0.025, 6, len);
-  K.add(g, 'gloss', 0x8c867c, [0, 0, 0], null, 1, R, { grime: 0.42, freq: 7 });
-  // flowstone ridges running down the sides
-  for (let k = 0; k < 5; k++) {
-    const a = k / 5 * Math.PI * 2 + r(), L = len * (0.4 + r() * 0.35);
-    const p = (t) => { const rr = 0.21 * Math.pow(1 - t, 1.5) + 0.02; return [Math.cos(a) * rr * 1.02, -t * len, Math.sin(a) * rr * 1.02]; };
-    K.add(tube('stalr' + len + k, [p(0.02), p(L / len * 0.5), p(L / len)], 0.016, 10, 5), 'gloss', k % 2 ? 0xb3a892 : 0x7a7368, null, null, 1, R, { grime: 0.3 });
-  }
-  K.add(sph(0.013, 8, 6), 'gloss', 0xdfe8ee, [0, -len - 0.006, 0], null, [1, 1.5, 1], R);   // a drip at the tip
-  return K.build();
-}
-export function stalactite(len = 1.4) { const L = Math.round(len * 10) / 10; return make('stal' + L, () => buildStalactite(L)); }
-
 export function nugget() {
   return make('nugget', () => {
     const K = new Kit();

@@ -26,3 +26,5 @@ Test hooks: `window.__gd` (`tick(n, dt, draw)`, `startCampaign(depth, {level, au
 - `hub.js` injects its own CSS and DOM, so new scripts also run under an older cached `index.html` (the Worker serves scripts before Pages serves the page). Keep it that way.
 - `render.js` `warmMats()` draws a speck of every shared material with the first level so nothing compiles a shader mid-level.
 - Supplies and geode bets use the run's purse; the grubstake jar pays into the next expedition's purse only.
+- `js/drips.js` (2.1) grows the big stalactites, stalagmites and the falling ones out of the drawn rock, in the rock material; they roll their own dice so other dressing never moves.
+- AI playthrough (2.1): `run.watch` marks a watched run, `run.hands` that a person has taken over; `run.auto` stays set throughout, so nothing in it reaches scores, best times or the journal.

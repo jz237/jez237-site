@@ -1,10 +1,10 @@
 // Draws everything in W.things (things.js): views, lights, idle life and the effects of what happens to them, plus the
 // pit canary, the power-up glow round the digger, and small portraits of critters, minerals and fish for the journal.
 import * as THREE from '../vendor/three.module.min.js';
-import * as M2 from './models2.js?v=21';
-import * as MD from './models.js?v=21';
-import { CALM } from './fx.js?v=21';
-import { BUFFS, CRITTERS, MINERALS, FISH } from './content.js?v=21';
+import * as M2 from './models2.js?v=22';
+import * as MD from './models.js?v=22';
+import { CALM } from './fx.js?v=22';
+import { BUFFS, CRITTERS, MINERALS, FISH } from './content.js?v=22';
 
 const FARX = 24, FARY = 16;                       // further from the camera than this a thing is not drawn (never on screen)
 const rgb = (hex, k = 1) => { const c = new THREE.Color(hex); return [c.r * k, c.g * k, c.b * k]; };

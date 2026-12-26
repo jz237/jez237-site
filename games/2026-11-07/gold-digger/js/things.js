@@ -2,9 +2,9 @@
 // crystals, an ore chute, a shrine, the mole trader, a mine cart, geodes, power-ups, a will-o'-the-wisp, a fishing
 // rod, contracts and level events. Plain data in W.things, stepped with the simulation, so replays stay exact.
 // Everything random here draws from its own stream (W.trs): adding a crate never moves a bat.
-import { T, PHYS, LOOT } from './config.js?v=21';
-import { CRITTERS, CRITTERS_PER, MINERALS, FISH, BUFFS, BUFF_KEYS, WARES, SIGNS, MOLE_LINES, JOBS, EVENTS, COMBO_T, comboMul } from './content.js?v=21';
-import { tileAt, solidT, standable } from './physics.js?v=21';
+import { T, PHYS, LOOT } from './config.js?v=22';
+import { CRITTERS, CRITTERS_PER, MINERALS, FISH, BUFFS, BUFF_KEYS, WARES, SIGNS, MOLE_LINES, JOBS, EVENTS, COMBO_T, comboMul } from './content.js?v=22';
+import { tileAt, solidT, standable } from './physics.js?v=22';
 
 const trnd = (W) => { W.trs = (W.trs + 0x6D2B79F5) >>> 0; let t = W.trs; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const tr = (W, a, b) => a + (b - a) * trnd(W);

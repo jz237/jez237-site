@@ -1,8 +1,8 @@
 // Version 2 screens. Everything here is added to the page from script (markup and styles), so the game also runs under
 // an older copy of index.html while a release rolls out. It draws; main.js owns the state and passes it in as X.
-import { T, BIOMES, LEVELS, DEPTHS, UPGRADES, MEDALS, RELICS, FOSSILS, WONDERS, NOTES, CREATURES, RANKS, REWARDS, DIFFICULTY } from './config.js?v=21';
-import { CRITTERS, MINERALS, FISH, BUFFS, WARES, MODS, MOD_GOOD, MOD_BAD, JOBS, EVENTS, comboMul, COMBO_T } from './content.js?v=21';
-import { jobText } from './things.js?v=21';
+import { T, BIOMES, LEVELS, DEPTHS, UPGRADES, MEDALS, RELICS, FOSSILS, WONDERS, NOTES, CREATURES, RANKS, REWARDS, DIFFICULTY } from './config.js?v=22';
+import { CRITTERS, MINERALS, FISH, BUFFS, WARES, MODS, MOD_GOOD, MOD_BAD, JOBS, EVENTS, comboMul, COMBO_T } from './content.js?v=22';
+import { jobText } from './things.js?v=22';
 
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => Math.round(n || 0).toLocaleString('en-US');
@@ -36,6 +36,12 @@ const CSS = `
 #descend .d4:empty { display: none; } #descend .d4 { width: fit-content; max-width: 88vw; padding: 12px 24px 13px; border-radius: 14px; background: rgba(8,6,4,.74); border: 1px solid rgba(255,198,90,.28); font-family: 'Barlow Condensed', sans-serif; text-shadow: none; letter-spacing: 0; margin: 18px auto 0; display: grid; gap: 5px; justify-items: center; } #descend .d4 .ev { font-size: 15px; letter-spacing: .2em; color: #9dffb0; font-weight: 700; } #descend .d4 .evt { font-family: Barlow, sans-serif; font-size: 13px; color: #cfe8d0; margin-bottom: 8px; } #descend .d4 .jl { font-size: 14px; letter-spacing: .06em; color: #e8dcc6; } #descend .d4 .jl b { color: var(--gold); }
 @media (max-width: 760px) { #jobs { width: 168px; padding: 6px 9px; } #jobs .jb { font-size: 11.5px; } #jobs .jb .pbar { display: none; } #buffs { width: 140px; } #buffs .bf { font-size: 10px; } .tst { width: 206px; grid-template-columns: 44px 1fr; } .tst .ph { width: 44px; height: 44px; } .tst .t { display: none; } .tst .n { font-size: 14px; } #toast { top: calc(max(10px, env(safe-area-inset-top)) + 168px); } }
 @media (max-height: 520px) { #jobs { top: calc(max(10px, env(safe-area-inset-top)) + 96px); width: 172px; padding: 5px 9px; } #jobs .jb { font-size: 11px; margin-top: 3px; } #jobs .jb .pbar { display: none; } #buffs { width: 150px; } #toast { top: calc(max(10px, env(safe-area-inset-top)) + 150px); } .tst .t { display: none; } #combo { top: 74px; } }
+/* the AI playthrough */
+#aibar { position: absolute; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 7px; padding: 7px 8px 7px 14px; pointer-events: auto; white-space: nowrap; max-width: 96vw; } #aibar > b { font-size: 12px; letter-spacing: .22em; color: var(--teal); margin-right: 4px; } #aibar > b i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; background: var(--teal); box-shadow: 0 0 10px var(--teal); animation: blink 1.4s infinite; } #aibar .seg button { padding: 6px 10px; min-width: 38px; } #aibar .mini { min-height: 32px; } #aibar .mini kbd { font: inherit; font-size: 11px; color: var(--gold); margin-left: 6px; } #aibar.me > b, #aibar.me .w { display: none; } #aibar.me { padding: 6px; }
+@media (max-width: 760px) { #aibar { gap: 5px; padding: 6px; } #aibar > b, #aibar .mini kbd { display: none; } #aibar .mini { padding: 7px 9px; font-size: 12px; letter-spacing: .06em; } }
+#aibar .seg { display: flex; gap: 4px; } #aibar .seg button, .airow .seg button { border-radius: 8px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.04); font-size: 13px; font-weight: 700; letter-spacing: .08em; } #aibar .seg button.on, .airow .seg button.on { border-color: var(--gold); color: var(--gold); background: rgba(255,198,90,.14); }
+.airow { margin: 0 0 14px; } .airow .lbl { margin-bottom: 6px; } .airow .seg { display: flex; flex-wrap: wrap; gap: 6px; } .airow .seg button { flex: 1 1 auto; min-height: 42px; padding: 8px 12px; } .airow .seg button small { display: block; font-size: 11px; letter-spacing: .04em; opacity: .75; }
+#title .mbtn.ai { border-color: rgba(111,232,214,.5); background: linear-gradient(90deg, rgba(60,170,150,.24), rgba(60,170,150,.07)); }
 /* title */
 #title { gap: 24px; justify-content: space-between !important; padding-right: max(3vw, env(safe-area-inset-right)); } #title .card .btns { gap: 7px; } #title .card .mbtn { padding: 9px 14px; }
 .side { pointer-events: auto; width: min(400px, 33vw); max-height: 92vh; overflow: auto; display: grid; gap: 11px; align-content: start; } .side.in { width: auto; max-height: none; margin-top: 14px; overflow: visible; }
@@ -66,7 +72,12 @@ const CSS = `
 `;
 
 const HTML = {
-  hud: `<div id="jobs" class="panel hidden"></div><div id="buffs"></div><div id="combo" style="opacity:0"><b></b><small></small><u></u></div><div id="way" class="hidden"><i>➤</i><span></span></div><div id="toast"></div>`,
+  hud: `<div id="jobs" class="panel hidden"></div><div id="buffs"></div><div id="combo" style="opacity:0"><b></b><small></small><u></u></div><div id="way" class="hidden"><i>➤</i><span></span></div><div id="toast"></div><div id="aibar" class="panel hidden"><b><i></i>AI PLAYING</b><div class="seg w" data-opt="aiSpeed"><button data-v="1">1×</button><button data-v="2">2×</button><button data-v="4">4×</button></div><button class="mini w" data-act="ai-skip">SKIP LEVEL<kbd>N</kbd></button><button class="mini" data-act="ai-toggle"></button></div>`,
+  ai: `<div class="card wide"><h2>AI PLAYTHROUGH</h2><div class="sub">SIT BACK AND WATCH THE MOUNTAIN GET DUG. TAKE THE PICK OVER WHENEVER YOU LIKE</div>
+<div class="airow"><div class="lbl">START AT</div><div class="seg" data-opt="aiFrom">${BIOMES.slice(0, DEPTHS).map((b, i) => `<button data-v="${i}">DEPTH ${i + 1}<small>${b.name}</small></button>`).join('')}<button data-v="deep">ENDLESS<small>THE ENDLESS DEEP</small></button></div></div>
+<div class="airow"><div class="lbl">DIFFICULTY</div><div class="seg" data-opt="aiDiff"><button data-v="easy">EASY</button><button data-v="normal">NORMAL</button><button data-v="hard">HARD</button><button data-v="nightmare">NIGHTMARE</button></div></div>
+<div class="airow"><div class="lbl">SPEED</div><div class="seg" data-opt="aiSpeed"><button data-v="1">1×</button><button data-v="2">2×</button><button data-v="4">4×</button></div></div>
+<div class="btns two"><button class="mbtn primary" data-act="ai-start">START WATCHING<small>It digs, shops, fights the guardians and carries on</small></button><button class="mbtn" data-act="back">BACK<small>AI runs never touch your scores or collections</small></button></div></div>`,
   report: `<div class="card wide"><div class="lbl" id="rp-k" style="text-align:center"></div><h2 id="rp-t" style="text-align:center"></h2><div class="bstars" id="rp-stars"></div><div class="two2"><div><h3 style="margin-top:0">CONTRACTS</h3><div id="rp-jobs"></div><h3>THE HAUL</h3><div class="haul" id="rp-haul"></div></div><div><h3 style="margin-top:0">THIS LEVEL</h3><div class="tgrid" id="rp-stats"></div><h3>SUPPLY CART <span id="rp-purse" class="dimx" style="letter-spacing:.08em"></span></h3><div class="goods" id="rp-goods"></div></div></div><div class="btns" style="margin-top:14px"><button class="mbtn primary" data-act="rp-next">DEEPER<small id="rp-next-sub"></small></button></div></div>`,
   pan: `<div class="card wide"><h2>PAN FOR GOLD</h2><div class="sub">SWIRL THE PAN TO WASH THE GRAVEL AWAY, THEN PICK OUT THE NUGGETS</div><canvas id="pancv" width="960" height="600"></canvas><div class="panrow"><span id="pan-msg"></span><span id="pan-sum"></span></div><div class="btns two"><button class="mbtn primary" data-act="pan-new">NEW PAN<small id="pan-left"></small></button><button class="mbtn" data-act="back">BACK<small>What you wash out goes in the grubstake jar</small></button></div></div>`,
 };
@@ -77,12 +88,17 @@ export function inject() {
   add(HTML.hud, $('popups'));
   add(`<div id="prompt" class="clickable hidden"></div>`, $('tut'));
   $('touch').insertAdjacentHTML('beforeend', '<button class="tbtn hidden" id="tb-use" data-pad="use">USE</button>');
-  for (const k of ['report', 'pan']) add(`<div class="screen hidden" id="${k}">${HTML[k]}</div>`, $('title'));
+  for (const k of ['report', 'pan', 'ai']) add(`<div class="screen hidden" id="${k}">${HTML[k]}</div>`, $('title'));
   $('score').insertAdjacentHTML('afterend', '<div class="spend">TO SPEND <b id="purse-hud">0</b></div>');
   $('descend').firstElementChild.insertAdjacentHTML('beforeend', '<div class="d4"></div>');
   // title: two more things to do, and the noticeboard
   document.querySelector('#title-btns [data-act="endless"]').insertAdjacentHTML('afterend', '<div class="btns two"><button class="mbtn" data-act="daily">DAILY DIG<small id="dd-sub"></small></button><button class="mbtn" data-act="pan">PAN FOR GOLD<small id="pan-sub"></small></button></div>');
   document.querySelector('#title-btns [data-act="endless"] small').textContent = 'Deeper forever, new finds in every stratum';
+  // the AI playthrough comes out of the folded extras to stand under START; depths and the Endless Deep share a row
+  const act = (a) => document.querySelector(`#title-btns [data-act="${a}"]`), ai = act('playthrough'), dp = act('depths'), en = act('endless'), duo = document.createElement('div');
+  ai.classList.add('ai'); ai.innerHTML = 'AI PLAYTHROUGH<small>Watch the AI dig the whole mountain, or take over any time</small>'; act('campaign').after(ai);
+  duo.className = 'btns two'; dp.before(duo); duo.append(dp, en); dp.querySelector('small').textContent = 'Any depth you have reached'; en.innerHTML = 'ENDLESS DEEP<small>New finds, forever deeper</small>';
+  document.querySelector('#pause [data-act="map"]').insertAdjacentHTML('afterend', '<button class="mbtn" data-act="ai-toggle" id="pause-ai"></button>');
   const side = document.createElement('div'); side.className = 'side'; side.id = 'board'; $('title').append(side);
   const place = () => { const narrow = innerWidth < 1000 || innerHeight < 480; side.classList.toggle('in', narrow); (narrow ? $('title').querySelector('.card') : $('title')).append(side); };
   addEventListener('resize', place); place();
@@ -188,7 +204,7 @@ export class Hub {
     const c = $('combo'), on = W.combo >= 3; c.style.opacity = on ? 1 : 0;
     if (on) { c.children[0].textContent = `×${comboMul(W.combo).toFixed(2)}`; c.children[1].textContent = `STREAK ${W.combo}`; c.children[2].style.transform = `scaleX(${Math.max(0, W.comboT / COMBO_T / ((P.perks || []).includes('longstreak') ? 2 : 1))})`; }
     // what USE would do
-    const q = !X.G.run?.auto && W.prompt, pr = $('prompt'), tu = $('tb-use');
+    const q = (!X.G.run?.auto || X.G.run.hands) && W.prompt, pr = $('prompt'), tu = $('tb-use');
     pr.classList.toggle('hidden', !q); tu.classList.toggle('hidden', !q);
     if (q) {
       const k = X.I.lastKind === 'pad' ? 'LT' : X.I.lastKind === 'touch' ? 'USE' : 'E', id = q.text + q.cost + k + (W.purse >= (q.cost || 0));
@@ -303,6 +319,11 @@ export class Hub {
     const X = this.X, runs = X.store.get('runs', []), days = X.store.get('daily', {}).days || {};
     $('hs-runs').innerHTML = runs.map((r) => `<tr><td></td><td class="ex">${r.d}</td><td class="ex">${r.w}</td><td>${fmt(r.s)}</td></tr>`).join('') || '<tr><td class="ex" style="text-align:left">Your next expedition is recorded here.</td></tr>';
     $('hs-daily').innerHTML = Object.keys(days).sort().reverse().slice(0, 7).map((k) => `<tr><td></td><td class="ex">${k}</td><td class="ex">${'★'.repeat(days[k].j || 0)}</td><td>${fmt(days[k].s)}</td></tr>`).join('') || '<tr><td class="ex" style="text-align:left">None yet. The Daily Dig is on the title screen.</td></tr>';
+  }
+  // the bar while the AI plays (on touch it goes away while you drive: the pause menu hands the pick back)
+  aiBar(run, touch) {
+    const b = $('aibar'), on = !!(run && run.watch); b.classList.toggle('hidden', !on || (run.hands && touch)); if (!on) return;
+    b.classList.toggle('me', !!run.hands); b.lastElementChild.innerHTML = (run.hands ? 'LET THE AI PLAY' : 'TAKE OVER') + '<kbd>T</kbd>';
   }
   pause(W) {
     const P = W.players[0], E = W.levelEvent && EVENTS[W.levelEvent], pct = W.openCells ? Math.round(W.stats.seen / W.openCells * 100) : 0;

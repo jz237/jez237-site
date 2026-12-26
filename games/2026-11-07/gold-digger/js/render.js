@@ -4,20 +4,21 @@
 // re-aimed every frame at the nearest flares, fires, lanterns, crystals and lava): their number never changes,
 // so no material ever recompiles mid-game.
 import * as THREE from '../vendor/three.module.min.js';
-import { T, SOLID, PHYS, TOOLS, GEMS, BIOMES, variantOf } from './config.js?v=21';
-import { Cave, rockMaterial } from './cavemesh.js?v=21';
-import { rockTextures, spriteTextures, waterTextures } from './textures.js?v=21';
-import { FX, CALM } from './fx.js?v=21';
-import { Post } from './post.js?v=21';
-import * as MD from './models.js?v=21';
-import { buildDecor, bake } from './decor.js?v=21';
-import { Digger, loadDiggerAsset } from './digger.js?v=21';
-import { buildDetail } from './detail.js?v=21';
-import { buildLiving } from './living.js?v=21';
-import { buildLoose } from './loose.js?v=21';
-import { protos as rockProtos } from './detail.js?v=21';
-import { ThingViews, Portraits } from './thingviews.js?v=21';
-import * as M2 from './models2.js?v=21';
+import { T, SOLID, PHYS, TOOLS, GEMS, BIOMES, variantOf } from './config.js?v=22';
+import { Cave, rockMaterial } from './cavemesh.js?v=22';
+import { rockTextures, spriteTextures, waterTextures } from './textures.js?v=22';
+import { FX, CALM } from './fx.js?v=22';
+import { Post } from './post.js?v=22';
+import * as MD from './models.js?v=22';
+import { buildDecor, bake } from './decor.js?v=22';
+import { Digger, loadDiggerAsset } from './digger.js?v=22';
+import { buildDetail } from './detail.js?v=22';
+import { buildLiving } from './living.js?v=22';
+import { buildLoose } from './loose.js?v=22';
+import { protos as rockProtos } from './detail.js?v=22';
+import { ThingViews, Portraits } from './thingviews.js?v=22';
+import * as M2 from './models2.js?v=22';
+import { spikeMesh } from './drips.js?v=22';
 
 export function pickQuality(name) {
   const mobile = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad/i.test(navigator.userAgent);
@@ -240,7 +241,7 @@ export class Renderer {
 
   // the realistic digger (a skinned, motion-captured body); the old built digger stands in if it fails to load
   async loadDigger() {
-    try { this.digGltf = await loadDiggerAsset('assets/digger.glb?v=21'); } catch (e) { console.warn('digger asset', e); }
+    try { this.digGltf = await loadDiggerAsset('assets/digger.glb?v=22'); } catch (e) { console.warn('digger asset', e); }
   }
   makePlayer() {
     if (this.digGltf) {
@@ -1008,10 +1009,13 @@ export class Renderer {
       if (e.st === 'warn' && Math.random() < dt * 8) this.fx.bubbles(e.hx + (Math.random() - 0.5), e.hy + 0.4, 0.3, 1);
     }
     for (const s of W.stalac) {
+      // the stub in the roof stays when the spike drops (until its rock is dug away)
+      const grow = (part) => () => { const g = new THREE.Group(), m = spikeMesh(this.cave, this.rockMat, s.x, s.y0, 0.1, 1.3, { part, seed: s.id * 5.3 + 2 }); if (m) g.add(m); return { m: g }; };
+      if (this.solidAt(Math.floor(s.x), Math.floor(s.y0 + 0.01))) view('u' + s.id, grow(1)).root.position.set(s.x, s.y0, 0.1);
       if (s.st === 'gone') continue;
-      const v = view('t' + s.id, () => ({ m: make('stalactite', 1.3) }));
+      const v = view('t' + s.id, grow(2));
       const shake = s.st === 'shake' ? Math.sin(t * 60) * 0.04 : 0;
-      v.root.position.set(s.x + shake, s.y + 0.02, 0.1);
+      v.root.position.set(s.x + shake, s.y, 0.1);
       if (s.st === 'shake' && Math.random() < dt * 10) this.fx.dust(s.x, s.y - 0.2, 0.2, { n: 1, s0: 0.1, s1: 0.4, life: 1.2, vy: -2, a: 0.5, grav: 4 });
     }
     for (const g of W.geysers) {

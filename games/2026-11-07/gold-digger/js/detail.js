@@ -10,8 +10,9 @@
 // Presentation only: the sim never sees any of it.
 import * as THREE from '../vendor/three.module.min.js';
 import { mergeVertices } from '../vendor/BufferGeometryUtils.js';
-import { T } from './config.js?v=21';
-import { bake } from './decor.js?v=21';
+import { T } from './config.js?v=22';
+import { bake } from './decor.js?v=22';
+import { rootedSpike } from './drips.js?v=22';
 
 function rng(seed) { let s = seed >>> 0 || 1; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const hash = (x, y, z) => { let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(z | 0, 2147483647); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -78,6 +79,11 @@ class RockBatch {
       this.mat.push(gold, wet, glow, moss && nn.y > 0.35 ? Math.min(1, (nn.y - 0.35) * 2) * moss : 0);
       this.code.push(0);
     }
+  }
+  // a spike already shaped in world space (drips.js)
+  spike(s, sup) {
+    this.pieces.push({ s: this.pos.length / 3, n: s.pos.length / 3, x: s.x, y: s.y, z: s.z, r: s.r, kind: 'stal', sup, lane: false });
+    for (const [to, from] of [[this.pos, s.pos], [this.nrm, s.nrm], [this.col, s.col], [this.mat, s.mat], [this.code, s.code]]) for (let i = 0; i < from.length; i++) to.push(from[i]);
   }
   mesh(mat, shadow) {
     if (!this.pos.length) return null;
@@ -327,6 +333,39 @@ export function buildDetail(M, look, W, K) {
     if (w > -1.45) continue;
     const r = 0.25 + Math.pow(R(), 1.3) * 0.7;
     place(large, pick(r > 0.5 ? P.big : P.lump), x, y, w - r * 0.4, r * (0.8 + R() * 0.8), r * (0.5 + R() * 0.5), r * (0.7 + R() * 0.3), R() * 6.28, (R() - 0.5) * 0.6, (R() - 0.5) * 0.6, rockCol(0.05), { glow: ember() });
+  }
+  // ---- the big stalactites, grown out of the roof (most behind the lane, a few framing the front), and stalagmites
+  // under them and along the back
+  const S = rng((M.seed * 67 + M.depth * 29 + M.level * 11 + 3) >>> 0);   // (their own dice: nothing else in the level moves)
+  const shuffled = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(S() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const spike = (cx, cy, z, len, up) => {
+    const x = cx + 0.15 + S() * 0.7, s = rootedSpike(cave, x, up ? cy : cy + 1, z, len, { up, seed: 1 + S() * 900, segs: q.name === 'high' ? 14 : 9 });
+    if (!s) return false;
+    large.spike(s, (up ? cy - 1 : cy + 1) * 4096 + Math.floor(x));
+    if (globalThis.__gdAudit) for (const f of s.feet) globalThis.__gdAudit.push([up ? 'floor' : 'roof', ...f, 0, 'stal']);
+    return true;
+  };
+  const room = (x, y, d) => { let n = 0; while (n < 6 && air(x, y + n * d)) n++; return n; };
+  let want = Math.round(ceils.length * 0.24 * dens);
+  for (const [cx, cy] of shuffled(ceils)) {
+    if (want <= 0) break;
+    const back = S() < 0.78, gap = room(cx, cy, -1), len = Math.min(0.5 + Math.pow(S(), 1.3) * (back ? 2.3 : 1.1), gap * 0.6);
+    const bz = zb(cx + 0.5, cy + 0.6);
+    for (let t = 0; t < 3; t++) {   // (a spot where the roof is there to hold it)
+      const z = back ? Math.max(bz + 0.35, -1.0 - S() * 2.6) : 1.2 + S() * 0.9;
+      if (back && z > -0.8) break;
+      if (!spike(cx, cy, z, len, false)) continue;
+      want--;
+      if (back && gap < 6 && S() < 0.45 && rock(cx, cy - gap)) spike(cx, cy - gap + 1, z, len * (0.3 + S() * 0.45), true);   // what drips off it has built one below
+      break;
+    }
+  }
+  want = Math.round(floors.length * 0.07 * dens);
+  for (const [cx, cy] of shuffled(floors)) {
+    if (want <= 0) break;
+    if (!clear(cx, cy, 3)) continue;
+    const lo = zb(cx + 0.5, cy + 0.5) + 0.3, z = lo + S() * (-1.1 - lo); if (lo > -1.1) continue;
+    if (spike(cx, cy, z, Math.min(0.4 + S() * 1.1, room(cx, cy, 1) * 0.5), true)) want--;
   }
   // ---- little stalactites and soda straws on every rock roof, stalagmites growing up at the back
   for (const [cx, cy] of ceils) {

@@ -8,7 +8,7 @@
 // (dent(): vertices pushed into the rock, normals tilted, fresh stone or soot in the vertex colours) without a re-mesh;
 // the dents are kept and re-applied whenever a chunk is re-meshed.
 import * as THREE from '../vendor/three.module.min.js';
-import { T } from './config.js?v=21';
+import { T } from './config.js?v=22';
 
 export const S = 0.5;                  // sample spacing (m)
 export const Z0 = -15, Z1 = 5;         // depth range (camera side is +z)
@@ -496,7 +496,7 @@ export class Cave {
           if (l1 < -1e-6 || l2 < -1e-6 || l3 < -1e-6) continue;
           const yy = l1 * P[a + 1] + l2 * P[b + 1] + l3 * P[c + 1];
           if (yy < ylo || yy > yhi) continue;
-          if (dir < 0 ? yy > best : yy < best) { best = yy; face = H.up[t]; }
+          if (dir < 0 ? yy > best : yy < best) { best = yy; face = H.up[t]; this.hm = mesh; this.hv = I[t * 3]; }
         }
       }
     }
@@ -504,6 +504,8 @@ export class Cave {
     this.hy = best;
     return (dir < 0 ? face > 0 : face < 0) ? 1 : -1;
   }
+  // the rock's own colour and make-up (gold, wet, glow, moss) where the last ray hit
+  hitLook() { const A = this.hm.geometry.attributes, i = this.hv, c = A.color, m = A.aMat; return { col: [c.getX(i), c.getY(i), c.getZ(i)], mat: [m.getX(i), m.getY(i), m.getZ(i), m.getW(i)] }; }
   // the lowest floor under a footprint (rx, rz: its half size), or the highest roof over one: a prop set there touches
   // the rock everywhere and is buried a little where the rock is higher. Strict: null where the rock falls away under
   // (rises away over) any part of it - a prop there would hang over a ledge. A sample inside rock (a wall) is skipped.

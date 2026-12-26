@@ -12,8 +12,8 @@
 // Rigid bodies: point contacts (each body's hull points) against the drawn floor (Cave.vray, memoised until the rock
 // changes) and the tile walls, sequential impulses with friction and a little bounce, sleep when still.
 import * as THREE from '../vendor/three.module.min.js';
-import { T } from './config.js?v=21';
-import { BITES } from './cavemesh.js?v=21';
+import { T } from './config.js?v=22';
+import { BITES } from './cavemesh.js?v=22';
 
 const GRAV = 15;
 const H = 1 / 120;                 // physics substep
@@ -30,11 +30,11 @@ const KINDS = {
   mushroom: { mat: 'soft', dens: 200, only: 'support' }, tallcap: { mat: 'soft', dens: 200, only: 'support' }, minicaps: { mat: 'soft', dens: 200, only: 'support' },
   fern: { mat: 'soft', dens: 100, only: 'support' }, anemone: { mat: 'soft', dens: 200, only: 'support' }, kelp: { mat: 'soft', dens: 100, only: 'support' },
   oreHeap: { mat: 'stone', dens: 1100, only: 'support' }, beamEnd: { mat: 'wood', dens: 400, only: 'support' }, pipeStub: { mat: 'tin', dens: 400, only: 'support' },
-  stalactite: { mat: 'stone', dens: 1400, only: 'support', frag: 1 }, strands: { mat: 'soft', dens: 50, only: 'support', poof: 1 }, icicles: { mat: 'glass', dens: 700, only: 'support', frag: 1 },
+  strands: { mat: 'soft', dens: 50, only: 'support', poof: 1 }, icicles: { mat: 'glass', dens: 700, only: 'support', frag: 1 },
   timberFrame: { mat: 'timber', dens: 90, big: 1 }, girder: { mat: 'tin', dens: 140, big: 1 }, rail: { mat: 'tin', dens: 200, big: 1 }, cart: { mat: 'tin', dens: 260, big: 1 },
   statue: { mat: 'stone', dens: 1300, big: 1 }, pillarRuin: { mat: 'stone', dens: 1300, big: 1 },
 };
-const ROCKK = { stone: { mat: 'stone', dens: 1900 }, mite: { mat: 'stone', dens: 1900, frag: 0 }, drip: { mat: 'stone', dens: 1900, only: 'support' } };
+const ROCKK = { stone: { mat: 'stone', dens: 1900 }, mite: { mat: 'stone', dens: 1900, frag: 0 }, drip: { mat: 'stone', dens: 1900, only: 'support' }, stal: { mat: 'stone', dens: 1400, only: 'support', frag: 1 } };
 const SND = { wood: ['woodknock', 1], timber: ['timber', 1], tin: ['clang', 1], soft: ['woodknock', 0.7], stone: ['pebble', 0.85], clay: ['woodknock', 1.35], glass: ['tinkle', 1.2], bone: ['pebble', 1.35] };
 
 // hull directions: the extreme vertex along each is a contact point (26 for anything, 50 round a rolling axis)
@@ -614,8 +614,8 @@ export function buildLoose(M, look, W, K) {
           const dx = cx - e.x, dy = cy - e.y, dz = cz, d = Math.hypot(dx, dy, dz * 0.6);
           if (d > R) return;
           if (c.kd.big && d > 2.2) return;
-          if (c.kd.only === 'support' && !(c.kind === 'drip' || c.kind === 'stalactite' || c.kind === 'icicles') && d > 1.6) return;
-          if ((c.kind === 'drip' || c.kind === 'stalactite' || c.kind === 'icicles') && d > 3.6) return;
+          if (c.kd.only === 'support' && !(c.kind === 'drip' || c.kind === 'stal' || c.kind === 'icicles') && d > 1.6) return;
+          if ((c.kind === 'drip' || c.kind === 'stal' || c.kind === 'icicles') && d > 3.6) return;
           if (c.kind === 'stone' && c.r < 0.05 && d > 2.5) return;   // the smallest pebbles: only close in
           const b = wake(c, null);
           if (!b) return;
