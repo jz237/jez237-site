@@ -64,5 +64,7 @@ if(process.argv.includes('--check')){
   const startupBytes=[...startup].reduce((sum,file)=>sum+outputs[file].bytes,0);
   await writeFile(manifestPath,JSON.stringify({version:1,esbuild:version,sourceHash,entry,css,
     startupRequests:startup.size,startupBytes,files},null,2)+'\n');
+  const {retainBundles}=await import('../../../scripts/retain_demo_bundles.mjs');
+  retainBundles('philadelphia-relief',root);
   console.log(`Browser build: ${startup.size} startup scripts, ${startupBytes} bytes; optional tools split.`);
 }

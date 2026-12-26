@@ -109,4 +109,8 @@ if(hosted){
  html=html.replace('</head>',()=>preload.join('\n')+'\n</head>').replace('<script>/*JS*/</script>',()=>'<script defer src="'+js+'" onerror="document.body.dataset.error=1;document.getElementById(\'reload\').onclick=()=>location.reload();document.getElementById(\'notice\').textContent=\'Could not load the reef. Reload to try again.\'"></script>');
 }else html=html.replace('/*JS*/',()=>result.outputFiles[0].text.replace(/<\/script/gi,'<\\/script'));
 write(path.join(dest,'index.html'),html.replace(/[ \t]+$/gm,'').replace(/^[ \t]+/gm,x=>x.replaceAll('\t','  ')));
+if(hosted && path.resolve(dest)===path.resolve('../../demos/impossible-aquarium')){
+ const {retainBundles}=await import('../retain_demo_bundles.mjs');
+ retainBundles('impossible-aquarium',dest);
+}
 console.log('Built',dest,(Buffer.byteLength(html)/1048576).toFixed(2),'MB');

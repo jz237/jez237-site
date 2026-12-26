@@ -1,0 +1,22 @@
+{
+  "app": [
+    {
+      "name": "app-WTHGDKXI.js",
+      "sha256": "15c7c8793b36a60daed64ccbe4d6f2a09ef5c2e2553f7e55c80d31030a1aedab"
+    },
+    {
+      "name": "app-YGEJGYQI.js",
+      "sha256": "c5eca081cf193b692e571f18fdec973fde222bc1c6953ab205c82cd09bb25619"
+    }
+  ],
+  "style": [
+    {
+      "name": "style-d53329a43e41.css",
+      "sha256": "d53329a43e41ca1951eb6030bdcb6f27d4ba9f30b0005afa3d370441657646f0"
+    },
+    {
+      "name": "style-49a2eea61d53.css",
+      "sha256": "49a2eea61d5387e64d7997076b049fa833bc6ebfadf312acabb0fecd9c1bd831"
+    }
+  ]
+}
