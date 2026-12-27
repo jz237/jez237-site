@@ -30,8 +30,7 @@ export function hardscape() {
   return {hard,obstacles:data.obstacles};
 }
 
-export function habitat() {
-  const data=hardscape();
+export function habitat(data:{hard:any[];obstacles:any[]}=hardscape()) {
   const surface = new Surface(new THREE.Mesh(), data.hard), nav = new Nav(surface, data.obstacles);
   const lizard = model(), rig = new LizardRig(lizard, surface);
   const brain = new LizardBrain(rig, nav, surface, {nearest:()=>null} as any);

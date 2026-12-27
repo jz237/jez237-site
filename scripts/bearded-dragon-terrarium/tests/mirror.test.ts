@@ -167,3 +167,15 @@ test('it is stood only where there is room, and never on the dragon',()=>{
     const at=a.put();a.b.rival.glass={...at,yaw:at.yaw+Math.PI};assert.equal(a.b.rival.sees(a.b),null);
   }finally{a.done();}
 });
+
+test('something put across its way while it walks: it goes round, and a map that has not changed is not asked again',()=>{
+  const a=start(sand(-.45,.3),0,5);
+  try{
+    let plans=0;const replan=a.b.replan.bind(a.b);a.b.replan=()=>{plans++;replan();};
+    assert.ok(a.b.goTo(.45,.3,'idle'));a.step(2);assert.equal(plans,0);assert.equal(a.b.mode,'travel');
+    const clear=()=>{let [x,z]=[a.I.x,a.I.z];return a.b.path.slice(a.b.pathI).every(([u,v]:number[])=>{const ok=a.nav.lineClear(x,z,u,v,Infinity);[x,z]=[u,v];return ok;});};
+    assert.ok(clear());const at=a.stand.choose({x:.1,z:.3},VISITOR)!;assert.ok(a.stand.put(at));a.b.rival=null;
+    assert.ok(!clear(),'it stands in the way');assert.ok(a.step(8,clear),'after a look at it, another way is found');assert.equal(plans,1);
+    assert.ok(a.step(40,()=>a.b.mode!=='travel'));assert.ok(Math.hypot(a.I.x-.45,a.I.z-.3)<.08,`${a.I.x},${a.I.z}`);assert.ok(plans<4,`${plans} plans`);a.sound();
+  }finally{a.done();}
+});

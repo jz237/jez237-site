@@ -6,11 +6,13 @@ import type {Nav} from './Nav';
 import type {Insects} from './Insects';
 import type {SandTracks} from './SandTracks';
 import type {Trust} from './Trust';
+import type {Ahead} from './Ahead';
 import {type Big, type Stage, clearAway, walkClear, within} from './Stage';
 import {SurfaceKind} from './Surface';
 import {TANK} from './Case';
-import {APART, Beside, HandShape, LEFT, RIGHT, atOnce, bothHands, dressed, handGeometry} from './HandShape';
-import {clothMaterial, hiddenMaterial, skinMap, skinMaterial, sleeveGeometry} from './HandLook';
+import {APART, Beside, HandShape, LEFT, RIGHT, atOnce, bothHands, dressed} from './HandShape';
+import type {Made, Part} from './HandWork';
+import {clothMaterial, hiddenMaterial, painted, skinMaterial, sleeveGeometry} from './HandLook';
 import {HandManners, LANE, mood} from './HandManners';
 
 /** What the hands need of the terrarium. */
@@ -21,6 +23,8 @@ export interface HandHost {
   /** How far above its place in the simulation the dragon is drawn. */
   raised: THREE.Vector3;
   compile?(part: THREE.Object3D): Promise<unknown>;
+  /** What is made while there is time for it. */
+  ahead?: Pick<Ahead, 'add'>;
   say(text: string): void;
   stage: Pick<Stage, 'owner' | 'next' | 'ask' | 'cancel'>;
 }
@@ -69,6 +73,9 @@ export class HandVisit implements Feature, Big {
   /** Time between two pictures (ms), while they are being made: the slower the machine, the larger the pieces the work is done in. */
   private frame = 16;
   private drawnAt = 0;
+  /** How much faster the visitor's own time runs than the animal's, on a device too slow for it (1..3). Until they touch the sand the hands move by the visitor's. */
+  private haste = 1;
+  private seen = {wall: 0, own: 0};
   private shapes = [new HandShape(RIGHT), new HandShape(LEFT)] as const;
   private stir = [{value: [0, 0, 0, 0, 0]}, {value: [0, 0, 0, 0, 0]}];
   private built?: Promise<void>;
@@ -80,6 +87,11 @@ export class HandVisit implements Feature, Big {
   private torn = false;
   private lying = new THREE.Matrix4();
   private told = false;
+  /** When they were asked for, and what of them has yet to go to the graphics card. */
+  private asking = 0;
+  private unseen: THREE.Object3D[][] = [];
+  /** How long making them took (ms), all in all and each part beside the page: for the panel of ?report. */
+  took?: {all: number; parts: Map<Part, number>; asked?: number};
 
   constructor(private app: HandHost) {
     this.group.name = 'visitors-hands';
@@ -105,10 +117,15 @@ export class HandVisit implements Feature, Big {
         this.moveTo(t.point); return true;
       },
       away: () => this.putAway(),
+      // Its menu is open: whoever chooses them now finds them ready, or nearly.
+      soon: () => void this.begin(),
     };
     const {hint} = this.tool; Object.defineProperty(this.tool, 'hint', {get: () => this.manners.aboard ? 'Choose your hands again to let it down' : hint});
     app.tools?.add(this.tool);
+    // To a dragon that knows its visitor they will hardly fail to be held out: then they are made in a quiet moment.
+    app.ahead?.add(() => this.built ? app.compile?.(this.group) : this.likely ? this.begin() : undefined);
   }
+  private get likely() {return mood(this.app.trust.level) > 0;}
 
   /** Takes this tool out of the visitor's hand, if it is there. */
   private drop() {const t = this.app.tools; if (t?.active === this.tool) t.pick(null);}
@@ -117,8 +134,10 @@ export class HandVisit implements Feature, Big {
   get here() {return this.state === 'down' || this.state === 'up';}
 
   get inside() {return this.state !== 'away';}
+  /** Do they lie on this part of the sand, or are they raised above it? */
+  over(x: number, z: number) {return this.here && this.covers(this.place.x, this.place.z, x, z, .01);}
   wants(x: number, z: number) {return this.covers(.06, .40, x, z, .08);}
-  begin() {this.built ??= this.build();}
+  begin() {return this.built ??= this.build();}
   /** Chosen again while they are still there. */
   stay() {
     if (!this.here && this.state !== 'lowering') return false;
@@ -132,7 +151,7 @@ export class HandVisit implements Feature, Big {
     const {app} = this;
     if (!this.choose(this.wish)) return false;
     this.wanted = true; this.manners.release = false; this.asked = 0; this.goal = null; this.t = this.held = 0; this.state = 'coming'; this.group.visible = false;
-    this.begin(); this.told = !!this.solid; app.say(this.told ? this.outlook() : 'Your hands are coming.'); return true;
+    void this.begin(); this.told = !!this.solid; this.asking = performance.now(); app.say(this.told ? this.outlook() : 'Your hands are coming.'); return true;
   }
   /** The visitor puts them away, or does not want them after all. */
   private putAway() {
@@ -220,29 +239,34 @@ export class HandVisit implements Feature, Big {
   }
 
   // -------------------------------------------------------------------------
-  /** Skin, sleeves and the solid, made when the hands are first wanted: beside the page, or here a little at a time. */
+  /** Skin, sleeves and the solid, made when the hands are first wanted or soon will be: beside the page, or here a little at a time. */
   private async build() {
-    const {app} = this, pause = () => new Promise<void>(go => setTimeout(go));
+    const {app} = this, from = performance.now(), pause = () => new Promise<void>(go => setTimeout(go));
     const slowly = async <T>(work: Generator<void, T>) => {
       for (;;) {const from = performance.now(), most = THREE.MathUtils.clamp(this.frame * .5, 7, 40); while (performance.now() - from < most) {const s = work.next(); if (s.done) return s.value;} await pause();}
     };
-    const fine = app.modest ? 2.6 : 1.9, beside = new Beside(), made = [beside.make(0, fine), beside.make(1, fine), beside.make(2, SOLID)] as const;
+    // The largest first: so they are done soonest by several at once.
+    const fine = app.modest ? 2.6 : 1.9, beside = new Beside(), parts = new Map<Part, Promise<unknown>>();
+    for (const p of [0, 1, 2, 'skin0', 'skin1', 'sleeve0', 'sleeve1'] as const) parts.set(p, beside.make(p, p === 2 ? SOLID : fine));
+    const get = async <P extends Part>(p: P) => (await parts.get(p) as Made[P] | null) ?? await slowly((await import('./HandWork')).making(p, p === 2 ? SOLID : fine));
     const cloth = [clothMaterial(false), clothMaterial(true)], behind = hiddenMaterial();
-    for (const i of [0, 1]) {
-      const shape = this.shapes[i], side = i ? -1 : 1, map = await slowly(skinMap(shape, i + 4)), done = await made[i], skin = done ? dressed(done) : await slowly(handGeometry(shape, fine)); await pause();
-      const hand = new THREE.Mesh(skin, skinMaterial(map, this.stir[i]));
+    for (const i of [0, 1] as const) {
+      const side = i ? -1 : 1, hand = new THREE.Mesh(dressed(await get(i)), skinMaterial(painted(await get(`skin${i}`)), this.stir[i])); await pause();
       hand.scale.set(side * .001, .001, .001); hand.position.x = side * APART * .001;
-      await pause(); const sleeve = sleeveGeometry(shape, i + 6), arm = new THREE.Mesh(sleeve, cloth), shade = new THREE.Mesh(sleeve, behind);
+      const sleeve = sleeveGeometry(await get(`sleeve${i}`)), arm = new THREE.Mesh(sleeve, cloth), shade = new THREE.Mesh(sleeve, behind);
       arm.scale.x = shade.scale.x = side; arm.position.x = shade.position.x = hand.position.x;
       // The arm that dissolves in the dark is drawn over the room, not over its own far side: its depth comes first.
       shade.renderOrder = 1; hand.renderOrder = arm.renderOrder = 2;
       for (const m of [hand, arm]) {m.castShadow = m.receiveShadow = true; m.frustumCulled = false;}
       this.group.add(hand, arm, shade); await pause();
     }
-    const whole = await made[2], solid = this.body(whole ? dressed(whole) : await slowly(bothHands(...this.shapes, SOLID))); beside.close(); await pause();
+    const solid = this.body(dressed(await get(2))); beside.close(); await pause();
     solid.geometry.computeBoundsTree(); await pause();
     // Shown only when their shaders are ready, so that the picture does not halt.
-    await within(app.compile?.(this.group), 6); this.solid = solid;
+    await within(app.compile?.(this.group), 6);
+    // Points and maps go to the graphics card with the next pictures, one hand and one sleeve at a time, too small to be seen.
+    if (app.scene) {const [a, b, c, d, e, f] = this.group.children; this.unseen = [[a], [b, c], [d], [e, f]]; for (let i = 0; i < 30 && this.unseen.length; i++) await new Promise(go => setTimeout(go, 20));}
+    this.unseen = []; this.solid = solid; this.took = {all: performance.now() - from, parts: beside.took};
   }
   /** Without pictures: only what can be stood on, at once. */
   prepare() {this.solid = this.body(atOnce(bothHands(...this.shapes, SOLID))); this.built = Promise.resolve();}
@@ -274,7 +298,7 @@ export class HandVisit implements Feature, Big {
 
   before(dt: number) {
     if (this.state === 'away') return;
-    this.clock += dt; this.t += dt;
+    this.clock += dt; this.t += this.state === 'coming' ? dt * this.haste : dt;
     const {app, manners} = this, {brain, surface} = app;
     // Before anything is there to be seen the work has to be done.
     if (this.state === 'coming' && !this.solid) {this.t = 0; if (!this.wanted) this.put(); return;}
@@ -413,8 +437,22 @@ export class HandVisit implements Feature, Big {
 
   /** Just before the picture: the dragon is moved with the hands that hold it. */
   draw() {
-    if (this.built && !this.solid) {const now = performance.now(); if (this.drawnAt) this.frame = Math.min(200, now - this.drawnAt); this.drawnAt = now;}
-    if (this.state === 'away' || !this.group.visible) return;
+    // (One that has been fed and stroked meanwhile will soon be offered them.)
+    if (!this.built) {if (this.app.ahead && this.likely && ++this.quiet > 600) void this.begin();}
+    else if (!this.solid) {
+      const now = performance.now(); if (this.drawnAt) this.frame = Math.min(200, now - this.drawnAt); this.drawnAt = now;
+      if (this.state === 'coming' && this.asking && now - this.asking > 2000) {this.asking = 0; this.app.say('Your hands are not ready yet. The first time takes a few seconds.');}
+    }
+    const next = this.state === 'away' || this.state === 'coming' && !this.solid ? this.unseen.shift() : undefined;
+    if (next) {
+      this.tiny = true; this.app.scene!.add(this.group); this.group.visible = true; this.group.position.copy(this.place).setY(.2); this.group.scale.setScalar(1e-5);
+      for (const part of this.group.children) part.visible = next.includes(part);
+      return;
+    }
+    if (this.state === 'away' || !this.group.visible) {this.haste = 1; this.seen.wall = 0; return;}
+    const wall = performance.now() / 1000, {seen} = this;
+    if (seen.wall && this.clock > seen.own) this.haste += (THREE.MathUtils.clamp((wall - seen.wall) / (this.clock - seen.own), 1, 3) - this.haste) * .3;
+    if (!seen.wall || this.clock > seen.own) {seen.wall = wall; seen.own = this.clock;}
     // Fingers are never quite still, unless there is something on them.
     const quiet = this.manners.aboard || this.manners.phase === 'chin' ? 0 : 1, t = this.clock;
     this.stir.forEach((s, h) => {for (let i = 0; i < 5; i++) {const goal = quiet * (i === 4 ? .8 : 1.7) * (Math.sin(t * (.31 + .07 * i) + i * 1.9 + h * 2.4) * .6 + Math.sin(t * (.83 + .05 * i) + i * 4.1 + h) * .4); s.value[i] += (goal - s.value[i]) * .04;}});
@@ -426,8 +464,11 @@ export class HandVisit implements Feature, Big {
     this.lying.invert().decompose(mesh.position, mesh.quaternion, mesh.scale); root.updateMatrixWorld(true); this.shown = true;
   }
   private shown = false;
+  private tiny = false;
+  private quiet = 0;
   /** And back again: nothing of it reaches the simulation. */
   drawn() {
+    if (this.tiny) {this.tiny = false; this.group.visible = false; this.group.scale.setScalar(1); this.group.removeFromParent(); for (const part of this.group.children) part.visible = true;}
     const {root, mesh} = this.app.lizard ?? {};
     if (!this.shown || !root || !mesh) return;
     for (const o of [root, mesh]) {o.position.set(0, 0, 0); o.quaternion.identity(); o.scale.set(1, 1, 1);}

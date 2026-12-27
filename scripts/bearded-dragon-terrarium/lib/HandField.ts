@@ -239,3 +239,6 @@ export function* bothSolid(right: HandShape, left: HandShape, cell: number): Gen
   }, [-190, -30, -205], [190, 125, 366], cell, false);
 }
 export type {V};
+
+/** The part of a hand its map covers (mm), seen from above the palm. */
+export const PLOT = {x0: -58, z0: -196, w: 144, d: 336};

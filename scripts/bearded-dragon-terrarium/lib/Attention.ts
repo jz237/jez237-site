@@ -90,6 +90,10 @@ export class Attention {
   }
   private gentle = false;
 
+  /** Somebody is there again after a long while: it looks up, and out at them. */
+  greet(delay: number, seconds: number) {
+    this.goneAt = this.t; this.focus = 'face'; this.focusUntil = this.t + delay + seconds; this.cocked = false; this.startLooking(delay);
+  }
   /** A knock on the glass at `p`. */
   knock(p: THREE.Vector3) {
     const b = this.brain, far = p.distanceTo(b.rig.snout), felt = clamp(1.25 - far * .55, .25, 1);

@@ -234,6 +234,14 @@ export class Insects {
 
   add<T extends Visitor>(c: T): T {this.others.push(c); this.group.add(c.group); return c;}
 
+  /** All that could be eaten is gone, unseen. Says how many there were. */
+  clear() {
+    const eaten = [...this.others.filter(c => c.kind !== 'ball')], n = this.crickets.length + eaten.length;
+    for (const c of this.crickets.splice(0)) {this.group.remove(c.group); c.pose?.dispose();}
+    for (const c of eaten) {this.others.splice(this.others.indexOf(c), 1); this.group.remove(c.group); c.dispose();}
+    return n;
+  }
+
   /** What moves besides the crickets themselves; with a crowd about, limbs are not smoothed between steps. */
   *moving() {
     yield* this.group.children;

@@ -28,6 +28,8 @@
 <body>
   <main id="scene" aria-label="Interactive three-dimensional desert terrarium with one bearded dragon"></main>
   <div id="veil"><span>Bearded Dragon</span><small>Warming the sandstone</small><i></i></div>
+  <!-- The page opens anew after the furniture has been moved: until all is there, the case is shown as it was left. -->
+  <script>try{const s=sessionStorage,k='bearded-dragon-still',p=s.getItem(k);if(p){s.removeItem(k);const v=document.getElementById('veil'),i=new Image,b=document.createElement('p');i.alt='';i.src=p;b.textContent='The dragon goes back in.';v.className='still';v.replaceChildren(i,b);}}catch{}</script>
   <div id="fatal" role="alert" hidden></div>
   <header class="hud brand">
     <a class="back" href="../">JEZ237 / LIVING WORLDS</a>
@@ -38,6 +40,8 @@
     <div class="menu" data-group="view" data-label="View"></div>
     <button id="sound" aria-pressed="false" title="Sound (S)">Sound</button>
     <button id="photo" title="Photo (P)">Photo</button>
+    <button id="clip" title="The last ten seconds (C)" hidden>Clip</button>
+    <button id="journal" title="Field journal (J)">Journal</button>
     <button id="full" title="Full screen" aria-label="Full screen">⛶</button>
     <button id="hide" title="Hide controls (H)">Hide</button>
   </nav>

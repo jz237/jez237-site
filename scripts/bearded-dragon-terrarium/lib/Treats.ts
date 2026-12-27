@@ -139,7 +139,7 @@ export class Treats implements Feature {
     const {app} = this, canvas = app.renderer.domElement, ray = new THREE.Raycaster(), at = new THREE.Vector2();
     const cast = (e: PointerEvent) => {const b = canvas.getBoundingClientRect(); ray.setFromCamera(at.set((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2), app.camera); return ray.ray;};
     const over = (e: PointerEvent) => {
-      const {ball} = this; if (!ball || app.tools.active && app.tools.active.id !== 'ball') return false;
+      const {ball} = this; if (!ball || app.journal?.page.open || app.tools.active && app.tools.active.id !== 'ball') return false;
       // A finger covers more than the ball does from across the room.
       const far = app.camera.position.distanceTo(ball.body.at), slack = (e.pointerType === 'mouse' ? 8 : 22) / canvas.clientHeight * 2 * Math.tan(THREE.MathUtils.degToRad(app.camera.fov / 2)) * far;
       return cast(e).distanceToPoint(ball.body.at) < ball.body.r + slack;

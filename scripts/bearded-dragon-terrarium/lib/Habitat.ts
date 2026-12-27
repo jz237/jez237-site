@@ -1,7 +1,9 @@
 import * as THREE from 'three';
+import {Merged,type Part} from './Merged';
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import {TANK} from './Case';
-import {BACK, FRONT, SIDE, HIDE, LEDGE, LOG} from './Layout';
+import {BACK, FRONT, SIDE, HIDE, LAYOUT, LEDGE, LOG} from './Layout';
+import {extras, type Piece} from './Places';
 import {groundHeight, BASK, POOL, WATER_LEVEL} from './Ground';
 import {SurfaceKind} from './Surface';
 import {mulberry32} from './Textures';
@@ -20,6 +22,8 @@ import {outcropGeometry, outcropStands} from './Outcrop';
 const UP = new THREE.Vector3(0, 1, 0);
 /** Full daylight strength of the two lamps, for their height above the sand. */
 export const LAMP = {warm: 3.1, cool: 2.15};
+/** Where the UVB tube hangs, over the warm half but not through the end pane. */
+export const tubeOver = (ledge: {x: number}) => Math.min(ledge.x + .32, SIDE - .53);
 const noise = (x: number, y: number, z: number) => Math.sin(x * 37 + z * 19 + y * 63) * Math.sin(x * 71 - z * 43 + y * 97);
 
 function sandstone() {
@@ -129,15 +133,21 @@ export class Habitat {
   /** The plain table and wall round the case, as the visitor sees them. */
   readonly outside: THREE.Mesh[] = [];
   private ripples: THREE.Mesh[] = [];
+  /** What goes along when a piece of furniture is moved: its stones, and the lamp over it. */
+  readonly parts: Record<Piece, THREE.Object3D[]> = {ledge: [], hide: [], log: [], water: [], greens: []};
+  /** The small stones and the rock in the wall, which make way for it. */
+  readonly lying: (THREE.Mesh | null)[] = []; readonly outcrop: THREE.Mesh; readonly tube: THREE.Object3D[] = [];
 
-  constructor() {
+  /** `wood`: how large the branch's pictures may be (px). */
+  constructor(private wood=Infinity) {
     const g=this.group;
     const black=new THREE.MeshStandardMaterial({color:0x121617,roughness:.3,metalness:.72});
     const steel=new THREE.MeshStandardMaterial({color:0x42494b,roughness:.35,metalness:.9});
     const rock=sandstone();
     this.stonePhoto=rock.userData.photo;
+    const frame:Part[]=[];
     const box=(w:number,h:number,d:number,x:number,y:number,z:number,m:THREE.Material=black)=>{
-      const mesh=new THREE.Mesh(new RoundedBoxGeometry(w,h,d,2,.003),m);mesh.position.set(x,y,z);mesh.castShadow=mesh.receiveShadow=true;g.add(mesh);return mesh;
+      const mesh=new THREE.Mesh(new RoundedBoxGeometry(w,h,d,2,.003),m);mesh.position.set(x,y,z);mesh.castShadow=mesh.receiveShadow=true;if(m===black)frame.push({mesh,at:mesh.position});else g.add(mesh);return mesh;
     };
     box(TANK.w+.045,.064,TANK.d+.035,0,.011,0);
     // Four rails and a mesh roof, not a solid lid blocking both lamps.
@@ -145,7 +155,8 @@ export class Habitat {
     for(const x of [-TANK.w/2,TANK.w/2])box(.025,.026,TANK.d,x,TANK.h,0);
     for(const x of [-TANK.w/2,TANK.w/2]) for(const z of [-TANK.d/2,TANK.d/2]) box(.015,TANK.h,.015,x,TANK.h/2,z);
     for(const z of [-TANK.d/2,TANK.d/2]) {box(TANK.w,.019,.012,0,.045,z);box(TANK.w,.02,.018,0,TANK.h-.027,z);}
-    const glass=new THREE.MeshPhysicalMaterial({color:0x809ca8,transparent:true,opacity:.07,roughness:.08,metalness:0,side:THREE.DoubleSide,depthWrite:false});
+    // (A flat thing shows one side at a time. Drawn back first and front after, as three.js does with what one sees through, its shader would be looked up anew four times in every picture.)
+    const glass=new THREE.MeshPhysicalMaterial({color:0x809ca8,transparent:true,opacity:.07,roughness:.08,metalness:0,side:THREE.DoubleSide,forceSinglePass:true,depthWrite:false});
     for(const x of [-TANK.w/2,TANK.w/2]) {const p=new THREE.Mesh(new THREE.PlaneGeometry(TANK.d,TANK.h-.08),glass);p.rotation.y=Math.PI/2;p.position.set(x,TANK.h/2+.014,0);this.panes.add(p);}
     const front=new THREE.Mesh(new THREE.PlaneGeometry(TANK.w-.023,TANK.h-.08),glass);front.position.set(0,TANK.h/2+.014,TANK.d/2);front.material=glass.clone();(front.material as THREE.MeshPhysicalMaterial).opacity=.015;this.panes.add(front);
     // Ventilation mesh; no solid glass between the internal UVB tube and animal.
@@ -167,6 +178,8 @@ export class Habitat {
       const geo=slab(rx,rz,h,seed,wear&&((dx,dz)=>wear(x+dx,z+dz)-y));
       const m=new THREE.Mesh(geo,rock);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;g.add(m);if(solid)this.hard.push({mesh:m,kind:SurfaceKind.Rock});return m;
     };
+    // What has been added since the last call belongs to this piece.
+    let mark=g.children.length;const own=(piece?:Piece)=>{if(piece)this.parts[piece].push(...g.children.slice(mark));mark=g.children.length;};
     // A layered warm cave and worn stone steps, matching the photograph.
     const warmArch=new THREE.Mesh(archGeometry(.42,.15,.22,.112,.24,5),rock);warmArch.position.set(LEDGE.x,.073,LEDGE.z-.072);warmArch.castShadow=warmArch.receiveShadow=true;g.add(warmArch);this.hard.push({mesh:warmArch,kind:SurfaceKind.Rock});
     const interior=new THREE.MeshStandardMaterial({color:0x372718,roughness:1});
@@ -180,20 +193,17 @@ export class Habitat {
     addRock(LEDGE.x-.02,.262,LEDGE.z+.025,.232,.147,.025,83,true,ledgeWear);
     addRock(LEDGE.x-.195,.108,LEDGE.z+.155,.085,.098,.045,13);
     const incline=new THREE.Mesh(climbingStoneGeometry(),rock);incline.name='worn-climbing-sandstone';incline.castShadow=incline.receiveShadow=true;g.add(incline);this.hard.push({mesh:incline,kind:SurfaceKind.Rock});
-    addRock(LEDGE.x-.13,.191,LEDGE.z-.096,.120,.087,.030,17);
+    addRock(LEDGE.x-.13,.191,LEDGE.z-.096,.120,.087,.030,17);own('ledge');
     const coolArch=new THREE.Mesh(archGeometry(.38,.205,.218,.143,.230,41),rock);coolArch.position.set(HIDE.x,.073,HIDE.z-.16);coolArch.castShadow=coolArch.receiveShadow=true;g.add(coolArch);this.hard.push({mesh:coolArch,kind:SurfaceKind.Rock});
     caveBack(coolArch, .218, .143);
     addRock(HIDE.x-.025,.269,HIDE.z-.045,.155,.124,.043,29);
-    addRock(HIDE.x+.184,.093,HIDE.z+.058,.069,.078,.029,72);
+    addRock(HIDE.x+.184,.093,HIDE.z+.058,.069,.078,.029,72);own('hide');
     // Keep decorative stones in the corners and along the panes, clear of the full walking stance.
-    addRock(-SIDE+.091,.089,FRONT-.049,.077,.047,.026,18);
-    addRock(SIDE-.080,.087,FRONT-.036,.063,.029,.025,67);
-    addRock(SIDE-.085,.092,BACK+.075,.072,.052,.034,31);
-    addRock(SIDE-.054,.086,HIDE.z-.02,.042,.060,.024,47);
-    addRock(LOG.x+.60,.088,BACK+.048,.085,.036,.028,53);
+    const lying=extras(LAYOUT).stones;
+    for(const [i,y,rx,rz,h,seed] of [[0,.089,.077,.047,.026,18],[1,.087,.063,.029,.025,67],[2,.092,.072,.052,.034,31],[3,.086,.042,.060,.024,47],[4,.088,.085,.036,.028,53]]){const at=lying[i];this.lying.push(at&&addRock(at.x,y,at.z,rx,rz,h,seed));}own();
     // Two low stones lie on others and leave a gap over the sand; more of the same stone fills it.
-    addRock(LEDGE.x-.195,.082,LEDGE.z+.155,.078,.090,.030,13,false);addRock(HIDE.x+.184,.077,HIDE.z+.058,.063,.071,.016,72,false);
-    const outcrop=new THREE.Mesh(outcropGeometry(),rock);outcrop.name='seen-only-outcrop';outcrop.castShadow=outcrop.receiveShadow=true;g.add(outcrop);
+    addRock(LEDGE.x-.195,.082,LEDGE.z+.155,.078,.090,.030,13,false);own('ledge');addRock(HIDE.x+.184,.077,HIDE.z+.058,.063,.071,.016,72,false);own('hide');
+    const outcrop=this.outcrop=new THREE.Mesh(outcropGeometry(),rock);outcrop.name='seen-only-outcrop';outcrop.castShadow=outcrop.receiveShadow=true;g.add(outcrop);
     const rnd=mulberry32(51);
     // Scatter pebbles of what the sand is made of, leaving most floor clear.
     // Sunk in the sand: a paw has no contact with them, so they must stay low.
@@ -215,23 +225,24 @@ export class Habitat {
     // Low stone water dish at the cool end, separated from the food and lamp.
     const profile:THREE.Vector2[]=[];
     for(const [r,y] of [[0,.075],[.078,.075],[.086,.082],[.088,.099],[.078,.105],[.071,.096],[.068,.085],[0,.085]]) profile.push(new THREE.Vector2(r,y));
-    const bowl=new THREE.Mesh(new THREE.LatheGeometry(profile,64),rock);bowl.position.set(POOL.cx,0,POOL.cz);bowl.scale.z=.72;bowl.castShadow=bowl.receiveShadow=true;g.add(bowl);
+    own();const bowl=new THREE.Mesh(new THREE.LatheGeometry(profile,64),rock);bowl.position.set(POOL.cx,0,POOL.cz);bowl.scale.z=.72;bowl.castShadow=bowl.receiveShadow=true;g.add(bowl);
     this.hard.push({mesh:bowl,kind:SurfaceKind.Rock});
     this.water=new THREE.Mesh(new THREE.CircleGeometry(.071,64),new THREE.MeshPhysicalMaterial({color:0x4c726a,transparent:true,opacity:.68,roughness:.12,metalness:.1,clearcoat:1}));this.water.rotation.x=-Math.PI/2;this.water.scale.y=.72;this.water.position.set(POOL.cx,WATER_LEVEL,POOL.cz);g.add(this.water);
-    for(let i=0;i<4;i++){const m=new THREE.Mesh(new THREE.RingGeometry(.018,.019,64),new THREE.MeshBasicMaterial({color:0xe2e5c5,transparent:true,opacity:.1,depthWrite:false,side:THREE.DoubleSide}));m.rotation.x=-Math.PI/2;m.scale.y=.72;m.position.set(POOL.cx,WATER_LEVEL+.0003,POOL.cz);m.visible=false;g.add(m);this.ripples.push(m);}
+    for(let i=0;i<4;i++){const m=new THREE.Mesh(new THREE.RingGeometry(.018,.019,64),new THREE.MeshBasicMaterial({color:0xe2e5c5,transparent:true,opacity:.1,depthWrite:false,side:THREE.DoubleSide,forceSinglePass:true}));m.rotation.x=-Math.PI/2;m.scale.y=.72;m.position.set(POOL.cx,WATER_LEVEL+.0003,POOL.cz);m.visible=false;g.add(m);this.ripples.push(m);}own('water');
 
-    this.warm=this.lamp(BASK.x,BASK.z+.010,0xffc37d,true);
-    this.daylight=this.lamp(HIDE.x+.045,HIDE.z+.125,0xcfeaff,false);
+    this.warm=this.lamp(BASK.x,BASK.z+.010,0xffc37d,true);own('ledge');
+    this.daylight=this.lamp(HIDE.x+.045,HIDE.z+.125,0xcfeaff,false);own('hide');
     // UVB fluorescent fixture sits inside, above the warm half of the habitat.
-    box(1.00,.013,.032,LEDGE.x+.32,TANK.h-.026,BACK+.035,steel);
+    const tubeAt=tubeOver(LEDGE);box(1.00,.013,.032,tubeAt,TANK.h-.026,BACK+.035,steel);
     const uvMat=new THREE.MeshStandardMaterial({color:0xe5f3ff,emissive:0xc9e7ff,emissiveIntensity:.45,roughness:.3});this.bulbs.push(uvMat);
-    const tube=new THREE.Mesh(new THREE.CylinderGeometry(.003,.003,.95,16),uvMat);tube.rotation.z=Math.PI/2;tube.position.set(LEDGE.x+.32,TANK.h-.032,BACK+.037);g.add(tube);
+    const tube=new THREE.Mesh(new THREE.CylinderGeometry(.003,.003,.95,16),uvMat);tube.rotation.z=Math.PI/2;tube.position.set(tubeAt,TANK.h-.032,BACK+.037);g.add(tube);this.tube.push(...g.children.slice(mark));
     const cv=document.createElement('canvas');cv.width=256;cv.height=256;const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;this.readout={canvas:cv,texture:tex};
     box(.088,.107,.023,SIDE-.085,TANK.h-.119,FRONT-.018,black);
     const lcd=new THREE.Mesh(new THREE.PlaneGeometry(.074,.088),new THREE.MeshBasicMaterial({map:tex}));lcd.position.set(SIDE-.085,TANK.h-.119,FRONT-.003);g.add(lcd);this.drawReadout(41,24,34);
     // A simple neutral room and tabletop catch warm and cool reflections.
     const table=new THREE.Mesh(new THREE.PlaneGeometry(15,15),new THREE.MeshStandardMaterial({color:0x5b554e,roughness:.82}));table.rotation.x=-Math.PI/2;table.position.y=-.025;table.receiveShadow=true;g.add(table);
     const wall=new THREE.Mesh(new THREE.PlaneGeometry(14,8),new THREE.MeshStandardMaterial({color:0x585753,roughness:1}));wall.position.set(0,3,-3);g.add(wall);this.outside.push(table,wall);
+    g.add(new Merged(frame,black));
     this.ready=Promise.all([this.loadLog(),loadPlantReferences(),sceneryReady,rock.userData.ready]).then(()=>{});
   }
 
@@ -250,7 +261,7 @@ export class Habitat {
   bendPlants(dt: number, contacts: readonly PlantContact[]) {for (const plant of this.plants) plant.update(dt, contacts);}
 
   private async loadLog() {
-    for(const mesh of await loadDriftwood()){mesh.position.set(LOG.x,0,LOG.z);this.group.add(mesh);this.hard.push({mesh,kind:SurfaceKind.Wood});}
+    for(const mesh of await loadDriftwood(this.wood)){mesh.position.set(LOG.x,0,LOG.z);this.group.add(mesh);this.parts.log.push(mesh);this.hard.push({mesh,kind:SurfaceKind.Wood});}
   }
 
   drawReadout(warm:number,cool:number,rh:number) {

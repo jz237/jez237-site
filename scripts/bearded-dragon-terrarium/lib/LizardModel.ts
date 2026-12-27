@@ -2,8 +2,10 @@ import * as THREE from 'three';
 import type {Channel} from './PoseInterpolation';
 import {voronoiChunk} from './ScaleShader';
 import {foliageUniforms} from './Foliage';
+import {plantLightStrength} from './DesertPlants';
 import {gunzip, unpackMesh} from './MeshFile';
 import {inMouth, mouthLining} from './Mouth';
+import {makeLids} from './Eyelids';
 import {beardChunk, beardMove, beardShadow} from './Beard';
 
 export interface LizardLimbData {
@@ -113,7 +115,7 @@ function skinMaterial(profileTex: THREE.DataTexture, scaleDirs: THREE.Vector3[],
     Object.assign(shader.uniforms, uniforms);
     // the lamp's direction and colour (shared with the plants) for light glowing through thin skin
     shader.uniforms.uKeyDirView = foliageUniforms.uKeyDirView;
-    shader.uniforms.uKeyColor = foliageUniforms.uKeyColor;
+    shader.uniforms.uKeyColor = foliageUniforms.uKeyColor; shader.uniforms.uLamp = plantLightStrength; // (nothing glows once the lamps are off)
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
 attribute vec4 aux;
@@ -146,7 +148,7 @@ vScaleK = 1.0;
 #endif`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
-uniform vec3 uKeyDirView; uniform vec3 uKeyColor; uniform vec3 uNostril;
+uniform vec3 uKeyDirView; uniform vec3 uKeyColor; uniform float uLamp; uniform vec3 uNostril;
 uniform sampler2D uProfile; uniform vec3 uEye; uniform float uDisplay; varying vec3 vPuffN; uniform float uTone; uniform float uBeardDark; uniform vec3 uPal[8]; uniform float uWet; uniform sampler2D uWetMap; uniform vec4 uWetPlace; uniform float uDust; uniform float uScaleMeters;
 varying vec3 vRest; varying vec3 vRestN; varying vec4 vAux; varying mat3 vSkinN; varying vec3 vScaleDir; varying float vScaleK;
 ${voronoiChunk}
@@ -332,8 +334,8 @@ col = mix(col, vec3(0.013, 0.012, 0.012), beardBlack * 0.97);
 col = mix(col, mix(col, cMid, 0.4), limb * up * 0.6);
 col = mix(col, cDark * 1.4, limb * smoothstep(0.25, 0.75, sin((P.y + P.x * 0.4) * 5.0 + mott * 3.0)) * up * 0.6);
 // the nostrils: small dark openings near the tip of the snout
-float nosD = length((P - vec3(uNostril.x, uNostril.y, sign(P.z) * uNostril.z)) / vec3(0.075, 0.06, 0.07));
-float nostril = 1.0 - smoothstep(0.55, 1.0, nosD);
+vec3 nosV = (P - vec3(uNostril.x, uNostril.y, sign(P.z) * uNostril.z)) / vec3(0.075, 0.052, 0.07); float nosD = length(nosV);
+float nostril = 1.0 - smoothstep(0.55, 0.95, nosD);
 col = mix(col, vec3(0.02, 0.012, 0.01), nostril * 0.9);
 // broad warm/cool drifts in hue, pale cream-tan legs, a duller tail, and scale-to-scale hue jitter
 float hueN = lzFbm(P * 0.55 + vec3(11.0, 3.0, 7.0)) - 0.5;
@@ -408,6 +410,8 @@ roughnessFactor = mix(roughnessFactor, 0.55, isTuber);
 roughnessFactor = mix(roughnessFactor, 0.24, wet * 0.85);
 roughnessFactor = mix(roughnessFactor, 0.07, bead);
 `)
+      // (no shine comes out of a hole)
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nfloat hole = max(nostril, ear * 0.8);\n#ifdef USE_SHEEN\nmaterial.sheenColor *= 1.0 - hole;\n#endif\nmaterial.specularColor *= 1.0 - hole;')
       .replace('#include <normal_fragment_maps>', `
 {
   // bump from the scale height field's gradient (rest space, cm)
@@ -415,6 +419,8 @@ roughnessFactor = mix(roughnessFactor, 0.07, bead);
   float amp = mix(0.011, 0.022, max(limb, tailW)) * mix(1.0, 0.7, belly * (1.0 - headK)) * mix(1.0, 1.5, headK) * mix(1.0, 0.8, lipBand);
   vec3 g = sGrad * amp * detail * (1.0 - clawK) * (1.0 - vAux.z) * (1.0 - ear);
   // Water lies level across the smallest scales and rounds up into drops.
+  // A nostril is a hole in one smooth scale, with a raised rim that falls into it.
+  g = mix(g, nosV / max(nosD, 0.01) * (0.38 - 0.65 * smoothstep(0.95, 1.35, nosD)), 1.0 - smoothstep(1.4, 1.75, nosD));
   g *= 1.0 - 0.35 * wet; g = mix(g, beadG * 0.9, bead);
   vec3 nP = normalize(nRest - (g - dot(g, nRest) * nRest));
   normal = normalize(vSkinN * nP);
@@ -427,62 +433,21 @@ roughnessFactor = mix(roughnessFactor, 0.07, bead);
   vec3 nV = normalize(normal);
   float backL = max(0.0, dot(-nV, uKeyDirView));
   float through = pow(max(0.0, dot(-normalize(vViewPosition), uKeyDirView)), 3.0);
-  if (bead > 0.0) {vec3 bn = normalize(vSkinN * normalize(beadG + 1e-4)); totalEmissiveRadiance += (diffuseColor.rgb * 1.2 + 0.02) * uKeyColor * bead * max(0.0, dot(bn, -uKeyDirView)) * smoothstep(0.25, 0.8, length(beadG)) * 0.5;}
-  totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.62, 0.36) * uKeyColor * thin * (backL * 0.55 + through * 1.1) * 0.8;
+  if (bead > 0.0) {vec3 bn = normalize(vSkinN * normalize(beadG + 1e-4)); totalEmissiveRadiance += (diffuseColor.rgb * 1.2 + 0.02) * uKeyColor * bead * max(0.0, dot(bn, -uKeyDirView)) * smoothstep(0.25, 0.8, length(beadG)) * 0.5 * uLamp;}
+  totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.62, 0.36) * uKeyColor * thin * (backL * 0.55 + through * 1.1) * 0.8 * uLamp;
 }`)
       .replace('#include <aomap_fragment>', `
 {
   float ao = vAux.x;
-  float micro = mix(1.0, mix(0.55, 0.8, headK) + mix(0.45, 0.2, headK) * smoothstep(0.0, 0.45, sH), detail) * (1.0 - ear * 0.8);
+  float micro = mix(1.0, mix(0.55, 0.8, headK) + mix(0.45, 0.2, headK) * smoothstep(0.0, 0.45, sH), detail) * (1.0 - ear * 0.8) * (1.0 - 0.8 * nostril);
   reflectedLight.indirectDiffuse *= ao * micro;
   reflectedLight.indirectSpecular *= ao * micro;
-  reflectedLight.directDiffuse *= mix(1.0, ao, 0.45) * mix(1.0, micro, 0.5);
+  reflectedLight.directDiffuse *= mix(1.0, ao, 0.45) * mix(1.0, micro, 0.5) * (1.0 - 0.92 * nostril);
 }
 `);
   };
   material.customProgramCacheKey = () => 'lizard-skin-v12';
   return {material, uniforms};
-}
-
-function eyelidMaterial(): {material: THREE.MeshPhysicalMaterial; open: {value: number}} {
-  const open = {value: 1};
-  const material = new THREE.MeshPhysicalMaterial({color: new THREE.Color(0.5, 0.34, 0.2), roughness: 0.62, sheen: 0.3, sheenColor: new THREE.Color(0.5, 0.42, 0.32)});
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms.uOpen = open;
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vLid;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLid = position;');
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>
-uniform float uOpen; varying vec3 vLid;
-${voronoiChunk}`)
-      .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-vec3 q = normalize(vLid);
-float h = atan(q.x, q.y);
-float v = atan(q.z, q.y);
-float o = max(uOpen, 0.0);
-float c = -0.16 * (1.0 - o);
-float e = ((h / 0.66) * (h / 0.66)) + (((v - c) / max(0.56 * o, 1e-3)) * ((v - c) / max(0.56 * o, 1e-3)));
-if (o > 0.02 && e < 1.0) discard;
-float margin = o > 0.02 ? 1.0 - smoothstep(1.0, 1.5, e) : 0.0;
-`)
-      .replace('#include <color_fragment>', `#include <color_fragment>
-// rings of small scales around the opening, finer at the margin
-float ringR = sqrt(max(e, 0.0));
-float ri = (ringR - 1.0) * 9.0;
-float ang = atan(v - c, h);
-float nAround = 26.0 + floor(max(ri, 0.0)) * 3.0;
-vec2 rc = vec2(fract(ri), fract(ang / 6.2832 * nAround + floor(ri) * 0.5));
-float bead = (1.0 - smoothstep(0.25, 0.62, length(rc - 0.5)));
-// dark at the margin, then rings of orange-brown scales fading to the face's tan
-vec3 lid = mix(vec3(0.16, 0.07, 0.025), vec3(0.42, 0.19, 0.055), smoothstep(1.0, 1.35, ringR));
-lid = mix(lid, vec3(0.36, 0.2, 0.07), smoothstep(1.6, 2.6, ringR));
-diffuseColor.rgb = lid * (0.62 + 0.45 * bead) * (0.9 + 0.2 * fract(sin(dot(floor(vec2(ri, ang / 6.2832 * nAround)), vec2(12.9, 78.2))) * 43758.5));
-diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.03, 0.022, 0.016), margin * 0.9);
-`);
-  };
-  material.customProgramCacheKey = () => 'lizard-lid-v3';
-  return {material, open};
 }
 
 export interface EyeRig {
@@ -571,14 +536,10 @@ export class LizardModel {
       group.matrixAutoUpdate = false;
       const eyeball = new THREE.Mesh(new THREE.SphereGeometry(r, 40, 32), eyeMat);
       eyeball.castShadow = false;
-      const lidM = eyelidMaterial();
-      // the lids form a scaly turret around a small opening, as in agamids
-      const lid = new THREE.Mesh(new THREE.SphereGeometry(r * 1.15, 48, 28, 0, Math.PI * 2, 0, 1.75), lidM.material);
-      lid.castShadow = false;
-      lid.receiveShadow = true;
+      const {lid, open} = makeLids(g, uniforms, rest, r);
       group.add(eyeball, lid);
       this.root.add(group);
-      this.eyes.push({group, eyeball, lid, open: lidM.open, rest, side, look: new THREE.Euler()});
+      this.eyes.push({group, eyeball, lid, open, rest, side, look: new THREE.Euler()});
     }
     // A thick, fleshy agamid tongue resting on the floor of the mouth.
     const tg = new THREE.CapsuleGeometry(0.14, 0.62, 6, 16);
@@ -656,7 +617,7 @@ export class LizardModel {
     }
     index.set(kept); index.set(bridges, kept.length);
     g.index!.needsUpdate = w.needsUpdate = true; this.skins = [index.length, kept.length];
-    this.root.add(this.mouth = mouthLining(this, head, jaw));
+    this.mesh.add(this.mouth = mouthLining(this, head, jaw)); // (With the skin, wherever that is shown: see HandVisit.draw.)
   }
   private mouth?: THREE.Mesh;
   private shadow?: THREE.Material;

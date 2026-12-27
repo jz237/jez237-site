@@ -69,6 +69,8 @@ export interface SandUniforms {
   uTrackMap: {value: THREE.Vector4}; uTrackTexel: {value: THREE.Vector2}; uSiteMap: {value: THREE.Vector4};
   /** 1 for the full blend of grain, 0 for a single copy of it on a slow graphics processor. */
   uFine: {value: number};
+  /** How many times finer than the screen the picture being drawn is, as a power of two; 0 on the screen. */
+  uFiner: {value: number};
 }
 
 const blank = (r: number, g: number, b: number, a: number) => {const t = new THREE.DataTexture(new Uint8Array([r, g, b, a]), 1, 1); t.needsUpdate = true; return t;};
@@ -84,16 +86,18 @@ export function sandMaterial(grains: ReturnType<typeof sandGrains>, cut = false)
     uGrain: {value: grains.colour}, uGrainSlope: {value: grains.slope},
     uTracks: {value: blank(0, 0, 0, 0)}, uSite: {value: blank(0, 0, 128, 128)}, uDamp: {value: null}, uDampSize: {value: new THREE.Vector2(TANK.w, TANK.d)},
     uTrackMap: {value: new THREE.Vector4(-TANK.w / 2, -TANK.d / 2, TANK.w, TANK.d)}, uTrackTexel: {value: new THREE.Vector2(1, 1)},
-    uSiteMap: {value: new THREE.Vector4(-TANK.w / 2, -TANK.d / 2, TANK.w, TANK.d)}, uFine: {value: 1},
+    uSiteMap: {value: new THREE.Vector4(-TANK.w / 2, -TANK.d / 2, TANK.w, TANK.d)}, uFine: {value: 1}, uFiner: {value: 0},
   };
   material.userData.sand = uniforms;
+  // A photo has more and finer pixels than the screen; its prints are to be as clear as they are there.
+  material.onBeforeRender = r => {uniforms.uFiner.value = Math.max(0, Math.log2((r.getRenderTarget()?.height ?? 0) / Math.max(1, r.domElement.height)));};
   material.onBeforeCompile = s => {
     Object.assign(s.uniforms, uniforms);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vSand; varying vec3 vSandUp;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${cut ? 'vSand = vec2(position.x + position.z, position.y);' : 'vSand = position.xz;'} vSandUp = normal;`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 varying vec2 vSand; varying vec3 vSandUp;
-uniform sampler2D uGrain, uGrainSlope, uTracks, uSite, uDamp; uniform vec2 uDampSize;
+uniform sampler2D uGrain, uGrainSlope, uTracks, uSite, uDamp; uniform vec2 uDampSize; uniform float uFiner;
 uniform vec4 uTrackMap, uSiteMap; uniform vec2 uTrackTexel; uniform float uFine;
 vec3 sandSlope; float sandGlint, sandDamp;
 const float PATCH = ${(1 / PATCH).toFixed(4)};`)
@@ -125,7 +129,7 @@ vec2 span = max(uTrackTexel, .5 * fwidth(tp));
 vec2 here = texture2D(uTracks, tp).rg;
 float hl = texture2D(uTracks, tp - vec2(span.x, 0.)).r, hr = texture2D(uTracks, tp + vec2(span.x, 0.)).r;
 float hd = texture2D(uTracks, tp - vec2(0., span.y)).r, hu = texture2D(uTracks, tp + vec2(0., span.y)).r;
-float around = texture2D(uTracks, tp, 3.2).r;
+float around = texture2D(uTracks, tp, 3.2 + uFiner).r;
 // Heights are in millimetres. The lamps hang overhead and flatten shallow relief, so it is lit as if steeper.
 vec2 slope = vec2(hr - hl, hu - hd) * .001 / (2. * span * uTrackMap.zw);
 float low = around - here.r, worn = clamp(here.g, 0., 1.);
@@ -157,6 +161,6 @@ roughnessFactor = mix(roughnessFactor, .24, sandGlint * (1. - .6 * sandDamp)); r
 ${cut ? '' : `vec3 up = normalize(vSandUp); up = normalize(vec3(up.xz / max(up.y, .2) + sandSlope.xz, 1.).xzy);
 normal = normalize((viewMatrix * vec4(up, 0.)).xyz);`}`);
   };
-  material.customProgramCacheKey = () => cut ? 'desert-sand-cut-v1' : 'desert-sand-v4';
+  material.customProgramCacheKey = () => cut ? 'desert-sand-cut-v1' : 'desert-sand-v5';
   return material;
 }

@@ -38,11 +38,14 @@ export interface GroundQuery {
   heightBelow?(x: number, z: number, ceiling: number): number;
   supportAt?(x: number, z: number, ceiling: number, out: {y: number; normal: THREE.Vector3}): {y: number; normal: THREE.Vector3};
   tailContacts?: TailCollision;
+  /** Stays the same number as long as nothing of it changes; without it nothing is remembered. */
+  readonly version?: number;
 }
 
 // Skin probes have a 1.5 mm radius. Let their centres meet a support rather
 // than requiring an invisible air gap that can wedge a folded arm at a rim.
 const LIMB_CONTACT_MARGIN = .0015;
+const limbPoint = new THREE.Vector3(), limbOut = new THREE.Vector3(), limbNormal = new THREE.Vector3();
 const K = LIZARD_SCALE; // metres per sculpt centimetre
 const UP = new THREE.Vector3(0, 1, 0);
 const tmpV = new THREE.Vector3(), tmpV2 = new THREE.Vector3(), tmpV3 = new THREE.Vector3();
@@ -395,6 +398,10 @@ export class LizardRig {
   private headPitchFloor=-1.15;
   /** How deep the head's margin was in glass or stone before the neck gave way (m). */
   private headTouch=0;
+  /** How far the head would be inside a solid, had it not given way (m): it touches one while this is above 0. */
+  get headContact(){return this.headTouch;}
+  /** While it leans its head on something on purpose, the head moves slowly and gives way by as little as it needs to, not with a start. */
+  gentle=false;
   private headSkin:{bone:number;patches:{center:THREE.Vector3;radius:number;points:THREE.Vector3[]}[]}[]=[];
   get placingFoot() {return this.climbing && this.legs.some(l => l.swing);}
   /** On a riser or a ramp: finish it before answering a new goal. */
@@ -707,6 +714,7 @@ export class LizardRig {
     this.ground={
       heightAt:height,
       tailContacts:source.tailContacts,
+      get version(){return source.version;},
       kindAt:source.kindAt?.bind(source),
       supportAt:source.supportAt?.bind(source),
       normalAt:(x,z,out=new THREE.Vector3())=>{
@@ -1397,8 +1405,8 @@ export class LizardRig {
     // a rejected lift here silently invalidated the planted shoulder supports.
   }
 
-  /** Teleports the lizard: feet planted at their homes, tail laid out behind. */
-  reset() {
+  /** Teleports the lizard: feet planted at their homes, tail laid out behind, or where `tail` says its joints lie. */
+  reset(tail?: readonly THREE.Vector3[]) {
     for (const girdle of this.shown) girdle.reset();
     this.rebalancePoint=null;
     const I = this.inputs;
@@ -1431,7 +1439,7 @@ export class LizardRig {
       leg.normal.copy(this.footSupport(leg.planted.x, leg.planted.z).normal);
     }
     const pelvis = this.bodyToWorld(new THREE.Vector3(0.9, this.spineBindY[5], 0), new THREE.Vector3());
-    this.tailDynamics.reset(pelvis, this.bodyFwd.clone().negate());
+    this.tailDynamics.reset(pelvis, this.bodyFwd.clone().negate(), tail);
     this.tailPts = this.tailDynamics.points;
     this.initialised = true;
     this.accepted = this.poseState();
@@ -1560,6 +1568,10 @@ export class LizardRig {
   // ---------------------------------------------------------------------------
   update(dt: number) {
     if (!this.initialised) this.reset();
+    // (While this runs nothing in the case moves but the animal.)
+    this.limbUpdate = ++this.limbUpdates; this.advance(dt); this.limbUpdate = 0;
+  }
+  private advance(dt: number) {
     dt = Math.min(dt, 1 / 20);
     this.poseDt = dt;
     this.previousHead={yaw:this.headYaw,pitch:this.headPitchCur};
@@ -1768,7 +1780,7 @@ export class LizardRig {
       this.headHold = I.tracking ? 0 : 0.4 + Math.random() * 1.2;
     }
     // fast, critically damped approach = a crisp, bird-like head flick
-    const yawRate=this.moving?4:8,pitchRate=this.moving?3:6;
+    const yawRate=this.gentle?1:this.moving?4:8,pitchRate=this.gentle?.8:this.moving?3:6;
     const nextYaw = clamp(damp(this.headYaw, this.headGoalYaw, 16, dt),this.headYaw-yawRate*dt,this.headYaw+yawRate*dt);
     const nextPitch = clamp(damp(this.headPitchCur, this.headGoalPitch + I.swallow * 0.35, 14, dt),this.headPitchCur-pitchRate*dt,this.headPitchCur+pitchRate*dt);
     // turning and nodding at once is still one flick, no faster than turning alone
@@ -1815,7 +1827,7 @@ export class LizardRig {
     // Solve pitch and yaw together. Rearing through a large angle before trying
     // a small sideways motion caused a five-centimetre head pop at the glass.
     // Every contact correction shares the normal angular-speed limits.
-    const yawStep=3.6*this.poseDt,pitchStep=2.7*this.poseDt;
+    const share=this.gentle?clamp((penetration-.0008)/.004,.08,.3):1,yawStep=3.6*this.poseDt*share,pitchStep=2.7*this.poseDt*share;
     this.headYaw=this.previousHead.yaw;this.headPitchCur=this.previousHead.pitch;this.solveSpine(0);
     const retained=this.headContactDepth();
     if(retained<bestDepth){bestDepth=retained;bestYaw=this.headYaw;bestPitch=this.headPitchCur;}
@@ -1830,6 +1842,8 @@ export class LizardRig {
   }
 
   /** From the hips to the tip of the outstretched tail. */
+  /** Its tail as a chain, from the hips to the tip. */
+  get tail() {return this.tailDynamics;}
   get tailLength() {return this.tailLen.reduce((sum, length) => sum + length, 0);}
   /** A point along the tail (0 = base). */
   tailPoint(i: number) {return this.tailPts[Math.min(i, this.tailPts.length - 1)] ?? this.spinePos[5];}
@@ -2970,8 +2984,27 @@ export class LizardRig {
     if(leg.supportArc)this.cacheTransferReach(leg);
   }
 
+  /** The same limb is asked about several times in a step, in the same pose: leg, shoulder, wrist and bend, and the whole depth. */
+  private limbsAsked=new Float64Array(32*11);private limbTurn=0;private limbUpdate=0;private limbUpdates=0;
   private limbObstruction(leg:Leg,S:THREE.Vector3,W:THREE.Vector3,plane:THREE.Vector3,limit=Infinity){
     if(!this.collision)return 0;
+    const known=this.limbsAsked,own=this.legs.indexOf(leg),now=this.limbUpdate;
+    if(own>=0&&now)for(let k=0;k<known.length;k+=11)if(known[k]===now&&known[k+1]===own&&known[k+2]===S.x&&known[k+3]===S.y&&known[k+4]===S.z
+      &&known[k+5]===W.x&&known[k+6]===W.y&&known[k+7]===W.z&&known[k+8]===plane.x&&known[k+9]===plane.y&&known[k+10]===plane.z){
+      const depth=this.limbDepths[k/11];
+      // (Where it goes deeper than asked about, the search stops at the first point that does.)
+      if(depth<=limit){if(this.limbTouched[k/11])this.collision.touchesSolid=true;return depth;}break;
+    }
+    const before=this.collision.touchesSolid;this.collision.touchesSolid=false;
+    const depth=this.limbDepth(leg,S,W,plane,limit),touched=!!this.collision.touchesSolid;this.collision.touchesSolid=before||touched;
+    if(own>=0&&now&&depth<=limit){
+      const k=(this.limbTurn++&31)*11;known[k]=now;known[k+1]=own;S.toArray(known,k+2);W.toArray(known,k+5);plane.toArray(known,k+8);this.limbDepths[k/11]=depth;this.limbTouched[k/11]=touched?1:0;
+    }
+    return depth;
+  }
+  private limbDepths=new Float64Array(32);private limbTouched=new Uint8Array(32);
+  private limbDepth(leg:Leg,S:THREE.Vector3,W:THREE.Vector3,plane:THREE.Vector3,limit:number){
+    if(!this.collision)return 0;const open=(p:THREE.Vector3,r:number)=>!!this.collision!.clear?.(p,r);
     const direction=W.clone().sub(S),dist=direction.length();direction.normalize();
     const a=leg.data.upperLength*K,b=leg.data.lowerLength*K;
     const x=(a*a-b*b+dist*dist)/(2*Math.max(dist,.0001)),y=Math.sqrt(Math.max(0,a*a-x*x));
@@ -2979,8 +3012,8 @@ export class LizardRig {
     let broad=0;
     for(const [from,to,r0,r1] of [[S,E,leg.front?.016:.020,leg.front?.014:.018],[E,W,leg.front?.011:.012,.006]] as [THREE.Vector3,THREE.Vector3,number,number][]){
       for(const t of [0,.25,.5,.75,1]){
-        const p=from.clone().lerp(to,t),q=p.clone();
-        this.collision.projectPoint(p,q,THREE.MathUtils.lerp(r0,r1,t),new THREE.Vector3());broad=Math.max(broad,p.distanceTo(q));
+        const p=limbPoint.copy(from).lerp(to,t);if(open(p,THREE.MathUtils.lerp(r0,r1,t)))continue;const q=limbOut.copy(p);
+        this.collision.projectPoint(p,q,THREE.MathUtils.lerp(r0,r1,t),limbNormal.set(0,0,0));broad=Math.max(broad,p.distanceTo(q));
       }
     }
     if(broad===0)return 0;
@@ -2998,16 +3031,16 @@ export class LizardRig {
     const lowerX=W.clone().sub(E).normalize(),lowerY=new THREE.Vector3().crossVectors(Z,lowerX).normalize();
     // Bent, the elbow stands out from both segments.
     for(const {upper,lower,share} of leg.jointSkin){
-      const p=S.clone().addScaledVector(upperX,upper.x).addScaledVector(upperY,upper.y).addScaledVector(Z,upper.z).multiplyScalar(share)
-        .add(tmpV.copy(E).addScaledVector(lowerX,lower.x).addScaledVector(lowerY,lower.y).addScaledVector(Z,lower.z).multiplyScalar(1-share)),q=p.clone();
-      this.collision.projectPoint(p,q,.0015,new THREE.Vector3());depth=Math.max(depth,p.distanceTo(q));
+      const p=limbPoint.copy(S).addScaledVector(upperX,upper.x).addScaledVector(upperY,upper.y).addScaledVector(Z,upper.z).multiplyScalar(share)
+        .add(tmpV.copy(E).addScaledVector(lowerX,lower.x).addScaledVector(lowerY,lower.y).addScaledVector(Z,lower.z).multiplyScalar(1-share));if(open(p,.0015))continue;const q=limbOut.copy(p);
+      this.collision.projectPoint(p,q,.0015,limbNormal.set(0,0,0));depth=Math.max(depth,p.distanceTo(q));
       if(depth>limit)return depth;
     }
     for(let part=0;part<2;part++){
       const origin=part?E:S,X=part?lowerX:upperX,Y=part?lowerY:upperY;
       for(const local of leg.limbSkin[part]){
-        const p=origin.clone().addScaledVector(X,local.x).addScaledVector(Y,local.y).addScaledVector(Z,local.z),q=p.clone();
-        this.collision.projectPoint(p,q,.0015,new THREE.Vector3());depth=Math.max(depth,p.distanceTo(q));
+        const p=limbPoint.copy(origin).addScaledVector(X,local.x).addScaledVector(Y,local.y).addScaledVector(Z,local.z);if(open(p,.0015))continue;const q=limbOut.copy(p);
+        this.collision.projectPoint(p,q,.0015,limbNormal.set(0,0,0));depth=Math.max(depth,p.distanceTo(q));
         if(depth>limit)return depth;
       }
     }

@@ -1,5 +1,5 @@
 import {TANK} from './Case';
-import {GREENS, HIDE, LEDGE, atHide} from './Layout';
+import {GREENS, HIDE, LEDGE, MOVED, WATER, atHide} from './Layout';
 import {Surface, SurfaceKind} from './Surface';
 import {WATER_LEVEL, groundHeight} from './Ground';
 
@@ -73,7 +73,8 @@ export class Nav {
       const lx=x-LEDGE.x,lz=z-LEDGE.z;
       if(kind===SurfaceKind.Ground && lx>.08 && lx<.47 && lz>.28 && lz<.355)c=Infinity;
       // Behind the climbing stone, beneath the raised log, it could not turn round.
-      if(kind===SurfaceKind.Ground && lx<.47 && lz<.10)c=Infinity;
+      // (So far to its left at most: farther off the hide or open sand may be.)
+      if(kind===SurfaceKind.Ground && lx>-.40 && lx<.47 && lz<.10)c=Infinity;
       // The sides of the warm ramp can support a point, but leave one
       // flank down on sand while the other reaches across a tall rock edge.
       // Reserve the broad step corridor for the trunk; feet can still use
@@ -104,7 +105,7 @@ export class Nav {
       // Along the outside of the hide and the foot of the ledge it keeps far enough
       // off to turn round: with a flank to the wall it could swing neither its nose
       // nor its hips away.
-      const wall=kind!==SurfaceKind.Ground?0:!atHide(x,z,.2)&&Math.hypot(x-HIDE.x,z-HIDE.z)<.45&&z<HIDE.z+.20?(z<HIDE.z-.16?.065:.10):lx<.14&&lz>0?.085:0;
+      const wall=kind!==SurfaceKind.Ground?0:!atHide(x,z,.2)&&Math.hypot(x-HIDE.x,z-HIDE.z)<.45&&z<HIDE.z+.20?(z<HIDE.z-.16?.065:.10):lx>-.40&&lx<.14&&lz>0?.085:0;
       for(let a=0;wall&&a<16&&Number.isFinite(c);a++){
         const angle=a*Math.PI/8;
         if(surface.heightAt(x+Math.cos(angle)*wall,z+Math.sin(angle)*wall)>y+.05)c=Infinity;
@@ -131,6 +132,7 @@ export class Nav {
       }
       this.cost[j * this.nx + i] = c;
     }
+    if (MOVED) this.closeNooks();
     // Clearance: prefer routes that keep the body away from walls and drops.
     const dist = this.distanceField();
     for (let k = 0; k < N; k++) {
@@ -143,9 +145,53 @@ export class Nav {
     this.heedPrey(null);
   }
 
+  /**
+   * Where the furniture has been moved, a strip of sand between two pieces may
+   * lead nowhere: a point fits in there, but the animal could not turn round to
+   * come out again. Such a strip is closed; one that leads through to somewhere
+   * else stays open. (As first set up the case has none of them.)
+   */
+  private closeNooks() {
+    const {nx, nz, cost, cell} = this, N = nx * nz, ROOM = 6, wide = new Uint8Array(N);
+    const sand = (k: number) => Number.isFinite(cost[k]);
+    const disc: [number, number][] = [];
+    for (let v = -ROOM - 1; v <= ROOM + 1; v++) for (let u = -ROOM - 1; u <= ROOM + 1; u++) if (Math.hypot(u, v) <= ROOM + 1) disc.push([u, v]);
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+      if (!disc.every(([u, v]) => Math.hypot(u, v) > ROOM || i + u >= 0 && j + v >= 0 && i + u < nx && j + v < nz && sand((j + v) * nx + i + u))) continue;
+      for (const [u, v] of disc) if (i + u >= 0 && j + v >= 0 && i + u < nx && j + v < nz) wide[(j + v) * nx + i + u] = 1;
+    }
+    const at = (k: number) => [this.x0 + k % nx * cell, this.z0 + Math.floor(k / nx) * cell] as const;
+    /** Where it has its own ways of coming and going: the stone it climbs, the hide with its doorway, the two dishes. */
+    const known = (k: number) => {
+      const [x, z] = at(k);
+      return this.surface.kindAt(x, z) !== SurfaceKind.Ground || atHide(x, z, .34, .14) || [WATER, GREENS].some(d => Math.hypot(x - d.x, z - d.z) < .20)
+        || x > LEDGE.x + .44 && x < LEDGE.x + .72 && z > LEDGE.z && z < LEDGE.z + .44;
+    };
+    const near = (k: number, each: (n: number) => void) => {
+      const i = k % nx, j = (k - i) / nx;
+      for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) if ((u || v) && i + u >= 0 && j + v >= 0 && i + u < nx && j + v < nz) each(k + v * nx + u);
+    };
+    const seen = new Uint8Array(N);
+    for (let s = 0; s < N; s++) {
+      if (seen[s] || !sand(s) || wide[s] || known(s)) continue;
+      const strip = [s], mouths = new Set<number>(); seen[s] = 1;
+      for (const k of strip) near(k, n => {
+        if (!sand(n)) return;
+        if (wide[n] || known(n)) mouths.add(n); else if (!seen[n]) {seen[n] = 1; strip.push(n);}
+      });
+      // How many ways out it has, and how deep it goes from them.
+      let ways = 0; const left = new Set(mouths);
+      for (const m of mouths) if (left.delete(m)) {ways++; const all = [m]; for (const k of all) near(k, n => {if (left.delete(n)) all.push(n);});}
+      if (ways > 1) continue;
+      const far = (k: number) => {let d = Infinity; for (const m of mouths) d = Math.min(d, Math.hypot(k % nx - m % nx, Math.floor(k / nx) - Math.floor(m / nx))); return d;};
+      if (strip.some(k => far(k) > 4)) for (const k of strip) cost[k] = Infinity;
+    }
+  }
+
   private connect() {
     // Connected regions; the largest is where the lizard lives.
-    const N = this.nx * this.nz;
+    const N = this.nx * this.nz, height = new Float64Array(N);
+    for (let k = 0; k < N; k++) if (Number.isFinite(this.cost[k])) height[k] = this.surface.heightAt(this.x0 + k % this.nx * this.cell, this.z0 + Math.floor(k / this.nx) * this.cell);
     this.region.fill(-1);
     let id = 0, best = 0;
     for (let s = 0; s < N; s++) {
@@ -163,9 +209,8 @@ export class Nav {
           // Connected regions use the same corner clearance as A* routes.
           if (dx && dz && (!Number.isFinite(this.cost[cz * this.nx + X]) || !Number.isFinite(this.cost[Z * this.nx + cx]))) continue;
           const kk = Z * this.nx + X;
-          if (!this.canTraverse(this.x0 + cx * this.cell, this.z0 + cz * this.cell, this.x0 + X * this.cell, this.z0 + Z * this.cell)) continue;
-          if (!this.canTraverse(this.x0 + X * this.cell, this.z0 + Z * this.cell, this.x0 + cx * this.cell, this.z0 + cz * this.cell)) continue;
-          if (this.region[kk] < 0 && Number.isFinite(this.cost[kk])) {this.region[kk] = id; stack.push(kk);}
+          // (The same as canTraverse there and back.)
+          if (this.region[kk] < 0 && Number.isFinite(this.cost[kk]) && Math.abs(height[kk] - height[k]) <= .036) {this.region[kk] = id; stack.push(kk);}
         }
       }
       if (size > best) {best = size; this.mainRegion = id;}
@@ -176,8 +221,11 @@ export class Nav {
   private reserved = new Map<object, {area: {x0: number; x1: number; z0: number; z1: number}; cost: (x: number, z: number, was: number) => number | undefined}>();
   /** What the cells of all reserved places cost without them. */
   private bare = new Map<number, number>();
+  /** How often something has been put on the map or taken off it: a route older than that may lead into it. */
+  changes = 0;
   /** Regions anew after a change, counted with the side of the climbing stone open, as at first. */
   private remap() {
+    this.changes++;
     const shut = this.lipCost;
     if (shut) this.lip.forEach((k, n) => {this.cost[k] = shut[n];});
     this.connect();
@@ -348,8 +396,8 @@ export class Nav {
     // the sand any more, to be led round to the foot and up again.
     const lowOnIncline=(x:number,z:number)=>x>=LEDGE.x+.355&&x<LEDGE.x+.50&&Math.abs(z-stepCentreZ(x))<.057&&this.surface.kindAt(x,z)===SurfaceKind.Rock;
     const onIncline=lowOnIncline(ax,az),within=onIncline&&lowOnIncline(bx,bz);
-    const highA=onIncline||ax<LEDGE.x+.51 && this.surface.heightAt(ax,az)>.11;
-    const highB=bx<LEDGE.x+.24 && this.surface.heightAt(bx,bz)>.20;
+    const highA=onIncline||ax<LEDGE.x+.51 && ax>LEDGE.x-.32 && this.surface.heightAt(ax,az)>.11;
+    const highB=bx<LEDGE.x+.24 && bx>LEDGE.x-.32 && this.surface.heightAt(bx,bz)>.20;
     const lowA=!onIncline&&this.surface.heightAt(ax,az)<.12,lowB=this.surface.heightAt(bx,bz)<.12;
     const stair=STEP_ROUTE;
     const gates:[number,number][] = highA&&lowB&&!within ? stair.filter(([x])=>ax<x-.012) : [];
@@ -503,6 +551,8 @@ export class Nav {
     for (let i = 0; i < 300; i++) {
       const x = area ? area.x0 + rnd() * (area.x1 - area.x0) : -TANK.w / 2 + rnd() * TANK.w;
       const z = area ? area.z0 + rnd() * (area.z1 - area.z0) : -TANK.d / 2 + rnd() * TANK.d;
+      // With its nose right at the rear wall of the hide or at the front glass it shuffles about for minutes. (So it does as first set up, now and then; there everything stays as it is.)
+      if (MOVED && (z > TANK.d / 2 - .155 || Math.abs(x - HIDE.x) < .27 && z < HIDE.z - .06 && z > HIDE.z - .30)) continue;
       const k = this.idx(x, z);
       if (k >= 0 && this.region[k] === this.mainRegion && this.cost[k] < 3 && (!dryOnly || !this.wet[k])) return [x, z];
     }

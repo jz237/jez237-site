@@ -1,4 +1,5 @@
-const KEY = 'bearded-dragon-trust';
+import {Kept} from './Kept';
+
 /** From this level on it is … */
 export const STAGES = [[0, 'Wary'], [.25, 'Curious'], [.55, 'At ease'], [.85, 'Trusting']] as const;
 /** What each kindness or fright is worth, and for how long (s) the same thing counts no more. */
@@ -21,13 +22,18 @@ export class Trust {
   onStage?: (stage: string, better: boolean) => void;
   private last = new Map<string, number>();
   private saving?: ReturnType<typeof setTimeout>;
+  private kept: Kept<{level: number; at: number}>;
+  /** When what it goes by was kept. */
+  private at = NaN;
 
-  /** `now` in ms; without a `store` nothing is remembered. */
-  constructor(private store: Pick<Storage, 'getItem' | 'setItem'> | null = own(), private now = () => Date.now()) {
-    try {
-      const kept = JSON.parse(this.store?.getItem(KEY) ?? 'null');
-      if (Number.isFinite(kept?.level) && Number.isFinite(kept?.at)) this.level = clamp(clamp(kept.level) - Math.max(0, this.now() - kept.at) / DAY * FADE);
-    } catch {/* Forgotten: it starts out wary. */}
+  /** `now` in ms; with a `store` of null nothing is remembered. */
+  constructor(store?: Storage | null, private now = () => Date.now()) {
+    this.kept = new Kept('trust', store); this.recall(); this.kept.elsewhere(() => this.recall());
+  }
+  /** What is remembered; also if it is another window that has just met the dragon. */
+  private recall() {
+    const kept = this.saving ? null : this.kept.read(k => Number.isFinite(k.level) && Number.isFinite(k.at));
+    if (kept && kept.at !== this.at) {this.at = kept.at; this.level = clamp(clamp(kept.level) - Math.max(0, this.now() - kept.at) / DAY * FADE);}
   }
 
   get stage(): string {return this.stageAt(this.level);}
@@ -40,12 +46,10 @@ export class Trust {
   feel(what: keyof typeof WORTH) {
     const [worth, again] = WORTH[what], now = this.now();
     if (now - (this.last.get(what) ?? -Infinity) < again * 1000) return;
-    this.last.set(what, now);
+    this.last.set(what, now); this.recall();
     const was = this.stage; this.level = clamp(this.level + worth);
     if (this.stage !== was) this.onStage?.(this.stage, worth > 0);
     if (!this.saving) this.saving = setTimeout(() => {this.saving = undefined; this.save();}, 800);
   }
-  save() {try {this.store?.setItem(KEY, JSON.stringify({level: Math.round(this.level * 1e4) / 1e4, at: this.now()}));} catch {/* Not allowed here. */}}
+  save() {this.at = this.now(); this.kept.write({level: Math.round(this.level * 1e4) / 1e4, at: this.at});}
 }
-
-function own() {try {return globalThis.localStorage ?? null;} catch {return null;}}

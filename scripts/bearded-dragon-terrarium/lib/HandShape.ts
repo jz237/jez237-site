@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import {HandShape, bothSolid, handSkin, work, type Meshed} from './HandField';
+import {HandShape, bothSolid, handSkin, type Meshed} from './HandField';
+import type {Made, Part} from './HandWork';
 export * from './HandField';
 
 /** The numbers as three.js wants them. */
@@ -15,25 +16,41 @@ export function* bothHands(right: HandShape, left: HandShape, cell: number) {ret
 
 /**
  * The same, worked out beside the page, so that pictures and dragon go on as
- * before and a slow computer has them sooner. Where that cannot be had, or does
- * not answer, null: then it has to be done here, a little at a time.
+ * before and a slow computer has them sooner: by several at once, as far as
+ * there are processors for it. Where that cannot be had, or does not answer,
+ * null: then it has to be done in the page, a little at a time.
  */
 export class Beside {
-  private worker: Worker | null = null;
-  private waiting = new Map<number, (m: Meshed | null) => void>();
-  constructor() {
-    try {
-      this.worker = new Worker(new URL('./HandWork.ts', import.meta.url), {type: 'module'});
-      this.worker.onmessage = e => {this.waiting.get(e.data.which)?.(e.data.mesh); this.waiting.delete(e.data.which);};
-      this.worker.onerror = e => {e.preventDefault(); this.close();};
-    } catch {this.close();}
+  private free: Worker[] = [];
+  private busy = new Map<Worker, Part>();
+  private queue: {which: Part; cell: number}[] = [];
+  private waiting = new Map<Part, (m: never) => void>();
+  private closed = false;
+  /** What each part took (ms), where it was made. */
+  readonly took = new Map<Part, number>();
+  constructor(most = Math.min(3, Math.max(1, (globalThis.navigator?.hardwareConcurrency || 2) - 1))) {
+    try {for (let i = 0; i < most; i++) this.free.push(this.hire());} catch {this.close();}
   }
-  make(which: Parameters<typeof work>[0], cell: number, seconds = 25) {
-    return new Promise<Meshed | null>(go => {
-      if (!this.worker) {go(null); return;}
+  private hire() {
+    const w = new Worker(new URL('./HandWork.ts', import.meta.url), {type: 'module'});
+    w.onmessage = e => {const {which, made, took} = e.data as {which: Part; made: never; took: number}; this.busy.delete(w); this.free.push(w); this.took.set(which, took); const go = this.waiting.get(which); this.waiting.delete(which); this.next(); go?.(made);};
+    w.onerror = e => {e.preventDefault(); this.close();};
+    return w;
+  }
+  private next() {
+    while (this.free.length && this.queue.length) {const w = this.free.shift()!, q = this.queue.shift()!; this.busy.set(w, q.which); w.postMessage(q);}
+  }
+  /** What is asked for first is begun first. */
+  make<P extends Part>(which: P, cell: number, seconds = 25) {
+    return new Promise<Made[P] | null>(go => {
+      if (this.closed) {go(null); return;}
       const late = setTimeout(() => this.close(), seconds * 1000);
-      this.waiting.set(which, m => {clearTimeout(late); go(m);}); this.worker.postMessage({which, cell});
+      this.waiting.set(which, m => {clearTimeout(late); go(m);}); this.queue.push({which, cell}); this.next();
     });
   }
-  close() {this.worker?.terminate(); this.worker = null; for (const go of this.waiting.values()) go(null); this.waiting.clear();}
+  close() {
+    this.closed = true; for (const w of [...this.free, ...this.busy.keys()]) w.terminate();
+    this.free = []; this.busy.clear(); this.queue = [];
+    for (const go of this.waiting.values()) go(null as never); this.waiting.clear();
+  }
 }

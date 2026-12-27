@@ -1,0 +1,44 @@
+/* The field journal: beside the case, or on a phone over its lower part. */
+#journal{position:relative}#journal.new::after{content:'';position:absolute;top:9px;right:5px;width:5px;height:5px;border-radius:50%;background:#efc897}
+#field-journal{position:fixed;z-index:4;top:84px;right:28px;bottom:28px;width:420px;display:flex;flex-direction:column;border:1px solid #ffffff1c;border-radius:16px;background:#181e20f0;backdrop-filter:blur(16px);box-shadow:0 14px 40px #0008;color:#e6ddcf;font-size:13px;line-height:1.5;outline:0;transition:opacity .25s,transform .25s}
+#field-journal[hidden]{display:none}#field-journal.off{opacity:0;transform:translateX(14px);pointer-events:none}
+/* The title, or the way back, and the cross have a line of their own: nothing is scrolled beneath them. */
+#field-journal .top{flex:none;display:flex;align-items:center;min-height:62px;padding:0 66px 0 22px}
+#field-journal .pages{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:4px 22px 18px;scrollbar-width:thin;scrollbar-color:#ffffff2e #0000}
+#field-journal :is(h2,h3){margin:0;font-family:'Playfair Display',Georgia,serif;font-weight:400;color:#f3eadb;letter-spacing:-.01em}#field-journal h2{font-size:25px;line-height:1.2}
+#field-journal :is(.begun,small){color:#b9b2a8;font-size:11.5px}.begun{margin:0 0 18px}#field-journal .empty{margin:0 0 24px;color:#d5cbbb}
+#field-journal .shut{position:absolute;z-index:1;top:13px;right:13px;width:36px;height:36px;border-radius:50%;background:#262d2f;color:#d8cfc1;font-size:12px}
+#field-journal button{border-radius:10px;transition:background .2s,color .2s}#field-journal button:focus-visible{outline-offset:2px}
+#field-journal ul{list-style:none;margin:0;padding:0}.seen{display:grid;grid-template-columns:1fr 1fr;gap:18px 14px}
+.seen button{display:block;width:100%;padding:0;text-align:left}.seen b{display:block;margin-top:8px;font-weight:500;font-size:13px;line-height:1.35;color:#eee5d6}.seen small{display:block}.seen button:hover b{color:#ffe0b7}
+.seen button{position:relative}.seen .new b::after{content:'';position:absolute;top:9px;right:9px;width:7px;height:7px;border-radius:50%;background:#efc897;box-shadow:0 0 0 3px #181e20b0}
+.picture{display:grid;place-items:center;aspect-ratio:4/3;overflow:hidden;border-radius:10px;background:#0f1415;box-shadow:inset 0 0 0 1px #ffffff14}.picture img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .5s}.seen button:hover .picture img{transform:scale(1.025)}
+.picture.none{padding:0 16px;text-align:center;font-size:11.5px;color:#a9a196;background:linear-gradient(160deg,#2a2c28,#171c1d)}
+.seen+h3{margin-top:30px!important}#field-journal h3{font-size:18px;line-height:1.3}
+.unseen{margin-top:8px!important}.unseen li{padding:10px 0;border-top:1px solid #ffffff12}.unseen li:first-child{border:0}.unseen b{display:block;font-weight:500;color:#cdc3b3}.unseen span{color:#a9a196;font-size:12.5px}
+#field-journal footer{margin-top:14px;padding-top:12px;border-top:1px solid #ffffff12}#field-journal footer p{margin:2px 0 10px}#field-journal footer div,.one nav{display:flex;gap:8px}
+#field-journal :is(footer,nav) button{min-height:36px;padding:0 14px;background:#ffffff12;font-size:12px}#field-journal :is(footer,nav) button:hover:not(:disabled){background:#ffffff20}#field-journal button.quiet{min-height:36px;padding:0 10px;margin-left:-10px;background:none;color:#b9b2a8;font-size:12px}#field-journal .asking button.quiet{margin:0;color:#efc897}#field-journal button.quiet:hover{color:#ffe0b7}
+.one h3{margin-top:16px!important;font-size:22px!important}.one p{margin:10px 0 18px;font-size:14px;line-height:1.6;color:#ded4c4}.one nav button:nth-last-child(2){margin-left:auto}.one nav button:nth-last-child(-n+2){width:44px;padding:0;font-size:17px}.one nav button:disabled{opacity:.3;cursor:default}
+.said{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+/* What else lies over the page keeps clear of it, and of each other: messages below, a card above them. */
+.reading .status{visibility:hidden}.reading .menu .list{background:#181e20}.reading #toast,body.reading:has(#snap:not(.off)) #toast{left:calc(50vw - 224px);transform:translateX(-50%);max-width:calc(100vw - 520px)}
+.reading :is(#snap,#watching){right:476px}.reading .show{right:476px}.reading #snap{bottom:180px}.reading #snap :is(img,video){max-height:min(32vh,max(60px,100vh - 500px))}
+@media(max-width:1200px){#field-journal{bottom:100px;width:min(420px,46vw)}.reading #toast,body.reading:has(#snap:not(.off)) #toast{left:28px;transform:none;max-width:calc(54vw - 90px)}.reading :is(#snap,#watching){right:calc(46vw + 48px)}.reading .show{right:20px}}
+/* No room is left beside the title: what is filmed is said below the readings. */
+@media(max-width:1050px){.reading #snap{bottom:256px}.reading #watching{top:180px;left:28px;right:auto}.reading #filming{top:232px;left:28px;transform:none}}
+@media(pointer:coarse),(max-width:640px){#field-journal{background:#181e20f8;backdrop-filter:none}#field-journal .shut{top:9px;right:9px;width:44px;height:44px}#field-journal :is(footer,nav) button,#field-journal button.quiet{min-height:44px;font-size:13px}#field-journal :is(.begun,small){font-size:12px}}
+/* A phone has room for one line of a card, and none for a message but where the title or the readings stand: they give way for as long as it is there. */
+@media(max-width:640px),(max-height:480px) and (orientation:landscape){.reading #snap{display:flex;gap:8px;align-items:center;width:auto;bottom:auto}.reading #snap div{flex-direction:row;width:auto;margin:0}.reading #snap button,.reading #snap button.shut{flex:0 0 auto;min-width:44px;padding:0 10px}.reading #snap figure:not(.bare) figcaption{display:none}
+body.reading:has(#toast.on) .climate{opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}}
+@media(max-width:640px){#field-journal{background:#181e20;left:0;right:0;bottom:0;top:auto;width:auto;height:58dvh;border-width:1px 0 0;border-radius:20px 20px 0 0}#field-journal.off{transform:translateY(24px)}
+#field-journal .top{padding-left:18px}#field-journal .pages{padding:4px 18px calc(18px + env(safe-area-inset-bottom))}
+.reading #toast,body.reading:has(#snap:not(.off)) #toast{left:50%;transform:translateX(-50%);top:calc(12px + env(safe-area-inset-top));bottom:auto;max-width:calc(100vw - 28px)}
+body.reading:has(#toast.on) .brand{opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}
+.reading #watching{top:calc(187px + env(safe-area-inset-top));left:14px}.reading #filming{top:calc(187px + env(safe-area-inset-top));left:auto;right:14px}.reading .show{top:calc(16px + env(safe-area-inset-top));bottom:auto}
+.reading #snap{top:calc(237px + env(safe-area-inset-top));left:14px;right:auto}.reading #snap :is(img,video){height:clamp(44px,42dvh - 262px - env(safe-area-inset-top),148px);max-height:none;max-width:24vw}}
+@media(max-height:480px) and (orientation:landscape){#field-journal{top:calc(66px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom)*.6);width:min(420px,50vw)}#field-journal .top{min-height:52px}#field-journal .shut{top:4px}.reading .tools{visibility:hidden}
+.reading #toast,body.reading:has(#snap:not(.off)) #toast{left:calc(14px + env(safe-area-inset-left));top:calc(66px + env(safe-area-inset-top));bottom:auto;transform:none;max-width:calc(100vw - min(420px,50vw) - 42px - env(safe-area-inset-left) - env(safe-area-inset-right))}
+.reading #watching{padding:0 11px;top:calc(152px + env(safe-area-inset-top));left:calc(14px + env(safe-area-inset-left))}.reading #filming{right:auto;top:calc(159px + env(safe-area-inset-top));left:calc(217px + env(safe-area-inset-left))}.reading .show{right:calc(min(420px,50vw) + 28px + env(safe-area-inset-right))}
+.reading #snap{top:calc(202px + env(safe-area-inset-top));left:calc(14px + env(safe-area-inset-left));right:auto}.reading #snap :is(img,video){height:52px;max-width:24vw}
+.one{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}.one h3{margin-top:0!important}.one nav{grid-column:1/3}}
+@media(prefers-reduced-motion:reduce){#field-journal,.picture img{transition:none!important}}

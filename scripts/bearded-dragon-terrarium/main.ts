@@ -1,4 +1,5 @@
 import './style.css';
+import './lib/journal.css';
 import * as THREE from 'three';
 import {OrbitControls} from 'three/examples/jsm/controls/OrbitControls.js';
 import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -34,11 +35,19 @@ import {Notice} from './lib/Notice';
 import {Treats} from './lib/Treats';
 import {Mirror} from './lib/Mirror';
 import {HandVisit} from './lib/HandVisit';
+import {castAt} from './lib/ShadowMap';
+import {Phone} from './lib/Phone';
 import {waterFeatures} from './lib/Water';
 import {Stage} from './lib/Stage';
 import {Watching} from './lib/Watching';
+import {Journal} from './lib/Journal';
 import {Photo} from './lib/Photo';
+import {Clip} from './lib/Clip';
 import {Ahead,Shaders} from './lib/Ahead';
+import {Moments} from './lib/Moments';
+import {Arrange} from './lib/Arrange';
+import {Shed} from './lib/Shed';
+import {Meanwhile} from './lib/Meanwhile';
 
 const params=new URLSearchParams(location.search);
 const $=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
@@ -51,15 +60,17 @@ export class DesertTerrarium {
   readonly camera=new THREE.PerspectiveCamera(33,1,.004,30);
   readonly renderer:THREE.WebGLRenderer;
   readonly controls:OrbitControls;
-  readonly habitat=new Habitat();
+  readonly habitat=new Habitat(this.modest?1024:undefined);
   readonly post:Post;
   readonly ready:Promise<void>;
   surface!:Surface; nav!:Nav; lizard!:LizardModel; rig!:LizardRig; brain!:LizardBrain; insects!:Insects; dish!:Dish; grains!:SandGrains; treads!:Treads;
   hours=Number(params.get('hours')??11.5);time=0;readonly view:View;private room?:THREE.WebGLRenderTarget;dayRunning=false;frames=0;
   readonly sound=new Sound(this.camera);
   readonly tools=new Tools();
-  /** `?trust=0..1` sets it for this visit only: nothing of it is read or kept. */
-  readonly trust=params.has('trust')?Object.assign(new Trust(null),{level:THREE.MathUtils.clamp(Number(params.get('trust'))||0,0,1)}):new Trust();
+  /** `?trust=0..1` sets it for this visit only. */
+  readonly trust=Object.assign(new Trust(),params.has('trust')&&{level:THREE.MathUtils.clamp(Number(params.get('trust'))||0,0,1)});
+  /** What the dragon has just been seen to do (see Moments.ts). */
+  readonly moments=new Moments();
   /** Everything a visitor can add to the case or do in it; each looks after itself (see Tools.ts). */
   readonly features:Feature[]=[];
   notice!:Notice;
@@ -68,13 +79,17 @@ export class DesertTerrarium {
   private shaders:Shaders;
   treats!:Treats;
   watching!:Watching;
+  shed!:Shed;
   /** Room for one big thing at a time (a bath, two hands, a mirror), and a place in the queue. */
   readonly stage=new Stage(this);
   private photo!:Photo;
+  journal!:Journal;
   /** How far above its place in the simulation the dragon is shown (see HandVisit). */
   readonly raised=new THREE.Vector3();
   /** What the simulation's time runs at: below 1 is slow motion. */
   pace=1;
+  /** While this is set the dragon's time stands still, and only this goes on, once a step (see Arrange). */
+  standstill:((dt:number)=>void)|null=null;
   /** Humidity (%) on top of the room's own, from water in the air. */
   damp=0;
   private lastTime=0;private nextReadout=0;private toastTimer=0;private wasNight=false;private lap=0;
@@ -116,13 +131,14 @@ export class DesertTerrarium {
   }
   private async load() {
     // Everything is fetched together, and the graphics card compiles what is there while the rest arrives and the ground is measured.
+    this.castShadows(qualityLevels[0].shadow);
     void this.compile(this.scene);const finish=this.post.begin();
     const [lizard]=await Promise.all([LizardModel.load('./lizard/').then(l=>{void this.compile(l.root);return l;}),this.habitat.ready]);
     void this.compile(this.scene);
-    this.dish=new Dish({heightAt:groundHeight},FOOD_DISH.x,FOOD_DISH.z,this.habitat.stonePhoto);this.scene.add(this.dish.group);
+    this.dish=new Dish({heightAt:groundHeight},FOOD_DISH.x,FOOD_DISH.z,this.habitat.stonePhoto);this.dish.asOne();this.scene.add(this.dish.group);
     this.surface=new Surface(this.habitat.ground,[...this.habitat.hard,{mesh:this.dish.bowl,kind:SurfaceKind.Rock}],.004);
     for(const root of this.habitat.roots)this.surface.sand.pin(root);
-    for(const plant of this.habitat.plants)plant.constrainToHardscape((point,radius)=>this.surface.tailContacts.overlapsSolid(point,radius));
+    for(const plant of this.habitat.plants)plant.constrainToHardscape((point,radius)=>this.surface.tailContacts.overlapsSolid(point,radius),point=>this.surface.tailContacts.roomAt(point));
     this.nav=new Nav(this.surface,this.habitat.obstacles);
     this.insects=new Insects(this.surface,this.nav);this.insects.onNew=c=>this.reveal(c.group);this.scene.add(this.insects.group);
     this.lizard=lizard;this.lizard.setMorph(params.get('morph')??'normal');this.scene.add(this.lizard.root);
@@ -147,21 +163,27 @@ export class DesertTerrarium {
   }
   /** One line for each, so that every feature lives in a file of its own. */
   private addFeatures(){
+    this.features.push(this.journal=new Journal(this));
     this.features.push(this.stage);
     this.features.push(this.notice=new Notice(this));
     this.features.push(this.treats=new Treats(this));
     this.features.push(new Mirror(this));
     this.features.push(new HandVisit(this));
+    new Phone(this);
     this.features.push(...waterFeatures(this));
+    this.features.push(this.shed=new Shed(this));
     this.features.push(this.watching=new Watching(this));this.photo=new Photo(this);
+    this.features.push(new Arrange(this));
+    this.features.push(new Clip(this,this.photo));
+    this.features.push(new Meanwhile(this));
   }
   /** Compiles for the target the scene is drawn into: a shader for the screen itself would be another one, never used. `scene`: the one it is drawn in, whose lights are part of the shader. */
   compile(part:THREE.Object3D,scene:THREE.Scene=this.scene){return this.shaders.make(part,this.camera,scene,this.post.sceneRT);}
   /** Draws something once, too small to be seen: the graphics driver does its last share of a shader only then. */
-  private async rehearse(part:THREE.Object3D){
-    await this.compile(part);part.traverse(o=>{o.frustumCulled=false;});part.scale.setScalar(1e-5);this.habitat.group.add(part);
-    for(const n=this.frames;this.frames===n;)await new Promise(r=>setTimeout(r,30));
-    part.removeFromParent();part.traverse(o=>{if(o instanceof THREE.SkinnedMesh)o.skeleton.dispose();});
+  async rehearse(part:THREE.Object3D){
+    await this.compile(part);const culled:THREE.Object3D[]=[],size=part.scale.clone();part.traverse(o=>{if(o.frustumCulled){culled.push(o);o.frustumCulled=false;}});part.scale.setScalar(1e-5);this.habitat.group.add(part);
+    for(let n=this.frames,k=0;this.frames===n&&k<60;k++)await new Promise(r=>setTimeout(r,30));
+    part.removeFromParent();part.scale.copy(size);for(const o of culled)o.frustumCulled=true;part.traverse(o=>{if(o instanceof THREE.SkinnedMesh)o.skeleton.dispose();});
   }
   /** Something new comes into sight as soon as it can be drawn without holding up the picture: mostly at once, as its shaders have been made ahead. */
   reveal(part:THREE.Object3D){part.visible=false;const show=()=>{part.visible=true;};void this.compile(part).then(show,show);}
@@ -181,16 +203,15 @@ export class DesertTerrarium {
     this.drawPose(this.simulationClock.alpha);
     const renderEnd=performance.now();
     this.playbackStats?.record(ms,this.time,renderEnd-cpuStart,simulationEnd-cpuStart,renderEnd-simulationEnd,params.has('lite')?'Light':qualityLevels[this.quality.level].name);
-    if(!params.has('lite')&&params.get('quality')!=='high'&&this.quality.record(dt,simulationEnd-cpuStart))this.applyQuality();
+    if(!params.has('lite')&&params.get('quality')!=='high'&&this.quality.record(dt,simulationEnd-cpuStart)){this.applyQuality();this.drawPose(this.simulationClock.alpha);/* (another size empties the picture) */}
   });this.animation.start();}
+  /** (A phone's screen cannot show more than 1536 points of a lamp's shadow, nor has it memory to spare.) */
+  private castShadows(size:number){for(const light of [this.habitat.warm,this.habitat.daylight])castAt(light,this.modest?Math.min(size,1536):size);}
   private applyQuality(){
     const q=qualityLevels[this.quality.level];
     this.renderer.setPixelRatio(Math.min(devicePixelRatio,q.ratio));
     this.post.setSamples(q.samples);this.post.settings.ao=q.ao;this.post.settings.bloom=q.bloom;this.setSand();
-    for(const light of [this.habitat.warm,this.habitat.daylight]){
-      if(light.shadow.mapSize.x===q.shadow)continue;
-      light.shadow.map?.dispose();light.shadow.map=null;light.shadow.mapSize.setScalar(q.shadow);
-    }
+    this.castShadows(q.shadow);
     this.renderer.shadowMap.needsUpdate=true;this.resize();
   }
   simulate(dt:number,budget=Infinity) {
@@ -200,6 +221,7 @@ export class DesertTerrarium {
     this.simulationClock.advance(dt*this.pace, step => this.simulationStep(step),()=>performance.now()-start<budget);
   }
   private simulationStep(dt:number) {
+    if(this.standstill){this.standstill(dt);this.look(dt);this.poseInterpolation?.capture(this.rig.gaitPresentation());return;}
     this.time+=dt;
     if(this.dayRunning)this.hours=(this.hours+dt*.1)%24;
     this.applyClimate(dt);this.insects.dragon=this.rig.snout;this.insects.update(dt);this.brain.cameraPos.copy(this.view.visitor);this.brain.trust=this.trust.level;for(const f of this.features)f.before?.(dt);this.brain.update(dt);this.updatePlants(dt);
@@ -208,10 +230,14 @@ export class DesertTerrarium {
     // Hollows slump level in time, except where the animal is.
     this.surface.sand.relax(dt,{x:this.rig.inputs.x,z:this.rig.inputs.z,r:.18});this.grains.update(dt);
     this.lap=Math.max(0,this.lap-dt*.45);this.habitat.ripple(this.lap);
-    this.view.move(dt/this.pace,this.rig.spinePoints()[2].clone().lerp(this.rig.snout,.3).add(this.raised),this.orbit);this.camera.updateMatrixWorld();foliageUniforms.uKeyDirView.value.copy(this.habitat.warm.position).sub(this.habitat.warm.target.position).normalize().transformDirection(this.camera.matrixWorldInverse);
-    foliageUniforms.uKeyColor.value.copy(this.habitat.warm.color);this.lizard.root.updateMatrixWorld(true);
+    this.look(dt);this.lizard.root.updateMatrixWorld(true);
     if(this.time>this.nextReadout){this.nextReadout=this.time+.5;this.updateUI();}
     this.poseInterpolation?.capture(this.rig.gaitPresentation());
+  }
+  /** The camera, and what of the light depends on where it is. */
+  private look(dt:number){
+    this.view.move(dt/this.pace,this.rig.spinePoints()[2].clone().lerp(this.rig.snout,.3).add(this.raised),this.orbit);this.camera.updateMatrixWorld();foliageUniforms.uKeyDirView.value.copy(this.habitat.warm.position).sub(this.habitat.warm.target.position).normalize().transformDirection(this.camera.matrixWorldInverse);
+    foliageUniforms.uKeyColor.value.copy(this.habitat.warm.color);
   }
   updatePlants(dt: number) {
     let index = 0;
@@ -256,7 +282,8 @@ export class DesertTerrarium {
       this.lizard.syncAttachments();this.lizard.root.updateMatrixWorld(true);this.camera.updateMatrixWorld();
     });
   }
-  private draw(){for(const f of this.features)f.draw?.();this.habitat.sand.update(this.surface);this.habitat.sand.tracks?.upload(this.renderer);const over=this.features.filter(f=>f.overlay);this.post.render(this.time,over.length?(behind,far)=>{for(const f of over)f.overlay!(behind,far);}:undefined);for(const f of this.features)f.drawn?.();this.frames++;}
+  /** `aside`: a picture that one of the features draws for itself, just before the one for the screen. */
+  private draw(aside=false){for(const f of this.features)f.draw?.();this.habitat.sand.update(this.surface);this.habitat.sand.tracks?.upload(this.renderer);const over=this.features.filter(f=>f.overlay);this.post.render(this.time,over.length?(behind,far)=>{for(const f of over)f.overlay!(behind,far);}:undefined);for(const f of this.features)f.drawn?.(aside);this.frames++;}
   private resize() {
     // A page opened in the background has no size yet; the observer calls again when it gets one.
     const w=innerWidth,h=innerHeight;if(!this.view.fit(w,h))return;
@@ -299,7 +326,7 @@ export class DesertTerrarium {
     $('hours').oninput=()=>{this.hours=Number(($('hours') as HTMLInputElement).value);this.applyClimate(0);this.updateUI();};
     $('play').onclick=()=>{this.dayRunning=!this.dayRunning;$('play').textContent=this.dayRunning?'Ⅱ':'▶';$('play').setAttribute('aria-pressed',String(this.dayRunning));};
     // Escape takes one step back at a time, whichever comes first.
-    addEventListener('keydown',e=>{if(e.key!=='Escape')return;e.stopImmediatePropagation();if(!e.repeat&&!this.photo.close()&&!tools.close(true)&&!this.watching.stop())tools.pick(null);},{capture:true});
+    addEventListener('keydown',e=>{if(e.key!=='Escape')return;e.stopImmediatePropagation();if(!e.repeat&&!this.photo.close()&&!tools.close(true)&&!this.journal.back()&&!this.watching.stop())tools.pick(null);},{capture:true});
     // (The slider keeps the arrows; letters and digits mean the same everywhere.)
     addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();if(k.length===1&&k!==' ')tools.close();if(k==='m')morph();if(k==='h')hide();if(k==='s'&&!e.repeat)$('sound').click();if(k==='1')tools.pick(null);if(!e.repeat)tools.key(k);});
     let down={x:0,y:0},ray=new THREE.Raycaster();
@@ -313,11 +340,12 @@ export class DesertTerrarium {
     // A tool that is worked by dragging (a spray) holds on to its pointer; the view stays where it is.
     const letGo=()=>{if(busy>=0){busy=-1;this.controls.enabled=this.watching.mode!=='eye';}};
     canvas.addEventListener('wheel',()=>this.view.touched(),{passive:true});
+    // (Beside the open journal a press is for the journal and the view only.)
     canvas.addEventListener('pointerdown',e=>{held.add(e.pointerId);several=held.size>1;if(several){if(busy>=0){tools.active?.release?.(null);letGo();this.pinch(last);}this.view.touched();}
-      else if(e.button===0&&tools.active?.press?.(touch(e))){busy=e.pointerId;last=e;this.controls.enabled=false;}},{capture:true});
+      else if(e.button===0&&!this.journal.page.open&&tools.active?.press?.(touch(e))){busy=e.pointerId;last=e;this.controls.enabled=false;}},{capture:true});
     for(const end of ['pointerup','pointercancel'] as const)addEventListener(end,e=>{held.delete(e.pointerId);if(e.pointerId===busy){tools.active?.release?.(end==='pointerup'?touch(e):null);letGo();}});
     canvas.addEventListener('pointermove',e=>{if(e.pointerId===busy)last=e;if(e.pointerId===busy||!held.size)tools.active?.move?.(touch(e));if(e.pointerId!==busy&&held.has(e.pointerId)&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>5)this.view.touched();});
-    canvas.addEventListener('pointerup',e=>{if(e.button!==0||several||this.watching.woke||e.pointerId===busy||Math.hypot(e.clientX-down.x,e.clientY-down.y)>5)return;const t=touch(e);if(tools.active?.tap?.(t))return;this.notice.tap(t);});
+    canvas.addEventListener('pointerup',e=>{if(e.button!==0||several||this.watching.woke||e.pointerId===busy||Math.hypot(e.clientX-down.x,e.clientY-down.y)>5)return;const t=touch(e);if(tools.active?.tap?.(t)||!tools.active&&this.shed.tap(t))return;this.notice.tap(t);});
     tools.build();
   }
   private held=new Set<number>();
@@ -329,6 +357,6 @@ export class DesertTerrarium {
 
 try {
   if(!document.createElement('canvas').getContext('webgl2'))throw new Error('This terrarium needs WebGL 2. Open it in a current browser.');
-  const app=new DesertTerrarium();if(import.meta.env.DEV)Object.assign(window,{desert:app,THREE});
+  const app=new DesertTerrarium();if(params.has('report'))void import('./lib/Report').then(m=>new m.Report(app));if(import.meta.env.DEV)Object.assign(window,{desert:app,THREE});
   app.ready.catch(e=>{console.error(e);app.fail('The terrarium could not finish loading. Reload to try again.');});
 }catch(e){console.error(e);$('fatal').hidden=false;$('fatal').textContent=String(e);$('veil').remove();}

@@ -31,6 +31,8 @@ export interface Tool {
   release?(t: Touch | null): void;
   /** Put away for another tool. */
   away?(): void;
+  /** The menu it stands in was opened: it may be wanted in a moment, and can get ready. */
+  soon?(): void;
 }
 
 /** Something that lives in the case beside the dragon. All parts are optional. */
@@ -40,8 +42,8 @@ export interface Feature {
   after?(dt: number): void;
   /** Just before each picture. */
   draw?(): void;
-  /** Just after it, to take back what was only for the picture. */
-  drawn?(): void;
+  /** Just after it, to take back what was only for the picture. `aside`: it is not one for the screen (the journal has drawn it for itself). */
+  drawn?(aside?: boolean): void;
   /**
    * Clear or misty things drawn over the finished scene, which `behind` shows,
    * with its distance from the camera in `far`. Only set while there is any.
@@ -52,7 +54,7 @@ export interface Feature {
 }
 
 /** What stands where in the menus, whichever feature adds it. */
-const ORDER = ['follow', 'film', 'eye', 'reset', 'cricket', 'hornworm', 'roach', 'blueberry', 'greens', 'hand', 'knock', 'mist', 'bath', 'mirror', 'ball', 'roll'];
+const ORDER = ['follow', 'film', 'eye', 'reset', 'cricket', 'hornworm', 'roach', 'blueberry', 'greens', 'hand', 'knock', 'mist', 'bath', 'mirror', 'ball', 'roll', 'arrange'];
 const place = (t: Tool) => {const i = ORDER.indexOf(t.id); return i < 0 ? ORDER.length : i;};
 
 /** It stays in hand or on, as against one that is done at once. */
@@ -120,7 +122,10 @@ export class Tools {
   private show(list: HTMLElement | null) {
     if (this.open) {this.open.hidden = true; this.open.previousElementSibling!.setAttribute('aria-expanded', 'false');}
     this.open = list;
-    if (list) {this.refresh(); list.hidden = false; list.previousElementSibling!.setAttribute('aria-expanded', 'true');}
+    if (list) {
+      this.refresh(); list.hidden = false; list.previousElementSibling!.setAttribute('aria-expanded', 'true');
+      for (const t of this.all) if (t.group === (list.parentElement as HTMLElement).dataset.group && t.ready?.() !== false) t.soon?.();
+    }
   }
 
   /** Shows what is in hand, on, or not to be had just now. */

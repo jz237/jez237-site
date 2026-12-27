@@ -54,6 +54,8 @@ export class SandBed {
   }
   /** Depth below the undisturbed sand: positive in a hollow, negative on spoil. */
   depthAt(x: number, z: number) {return -this.offsetAt(x, z) + 0;}
+  /** Goes up whenever a height may have changed. */
+  changes = 0;
   /** The renderer has shown everything up to here. */
   clean() {this.dirty = null;}
 
@@ -135,7 +137,7 @@ export class SandBed {
       }
       if (offset[k] || loose[k]) grow(rest, k);
     });
-    this.active = rest.i1 < 0 ? null : rest;
+    this.active = rest.i1 < 0 ? null : rest; this.changes++;
     if (moved.i1 >= 0) this.mark(moved);
   }
 
@@ -177,7 +179,7 @@ export class SandBed {
   /** Accepts the proposed heights where they really dig (sign 1) or fill (-1); returns the change in cell heights. */
   private settle(r: CellRect, sign: number) {
     const {offset, next, loose} = this;
-    let change = 0;
+    let change = 0; this.changes++;
     this.each(r, k => {
       const d = next[k] - offset[k];
       if (d * sign >= 0) return;

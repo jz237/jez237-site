@@ -139,7 +139,7 @@ void main(){
     const over = (v: THREE.Vector3) => v.addScaledVector(n, -2 * v.dot(n));
     const ahead = over(new THREE.Vector3(0, 0, -1).transformDirection(camera.matrixWorld)), up = over(new THREE.Vector3(0, 1, 0).transformDirection(camera.matrixWorld));
     eye.position.copy(from).addScaledVector(n, -2 * before); eye.up.copy(up); eye.lookAt(ahead.add(eye.position)); eye.updateMatrixWorld();
-    eye.near = camera.near; eye.far = camera.far; eye.projectionMatrix.copy(camera.projectionMatrix);
+    eye.near = camera.near; eye.far = camera.far; eye.projectionMatrix.copy(camera.projectionMatrix); eye.projectionMatrix.elements[8] *= -1; // (A view shifted to one side, as the journal's, is shifted to the other.)
     // What stands between that eye and the glass is not in the picture: the near plane is laid into the pane (E. Lengyel's oblique frustum).
     const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(n, at).applyMatrix4(eye.matrixWorldInverse);
     const cut = new THREE.Vector4(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant), e = eye.projectionMatrix.elements;

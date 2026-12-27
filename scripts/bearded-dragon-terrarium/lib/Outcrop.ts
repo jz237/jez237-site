@@ -1,16 +1,20 @@
 import * as THREE from 'three';
 import {groundHeight} from './Ground';
-import {BACK, LOG} from './Layout';
+import {BACK, LAYOUT, MOVED} from './Layout';
+import {AT_FIRST, outcropAt} from './Places';
 import type {Stand} from './SandSite';
 import {mulberry32, tileNoise} from './Textures';
 
+const AT = outcropAt(LAYOUT);
 /**
- * Low sandstone breaking out of the back wall between the driftwood and the
- * hide: seen, never touched. It keeps within `OUTCROP.depth` of the wall, where
- * the animal has no room to stand, so nothing needs to know its shape.
+ * Low sandstone breaking out of the back wall beside the driftwood: seen,
+ * never touched. It keeps within `OUTCROP.depth` of the wall, where the
+ * animal has no room to stand, so nothing needs to know its shape.
  */
-export const OUTCROP = {x0: LOG.x + .30, x1: LOG.x + .79, depth: .082};
+export const OUTCROP = {x0: AT + .30, x1: AT + .79, depth: .082};
 const smooth = THREE.MathUtils.smoothstep;
+/** The same rock wherever it breaks out: its unevenness goes along with it. */
+const same = (x: number) => MOVED ? x - AT + AT_FIRST.log.x : x;
 /** Slow unevenness along a line, -1..1. */
 const wander = (x: number, seed: number) => tileNoise(x + 20, 7.5, 256, seed) * 2 - 1;
 /** Old cracks run through all beds, a little aslant: where they meet the sand (m from the left end) and how they lean. */
@@ -18,22 +22,23 @@ const CRACKS = [[.105, .25], [.255, -.18], [.405, .30]];
 
 /** Height of the rock above the sand: a mass on the right with a low shoulder to its left. */
 export function outcropTop(x: number) {
-  const main = .190 * Math.exp(-(Math.abs((x - LOG.x - .640) / .150) ** 3)), low = .082 * Math.exp(-(Math.abs((x - LOG.x - .435) / .135) ** 4));
-  const rough = .016 * wander(x * 22, 301) + .006 * wander(x * 70, 302);
+  const main = .190 * Math.exp(-(Math.abs((x - AT - .640) / .150) ** 3)), low = .082 * Math.exp(-(Math.abs((x - AT - .435) / .135) ** 4));
+  const rough = .016 * wander(same(x) * 22, 301) + .006 * wander(same(x) * 70, 302);
   return Math.max(0, (main ** 3 + low ** 3) ** (1 / 3) + rough) * smooth(Math.min(x - OUTCROP.x0, OUTCROP.x1 - x), 0, .035);
 }
 
 function face(x: number, h: number, top: number) {
   if (top < 1e-4) return 0;
+  const u = same(x);
   // Beds of uneven thickness, dipping to the left; each juts out or lies back in its own way along the wall.
-  const rise = h + (x - OUTCROP.x0) * .11 + .004 * wander(x * 18, 305), level = rise / .030 + .30 * Math.sin(rise * 88) + .14 * Math.sin(rise * 171 + 2) + 40;
+  const rise = h + (x - OUTCROP.x0) * .11 + .004 * wander(u * 18, 305), level = rise / .030 + .30 * Math.sin(rise * 88) + .14 * Math.sin(rise * 171 + 2) + 40;
   const bed = Math.floor(level), part = level - bed;
-  const out = wander(x * 9 + bed * 5.3, 310) * .011 + wander(x * 31 + bed * 3.1, 311) * .004;
+  const out = wander(u * 9 + bed * 5.3, 310) * .011 + wander(u * 31 + bed * 3.1, 311) * .004;
   // Hard above, crumbling beneath: every bed overhangs the seam under it.
-  const seam = (.011 * (1 - smooth(part, 0, .30)) + .003 * smooth(part, .80, 1)) * (.30 + .70 * smooth(wander(x * 7 + bed * 9.7, 312), -.5, .4));
+  const seam = (.011 * (1 - smooth(part, 0, .30)) + .003 * smooth(part, .80, 1)) * (.30 + .70 * smooth(wander(u * 7 + bed * 9.7, 312), -.5, .4));
   const crack = CRACKS.reduce((q, [at, lean]) => q + Math.exp(-(((x - OUTCROP.x0 - at - lean * h - .005 * wander(h * 60, 320)) / .0035) ** 2)), 0) * .012;
   const lean = .062 - .15 * h, shoulder = Math.sqrt(Math.max(0, 1 - Math.min(1, h / top) ** 5));
-  const grain = .0016 * wander(x * 110 + h * 190, 330) + .0012 * wander(x * 60 - h * 330, 331);
+  const grain = .0016 * wander(u * 110 + h * 190, 330) + .0012 * wander(u * 60 - h * 330, 331);
   return THREE.MathUtils.clamp((lean + out - seam - crack + grain) * shoulder * smooth(top, 0, .035), 0, OUTCROP.depth - .002);
 }
 

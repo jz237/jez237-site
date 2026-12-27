@@ -60,7 +60,7 @@ export class Watching implements Feature {
     document.body.append(veil, label);
     view.mayGlide = () => this.clearWay();
     view.onGrab = () => {if (this.mode === 'film') this.leave();};
-    const own = (e: Event) => !!(e.target as Element | null)?.closest?.('#watching,#photo,#snap');
+    const own = (e: Event) => !!(e.target as Element | null)?.closest?.('#watching,#photo,#clip,#snap');
     addEventListener('pointerdown', e => {
       this.moved = 0; this.from = null;
       this.woke = false;
@@ -93,7 +93,7 @@ export class Watching implements Feature {
       // What the keyboard was on before the film began is not to be seen: Enter only wakes the page.
       if (this.self && this.mode && (k === 'escape' || k === 'enter' || k === ' ')) {e.preventDefault(); e.stopImmediatePropagation(); this.touched(); return;}
       // (A picture can be taken of the film; and A means the film itself.)
-      if (k !== 'p' && k !== 'shift' && !(k === 'a' && this.self)) this.touched();
+      if (k !== 'p' && k !== 'c' && k !== 'shift' && !(k === 'a' && this.self)) this.touched();
       if (k === 'a' && this.self) {e.stopImmediatePropagation(); this.leave();}
     }, {capture: true});
   }
@@ -229,7 +229,7 @@ export class Watching implements Feature {
   }
 
   /** The picture as it is now stays for a moment and fades over what comes next. */
-  private dissolve(ms: number) {
+  dissolve(ms: number) {
     const {app, veil} = this, from = app.renderer.domElement, k = Math.min(1, 1600 / Math.max(from.width, from.height));
     if (document.hidden || !from.width) return;
     // The canvas keeps its picture only until it has been shown: it is drawn once more.

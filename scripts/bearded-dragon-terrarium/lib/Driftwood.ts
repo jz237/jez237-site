@@ -123,9 +123,10 @@ export function driftwood(material: THREE.MeshStandardMaterial, height: HeightSa
   return meshes;
 }
 
-export async function loadDriftwood() {
+/** `most`: the size of its pictures (px): each of the three takes 22 MB of the graphics card at 2048, and a quarter of that at 1024, which is as fine as a phone can show. */
+export async function loadDriftwood(most = Infinity) {
   const base = './materials/rough_wood/rough_wood_';
-  const [color, normal, packed, displacement] = await Promise.all([...['diff', 'nor_gl', 'arm'].map(map => loadPicture(`${base}${map}_2k.webp`)),
+  const [color, normal, packed, displacement] = await Promise.all([...['diff', 'nor_gl', 'arm'].map(map => loadPicture(`${base}${map}_2k.webp`, undefined, most)),
     // The heights shape the wood and carry the feet: the scan's own file, never re-encoded.
     new THREE.TextureLoader().loadAsync(`${base}disp_2k.jpg`)]);
   for (const texture of [color, normal, packed]) {

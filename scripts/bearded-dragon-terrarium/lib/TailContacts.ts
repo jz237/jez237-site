@@ -1,19 +1,28 @@
 import * as THREE from 'three';
-import {ExtendedTriangle, MeshBVH} from 'three-mesh-bvh';
+import {MeshBVH} from 'three-mesh-bvh';
 import {TANK} from './Case';
 import {MeshQueries} from './MeshQueries';
 
 export interface TailCollision {
   beginStep?(): void;
   overlapsSolid?(point: THREE.Vector3, radius: number): boolean;
+  /** Would a point that stays where it is be left alone? False may mean that this is not known without a closer look. */
+  clear?(point: THREE.Vector3, radius: number): boolean;
   touchesSolid?: boolean;
   projectPoint(previous: THREE.Vector3, point: THREE.Vector3, radius: number, normal: THREE.Vector3): boolean;
-  projectSegment?(a: THREE.Vector3, b: THREE.Vector3, ra: number, rb: number, pinnedA: boolean, na: THREE.Vector3, nb: THREE.Vector3): boolean;
+  projectSegment?(a: THREE.Vector3, b: THREE.Vector3, ra: number, rb: number, pinnedA: boolean, na: THREE.Vector3, nb: THREE.Vector3, link?: number): boolean;
 }
 
 const CELL = .006;
 /** Coarser cells for free space over the whole hardscape, and the distance within which its surface is looked for. */
 const ROOM = .008, FAR = .05;
+/** How far a link of the tail may move before the faces round it are looked up anew. */
+const DRIFT = .003, UNKNOWN = -1;
+/** The faces of one solid that a link of the tail may touch while its ends stay within DRIFT of `a` and `b`. */
+interface Round {a: THREE.Vector3; b: THREE.Vector3; reach: number; faces: number[]; /** The one that counted for most the last time. */ worst: number;
+  /** Per face: how far it was from the link's skin with the ends at `a` and `b`, or, while that is not known, how often it was looked at in vain, counted down from UNKNOWN. */ clear: Float64Array}
+/** Remembered distances in the open: a power of two of them, by places this far apart (m). */
+const PLACES = 1 << 13, APART = .0015;
 
 /** Static, world-space colliders. Contacts only push out; they never attract a tail to a surface. */
 export class TailContacts implements TailCollision {
@@ -32,13 +41,11 @@ export class TailContacts implements TailCollision {
   private roomsY: number;
   private centre = new THREE.Vector3();
   private insideChecks = [new THREE.Vector3(0, 1, 0), new THREE.Vector3(.91, .21, .35).normalize(), new THREE.Vector3(-.35, .31, -.89).normalize()];
-  private line = new THREE.Line3();
   private box = new THREE.Box3();
   private surfacePoint = new THREE.Vector3();
   private axisPoint = new THREE.Vector3();
   private direction = new THREE.Vector3();
   private faceNormal = new THREE.Vector3();
-  private tri = new ExtendedTriangle();
   private hitPoint = new THREE.Vector3();
   private hitNormal = new THREE.Vector3();
   private candidate = new THREE.Vector3();
@@ -60,10 +67,12 @@ export class TailContacts implements TailCollision {
   }
 
   /** A solid as the tail feels it, for `place`. */
-  fit(mesh: THREE.Mesh) {
+  fit(mesh: THREE.Mesh, known = false) {
     mesh.updateMatrixWorld(true);
     const geometry = mesh.geometry.clone().applyMatrix4(mesh.matrixWorld);
-    const tree = new MeshBVH(geometry);
+    // Something put in later has a tree of its own already: moved along with it, it need not be built again.
+    const own = known && mesh.geometry.boundsTree, tree = own ? MeshBVH.deserialize(MeshBVH.serialize(own as MeshBVH), geometry, {setIndex: false}) : new MeshBVH(geometry);
+    if (own) tree.refit();
     geometry.computeBoundingBox();
     const box = geometry.boundingBox!.clone();
     const [nx, ny, nz] = box.getSize(this.axisPoint).toArray().map(size => Math.ceil(size/CELL)+1), cells = nx*ny*nz;
@@ -78,7 +87,40 @@ export class TailContacts implements TailCollision {
     if (at >= 0) {this.solids.splice(at, 1); this.changed();}
   }
   /** What was known of the room round the solids no longer holds. */
-  private changed() {this.extents = this.measured(); this.room.fill(NaN);}
+  private changed() {this.extents = this.measured(); this.room.fill(NaN); this.rounds = []; this.far.fill(-1);}
+
+  /** Per link of the tail and solid. A tail at rest, or moving slowly, keeps asking about the same few faces. */
+  private rounds: (Round | undefined)[][] = [];
+  /** Every face of a solid within `reach` of a-b, in the order of its tree, and some more. */
+  private round(link: number, solid: number, a: THREE.Vector3, b: THREE.Vector3, reach: number) {
+    const own = this.rounds[link] ??= [], known = own[solid], {mesh} = this.solids[solid];
+    if (known && known.reach >= reach && known.a.distanceToSquared(a) < DRIFT * DRIFT && known.b.distanceToSquared(b) < DRIFT * DRIFT) return known;
+    const wide = reach + DRIFT + 1e-6, {min, max} = this.around;
+    min.set(Math.min(a.x, b.x) - wide, Math.min(a.y, b.y) - wide, Math.min(a.z, b.z) - wide); max.set(Math.max(a.x, b.x) + wide, Math.max(a.y, b.y) + wide, Math.max(a.z, b.z) + wide);
+    const faces = mesh.facesNear(a, b, wide, this.around).filter(f => !mesh.beyond(f, a, b, wide));
+    return own[solid] = {a: a.clone(), b: b.clone(), reach, faces, worst: known?.worst ?? -1, clear: new Float64Array(faces.length).fill(UNKNOWN)};
+  }
+  private around = new THREE.Box3();
+
+  /**
+   * Points outside a solid, and how far its surface was from each: solid, x, y,
+   * z, distance. A point beside one of them is no nearer to the surface than
+   * that distance less the step between the two. What rests or moves slowly
+   * asks about nearly the same points in every step.
+   */
+  private far = new Float64Array(PLACES * 5).fill(-1);
+  private placeOf(solid: number, p: THREE.Vector3) {
+    let h = Math.imul(Math.round(p.x / APART), 0x9e3779b1) ^ Math.imul(Math.round(p.y / APART), 0x85ebca6b) ^ Math.imul(Math.round(p.z / APART) + solid * 977, 0xc2b2ae35);
+    h ^= h >>> 15; return (h & PLACES - 1) * 5;
+  }
+  private remember(k: number, solid: number, p: THREE.Vector3, distance: number) {const {far} = this; far[k] = solid; far[k + 1] = p.x; far[k + 2] = p.y; far[k + 3] = p.z; far[k + 4] = distance;}
+  /** Is the ball round `p` known to be clear of that solid? */
+  private known(k: number, solid: number, p: THREE.Vector3, radius: number) {
+    const {far} = this, room = far[k + 4] - radius - 1e-9;
+    if (far[k] !== solid || !(room > 0)) return false;
+    const x = p.x - far[k + 1], y = p.y - far[k + 2], z = p.z - far[k + 3];
+    return x * x + y * y + z * z < room * room;
+  }
 
   beginStep() {this.touchesSolid = false;}
 
@@ -103,7 +145,7 @@ export class TailContacts implements TailCollision {
   }
 
   /** A lower bound for the distance from `p` to any solid: 0 when unknown. */
-  private roomAt(p: THREE.Vector3) {
+  roomAt(p: THREE.Vector3) {
     const {min, max} = this.rooms;
     if (!(p.x >= min.x && p.x <= max.x && p.y >= min.y && p.y <= max.y && p.z >= min.z && p.z <= max.z)) return 0;
     const i = Math.floor((p.x-min.x)/ROOM), j = Math.floor((p.y-min.y)/ROOM), k = Math.floor((p.z-min.z)/ROOM);
@@ -150,6 +192,18 @@ export class TailContacts implements TailCollision {
     return Number.isFinite(shortest);
   }
 
+  clear(point: THREE.Vector3, radius: number) {
+    const margin = radius + .0005, {x, y, z} = point;
+    if (!(Math.abs(x) <= TANK.w / 2 - .009 - margin && Math.abs(z) <= TANK.d / 2 - .009 - margin && y >= this.floorCeiling + margin)) return false;
+    if (this.roomAt(point) >= margin) return true;
+    const {extents} = this;
+    for (let i = 0, k = 0; i < this.solids.length; i++, k += 6) {
+      if (extents[k] > x + margin || extents[k+3] < x - margin || extents[k+1] > y + margin || extents[k+4] < y - margin || extents[k+2] > z + margin || extents[k+5] < z - margin) continue;
+      if (!this.known(this.placeOf(i, point), i, point, margin)) return false;
+    }
+    return true;
+  }
+
   projectPoint(previous: THREE.Vector3, point: THREE.Vector3, radius: number, normal: THREE.Vector3) {
     let contact = false;
     const skin = 0.0005, margin = radius + skin;
@@ -184,8 +238,11 @@ export class TailContacts implements TailCollision {
       // Outside a solid's bounds, only surfaces within the contact radius can
       // matter. Do not traverse distant triangles for a thin toe or tail tip.
       // Keep the wider search inside the bounds so deep overlaps still escape.
+      const place = this.placeOf(i, point);
+      if (this.known(place, i, point, margin)) continue;
       const inBounds=solid.box.containsPoint(point);
-      let maximum = inBounds ? .08 : Math.min(.08,margin), cell = -1, cellRadius = 0;
+      // (A little farther than it matters, so that the answer serves the next question too.)
+      let maximum = inBounds ? .08 : Math.min(.08,margin+.002), cell = -1, cellRadius = 0;
       let known = 0;
       if (inBounds) {
         const x=(point.x-solid.box.min.x)/CELL,y=(point.y-solid.box.min.y)/CELL,z=(point.z-solid.box.min.z)/CELL;
@@ -204,7 +261,7 @@ export class TailContacts implements TailCollision {
           maximum = Math.min(maximum, solid.mesh.faceDistance(point, known-1)+1e-8);
         }
       }
-      if (!solid.mesh.closestPoint(point, maximum)) continue;
+      if (!solid.mesh.closestPoint(point, maximum)) {if (!inBounds) this.remember(place, i, point, maximum); continue;}
       const {distance, face} = solid.mesh, n = solid.mesh.normal(this.faceNormal);
       this.direction.subVectors(point, this.hitPoint.set(solid.mesh.x, solid.mesh.y, solid.mesh.z));
       let inside = false;
@@ -221,7 +278,12 @@ export class TailContacts implements TailCollision {
         if(clearance>solid.clearances[cell] && this.contains(solid.mesh,point))clearance=0;
         solid.faces[cell]=face+1;solid.clearances[cell]=Math.max(solid.clearances[cell],clearance);
       }
-      if (!inside && distance >= margin) continue;
+      if (!inside && distance >= margin) {
+        // (An answer beyond `maximum` need not be the nearest there is: only that much is certain.)
+        const room = Math.min(distance, maximum);
+        if (room > margin + 2e-4 && !(inBounds && this.contains(solid.mesh, point))) this.remember(place, i, point, room);
+        continue;
+      }
       if (!inside && distance > 0.000001) this.direction.divideScalar(distance);
       else this.direction.copy(n);
       const amount = inside ? margin + distance : margin - distance;
@@ -244,62 +306,86 @@ export class TailContacts implements TailCollision {
     return contact;
   }
 
-  projectSegment(a: THREE.Vector3, b: THREE.Vector3, ra: number, rb: number, pinnedA: boolean, na: THREE.Vector3, nb: THREE.Vector3) {
+  /** How far a link would have to give way to one face, 0 if not at all; its nearest points are left in `mesh`. */
+  private depth(mesh: MeshQueries, face: number, a: THREE.Vector3, b: THREE.Vector3, ra: number, rb: number, pinnedA: boolean, skin: number) {
+    const distance = mesh.segmentDistance(face, a, b), t = mesh.along, radius = THREE.MathUtils.lerp(ra, rb, t) + skin;
+    if (distance >= radius) return 0;
+    const denominator = (pinnedA ? 0 : 1 - t) * (1 - t) + t * t;
+    return denominator < 0.04 ? 0 : Math.min(0.025, (radius - distance) / denominator); // the pelvis is kinematic
+  }
+
+  /** How far a face is from the skin of a link that lies as when `round` was made, or a little less: in four pieces, each as thick as its thicker end. */
+  private clearance(mesh: MeshQueries, face: number, {a, b}: Round, ra: number, rb: number, from: number) {
+    let least = Infinity; const {pieceA: p, pieceB: q} = this;
+    for (let i = 0; i < 4; i++) {
+      const s = from + (1 - from) * i / 4, t = from + (1 - from) * (i + 1) / 4;
+      least = Math.min(least, mesh.segmentDistance(face, p.lerpVectors(a, b, s), q.lerpVectors(a, b, t)) - Math.max(ra + (rb - ra) * s, ra + (rb - ra) * t));
+    }
+    return least;
+  }
+  private pieceA = new THREE.Vector3(); private pieceB = new THREE.Vector3();
+
+  /** `link`: which part of the tail it is, if it is asked about again and again. */
+  projectSegment(a: THREE.Vector3, b: THREE.Vector3, ra: number, rb: number, pinnedA: boolean, na: THREE.Vector3, nb: THREE.Vector3, link = -1) {
     let contact = false;
-    const skin = 0.0007;
-    if (this.roomAt(this.samplePoint.addVectors(a, b).multiplyScalar(.5)) > a.distanceTo(b)*.5 + Math.max(ra, rb) + skin + 1e-6) return false;
-    this.line.set(a, b);
-    this.bound(a, b, Math.max(ra, rb) + skin);
-    for (const solid of this.solids) {
-      if (!solid.box.intersectsBox(this.box)) continue;
+    const skin = 0.0007, reach = Math.max(ra, rb) + skin;
+    if (this.roomAt(this.samplePoint.addVectors(a, b).multiplyScalar(.5)) > a.distanceTo(b)*.5 + reach + 1e-6) return false;
+    this.bound(a, b, reach);
+    const {extents, box: {min, max}} = this;
+    for (let i = 0, k = 0; i < this.solids.length; i++, k += 6) {
+      if (extents[k] > max.x || extents[k+3] < min.x || extents[k+1] > max.y || extents[k+4] < min.y || extents[k+2] > max.z || extents[k+5] < min.z) continue;
+      const solid = this.solids[i], {mesh} = solid;
+      let round = link >= 0 ? this.round(link, i, a, b, reach) : null, faces: readonly number[] = round?.faces ?? mesh.facesNear(a, b, reach, this.box);
       this.direction.subVectors(b, a);
       const length = this.direction.length();
-      if (length > .00001) {
+      // The line can only cross a face whose plane its ends lie on both sides of.
+      if (length > .00001 && faces.some(f => {const da = mesh.sideOf(f, a), db = mesh.sideOf(f, b); return !(da > 1e-7 && db > 1e-7 || da < -1e-7 && db < -1e-7);})) {
         this.direction.divideScalar(length);
-        const entry = solid.mesh;
-        if (entry.raycastFirst(a, this.direction, .00001, length) && entry.normalAlong(this.direction) < -.00001) {
+        if (mesh.raycastFirst(a, this.direction, .00001, length) && mesh.normalAlong(this.direction) < -.00001) {
           // A centre line that crosses a wall must exit on one side as a whole;
           // opposing triangle pushes would otherwise stretch it through the wall.
-          entry.normal(this.direction); this.hitPoint.set(entry.x, entry.y, entry.z);
+          mesh.normal(this.direction); this.hitPoint.set(mesh.x, mesh.y, mesh.z);
           const da = this.axisPoint.subVectors(a, this.hitPoint).dot(this.direction);
           const db = this.surfacePoint.subVectors(b, this.hitPoint).dot(this.direction);
-          const push = Math.min(.025, Math.max(ra, rb) + skin - Math.min(da, db));
+          const push = Math.min(.025, reach - Math.min(da, db));
           if (!pinnedA) {a.addScaledVector(this.direction, push); na.add(this.direction);}
           b.addScaledVector(this.direction, push); nb.add(this.direction);
-          this.line.set(a, b);
-          this.bound(a, b, Math.max(ra, rb) + skin);
+          this.bound(a, b, reach);
           contact = this.touchesSolid = true;
+          round = link >= 0 ? this.round(link, i, a, b, reach) : null; faces = round?.faces ?? mesh.facesNear(a, b, reach, this.box);
         }
       }
-      let deepest = 0, weightA = 0, weightB = 0;
-      for (const face of solid.mesh.facesNear(a, b, Math.max(ra, rb) + skin, this.box)) {
-        const triangle = solid.mesh.triangle(face, this.tri) as ExtendedTriangle;
-        const distance = triangle.closestPointToSegment(this.line, this.surfacePoint, this.axisPoint);
-        const t = this.line.closestPointToPointParameter(this.axisPoint, true);
-        const radius = THREE.MathUtils.lerp(ra, rb, t) + skin;
-        if (distance >= radius) continue;
+      let deepest = 0, weightA = 0, weightB = 0, worst = -1;
+      // How much the face that counted for most the last time counts for now: whatever is certain to count for less needs no closer look.
+      const least = round && round.worst >= 0 ? this.depth(mesh, round.worst, a, b, ra, rb, pinnedA, skin) : 0;
+      const moved = round ? Math.sqrt(Math.max(round.a.distanceToSquared(a), round.b.distanceToSquared(b))) + 1e-7 : 0, from = pinnedA ? .2 : 0;
+      for (let j = 0; j < faces.length; j++) {
+        const face = faces[j], spare = Math.max(least, deepest) * (pinnedA ? .04 : .5);
+        // A face that was clear of the link by more than the link has moved since is clear still.
+        if (round && round.clear[j] + spare > moved) continue;
+        // (A contact counts for the link's radius less its distance at most, times 25 where the link hangs on the hips, twice elsewhere.)
+        if (mesh.clearOf(face, a, b, ra + skin, rb + skin, from, spare)) continue;
+        const correction = this.depth(mesh, face, a, b, ra, rb, pinnedA, skin);
+        if (!correction && round && round.clear[j] <= UNKNOWN && --round.clear[j] < UNKNOWN - 2) round.clear[j] = this.clearance(mesh, face, round, ra + skin, rb + skin, from);
+        if (correction <= deepest) continue;
+        const {distance} = mesh, t = mesh.along;
+        this.surfacePoint.set(mesh.x, mesh.y, mesh.z); this.axisPoint.set(mesh.sx, mesh.sy, mesh.sz);
         this.direction.subVectors(this.axisPoint, this.surfacePoint);
-        solid.mesh.faceNormal(face, this.faceNormal);
+        mesh.faceNormal(face, this.faceNormal);
         if (distance > 0.000001) this.direction.divideScalar(distance);
         else this.direction.copy(this.faceNormal);
         if (this.direction.dot(this.faceNormal) < -.00001 && solid.box.containsPoint(this.axisPoint)) {
-          if (this.contains(solid.mesh, this.axisPoint)) this.direction.copy(this.faceNormal);
+          if (this.contains(mesh, this.axisPoint)) this.direction.copy(this.faceNormal);
         }
-        const wa = pinnedA ? 0 : 1 - t, wb = t;
-        const denominator = wa * (1 - t) + wb * t;
-        if (denominator < 0.04) continue; // the pelvis is kinematic
-        const correction = Math.min(0.025, (radius - distance) / denominator);
-        if (correction > deepest) {
-          deepest = correction; weightA = wa; weightB = wb; this.segmentNormal.copy(this.direction);
-        }
+        deepest = correction; worst = face; weightA = pinnedA ? 0 : 1 - t; weightB = t; this.segmentNormal.copy(this.direction);
       }
+      if (round) round.worst = worst;
       if (deepest > 0) {
         // One contact manifold correction per solid/pass avoids neighbouring
         // triangles alternately kicking the same capsule in opposite directions.
         a.addScaledVector(this.segmentNormal, deepest * weightA);
         b.addScaledVector(this.segmentNormal, deepest * weightB);
-        this.line.set(a, b);
-        this.bound(a, b, Math.max(ra, rb) + skin);
+        this.bound(a, b, reach);
         na.addScaledVector(this.segmentNormal, weightA); nb.addScaledVector(this.segmentNormal, weightB);
         contact = this.touchesSolid = true;
       }

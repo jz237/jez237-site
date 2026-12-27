@@ -31,12 +31,13 @@ export class TailDynamics {
     this.normals = lengths.map(() => new THREE.Vector3());
   }
 
-  reset(root: THREE.Vector3, back: THREE.Vector3) {
+  /** Straight behind the hips, or along `laid`, where it was drawn to as the animal walked up. */
+  reset(root: THREE.Vector3, back: THREE.Vector3, laid?: readonly THREE.Vector3[]) {
     this.root.copy(root); this.anchor.copy(root); this.time = 0; this.remainder = 0; this.tone = 0; this.lifted = 0; this.touching = false;
     let p = root;
     for (const direction of this.held) direction.copy(back);
     for (let i = 0; i < this.points.length; i++) {
-      this.points[i].copy(p).addScaledVector(back, this.lengths[i]);
+      if (laid) this.points[i].copy(laid[i]); else this.points[i].copy(p).addScaledVector(back, this.lengths[i]);
       this.previous[i].copy(this.points[i]); p = this.points[i];
     }
     // Settle the initial pose with the same gravity/contact solver used during motion.
@@ -212,7 +213,7 @@ export class TailDynamics {
       const rootNormal = new THREE.Vector3();
       for (let i = 0; i < this.points.length; i++) {
         const a = i === 0 ? this.anchor : this.points[i - 1];
-        this.collision.projectSegment(a, this.points[i], i === 0 ? this.radii[0] * .7 : this.radii[i - 1], this.radii[i], i === 0, i === 0 ? rootNormal : this.normals[i - 1], this.normals[i]);
+        this.collision.projectSegment(a, this.points[i], i === 0 ? this.radii[0] * .7 : this.radii[i - 1], this.radii[i], i === 0, i === 0 ? rootNormal : this.normals[i - 1], this.normals[i], i);
       }
     }
     for (let i = 0; i < this.points.length; i++) {

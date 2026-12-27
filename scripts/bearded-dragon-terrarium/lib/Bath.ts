@@ -85,8 +85,9 @@ export class Bath implements Feature, Big {
       // Laps at the bath stir the bath, not the water bowl.
       const {brain} = app, bowl = brain.onLap;
       brain.onLap = at => {if (!this.holds(at)) {bowl?.(at); return;} this.tub!.ripples.push(at.x - this.at.x, at.z - this.at.z, .012, -.0011); app.sound.lap(at);};
+      // (A copy is rehearsed: if that takes long, the dish itself is in the case by then.)
       if (!app.compile) this.ready = true;
-      else void within(Promise.all([app.compile(this.tub.mesh), app.compile(this.view, this.view)]), 6).then(() => {this.ready = true;});
+      else void within(Promise.all([app.rehearse?.(this.tub.mesh.clone()) ?? app.compile(this.tub.mesh), app.compile(this.view, this.view)]), 6).then(() => {this.ready = true;});
     }
   }
 

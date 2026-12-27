@@ -85,6 +85,10 @@ export class Sound {
 
   private get live() {return this.on && this.ctx?.state === 'running';}
 
+  /** Where all that is heard comes out, for whoever records it; undefined while the visitor hears nothing. */
+  get outlet(): AudioNode | undefined {return this.on ? this.end : undefined;}
+  private end?: AudioNode;
+
   private build(ctx: AudioContext) {
     const out = ctx.createGain(), limit = ctx.createDynamicsCompressor(), after = ctx.createGain();
     out.gain.value = 0;
@@ -92,7 +96,7 @@ export class Sound {
     // The limiter turns everything up by a fixed amount of its own accord; this takes it back.
     after.gain.value = .458;
     out.connect(limit); limit.connect(after); after.connect(ctx.destination);
-    this.out = out; this.ctx = ctx;
+    this.out = out; this.end = after; this.ctx = ctx;
     for (const kind of Object.keys(TAKES) as TakeKind[]) this.takes.set(kind, []);
     for (const kind of this.wanted) this.prepare(kind);
     // One of each first, then the others.
@@ -122,6 +126,8 @@ export class Sound {
     ctx.resume?.()?.catch?.(() => {});
     if (!document.hidden) this.fade(1, .06, from);
   }
+  /** Under a finger, if sound is on but stopped: after a call or another app a phone lets it go on only at a touch. */
+  touched() {if (this.on && this.ctx && this.ctx.state !== 'running' && !document.hidden) this.wake();}
   /** Fades out, then the audio thread stops altogether. */
   private rest() {this.fade(0, .025); clearTimeout(this.resting); this.resting = setTimeout(() => {if (!this.on) this.halt();}, 180);}
   private halt() {this.ctx!.suspend?.()?.catch?.(() => {});}

@@ -9,6 +9,8 @@ export interface Big {
   /** What it is called in a sentence: 'the bath', or in the plural 'your hands'. */
   readonly called: string;
   readonly many?: boolean;
+  /** What follows once the case is free, if it is not that it comes in: 'the furniture can be moved'. */
+  readonly comes?: string;
   /** Out of the case in less than a second, whatever the dragon does. */
   readonly quick?: boolean;
   /** Anything of it is still there: to be seen, to be stood on, or on the walking map. */
@@ -59,7 +61,7 @@ export class Stage implements Feature {
     if (this.owner) {
       const it = this.owner; big.begin?.();
       if (!it.quick) this.app.say(it === big ? `${upper(big.called)} ${big.many ? 'are' : 'is'} on the way out, and then ${big.many ? 'come' : 'comes'} back in.`
-        : `${upper(it.called)} ${it.many ? 'go' : 'goes'} out first, then ${big.called} ${big.many ? 'come' : 'comes'} in.`);
+        : `${upper(it.called)} ${it.many ? 'go' : 'goes'} out first, then ${big.comes ?? `${big.called} ${big.many ? 'come' : 'comes'} in`}.`);
     } else this.before(0);
     this.app.tools?.refresh();
   }

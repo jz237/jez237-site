@@ -108,7 +108,7 @@ export class SandGround {
     this.version = bed.version;
     if (!r) return;
     bed.clean();
-    this.turnOver(surface, r);
+    this.turnOver(surface, r)?.();
     // Mesh vertex (i, j) is surface cell (i + 1, j + 1).
     const i0 = Math.max(0, r.i0 - 1), j0 = Math.max(0, r.j0 - 1), i1 = Math.min(NX, r.i1 - 1), j1 = Math.min(NZ, r.j1 - 1);
     const {position: p, color} = this.mesh.geometry.attributes, n = NX + 1;
@@ -128,10 +128,13 @@ export class SandGround {
     });
   }
 
+  /** What was dug since the last picture, to be wiped clear of prints by calling the result, before others are made there. */
+  freshlyDug(surface: Surface) {return surface.sand.dirty && this.turnOver(surface, surface.sand.dirty);}
+
   /** Freshly dug or heaped sand carries no old prints. */
   private turnOver({sand: bed}: Surface, r: CellRect) {
     const seen = this.turned, tracks = this.tracks;
-    if (!seen || !tracks) return;
+    if (!seen || !tracks) return null;
     const {nx, cell, x0, z0} = bed, fresh = new Map<number, number>();
     let i0 = Infinity, j0 = Infinity, i1 = -1, j1 = -1;
     for (let j = r.j0; j <= r.j1; j++) for (let i = r.i0; i <= r.i1; i++) {
@@ -141,8 +144,8 @@ export class SandGround {
       if (more <= 0) continue;
       fresh.set(k, more); i0 = Math.min(i0, i); i1 = Math.max(i1, i); j0 = Math.min(j0, j); j1 = Math.max(j1, j);
     }
-    if (i1 < 0) return;
-    tracks.turnOver(x0 + (i0 - 1) * cell, z0 + (j0 - 1) * cell, x0 + (i1 + 1) * cell, z0 + (j1 + 1) * cell, (x, z) => {
+    if (i1 < 0) return null;
+    return () => tracks.turnOver(x0 + (i0 - 1) * cell, z0 + (j0 - 1) * cell, x0 + (i1 + 1) * cell, z0 + (j1 + 1) * cell, (x, z) => {
       const a = (x - x0) / cell, b = (z - z0) / cell, i = Math.floor(a), j = Math.floor(b), u = a - i, v = b - j, k = j * nx + i, at = (n: number) => fresh.get(n) ?? 0;
       return 1.6 * ((at(k) * (1 - u) + at(k + 1) * u) * (1 - v) + (at(k + nx) * (1 - u) + at(k + nx + 1) * u) * v);
     });

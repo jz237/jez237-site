@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type {LizardBrain} from './LizardBrain';
 import {SurfaceKind} from './Surface';
 import {BASK} from './Ground';
-import {GREENS, HIDE, WATER} from './Layout';
+import {GREENS, GREENS_OPEN, HIDE, WATER, WATER_OPEN} from './Layout';
 import {Rival, type Glass} from './Rival';
 
 /** The pane (m), its thickness with the board behind it, and the wooden foot it stands in. */
@@ -103,7 +103,7 @@ export class MirrorStand {
   put(at: Standing, again = false): boolean {
     const {surface, nav, rig} = this.brain, I = rig.inputs;
     this.lift();
-    const ways = () => [[I.x, I.z], [BASK.x, BASK.z], [HIDE.x, HIDE.z + .28], [GREENS.x + .19, GREENS.z], [WATER.x - .20, WATER.z]]
+    const ways = () => [[I.x, I.z], [BASK.x, BASK.z], [HIDE.x, HIDE.z + .28], [GREENS.x + .19 * GREENS_OPEN, GREENS.z], [WATER.x + .20 * WATER_OPEN, WATER.z]]
       .map(([x, z]) => {const p = nav.nearestWalkable(x, z, nav.mainRegion); return !!p && Math.hypot(p[0] - x, p[1] - z) < .09;});
     const before = ways(), s = Math.abs(Math.sin(at.yaw)), c = Math.abs(Math.cos(at.yaw)), rx = c * PANE.w / 2 + s * .04 + SHUN, rz = s * PANE.w / 2 + c * .04 + SHUN;
     nav.reserve(this, {x0: at.x - rx, x1: at.x + rx, z0: at.z - rz, z1: at.z + rz}, (x, z, was) => {

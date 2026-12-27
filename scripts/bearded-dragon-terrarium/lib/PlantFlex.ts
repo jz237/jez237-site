@@ -65,12 +65,15 @@ export class PlantFlex {
   private weight(t: number) {return THREE.MathUtils.smoothstep(t, .015, .22);}
 
   /** Bake each shoot's continuous safe bending range against static scenery.
-   * This runs once on load, never in the animation's collision solver. */
-  constrainToHardscape(blocked: (world: THREE.Vector3, radius: number) => boolean) {
-    const samples = this.shoots.map(()=>new Map<string,{point:THREE.Vector3;weight:number}>());
+   * This runs once on load, never in the animation's collision solver.
+   * `room`: no less than this is free around a point (0: not known). A point
+   * bent a little further moves no further than its arc is long, so it need
+   * not be asked about again until it can have got there. */
+  constrainToHardscape(blocked: (world: THREE.Vector3, radius: number) => boolean, room?: (world: THREE.Vector3) => number) {
+    const samples = this.shoots.map(()=>new Map<string,{point:THREE.Vector3;weight:number;clear:number}>());
     const add=(shoot:number,point:THREE.Vector3,weight:number)=>{
       const key=`${Math.round(point.x/.002)},${Math.round(point.y/.002)},${Math.round(point.z/.002)}`;
-      samples[shoot].set(key,{point:point.clone(),weight:this.weight(weight)});
+      samples[shoot].set(key,{point:point.clone(),weight:this.weight(weight),clear:-1});
     };
     for(const b of this.meshes)for(let i=0;i<b.rest.length/3;i++)add(b.shoots.getX(i),this.point.fromArray(b.rest,i*3),b.weights.getX(i));
     for(const {binding,rest} of this.decorations)for(let i=0;i<rest.length;i++)add(binding.shoots[i],this.point.setFromMatrixPosition(rest[i]),binding.weights[i]);
@@ -78,11 +81,15 @@ export class PlantFlex {
     for(let i=0;i<this.shoots.length;i++){
       const shoot=this.shoots[i], points=[...samples[i].values()];
       const hits=(bend:number)=>points.some(sample=>{
+        if(bend<=sample.clear)return false;
         this.q.setFromAxisAngle(shoot.axis,bend*sample.weight);
         this.point.copy(sample.point).applyQuaternion(this.q);
         this.point.y=Math.max(Math.min(.001,sample.point.y),this.point.y);
         this.point.add(this.group.position);
-        return blocked(this.point,.0035);
+        const free=room?room(this.point)-.00351:0;
+        if(!(free>0))return blocked(this.point,.0035);
+        sample.clear=bend+free/(sample.point.length()*sample.weight+1e-9);
+        return false;
       });
       if(hits(0)){this.bendLimits[i]=0;restingOverlaps++;continue;}
       let safe=0;

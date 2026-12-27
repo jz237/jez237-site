@@ -88,6 +88,8 @@ export class Shaders {
 export class Ahead {
   private work: (() => unknown)[] = [];
   private run = 0;
+  /** `patience`: how long a piece waits for such a moment at most (ms). */
+  constructor(private patience = 1200) {}
   add(...pieces: (() => unknown)[]) {this.work.push(...pieces);}
 
   /** From the first piece on, after so many milliseconds. */
@@ -95,7 +97,7 @@ export class Ahead {
   stop() {this.run++;}
   private async go(run: number) {
     for (const piece of this.work) for (let more = true; more;) {
-      await new Promise<unknown>(rest => 'requestIdleCallback' in window ? requestIdleCallback(rest, {timeout: 1200}) : setTimeout(rest, 120));
+      await new Promise<unknown>(rest => 'requestIdleCallback' in window ? requestIdleCallback(rest, {timeout: this.patience}) : setTimeout(rest, 120));
       if (run !== this.run) return;
       // (One that fails now will fail, and say so, when it is really wanted.)
       try {more = await piece() === true;} catch (e) {more = false; console.warn(e);}

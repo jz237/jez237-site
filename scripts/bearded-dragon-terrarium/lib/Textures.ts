@@ -38,7 +38,10 @@ export function tileNoise(x: number, y: number, period: number, seed = 0) {
   const xi = Math.floor(x), yi = Math.floor(y);
   const xf = x - xi, yf = y - yi;
   const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
-  const i = wrapCell(xi, period), j = wrapCell(xi + 1, period), k = wrapCell(yi, period), l = wrapCell(yi + 1, period);
+  // (Within the first round there is nothing to wrap, and most of what is asked for is there.)
+  let i = xi, j = xi + 1, k = yi, l = yi + 1;
+  if (!(xi >= 0 && j < period)) {i = wrapCell(xi, period); j = wrapCell(j, period);}
+  if (!(yi >= 0 && l < period)) {k = wrapCell(yi, period); l = wrapCell(l, period);}
   let a: number, b: number, c: number, d: number;
   if (period > KEPT) {a = hash2(i, k, seed); b = hash2(j, k, seed); c = hash2(i, l, seed); d = hash2(j, l, seed);}
   else {const h = lattice(period, seed); a = h[k * period + i]; b = h[k * period + j]; c = h[l * period + i]; d = h[l * period + j];}

@@ -4,27 +4,26 @@ import {dataTexture, mulberry32, tileFbm, tileNoise} from './Textures';
 import {loadPicture} from './Pictures';
 import {groundHeight} from './Ground';
 import {TANK} from './Case';
-import {BACK, FRONT, SIDE, GREENS, HIDE, LEDGE, LOG, WATER} from './Layout';
+import {LAYOUT} from './Layout';
+import {extras} from './Places';
 import {foliageUniforms} from './Foliage';
 import {PlantFlex, bindShoot, type FlexibleShoot} from './PlantFlex';
 
 const TAU = Math.PI * 2, UP = new THREE.Vector3(0, 1, 0);
 export const plantLightStrength = {value: 0};
 
+/** One of each, in the order in which `extras` gives their places. */
+export const PLANTS: readonly ((x: number, z: number) => THREE.Group)[] = [
+  (x, z) => rosette(x, z, .110, 21), (x, z) => dryShrub(x, z, .125, 61), (x, z) => rosette(x, z, .060, 24),
+  (x, z) => dryShrub(x, z, .160, 62), (x, z) => dryShrub(x, z, .13, 63), (x, z) => rosette(x, z, .095, 23),
+  (x, z) => dryShrub(x, z, .125, 64), (x, z) => rosette(x, z, .105, 25), (x, z) => dryShrub(x, z, .165, 65),
+  (x, z) => cactus(x, z, .150, .020, 45),
+  (x, z) => cactus(x, z, .300, .030, 41), (x, z) => cactus(x, z, .235, .025, 42), (x, z) => cactus(x, z, .195, .022, 43),
+  (x, z) => dryShrub(x, z, .120, 66), (x, z) => rosette(x, z, .100, 22), (x, z) => cactus(x, z, .053, .027, 44, true),
+  (x, z) => rosette(x, z, .060, 26)];
 /** Roots on clear substrate; bending clearance is baked after the rocks load. */
 export function desertPlanting() {
-  return [
-    // By the warm ledge and the dish.
-    rosette(-SIDE+.075,BACK+.080,.110,21),dryShrub(-SIDE+.055,LEDGE.z+.365,.125,61),rosette(-SIDE+.070,GREENS.z+.165,.060,24),
-    // Beneath the raised end of the log, behind the climbing stone.
-    dryShrub(LOG.x-.085,LOG.z+.075,.160,62),dryShrub(LEDGE.x+.215,BACK+.085,.13,63),rosette(LOG.x+.030,LOG.z-.080,.095,23),
-    // Along the back wall, among the foot of the outcrop.
-    dryShrub(LOG.x+.480,BACK+.098,.125,64),rosette(LOG.x+.815,BACK+.088,.105,25),dryShrub(HIDE.x+.035,BACK+.050,.165,65),
-    cactus(LOG.x+.605,BACK+.125,.150,.020,45),
-    // The cool corner and the water.
-    cactus(SIDE-.140,BACK+.158,.300,.030,41),cactus(SIDE-.060,BACK+.200,.235,.025,42),cactus(SIDE-.215,BACK+.065,.195,.022,43),
-    dryShrub(SIDE-.050,HIDE.z+.085,.120,66),rosette(SIDE-.080,WATER.z-.155,.100,22),cactus(SIDE-.055,WATER.z+.120,.053,.027,44,true),
-    rosette(SIDE-.060,FRONT-.115,.060,26)];
+  return extras(LAYOUT).plants.flatMap((at, i) => {const plant = at && PLANTS[i](at.x, at.z); if (plant) plant.userData.extra = i; return plant ? [plant] : [];});
 }
 const aloePhoto = {value: new THREE.Texture()}, cactusPhoto = {value: new THREE.Texture()};
 

@@ -1,0 +1,27 @@
+/* What a phone needs besides style.css (see lib/Phone.ts): a page that stays put under the finger, and nothing under the notch or the home bar. */
+html,body{overscroll-behavior:none}
+@media(pointer:coarse){
+/* Only the scene itself is pinched and pulled; the controls are for tapping, and a held finger marks no text. */
+html,body{touch-action:none}.hud,.show,#snap,#toast{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}.menu .list{touch-action:pan-y;overscroll-behavior:contain}
+#hours{touch-action:none}}
+@media(pointer:coarse),(max-width:640px){
+.back{font-size:11px;letter-spacing:.17em}.back::after{inset:-16px -12px -15px}.climate{z-index:3}
+/* As tall as a thumb, though the line is thin. */
+.clock input{position:relative;z-index:1;height:44px;margin:-8px 0}.status small{font-size:max(11px,min(3.05vw,11.5px))}
+.show{right:calc(20px + env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom))}}
+/* An open menu lies over everything else that stands there. */
+.hud:has(.list:not([hidden])){z-index:5}
+@media(max-width:640px){.climate{top:calc(79px + env(safe-area-inset-top))}}
+/* On its side the notch is at the left or the right, and the home bar still below. */
+@media(max-height:480px) and (orientation:landscape){
+.brand,.climate{left:calc(18px + env(safe-area-inset-left))}.brand{top:calc(12px + env(safe-area-inset-top))}.climate{top:calc(60px + env(safe-area-inset-top))}
+.actions,#watching,#snap{right:calc(14px + env(safe-area-inset-right))}.actions{top:calc(10px + env(safe-area-inset-top))}#watching{top:calc(66px + env(safe-area-inset-top))}
+#filming{top:calc(73px + env(safe-area-inset-top));left:auto;right:calc(240px + env(safe-area-inset-right));transform:none}
+.bottom{left:calc(14px + env(safe-area-inset-left));right:calc(14px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom)*.6)}
+#snap{bottom:calc(74px + env(safe-area-inset-bottom)*.6)}.show{right:calc(20px + env(safe-area-inset-right))}
+#toast,body:has(#snap:not(.off)) #toast{left:calc(14px + env(safe-area-inset-left));bottom:calc(84px + env(safe-area-inset-bottom)*.6);max-width:calc(100vw - 278px - env(safe-area-inset-left) - env(safe-area-inset-right))}
+.tools .list,.actions .list{max-height:calc(100dvh - 92px - env(safe-area-inset-bottom))}
+body:has(#snap:not(.off)) .status{visibility:hidden}}
+/* A browser that knows no dvh takes the small measure. */
+@supports not (height:1dvh){@media(max-height:480px) and (orientation:landscape){.tools .list,.actions .list{max-height:240px}}}
+@media(max-width:400px){.actions button,.actions .menu>button{padding:0 9px}}

@@ -13,6 +13,8 @@ const CREEP = .0006;
 export const DEEPEST_PRINT = -2.6, HIGHEST_RIM = 1.7;
 
 const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
+/** Math.hypot guards against overflow and takes several times as long. */
+const long = (a: number, b: number) => Math.sqrt(a * a + b * b);
 const smooth = (t: number) => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
 /** Half floats of -4..4 in steps of a thousandth: looking them up is several times faster than converting. */
 const HALVES = Uint16Array.from({length: 8193}, (_, i) => THREE.DataUtils.toHalfFloat((i - 4096) / 1024));
@@ -135,7 +137,7 @@ export class SandTracks {
     const bx = Math.cos(f.back), bz = -Math.sin(f.back), edge = Math.max(.0011, this.texel * 1.1), slip = f.push * .0022;
     const toes = f.toes.map(t => {
       const dx = t.tx - t.bx, dz = t.tz - t.bz, length = Math.hypot(dx, dz) || 1e-6;
-      return {...t, dx: dx / length, dz: dz / length, length};
+      return {...t, dx: dx / length, dz: dz / length, length, mx: (t.tx + t.bx) / 2, mz: (t.tz + t.bz) / 2, half: length / 2 + .0024 + t.r + .0004};
     });
     const reach = Math.max(f.along + slip, f.across, ...toes.map(t => Math.max(Math.hypot(t.tx - f.x, t.tz - f.z) + .003, Math.hypot(t.bx - f.x, t.bz - f.z)))) + .006;
     this.each(f.x - reach, f.z - reach, f.x + reach, f.z + reach, (k, x, z) => {
@@ -143,15 +145,19 @@ export class SandTracks {
       // The palm slides back a little as it drives, so its print is longer behind.
       let along = px * c + pz * s; const across = pz * c - px * s;
       along += clamp(-along, 0, slip);
-      const q = Math.hypot(along / f.along, across / f.across);
+      const q = long(along / f.along, across / f.across);
       // Sand has no clean outline: the edge crumbles by a grain or two.
       const rough = (this.crumb(k) - .5) * .0007;
       let near = (q - 1) * Math.min(f.along, f.across) + rough, press = smooth(.5 - near / edge) * (.80 + .16 * Math.min(1, q));
+      // A toe matters only where it is the nearest thing, and within the rim's reach (most of the time goes into this).
+      const matters = Math.min(Math.max(near, edge * .5), .0078 + edge * .3);
       for (const t of toes) {
+        const ex = x - t.mx, ez = z - t.mz, far = matters + t.half;
+        if (far < 0 || ex * ex + ez * ez > far * far) continue;
         const ax = x - t.bx, az = z - t.bz, l = clamp(ax * t.dx + az * t.dz, 0, t.length + .0024), u = l / t.length;
         // Broad at the pad, narrow at the tip, then the claw's own point.
         const claw = Math.max(0, l - t.length), r = claw ? Math.max(.0002, t.r * .5 - claw * .28) : t.r * (1 - .32 * u * u);
-        const d = Math.hypot(ax - t.dx * l, az - t.dz * l) - r + rough;
+        const d = long(ax - t.dx * l, az - t.dz * l) - r + rough;
         near = Math.min(near, d);
         press = Math.max(press, smooth(.5 - d / edge) * (claw ? 1.12 : .72 + .34 * u * u));
       }
@@ -160,7 +166,7 @@ export class SandTracks {
       let y = this.now[k] * (1 - cover * .82) - press * depth;
       const out = Math.max(0, near - edge * .3) / .0013;
       if (out < 6) {
-        const far = Math.hypot(px, pz) || 1, behind = Math.max(0, (px * bx + pz * bz) / far);
+        const far = long(px, pz) || 1, behind = Math.max(0, (px * bx + pz * bz) / far);
         const swell = out * Math.exp(1 - out) * depth * (.24 + .62 * f.push * behind * behind);
         y += swell * (.7 + .6 * this.crumb(k)) * (1 - cover);
       }
@@ -228,9 +234,18 @@ export class SandTracks {
     }
   }
 
-  private age(t: number) {
+  /** So many seconds go by at once: what `relax` does to every mark in that time, in a few coarse rounds. */
+  pass(seconds: number) {
+    const rounds = Math.max(1, Math.ceil(4 * CREEP * seconds / (this.texel * MM) ** 2 / .8));
+    for (let r = 0; r < rounds; r++) {
+      this.clock += seconds / rounds;
+      for (let t = 0; t < this.marked.length; t++) if (this.marked[t]) this.age(t, .8);
+    }
+  }
+
+  private age(t: number, cap = .2) {
     const {nx, nz, now, rest, worn} = this, elapsed = this.clock - this.aged[t], keep = Math.exp(-elapsed / KEEP);
-    const creep = Math.min(.2, 4 * CREEP * elapsed / (this.texel * MM) ** 2), i0 = t % this.tx * TILE, j0 = Math.floor(t / this.tx) * TILE;
+    const creep = Math.min(cap, 4 * CREEP * elapsed / (this.texel * MM) ** 2), i0 = t % this.tx * TILE, j0 = Math.floor(t / this.tx) * TILE;
     this.aged[t] = this.clock;
     let most = 0;
     for (let j = j0; j < j0 + TILE; j++) for (let i = i0; i < i0 + TILE; i++) {

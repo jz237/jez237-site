@@ -263,6 +263,8 @@ export class Post {
   /** `focus` is a fixed distance (m), or 0 for autofocus on the middle of the picture. */
   readonly settings: PostSettings = {ao: true, bloom: true, dof: true, bloomStrength: 0.22, exposure: 1.16, focus: 0, aperture: 0.6, maxBlur: 9, vignette: 0.32, grain: 0.035};
   width = 1; height = 1;
+  /** Where the finished picture goes: the screen, or for a photograph a target of plain colours. */
+  out: THREE.WebGLRenderTarget | null = null;
   /** Samples per pixel for the depth of field: more for a photograph. */
   taps = 64;
 
@@ -271,11 +273,11 @@ export class Post {
     depth.type = THREE.UnsignedIntType;
     const msaa = new URLSearchParams(location.search).get('msaa');
     this.sceneRT = new THREE.WebGLRenderTarget(1, 1, {type: THREE.HalfFloatType, samples: msaa === null ? samples : Number(msaa), depthTexture: depth});
-    this.refractRT = new THREE.WebGLRenderTarget(1, 1, {type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter});
+    this.refractRT = new THREE.WebGLRenderTarget(1, 1, {type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter});
     this.distRT = new THREE.WebGLRenderTarget(1, 1, {type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter});
     this.cloudRT = new THREE.WebGLRenderTarget(1, 1, {type: THREE.HalfFloatType, depthBuffer: false});
-    this.aRT = new THREE.WebGLRenderTarget(1, 1, {type: THREE.HalfFloatType});
-    this.bRT = new THREE.WebGLRenderTarget(1, 1, {type: THREE.HalfFloatType});
+    this.aRT = new THREE.WebGLRenderTarget(1, 1, {type: THREE.HalfFloatType, depthBuffer: false});
+    this.bRT = new THREE.WebGLRenderTarget(1, 1, {type: THREE.HalfFloatType, depthBuffer: false});
     this.gtao = new GTAOPass(scene, camera, 2, 2);
     this.gtao.setGBuffer(depth);
     this.gtao.output = GTAOPass.OUTPUT.Off;
@@ -300,6 +302,9 @@ export class Post {
   }
   /** The same for what the first pictures do without: the depth of field, and the distances that water and mist want to know. */
   prepare() {return this.make([this.dofQuad.material, this.distQuad.material], this.bRT, true);}
+
+  /** And for a photograph: the last step into a target is another shader than that onto the screen. */
+  preparePhoto() {return this.make([this.finalQuad.material], this.bRT, true);}
 
   private make(materials: (THREE.Material | THREE.Material[])[], target: THREE.WebGLRenderTarget | null, gently = false) {
     // On the triangle that is really drawn: a plane with normals would get a shader of its own, and leave these to be made in the middle of a picture.
@@ -430,7 +435,8 @@ export class Post {
     f.uniforms.uExposure.value = s.exposure;
     f.uniforms.uTime.value = time;
     f.uniforms.uVignette.value = s.vignette; f.uniforms.uGrain.value = s.grain;
-    r.setRenderTarget(null);
+    r.setRenderTarget(this.out);
     this.finalQuad.render(r);
+    r.setRenderTarget(null);
   }
 }

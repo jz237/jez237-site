@@ -96,6 +96,8 @@ export class Notice implements Feature {
     if (!this.marks.length) void this.prepare();
     return guest;
   }
+  /** They are back: the dragon notices, and looks out at them for a while. */
+  greet(delay: number, seconds: number) {this.meet().greet(delay, seconds);}
   /** Has the mark that a knock leaves ready before the first one. */
   prepare() {return this.app.compile(this.marks[0] ?? this.mark());}
 

@@ -4,6 +4,9 @@ import type {Footfall, SandTracks} from './SandTracks';
 
 const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
 
+/** Half the width of a toe at its base (m), and where along the model its place is counted from (sculpt cm). */
+const TOE = .094 * K, ROOT = 4.1;
+
 /** What is read of the animal: its bones and where its body is going, not how it walks. */
 export interface Walker {
   readonly model: LizardModel;
@@ -105,10 +108,35 @@ export class Treads {
     return {
       front: paw.front, side: paw.side, x: paw.now.x, z: paw.now.z, heading: Math.atan2(-f.z, f.x), along: paw.along, across: paw.across,
       // A toe hanging over an edge or resting on a pebble's flank does not reach the sand.
-      toes: paw.toes.filter(t => this.over(t.now) < .26 * K).map(t => ({bx: t.foot.x, bz: t.foot.z, tx: t.now.x, tz: t.now.z, r: .094 * K})),
+      toes: paw.toes.filter(t => this.over(t.now) < .26 * K).map(t => ({bx: t.foot.x, bz: t.foot.z, tx: t.now.x, tz: t.now.z, r: TOE})),
       load: 1 + .55 * hurry, push: clamp(.25 * (speed > .02 ? 1 : 0) + .75 * hurry, 0, 1) * (paw.front ? .6 : 1),
       back: speed > .02 ? Math.atan2(this.travel.y, -this.travel.x) : this.animal.inputs.heading + Math.PI,
     };
+  }
+
+  /** The print of paw `i` (in the order of the model's limbs) set down flat with its palm at (x, z), in a walk of `speed` that goes `way`: what `footfall` reads off the finished pose, without a pose. */
+  imprint(i: number, x: number, z: number, heading: number, speed = 0, way = heading): Footfall {
+    const {data} = this.animal.model, limb = data.limbs[i], paw = this.paws[i], hurry = clamp(speed / .4, 0, 1);
+    const flat = this.flat[i] ??= (() => {
+      const [fx, , fz] = limb.forward, long = Math.hypot(fx, fz), at = (p: number[]) => {const a = (p[0] - limb.palm[0]) * K, b = (p[2] - limb.palm[2]) * K; return [(a * fx + b * fz) / long, (b * fx - a * fz) / long];};
+      return limb.digits.map(d => [...at(d.base), ...at(d.tip)]);
+    })();
+    const c = Math.cos(heading), s = -Math.sin(heading);
+    return {
+      front: paw.front, side: paw.side, x, z, heading, along: paw.along, across: paw.across,
+      toes: flat.map(([bx, bz, tx, tz]) => ({bx: x + bx * c - bz * s, bz: z + bx * s + bz * c, tx: x + tx * c - tz * s, tz: z + tx * s + tz * c, r: TOE})),
+      load: 1 + .55 * hurry, push: clamp(.25 * (speed > .02 ? 1 : 0) + .75 * hurry, 0, 1) * (paw.front ? .6 : 1), back: way + Math.PI,
+    };
+  }
+  private flat: number[][][] = [];
+
+  /** The hollow its belly leaves where it has lain a while. */
+  lain(x: number, z: number, heading: number) {
+    const {model} = this.animal, c = Math.cos(heading), s = Math.sin(heading);
+    for (const b of this.belly) {
+      const ahead = (model.data.bones[b.bone].origin[0] - ROOT) * K;
+      this.tracks.flatten(x + c * ahead, z - s * ahead, heading, b.along, b.across, .46, .95);
+    }
   }
 
   private watchTail() {

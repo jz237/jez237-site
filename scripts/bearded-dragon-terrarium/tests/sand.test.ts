@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {sandMaterial} from '../lib/SandMaterial';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {Surface,SurfaceKind} from '../lib/Surface';
@@ -197,4 +198,9 @@ test('thrown grains fly, land on the sand, vanish, and leave the simulation alon
   assert.ok(lying>200&&back>lying*.4,`${back} of ${lying} thrown backwards`);
   for(let i=0;i<360;i++)grains.update(1/60);
   assert.ok(grains.idle&&!grains.mesh.visible);assert.deepEqual(surface.sand.offset,before);
+});
+
+test('prints are shaded in a photo as on the screen, however fine it is; on the screen nothing is changed',()=>{
+  const m=sandMaterial({colour:null,slope:null} as any),{uFiner}=m.userData.sand,draw=(target:number|null,screen:number)=>{m.onBeforeRender({domElement:{height:screen},getRenderTarget:()=>target===null?null:{height:target}} as any,null as any,null as any,null as any,null as any,null as any);return uFiner.value;};
+  assert.equal(draw(800,800),0);assert.equal(draw(3200,800),2);assert.equal(draw(300,800),0,'the mirror has fewer');assert.equal(draw(null,800),0);assert.equal(draw(800,0)>0,true);
 });
