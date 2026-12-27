@@ -60,7 +60,7 @@ export class Mirror{
     mirror.layers.disable(2)
     r.setRenderTarget(this.target)
     r.setClearColor(0,0)
-    const coarse=!v.fixed&&stage.detail.reduced
+    const coarse=!v.fixed&&stage.detail.walking
     if(coarse)stage.detail.reflected(true)
     r.render(scene,mirror)
     if(coarse)stage.detail.reflected(false)

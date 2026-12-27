@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {coatKit,limbKit,pennant} from './outfit.js'
+import {ribbon} from './cloth.js'
 import {silkwings} from './glider.js'
 import {buildHelmet} from './divingbell.js'
 import {suitMaterials} from './patina.js'
@@ -93,7 +94,7 @@ export class Keeper{
       const material=low?new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true,emissive:'#450400'}):pennant(tex)
       const strip=mesh(this.scarf,g,material)
       strip.frustumCulled=false;strip.castShadow=false
-      this.strip.push({N,W,g})
+      this.strip.push(ribbon(g,N,W,k,low))
     }
     const canopy=this.canopy=group(rig,0,1.83,0)
     if(!low)silkwings(world,canopy)
@@ -149,22 +150,8 @@ export class Keeper{
     this.canopy.visible=this.spread>.03
     this.canopy.scale.setScalar(Math.max(.01,this.spread))
     this.canopy.rotation.z=.065*Math.sin(t*2.5)
-    for(let k=0;k<2;k++){
-      const {g,N,W}=this.strip[k],v=g.attributes.position
-      for(let i=0;i<=N;i++){
-        const a=i/N,wave=sinusoid(t,a,k)
-        const fall=.54*(1-moving)-.08+clamp(h.vy*.035,-.52,.47)*(fly?1:0)
-        for(let j=0;j<W;j++){
-          const u=j/(W-1)
-          const off=(this.low?[-.06,-.045,.084,.1][j]:u*.176-.081)*(k?.76:1)
-          const flex=this.low?0:.024*Math.sin(a*6-u*4.8+t*2.3)+.006*Math.cos(a*8+u*15)+.018*a*Math.cos(u*3+t)
-          const drift=this.low?0:.12*a*Math.cos(t*2.1+k)*Math.pow(1-moving,2)
-          const fringe=this.low?0:.05*Math.sin(Math.PI*u)*a**6
-          v.setXYZ(i*W+j,-a*(.76+.64*moving)*(k?.73:1)+off*.4*a+fringe,-fall*a*a+wave*a+off-.11*k*a+flex*.21,.07+.12*a*Math.sin(a*6+t*3.8)-a*.27*k+.06*off+flex+drift)
-        }
-      }
-      v.needsUpdate=true;g.computeVertexNormals()
-    }
+    const fall=.54*(1-moving)-.08+clamp(h.vy*.035,-.52,.47)*(fly?1:0)
+    for(const animate of this.strip)animate(t,moving,fall)
     const ground=s.rise>0?h.y:terrain(h.x,t,h.y+.25,s.mill)
     const above=Math.max(0,h.y-ground)
     this.shadow.position.set(h.x,ground+.082,.04)
@@ -187,4 +174,3 @@ export class Keeper{
     }
   }
 }
-function sinusoid(t,a,k){return .16*Math.sin(a*6.6-t*6+k*.27)+.048*Math.sin(10*a-t*10.8)+.1*Math.sin(t*2.9)}

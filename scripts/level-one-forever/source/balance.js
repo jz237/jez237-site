@@ -10,26 +10,63 @@ function turned(tex){
   plate.envMapIntensity=1.28
   plate.onBeforeCompile=h=>{
     h.uniforms.turn={value:tex.foxing}
+    h.uniforms.polish={value:tex.lathed}
     h.uniforms.mark={value:tex.scour}
     h.vertexShader='varying vec3 q;\n'+h.vertexShader.replace('#include <begin_vertex>',`
       #include <begin_vertex>
       q=position;
     `)
-    h.fragmentShader='varying vec3 q;uniform sampler2D turn,mark;\n'+h.fragmentShader
+    h.fragmentShader='varying vec3 q;uniform sampler2D turn,mark,polish;\n'+h.fragmentShader
     .replace('#include <roughnessmap_fragment>',`
       #include <roughnessmap_fragment>
       vec2 point=q.xy+.13*q.z;
-      vec3 alloy=texture2D(turn,point*.057+.137).rgb;
+      // Use only the metal inside the oxidized border of the sample.
+      vec2 coupon=.164+.672*(1.-abs(fract(point*.021+.231)*2.-1.));
+      vec2 copper=.172+.656*(1.-abs(fract(point*.11+.477)*2.-1.));
+      vec3 alloy=texture2D(turn,coupon).rgb;
       float nick=texture2D(mark,point*.088+.03).r;
       float e=length(q.xy);
       float band=sin(e*134.+alloy.r*5.)*(1.-smoothstep(.006,.03,fwidth(e)));
-      float g=texture2D(turn,point*.317).r;
-      float contrast=clamp(.53+alloy.r*1.13+g*.32,.36,1.41);
+      float g=texture2D(turn,copper).r;
+      float contrast=clamp(.357+alloy.r*1.43+g*.432,.419,1.33);
       float lathe=texture2D(mark,vec2(atan(q.y,q.x)*.31831,e*.73)).g-.39;
-      float temper=texture2D(turn,point*.94+.5).r-.33;
-      float grain=.191*lathe+.217*temper;
-      diffuseColor.rgb*=contrast+.116*band+.21*nick+grain;
-      roughnessFactor=clamp(.386-.21*g+.27*nick+.086*band+.28*grain,.158,.72);
+      vec2 spun=vec2(atan(q.y,q.x)*.636619772,e*.197);
+      vec2 metal=.05+.9*(1.-abs(fract(spun*.5)*2.-1.));
+      float temper=textureLod(polish,metal,0.).r-textureLod(polish,metal,3.7).r;
+      float brush=texture2D(mark,point*.39+.295).r;
+      float grain=.117*lathe+.148*(brush-.16)+.719*temper;
+      float lobe=clamp(.56+.43*cos(2.*atan(q.y,q.x)+.97+q.z*.73),.16,1.);
+      float pits=pow(clamp((g-.307)*6.7,.0,1.),5.);
+      vec2 bed=mat2(.576,-.818,.818,.576)*point;
+      vec2 brushST=bed*vec2(.026,.113)+.341;
+      vec2 cutting=.084+.832*(1.-abs(fract(brushST*.5)*2.-1.));
+      float burr=texture2D(polish,cutting).r;
+      float pore=texture2D(polish,cutting+vec2(0.,.0011)).r;
+      float scar=texture2D(mark,point*.044+.328).g;
+      float age=smoothstep(.12,.483,scar+.262*nick+.23*brush);
+      vec2 spiral=vec2(.0,.00166);
+      float groove=texture2D(polish,metal-spiral).r-texture2D(polish,metal+spiral).r;
+      float turned=.093*cos(e*113.+1.372*g)+.091*cos(e*121.+2.927*nick);
+      float slopeMask=1.-smoothstep(.015,.046,length(fwidth(point)));
+      vec2 trace=(.457*groove+turned*.137)*normalize(point+.00001)+vec2(-.818,.576)*(pore-burr)*.69;
+      vec2 distill=vec2(.00096,.0);
+      trace+=.148*vec2(texture2D(mark,point*.088+.03+distill).r-nick,
+          texture2D(mark,point*.088+.03+distill.yx).r-nick);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.068,.133,.109),age*.32);
+      diffuseColor.rgb*=.927+.172*burr+.348*scar;
+      diffuseColor.rgb*=contrast+.042*band+.23*nick+grain-.16*pits;
+      roughnessFactor=clamp(.332-.24*g+.19*nick+.041*band+.389*grain+.064*pits,.145,.642);
+    `).replace('#include <normal_fragment_maps>',`
+      #include <normal_fragment_maps>
+      // A continuous brushed slope avoids a 2 by 2 checker at the
+      // polished edges. Derive its frame from the moving part, in mm.
+      vec3 dx=-dFdx(vViewPosition),dy=-dFdy(vViewPosition);
+      vec2 a0=dFdx(q.xy),a1=dFdy(q.xy);
+      float z0=dot(a0,trace),z1=dot(a1,trace);
+      vec3 hx=cross(dy,normal),hy=cross(normal,dx);
+      float det=dot(dx,hx);
+      vec3 surf=(hx*z0+hy*z1)*sign(det)*.001;
+      normal=normalize(normal-slopeMask*surf/max(1.e-14,max(abs(det),3.17*length(surf))));
     `).replace('#include <lights_fragment_end>',`
       #include <lights_fragment_end>
       vec3 R=reflect(-normalize(vViewPosition),normal);
@@ -47,7 +84,11 @@ function turned(tex){
       vec3 hue=diffuseColor.rgb;
       reflectedLight.indirectSpecular+=hue*(.047+.28*banding+.76*sweep)*contrast;
       reflectedLight.indirectSpecular+=(hue+vec3(.057,.066,.087))*
-        (.053+1.03*strip+.487*frost+spindle*(.22+.52*strip)+gild*1.74)*contrast*contrast;
+        (.041+.891*strip+.431*frost+spindle*(.27+.64*strip)+gild*1.61)*contrast*contrast;
+      // Two opposing windows move independently of the turning wheels.
+      float rimshine=pow(max(0.,dot(R,normalize(vec3(-.23,.42,.875)))),31.);
+      float catchLight=pow(max(0.,dot(R,normalize(vec3(.28,.75,.92)))),83.);
+      reflectedLight.indirectSpecular+=hue*(.69+1.517*lobe)*(rimshine+catchLight*1.37);
     `)
   }
   return plate
@@ -113,19 +154,29 @@ const wheel=(root,m,x,y,z,n,c,N)=>{
   b.flush(g,true)
   return g
 }
+// Mill the slot below the polished, slightly chamfered halves of the
+// screw. Both lips carry their own highlight when viewed off-axis.
+function screw(){
+  const part=new T.Shape()
+  const a=Math.asin(.112/.752)
+  part.absarc(0,0,.752,a,PI-a,false)
+  part.closePath()
+  return new T.ExtrudeGeometry(part,{depth:.108,bevelThickness:.041,bevelSize:.035,
+    bevelEnabled:true,bevelSegments:4,curveSegments:44})
+}
+const splitScrew=screw()
 function studs(b,x,y,z,r,angle,jewel=false){
   b.add('pipe_48','turned',edge,x,y,z,2.08*r,.31,2.08*r,PI/2)
   b.add('crown_64_0.035_8','turned',jewel?cream:steel,x,y,z+.16,1.92*r,1.92*r,r)
   if(jewel){
     b.add('crown_48_0.058_8','turned',amber,x,y,z+.208,1.46*r,1.46*r,r)
-    b.add('orb_34_16','gem','#bb0736',x,y,z+.183,1.21*r,1.21*r,.46)
+    b.add('orb_62_36','gem','#bb0736',x,y,z+.183,1.21*r,1.21*r,.46)
     b.add('pipe_24','turned',ink,x,y,z+.375,.326*r,.095,.326*r,PI/2)
     b.add('orb_16_8','turned',cream,x,y,z+.417,.21*r,.21*r,.059)
   }else{
-    b.add('pipe_48','turned',blue,x,y,z+.149,1.628*r,.18,1.628*r,PI/2)
-    b.add('crown_48_0.02_6','turned',steel,x,y,z+.218,1.572*r,1.572*r,1)
-    b.add('tile','turned',ink,x,y,z+.241,1.561*r,.202*r,.056,0,0,angle)
-    b.add('tile','turned',steel,x-.093*r*sin(angle),y+.093*r*cos(angle),z+.27,1.452*r,.023*r,.028,0,0,angle)
+    b.add('pipe_64','turned',ink,x,y,z+.16,1.617*r,.057,1.617*r,PI/2)
+    b.add('crown_80_0.02_8','turned',steel,x,y,z+.199,1.627*r,1.627*r,.87)
+    for(let j of [angle,angle+PI])b.add(splitScrew,'turned',blue,x,y,z+.196,r,r,r,0,0,j)
   }
 }
 function spring(){
@@ -196,14 +247,22 @@ function assemble(m){
 }
 export function mechanism(w){
   const turnedMetal=turned(w.tex)
-  const ruby=new T.MeshStandardMaterial({vertexColors:true,metalness:.4,roughness:.11,emissive:'#3b0009'})
+  const ruby=new T.MeshStandardMaterial({vertexColors:true,metalness:.189,roughness:.103,emissive:'#330307'})
   ruby.onBeforeCompile=h=>{
     h.fragmentShader=h.fragmentShader.replace('#include <lights_fragment_end>',`
       #include <lights_fragment_end>
       vec3 direction=reflect(-normalize(vViewPosition),normal);
       float star=pow(max(.0,dot(direction,normalize(vec3(-.514,.447,.74)))),113.);
       float band=pow(max(.0,dot(direction,normalize(vec3(.61,-.47,.66)))),8.);
-      reflectedLight.indirectSpecular+=vec3(1.81,.022,.111)*band+vec3(4.,3.21,3.3)*star;
+      float oblique=1.-clamp(dot(normal,normalize(vViewPosition)),.0,1.);
+      vec3 transmitted=refract(-normalize(vViewPosition),normal,.569);
+      float fire=pow(max(.0,dot(transmitted,normalize(vec3(-.21,.33,-.91)))),38.);
+      float frost=pow(max(.0,dot(direction,normalize(vec3(.287,.106,.956)))),283.);
+      float streak=pow(max(.0,cos(atan(direction.x,direction.y)*11.)),9.);
+      reflectedLight.indirectSpecular+=vec3(1.45,.021,.097)*band+vec3(3.4,2.52,2.47)*star;
+      reflectedLight.indirectSpecular+=vec3(.611,.009,.033)*fire*(.474+1.164*oblique+.42*streak);
+      reflectedLight.indirectSpecular+=vec3(.96,.674,.364)*frost;
+      reflectedLight.indirectSpecular+=vec3(.216,.031,.116)*oblique;
     `)
   }
   ruby.envMapIntensity=2.38

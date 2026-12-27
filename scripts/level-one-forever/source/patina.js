@@ -146,6 +146,31 @@ const leather=`
       diffuseColor.rgb+=vec3(.192,.104,.038)*inspection*(rubbed+.109*rim*(1.13+grain)+max(0.,.39*scratch));
       height+=inspection*(scratch*.148-rubbed*.141-toeFlex*.146);
       wearRoughness+=inspection*(.31*scratch+.12*rubbed-.053*tip);
+      if(threadUv.x>3.84){
+        float t=threadUv.x-4.;
+        vec2 section=vec2(.563-(abs(p.z)-.04685)*14.95,.545-(t-.654)*1.23);
+        vec2 chart=.045+.91*insideSheet(section);
+        vec3 sampleCut=texture2D(splits,chart).rgb;
+        float field=sqrt(textureLod(splits,chart,4.).r);
+        float flaw=clamp((sqrt(sampleCut.r)-field)*2.86,-.62,.742);
+        float cut=smoothstep(.314,.796,sqrt(sampleCut.r));
+        float rawHide=clamp((field-.19)*1.741,-.19,.387);
+        float x=threadUv.y;
+        float pitch=12.*t/.858;
+        vec2 hole=vec2(fract(pitch+.5)-.5,x*144.);
+        hole.y-=hole.x*.29;
+        float dist=length(hole*vec2(5.4,4.9));
+        float socket=1.-smoothstep(.47,1.26,dist);
+        float pinch=exp(-abs(dist-1.32)*5.)*smoothstep(.12,.94,abs(hole.y)*4.);
+        float crease=exp(-abs(x)*601.);
+        float seam=1.-smoothstep(5.97,6.43,abs(pitch-6.));
+        float grip=clamp(exp(-abs(x)*874.)+.14*pinch,.0,1.)*seam;
+        float dark=inspection*seam*(.33*crease+.563*socket);
+        diffuseColor.rgb*=(1.-dark)*(1.+inspection*(rawHide+.74*flaw));
+        diffuseColor.rgb+=inspection*(vec3(.18,.064,.012)*cut+.053*pinch*seam*vec3(1.,.51,.13));
+        wearRoughness+=inspection*(.141*flaw+.104*cut-.168*grip);
+        height+=inspection*(.148*flaw-.171*rawHide+.037*pinch*seam-.25*dark-.116*grip);
+      }
       gain=mix(gain,.000704,inspection);
     }
 `
@@ -240,20 +265,105 @@ const coir=`
     height=stability*(.52*lay+.056*hair)+.23*b;
     gain=.0035;
 `
-const finishes={alloy,enamel,leather,fabric,ribbon,lime,planks,coir}
+// The raised fittings on the bell are cast and hand polished separately.
+// Follow each part's curved face. The visor has different tooling and
+// must not leave its circular dry line across the diamonds on the bell.
+const mounts=`
+  vec3 p=itemP;
+  vec3 q=p*2.17+vec3(.193,.442,.709);
+  vec3 mineral=patina(detailTap,q,normalP);
+  float rust=clamp((mineral.g-.74*mineral.r)*3.5,0.,.78);
+  float shade=clamp(.658+.68*sqrt(mineral.r),.52,1.23);
+  vec3 dark=vec3(.041,.147,.126);
+  diffuseColor.rgb=mix(diffuseColor.rgb*shade,dark,rust*.51);
+  exposed=-.42*rust;
+  wearRoughness=rust*.274-.029;
+  height=.123*mineral.r-rust*.193;
+  gain=.00188;
+  if(inspection>0.){
+    // Use a different orientation on each cut face. Filter out the base
+    // illumination and keep the short scratches of the abrasive.
+    vec3 file=patina(deposit,p*7.36,normalP);
+    vec3 chip=patina(wearTap,q*1.84+vec3(.321,.219,.463)+normalP*.018,normalP);
+    float lacuna=smoothstep(.071,.283,file.r);
+    vec3 old=vec3(.071,.194,.153)*(.52+chip.g);
+    float oxide=smoothstep(.026,.153,chip.g-chip.r*.61);
+    vec2 face=p.xy+p.z*vec2(.414,-.717)+threadUv*.007;
+    vec2 grain=insideSheet(vec2(.374*face.x+.91*face.y,-.91*face.x+.374*face.y)*5.163);
+    float rake=texture2D(engraving,grain).r-textureLod(engraving,grain,4.).r;
+    float scuff=clamp(rake,-.31,.32);
+    vec3 finish=mix(diffuseColor.rgb*(1.16+scuff*.51-lacuna*.26),old,.601*oxide);
+    diffuseColor.rgb=mix(diffuseColor.rgb,finish,inspection);
+    height+=(.106*scuff-.074*lacuna-.134*oxide)*inspection;
+    gain=mix(gain,.00109,inspection);
+    wearRoughness+=(.114*lacuna+.213*oxide-.137*chip.r)*inspection;
+    exposed-=oxide*.374*inspection;
+  }
+`
+const casting=`
+// Rain runs down the casting and leaves copper salts in the lee of each
+// moulding. Across the lip the lathe marks follow the circumference.
+vec3 p=itemP;
+float down=-p.y;
+float angle=atan(p.x,p.z);
+float seam=sin(angle*17.)*.096+sin(angle*29.)*.027;
+vec2 roll=vec2(angle*1.90985932,down);
+vec2 ab=vec2(roll.x+seam*.19,down*.831+.047);
+vec3 castBody=texture2D(detailTap,ab*vec2(.22,.462)).rgb;
+vec3 runs=texture2D(wearTap,vec2(roll.x*.83+.112*castBody.r,down*.179+.21)).rgb;
+vec2 marks=insideSheet(vec2(ab.x*.764,2.73*down+seam*.043));
+float micro=texture2D(engraving,marks).r;
+float fineCut=clamp(micro-textureLod(engraving,marks,4.).r,-.23,.27);
+float grain=texture2D(deposit,ab*vec2(.953,1.64)).r;
+float flake=clamp(2.9*(castBody.g-castBody.r*.67),-.19,.42);
+float rim=1.-smoothstep(.009,.087,abs(down-2.437));
+float foot=1.-smoothstep(.019,.131,abs(down-2.135));
+float band=min(abs(down-.765),min(abs(down-1.111),abs(down-1.697)));
+float dark=1.-smoothstep(.0,.102,band);
+float wash=exp(-max(0.,down-.768)*9.)*step(.766,down);
+wash+=1.-smoothstep(.014,.114,abs(down-2.027));
+vec2 brassUv=vec2(.478+.4*sin(angle*3.+seam+.41*down),.04+.45*min(1.,band*5.6+castBody.r*.153));
+vec3 closeMetal=texture2D(panel,brassUv).rgb;
+float saltstreak=1.-smoothstep(.17,.444,sqrt(runs.r)+.33*castBody.r-1.01*flake);
+float ox=clamp(saltstreak*(.51+wash*1.37+.46*dark)+flake*(.35+.73*saltstreak)+.25*dark,0.,.86);
+float wear=clamp(.031+rim*.71+.21*foot+.13*normalP.y+micro*.18,0.,1.);
+float stain=clamp(sqrt(castBody.r)*2.63+sqrt(runs.r)*.67-.83,.012,.91);
+float pits=smoothstep(.029,.188,grain);
+float spin=sin(down*1481.+seam+fineCut*1.3)*falloff(down*236.)*(.137+.683*rim+.29*foot);
+// A double wave is chased into the flared skirt. Keep the two shoulders
+// of each cut distinct and fade fine marks before they begin to crawl.
+float wave=sin(24.*angle);
+float first=down-2.247-wave*.040;
+float second=down-2.245+wave*.040;
+float engravingGap=min(abs(first),abs(second));
+float w=max(.002,fwidth(first));
+float chased=(1.-smoothstep(.001,.008+w,engravingGap))*(1.-smoothstep(.012,.035,w));
+float edge=(1.-smoothstep(.001,.003+w,abs(engravingGap-.008)))*(1.-smoothstep(.009,.026,w));
+vec3 warm=vec3(.803,.467,.157);
+vec3 original=diffuseColor.rgb*(.417+stain)*(.742+.411*micro+.351*closeMetal.r);
+vec3 pale=mix(vec3(.029,.084,.071),vec3(.085,.301,.226),clamp(.14+flake+stain*.53,0.,1.));
+vec3 skin=mix(original,pale,ox*(1.-.81*wear));
+skin=mix(skin,warm,wear*.35+edge*.36);
+diffuseColor.rgb=skin*(1.-.44*dark-.19*pits-.47*chased+.038*spin);
+height=.017*spin+.065*fineCut+.197*castBody.r-.143*pits+edge*.23-chased*.587-.13*ox;
+gain=mix(.0031,.00163,inspection);
+wearRoughness=ox*.33+pits*.094+.057*(stain-.6)-wear*.164-edge*.12;
+exposed=-ox*.57;
+`
+const finishes={mounts,casting,alloy,enamel,leather,fabric,ribbon,lime,planks,coir}
 export function patinated(mat,tex,type,scale=1){
-  const layer=({alloy:tex.bronze,enamel:tex.enamel,leather:tex.hide,fabric:tex.twill,coir:tex.twill,ribbon:tex.twill,lime:tex.chalk,planks:tex.clapboard})[type]
+  const layer=({mounts:tex.bronze,casting:tex.bronze,alloy:tex.bronze,enamel:tex.enamel,leather:tex.hide,fabric:tex.twill,coir:tex.twill,ribbon:tex.twill,lime:tex.chalk,planks:tex.clapboard})[type]
   if(type==='planks')mat.userData.porches=Array.from({length:4},()=>new T.Vector3(2,-3,-4))
   const detail=({enamel:paint,alloy:bronze,fabric:knit})[type]
-  const close=!!detail||type==='planks'||type==='leather'||type==='ribbon'
+  const close=!!detail||type==='mounts'||type==='casting'||type==='planks'||type==='leather'||type==='ribbon'
   mat.customProgramCacheKey=()=>type
   mat.onBeforeCompile=shader=>{
     if(close){
       if(type==='fabric')shader.uniforms.flock={value:tex.spindle}
-      if(type==='leather')shader.uniforms.russet={value:tex.russet}
+      if(type==='leather')Object.assign(shader.uniforms,{russet:{value:tex.russet},splits:{value:tex.leathercut}})
       shader.uniforms.engraving={value:tex.lathed}
       shader.uniforms.deposit={value:tex.scour}
-      shader.uniforms.panel={value:type==='fabric'?tex.fleece:type==='planks'?tex.teak:type==='leather'?tex.saddle:type==='alloy'?tex.foxing:tex.chip}
+      shader.uniforms.panel={value:type==='fabric'?tex.fleece:type==='planks'?tex.teak:type==='leather'?tex.saddle:(type==='alloy'||type==='casting'||type==='mounts')?tex.foxing:tex.chip}
       if(type==='fabric'||type==='leather'||type==='ribbon')shader.uniforms.fibreCard={value:type==='leather'?tex.welt:tex.knitloop}
       shader.uniforms.inspection=tex.close
     }
@@ -285,7 +395,7 @@ export function patinated(mat,tex,type,scale=1){
         #include <normal_fragment_maps>
         normal=relief(-vViewPosition,normal,height,gain);`)
     if(type==='fabric')shader.fragmentShader='uniform sampler2D flock;\n'+shader.fragmentShader
-    if(type==='leather')shader.fragmentShader='uniform sampler2D russet;\n'+shader.fragmentShader
+    if(type==='leather')shader.fragmentShader='uniform sampler2D russet,splits;\n'+shader.fragmentShader
     if(type==='planks'){
       shader.uniforms.porches={value:mat.userData.porches}
       shader.fragmentShader='uniform vec3 porches[4];\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>',`
@@ -305,6 +415,8 @@ export function patinated(mat,tex,type,scale=1){
 export function suitMaterials(maps,tex){
   const finish=(type,scale,rough,metal)=>patinated(new T.MeshStandardMaterial({vertexColors:true,roughness:rough,metalness:metal}),tex,type,scale)
   maps.hemp=finish('coir',1,.77,0)
+  maps.bellMetal=finish('mounts',1,.406,.792)
+  maps.casting=finish('casting',1,.39,.828)
   maps.copper=finish('alloy',3.3,.41,.81)
   maps.enamel=finish('enamel',2.6,.307,.165)
   maps.whitewash=finish('lime',.89,.64,.04)

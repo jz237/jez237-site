@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {sew} from './cloth.js'
 import {castBell} from './foundry.js'
 import {fallingWater} from './cascade.js'
 import {livingIvy} from './garden.js'
@@ -33,14 +34,26 @@ export function makeFlag(w,parent,x,y,z,length,height,seed){
     if(i<n&&j<m)idx.push(k,k+1,k+m+1,k+1,k+m+2,k+m+1)
   }
   const g=dataGeo(pos,null,uv,c,idx)
-  const flag=mesh(parent,g,w.m.cloth,x,y,z)
+  mesh(parent,g,w.m.cloth,x,y,z)
+  const shape=new Float64Array((m+1)*(n+1)*4)
+  for(let i=0,p=0;i<=n;i++)for(let j=0;j<=m;j++,p+=4){
+    const q=i/n,v=j/m
+    shape[p]=q*(1-(.23*sin(v*PI)+fray[j])*q**4)
+    shape[p+1]=-v*height;shape[p+2]=q;shape[p+3]=9*shape[p]-v
+  }
   w.dynamic.push((s)=>{
-    const t=(s.ambient??s.time)*4+seed,vert=g.attributes.position
-    for(let i=0;i<=n;i++)for(let j=0;j<=m;j++){
-      const q=i/n,k=i*(m+1)+j,v=j/m,a=q*(1-(.23*sin(v*PI)+fray[j])*Math.pow(q,4))
-      vert.setXYZ(k,a*length*(1+.045*sin(t*1.1-a*2)),-v*height+q*(.092*sin(6*a-t)+.06*sin(t*.65)-.039),q*.18*sin(9*a-t*1.78-v))
+    // The phase is absolute, so hidden crossings can rejoin the wind
+    // on the first visible frame without integrating the time away.
+    if(!parent.visible&&g.attributes.position.version)return
+    const t=(s.ambient??s.time)*4+seed,vert=g.attributes.position.array
+    const swell=.06*sin(t*.65)-.039
+    for(let i=0,j=0;i<shape.length;i+=4,j+=3){
+      const a=shape[i],q=shape[i+2]
+      vert[j]=a*length*(1+.045*sin(t*1.1-a*2))
+      vert[j+1]=shape[i+1]+q*(.092*sin(6*a-t)+swell)
+      vert[j+2]=q*.18*sin(shape[i+3]-t*1.78)
     }
-    vert.needsUpdate=true;g.computeVertexNormals()
+    sew(g)
   })
 }
 function crossing(w,x,n){
@@ -335,10 +348,13 @@ function lock(w){
     b.flush(bell)
   }
   const glow=halo(bell,0,-2.77,.7,7,'#ff9f3e',.49)
-  w.dynamic.push(s=>{
+  w.dynamic.push((s,v)=>{
     const rung=s.phase==='return'&&s.t<12
     bell.rotation.z=rung?sin(s.t*4.28)*.77*Math.exp(-s.t*.21):sin((s.ambient??s.time)*1.3)*.052
-    glow.material.opacity=rung?.7+.49*sin(s.t*4):.33+.18*sin((s.ambient??s.time)*2)
+    const light=rung?.7+.49*sin(s.t*4):.33+.18*sin((s.ambient??s.time)*2)
+    // Keep the distant call to the bell. Let the player see the strike
+    // face of the clapper through the flare at close quarters.
+    glow.material.opacity=light*(w.low||!v?.fixed?1:.042+.958*smooth((v.height-2.11)/9))
   })
 }
 function jewel(w,p){

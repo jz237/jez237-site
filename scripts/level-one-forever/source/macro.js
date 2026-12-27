@@ -3,7 +3,7 @@ import {macroLimit} from './lens.js'
 const labels=[
   ['visor','Visor'],['gauge','Gauge'],['lamp','Headlamp'],
   ['scarf','Scarf'],['badge','Compass'],['laces','Boots'],
-  ['iris','Iris',0],['plate','Brass plate',2],['bee','Bumblebee',3]
+  ['iris','Iris',0],['plate','Brass plate',2],['bee','Bumblebee',3],['barnacle','Barnacles',0]
 ]
 export function macroMenu(screen,read,subject,timeline){
   const v=screen.view,trigger=document.getElementById('macro')

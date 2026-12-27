@@ -35,6 +35,19 @@ const engraved=`
         float oxid=texture2D(seaAir,uvMetal*.043+.2874).r-texture2D(seaAir,uvMetal*.043+.2846).r;
         vec2 slope=vec2(.243*cut,.721*brush+.033*fade*cos(6.283185*track))-.227*oxid;
         slope=clamp(slope,vec2(-.227),vec2(.227));
+        // Rolled shoulder and fine cross-hatching on the stamped whale.
+        float whale=smoothstep(1.756,1.87,strike.z)*(1.-smoothstep(2.33,2.49,strike.z))
+          *(1.-smoothstep(.07,.485,strike.y));
+        vec2 p=vec2((strike.x-1.11)*.142,(strike.y+1.879-.073*strike.x)*.431);
+        float lobe=1.-smoothstep(.58,1.47,length(p));
+        float fin=smoothstep(2.141,2.189,strike.z);
+        float reliefWidth=1.-smoothstep(.041,.133,length(fwidth(strike.xy)));
+        vec2 shoulder=vec2(-.135*p.x,-.308*p.y)*lobe;
+        float ripple=sin(26.31*strike.y-9.17*strike.x+5.71*sin(1.43*strike.x+.82*strike.y));
+        shoulder+=vec2(.147,-.237)*fin;
+        slope+=whale*(shoulder+.063*vec2(.13,1.)*ripple*reliefWidth);
+        diffuseColor.rgb*=1.+whale*(.062*ripple*reliefWidth-.169*(1.-lobe)-.061*fin);
+        diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.871,.544,.336),.57*whale*pit);
 `
 const profileNormal=`
         vec3 h=-dFdx(vViewPosition)*1000.,v=-dFdy(vViewPosition)*1000.;
@@ -97,22 +110,56 @@ export function guild(w,plate,mat){
   vitreous.envMapIntensity=.41
   vitreous.onBeforeCompile=s=>{
     s.uniforms.stain={value:w.tex.granules}
+    s.uniforms.nacre={value:w.tex.pearl}
     s.uniforms.grain={value:w.tex.foxing}
-    s.vertexShader='varying vec2 dial;\n'+s.vertexShader.replace('#include <begin_vertex>',`
+    s.vertexShader='varying vec2 dial; varying float setting;\n'+s.vertexShader.replace('#include <begin_vertex>',`
       #include <begin_vertex>
-      dial=position.xy*.048;`)
-    s.fragmentShader='varying vec2 dial;uniform sampler2D stain,grain;\n'+s.fragmentShader
+      dial=position.xy*.048;setting=position.z;`)
+    s.fragmentShader='varying vec2 dial; varying float setting;uniform sampler2D stain,grain,nacre;\n'+s.fragmentShader
       .replace('#include <color_fragment>',`
         #include <color_fragment>
-        vec3 minerals=texture2D(stain,dial*1.83+.491).rgb;
-        float pigment=texture2D(grain,dial+.5).g;
-        float flow=sin(149.*dial.x+4.1*sin(dial.y*43.+10.*dial.x)+7.*pigment);
+        vec2 cut=.126+.748*dial;
+        vec3 minerals=texture2D(stain,cut+.378).rgb;
+        float pigment=texture2D(grain,cut+.377).g;
+        // Individual inlays come from different bands of shell. Restrict
+        // each cut to the interior so no edge of the stock can enter a wave.
+        float stripe=clamp(floor((setting-1.105)/.059),.0,8.);
+        float ground=step(1.108,setting);
+        vec2 uvPearl=vec2(.497,.492)+.853*dial;
+        vec2 ocean=vec2(mix(.473,.527,mod(stripe,2.))+.837*dial.x,
+          .496+.284*sin(stripe*2.47)+(dial.y+.049+.0427*stripe)*2.39);
+        vec2 lamella=mix(uvPearl,clamp(ocean,.067,.933),ground);
+        vec3 V=normalize(vViewPosition);
+        vec3 layers=texture2D(nacre,lamella).rgb;
+        vec3 slip=texture2D(nacre,clamp(lamella+.0082*V.xy+vec2(.0037,.0044),.057,.946)).rgb;
+        float detail=layers.g-textureLod(nacre,lamella,3.8).g;
+        float fire=clamp(dot(layers,vec3(.24,.59,.17)),.0,.91);
+        float phase=4.53*fire+4.21*slip.g+1.411*stripe+3.7*V.y+2.74*V.x+2.*minerals.g;
         float bubble=pow(smoothstep(.24,.63,minerals.g),3.);
-        diffuseColor.rgb*=.67+.96*pigment+.092*flow+.241*minerals.b;
-        diffuseColor.rgb+=vec3(.009,.019,.02)*bubble;`)
+        vec3 dye=.756+.244*cos(vec3(.0,2.094,4.188)+phase);
+        vec3 glaze=mix(layers,slip,.237)*dye;
+        vec3 sea=mix(vec3(.074,.225,.292),vec3(.162,.362,.325),ground);
+        float pearl=1.-smoothstep(1.68,1.751,setting);
+        diffuseColor.rgb*=.521+.89*pigment+.114*minerals.b+.361*fire;
+        diffuseColor.rgb+=vec3(.009,.019,.02)*bubble;
+        diffuseColor.rgb+=(glaze*(sea+.074)+vec3(.019,.032,.041)*detail)*pearl;
+        float tiltX=texture2D(nacre,lamella+vec2(.000963,.0)).g-texture2D(nacre,lamella-vec2(.000963,.0)).g;
+        float tiltY=texture2D(nacre,lamella+vec2(.0,.000963)).g-texture2D(nacre,lamella-vec2(.0,.000963)).g;
+        vec2 relief=clamp(vec2(tiltX,tiltY),vec2(-.4),vec2(.4))*.42*pearl;
+        `)
       .replace('#include <roughnessmap_fragment>',`
         #include <roughnessmap_fragment>
-        roughnessFactor=clamp(.241+.026*flow+.131*bubble,.181,.423);`)
+        roughnessFactor=clamp(.237-.097*fire+.118*bubble-.074*detail,.136,.39);`)
+      .replace('#include <normal_fragment_maps>',`
+        #include <normal_fragment_maps>
+        vec3 dx=-dFdx(vViewPosition),dy=-dFdy(vViewPosition);
+        vec3 hx=cross(dy,normal),hy=cross(normal,dx);
+        float det=dot(dx,hx);
+        vec3 drift=(hx*dot(dFdx(dial),relief)+hy*dot(dFdy(dial),relief))*.02083;
+        normal=normalize(normal-sign(det)*drift/max(max(1.e-14,abs(det)),4.*length(drift)));`)
+      .replace('#include <emissivemap_fragment>',`
+        #include <emissivemap_fragment>
+        totalEmissiveRadiance+=glaze*pearl*(.112+.161*ground+.257*max(.0,detail));`)
       .replace('#include <opaque_fragment>',`
         outgoingLight=outgoingLight*vec3(.69,.76,.91)/(1.+.192*length(outgoingLight));
         #include <opaque_fragment>`)
@@ -251,7 +298,13 @@ export function guild(w,plate,mat){
     node.position.set(x,y,1.394);frame.add(node)
     studs.push(gem)
   }
-  w.dynamic.push(s=>{for(let i=0;i<5;i++)studs[i].emissiveIntensity=s.stars&(1<<i)?2.128:.022})
+  // At a full running distance the 22 mm seal covers about two pixels.
+  // Keep the brass plate and its lettering. Only raise the inlaid metal
+  // and all five stones once the lens can separate them.
+  w.dynamic.push((s,v)=>{
+    frame.visible=!!v.fixed||v.height<13
+    if(frame.visible)for(let i=0;i<5;i++)studs[i].emissiveIntensity=s.stars&(1<<i)?2.128:.022
+  })
   b.flush(frame)
   glaze(w,frame)
 }

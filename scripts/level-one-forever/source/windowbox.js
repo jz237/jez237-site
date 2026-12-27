@@ -1,3 +1,4 @@
+import {patch,atWindow} from './projection.js'
 import {dataGeo,tint} from './forms.js'
 import {seedRandom} from './world.js'
 const {sin,cos,PI}=Math
@@ -40,6 +41,7 @@ function folded(petal,k=0,close=false){
     }
   }
   const g=dataGeo(p,null,uv,c,idx)
+  g.userData.walk=patch(m,n,petal?3:2,petal?4:3)
   return g
 }
 function smoothRamp(v){v=Math.min(1,v*1.73);return v*v*(3-2*v)}
@@ -99,6 +101,8 @@ function sprig(b,x,y,z,r){
 }
 export function planter(b,x,y,z,q,index,paint){
   const r=seedRandom(Math.round((x+8)*5222)+index*483)
+  const normal=b.runner
+  b.runner=atWindow
   const length=.25*q,wood='#6d462b',iron='#322d2a',gold='#ffc67d'
   b.box('siding',wood,x,y-.024,z,length,.06,.078)
   for(let j=0;j<3;j++){
@@ -152,4 +156,5 @@ export function planter(b,x,y,z,q,index,paint){
     sprig(b,u,(arm[1]+y)*.5,d,r)
     bloom(b,...pt,Math.floor(r()*8),r)
   }
+  b.runner=normal
 }

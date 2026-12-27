@@ -1,7 +1,7 @@
 uniform samplerCube bay;
 uniform sampler2D lightfield,film;
 uniform float strength,night;
-varying vec3 toEye,N,baseN;
+varying vec3 toEye,N,baseN,up,across;
 varying vec2 st,zone;
 varying float size;
 vec3 outside(vec3 d,float mip){
@@ -16,11 +16,17 @@ vec3 outside(vec3 d,float mip){
   c+=vec3(.011,.034,.065)*smoothstep(-.34,.15,w.y);
   return c;
 }
+// A small, closed air pocket. The bright inner edge is the critical
+// angle of water against air. The projected centre shifts with depth.
 float bead(vec2 p,vec2 offset,float r){
-  vec2 rel=(p-offset)/r;
-  float l=length(rel);
-  return (.58+rel.y*.58)*exp(-57.*abs(l-.93))-.34*(1.-smoothstep(.9,.96,l))
-       +1.8*exp(-49.*dot(rel+vec2(.27,-.49),rel+vec2(.27,-.49)));
+  vec2 q=(p-offset)/r;
+  float l=length(q);
+  if(l>1.12)return 0.;
+  float highlight=max(.0,dot(vec3(q,sqrt(max(0.,1.-dot(q,q)))),vec3(.392,.662,.638)));
+  float light=clamp(.48+.28*q.x+.46*q.y,.0,1.);
+  float dark=(1.-smoothstep(.97,1.04,l))*(.23+.42*smoothstep(.67,.86,l));
+  return light*exp(-41.*abs(l-.949))+.3*(1.-light)*exp(-23.*abs(l-.763))
+       +2.3*pow(min(1.,highlight),67.)*(1.-smoothstep(.91,1.,l))-.77*dark;
 }
 void main(){
   vec3 n=normalize(N),v=normalize(toEye),b=normalize(baseN);
@@ -61,17 +67,27 @@ void main(){
   float focus=pow(max(0.,dot(front,normalize(vec3(.871,-.288,.401)))),119.);
   col+=cool*(focus*.738+.133*exp(-abs(d-.969)*136.));
   float key=max(0.,dot(front,normalize(vec3(-.547,.74,.372))));
-  col+=vec3(1.,.906,.731)*(.43*pow(key,31.)+2.8*pow(key,370.)+18.*pow(key,7660.));
+  col+=vec3(1.,.906,.731)*(1.-.71*night)*(.43*pow(key,31.)+2.8*pow(key,370.)+18.*pow(key,7660.));
   vec3 keyAxis=normalize(vec3(-.547,.74,.372));
   vec3 keyX=normalize(cross(keyAxis,vec3(.127,.26,1.)));
   vec2 uv=vec2(dot(front,keyX),dot(front,cross(keyAxis,keyX)));
   float slit=length(max(abs(uv+vec2(.007,-.005))-vec2(.024,.052),0.));
-  col+=smoothstep(.72,.99,key)*vec3(1.,.89,.77)*9.*exp(-slit*166.);
+  col+=smoothstep(.72,.99,key)*vec3(1.,.89,.77)*(9.-6.*night)*exp(-slit*166.);
   col+=pow(max(0.,dot(front,normalize(vec3(-.467,.764,.381)))),1871.)*vec3(3.,2.7,2.3);
   if(size>.003){
-    vec2 p=st+inner.xy*.16;
+    vec2 slope=vec2(dot(across,inner),dot(up,inner)/1.19);
+    vec2 p=st+slope*.148;
     float froth=bead(p,vec2(-.31,-.494),.029)+bead(p,vec2(-.336,-.433),.009)
-       +bead(p,vec2(.48,.213),.014)+bead(p,vec2(.495,.157),.007);
+       +bead(p,vec2(.48,.213),.014)+bead(p,vec2(.495,.157),.007)
+       +bead(st+slope*.36,vec2(.348,-.426),.0207)+bead(st+slope*.31,vec2(.36,-.372),.006)
+       +bead(st+slope*.239,vec2(.372,-.456),.0049);
+    // Light through the meniscus pools on one side of the footprint.
+    // Spectral splitting grows as the internal ray skims the window.
+    float scrape=exp(-abs(k-.66)*149.)*crescent;
+    float contact=exp(-abs(d-.991+.0037*sin(zone.y*2901.+zone.x*1389.))*284.);
+    float lower=smoothstep(-.27,.93,-st.y+.336*st.x);
+    col+=scrape*vec3(.726,.34,.092)+vec3(.62,.78,.82)*contact*(.103+.342*lower);
+    col+=vec3(1.,.754,.405)*lower*exp(-abs(d-.957)*65.)*.169;
     float deposit=texture2D(film,zone*47.).r;
     col=col*(1.+min(.0,froth))+vec3(.63,.84,1.)*max(.0,froth);
     col+=deposit*(.042+.76*edge)*vec3(.67,.84,.91);

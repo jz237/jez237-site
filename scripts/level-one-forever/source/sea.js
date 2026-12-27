@@ -17,7 +17,7 @@ export class Sea{
     this.sun=V()
     const params={clock:w.time,travel:{value:new T.Vector2()},view:{value:this.view},offset:{value:this.offset},sun:{value:this.sun},age:{value:low?0:1},sky:{value:tex.sound},sound:{value:tex.sound},peak:{value:tex.peak},arm:{value:1}}
     if(!low)this.shore=shoreTexture()
-    Object.assign(params,{coast:{value:this.shore?.result||null},surf:{value:low?tex.sound:tex.seafoam},micro:tex.close,reflection:{value:null},mirrorPV:{value:new T.Matrix4()},reflectAmount:{value:0},survey:{value:0},lift:{value:0},night:{value:0}})
+    Object.assign(params,{coast:{value:this.shore?.result||null},swell:{value:low?tex.sound:tex.swell},surf:{value:low?tex.sound:tex.seafoam},micro:tex.close,reflection:{value:null},mirrorPV:{value:new T.Matrix4()},reflectAmount:{value:0},survey:{value:0},lift:{value:0},heave:{value:0},night:{value:0}})
     this.params=params
     const sky=new T.ShaderMaterial({vertexShader:farV,fragmentShader:skyFrag,uniforms:params,depthWrite:false,depthTest:true,depthFunc:T.LessEqualDepth})
     this.sky=mesh(scene,'plane',sky)
@@ -73,7 +73,7 @@ export class Sea{
   update(v,s){
     this.view.set(v.aspect,v.x,v.azimuth,v.elevation)
     const arm=.5*v.height/Math.tan(17*PI/180)
-    this.params.arm.value=arm;this.params.lift.value=s.rise;this.params.night.value=s.night
+    this.params.arm.value=arm;this.params.lift.value=s.rise;this.params.heave.value=s.carryHeight;this.params.night.value=s.night
     const level=v.elevation-Math.atan2(arm*sin(v.elevation)+v.y-SEA,arm*cos(v.elevation)+52)
     const shore=clamp(.5+Math.tan(level)*1.635,.155,.53)
     this.offset.set(.071*sin((v.x-80)*.014)+v.azimuth*.235,-.162-(shore-.5)*min(.89,1.85/v.aspect))

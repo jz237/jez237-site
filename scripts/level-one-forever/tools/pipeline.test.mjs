@@ -83,3 +83,60 @@ test('Auto quality under transient graphics load still covers a missed page refr
     assert.ok(line.next<21)
   }finally{line.rest()}
 })
+test('Only fresh moving 4K inputs on a slow display yield to the preceding swap',()=>{
+  const gl=driver(),p=new Pipeline(gl)
+  const x=3840*2160
+  assert.equal(p.phase(x,33.33,.3,true),4)
+  for(const age of [1,2.7,4.75,6,7.9])assert.equal(p.phase(x,33,age,true),4)
+  for(const age of [8,12,31,72,Infinity,NaN])assert.equal(p.phase(x,33,age,true),0)
+  for(const hz of [40,50,60,75,90,120,144,165,180,240])assert.equal(p.phase(x,1000/hz,0,true),0)
+  assert.equal(p.phase(x,33,0,false),0)
+  assert.equal(p.phase(2560*1440,33,0,true),0)
+  assert.equal(gl.polls,0)
+  assert.equal(p.read(),0)
+})
+test('A busy driver may take one fresh 4K pose, never a fifth, idle exposure or a prediction',()=>{
+  const gl=driver(),p=new Pipeline(gl),x=3840*2160
+  p.pace(x,16.67,true)
+  p.mark(1);p.mark(18);p.mark(35)
+  assert.equal(p.pending(46),true)
+  assert.equal(p.pending(49),false)
+  assert.equal(p.full(49),true)
+  assert.equal(p.pending(76),true)
+  p.pace(x,16.67,true,false)
+  assert.equal(p.pending(49),true)
+  p.pace(x,16.67,true)
+  p.mark(51)
+  assert.equal(p.pending(68),true)
+  gl.completed=1
+  assert.equal(p.pending(68),false)
+  assert.deepEqual(gl.freed,[1])
+  assert.ok(p.read()>=70)
+  gl.completed=3
+  assert.equal(p.pending(70),false)
+  assert.deepEqual(gl.freed,[1,2])
+  p.pace(x,33.33,true)
+  assert.equal(p.pending(75),false)
+  assert.deepEqual(gl.freed,[1,2,3])
+  for(const [pixels,period,moving] of [[x,33,true],[x,16,false],[1920*1080,16,true],[x,NaN,true]]){
+    p.pace(pixels,period,moving)
+    assert.equal(p.limit,2)
+    assert.equal(p.spare(80),false)
+  }
+})
+test('Short waits only lower automatic shading when they repeatedly hold old work on a fast display',()=>{
+  for(const [delay,old,period,live] of [[21,84,33.3,true],[0,86,16,true],[17,48,16,true],[27,77,16,false]]){
+    const c=new Congestion()
+    for(let i=0;i<200;i++)assert.equal(c.observe(delay,22,live,old,period),undefined)
+    assert.equal(c.active,false)
+  }
+  const c=new Congestion()
+  for(let i=0;i<200;i++)c.observe(20,18,true,i%14===0?79:48,16.66)
+  assert.equal(c.active,false)
+  for(let i=0;i<56;i++)c.observe(20,18,true,i%5===0?79:38,16.66)
+  assert.equal(c.active,true)
+  for(let i=0;i<690;i++)c.observe(19,18,true,i%6===0?73:38,16.66)
+  assert.equal(c.active,true)
+  for(let i=0;i<400;i++)c.observe(0,18,true,0,16.66)
+  assert.equal(c.active,false)
+})

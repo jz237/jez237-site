@@ -264,6 +264,14 @@ function grounded(b,p,w,r,low,forms,air,buildings){
     }
   }
 }
+// The rock samples use local coordinates. Store the original height
+// above the sea in an otherwise unused channel on each basalt vertex.
+// This remains true even after the skirt folds away under the village.
+export function waterline(b,origin){
+  const stone=b.parts.get('stone')
+  if(!stone)return
+  for(let i=1,j=1;i<stone.p.length;i+=3,j+=2)stone.u[j]=stone.p[i]+origin-SEA
+}
 export function makeIsland(w,p){
   const {low,m,scene}=w
   const r=seedRandom(48735+p.i*477)
@@ -278,6 +286,7 @@ export function makeIsland(w,p){
     buildings.flush(g)
     if(buildings.visitor)pollinator(w,g,buildings.visitor)
   }else grounded(b,p,p.w,r,low,w.forms,w.air)
+  if(!low)waterline(b,p.y)
   b.flush(g)
   if(p.i===0){
     // Before the tide rises a skirt of wet basalt extends through the foam.
@@ -290,6 +299,7 @@ export function makeIsland(w,p){
       for(let side of [-1,1])b.add(low?'cube':w.forms[i%7],'stone',tint('#818c95',.81+r()*.31),
         x,-depth*.5,side*(1.78+r()*.16),1.04,depth,1.09+.39*r(),0,2*r(),.07*(r()-.5),1.35)
     }
+    if(!low)waterline(b,p.y-1.02)
     b.flush(skirt)
     w.dynamic.push(s=>{
       const lift=s.rise>0?smooth((s.t-2.06)/1.67):0

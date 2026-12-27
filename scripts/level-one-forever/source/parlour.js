@@ -15,7 +15,7 @@ export function parlour(world){
       varying vec2 pane;
       varying vec3 room;
       void main(){
-        room=color;
+        room=color.rgb;
         pane=uv;
         eye=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz-position;
         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);

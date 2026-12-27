@@ -101,8 +101,8 @@ try{
  await wait(900)
  await hit('#macro');await snap('menu');await measure('menu')
  const ids=await p.locator('#subjects button:visible').evaluateAll(a=>a.map(b=>b.dataset.pin))
- assert.equal(ids.length,end?9:6)
- const list=direct?['lamp','laces']:end?['iris','plate','bee','gauge','badge']:ids
+ assert.equal(ids.length,end?10:6)
+ const list=direct?['lamp','laces']:end?['iris','plate','bee','barnacle','gauge','badge']:ids
  for(const [j,key] of list.entries()){
    if(j)await hit('#macro')
    await hit('[data-pin="'+key+'"]')

@@ -39,8 +39,10 @@ float depthAt(vec2 uv){
   return photo.y*photo.x/(photo.y-d*(photo.y-photo.x));
 }
 vec3 shadeAt(vec2 at,float z,float strength){
-  vec3 pair=textureLod(contactImage,at,0.).rgb;
-  float w=max(.001,1.-abs(pair.y-z)*27.)*strength;
+  vec4 pair=textureLod(contactImage,at,0.);
+  float depth=pair.y+pair.a*(1./255.);
+  float falloff=clamp(54.*photo.z/photo.w-63.,27.,1480.);
+  float w=max(.001,1.-abs(depth-z)*falloff)*strength;
   return vec3(pair.x*w,w,pair.z*w);
 }
 vec2 occlusion(vec2 uv,float dist){

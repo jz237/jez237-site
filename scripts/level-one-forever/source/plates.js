@@ -4,6 +4,10 @@ import * as T from 'three'
 // scenery at decode time. Keep the visor, stitched cloth, paint, leather and iris
 // at the full source resolution since players can get very close to those.
 const mobileSizes={
+  leathercut:[864,864],
+  pearl:[768,768],
+  pleat:[864,864],
+  shingle:[864,576],
   sound:[1536,768],peak:[1024,512],moss:[640,640],rock:[704,704],paving:[640,640],
   cedar:[640,640],ivy:[512,512],ashlar:[640,640],slate:[768,768],granite:[768,768],
   pine:[480,800],bough:[512,512],flowers:[576,576],fescue:[576,576],whaleskin:[768,768],
@@ -35,6 +39,9 @@ export async function materialSet(keys,tex,mobile){
         }
       }
       v.colorSpace=['scour','brine','outer','lathed','fleece','knitloop','welt','seafoam','saltline','spindle'].includes(name)?T.NoColorSpace:T.SRGBColorSpace
+      // These five masks are sampled exclusively through .r. Preserve
+      // the decoded channel, resolution and mip chain in a single byte.
+      if(['seafoam','saltline','spindle','fleece','knitloop'].includes(name))v.format=T.RedFormat
       v.wrapS=v.wrapT=T.MirroredRepeatWrapping
       v.anisotropy=mobile?2:6;v.needsUpdate=true;v.name=name
       tex[name]=v
@@ -45,6 +52,10 @@ export async function materialSet(keys,tex,mobile){
 }
 export const skyPlates=['sound','peak']
 export const landPlates=[
+  'leathercut',
+  'pearl',
+  'pleat',
+  'shingle',
   'moss','rock','cedar','bronze','whaleskin','paving','ivy','granite','pine','bough','fescue','flowers',
   'slate','ashlar','hearth','study','kitchen','clapboard','chalk','blubber','enamel','twill','hide',
   'scour','brine','lathed','chip','fleece','outer','hazel','teak','saddle','shale','foxing','knitloop','welt','granules','bloomskin','chlorophyll','lacuna','seafoam','saltline','russet','spindle'

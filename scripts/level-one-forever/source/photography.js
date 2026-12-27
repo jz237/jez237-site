@@ -56,11 +56,11 @@ export class Negative {
       pixelSize:{value:new T.Vector2(1/1280,1/720)},
       contactStep:{value:new T.Vector2(1/640,1/360)},
       focusPoint:{value:new T.Vector2(.5,.5)},
-      sunlight:{value:new T.Vector3()},
+      sunlight:{value:new T.Vector3()},rotation:{value:0},
       lensInfo:{value:new T.Vector4(0,0,0,0)}
     })
     const mat=new T.ShaderMaterial({defines:{PROBES:small?8:14,RAYS:small?8:17},
-      uniforms:{photo:u.photo,aspect:u.aspect,depthImage:u.depthImage,pixelSize:u.pixelSize,sunlight:u.sunlight},
+      uniforms:{photo:u.photo,aspect:u.aspect,depthImage:u.depthImage,pixelSize:u.pixelSize,sunlight:u.sunlight,rotation:u.rotation},
       vertexShader:fullV,fragmentShader:contacts,depthWrite:false,depthTest:false})
     this.pass=new T.Scene()
     mesh(this.pass,'plane',mat).frustumCulled=false
@@ -86,7 +86,7 @@ export class Negative {
     const offset=tilt*(.218+.083*Math.max(0,Math.cos(v.azimuth)))
     return Math.max(.19,distance-(preset-offset)*smooth((v.zoom-1.12)/1.48))
   }
-  expose(renderer,ortho,stage,v,s,enabled){
+  expose(renderer,ortho,stage,v,s,enabled,sample=0){
     const u=this.u,c=stage.camera
     const distance=v.height/(2*Math.tan(c.fov*Math.PI/360))
     u.photo.value.set(c.near,c.far,distance,v.height)
@@ -98,6 +98,7 @@ export class Negative {
     u.focusPoint.value.set(v.focusX??.5,v.focusY??.5)
     u.lensInfo.value.set(enabled?1:0,aperture,this.focusDistance(v,s,distance),v.manualFocus?1:0)
     if(!enabled)return
+    u.rotation.value=(sample*.618033989)%1
     renderer.setRenderTarget(this.contact)
     renderer.render(this.pass,ortho)
   }

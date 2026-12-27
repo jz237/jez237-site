@@ -144,22 +144,38 @@ export class Delivery{
 // Only automatic motion can switch. A hold remains full resolution.
 export class Congestion{
   hits=0
+  buildup=0
   clear=0
   active=false
-  observe(age,dt,live){
+  observe(age,dt,live,oldest=0,period=0){
     if(!live)return
+    // A quick worker can report a small wait each frame while the oldest
+    // GPU command keeps falling behind. Require a cluster of those waits.
+    // A paused tab, a single preemption or ordinary 30 Hz pacing is not
+    // evidence of sustained contention on a fast screen.
+    const deep=period>0&&period<25&&oldest>Math.max(60,3.91*period)&&age>=13
+    this.buildup=deep?Math.min(7,this.buildup+1):Math.max(0,this.buildup-.096)
     if(age>=59)this.hits+=age>=143?3:1
     else if(age<22&&dt<37)this.hits=Math.max(0,this.hits-.33)
-    this.clear=age<38&&dt<42?this.clear+Math.min(34,dt):0
-    if(!this.active&&this.hits>=4){
-      this.active=true;this.clear=this.hits=0
+    // A single late heartbeat shouldn't discard six seconds of headroom.
+    // A real queue reaching the severe range resets the recovery window.
+    this.clear=!deep&&age<38&&dt<42?this.clear+Math.min(34,dt):
+      age>102||dt>178?0:Math.max(0,this.clear-3*Math.max(34,age,dt))
+    if(!this.active&&(this.hits>=4||this.buildup>=5)){
+      this.active=true;this.clear=this.hits=this.buildup=0
       return true
     }
     if(this.active&&this.clear>=6840){
-      this.active=false;this.clear=this.hits=0
+      this.active=false;this.clear=this.hits=this.buildup=0
       return false
     }
   }
+}
+// A queue behind another application is independent of the compositor's
+// ability to accept a 4K surface. Keep that surface in place, including the
+// retro eras, and bound the 3D preview to at least a quarter of the pixels.
+export function motionScale(width,height,nominal,scale){
+  return Math.max(width*height>4590000?.5:0,nominal*scale)
 }
 export function handoff(width,height,limited,inspect){
   if(!limited||inspect||width*height<=4590000)return 1

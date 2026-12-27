@@ -46,6 +46,72 @@ vec3 pigmentIslands(vec3 c,vec2 p,float seed,float opacity){
   c=mix(c,c*(hue+.25)+hue*.23,granule*pigment);
   return c+vec3(.294,.173,.052)*granule*gloss*seed;
 }
+// Small stromal fascicles split and reunite within the brighter cords.
+// Resolve their thickness at the pixel footprint. At the edge of the
+// aperture leave the deeper reflected image smooth.
+vec3 filaments(vec3 c,vec2 at,vec2 bend,float span,float thread,float detail){
+  vec2 grainUV=(at+.0012*bend)*24.31;
+  float granule=textureLod(tissuePores,grainUV,.43).g;
+  float relief=textureLod(tissuePores,grainUV*.61+.241,.2).r;
+  float pool=smoothstep(.04,.237,thread)*smoothstep(.003,.064,span)*(1.-smoothstep(.731,.954,span));
+  vec2 polar=at-.497+bend*.00349;
+  float a=atan(polar.y,polar.x);
+  float r=(length(polar)-.126)*3.1847;
+  float corrugation=.391*sin(32.*a+9.31*r)+.119*cos(119.*a+22.*r+4.2*thread)
+    +.27*sin(101.*a-13.74*r+.53*sin(r*61.));
+  float track=126.*a*.15915494+.056*sin(57.*r+29.*a)+corrugation;
+  float pair=.317*sin(6.2831853*track);
+  float fork=cos(183.*r-61.*a+5.61*pair);
+  float turns=813.;
+  float winding=turns*.15915494*a+1.31*corrugation+.157*sin(r*47.+39.*a)+.075*fork+.067*thread;
+  float id=mod(floor(winding+.5),turns);
+  float seed=fract((id+.719)*.11369);
+  seed=fract((seed+.34)*(seed+27.97)*37.52);
+  float q=fract(winding+.5)-.5;
+  float roots=smoothstep(.18,.77,thread+.45*relief);
+  float stretch=sin(r*(31.+36.*seed)+seed*37.+3.61*thread);
+  float bulb=smoothstep(.17,.84,stretch);
+  float split=(.018+.208*bulb)*(.76+.23*sin(r*239.+seed*59.))*(2.*step(.42,seed)-1.);
+  float nodule=sin(r*(317.+seed*101.)+seed*51.3+3.66*thread);
+  float pulse=q+.15*stretch+.067*cos(136.*r+seed*47.+11.*pair)+.141*(granule-.33)+.021*nodule;
+  float band=min(abs(pulse),abs(pulse-split)+.011);
+  float offset=min(abs(pulse+.051),abs(pulse-split+.048)+.011);
+  float width=(.016+.038*seed+.021*roots)*(.98+.37*stretch+.26*nodule);
+  float aa=clamp(length(fwidth(at))*127./max(length(polar),.116),.013,.256);
+  float cord=1.-smoothstep(.25*width,width+aa,band);
+  float rim=1.-smoothstep(.002,.024+.64*aa,offset);
+  float glen=smoothstep(.02,.17,band)*(1.-smoothstep(.09,.254,band));
+  float layer=pool*detail*(1.-smoothstep(.115,.242,aa));
+  float birth=.532+.371*sin(r*41.+seed*35.)+.163*cos(171.*r+seed*91.);
+  float scatter=(.312+.27*roots+.316*bulb+.31*granule)*
+    (.19+.76*smoothstep(.16,.67,birth)+.31*granule);
+  float interstice=1.-smoothstep(.023,.241,abs(pair-.065*fork));
+  float white=clamp(1.77*(thread-.31)+.81*seed+.2*granule,0.,1.);
+  vec3 tone=mix(vec3(.122,.042,.008),vec3(.819,.492,.169),white);
+  tone=mix(tone,vec3(.791,.814,.481),smoothstep(.29,.68,span)*.41);
+  float sublayer=textureLod(tissuePores,grainUV*.413+.063,.25).b;
+  // Dark channels cut across bundles. A smaller network of translucent
+  // fibres crosses the gaps and joins the adjacent radial cords.
+  vec2 vessel=at+bend*.00083;
+  float lace=fract(a*2317.*.15915494+corrugation*2.91+.317*sin(81.*r+69.*a)+.31*thread+.21*fork);
+  float twist=.27*sin(181.*r-23.*a+2.12*sublayer);
+  float web=abs(fract(lace+twist)-.5);
+  float filigree=1.-smoothstep(.01,.047+aa*1.84,web);
+  float leaf=smoothstep(.32,.83,relief+.78*thread+.173*stretch+.164*fork);
+  float elastic=filigree*(.17+.71*leaf+.569*sublayer);
+  vec2 microST=vessel*8.963+vec2(.141,.617);
+  float slope=textureLod(tissuePores,microST,.0).r-textureLod(tissuePores,microST,2.3).r;
+  float bead=smoothstep(.053,.17,slope)*(.28+.72*leaf);
+  c*=1.+layer*((granule-.193)*1.217-.103*interstice-.534*glen*scatter+.102*stretch+.684*slope);
+  c*=1.-layer*.28*(1.-smoothstep(.027,.093,abs(web-.19)))*leaf;
+  c+=layer*(vec3(.276,.183,.098)*elastic*(.27+.78*thread)+vec3(.288,.206,.091)*bead);
+  vec3 iced=mix(tone*vec3(.533,.586,.464),tone*1.38+.173*c,roots);
+  c=mix(c,iced,clamp(layer*.746*cord*scatter,0.,.83));
+  c+=vec3(.382,.279,.121)*rim*layer*scatter*(.1+roots)*(.58+.712*granule);
+  float speck=smoothstep(.211,.364,granule+.24*sublayer-.38*relief);
+  c+=vec3(.19,.137,.064)*speck*layer*(.23+.95*cord);
+  return c;
+}
 // Refracted layers of the stroma. Use complete turns for the thread index
 // so that a turn past the far edge of the pupil cannot open a seam.
 vec3 tethers(vec3 c,vec2 root,vec2 ray,float radius,float front){
@@ -118,7 +184,7 @@ vec3 tethers(vec3 c,vec2 root,vec2 ray,float radius,float front){
   layer+=vec2(.48,.45)*cells+vec2(.14,-.19)*fleck;
   float prevalence=smoothstep(.14,.91,sand+front*.67+.34*fissure)*(.51+.38*cells);
   low=pigmentIslands(low,layer,clamp(fleck+front*.58,.0,1.),prevalence*outer*fan);
-  return low;
+  return filaments(low,root,ray,radius,front,fan*outer);
 }
 void main(){
   vec3 V=normalize(lookFrom-lensP);

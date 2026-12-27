@@ -4,7 +4,7 @@
 uniform sampler2D depthImage;
 uniform vec2 pixelSize;
 uniform vec4 photo;  // near, far, distance to film subject, full projected height
-uniform float aspect;
+uniform float aspect,rotation;
 uniform vec3 sunlight;
 varying vec2 vUv;
 float depthAt(vec2 q){
@@ -39,17 +39,20 @@ float scatter(vec2 uv,float dist,float seed){
 void main(){
  vec2 uv=vUv;
  float z=depthAt(uv);
- float guide=min(.9999,z*(.5/photo.z));
+ // The coarse and fine parts interpolate independently in RGBA8. At
+ // millimetre scale a single byte can hide a whole thread or a wing.
+ float code=min(.9999,z*(.5/photo.z))*255.;
+ float guide=floor(code)/255.,fine=fract(code);
  float shafts=scatter(uv,z,ign(floor(gl_FragCoord.yx)));
  if(z>=min(photo.y-.2,photo.z*2.45)){
-   gl_FragColor=vec4(0.,guide,shafts,1.);return;
+   gl_FragColor=vec4(0.,guide,shafts,fine);return;
  }
  vec3 p=projectAt(uv,z);
  vec2 dx=vec2(pixelSize.x,0.),dy=vec2(0.,pixelSize.y);
  vec3 dpdx=closer(neighbor(uv+dx)-p,p-neighbor(uv-dx));
  vec3 dpdy=closer(neighbor(uv+dy)-p,p-neighbor(uv-dy));
  vec3 n=normalize(cross(dpdx,dpdy));
- float seed=ign(floor(gl_FragCoord.xy));
+ float seed=fract(ign(floor(gl_FragCoord.xy))+rotation);
  float turn=6.2831853*seed;
  vec2 rotor=vec2(cos(turn),sin(turn));
  mat2 spin=mat2(-.737369,.67549,-.67549,-.737369);
@@ -87,5 +90,5 @@ void main(){
    float strength=1.-smoothstep(.126,.245,photo.w);
    shade+=strength*(1.-shade)*(.51*crest+.44*shade);
  }
- gl_FragColor=vec4(shade,guide,shafts,1.);
+ gl_FragColor=vec4(shade,guide,shafts,fine);
 }

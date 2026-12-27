@@ -7,9 +7,14 @@ import {farV} from './sea.js'
 // Each frame exposes just one face. The lens never sees a partial cube.
 export class Lookout{
   constructor(w,compact){
-    const side=compact?256:640
+    // Only RGB reaches the glass. Reinvest the fourth channel and half
+    // floats in a finer reflection without enlarging the depth + colour
+    // allocation. Use the same device capability check as the main scene.
+    const fine=!compact&&w.tex.packed
+    const side=compact?256:fine?800:640
     const cube=this.cube=new T.WebGLCubeRenderTarget(side,{
-      type:w.tex.hdr&&!compact?T.HalfFloatType:T.UnsignedByteType,
+      format:fine?T.RGBFormat:T.RGBAFormat,
+      type:fine?T.UnsignedInt101111Type:w.tex.hdr&&!compact?T.HalfFloatType:T.UnsignedByteType,
       generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,magFilter:T.LinearFilter,
       depthBuffer:true,stencilBuffer:false
     })

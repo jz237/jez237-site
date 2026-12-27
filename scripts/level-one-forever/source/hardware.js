@@ -1,3 +1,4 @@
+import {hardwareIndex,atWindow} from './projection.js'
 import {Bake,group} from './forms.js'
 import * as T from 'three'
 
@@ -37,10 +38,12 @@ export class Hardware extends Bake{
     super(world.m)
     this.small=new Bake(world.m)
     this.detail=world.detail
+    this.runner=hardwareIndex
   }
   add(...args){
     super.add(...args)
-    const [g,,,,,,x=1,y=1,z=1]=args
+    const [g,key,,,,,x=1,y=1,z=1]=args
+    if(this.runner===atWindow&&(key==='cloth'||key==='floret'))return
     if(Math.max(x,y,z)<.051)return
     args[0]=reduce(g)
     this.small.add(...args)
@@ -54,6 +57,7 @@ export class Hardware extends Bake{
     for(let item of parent.children.slice(start)){
       const analog=keys.get(item.material)
       if(analog)this.detail.add(item,analog)
+      else if(item.geometry.travel&&(item.name==='floret'||item.name==='cloth'))this.detail.add(item,item.geometry.travel)
       else this.detail.hide.push(item)
     }
   }

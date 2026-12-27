@@ -44,6 +44,9 @@ export function aimAt(stage,key,direction){
     case 'plate':return closer(
       target(l.prism,[0,.006,.531],[.09,0,1],.169,.233,.464,.103),
       'Enamel',target(l.prism,[0,.004,.5376],[.173,0,1],.0278,.0278,.134,.121))
+    case 'barnacle':return closer(
+      target(l.encrust,[0,0,.025],[.142,.217,1],.282,.316,.582,.034),
+      'Shell plates',target(l.encrust,[.004,.003,.047],[.212,.17,1],.097,.116,.226,.031))
     case 'bee':return closer(
       target(stage.visitor,[5.82,1.29,1.2],[-.414,0,.971],.0308,.034,.208,.117),
       'Compound eye',target(stage.visitor,[-1.08,.352,2.623],[-.46,-.08,.96],.00476,.0054,.121,.113))

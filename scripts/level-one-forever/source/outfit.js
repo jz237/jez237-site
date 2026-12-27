@@ -180,14 +180,27 @@ function rollLip(section,sides){
 }
 const ferrule=rollLip(rolledLip,88)
 const washer=rollLip([[.0083,-.00295],[.00949,-.0025],[.00978,-.00185],[.00937,-.00128],[.0085,-.000916],[.0082,-.0019]],76)
+// Inside the ferrule the blackened barrel folds back onto a recess
+// in the leather. The two lengths of cord descend in front of the seat.
+const barrel=lathe([[.00568,-.00132],[.00538,-.00153],[.00527,-.00169],
+  [.00528,-.0019],[.0051,-.00204],[.00457,-.00231],[.00418,-.00244],
+  [.0038,-.00271],[.0025,-.00297],[.00001,-.00316]],104)
+const grain=[]
+for(let i=0;i<barrel.attributes.uv.count;i++){
+  const a=barrel.attributes.uv.getX(i)*TAU,r=barrel.attributes.uv.getY(i)
+  const light=.31+.22*cos(a-.19)+.19*cos(a*2+2.)
+  const c=(.73+.242*cos(43*a+1.2)+.16*cos(28*a))*(.03+.95*light*exp(-r*4.23))
+  grain.push(c,c,c)
+}
+barrel.setAttribute('color',new T.Float32BufferAttribute(grain,3))
+barrel.userData.grid=[9,104,3,4,true]
 function eyelet(b,t,z,point){
   const n=V(cos(1.039*t),sin(1.039*t),z*9.82).normalize() // axis of the throat
   const q=new T.Quaternion().setFromUnitVectors(up,n)
   const center=V(...point(t,z,.0094))
   b.add(washer,'copper','#573019',...center.toArray(),1,1,1,q)
   b.add(ferrule,'copper','#e3a55d',...center.toArray(),1,1,1,q)
-  const throat=center.clone().addScaledVector(n,-.00317)
-  b.add('pipe_48','solid','#180e09',...throat.toArray(),.01163,.0027,.01163,q)
+  b.add(barrel,'oilskin','#5f321b',...center.toArray(),1,1,1,q)
   const ring=new T.Quaternion().setFromUnitVectors(V(0,0,1),n)
   b.add('crown_80_0.008_5','copper','#593317',...center.clone().addScaledVector(n,.00059).toArray(),.01497,.01497,.01167,ring)
   // Four clusters of crimp marks left by the setting tool.
@@ -210,15 +223,30 @@ function lacing(w,knee,b,s){
             -.025-.106*t+.019*t*t+sin(curve)*crown,z]
   }
   const run=(a,bp,w=.0052,c=col)=>b.beam('solid',c,a,bp,w,'pipe_7')
+  // Both pieces and the saddle stitches use this exact vamp. Carry the
+  // distance to each awl mark in the second coordinate of the leather.
+  const seam=t=>.057+.009*t/.858+.00029*sin(24.*t+.67)
+  function surface(t,z){
+    const f=t*12/.858
+    const d=(f-Math.round(f))*.00744
+    const u=abs(z)-seam(t)
+    const crush=exp(-5.2e5*(d*d+1.22*u*u))
+    const wrinkle=.002*cos(.45+22*t+.136*sin(abs(z)*199.-t*5.))
+    const press=exp(-1.2e5*u*u)
+    return .004+wrinkle-.00041*press-.00064*crush+.000117*sin(551*z+46*t)
+  }
   function panel(edge0,edge1,colour,side){
-    const n=9,m=16,p=[],c=[],idx=[],uv=[]
+    const n=side?40:20,m=side?72:32,p=[],c=[],idx=[],uv=[]
     for(let i=0;i<=m;i++)for(let j=0;j<=n;j++){
       const u=j/n,t=(i-1)/(m-2)
       const outer=i===m||i===0||!j||j===n
       const a=edge0+(edge1-edge0)*u
       const z=a*(.81+.22*t)
-      const fold=.002*cos(.45+22*t+.09*sin(j*3))
-      const l=(side?.004:-.002)+(outer?-.018:fold)
+      const roll=Math.max(0,1-Math.min(i,j,m-i,n-j)/2.83)
+      const z0=abs(z)
+      const l=(side?surface(t,z):-.002+.0017*cos(.45+22*t+133*z))
+        -(outer?.018:.00827*roll*roll)
+        -(side?.00113*exp(-((z0-.04685)**2+(t-.654)**2*.01)*7020.):0)
       const pad=point(t,z,l)
       // Turn both pieces underneath the toe. Do not leave a square
       // corner floating past the welt when viewed from the side.
@@ -226,30 +254,39 @@ function lacing(w,knee,b,s){
       pad[2]*=1.-taper*.349
       pad[0]-=taper*(.006+.014*abs(pad[2])/.075)
       pad[1]+=taper*.008-.0026*Math.max(0,t-.8)
-      if(i===m){pad[1]=-.159+.005*cos(a*42.);pad[0]=.096;pad[2]*=.569}
-      else if(i===m-1&&outer){pad[1]=-.142;pad[0]=.117;pad[2]*=.7}
-      p.push(...pad);uv.push(t,u)
+      // Round the buried end of the tongue before it meets the toe.
+      const tuck=smooth((t-.893)*7.84)
+      pad[0]+=(.096-pad[0])*tuck;pad[2]*=1.-tuck*.431
+      pad[1]+=(-.159+.005*cos(a*42.)-pad[1])*tuck
+      p.push(...pad)
+      if(side)uv.push(t+4,z0-seam(t))
+      else uv.push(t,u)
       const b=outer?.46:Math.min(1.,.77+u*1.08,1.89-u)
       c.push(b,b,b)
       const h=(n+1)*i+j
       if(j<n&&i<m)idx.push(h,h+1,h+n+1,h+1,h+n+2,h+n+1)
     }
     const g=dataGeo(p,null,uv,c,idx)
-    g.userData.grid=[n,m,2,3,false]
+    g.userData.grid=[n,m,side?5:4,side?8:4,false]
     b.add(g,'oilskin',colour,0,0,0)
   }
   panel(-.067,.067,'#442111',false)
   for(const dir of [-1,1]){
     if(dir===1)panel(.027,.094,'#804225',true)
     else panel(-.094,-.027,'#804225',true)
-    const hem=f=>point(f*.858,dir*(.057+.009*f),.006)
     for(let i=0;i<12;i++){
-      run(hem(i/12),hem((i+.67)/12),.002,'#9d6439')
-      lace.sew(6,f=>{
-        const p=hem((i+.67*f)/12)
-        p[0]+=.00241*sin(PI*f)-.00105
-        return p
-      },.00123,'#e4b36e',.53,6)
+      const skew=.00033*cos(21*i+dir)
+      const stitch=f=>{
+        const s=.5-.426*cos(PI*f),t=(i+s)*.858/12
+        const z=dir*(seam(t)+.00089*(s-.5)+skew*sin(PI*f))
+        const roll=Math.min(1,3.34*f,3.34*(1.-f))
+        const lift=.00071+.00017*sin(PI*f)-.00263*(1.-roll)**2
+        return point(t,z,surface(t,z)+lift)
+      }
+      // The ends turn down into the awl holes. Keep only a fine core
+      // for the distant view, well inside the twisted yarn at the lens.
+      run(stitch(.29),stitch(.71),.00082,'#9d6439')
+      lace.sew(18,stitch,.00103*(1+.041*sin(i*3.7)),'#e4b36e',.63,12,true)
     }
     for(let j=0;j<4;j++){
       const t=j*.296+.062,z=dir*(.039+.012*t)
@@ -295,9 +332,9 @@ function lacing(w,knee,b,s){
           }
           return pad
         }
-        const dip=Math.max(0,1-Math.min(f,1-f)/.086)
+        const dip=Math.max(0,1-Math.min(f,1-f)/.113)
         const u=f-(f<.5?f:f-1)*dip*.86
-        return point(t+.296*u,z+(r-z)*u,.012+.0031*Math.sin(PI*f)+(over?.0054:-.0017)*Math.sin(PI*f)-.008*dip*dip)
+        return point(t+.296*u,z+(r-z)*u,.012+.0031*Math.sin(PI*f)+(over?.0054:-.0017)*Math.sin(PI*f)-.0108*dip*dip)
       }
       const links=near?32:11
       for(let k=0;k<links;k++)run(at(k/links),at((k+1)/links),near?.00186:.00368,k<2||k>links-3?near?'#462918':shade:'#a26d3a')
@@ -305,7 +342,12 @@ function lacing(w,knee,b,s){
     }
   }
   const bow=point(.09,.002,.019)
-  b.add('orb_12_7','hemp',col,...bow,.018,.016,.021)
+  b.add('orb_17_11','hemp',shade,...bow,.011,.014,.015)
+  // Two tight turns across the bow. Tuck both tails into the tongue.
+  lace.cord(54,f=>{
+    const a=-PI+f*TAU*1.91,r=.0073+.00058*sin(3*a)
+    return [bow[0]+r*cos(a),bow[1]+.84*r*sin(a),bow[2]+.0111*(f-.5)+.00197*sin(a+.6)]
+  },.0024,6.52)
   for(let dir of [-1,1]){
     const strut=point(.062,.04*dir,.0055)
     run(strut,bow)
@@ -336,14 +378,17 @@ function lacing(w,knee,b,s){
       lace.sew(7,t=>V(.0007*cos(angle+.61*t)*t,.00064*sin(angle+.39*t)*t,tuft*t).applyQuaternion(q).add(base).toArray(),.000326*(1.-.49*frac),k%3?col:shade,.077,5)
     }
   }
+  // The cap-toe seam follows the actual leather last at the third
+  // quarter of the instep, including the upward curl around the toes.
+  for(let i=0;i<31;i++){
+    lace.sew(12,f=>{
+      const a=2.07*(i+.5-.413*cos(PI*f))/31-1.035
+      const lift=.00298*(1.-(1.-Math.min(1,3.*f,3.-3.*f))**2)-.00261
+      const x=(.15535+lift)*cos(a),z=(.10154+lift)*sin(a)*(1.09-.32*(x/.16)**4+.045*sin(x*27))
+      return [x+.02852,-.1544+.017*Math.max(0,x/.16)**4+.00039*sin(PI*f),z]
+    },.00131,i%4?'#dcab6a':'#c6904b',.36,8,true)
+  }
   lace.attach(w,knee,.727).castShadow=true
-  const edge=f=>{
-    const a=1.91*f-.955,x=.155*cos(a),z=.101*sin(a)*(1.09-.32*(x/.16)**4+.045*sin(x*27))
-    return [x+.031,-.152+.017*(x/.16)**4,z]
-  }
-  for(let i=0;i<24;i++){
-    run(edge(i/24),edge((i+.68)/24),.0027,'#edb070')
-  }
 }
 export function limbKit(w,arm,wrist,hip,knee,s){
   const b=new Hardware(w)

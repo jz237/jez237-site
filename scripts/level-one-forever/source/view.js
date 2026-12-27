@@ -11,7 +11,8 @@ import {Retro} from './retro.js'
 import {materialSet,skyPlates,landPlates} from './plates.js'
 import {botany} from './botany.js'
 import {geology} from './geology.js'
-import {ivyAtDistance} from './garden.js'
+import {surveyRock} from './relief.js'
+import {ivyAtDistance,ivyLight} from './garden.js'
 import {Detail} from './detail.js'
 import {Negative,makeProbe,frameSun} from './photography.js'
 import {Still} from './still.js'
@@ -19,7 +20,7 @@ import {prime,drained} from './preflight.js'
 import {Mirror} from './reflect.js'
 import {Lookout} from './lookout.js'
 import {aimAt} from './pin.js'
-import {handoff,TransferCheck} from './cadence.js'
+import {handoff,motionScale,TransferCheck} from './cadence.js'
 import {placeScene} from './dispatch.js'
 import composite from './composite.glsl'
 const {sin,cos,PI,abs,max,min,round}=Math
@@ -51,7 +52,7 @@ class Stage{
       this.scene.environmentIntensity=.31
     }
     this.scene.fog=new T.Fog(low?'#b4d6d3':'#92acb5',5,85)
-    if(!low){geology(this);botany(this)}
+    if(!low){geology(this);botany(this);ivyLight(this)}
     this.sea=new Sea(this)
     this.air=new Air(this)
     if(!low)this.lookout=new Lookout(this,compact)
@@ -76,7 +77,7 @@ class Stage{
     }
     await later()
     this.animal=new Leviathan(this)
-    if(!this.low){ivyAtDistance(this);this.detail.coast(this.scene)}
+    if(!this.low){ivyAtDistance(this);this.detail.coast(this.scene);this.detail.silhouettes(this.sun)}
   }
   update(s,v){
     this.time.value=s.ambient??s.time
@@ -129,7 +130,7 @@ export class Director{
     this.retro=[new Retro(0),new Retro(1),new Retro(2)]
     this.pixelRatio=1;this.loaded=0;this.error=''
     this.stages={};this.frameNumber=0;this.quality='auto';this.scale=1
-    const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance',preserveDrawingBuffer:false})
+    const gl=canvas.getContext('webgl2',{alpha:false,depth:false,antialias:false,powerPreference:'high-performance',preserveDrawingBuffer:false})
     if(!gl){this.ctx=canvas.getContext('2d',{alpha:false});this.error='WebGL 2 unavailable';return}
     let r=this.r=new T.WebGLRenderer({canvas,context:gl,alpha:false,antialias:false,powerPreference:'high-performance'})
     r.autoClear=true
@@ -139,6 +140,13 @@ export class Director{
     this.mirror=new Mirror(hdr)
     this.still=new Still(this.lowPower,this.hdr)
     this.modernRT=new T.WebGLRenderTarget(32,32,{type:hdr,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,magFilter:T.LinearFilter,samples:0})
+    // The lit scene is opaque. Keep 2x coverage and all eight million
+    // pixels without a fourth half-float channel or a second screen
+    // depth buffer. Reflections still use alpha and the accumulated print
+    // still uses four half-floats. Ask for the exact attachment we need.
+    if(this.hdr&&!this.lowPower&&gl.getInternalformatParameter(gl.RENDERBUFFER,gl.R11F_G11F_B10F,gl.SAMPLES)?.includes(2)){
+      Object.assign(this.modernRT.texture,{type:T.UnsignedInt101111Type,format:T.RGBFormat})
+    }
     this.earlyRT=new T.WebGLRenderTarget(32,32,{minFilter:T.NearestFilter,magFilter:T.NearestFilter})
     const q=this.u={
       front:{value:null},back:{value:null},frontKind:{value:0},backKind:{value:0},fade:{value:0},t:{value:0},aspect:{value:1},pixel:{value:new T.Vector2()},centre:{value:new T.Vector2()},
@@ -156,7 +164,7 @@ export class Director{
   }
   async load(s,progress=()=>{}){
     if(!this.r)return
-    const tex={close:{value:0},hdr:this.hdr}
+    const tex={close:{value:0},hdr:this.hdr,packed:this.modernRT.texture.type===T.UnsignedInt101111Type}
     try{
       await materialSet(skyPlates,tex,this.lowPower)
       this.loaded=1;progress(2)
@@ -165,6 +173,7 @@ export class Director{
       this.loaded=2;progress(3);await later()
       await materialSet(landPlates,tex,this.lowPower)
       this.loaded=3
+      surveyRock(this.r,tex,this.lowPower)
       if(this.hdr)tex.env=makeProbe(this.r,tex,this.lowPower)
       else{
         tex.env=tex.sound.clone()
@@ -243,6 +252,11 @@ export class Director{
     }catch(err){this.error=String(err);console.error(err)}
   }
   aim(key,side){return aimAt(this.stages[4],key,side)}
+  prepareContacts(target){
+    this.negative.resize(target,true)
+    this.r.initRenderTarget(this.negative.contact)
+    this.negative.resize(this.modernRT)
+  }
   preparePhoto(){
     if(this.photoRT)return
     // Heads and hardware can fill a 4K display. Accumulating the jittered
@@ -252,9 +266,7 @@ export class Director{
     p.samples=0
     p.setSize(this.w,this.h)
     this.r.initRenderTarget(p)
-    this.negative.resize(p,true)
-    this.r.initRenderTarget(this.negative.contact)
-    this.negative.resize(this.modernRT)
+    this.prepareContacts(p)
   }
   limitTransfers(){
     if(this.limitedTransfer)return
@@ -262,13 +274,7 @@ export class Director{
     this.size(...this.dimensions)
   }
   output(still){
-    let ratio=handoff(this.w,this.h,(this.limitedTransfer||this.strain)&&this.quality==='auto',still)
-    // Avoid an expensive output resize when only the internal shading
-    // resolution changes on a slow transfer. Reserve a smaller surface
-    // for sustained GPU debt. The completed exposure stays native.
-    if(ratio<1&&!this.view.fixed&&this.strain&&this.scale<.78){
-      ratio=min(ratio,Math.sqrt(2822400/(this.w*this.h))*this.scale)
-    }
+    const ratio=handoff(this.w,this.h,this.limitedTransfer&&this.quality==='auto',still)
     const w=round(this.w*ratio),h=round(this.h*ratio)
     if(this.canvas.width===w&&this.canvas.height===h)return
     this.r.setSize(w,h,false)
@@ -284,13 +290,13 @@ export class Director{
     const ratio=min(deviceRatio,density,Math.sqrt(budget/(width*height)))
     // Preserve the crossing's pixel budget on HiDPI displays even when the
     // compositor and the stationary view have room for native pixels.
-    const limit=(this.limitedTransfer||this.strain)&&width*height*ratio*ratio>4590000?2822400:5250000
+    const limit=this.limitedTransfer&&width*height*ratio*ratio>4590000?2822400:5250000
     const motion=this.lowPower?.83:min(1,1.4/ratio,Math.sqrt(limit/(width*height))/ratio)
     this.pixelRatio=ratio
     if(this.aspect!==width/height&&this.retroTex)for(const tex of this.retroTex)tex.dispose()
     this.aspect=width/height
     const w=this.w=round(width*ratio),h=this.h=round(height*ratio)
-    const preview=handoff(w,h,(this.limitedTransfer||this.strain)&&this.quality==='auto',false)
+    const preview=handoff(w,h,this.limitedTransfer&&this.quality==='auto',false)
     this.quarters=round(w*preview)*2===w&&round(h*preview)*2===h
     if(this.r){
       if(this.photoRT&&(w!==this.photoRT.width||h!==this.photoRT.height||cheap)){
@@ -302,12 +308,18 @@ export class Director{
       this.u.aspect.value=width/height
       let ww=round(min(w,451*this.aspect))
       this.earlyRT.setSize(ww,round(ww/this.aspect))
-      const quality=cheap?.68:high?1:this.scale*motion
+      const quality=cheap?.68:high?1:motionScale(w,h,motion,this.scale)
       this.liveWidth=Math.max(2,round(w*quality));this.liveHeight=Math.max(2,round(h*quality))
+      // In a long queue on Auto, avoid a second colour and depth pair,
+      // two resolves and the extra copy to the texture. High keeps its
+      // two samples. Stills always use their full multi-exposure pass.
+      const strained=this.strain&&this.quality==='auto'&&w*h>4590000&&this.liveWidth<w
+      const samples=this.hdr&&!this.lowPower&&!cheap&&!strained?2:0
+      if(this.modernRT.samples!==samples&&this.modernRT.width===this.liveWidth&&this.modernRT.height===this.liveHeight)this.modernRT.dispose()
+      this.modernRT.samples=samples
       this.modernRT.setSize(this.liveWidth,this.liveHeight)
       this.negative.resize(this.modernRT)
       this.mirror.resize(this.modernRT.width,this.modernRT.height,this.lowPower)
-      this.modernRT.samples=this.hdr&&!this.lowPower&&!cheap?2:0
     }else{this.canvas.width=w;this.canvas.height=h}
   }
   paint(s,i){
@@ -342,7 +354,8 @@ export class Director{
     if(i===4)this.still.sample(this,stage,s)
     r.setRenderTarget(rt);r.render(stage.scene,stage.camera)
     r.shadowMap.autoUpdate=true
-    if(i===4)this.negative.expose(r,this.ortho,stage,v,s,this.quality!=='light'&&(v.fixed||this.scale>.57))
+    if(i===4)this.negative.expose(r,this.ortho,stage,v,s,this.quality!=='light'&&(v.fixed||this.scale>.57),
+      this.still.active?this.still.count:0)
     return rt.texture
   }
   keepPair(s,split){
@@ -385,7 +398,7 @@ export class Director{
     // Some systems spend more time handing an 8 MP surface back to the
     // browser than shading it. Accumulate in GPU memory and present just
     // the finished print. The last motion preview remains on screen.
-    this.deferPrint=hold&&(this.limitedTransfer||this.strain)&&this.quality==='auto'&&
+    this.deferPrint=hold&&this.limitedTransfer&&this.quality==='auto'&&
       this.w*this.h>4590000&&v.settled&&!v.compare&&s.era===4
     const split=v.fixed&&v.settled&&v.compare&&this.quarters&&this.splitPrint
     if(!this.deferPrint)this.output(hold&&!split)
@@ -397,17 +410,20 @@ export class Director{
       else if(this.still.result.width!==this.w||this.still.result.height!==this.h){
         this.still.result.setSize(this.w,this.h)
         this.r.initRenderTarget(this.still.result)
+        if(this.liveWidth===this.w)this.prepareContacts(this.modernRT)
       }
     }
     if(hold&&!this.liveRT&&this.liveWidth<this.w){
       this.preparePhoto()
       this.liveRT=this.modernRT
       this.modernRT=this.photoRT
-      this.negative.resize(this.modernRT,true)
     }else if(!hold&&this.liveRT){
       this.modernRT=this.liveRT;this.liveRT=null
-      this.negative.resize(this.modernRT)
     }
+    // A native moving surface skips the photo target swap. Its contact
+    // map still needs the same precision as any other print.
+    const contacts=this.negative
+    if(contacts.contact!==(hold?contacts.stillContact:contacts.liveContact))contacts.resize(this.modernRT,hold)
     if(this.keepPair(s,split))return
     this.exposing=this.stages[4]?.lookout.begin(s,v,this.quality)
     if(this.exposing)this.still.reset()

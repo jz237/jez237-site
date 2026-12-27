@@ -4,7 +4,7 @@ import * as T from 'three'
 // shadow casters, the reverse of the bridge and the optional close views.
 export function prime(d,stage,rt){
   const r=d.r,s=stage.scene,gl=r.getContext()
-  const scratch=new T.WebGLRenderTarget(12,12,{type:rt.texture.type,samples:rt.samples})
+  const scratch=new T.WebGLRenderTarget(12,12,{type:rt.texture.type,format:rt.texture.format,samples:rt.samples})
   const hidden=[],culled=[]
   const automatic=r.shadowMap.autoUpdate
   s.traverse(o=>{

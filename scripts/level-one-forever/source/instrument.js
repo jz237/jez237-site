@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {patch} from './projection.js'
 import {dataGeo,group,mesh,lathe} from './forms.js'
 import {mechanism} from './balance.js'
 import {SEA,clamp} from './world.js'
@@ -9,7 +10,7 @@ const circle=PI*2
 let driver
 function crown(){
   if(driver)return driver
-  const p=[],uv=[],idx=[],tint=[],steps=16
+  const p=[],uv=[],idx=[],tint=[],steps=16,walk=[]
   const push=(x,y,z,shade)=>{
     p.push(x,y,z);uv.push(y+.5,z+.5);tint.push(shade,shade,shade)
   }
@@ -28,7 +29,9 @@ function crown(){
         }
       }
     }
+    for(const i of patch(steps,steps,6,4,true))walk.push(start+i)
     const wall=p.length/3
+    for(const i of patch(1,steps,1,6))walk.push(wall+i)
     for(let i=0;i<=steps;i++){
       const t=(start+i)*3
       push(-.009,p[t+1],p[t+2],.11)
@@ -38,6 +41,7 @@ function crown(){
     }
   }
   driver=dataGeo(p,null,uv,tint,idx)
+  driver.userData.walk=walk
   return driver
 }
 export function capBolt(b,x,y,z,side,d,angle,azimuth=0){

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {seaLight} from './beam.js'
 import {navigator,tower} from './horology.js'
 import {group,mesh,tint,halo,Bake,lit} from './forms.js'
 import {SQUARE,smooth} from './world.js'
@@ -59,8 +60,9 @@ export class Lantern{
       b.flush(shaft)
     }
     this.glow=halo(light,0,0,0,low?9.4:6.8,'#ffba4a',1.44)
-    const beamGeometry=new T.CylinderGeometry(3.66,.23,29,28,6,true)
-    const beamMat=new T.ShaderMaterial({
+    const beamGeometry=low?new T.CylinderGeometry(3.66,.23,29,28,6,true):
+      new T.CylinderGeometry(.27+.149*29,.27,29,56,1,false)
+    const beamMat=low?new T.ShaderMaterial({
       uniforms:{proximity:{value:0}},transparent:true,side:T.DoubleSide,blending:T.AdditiveBlending,depthWrite:false,
       vertexShader:`varying vec2 u;varying vec3 n,ray;
         void main(){
@@ -74,7 +76,7 @@ export class Lantern{
           float edge=smoothstep(.03,.86,abs(dot(normalize(n),normalize(ray))));
           float taper=pow(1.-u.y,3.)*(.31+.009*sin(u.x*87.));
           gl_FragColor=vec4(1.,.7,.35,taper*edge*(1.-proximity*.87));
-        }`})
+        }`}):seaLight(w)
     for(let i of [-1,1])mesh(light,beamGeometry,beamMat,i*14.5,.5,0,1,1,1,0,0,-i*1.536)
     this.cones=light.children.slice(1)
     this.lamp=new T.PointLight('#ffbd5a',2,7)

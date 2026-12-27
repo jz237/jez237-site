@@ -38,7 +38,7 @@ try{
            if(d.op==='drawn'){
              const delay=disrupt?137:0
              if(disrupt)d.delta=3
-             d.debt=test==='debt'?delay:0
+             d.blocked=d.debt=test==='debt'?delay:0
              d.stamp=performance.now()-d.delta-delay
              disrupt=false
              a.wh=[d.width,d.height,d.outputPixels]
@@ -77,7 +77,7 @@ try{
      if(test==='walk'||test==='debt'){
        await p.keyboard.down('ArrowRight')
        await p.waitForFunction(test=>test==='debt'
-         ? probe.strained>0&&probe.wh[2]===1232*693
+         ? probe.strained>0&&probe.wh[0]===1920&&probe.wh[2]===3840*2160
          : probe.switched===1&&probe.wh[2]===1920*1080,test,{timeout:12000})
        await p.keyboard.up('ArrowRight')
      }
@@ -96,7 +96,7 @@ try{
      }
      await p.waitForFunction(()=>probe.pose[0]&&probe.pose[1]&&probe.wh[0]===3840)
      const clock=await p.evaluate(()=>probe.pose[3])
-     if(test==='walk'||test==='debt'||test==='lens'){
+     if(test==='walk'||test==='lens'){
        await p.waitForFunction(()=>document.querySelectorAll('#print canvas').length===4&&probe.pose[2])
        await p.waitForFunction(()=>!probe.pose[2])
        const fixed=await p.evaluate(()=>probe.pose[3])
@@ -114,7 +114,8 @@ try{
      assert.ok(!snap.errors.length&&snap.disturbed>0)
      assert.equal(snap.switched,test==='walk'||test==='lens'?1:0)
      assert.equal(!!snap.strained,test==='debt')
-     assert.equal(snap.tiles,test==='debt'?4:4*snap.switched)
+     assert.equal(snap.tiles,4*snap.switched)
+     if(test==='debt')assert.deepEqual(snap.seen,[1920*1080,3840*2160])
      await key('Escape')
      await p.waitForFunction(t=>!probe.pose[0]&&!probe.pose[2]&&probe.pose[3]>t&&document.querySelectorAll('#print canvas').length===0,clock)
      console.log(test,snap.disturbed,snap.switched,snap.tiles,snap.wh)

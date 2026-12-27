@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {fixedLayout} from './layout.js'
 import {V,C,dataGeo,mesh} from './forms.js'
 import {mend,floss} from './purl.js'
 import {seedRandom,smooth} from './world.js'
@@ -171,7 +172,7 @@ export class Yarn{
       }
     }
     const travel=this.idx.length-whole,fineHeight=Math.max(.081,216*this.radius)
-    const shape=dataGeo(this.P,this.N,this.uv,this.tint,this.idx)
+    const shape=fixedLayout(dataGeo(this.P,this.N,this.uv,this.tint,this.idx))
     shape.setDrawRange(0,whole)
     const o=mesh(parent,shape,mat)
     o.castShadow=false

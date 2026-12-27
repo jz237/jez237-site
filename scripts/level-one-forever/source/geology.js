@@ -4,9 +4,10 @@ import * as T from 'three'
 // own coordinates, so lifting a slab out of the sea carries every fissure with it.
 const vertex=`
  varying vec3 localStone,faceAxis,stoneP;
+ varying float lowMark;
 `
 const fragment=vertex+`
- uniform sampler2D strata;
+ uniform sampler2D strata,shells,growthField;
  uniform sampler2D mineral;
  uniform sampler2D patches;
  uniform sampler2D grains,flake;
@@ -28,53 +29,121 @@ const fragment=vertex+`
    return normalize(N-grad*min(amp,.51/max(.001,length(grad))));
  }
 `
+// Each pair of axes has its own direction. On every other repeat the
+// mirrored image reverses one or both of the tangent vectors too.
+const striation=`
+ vec4 dressed(vec2 uv){
+   vec4 m=texture2D(strata,uv);
+   m.rg=(m.rg*2.-1.)*(1.-2.*step(vec2(.5),fract(uv*.5)));
+   return m;
+ }
+ vec2 planes(vec3 p,vec3 basis,out vec3 slope){
+   vec3 w=basis*basis;
+   w*=w;w/=max(.001,w.x+w.y+w.z);
+   vec4 a=dressed(p.zy+vec2(.297,.683))*w.x;
+   vec4 b=dressed(p.xz+vec2(.623,.591))*w.y;
+   vec4 c=dressed(p.xy+vec2(.183,.971))*w.z;
+   slope=vec3(b.r+c.r,a.g+c.g,a.r+b.g);
+   return a.ba+b.ba+c.ba;
+ }
+ vec3 reliefNormal(vec3 n,vec3 slope,float weight){
+   vec3 s=mat3(viewMatrix)*slope;
+   return normalize(n-weight*(s-dot(n,s)*n));
+ }
+`
 const rock=`
     vec3 normalBasis=normalize(faceAxis);
     vec3 p=localStone;
+    // Bend the strata at the scale of a headland. The grains below that
+    // scale must never move an entire stratum or smear a vertical face.
     vec2 q=p.xy*.094+vec2(.053,.076)*p.z;
-    vec3 coarse=sqrt(texture2D(mineral,q).rgb);
-    vec3 s=p*vec3(.317,.278,.32)/distanceField+coarse.zxy*.234;
+    vec3 coarse=sqrt(textureLod(mineral,q,4.42).rgb);
+    vec3 s=p*vec3(.341,.278,.32)/distanceField+coarse.zxy*.181;
     s.y+=.113*s.x;
-    vec3 bed=sqrt(triplanar(strata,s,normalBasis));
-    vec3 fleck=triplanar(mineral,p*(.674/distanceField),normalBasis);
-    vec3 fine=texture2D(strata,p.xy*1.38+p.z*.487).rgb;
-    float seam=smoothstep(.088,.193,bed.g);
+    vec3 inclination;
+    vec2 sampleRock=planes(s,normalBasis,inclination);
+    float bed=sampleRock.x;
+    float pocket=sampleRock.y-.5;
+    vec3 fleck=triplanar(mineral,p*(.573/distanceField)+s.zxy*.085,normalBasis);
+    vec3 fine=texture2D(mineral,p.xy*1.281+p.z*vec2(.793,.485)).rgb;
+    float seam=smoothstep(.061,.194,bed);
     float feature=clamp(.09+(coarse.g-.131)*1.92,.0,1.);
     float ridge=smoothstep(.045,.259,fleck.b);
     float high=smoothstep(.063,.691,normalBasis.y);
     float wet=1.-smoothstep(-3.39,-1.24,stoneP.y+.114*sin(timeSea*1.29+p.x*1.37));
-    float height=bed.g*.63+coarse.b*.246+fleck.g*.453+.25*fine.g+.082*seam;
-    vec3 grey=bed*bed*2.16+fleck*.671+fine*.315;
-    float density=(.52+.81*feature+ridge*.37)*(.51+.51*seam);
-    vec3 oxidized=vec3(.64,.335,.153)*(.136+coarse.b+ridge*.071);
-    float oxide=smoothstep(.031,.119,bed.r-bed.b+coarse.r*.092+fine.r*.16);
-    grey=mix(grey,oxidized,oxide*.73)*density;
-    vec3 tinting=mix(vec3(.94,1.09,1.166),vec3(1.69,1.43,1.11),feature);
-    vec3 weathered=grey*tinting;
-    float growth=smoothstep(.344,.702,high*.35+coarse.g*.68+fleck.g*.61+bed.g*.29);
+    vec3 grey=vec3(bed*bed*2.38)+fleck*.487+fine*.13;
+    float density=(.62+.64*feature+ridge*.33)*(.57+.43*seam);
+    vec3 oxidized=vec3(.552,.285,.129)*(.109+coarse.b+ridge*.059);
+    float oxide=smoothstep(.013,.094,fleck.r-fleck.b+coarse.r*.074+fine.r*.131);
+    grey=mix(grey,oxidized,oxide*.69)*density;
+    vec3 tinting=mix(vec3(.713,.928,1.053),vec3(1.22,1.14,1.083),feature);
+    vec3 weathered=grey*tinting*(1.-.653*pocket);
+    float growth=smoothstep(.344,.683,high*.35+coarse.g*.68+fleck.g*.61+bed*.29);
     vec3 moss=texture2D(patches,s.xy+.351*s.z+.043*coarse.rb).rgb;
     weathered=mix(weathered,moss*vec3(.86,.951,.594),growth*(1.-wet)*.91);
-    diffuseColor.rgb*=weathered*(1.265+high*.39)*(1.-wet*.39);
-    diffuseColor.rgb+=vec3(.005,.009,.011)*seam;
-    float grainGain=.068*distanceField;
-    float surfaceRoughness=clamp(.881+ridge*.091-.654*wet-.14*bed.g,.216,.99);
+    diffuseColor.rgb*=weathered*(1.232+high*.39)*(1.-wet*.376);
+    diffuseColor.rgb+=vec3(.004,.007,.01)*seam;
+    float grainGain=1.78-.48*wet-.38*growth;
+    float surfaceRoughness=clamp(.848+ridge*.091-.582*wet-.146*bed+.32*pocket,.214,.99);
+    if(distanceField<1.1&&lowMark<1.06&&lowMark>-.39){
+      // The tide has left little colonies in the fissures. Fragments
+      // on the lee side run higher than those on the polished faces.
+      float run=p.x+.691*p.z;
+      float lee=sin(.737*p.x-.46*p.z+.39);
+      float bow=.117*sin(2.77*run)+.052*sin(6.49*p.x+.74*p.z);
+      float tide=lowMark-.323-bow-.135*lee;
+      float cleft=.115*(coarse.b-.24)+.019*sin(10.7*p.x+3.18*p.z);
+      // Turn the projection at corners to keep lentil-sized shells
+      // round on the sides of a tilted column and on the seaward face.
+      vec3 face=normalize(cross(dFdx(p),dFdy(p)));
+      float side=smoothstep(.42,.71,abs(face.x));
+      float score=texture2D(growthField,(p.xz*3.46+vec2(.72,2.19)*lowMark)/64.).r;
+      float spot=texture2D(growthField,(p.xz*9.31+vec2(4.7,-4.1)*lowMark)/64.).r;
+      float wall=1.-smoothstep(.33,.61,abs(face.y));
+      vec2 lip=vec2(.728*p.x-.053*s.y,.467+.789*(tide-cleft));
+      vec2 flank=vec2(.702*p.z-.069*s.y,.467+.81*(tide+cleft));
+      vec2 rasp=vec2(1.242*p.x+.153*p.z,.471+1.39*(tide+.081+cleft+.06*cos(6.*run)));
+      vec3 a=mix(texture2D(shells,lip).rgb,texture2D(shells,flank).rgb,side);
+      vec3 b=texture2D(shells,rasp).rgb;
+      float dry=smoothstep(.445,.629,score+.29*spot-.067+.074*lee);
+      float band=wall*(1.-smoothstep(.162,.315,abs(tide)));
+      float fracture=smoothstep(.485,.732,spot-.32*lee+.04*ridge)*(1.-side);
+      float ha=smoothstep(.021,.156,a.g)*dry;
+      float hb=smoothstep(.031,.16,b.g)*fracture*(1.-.432*dry);
+      float coat=clamp(ha+hb,.0,1.)*band;
+      vec3 calcite=(ha*a+hb*b)/max(.001,ha+hb);
+      vec3 weed=vec3(.057,.071,.029)*(.328+fleck.g*3.);
+      float wrack=smoothstep(.36,.62,feature*.33+bed*.81+.33*ridge);
+      float edge=band*(.63+.37*dry);
+      diffuseColor.rgb=mix(diffuseColor.rgb,weed,.73*edge*wrack);
+      vec2 probe=mix(lip,flank,step(.5,side));
+      float outer=texture2D(shells,probe+vec2(.0013,-.013)).g;
+      diffuseColor.rgb*=1.-.54*smoothstep(.037,.173,outer)*band*dry;
+      diffuseColor.rgb=mix(diffuseColor.rgb,calcite*vec3(.63,.612,.583),coat);
+      surfaceRoughness=mix(surfaceRoughness,.51,coat);
+      float across=texture2D(shells,probe+vec2(.0026,0.)).g-a.g;
+      float above=texture2D(shells,probe+vec2(0.,.0036)).g-a.g;
+      inclination=mix(inclination,vec3((1.-side)*across,above,side*across)*1.79,coat*dry);
+      grainGain*=1.+coat*.43;
+    }
 `
 const built=`
     vec3 normalBasis=normalize(faceAxis);
     vec3 p=localStone;
-    vec3 joints=triplanar(strata,p*vec3(.294,.254,.294),normalBasis);
-    vec3 b=sqrt(joints);
+    vec3 inclination;
+    vec2 sampleRock=planes(p*vec3(.294,.254,.294),normalBasis,inclination);
+    float block=smoothstep(.129,.332,sampleRock.x);
+    float pocket=sampleRock.y-.5;
     vec3 chips=triplanar(mineral,p*.61+.14,normalBasis);
     vec3 leach=texture2D(patches,vec2(p.x+p.z*.68,p.y*.24)*.47).rgb;
-    float block=smoothstep(.129,.332,b.g);
     float tarnish=smoothstep(.146,.36,leach.g+chips.b*.31);
     float footprint=1.-smoothstep(-3.4,-1.68,stoneP.y);
     float wet=max(footprint,.69*tarnish);
-    float height=block*.17+b.g*.582+.4*chips.g+leach.r*.125;
+    vec3 joints=vec3(1.158,1.023,.847)*sampleRock.x*sampleRock.x;
     vec3 worn=mix(joints*1.46+chips*.337,leach*.71,tarnish*.34);
-    diffuseColor.rgb*=worn*vec3(1.557,1.494,1.46)*(.6+.4*block)*(1.-.46*wet);
-    float grainGain=.046;
-    float surfaceRoughness=.925-.493*wet;
+    diffuseColor.rgb*=worn*vec3(1.557,1.494,1.46)*(.6+.4*block)*(1.-.46*wet)*(1.-pocket*.67);
+    float grainGain=.975;
+    float surfaceRoughness=.897-.493*wet;
 `
 const paving=`
     vec3 Np=normalize(faceAxis);
@@ -208,6 +277,7 @@ function mineralSkin(w,pattern,coarse,grit,moss,scale=1){
   mat.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,{strata:{value:coarse},mineral:{value:grit},patches:{value:moss},
       timeSea:w.time,distanceField:{value:scale}})
+    if(pattern===rock)Object.assign(shader.uniforms,{shells:{value:w.tex.shingle},growthField:{value:w.tex.swell}})
     if(pattern===paving){
       shader.uniforms.grains={value:w.tex.shale}
       shader.uniforms.flake={value:w.tex.granules}
@@ -220,21 +290,23 @@ function mineralSkin(w,pattern,coarse,grit,moss,scale=1){
     shader.vertexShader=vertex+shader.vertexShader.replace('#include <begin_vertex>',`
       #include <begin_vertex>
       localStone=position;
-      faceAxis=normal;
+      faceAxis=normal;lowMark=uv.y;
       stoneP=(modelMatrix*vec4(position,1.)).xyz;`)
-    shader.fragmentShader=fragment+shader.fragmentShader
+    const carved=pattern===rock||pattern===built
+    const normal=carved?'normal=reliefNormal(normal,inclination,grainGain);':'normal=putRelief(normal,-vViewPosition,height,grainGain);'
+    shader.fragmentShader=fragment+(carved?striation:'')+shader.fragmentShader
       .replace('#include <color_fragment>','#include <color_fragment>\n'+pattern+'\nif(stoneP.y< -3.65)discard;')
       .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=surfaceRoughness;')
-      .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=putRelief(normal,-vViewPosition,height,grainGain);')
+      .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+normal)
   }
   return mat
 }
 export function geology(w){
   const {tex,m}=w
   w.soleshade={leftSole:{value:new T.Vector4()},rightSole:{value:new T.Vector4()},footAxis:{value:new T.Vector2()}}
-  m.basalt=mineralSkin(w,rock,tex.granite,tex.rock,tex.moss)
-  m.ridge=mineralSkin(w,rock,tex.granite,tex.rock,tex.moss,2.19)
-  m.ashlar=mineralSkin(w,built,tex.ashlar,tex.granite,tex.moss)
+  m.basalt=mineralSkin(w,rock,tex.graniteRelief,tex.rock,tex.moss)
+  m.ridge=mineralSkin(w,rock,tex.graniteRelief,tex.rock,tex.moss,2.19)
+  m.ashlar=mineralSkin(w,built,tex.ashlarRelief,tex.granite,tex.moss)
   m.deck=mineralSkin(w,dock,tex.cedar,tex.clapboard,tex.moss)
   m.path=mineralSkin(w,paving,tex.slate,tex.paving,tex.moss)
 }

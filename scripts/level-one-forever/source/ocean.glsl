@@ -4,7 +4,7 @@ uniform sampler2D coast;
 uniform mat4 mirrorPV;
 uniform float reflectAmount,survey,micro;
 uniform sampler2D surf;
-uniform float lift;
+uniform float lift,heave;
 uniform float night;
 uniform float clock;
 uniform float age;
@@ -16,38 +16,29 @@ uniform vec2 offset;
 varying vec3 worldP;
 varying vec4 projected;
 varying float wave;
-float hash(vec2 p){
-  vec3 q=fract(vec3(p.xyx)*.1031);
-  q+=dot(q,q.yzx+33.33);
-  return fract((q.x+q.y)*q.z);
-}
+uniform sampler2D swell;
 float noise(vec2 p){
-  vec2 i=floor(p),f=fract(p);
-  f=f*f*(3.-2.*f);
-  return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
+  return texture2D(swell,p/64.).r;
 }
-float ripples(vec2 p){
+vec3 field(vec2 p){
+  vec3 n=texture2D(swell,p/64.).rgb;
+  return vec3(n.r,3.*(n.gb-.5));
+}
+vec3 ripples(vec2 p){
   vec2 s=vec2(clock*.22,clock*.76);
-  float n=noise(p*vec2(.54,2.23)+s*.7);
-  n+=.52*noise(p*vec2(.99,3.74)-s+.7*n);
-  n+=.36*noise(p*vec2(2.4,6.81)+s*1.74);
-  n+=.23*noise(p*vec2(7.2,18.52)-s*2.2);
-  return n-.98;
+  vec3 a=field(p*vec2(.54,2.23)+s*.7);
+  vec3 b=field(p*vec2(.99,3.74)-s+.7*a.x);
+  vec3 c=field(p*vec2(2.4,6.81)+s*1.74);
+  vec3 d=field(p*vec2(7.2,18.52)-s*2.2);
+  // Propagate the bend of the first swell into the steeper second one.
+  // The last octave is integrated over its shorter wavelength.
+  vec2 tilt=a.yz*vec2(.028,.115);
+  vec2 grad=tilt+.52*(b.yz*vec2(.051,.188)+.7*tilt*(b.y+b.z));
+  grad+=c.yz*vec2(.044,.116)+d.yz*vec2(.074,.143);
+  return vec3(dot(vec4(a.x,b.x,c.x,d.x),vec4(1.,.52,.36,.23))-.98,grad);
 }
-// Irregular cells form the holes in broken foam. A second drifting field
-// stretches them along the current as each breaker runs back down the shore.
 float network(vec2 uv){
-  vec2 id=floor(uv),p=fract(uv);
-  float low=4.,next=4.;
-  for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
-    vec2 k=vec2(float(i),float(j));
-    vec2 jitter=vec2(hash(id+k),hash(id+k+4.13));
-    vec2 d=k+.174+.628*jitter-p;
-    float r2=dot(d,d);
-    next=min(next,max(low,r2));
-    low=min(low,r2);
-  }
-  return sqrt(next)-sqrt(low);
+  return texture2D(swell,uv/64.).a;
 }
 void main(){
   vec2 xy=worldP.xz-travel,uv=projected.xy/projected.w*.5+.5;
@@ -67,13 +58,32 @@ void main(){
   vec2 glide=vec2(.071,-.132)*clock;
   float current=noise(xy*vec2(.33,.467)+glide);
   q+=.188*vec2(current,noise(xy.yx*.491-glide));
-  float a=ripples(q);
-  vec2 grad=vec2(ripples(q+vec2(.052,0)),ripples(q+vec2(0,.052)))-a;
+  vec3 rip=ripples(q);
+  float a=rip.x;
+  vec2 grad=rip.yz;
   float proximity=1.-smoothstep(16.,67.,dist);
   vec2 lace=xy*vec2(13.2,23.36)+vec2(.89*clock,a*3.12-1.71*clock);
-  float caps=noise(lace);
-  vec2 capNormal=vec2(noise(lace+vec2(.58,.0)),noise(lace+vec2(.0,.61)))-caps;
+  vec3 filaments=field(lace);
+  float caps=filaments.x;
+  vec2 capNormal=.527*filaments.yz;
   grad+=capNormal*(.046+.037*current)*proximity;
+  // Pressure ring from the surfacing body. Short capillary ripples
+  // break the forward crest while the wake stays behind the moving fin.
+  float boil=.0;
+  if(lift>.001&&lift<1.){
+    vec2 off=worldP.xz-vec2(1.43,.0);
+    vec2 axis=off*vec2(.363,1.);
+    float front=length(axis)-3.74-lift*8.53;
+    float force=smoothstep(.012,.13,lift)*(1.-smoothstep(.271,.98,lift));
+    float d=front+.816*a+.49*sin(.94*off.x+.34*off.y)+.19*caps;
+    float swellLine=exp(-.419*d*d);
+    float inner=exp(-.48*abs(d+2.47+.647*current));
+    vec2 slope=sin(4.5*d)*swellLine*normalize(axis+vec2(.00001,.0));
+    grad+=force*(slope*vec2(.172,.27)+.198*(swellLine+inner)*capNormal);
+    float hit=length(axis*.969)-4.612-.878*a;
+    float apron=exp(-.51*hit*hit)*smoothstep(.096,.37,lift);
+    boil=force*(.91*swellLine+.68*inner+.771*apron);
+  }
   vec3 n=normalize(vec3(-grad.x*1.56,1.,-grad.y*.598));
   float fres=pow(1.-clamp(dot(n,V),.001,1.),3.4);
   float sunD=abs((uv.x-sun.x)*W+grad.x*.68);
@@ -126,14 +136,21 @@ void main(){
     float tide=sin(29.*bank+clock*3.3+a*3.53+kelp*2.34+3.61*sheet);
     float line=1.-smoothstep(.001,.174,abs(tide-.812));
     float pools=network(b*vec2(6.46,9.24)+vec2(1.09*kelp,.98*speck)+.59*sheet);
-    float bubbles=1.-smoothstep(.048,.186,pools);
+    vec2 wring=b*vec2(21.3,29.9)+vec2(.516*speck,.924*kelp)+.76*pull;
+    float crystals=network(wring);
+    float pores=1.-smoothstep(.019,.117,crystals);
+    float bubbles=1.-smoothstep(.016,.169,pools+.091*(speck-.5));
     float foam=clamp(.216+.211*bubbles+.417*kelp+.482*speck-.452*sheet,.03,1.);
     float edge=smoothstep(.805,1.053,flood);
     float laceBack=clamp(1.-abs(flood-.777)*3.11,0.,1.);
     float breaker=smoothstep(.528,.948,flood+.09*tide-.21+speck*.16);
     float froth=.201*bubbles+.16*line+.337*smoothstep(.51,.98,speck);
     scum=foam*edge*.931+breaker*.277+froth*laceBack*smoothstep(.31,.62,sheet+.192*kelp);
-    if(micro>.0&&dist<48.){
+    float beads=pores*(.33+.67*speck)*edge;
+    float slip=1.-smoothstep(.012,.237,abs(flood-.862+.087*kelp+.129*speck));
+    scum*=.69+.27*speck+.15*pores;
+    scum+=.361*beads+.171*slip*(.48*speck+.72*pores);
+    if(dist<48.){
       // The wash curls with the moving shoreline rather than sliding as a
       // square across it. Resolve an outer lace and an advancing inner rim.
       float drift=.073*clock+.026*current;
@@ -144,15 +161,37 @@ void main(){
       float shells=smoothstep(.728,.992,flood);
       float film=large*(.95-shells*.65)+tiny*(.676*shells+.276);
       float zone=1.-smoothstep(.269,.466,abs(flood-.81));
-      float bubble=micro*min(.977,film*zone)*(1.-smoothstep(24.,48.,dist));
+      float bubble=(.476+.524*micro)*min(.977,film*zone)*(1.-smoothstep(24.,48.,dist));
       scum=mix(scum,1.11,bubble);
       col+=vec3(.059,.081,.071)*bubble*(.63+glimmer);
     }
-    col*=1.-.12*edge;
+    col*=1.-.153*edge-.122*slip;
+    col+=vec3(.341,.543,.56)*beads*max(.0,n.z*3.+.14);
     col+=vec3(.021,.149,.133)*edge*(1.-bubbles);
+  }
+  if(boil>.012){
+    float fill=boil*(.46+.71*caps+.46*speck-.31*current);
+    float spit=1.-smoothstep(.011,.247,network(worldP.xz*vec2(4.1,7.57)+.2*clock+grad*1.7));
+    float streak=.74+.16*sin(.7*worldP.x+caps+wave)+.128*sin(.63*worldP.z);
+    scum=max(scum,smoothstep(.226,1.32,fill)*streak*(.523+.38*spit+.234*speck));
+    col+=vec3(.026,.141,.118)*fill;
   }
   vec3 white=mix(vec3(.217,.453,.481),vec3(.922,.957,.897),clamp(.31+caps*.41+speck*.27+wave*.537,.04,1.));
   col=mix(col,white,clamp(scum+crest*.77,0.,.924));
+  if(lift>.001){
+    // The regular shadow camera travels with the keeper. Project the
+    // broader moving penumbra onto the inlet in the sun's direction.
+    float gap=max(.0,heave-1.1);
+    vec2 atSea=worldP.xz+vec2(.579,-.737)*gap-vec2(2.15,0.);
+    atSea+=.192*grad;
+    float hull=length(atSea*vec2(.0671,.191));
+    vec2 flipper=atSea-vec2(-.26,0.);
+    float wing=length(vec2((flipper.x+.493*abs(flipper.y))*.46,flipper.y*.089));
+    float cover=min(hull,wing+.073);
+    float shade=(1.-smoothstep(.64-.008*gap,1.16+.039*gap,cover))*smoothstep(.021,.164,lift);
+    col*=vec3(1.)-shade*vec3(.593,.472,.347)*(1.-.514*object);
+    glimmer*=1.-.9*shade;
+  }
   col=mix(col,vec3(.41,.52,.5)+vec3(.72,.56,.34)*glimmer,fog*.73);
   float alpha=1.-smoothstep(42.,72.,away);
   if(night>.0){

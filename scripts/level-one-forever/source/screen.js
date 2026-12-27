@@ -102,20 +102,19 @@ export class Screen{
           // A cold 4K start can go straight into the lens. Include moving
           // previews in delivery checks, but never a developing still.
           const now=performance.now()
-          const wait=data.debt||0
+          const wait=this.gpuWait=data.blocked??data.debt??0
           const live=this.quality==='auto'&&this.large&&!this.view.fixed&&!data.inspect&&!document.hidden
-          const reduced=this.crowd.observe(wait,now-(this.lastComplete||now),live)
+          const reduced=this.crowd.observe(wait,now-(this.lastComplete||now),live,data.debt,this.cadence.step)
           this.lastComplete=now
           if(reduced!==undefined){
             this.cadence.clear()
-            if(reduced){
-              this.cadence.rank=3
-              this.scale=.55
-            }
+            this.cadence.rank=reduced?3:2
+            this.scale=reduced?.55:.7
+            this.cadence.clean=this.cadence.spare=this.cadence.unsteady=0
             this.size(this.width,this.height)
           }
           const motion=this.view.fixed?data.moving&&!this.view.settled:!data.inspect
-          if(this.delivery.observe(Math.max(0,this.turnaround-wait),data.delta,data.outputPixels,
+          if(this.delivery.observe(Math.max(0,this.turnaround-wait-(data.yielded||0)),data.delta,data.outputPixels,
             this.quality==='auto'&&motion&&!document.hidden)){
             this.cadence.clear()
             worker.postMessage({op:'handoff'})
@@ -140,7 +139,7 @@ export class Screen{
           }
         }
       }
-      worker.postMessage({op:'open',canvas:offscreen,splitPrint:prints.enabled&&!!offscreen.transferToImageBitmap,...this.options()},[offscreen])
+      worker.postMessage({op:'open',origin:performance.timeOrigin,canvas:offscreen,splitPrint:prints.enabled&&!!offscreen.transferToImageBitmap,...this.options()},[offscreen])
     }catch(e){return direct(e)}
     return settled
   }
@@ -186,11 +185,16 @@ export class Screen{
   }
   draw(s,dt,snap=false,elapsed=dt){
     if(this.quality!=='auto'&&s.era<3.4&&!this.view.fixed)this.cadence.observe(elapsed*1000,false)
-    if(this.quality==='auto'&&elapsed>0&&!this.view.fixed){
+    if(this.quality==='auto'&&elapsed>0&&!this.view.fixed&&!this.crowd.active){
       // At 30 Hz the second draw can still be in transfer while the
       // next input arrives. A short overlap alone doesn't mean overload.
       const filled=this.delivery.limited&&this.cadence.step>27&&this.cost<11.5&&this.turnaround<48
-      const scale=this.cadence.observe(elapsed*1000,this.presented&&s.era>3.48,this.pending>0&&!filled,this.cost,
+      // A pending reply can be waiting behind the very callback that is
+      // counting it. Judge UHD lateness by a missed deadline, not by order
+      // within the refresh. Still catch a slow draw or a measured GPU wait.
+      const overdue=this.pending>0&&!filled&&(!this.large||performance.now()-this.stamp>this.cadence.step*1.45||
+        this.cost>this.cadence.step*.72||this.gpuWait>this.cadence.step*1.54)
+      const scale=this.cadence.observe(elapsed*1000,this.presented&&s.era>3.48,overdue,this.cost,
         this.large?this.turnaround:0)
       if(scale&&scale!==this.scale){
         this.scale=scale

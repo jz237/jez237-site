@@ -18,7 +18,7 @@ export function seaMesh(compact=false){
 // material, transform and animation, including the wake and the moving sea.
 export class Detail {
   constructor(compact){
-    this.mobile=compact;this.variants=[];this.hide=[];this.reduced=null
+    this.mobile=compact;this.variants=[];this.hide=[];this.casters=[];this.glints=[];this.reduced=null
   }
   add(object,coarse,ocean=false){
     this.variants.push({object,fine:object.geometry,coarse,ocean})
@@ -51,6 +51,34 @@ export class Detail {
     this.reduced=reduced;this.oceanLow=oceanLow
     for(const {object,fine,coarse,ocean} of this.variants)object.geometry=(ocean?oceanLow:reduced)?coarse:walking&&fine.travel?fine.travel:fine
     for(const item of this.hide)item.visible=!reduced
+    for(const {object,shadow} of this.casters){
+      object.castShadow=!walking
+      shadow.visible=walking
+    }
+  }
+  // The light spans up to 58 metres in 2048 texels. Even in High the
+  // threads of a buckle can share a shadow silhouette. Use a child on
+  // the light's own layer, with the parent's transform and depth shader.
+  // The main camera retains its full geometry. A stopped lens returns
+  // casting to the original before the first close-up is drawn.
+  silhouettes(light){
+    light.shadow.camera.layers.enable(3)
+    for(const {object,fine,coarse,ocean} of this.variants){
+      const running=fine.travel||fine
+      if(ocean||object.morphTargetInfluences||!running.index||!coarse.index||
+        running.index.count<3600||coarse.index.count>running.index.count*.73)continue
+      this.glints.push({object,running,coarse})
+      if(!object.castShadow)continue
+      const shadow=new T.Mesh(coarse,object.material)
+      shadow.layers.set(3)
+      shadow.matrixAutoUpdate=false
+      shadow.frustumCulled=object.frustumCulled
+      shadow.customDepthMaterial=object.customDepthMaterial
+      shadow.castShadow=true
+      shadow.visible=false
+      object.add(shadow)
+      this.casters.push({object,shadow})
+    }
   }
   coast(scene){
     this.water=[]
@@ -62,6 +90,15 @@ export class Detail {
     })
   }
   reflected(enabled){
+    if(this.walking&&!this.reduced){
+      // The bevel of a long arch catches the light even in moving water.
+      // High keeps the dressed stone and only simplifies small fittings.
+      for(let j=0;j<this.glints.length;j++){
+        const a=this.glints[j]
+        a.object.geometry=enabled?a.coarse:a.running
+      }
+      return
+    }
     for(let i=0;i<this.water.length;i++){
       const a=this.water[i]
       a.node.geometry=enabled?a.simple:a.model

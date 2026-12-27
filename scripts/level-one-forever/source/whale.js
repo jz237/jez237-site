@@ -1,5 +1,7 @@
 import * as T from 'three'
 import {applyPigment,finMaterial} from './pigment.js'
+import {runoff} from './runoff.js'
+import {crown} from './coronula.js'
 import {colonies} from './encrust.js'
 import {buildEye} from './blink.js'
 import {group,mesh,C,tint,dataGeo,lit,Bake,halo} from './forms.js'
@@ -12,7 +14,10 @@ function skin(x,a,r=0){
   const groove=latitude-mouth(x),head=smooth((x-5.8)/1.9)
   let bump=(-.175*exp(-groove*groove*1250)+.069*exp(-((groove-.051)**2)*947)+.04*exp(-((groove+.06)**2)*600))*head
   const fold=(latitude-.056*cos(.66*x)+.011*sin(2*x+latitude*5))*54
-  bump-=.05*cos(fold)*smooth((latitude-1.79)/.46)*smooth((x+2)/7)
+  bump-=(.05*cos(fold)+.012*cos(2*fold+.411*sin(x)))*(1+.136*cos(.38*x+latitude*13))*smooth((latitude-1.79)/.46)*smooth((x+2)/7)
+  // The root of the flipper lies inside this broad deltoid.
+  const arm=latitude-1.84+.069*(x-2.54)
+  bump+=.324*exp(-(((x-2.38)*.561)**2+arm*arm*21))
   bump+=.032*sin(x*2.39+sin(a*15))*cos(a*16)*smooth((x+13)/5)
   bump*=smooth((16.3-x)/.79)*smooth((x+17.8)/.81)
   return [x,y+(h+bump+r)*cos(a),(w+bump+r)*sin(a)]
@@ -41,22 +46,27 @@ function torso(low,coarse=false){
   }
   return dataGeo(pos,null,uv,colors,idx)
 }
-function fin(kind,s,low){
+function fin(kind,s,low,coarse=false){
   const pos=[],uv=[],idx=[],col=[]
-  const n=low?10:46,m=low?8:20
+  const n=low?10:coarse?56:174,m=low?8:coarse?18:36
   for(let i=0;i<=n;i++){
     const u=i/n,tail=kind==='fluke'
     const lobe=Math.pow(Math.sin(PI*(.006+.988*u)),.64)
     const width=tail?1.68*lobe+.72*(1-u):1.19*(.34+.82*lobe)*Math.pow(1-u,.21)+.06+.38*(1-u)**7
-    const thick=(tail?.12+.51*(1-u):.08+.52*(1-u))*(1-smooth((u-.94)/.06)*.98)
-    const und=tail?0:Math.pow(Math.max(0,cos(u*PI*22)),1.7)*.141
+    const heel=low?0:Math.pow(1-u,6)
+    const thick=(tail?.12+.51*(1-u):.079+.52*(1-u)+.56*heel)*(1-smooth((u-.928)/.072))
+    const und=tail?0:Math.pow(Math.max(0,cos(u*PI*22+.781*sin(22*u+s)+.416*cos(13*u))),1.7)*(.134+.061*sin(39*u))
+    const trail=(.91+.51*sin(21*u+s))*Math.pow(Math.max(0,cos(u*PI*35+1.3*sin(26*u))),2.6)
+    const tip=1-smooth((u-.976)/.024)
     for(let j=0;j<=m;j++){
       const v=j/m,a=TAU*v
-      const ax=cos(a)*(width+und*(cos(a)>.1?1:0))
-      const y=sin(a)*thick
+      const trailing=low?0:Math.pow(Math.max(0,-cos(a)),5)
+      const serration=trailing*(tail?.084:.061)*trail
+      const ax=cos(a)*(width+und*Math.max(0,cos(a))+.713*heel*(tail?.12:1)-serration)*tip
+      const y=sin(a)*thick+(low?0:sin(76*u+sin(14*u))*.046*trailing*tip)
       const p=tail?[-u*u*5+.85*sin(u*PI)+ax,y+.95*u*u+ax*.22,s*u*7.9]:
         [ax-8.3*u,y-4.2*u-1.72*sin(PI*u)+.2*ax,s*(6.64*u+1.02*sin(u*PI)+.24*ax)]
-      pos.push(...p);uv.push(u,v)
+      pos.push(...p);uv.push(u,low?v:s*(v+.125))
       const k=i*(m+1)+j
       if(i<n&&j<m){
         const v0=[k,k+m+1,k+1,k+1,k+m+1,k+m+2]
@@ -64,11 +74,27 @@ function fin(kind,s,low){
         idx.push(...v0)
       }
       const edge=smooth((u*.87+cos(a)*.42+sin(a*3.2+17*u)*.085-.51)*6)
-      const color=C('#2e4855').lerp(C('#e1e7d7'),tail?edge*.28:edge)
+      const leading=trailing*(.53+.26*sin(u*25)+.14*sin(65*u+s))
+      const pad=smooth((.17-u)*7)
+      const flash=tail?Math.min(1,.087*edge+.565*leading+.65*smooth(-sin(a)*1.21)*smooth(u*5)):
+        edge*(1-pad)
+      const color=C(low?'#2e4855':'#2b414d').lerp(C('#e1e7d7'),low?tail?edge*.28:edge:flash)
+      if(!low)color.multiplyScalar(.94+.062*cos(a*7+u*15)+.08*und-.12*pad)
       col.push(color.r,color.g,color.b)
     }
   }
-  return dataGeo(pos,null,uv,col,idx)
+  const geo=dataGeo(pos,null,uv,col,idx)
+  if(!low){
+    // Meet across the UV seam before animating. Both sides have the same
+    // displacement and need to carry the same highlight.
+    const normals=geo.attributes.normal,a=new T.Vector3(),b=new T.Vector3()
+    for(let i=0;i<n;i++){
+      const k=i*(m+1)
+      a.fromBufferAttribute(normals,k).add(b.fromBufferAttribute(normals,k+m)).normalize()
+      for(const j of [k,k+m])normals.setXYZ(j,a.x,a.y,a.z)
+    }
+  }
+  return geo
 }
 export class Leviathan{
   constructor(w){
@@ -111,6 +137,8 @@ export class Leviathan{
       const fluke=mesh(this.root,fin('fluke',side,low),tailmat,-16.4,-3.45,0)
       const wing=mesh(this.root,fin('wing',side,low),finmat,3.3,-5.12,side*3.43)
       if(!low)for(const part of [fluke,wing]){
+        const travel=fin(part===wing?'wing':'fluke',side,false,true)
+        part.geometry.travel=travel;w.detail.add(part,travel)
         const depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking})
         depth.onBeforeCompile=part.material.onBeforeCompile
         depth.customProgramCacheKey=part.material.customProgramCacheKey
@@ -128,7 +156,7 @@ export class Leviathan{
       eye.rotation.y=side>0?.12:Math.PI-.12
       eye.rotation.x=-.12
       this.eyes.push(buildEye(w,eye,skin))
-      if(!low)colonies(b,skin,rand,side,w.detail?.mobile)
+      if(!low)colonies(b,skin,rand,side,w,this.root,dmat)
       else for(let i=0;i<10;i++){
         const u=rand(),x=9+u*6.87,a=(rand()*.9+.14)*side
         const radius=.04+.13*rand()**2
@@ -148,6 +176,7 @@ export class Leviathan{
         if(i%3===0&&x>0)this.sparks.push(halo(this.root,...q,1.23,'#ffc572',.84))
       }
     }
+    if(!low){crown(w,this.root,skin);this.flow=runoff(w,this.root,skin)}
     const anchors=[[-10.7,1.6],[-7,1.12],[-3.6,1.48],[.11,1.13],[3.65,1.22]]
     for(let [i,[x,a]] of anchors.entries()){
       const [u,y,z]=skin(x,a,.18)
@@ -172,6 +201,7 @@ export class Leviathan{
     this.night.value=s.night
     const a=this.clock.value=t*.79+sin(t*.49)*.31+sin(t*.162)*.98
     this.root.position.set(0,s.carryHeight-4.45*(1-smooth((s.t-1)/2.7)),0)
+    this.flow?.(s,this.root.position.y)
     for(let {side,fluke,wing} of this.fins){
       const u=15.2/15.4,phase=a-16.4*.143
       fluke.position.y=section(-16.4)[1]+sin(phase)*3.7*u*u
@@ -193,8 +223,10 @@ export class Leviathan{
       star.position.set(x,y+sin(a+x*.143)*3.7*k+.089*sin(i+t*1.8),z+.67*k*sin(a*.51+x*.089))
       star.scale.setScalar(smooth(f/.41)*(.93+.077*sin(t*2.2+i)+.29*Math.exp(-f*1.21)))
       star.rotation.z=.053*sin(t*.87+i*1.23)
-      glow.material.depthTest=!!v&&(v.zoom>2.05||abs(v.azimuth)>1.13)
-      glow.material.opacity=1.22+.28*sin(t*1.91+i)+2.56*Math.exp(-f*1.3)
+      const near=smooth(((v?.zoom||1)-1.08)/3.72)
+      const clip=smooth((abs(v?.azimuth||0)-.87)/.59)
+      glow.material.depthTest=clip>.99
+      glow.material.opacity=(1.22+.28*sin(t*1.91+i)+2.56*Math.exp(-f*1.3))*(1-.668*near)*(1-clip)
     }
     this.sparks.forEach((p,i)=>p.material.opacity=.59+sin(t*2.32+i)*.34)
   }
