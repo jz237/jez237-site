@@ -158,7 +158,7 @@ export class Treats implements Feature {
     }, {capture: true});
     const end = (e: PointerEvent) => {
       const g = this.grabbed; if (!g || e.pointerId !== g.id) return;
-      this.grabbed = null; if (e.target === canvas) e.stopImmediatePropagation();
+      this.grabbed = null; if (e.target === canvas) {app.watching?.released(e.pointerId); e.stopImmediatePropagation();}
       if (!this.ball || e.type === 'pointercancel') return;
       const to = cast(e).intersectPlane(this.plane, this.p), drawn = Math.hypot(e.clientX - g.x, e.clientY - g.y);
       if (to && drawn > 7) {

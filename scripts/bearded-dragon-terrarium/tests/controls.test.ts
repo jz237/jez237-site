@@ -28,7 +28,7 @@ function visit(level = .6) {
   b.mode = 'idle'; b.modeT = 5; b.bodyTemp = .6; b.trust = level;
   const quiet = new Proxy({}, {get: () => () => {}}), others: any[] = [];
   const app: any = {...h, scene: new THREE.Scene(), camera, renderer: {domElement: p.canvas}, trust: Object.assign(new Trust(null), {level}), tools: new Tools(), sound: quiet, raised: new THREE.Vector3(), time: 0,
-    insects: {crickets: [], others}, habitat: {panes: {children: [0, 0, {position: new THREE.Vector3(), scale: new THREE.Vector3(1, 1, 1)}]}}, watching: {mode: null}, view: {guest: null}, say: (t: string) => said.push(t), compile: async () => {}};
+    insects: {crickets: [], others}, habitat: {panes: {children: [0, 0, {position: new THREE.Vector3(), scale: new THREE.Vector3(1, 1, 1)}]}}, watching: {mode: null, up: [] as number[], released(id: number) {this.up.push(id);}}, view: {guest: null}, say: (t: string) => said.push(t), compile: async () => {}};
   const notice = app.notice = new Notice(app), treats = new Treats(app);
   return {...p, app, b, said, notice: notice as any, treats: treats as any};
 }
@@ -39,7 +39,7 @@ test('after the ball has been tapped the dragon still follows the pointer', () =
     const at = new THREE.Vector3(.1, .1, .3), px = at.clone().project(v.app.camera), x = (px.x + 1) * 400, y = (1 - px.y) * 250, flicked: number[] = [];
     v.treats.ball = {body: {at, r: .016}, flick: (...a: number[]) => flicked.push(...a)};
     v.send('pointermove', 100, 100); const first = v.notice.spot.clone();
-    v.send('pointerdown', x, y); v.send('pointerup', x, y); assert.ok(flicked.length, 'the ball was hit');
+    v.send('pointerdown', x, y); v.send('pointerup', x, y); assert.ok(flicked.length, 'the ball was hit'); assert.equal(v.app.watching.up.length, 1, 'the camera hears that the finger is up');
     v.send('pointermove', 600, 200); assert.ok(v.notice.spot.distanceTo(first) > .5, 'the hand has moved');
     // Even if the end of a press was never heard, the next move without a button makes up for it.
     v.send('pointerdown', 300, 100, {pointerId: 1}); v.send('pointermove', 700, 300); assert.ok(Math.abs(v.notice.spot.x - .75) < 1e-9);

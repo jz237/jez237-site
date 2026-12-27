@@ -167,6 +167,8 @@ void main(){
 /** A small mirror on a wooden foot that a visitor can stand in the sand. */
 export class Mirror implements Feature, Big {
   readonly called = 'the mirror';
+  /** What has been said of it since it was stood where it is, and how long (s) it has stood there. */
+  private told = new Set<string>(); private stood = 0;
   readonly quick = true;
   readonly stand: MirrorStand;
   /** The mirror to be seen, made when first asked for. */
@@ -202,7 +204,7 @@ export class Mirror implements Feature, Big {
     const {app, stand, wish} = this, eye = app.camera.position, at = stand.bring(wish, eye) ?? (wish && stand.bring(null, eye));
     if (!at) return false;
     this.asked = true;
-    app.say(app.brain.mode === 'sleep' ? 'A mirror stands in the sand. The dragon is asleep and will find it when it wakes.' : 'A mirror stands in the sand. See what the dragon makes of its own image.');
+    this.speak(app.brain.mode === 'sleep' ? 'A mirror stands in the sand. The dragon is asleep and will find it when it wakes.' : app.brain.night ? 'A mirror stands in the sand. The dragon is on its way to bed and will look at it when it is light again.' : 'A mirror stands in the sand. See what the dragon makes of its own image.');
     this.show(at); return true;
   }
   wants(x: number, z: number) {return Math.hypot(x, z - .2) < .30;}
@@ -224,6 +226,7 @@ export class Mirror implements Feature, Big {
 
   private show(at: Standing) {
     if (this.app.view) this.app.view.placed = at.x;
+    this.told.clear(); this.stood = 0;
     const body = this.body ??= this.build(), done = this.app.compile?.(body.group);
     body.group.position.set(at.x, at.y + ABOVE, at.z); body.group.rotation.y = at.yaw; this.way = 1; this.t = 0;
     // Its shaders are made ready first, so that nothing halts when it appears.
@@ -260,7 +263,40 @@ export class Mirror implements Feature, Big {
     }};
   }
 
-  before() {this.stand.step();}
+  before(dt: number) {this.stand.step(); if (this.asked && this.stand.at && !this.way) {this.stood += dt; this.report();}}
+
+  /** From across the room little can be seen of what a small animal is about: a sentence says what it makes of the mirror, or why nothing of it. */
+  private report() {
+    const {app, told, known, stood} = this, {brain} = app, r = brain.rival;
+    if (!r) return;
+    const {phase} = r;
+    if (phase === 'off' && !r.met) {
+      if (stood > 3) brain.rouse(3);
+      // (Of the night it has been told already.)
+      if (stood < 5 || told.has('seen') || brain.night || brain.act === 'sleep') return;
+      if (brain.act.startsWith('hunt')) {if (!brain.playing) this.tell(told, 'busy', 'It has something to eat on its mind. The mirror can wait.');}
+      else if (brain.bodyTemp < .33) this.tell(told, 'cold', 'It is still too cold to care. It warms up under the lamp first.');
+      else if (brain.hidden) this.tell(told, 'hide', 'It is in its hide and cannot see the mirror from there.');
+      return;
+    }
+    if (phase === 'come' && stood > 3.5) this.tell(told, 'seen', 'The dragon has seen the mirror and comes to look.');
+    if ((phase === 'place' && r.turned || phase === 'bob' || phase === 'hold' || phase === 'cower') && r.bouts < 2 && !told.has('film') && app.watching?.soon()) told.add('film');
+    // What it means is explained once; the visitor knows it when the mirror stands somewhere else.
+    if (phase === 'bob' || phase === 'hold' && r.bouts < 3) this.tell(known, 'bob', 'It takes its own image for a rival: the beard turns black, and it bobs its head.');
+    if (phase === 'cower' && brain.rig.digging?.kind === 'wave') this.tell(known, 'wave', 'It takes its own image for a stronger dragon, and waves an arm: I am small, let me be.');
+    if (phase === 'done' || phase === 'off' && r.weary > .9) this.tell(known, 'done', 'It has had enough of the other dragon. Stand the mirror somewhere else, and it looks again.');
+  }
+  /** What has been explained in this visit. */
+  private known = new Set<string>();
+  private line = ''; private since = 0;
+  /** Says it once, and only when nobody else is being read; what has passed by then stays unsaid. */
+  private tell(told: Set<string>, key: string, text: string) {
+    if (told.has(key)) return;
+    const box = document.getElementById?.('toast');
+    if (box?.classList.contains('on') && (box.textContent !== this.line || this.app.time - this.since < 3.5)) return;
+    told.add(key); this.speak(text);
+  }
+  private speak(text: string) {this.line = text; this.since = this.app.time; this.app.say(text);}
 
   after(dt: number) {
     const {body} = this;

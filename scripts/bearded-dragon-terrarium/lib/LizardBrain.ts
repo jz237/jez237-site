@@ -1411,7 +1411,7 @@ export class LizardBrain {
     // A storm sends it to the cave.
     const stormy = this.storm > 0.42 || (this.raining && this.storm > 0.25);
     if (stormy && !this.sheltering && this.mode !== 'startle' && this.modeT > 0.5) this.seekShelter(false);
-    if (!this.night && !this.sheltering && this.mode !== 'hunt' && this.mode !== 'startle' && this.mode !== 'display' && this.mode !== 'held' && !this.dish?.inJaws && (this.preyT -= dt) <= 0) {
+    if (!this.night && !this.sheltering && this.mode !== 'hunt' && this.mode !== 'startle' && (this.mode !== 'display' || this.displayKind === 'rival' && !!this.rival?.pauses) && this.mode !== 'held' && !this.dish?.inJaws && (this.preyT -= dt) <= 0) {
       this.preyT = .15;
       const near = this.mode !== 'sleep' ? this.preyAtMouth() : null;
       if (near) {
@@ -1997,8 +1997,24 @@ export class LizardBrain {
     return this.mode === 'idle' || this.mode === 'bask' || this.mode === 'dig' && this.dig.phase === 'look'
       || this.mode === 'travel' && (this.after === 'idle' || this.after === 'bask' || this.after === 'dig');
   }
+  /** Something large and new in the case has its attention sooner: on its way anywhere, and between two mouthfuls of greens. */
+  get stirrable() {
+    const r = this.rig;
+    if (this.night || this.sheltering || this.inDen || this.prey?.caught || this.dish?.inJaws || this.bodyTemp < .33 || this.modeT < .4) return false;
+    // (At rest it may well stand on uneven stone: it can walk off from there all the same.)
+    const rests = (this.mode === 'idle' || this.mode === 'bask') && Math.abs(r.motion.speed) < .001 && !r.motion.transferring;
+    if (this.caveExit || this.bowlExit || this.foodExit || this.caveEntering || r.traversing || !(r.canRedirect || rests) || r.needsRecovery || r.digging) return false;
+    return this.mode === 'idle' || this.mode === 'bask' || this.mode === 'graze' || this.mode === 'dig' && this.dig.phase === 'look'
+      || this.mode === 'travel' && this.after !== 'shelter' && this.after !== 'display';
+  }
+  /** In its hide by day, from where there is little to be seen. */
+  get hidden() {return this.inDen && !this.night;}
+  /** After the ball, not after food. */
+  get playing() {return !!this.prey && !!NATURE[this.prey.kind].toy;}
+  /** Lying in its hide by day, it has heard something: it does not lie there much longer. */
+  rouse(within: number) {if (this.inDen && this.mode === 'idle' && !this.night && !this.sheltering) this.holdFor = Math.min(this.holdFor, this.modeT + within);}
   /** Stops whatever it was about, for the other dragon; and turns from it again. */
-  attend(status: string) {this.path = []; this.displayKind = 'rival'; this.faceHeading = null; this.setMode('display', status);}
+  attend(status: string) {if (this.meal) this.meal.from = undefined; this.path = []; this.displayKind = 'rival'; this.faceHeading = null; this.setMode('display', status);}
   dismiss(status: string) {this.path = []; this.faceHeading = null; this.setMode('idle', status); this.holdFor = 4 + rnd() * 8;}
   /** Walks off to somewhere else on the sand. */
   stroll() {

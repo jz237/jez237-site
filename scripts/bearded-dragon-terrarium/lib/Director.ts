@@ -22,14 +22,16 @@ export interface Set {
   prey(): Insect | null;
   way(): readonly (readonly [number, number])[];
   crickets(): Iterable<Insect>;
+  /** The mirror it stands before, the way that looks, and whether it answers with a wave: its near arm then. */
+  glass?(): {x: number; z: number; yaw: number; waves: boolean} | null;
   /** The visitor's default view: the whole case. */
   home(position: THREE.Vector3, target: THREE.Vector3): void;
 }
 interface Insect {readonly pos: THREE.Vector3; readonly heading: number; readonly airborne: boolean; readonly caught: boolean; readonly eaten: boolean}
 
 /** What kind of moment it is. */
-type Scene = 'rest' | 'sleep' | 'walk' | 'hunt' | 'eat' | 'graze' | 'drink' | 'dig';
-const SCENES: Record<string, Scene> = {sleep: 'sleep', travel: 'walk', startle: 'walk', graze: 'graze', drink: 'drink', sip: 'drink', soak: 'rest', dig: 'dig',
+type Scene = 'rest' | 'sleep' | 'walk' | 'hunt' | 'eat' | 'graze' | 'drink' | 'dig' | 'display';
+const SCENES: Record<string, Scene> = {sleep: 'sleep', travel: 'walk', startle: 'walk', graze: 'graze', drink: 'drink', sip: 'drink', soak: 'rest', dig: 'dig', display: 'display',
   'hunt:grip': 'eat', 'hunt:chew': 'eat', 'hunt:swallow': 'eat', 'hunt:lick': 'eat'};
 export const sceneOf = (act: string): Scene => SCENES[act] ?? (act.startsWith('hunt') ? 'hunt' : 'rest');
 
@@ -75,6 +77,11 @@ const KINDS: readonly Kind[] = [
   {name: 'chew', of: 'head', span: .105, lens: 26, iris: .7, round: [15, 88], up: [1, 15], secs: 10, push: .10, for: {eat: 1}},
   {name: 'table', of: 'head', span: .17, lens: 30, iris: .55, round: [8, 58], up: [6, 26], secs: 11, push: .08, for: {graze: 2, drink: 1.5}},
   {name: 'bite', of: 'head', span: .105, lens: 26, iris: .7, round: [55, 100], up: [3, 18], secs: 8, for: {graze: 1.4, drink: 1.2}},
+  // Before a mirror: the whole animal with its image if that can be had, and the beard from near.
+  {name: 'rival', of: 'body', span: .56, lens: 33, iris: .25, round: [15, 105], up: [4, 19], secs: 12, push: .07, for: {display: 2.4}},
+  {name: 'beard', of: 'head', span: .21, lens: 28, iris: .5, round: [12, 80], up: [1, 15], secs: 9, push: .08, for: {display: 1.5}},
+  // From before it, where the arm next to the mirror can be seen going round.
+  {name: 'wave', of: 'head', span: .30, lens: 30, iris: .4, round: [0, 62], up: [5, 30], secs: 12, push: .06, for: {display: 8}},
   {name: 'digging', of: 'chest', span: .27, lens: 32, iris: .5, round: [25, 100], up: [4, 14], secs: 10, for: {dig: 2}},
 ];
 export const SHOTS = KINDS.map(k => k.name);
@@ -85,6 +92,8 @@ const LEAST = 5, LEAST_HUNT = 2.6;
 const ANGLE = THREE.MathUtils.degToRad(30), SIZE = 1.8;
 /** Within this of the line between hunter and prey a camera stands on it, and on neither side. */
 const ON_LINE = THREE.MathUtils.degToRad(14);
+/** A waving hand at its highest, from the shoulders: ahead, aside and up (m). */
+const HAND = [0, .064, .012];
 const UP = new THREE.Vector3(0, 1, 0);
 const v = () => new THREE.Vector3();
 const clamp = THREE.MathUtils.clamp;
@@ -197,6 +206,8 @@ export class Director {
     if (holds && scene === 'hunt') return near > .22 && t > LEAST_HUNT || near > .11 && t > 7 ? 'over' : '';
     if (holds && scene === 'eat') return act !== 'hunt:grip' && t > LEAST && this.pace > .97 ? 'over' : '';
     const least = scene === 'hunt' ? LEAST_HUNT : LEAST, fits = (shot.kind.for[scene] ?? 0) > 0;
+    // It has turned its back on the lens, and with it the beard that this is about.
+    if (scene === 'display' && t > 1.6 && this.facing.dot(P.subVectors(rig.snout, this.shown.position).setY(0).normalize()) > .12) return 'other';
     if (t < least) return '';
     if (!fits) return 'other';
     if ((name === 'eye' || name === 'portrait') && rig.inputs.jaw > .15) return 'other';
@@ -217,11 +228,13 @@ export class Director {
       kinds = KINDS.map(k => {
         let w = (k.for[scene] ?? 0) * (recent.includes(k.name) ? recent.at(-1) === k.name ? .04 : .3 : 1);
         // A film begins by showing where it is and who it is about.
-        if (!now) w = ['case', 'full', 'low'].includes(k.name) ? w + .5 : 0;
+        if (!now && scene !== 'display') w = ['case', 'full', 'low'].includes(k.name) ? w + .5 : 0;
         // Basking with its mouth open it is a sight from a little way off, not from a hand's breadth.
         if ((k.name === 'eye' || k.name === 'portrait') && this.set.rig.inputs.jaw > .1) w = 0;
+        // A waving arm is not in a picture of the head.
+        if (k.name === 'beard' || k.name === 'wave') w *= +((k.name === 'wave') === !!this.set.glass?.()?.waves);
         if (this.calm && (k.ride || k.name === 'coming' || k.name === 'quarry')) w = 0;
-        return {k, order: w > 0 ? -Math.log(1 - r()) / w : Infinity};
+        return {k, order: w > 0 ? -Math.log(1 - r()) / w * +(k.name !== 'wave') : Infinity};
       }).filter(x => x.order < Infinity).sort((a, b) => a.order - b.order).map(x => x.k);
     }
     for (const kind of kinds) {
@@ -233,7 +246,7 @@ export class Director {
       if (best) return best;
     }
     // Better the whole case than a picture of nothing.
-    return why === 'blocked' && ++this.tries > 4 ? this.candidate(KINDS[0], 0) : null;
+    return why === 'start' || why === 'blocked' && ++this.tries > 4 ? this.candidate(KINDS[0], 0) : null;
   }
 
   /** One place for this kind of shot, if a camera can stand there and sees what it is about. */
@@ -251,7 +264,7 @@ export class Director {
     if (kind.name === 'paw' && at.distanceTo(spine[2]) > .09) return null;
     const t = this.lens(kind), half = t * Math.min(this.aspect, 1.5);
     // On a tall screen the whole animal may run a little out of the picture rather than be a small thing in it.
-    let span = kind.span * (kind.span > .3 && this.aspect < .8 ? .8 : 1);
+    let span = kind.span * (kind.span > .3 && this.aspect < .8 ? kind.name === 'rival' ? .66 : .8 : 1);
     if (kind.name === 'duel') span = Math.max(.15, rig.snout.distanceTo(shot.insect!.pos) * 1.45 + .06);
     if (kind.name === 'duel' && span > .75) return null;
     let far = span / 2 / half;
@@ -315,8 +328,29 @@ export class Director {
     // Towards the painted desert rather than out into the room; with the animal looking into the picture rather than away.
     shot.score = 1 + .25 * r() - 1.3 * Math.max(0, shot.dir.z + .05) - (from.z > TANK.d / 2 ? .5 : 0);
     if (kind.of === 'head' || kind.of === 'eye') shot.score -= .3 * Math.max(0, this.facing.dot(shot.dir));
+    const glass = kind.for.display ? set.glass?.() : null;
+    if (glass) {
+      // Never from behind: the beard and the eye are what this is about.
+      const away = this.facing.dot(v().copy(shot.dir).setY(0).normalize()); if (away > .02) return null;
+      shot.score -= .6 * Math.max(0, away + .35);
+      const to = v().set(glass.x, at.y, glass.z);
+      // A wave is nothing without the hand; else its image is the better half of the picture.
+      if (glass.waves) {if (sight.sees(from, this.raisedHand(to), this.whole)) shot.score += 1.6; else if (kind.name === 'wave') return null;}
+      {
+        const s = Math.sin(glass.yaw), c = Math.cos(glass.yaw), before = (from.x - glass.x) * s + (from.z - glass.z) * c, line = to.sub(from).setY(0).normalize(), flat = v().copy(shot.dir).setY(0).normalize();
+        // (Its back is only a dark board.)
+        const there = clamp((line.dot(flat) - Math.cos(Math.atan(t * this.aspect))) / .06 + .5, 0, 1); shot.score += there * (before > .06 ? glass.waves ? .3 : .9 : -1.6);
+      }
+    }
     if (kind.name === 'strike' || kind.name === 'duel') shot.score -= .5 * Math.abs(v().subVectors(shot.insect!.pos, rig.snout).setY(0).normalize().dot(shot.dir));
     return shot;
+  }
+
+  /** Where the hand is when it waves the arm next to the mirror: up beside its head. */
+  private raisedHand(mirror: THREE.Vector3) {
+    const spine = this.set.rig.spinePoints(), ahead = v().subVectors(spine[1], spine[3]).setY(0).normalize(), aside = v().set(-ahead.z, 0, ahead.x);
+    if (aside.dot(v().subVectors(mirror, spine[1])) < 0) aside.negate();
+    return v().copy(spine[1]).addScaledVector(ahead, HAND[0]).addScaledVector(aside, HAND[1]).addScaledVector(UP, HAND[2]);
   }
 
   /** Where it will be after so much of its way, which way it goes there, and how much of `left` the way did not have. */

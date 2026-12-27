@@ -14,7 +14,7 @@ const LOOK = .29, NEAR = .20, SHY = .33;
 /** How far (m) beside the middle it stands for that. */
 const ASIDE = .055;
 /** One bout tires it by about this much; above WEARY it has had enough, and below FRESH it is taken in again. */
-const TIRES = .38, WEARY = .8, FRESH = .32;
+const TIRES = .30, WEARY = .8, FRESH = .32;
 /** How long (s) the memory of it takes to fade to a third. */
 const FORGETS = 190;
 
@@ -67,9 +67,11 @@ export class Rival {
   private t = 0;
   private wait = 1;
   private look = 0;
-  /** The panel has just been put in or moved: something new in its field of view. */
-  private news = 6;
+  /** It has been up to the glass since that was put in or moved. Until then it is a new thing in its case, and wants looking at. */
+  met = false;
   private tries = 0;
+  /** How often it has been moved in the last minutes. */
+  private moves = 0;
   private moved = false;
   private side: -1 | 1 = 1;
   private angle = 0;
@@ -81,6 +83,10 @@ export class Rival {
   private pushes = 0;
   private waves = 0;
   private left = 0;
+  /** Its arm is up, or about to be. */
+  private waving = false;
+  /** It stands broadside: now it can be filmed. */
+  turned = false;
   /** Beard out, beard dark, body flattened, back turned to the other (rad): each in its own time. */
   private flare = 0; private dark = 0; private flat = 0; private lean = 0;
   private want = {flare: 0, dark: 0, flat: 0, lean: 0};
@@ -90,8 +96,12 @@ export class Rival {
 
   /** It stands somewhere else now, or (null) nowhere. */
   move(glass: Glass | null) {
-    this.glass = glass; this.news = glass ? 6 : 0; this.weary *= .75; this.tries = this.bouts = 0; this.moved = true;
+    // (However tired of the old place: a new one is worth another look, if a shorter one; and a mirror that wanders about all the time soon only a glance.)
+    this.moves++; this.glass = glass; this.met = false; this.weary = Math.max(Math.min(this.weary * .75, .5), Math.min(.75, (this.moves - 3) * .12)); this.tries = this.bouts = 0; this.moved = true;
+    if (this.phase === 'off') {this.t = 0; this.wait = .5;}
   }
+  /** Between two bouts, once it has answered, something to eat may call it away. */
+  get pauses() {return this.phase === 'cower' ? !this.waving && (this.left > 0 || this.bouts > 0) : this.bouts > 0 && (this.phase === 'size' || this.phase === 'place' || this.phase === 'hold' || this.phase === 'close' || this.phase === 'back');}
   /** Nothing of it is left to be seen. */
   get over() {return !this.glass && this.phase === 'off' && this.flare + this.dark + this.flat + Math.abs(this.lean) < .004;}
 
@@ -133,34 +143,35 @@ export class Rival {
   heed(brain: LizardBrain, dt: number) {
     const I = brain.rig.inputs;
     this.t += dt;
-    // (It stays new until the dragon is free to look: in the hide, asleep or over a meal it has seen nothing of it yet.)
-    if (brain.attentive || this.phase !== 'off') this.news = Math.max(0, this.news - dt);
-    this.weary *= Math.exp(-dt / FORGETS);
+    this.weary *= Math.exp(-dt / FORGETS); this.moves *= Math.exp(-dt / FORGETS);
     const busy = brain.mode === 'display' && brain.displayKind === 'rival' || brain.mode === 'travel' && brain.after === 'display';
     if (this.phase === 'come' && this.moved) {
       // It is no longer where the dragon is going: it finishes its walk for nothing, or sees it anew on the way.
       brain.after = 'idle'; this.enter('off', between(.6, 1.5));
     } else if (this.phase !== 'off' && !busy) {
       // Called away: by prey, by a fright, by the night; or the way there was no good.
-      if (this.phase === 'come') this.weary = Math.max(this.weary, ++this.tries > 1 ? 1 : .2);
-      this.enter('off', between(4, 9));
+      if (this.phase === 'come') this.weary = Math.max(this.weary, ++this.tries > 3 ? 1 : .2);
+      this.enter('off', this.met ? between(4, 9) : between(2, 4));
     }
     if (this.phase === 'off') {
       this.moved = false;
       Object.assign(this.want, {flare: 0, dark: 0, flat: 0, lean: 0});
       if (this.glass && (this.look -= dt) <= 0) {
         this.look = .25;
-        if (this.t > this.wait && this.weary < (this.bouts ? FRESH : WEARY) && brain.attentive) {
+        if (this.t > this.wait && this.weary < (this.bouts ? FRESH : WEARY) && (this.met ? brain.attentive : brain.stirrable)) {
           const seen = this.sees(brain);
-          // It takes a moment, and an empty pane is soon taken for part of the furniture.
-          if (seen && Math.random() < (seen === 'itself' ? .45 : this.news ? .30 : .012)) {
+          // It takes a moment. Something as large as itself that comes down into the case is seen from anywhere,
+          // whichever way its face looks; later an empty pane is only part of the furniture.
+          if ((seen || !this.met) && Math.random() < (seen === 'itself' || !this.met ? .45 : .012)) {
             this.bouts = 0; this.answer = this.shy(brain) ? 'yield' : 'threat';
-            brain.attend('Noticing something'); this.enter('glance', between(1.1, 2.6));
+            brain.attend('Noticing something'); this.enter('glance', this.met ? between(1.1, 2.6) : between(.8, 1.7));
           }
         }
       }
     }
     const w = this.want;
+    // On its way there it has already caught sight of the other one.
+    if (this.phase === 'come' && this.answer === 'threat' && w.dark < .75 && (this.look -= dt) <= 0) {this.look = .25; if (this.sees(brain) === 'itself') {w.flare = .45; w.dark = .75;}}
     this.flare = damp(this.flare, w.flare, w.flare > this.flare ? 2.6 : .55, dt);
     // The black comes within some seconds and takes longer to go.
     this.dark = damp(this.dark, w.dark, w.dark > this.dark ? .42 : .20, dt);
@@ -171,11 +182,14 @@ export class Rival {
   }
 
   /** Whether it feels the smaller of the two: the likelier the warier it is. */
-  private shy(brain: LizardBrain) {return Math.random() < clamp(.62 - brain.trust * .75, .12, .6) + brain.stress * .3;}
+  private shy(brain: LizardBrain) {return Math.random() < clamp(.40 - brain.trust * .45, .10, .40) + brain.stress * .3;}
 
   /** Eyes on the head of the other one. */
   private watch(brain: LizardBrain) {
-    this.mirrored(brain.rig.snout, this.image); this.image.y += .012;
+    const {snout} = brain.rig, g = this.glass!;
+    // (From behind or from high up there is no other one yet, only the thing itself.)
+    if (this.phase === 'glance' && !this.met && this.sees(brain) !== 'itself') this.image.set(g.x, (g.bottom + g.top) / 2, g.z);
+    else {this.mirrored(snout, this.image); this.image.y += .012;}
     brain.lookPoint.copy(this.image); brain.looking = true; brain.rig.inputs.look = brain.lookPoint;
   }
   private turnTo(brain: LizardBrain, heading: number, within = .12) {
@@ -227,34 +241,38 @@ export class Rival {
     switch (this.phase) {
       case 'glance': {
         stance('alert', {chestLift: 1.2});
+        // So large a thing, so suddenly: the beard darkens a little before it knows what it is.
+        if (!this.met && this.answer === 'threat') {w.flare = .35; w.dark = .5;}
         if (this.t < this.wait) return still;
         const far = this.answer === 'yield' ? SHY : LOOK;
         if (ahead > .15 && ahead < far + .03 && Math.abs(along) < .12) {this.enter('size', between(1, 2)); return still;}
         this.side = this.place(I.x, I.z)[1] > 0 ? 1 : -1;
         const to = this.stand(brain, far);
-        if (to && brain.goTo(to[0], to[1], 'display', this.answer === 'yield' ? .10 : .13)) {
+        if (to && brain.goTo(to[0], to[1], 'display', this.answer === 'yield' ? .14 : .20)) {
           this.enter('come'); brain.status = this.answer === 'yield' ? 'Creeping nearer' : 'Going to see the other dragon';
           return still;
         }
-        this.weary = 1; this.give(brain, 'Watching');
+        // No way there from where it is: from somewhere else there may be one.
+        if (++this.tries > 3) this.weary = 1;
+        this.give(brain, 'Watching');
         return still;
       }
       case 'size': {
         // Square on, chest up, quite still: what is that?
-        brain.status = 'Eyeing its own image';
+        brain.status = 'Eyeing its own image'; this.met = true;
         stance('alert', {chestLift: this.answer === 'yield' ? .5 : 1.25});
         const turn = this.t < 4 ? this.turnTo(brain, h0, .3) : 0;
         if (turn) {this.wait = Math.max(this.wait, this.t + .7); return {speed: 0, turn};}
         if (this.answer === 'threat') {w.flare = .35; w.dark = .3;}
         if (this.t < this.wait) return still;
-        if (this.answer === 'yield') {this.side = this.freeSide(brain, h0); this.waves = 1 + Math.floor(Math.random() * 2.6); this.enter('cower', between(.8, 1.6)); return still;}
+        if (this.answer === 'yield') {this.side = this.freeSide(brain, h0); this.waves = 1 + Math.floor(Math.random() * 2.6); this.left = 0; this.enter('cower', between(.8, 1.6)); return still;}
         this.aim(brain, h0);
         return still;
       }
       case 'place': {
         // Round to show it a flank. Drawn up as it turns, the beard on its way out.
         tall(); brain.status = 'Showing its side'; w.flare = 1; w.dark = 1; w.flat = .75;
-        const turn = this.t < 5 ? this.turnTo(brain, h0 + this.side * this.angle, .10) : 0;
+        const turn = this.t < 5 ? this.turnTo(brain, h0 + this.side * this.angle, .10) : 0; this.turned = !turn;
         // Too near to turn, it makes way at the same time.
         const out = clamp((NEAR - .015 - ahead) * 3, 0, .035), e = wrap(h0 - I.heading);
         brain.lateralRequest = turn ? out * Math.sin(e) : 0;
@@ -327,7 +345,7 @@ export class Rival {
         stance('rest', {clearance: .16, chestLift: .55, headPitch: -.03});
         const turn = this.t < 3.5 ? this.turnTo(brain, h0 + this.side * .55, .15) : 0;
         if (turn) {this.wait = this.t + .5; return {speed: 0, turn};}
-        const d = rig.digging;
+        const d = rig.digging; this.waving = d?.kind === 'wave';
         if (d?.kind === 'wave') {
           // The arm on the far side would be hidden from the other: it is the near one that waves.
           I.wave = d.stroke > this.waves || d.stroke === this.waves && d.phase > .5 ? 0 : 1; 
@@ -339,11 +357,13 @@ export class Rival {
         if (this.t < this.wait) return still;
         if (this.left && this.more-- <= 0 || this.t > 24) {
           this.left = 0; this.bouts++; this.weary = Math.min(1.2, this.weary + TIRES * 1.15);
-          if (this.weary > WEARY || Math.random() < .3) this.enter('done', between(1, 2.5));
+          if (this.weary > WEARY || this.bouts > 1 && Math.random() < .3) this.enter('done', between(1, 2.5));
+          // The other one has only waved back: perhaps it is not so big after all.
+          else if (Math.random() < .5) {this.answer = 'threat'; this.enter('size', between(.8, 1.6));}
           else {this.waves = 1 + Math.floor(Math.random() * 2); this.enter('cower', between(1.5, 4));}
           return still;
         }
-        I.waveSide = this.side > 0 ? 1 : -1; I.wave = 1;
+        I.waveSide = this.side > 0 ? 1 : -1; I.wave = 1; this.waving = true;
         return still;
       }
       default: {

@@ -131,9 +131,10 @@ test('what is more pressing comes first',()=>{
     try{
       prepare(a);const spot=a.stand.choose(null,VISITOR);
       if(spot&&a.stand.put(spot)){
-        const busy=a.step(8,()=>name!=='on the ledge'&&a.b.mode==='display');
+        // (From the ledge it comes down to look: see mirror-notice.test.ts.)
+        const up=name==='on the ledge',busy=a.step(8,()=>!up&&a.b.mode==='display');
         assert.ok(!busy,`${name}: it lets the mirror be`);
-        a.stand.take();a.step(2);assert.equal(a.b.rival,null);
+        a.stand.take();a.step(up?40:2);assert.equal(a.b.rival,null);
       }
       a.sound();
     }finally{a.done();}

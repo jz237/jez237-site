@@ -25,3 +25,5 @@ body:has(#snap:not(.off)) .status{visibility:hidden}}
 /* A browser that knows no dvh takes the small measure. */
 @supports not (height:1dvh){@media(max-height:480px) and (orientation:landscape){.tools .list,.actions .list{max-height:240px}}}
 @media(max-width:400px){.actions button,.actions .menu>button{padding:0 9px}}
+/* With the controls gone a sentence has the lower edge to itself, and does not lie over what it tells of. */
+body.film-self #toast,body.film-self:has(#snap:not(.off)) #toast{bottom:calc(26px + env(safe-area-inset-bottom))}

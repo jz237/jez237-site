@@ -62,6 +62,8 @@ export class Watching implements Feature {
     view.onGrab = () => {if (this.mode === 'film') this.leave();};
     const own = (e: Event) => !!(e.target as Element | null)?.closest?.('#watching,#photo,#clip,#snap');
     addEventListener('pointerdown', e => {
+      if (e.isPrimary) this.down.clear();
+      this.down.add(e.pointerId);
       this.moved = 0; this.from = null;
       this.woke = false;
       if (own(e)) {this.idle = 0; return;}
@@ -86,6 +88,8 @@ export class Watching implements Feature {
     }, {capture: true, passive: true});
     for (const end of ['pointerup', 'pointercancel'] as const) addEventListener(end, e => {if (this.woke) this.wakeTimer = window.setTimeout(() => document.body.classList.remove('waking'), 400);}, {capture: true});
     for (const end of ['pointerup', 'pointercancel'] as const) addEventListener(end, e => {if (this.dragging?.id === e.pointerId) {this.dragging = null; if (this.eye) this.eye.pull.held = false;}});
+    for (const end of ['pointerup', 'pointercancel'] as const) addEventListener(end, e => this.released(e.pointerId), {capture: true});
+    addEventListener('blur', () => this.down.clear());
     addEventListener('wheel', e => {if (this.mode === 'film' && e.target === app.renderer.domElement) this.leave(); this.touched();}, {capture: true, passive: true});
     addEventListener('keydown', e => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -103,13 +107,25 @@ export class Watching implements Feature {
   /** What a pointer does in the picture that is shown now, if it is not the visitor's own. */
   get hint() {return this.mode === 'eye' ? 'Drag to look around · choose “leave” above to come back' : this.mode ? 'Drag to take the camera back' : '';}
 
+  /** Something worth a close look is about to happen: if nobody has touched anything for a while, the film need not wait longer. */
+  soon(still = 6) {
+    // (An open menu is being read, and on a small screen the card with a new photo lies where the dragon would be.)
+    if (!this.mode && this.idle > still && !document.querySelector('.menu .list:not([hidden]), #snap:not(.off)')) this.idle = IDLE + 1;
+    return !!this.mode;
+  }
+  /** A finger or button is down, or the visitor is filming for themself: neither wants another picture now. */
+  private down = new Set<number>();
+  /** This finger or button is up again. Whoever keeps that to themself has to say so here. */
+  released(id: number) {this.down.delete(id); this.idle = 0;}
+  private get engaged() {return this.down.size > 0 || document.getElementById('filming')?.hidden === false;}
+
   /** The visitor is there. */
   private touched() {this.idle = 0; if (this.self && this.mode) this.leave(true);}
 
   /** Counts the seconds in which nobody does anything. */
   before() {
     const now = performance.now(), dt = Math.min(.25, (now - this.last) / 1000); this.last = now;
-    if (this.mode || this.never || !this.auto || this.still.matches || document.hidden || this.dragging) {if (!this.mode) this.idle = 0; return;}
+    if (this.mode || this.never || !this.auto || this.still.matches || document.hidden || this.dragging || this.engaged) {if (!this.mode) this.idle = 0; return;}
     this.idle += dt;
     if (this.idle > IDLE && document.body.classList.contains('ready')) this.enter('film', true);
   }
@@ -167,7 +183,8 @@ export class Watching implements Feature {
     sight.outside = p => app.view.offered !== null && Math.abs(p.x - app.view.offered) < .30 && p.y < .55 && p.z < TANK.d / 2 + 1;
     for (const o of habitat.group.children) if (!solid.has(o) && (o.name === 'seen-only-outcrop' || o.name.startsWith('photographic'))) {sight.add(o); yield;}
     this.director = new Director({surface: app.surface, sight, rig: shownRig(app.rig, app.raised), raised: app.raised, act: () => brain.act, prey: () => brain['prey'],
-      way: () => brain['path'].slice(brain['pathI']), crickets: () => [...app.insects.crickets, ...app.insects.others.filter(c => c.kind !== 'ball' && !c.hidden)], home: (p, t) => app.view.home(p, t)}, Math.floor(performance.now()));
+      way: () => brain['path'].slice(brain['pathI']), crickets: () => [...app.insects.crickets, ...app.insects.others.filter(c => c.kind !== 'ball' && !c.hidden)], home: (p, t) => app.view.home(p, t),
+      glass: () => {const r = brain.act === 'display' && brain.displayKind === 'rival' ? brain.rival : null; return r?.glass ? {x: r.glass.x, z: r.glass.z, yaw: r.glass.yaw, waves: r.answer === 'yield'} : null;}}, Math.floor(performance.now()));
     this.eye = new DragonEye(app.rig, app.surface, sight);
     this.room = new Room(habitat.outside[0].material as THREE.Material); this.room.group.visible = false; app.scene.add(this.room.group);
   }
