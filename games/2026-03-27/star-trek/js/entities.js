@@ -6,6 +6,7 @@ import { BAR_TICKS, RING, SHROUD_R, partOpen, traceLine } from './sim.js';
 import { createShip } from './shipmodel.js';
 import { createMutes, FORM } from './mutemodel.js';
 import { createFx } from './fx.js';
+import { createComet } from './comet.js';
 import { createPen, createPreview, INK } from './overlay3d.js';
 import { takeStage } from './atlas3d.js';
 const { TSL } = THREE;
@@ -79,12 +80,12 @@ const partModel = m => m.type === 'caesura' ? 'leaf' : 'mask', soloPart = m => m
 
 export function createBattleView(stage) {
   const root = new THREE.Group(); root.name = 'battle'; let quality = stage.quality;
-  const ship = createShip(stage, { quality }), mutes = createMutes(stage), stones = createStones(stage, { quality }), fx = createFx(stage, { quality }), preview = createPreview(stage, mutes, { shipScale: SHIP_K, shipY: SHIP_Y }), marks = createPen(stage, { segs: 60, arcs: 130, glyphs: 40, order: 10 });
-  ship.setScale(SHIP_K); root.add(ship.object3d, mutes.object3d, stones.object3d, fx.object3d, preview.object3d, marks.object3d);
+  const ship = createShip(stage, { quality }), mutes = createMutes(stage), stones = createStones(stage, { quality }), fx = createFx(stage, { quality }), preview = createPreview(stage, mutes, { shipScale: SHIP_K, shipY: SHIP_Y }), marks = createPen(stage, { segs: 60, arcs: 130, glyphs: 40, order: 10 }), comet = createComet(stage, fx);
+  ship.setScale(SHIP_K); root.add(ship.object3d, mutes.object3d, stones.object3d, fx.object3d, preview.object3d, marks.object3d, comet.object3d);
   let on = false, base = null, st = null, hover = null, tick = 0, clock = 0, head = 0, lastKill = [30, 0], lastFlare = -9, lastTick = 0, scrubbing = false, met = false, acting = false;
   const recs = new Map(), glow = new Map(), v3 = new THREE.Vector3(), calm = () => stage.reducedMotion ? .35 : 1;
 
-  function rec(id, model, x, z, r, born) { let q = recs.get(id); if (!q || q.model !== model) { q = { id, model, x, z, r, y: FORM[model].y, heading: 0, life: born ? 0 : met ? 1 : .02, act: 0, open: 0, crack: 0, flash: 0, kick: 0, seed: (id * .6180339) % 1, idle: (id * .37) % 1, elite: false, alive: true, seen: 0, boss: false }; recs.set(id, q); } return q; }
+  function rec(id, model, x, z, r, born) { let q = recs.get(id); if (!q || q.model !== model) { q = { id, model, x, z, r, y: FORM[model]?.y ?? 5, heading: 0, life: born ? 0 : met ? 1 : .02, act: 0, open: 0, crack: 0, flash: 0, kick: 0, seed: (id * .6180339) % 1, idle: (id * .37) % 1, hop: 0, heard: 0, chord: 0, elite: false, alive: true, seen: 0, boss: false }; recs.set(id, q); } return q; }
   /** How far a Mute is into the blow it is about to strike: 0 at rest, 1 on the beat. */
   function strikeOf(m, bt, playing) {
     const acts = m.intent && m.intent.acts; if (!acts || !acts.length) return 0; let k = playing ? 0 : .32 + .1 * Math.sin(clock * 2.1 + m.id);
@@ -95,26 +96,43 @@ export function createBattleView(stage) {
       case 'mote': return clamp01(1.25 - (Math.hypot(m.x - h.x, m.z - h.z) - 6) / 26) * .85;
       case 'glutton': { const g = m.intent && m.intent.kind === 'eat' ? m.intent : null; return g ? clamp01(1.2 - (Math.hypot(g.x - m.x, g.z - m.z) - m.r) / 20) : .1; }
       case 'mirrorling': { let k = .12; for (const w of s.waves) if (w.src === 'echo' && w.srcId === m.id) k = Math.max(k, clamp01(1 - (s.tick - w.tick0) / 40)); return k; }
+      case 'eaves': return playing && s.tick < (m.leap || 0) ? 1 : 0;
+      case 'snuffer': { if (s.tick < (m.back || 0)) return 0; const d = Math.hypot(m.x, m.z) - s.star.r - m.r - 1.2; return clamp01(1 - d / 15); }
       case 'shroud': return .45 + .25 * Math.sin(clock * .8 + m.id); default: return strikeOf(m, bt, playing);
     }
   }
   /** When in the bar a boss part can be touched, allowing for the plan being looked at. */
   function openNow(m, p, bt, playing) { if (playing) return partOpen(m, p, bt) ? 1 : 0; const t = preview.tick; if (t === null) return .25; const held = preview.sim?.events.some(e => e.t === 'held' && e.id === m.id && e.bt <= t); if (p.needRest >= 0 && !held) return 0; for (let i = 0; i < p.open.length; i += 2) if (t >= p.open[i] && t < p.open[i + 1]) return .85; return 0; }
 
+  /** Which way the ear is cocked: at what it last heard, or while the bar is being written, at the first toll in the plan. */
+  function listening(m, playing) {
+    if (!playing && preview.active) for (const e of preview.sim.events) if (e.t === 'leap' && e.id === m.id) return Math.atan2(e.z - m.z, e.x - m.x);
+    return playing || s0(m) ? m.heading : m.intent?.angle ?? m.heading;
+  }
+  const s0 = m => Math.abs(m.vx) + Math.abs(m.vz) > .5;
+  /** A ring going by: every paper ear shivers as the front crosses it. */
+  function hears(s, x, z, t) {
+    for (const w of s.waves) {
+      if (w.team !== 'bell') continue; const r = w.speed * (t - w.tick0) / 60;
+      if (r > 1 && r < w.maxR && Math.abs(Math.hypot(x - w.x, z - w.z) - r) < 3.2) return true;
+    }
+    return false;
+  }
+
   function track(s, a, dt) {
     const playing = s.phase === 'play', bt = s.barTick + a, jump = Math.abs(s.tick + a - lastTick) > 14, fast = jump ? 60 : 1; lastTick = s.tick + a; for (const q of recs.values()) q.alive = false;
     for (const m of s.mutes) {
       const live = m.hp > 0, x = m.x + (playing ? (m.x - m.px) * a : 0), z = m.z + (playing ? (m.z - m.pz) * a : 0), solo = soloPart(m), q = rec(m.id, bodyOf(m), x, z, m.r, m.born === s.bar && s.bar > 0); q.alive = live; q.elite = m.elite; q.boss = m.boss; q.mute = m; q.part = solo ? m.parts[0] : null;
       if (live) { q.x = x; q.z = z; } q.r = ease(q.r, solo ? m.parts[0].r : m.boss ? (m.type === 'unsung' ? 8.5 : 7) : m.r, 6, dt); const line = m.intent && m.intent.kind === 'line';
-      const want = m.type === 'mirrorling' || m.boss ? Math.atan2(s.ship.z - z, s.ship.x - x) : line ? m.intent.angle : m.heading; q.heading = q.life < .1 || jump ? want : turnTo(q.heading, want, m.boss ? 1.6 : 7, dt);
-      q.act = ease(q.act, m.boss ? strikeOf(m, bt, playing) : actOf(m, s, bt, playing), 16 * fast, dt); q.crack = ease(q.crack, 1 - m.hp / m.hpMax, 5 * fast, dt); q.open = ease(q.open, solo ? openNow(m, m.parts[0], bt, playing) : 0, 9 * fast, dt);
+      const want = m.type === 'mirrorling' || m.boss ? Math.atan2(s.ship.z - z, s.ship.x - x) : line ? m.intent.angle : m.type === 'eaves' ? listening(m, playing) : m.type === 'snuffer' ? Math.atan2(-z, -x) : m.heading; q.heading = q.life < .1 || jump ? want : turnTo(q.heading, want, m.boss ? 1.6 : 7, dt);
+      q.act = ease(q.act, m.boss ? strikeOf(m, bt, playing) : actOf(m, s, bt, playing), (m.type === 'eaves' ? 13 : m.type === 'snuffer' ? 7 : 16) * fast, dt); if (m.type === 'eaves') { const left = playing ? (m.leap || 0) - s.tick - a : 0; q.hop = ease(q.hop, left > 9 ? 1 : 0, 9 * fast, dt); if (playing && hears(s, x, z, s.tick + a)) q.heard = 1; q.heard *= Math.exp(-dt * 4.5); } q.crack = ease(q.crack, 1 - m.hp / m.hpMax, 5 * fast, dt); q.open = ease(q.open, solo ? openNow(m, m.parts[0], bt, playing) : 0, 9 * fast, dt);
       if (m.boss && m.parts && !solo) for (const p of m.parts) { const up = p.hp > 0 && live, k = rec(p.id, partModel(m), p.x, p.z, p.r, false); k.alive = up; k.boss = true; k.mute = m; k.part = p; k.elite = false; if (up) { k.x = p.x + (playing ? (p.x - p.px) * a : 0); k.z = p.z + (playing ? (p.z - p.pz) * a : 0); } k.r = p.r; k.heading = Math.atan2(k.z - z, k.x - x); k.act = ease(k.act, q.act, 10 * fast, dt); k.open = ease(k.open, openNow(m, p, bt, playing), 9 * fast, dt); k.crack = ease(k.crack, 1 - p.hp / p.hpMax, 5 * fast, dt); }
     }
-    for (const q of recs.values()) { q.life = q.alive ? Math.min(1, q.life + dt * (jump ? 60 : q.boss ? .75 : 1.5)) : q.life - dt * (jump ? 60 : q.boss ? .55 : 1.05); q.flash *= Math.exp(-dt * 6); q.kick *= Math.exp(-dt * 5); q.idle += dt * (q.model === 'mote' ? .55 : q.model === 'needle' ? .3 : .17) * calm(); if (q.life <= 0 && !q.alive) recs.delete(q.id); }
+    for (const q of recs.values()) { q.life = q.alive ? Math.min(1, q.life + dt * (jump ? 60 : q.boss ? .75 : 1.5)) : q.life - dt * (jump ? 60 : q.boss ? .55 : 1.05); q.flash *= Math.exp(-dt * 6); q.kick *= Math.exp(-dt * 5); q.idle += dt * (q.model === 'mote' ? .55 : q.model === 'needle' ? .3 : q.model === 'snuffer' ? .16 + (q.mute ? Math.hypot(q.mute.vx, q.mute.vz) * .075 : 0) : .17) * calm(); if (q.life <= 0 && !q.alive) recs.delete(q.id); }
   }
 
   function drawEntities(s) {
-    mutes.begin(); for (const q of recs.values()) { const f = FORM[q.model], big = q.elite ? 1.2 : 1, up = q.kick; q.y = f.y * big + Math.sin(q.idle * TAU + q.seed * 9) * .35 * calm(); mutes.put(q.model, { x: q.x, z: q.z, y: q.y + up * 1.2, heading: q.heading, scale: q.r * f.k * (1 + up * .16), idle: q.idle, act: q.act, life: Math.max(0, q.life), crack: q.crack, flash: q.flash, seed: q.seed, open: q.open, hover: hover === q.id || (q.part && q.mute && hover === q.mute.id) ? 1 : 0, elite: q.elite, pitch: 0 }); }
+    mutes.begin(); for (const q of recs.values()) { const f = FORM[q.model]; if (!f) continue; const big = q.elite ? 1.2 : 1, up = q.kick; q.y = f.y * big + Math.sin(q.idle * TAU + q.seed * 9) * .35 * calm(); const shiver = q.heard > .02 ? Math.sin(clock * 74 + q.id) * q.heard * calm() : 0; mutes.put(q.model, { x: q.x, z: q.z, y: q.y + up * 1.2 + q.hop * 2.6, heading: q.heading + shiver * .07, scale: q.r * f.k * (1 + up * .16), idle: q.idle, act: q.act, life: Math.max(0, q.life), crack: q.crack, flash: q.flash, seed: q.seed, open: q.open, hover: hover === q.id || (q.part && q.mute && hover === q.mute.id) ? 1 : 0, elite: q.elite, pitch: shiver * .1 - q.hop * .16 }); }
     let few = 0; for (const m of s.mutes) if (m.hp > 0) few++; few = few <= 4;          // in a crowd the dotted courses say it better
     if (preview.active && !scrubbing) for (const m of s.mutes) if (m.hp > 0 && !m.boss && (few || hover === m.id)) { const p = preview.at(m.id), q = recs.get(m.id); if (!p || !q || Math.hypot(p[0] - m.x, p[1] - m.z) < m.r * .9) continue; mutes.put(q.model, { x: p[0], z: p[1], y: q.y, heading: q.heading, scale: q.r * FORM[q.model].k, idle: q.idle, act: q.act, life: 1, ghost: 1, seed: q.seed, elite: m.elite, dark: 0 }); }
     mutes.end();
@@ -148,11 +166,11 @@ export function createBattleView(stage) {
   }
 
   // A boss on stage before the battle has begun, for the film of its arrival. fold(i) is 0 folded .. 1 whole: 0 the body, 1.. its parts.
-  const offStage = () => { if (!acting) return; acting = false; mutes.begin(); mutes.end(); marks.object3d.visible = preview.object3d.visible = stones.object3d.visible = true; root.visible = on; ship.object3d.visible = on; };
+  const offStage = () => { if (!acting) return; acting = false; mutes.begin(); mutes.end(); comet.object3d.visible = false; marks.object3d.visible = preview.object3d.visible = stones.object3d.visible = true; root.visible = on; ship.object3d.visible = on; };
   stage.boss = {
     of: s => s?.mutes?.find(m => m.boss && m.hp > 0) || null,
     show(m, fold, { act = 0, flash = 0, open = 0, rise = 0, dt = 1 / 60 } = {}) {
-      acting = met = true; clock += dt; root.visible = true; ship.object3d.visible = marks.object3d.visible = preview.object3d.visible = stones.object3d.visible = false; const n = bodyOf(m), f = FORM[n], r = m.type === 'unsung' ? 8.5 : 7, idle = m.id * .37 % 1 + clock * .17 * calm(), seed = m.id * .6180339 % 1; mutes.begin();
+      acting = met = true; clock += dt; root.visible = true; comet.object3d.visible = false; ship.object3d.visible = marks.object3d.visible = preview.object3d.visible = stones.object3d.visible = false; const n = bodyOf(m), f = FORM[n], r = m.type === 'unsung' ? 8.5 : 7, idle = m.id * .37 % 1 + clock * .17 * calm(), seed = m.id * .6180339 % 1; mutes.begin();
       mutes.put(n, { x: m.x, z: m.z, y: f.y + rise + Math.sin(idle * TAU + seed * 9) * .35 * calm(), heading: Math.atan2(62 - m.z, -m.x), scale: r * f.k, idle, act, life: fold(0), flash, seed });
       if (!soloPart(m)) for (let i = 0; i < m.parts.length; i++) { const p = m.parts[i], l = fold(i + 1), q = FORM[partModel(m)]; mutes.put(partModel(m), { x: p.x, z: p.z, y: q.y + rise * .5, heading: Math.atan2(p.z - m.z, p.x - m.x), scale: p.r * q.k, idle: idle + i * .13, act, life: l, flash: Math.max(0, 1 - Math.abs(l - .5) * 4) * .7, open, seed: p.id * .6180339 % 1 }); }
       mutes.end(); fx.update(dt);
@@ -161,16 +179,20 @@ export function createBattleView(stage) {
     /** Off again. The battle that follows finds it already whole. */
     hide: offStage,
   };
+  /** Several can fall to one chord: their windows do not stand in each other's light. */
+  let paneAt = -9, paneX = 0, paneZ = 0; const openWindows = e => { if (clock - paneAt < .5 && Math.hypot(e.x - paneX, e.z - paneZ) < 13) return false; paneAt = clock; paneX = e.x; paneZ = e.z; return true; };
   const view = {
-    object3d: root, ship, mutes, fx, preview, marks,
-    begin(state) { takeStage(null); offStage(); on = true; base = st = state; root.visible = true; ship.object3d.visible = true; recs.clear(); glow.clear(); fx.clear(); hover = null; preview.show(state, null, null); head = state.ship.heading; tick = lastTick = state.tick; ship.setScale(SHIP_K).place(state.ship.x, SHIP_Y, state.ship.z, head); ship.windup(0); ship.setHull(state.ship.hull / state.ship.hullMax, 0); view.sync(state, 0, 1 / 60); met = false; },
+    object3d: root, ship, mutes, fx, preview, marks, comet,
+    /** Which ship is sailed. begin() reads it from the battle; this is for looking at them. */
+    setBell(id) { ship.setBell(id); preview.setBell(ship.kind); },
+    begin(state) { takeStage(null); offStage(); on = true; base = st = state; root.visible = true; ship.object3d.visible = true; recs.clear(); glow.clear(); fx.clear(); comet.clear(); view.setBell(state.loadout?.bell || 'bellwether'); hover = null; preview.show(state, null, null); head = state.ship.heading; tick = lastTick = state.tick; ship.setScale(SHIP_K).place(state.ship.x, SHIP_Y, state.ship.z, head); ship.windup(0); ship.setHull(state.ship.hull / state.ship.hullMax, 0); view.sync(state, 0, 1 / 60); met = false; },
     /** state as it should look, alpha the fraction of a tick past it. Works for a replayed or scrubbed state too. */
     sync(state, alpha, dt) {
       if (!on) return; st = state; const a = alpha > 1 ? alpha - Math.floor(alpha) : alpha || 0, h = state.ship, playing = state.phase === 'play'; tick = state.tick + a; clock += dt; scrubbing = preview.active && state !== base;
       if (stage.quality !== quality) { quality = stage.quality; ship.setQuality(quality); fx.setQuality(quality); }
       const x = h.x + (playing ? (h.x - h.px) * a : 0), z = h.z + (playing ? (h.z - h.pz) * a : 0), was = head; head = scrubbing ? h.heading : turnTo(head, h.heading, 9, dt); ship.place(x, SHIP_Y, z, head); ship.motion(h.vx, h.vz, dt > 0 && !scrubbing ? Math.max(-2, Math.min(2, Math.atan2(Math.sin(head - was), Math.cos(head - was)) / dt)) : 0); ship.setHull(h.hull / h.hullMax);
       let w = 0; if (playing && state.plan) for (let i = 0; i < 4; i++) { const q = state.plan.slots[i], d = i * 60 - state.barTick - a; if (q && q.type === 'toll' && d > 0 && d < 26) w = Math.max(w, 1 - d / 26); } ship.windup(w);
-      preview.hold(scrubbing ? state.barTick : held); preview.quiet(scrubbing); track(state, a, dt); fx.setWaves(state.waves, tick, playing || scrubbing ? 1 : .3); drawEntities(state); drawMarks(state);
+      preview.hold(scrubbing ? state.barTick : held); preview.quiet(scrubbing); track(state, a, dt); comet.sync(state, a, dt, { playing, live: !scrubbing, calm: calm() }); const q2 = state.star2; if (q2) { const an = q2.a + (playing ? q2.w * a / 60 : 0); stage.env.setStar2?.(Math.cos(an) * q2.d, Math.sin(an) * q2.d, Math.min(1, state.star.kindle / (state.star.need || 1))); } fx.setWaves(state.waves, tick, playing || scrubbing ? 1 : .3); drawEntities(state); drawMarks(state);
     },
     event(e) {
       if (!on || !e) return; const q = e.id ? recs.get(e.part || e.id) : null, h = st.ship, R = Math.random;
@@ -180,10 +202,14 @@ export function createBattleView(stage) {
         case 'chime': fx.burst(e.x, 3, e.z, 40, 9, { life: 1 }); break;
         case 'gong': case 'planet': { const w = e.wave; fx.burst(w.x, 3, w.z, 42, 14, { flat: true, up: .3, life: .9, size: .22 }); break; }
         case 'glint': case 'reflect': fx.burst(e.x, 3, e.z, 26, 12, { life: .6 }); if (q) q.flash = .8; break;
-        case 'hit': if (q) { q.flash = e.shut ? .35 : 1; q.kick = e.shut ? .2 : .7; } if (e.shut) { fx.seal(e.x, 1, e.z, 6, .8, 0, 3); break; } if (e.chord >= 2) { const n = Math.min(5, e.chord); fx.seal(e.x, .9, e.z, 6 + n * 3.4, 1.15 + n * .24, n, 0); fx.burst(e.x, 3, e.z, 50 + n * 46, 12 + n * 5, { life: 1 + n * .18, size: .2 + n * .04 }); stage.rig.punch(0, { x: e.x, z: e.z });
+        case 'hit': if (q) { q.chord = e.chord; q.flash = e.shut ? .35 : 1; q.kick = e.shut ? .2 : .7; } if (e.shut) { fx.seal(e.x, 1, e.z, 6, .8, 0, 3); break; } if (e.chord >= 2) { const n = Math.min(5, e.chord); fx.seal(e.x, .9, e.z, 6 + n * 3.4, 1.15 + n * .24, n, 0); fx.burst(e.x, 3, e.z, 40 + n * 30, 12 + n * 5, { life: .9 + n * .14, size: .2 + n * .02 }); stage.rig.punch(0, { x: e.x, z: e.z });
           if (n >= 3 && clock - lastFlare > .35) { // three or more rings through one place: the loudest thing there is
-            lastFlare = clock; const c = calm(); fx.seal(e.x, 1.4, e.z, (24 + n * 9) * (.6 + .4 * c), .85 + n * .16, n, 4); stage.env.shock(e.x, e.z, { power: .9 + n * .22, speed: 62, maxR: 38 + n * 12, team: 'bell', trail: .9 }); fx.burst(e.x, 2, e.z, 60 + n * 40, 34 + n * 6, { flat: true, up: .16, life: 1.2 + n * .12, size: .26 + n * .05, drag: 2.2 }); } } else fx.burst(e.x, 3, e.z, 34, 12, { life: .8 }); break;
-        case 'kill': lastKill = [e.x, e.z]; fx.unfold(e.x, 3, e.z, q ? q.r : 3); stage.env.shock(e.x, e.z, { power: e.elite ? 1 : .6, speed: 44, maxR: e.elite ? 40 : 26, team: 'bell', trail: .6 }); break;
+            lastFlare = clock; const c = calm(); fx.seal(e.x, 1.4, e.z, (24 + n * 9) * (.6 + .4 * c), .85 + n * .16, n, 4); stage.env.shock(e.x, e.z, { power: .7 + n * .14, speed: 62, maxR: 34 + n * 10, team: 'bell', trail: .6 }); fx.burst(e.x, 2, e.z, 50 + n * 26, 34 + n * 6, { flat: true, up: .16, life: 1 + n * .1, size: .22 + n * .02, drag: 2.2 }); } } else fx.burst(e.x, 3, e.z, 34, 12, { life: .8 }); break;
+        case 'kill': { // as loud as the chord that did it: a sigh, a folding out, then a window for three, four, and the whole choir
+          lastKill[0] = e.x; lastKill[1] = e.z; const n = Math.min(5, e.chord || 1), r = q ? q.r : 3, grand = e.elite || n >= 3, y = q ? q.y * .7 : 3;
+          if (n < 2 && !e.elite) fx.sigh(e.x, y, e.z, r); else fx.unfold(e.x, 3, e.z, r, n < 3 ? .55 : .5 + n * .1);
+          if (n >= 3 && openWindows(e)) fx.window(e.x, e.z, n, [20, 26, 36][n - 3] * (stage.reducedMotion ? .85 : 1), [1.0, 1.2, 1.55][n - 3]);
+          stage.env.shock(e.x, e.z, { power: grand ? .75 : n < 2 ? .28 : .5, speed: 44, maxR: grand ? 34 : n < 2 ? 15 : 24, team: 'bell', trail: .5 }); break; }
         case 'kindle': fx.feed(lastKill[0], lastKill[1], 26 + 16 * (e.add || 1), st.star.r); break;
         case 'ignite': fx.burst(0, 6, 0, 500, 60, { life: 2, size: .4, spread: st.star.r }); break;
         case 'hurt': ship.hurt(.45 + .25 * e.dmg); fx.seal(ship.state.x, SHIP_Y + 1.4, ship.state.z, 8 + e.dmg * 1.6, 1, 0, 1); fx.burst(ship.state.x, SHIP_Y + 1, ship.state.z, 60, 15, { hue: 1, life: .9 }); break;
@@ -200,16 +226,33 @@ export function createBattleView(stage) {
         case 'spawn': for (let i = 0; i < 8; i++) fx.scrap(e.x, 3, e.z, (R() - .5) * 8, 2 + R() * 4, (R() - .5) * 8, 1.1, .35); break;
         case 'phase': { const b = q || { x: 0, z: 0 }; fx.unfold(b.x, 6, b.z, 9); stage.env.shock(b.x, b.z, { power: 1.6, speed: 52, maxR: 70, team: 'mute' }); break; }
         case 'held': { const b = q; if (b) fx.seal(b.x, 1, b.z, 15, 1.6, 0, 2); break; }
-        case 'snuff': fx.burst(0, 4, 0, 60, 10, { hue: 3, life: 1.4, fall: 2, spread: st.star.r }); break;
+        case 'leap': if (q) {
+          q.kick = .55; const l = Math.hypot(e.x - q.x, e.z - q.z) || 1;
+          for (let i = 0; i < 5; i++) fx.scrap(q.x, 1.5, q.z, -(e.x - q.x) / l * (6 + R() * 8) + (R() - .5) * 7, 1 + R() * 4, -(e.z - q.z) / l * (6 + R() * 8) + (R() - .5) * 7, .9, .28);
+        }
+        break;
+        case 'comet': stage.env.shock(e.x0, e.z0, { power: .8, speed: 40, maxR: 34, team: 'bell', trail: .8 });
+        fx.burst(e.x0, 4, e.z0, 70, 18, { life: 1.2, hue: 1 }); break;
+        case 'cometHit': { fx.seal(e.x, 1.2, e.z, 11, .9, 0, 1); fx.burst(e.x, 3, e.z, 90, 26, { flat: true, up: .3, hue: 1, life: .9, size: .28 }); fx.burst(e.x, 3, e.z, 70, 17, { life: 1.2, size: .28 }); for (let i = 0; i < 9; i++) fx.scrap(e.x, 3, e.z, (R() - .5) * 22, 3 + R() * 8, (R() - .5) * 22, 1.2, .38); const b = e.id ? recs.get(e.id) : null; if (b) { b.kick = 1; b.flash = 1; } stage.rig.punch(0, { x: e.x, z: e.z }); break; }
+        case 'snuff': if (e.id) {
+          if (q) { q.kick = .9; q.act = 1; }
+          fx.pinch(q ? q.x : 9, 8, q ? q.z : 0, e.lost || 1, st.star.r);
+          fx.seal(0, 1, 0, st.star.r * 1.7, 1.1, 0, 1); break;
+        }
+        fx.burst(0, 4, 0, 60, 10, { hue: 3, life: 1.4, fall: 2, spread: st.star.r }); break;
         case 'fade': { const g = st.gongs.find(v => v.id === e.id); if (g) fx.burst(g.x, 3, g.z, 30, 5, { life: 1.4 }); glow.delete(e.id); break; }
         case 'lastLight': ship.flash(1); fx.seal(h.x, 1, h.z, 15, 2, 0, 2); break;
         case 'vigil': case 'refrain': ship.hum(.9); ship.flash(.4); break; case 'pressure': fx.burst(h.x, 6, h.z, 40, 9, { hue: 3, life: 1.2, fall: -7 }); break;
         default: break;
       }
     },
-    end() { on = false; root.visible = false; ship.object3d.visible = false; preview.show(st, null, null); recs.clear(); glow.clear(); fx.setWaves([], 0); fx.clear(); base = null; },
+    end() { on = false; root.visible = false; ship.object3d.visible = false; preview.show(st, null, null); recs.clear(); glow.clear(); fx.setWaves([], 0); fx.clear(); comet.clear(); stage.env.setStar2?.(); base = null; },
     /** sim from simulateBar and the plan behind it; null puts the pen down. */
     showPreview(sim, plan) { if (!on && sim) return; preview.show(base || st, sim, plan); },
+    /** Where the numbered beats and their sounds stand on the page, for whatever must not cover them. */
+    beatSpots: () => preview.spots(),
+    /** The lowest line on the page that the beats may reach: the top of the sentence. */
+    setFloor(y) { preview.floor = y; },
     /** Hold the ghosts at a tick of the bar, or null to let them play. */
     setGhostTime(t) { held = t; }, get ghostTick() { return preview.tick; },
     setHover(id) { hover = id; },
@@ -223,6 +266,6 @@ export function createBattleView(stage) {
     get active() { return on; },
     dispose() { layer.dispose(); },
   };
-  let held = null; const layer = { object3d: root, update(dt, t) { if (!on) return; ship.update(dt, t); fx.update(dt); preview.update(dt); }, dispose() { ship.dispose(); mutes.dispose(); stones.dispose(); fx.dispose(); preview.dispose(); marks.dispose(); } };
+  let held = null; const layer = { object3d: root, update(dt, t) { if (!on) return; ship.update(dt, t); fx.update(dt); preview.update(dt); }, dispose() { ship.dispose(); mutes.dispose(); stones.dispose(); fx.dispose(); preview.dispose(); marks.dispose(); comet.dispose(); } };
   root.visible = false; ship.object3d.visible = false; stage.add(layer); return view;
 }

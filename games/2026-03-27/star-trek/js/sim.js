@@ -20,6 +20,28 @@ export const THRUST = 16, THRUST_TICKS = 72, DRAG = 0.55, SHIP_R = 3;
 export const SHROUD_R = 16;
 export const RING = { hush: 70, hushElite: 82, echo: 36, echoElite: 48, belch: 40, caesura1: 64, caesura2: 84, mask: 56, listener: 66, verse: 58, cry: 90, lineHalf: 3 };
 export const PRESSURE_BAR = 12;
+// The three bells. bellwether is the first edition exactly; the others say only how they differ from it.
+// toll: added to a toll's power (never below 1). tollR: how far a toll carries. lance: added to a lance. helm: thrust.
+// hang: a chime rings as it is hung.
+export const BELL_RULES = {
+  bellwether: { toll: 0, tollR: TOLL_R, lance: 0, helm: 1, hang: false },
+  carillon: { toll: -1, tollR: TOLL_R, lance: 0, helm: 1, hang: true },
+  tocsin: { toll: 0, tollR: 65, lance: 2, helm: 0.9, hang: false },
+};
+const bellOf = (s) => BELL_RULES[s.loadout.bell] || BELL_RULES.bellwether;
+const helmOf = (s) => (s.ot.silk_sails ? THRUST * 1.5 : THRUST) * bellOf(s).helm;
+
+// The four skies.
+export const SKY_RULES = {
+  answerTicks: 120, answerR: 44,                 // echo: how late the answer comes, and how far it carries
+  tideW: 0.05,                                   // tide: radians a second, about 11 degrees a bar
+  cometEvery: 3, cometR: 4.5, cometMute: 3, cometShip: 2, cometWake: 12,   // wake: how near a stone must be to ring
+  twinR: 3, twinGap: 11, twinW: 0.22,            // twin: its size, how far out it goes round, radians a second
+};
+// An Eavesdrop leaps this fast and for at most this long; it stops where the sound came from if that is nearer.
+// `reach` is what a full leap covers in the open, with the few paces it slides on landing. It is told to the player.
+export const LEAP = { speed: 46, ticks: 46, reach: 40, bite: 2, crash: 2 };
+export const SNUFF = { take: 3, rest: 240 };     // what a Snuffer pinches out, and how long it backs away for
 export const COSTS = { toll: 2, lance: 2, chime: 1 };
 export const CHORD_NAMES = ['', '', 'dyad', 'triad', 'tetrad', 'full choir'];
 export const chordName = (n) => (n < 2 ? '' : CHORD_NAMES[Math.min(n, 5)]);
@@ -31,6 +53,8 @@ export const MUTE_BASE = {
   shroud:     { name: 'Shroud', hp: 5, r: 4.0, speed: 7, accel: 6 },
   glutton:    { name: 'Glutton', hp: 6, r: 4.2, speed: 8, accel: 7 },
   mirrorling: { name: 'Mirrorling', hp: 3, r: 2.8, speed: 12, accel: 10 },
+  eaves:      { name: 'Eavesdrop', hp: 4, r: 3.0, speed: 26, accel: 60 },
+  snuffer:    { name: 'Snuffer', hp: 4, r: 2.8, speed: 9, accel: 7 },
   caesura:    { name: 'The Caesura', hp: 24, r: 7.0, speed: 5, accel: 4 },
   unsung:     { name: 'The Unsung', hp: 68, r: 8.5, speed: 4, accel: 3 },
 };
@@ -94,7 +118,7 @@ function makeMute(s, d) {
     id: s.nextId++, type: d.type, name: d.name || b.name, x: fin(d.x), z: fin(d.z), px: fin(d.x), pz: fin(d.z), vx: 0, vz: 0,
     heading: ang(-d.z, -d.x), hp, hpMax: hp, r: d.r || (d.elite ? b.r * 1.35 : b.r), speed: b.speed * (d.elite ? 1.1 : 1),
     elite: !!d.elite, boss: d.type === 'caesura' || d.type === 'unsung', chordN: 0, chordT: -999, biteAt: 0, hitAt: -999,
-    ate: 0, crashAt: 0, scale: 1, echoed: false, born: s.bar, intent: null, parts: null, phaseN: 0, held: false, hits: 0,
+    ate: 0, crashAt: 0, scale: 1, echoed: false, born: s.bar, leap: 0, back: 0, intent: null, parts: null, phaseN: 0, held: false, hits: 0,
   };
   if (m.boss) { m.elite = false; m.scale = d.scale || 1; m.r = b.r; bossPhase(s, m, 1); m.hpMax = m.hp; }
   s.mutes.push(m);
@@ -104,7 +128,7 @@ function makeMute(s, d) {
 export function createBattle(spec, loadout = {}) {
   const lo = {
     overtones: (loadout.overtones || []).slice(), hullMax: loadout.hullMax || 10, breathMax: loadout.breathMax || 6,
-    breathStart: loadout.breathStart == null ? 4 : loadout.breathStart, difficulty: loadout.difficulty || spec.difficulty || 'true',
+    breathStart: loadout.breathStart == null ? 4 : loadout.breathStart, difficulty: loadout.difficulty || spec.difficulty || 'true', bell: loadout.bell || 'bellwether',
   };
   lo.hull = loadout.hull == null ? lo.hullMax : loadout.hull;
   const ot = {};
@@ -112,7 +136,7 @@ export function createBattle(spec, loadout = {}) {
   if (ot.deep_lungs) lo.breathMax += 2;
   const st = spec.star || {};
   const s = {
-    version: VERSION, tick: 0, bar: 0, barTick: 0, phase: 'plan', how: null, rng: (spec.seed | 0) || 1, nextId: 1,
+    version: VERSION, tick: 0, bar: 0, barTick: 0, phase: 'plan', how: null, rng: (spec.seed | 0) || 1, nextId: 1, sky: spec.sky || null, tide: null, comet: null, star2: null,
     ship: {
       x: fin(spec.ship ? spec.ship.x : 0), z: fin(spec.ship ? spec.ship.z : 58), px: 0, pz: 0, vx: 0, vz: 0, heading: 0, r: SHIP_R,
       hull: lo.hull, hullMax: lo.hullMax, breath: Math.min(lo.breathMax, lo.breathStart), breathMax: lo.breathMax, bumpUntil: 0, tollAt: -999,
@@ -135,12 +159,99 @@ export function createBattle(spec, loadout = {}) {
     else makeMute(s, m);
   }
   for (const m of s.mutes) if (m.boss) s.star.sealed = true;
+  beginSky(s);
   planIntents(s);
   return s;
 }
 
+// ------------------------------------------------------------------ skies
+/** A stream of its own for the weather, so that a sky never disturbs what the Mutes decide. */
+const skyRng = (s, salt) => ({ rng: (s.meta.seed ^ Math.imul(salt + 1, 0x9E3779B1)) | 0 });
+
+function beginSky(s) {
+  const R = SKY_RULES, q = skyRng(s, 0), side = rnd(q) < 0.5 ? -1 : 1;
+  if (s.sky === 'tide') s.tide = { w: side * R.tideW * (0.9 + rnd(q) * 0.2) };
+  else if (s.sky === 'comet') s.comet = nextComet(s, R.cometEvery - 1);
+  else if (s.sky === 'twin') {
+    let d = s.star.r + R.twinGap;                // tucked in a little if a world stands close
+    for (const p of s.planets) d = Math.min(d, hyp(p.x, p.z) - p.r - R.twinR - 1.5);
+    d = Math.max(d, s.star.r + R.twinR + 1);
+    const a = rnd(q) * 2 * Math.PI - Math.PI;
+    s.star2 = { x: 0, z: 0, px: 0, pz: 0, r: R.twinR, d, a, w: side * R.twinW, lastK: -999 };
+    placeStar2(s.star2); s.star2.px = s.star2.x; s.star2.pz = s.star2.z;
+  }
+}
+function placeStar2(q) { q.x = Math.cos(q.a) * q.d; q.z = Math.sin(q.a) * q.d; }
+
+/** Where the second star will be `ticks` from now: {x,z}, or null. */
+export function star2In(s, ticks) {
+  const q = s.star2; if (!q) return null;
+  const a = q.a + q.w * ticks * DT; return { x: Math.cos(a) * q.d, z: Math.sin(a) * q.d };
+}
+
+/** The next pass of the comet: a straight road across the sky that misses the star and, if it can, every world. */
+function nextComet(s, bar) {
+  const R = SKY_RULES, q = skyRng(s, 100 + bar), r = R.cometR; let best = null, bs = -1e9;
+  for (let k = 0; k < 24; k++) {
+    const a = rnd(q) * 2 * Math.PI, off = s.star.r + r + 4 + rnd(q) * 38, dx = Math.cos(a), dz = Math.sin(a);
+    const half = Math.sqrt(104 * 104 - off * off), cx = -dz * off, cz = dx * off;
+    let room = 0;
+    for (const p of s.planets) room = Math.min(room, Math.abs((p.x - cx) * -dz + (p.z - cz) * dx) - p.r - r - 1);
+    if (room > bs) { bs = room; best = { bar, x0: cx - dx * half, z0: cz - dz * half, x1: cx + dx * half, z1: cz + dz * half, bt0: 30, bt1: 210, r, hit: [] }; }
+    if (room === 0) break;
+  }
+  return best;
+}
+/** Where a comet is at a tick of its bar: {x,z}, or null while it is not in the sky. */
+export function cometAt(c, barTick) {
+  if (!c || barTick < c.bt0 || barTick > c.bt1) return null;
+  const f = (barTick - c.bt0) / (c.bt1 - c.bt0);
+  return { x: c.x0 + (c.x1 - c.x0) * f, z: c.z0 + (c.z1 - c.z0) * f };
+}
+
+function moveComet(s) {
+  const c = s.comet, h = s.ship; if (c.bar !== s.bar) return;
+  if (s.barTick === c.bt0 && !s.quiet) ev(s, { t: 'comet', on: true, x0: c.x0, z0: c.z0, x1: c.x1, z1: c.z1, bt0: c.bt0, bt1: c.bt1 });
+  const at = cometAt(c, s.barTick + 1); if (!at) return;       // everything else has already moved this tick
+  const near = (e, R) => (e.x - at.x) ** 2 + (e.z - at.z) ** 2 < R * R;
+  if (!c.hit.includes(0) && near(h, h.r + c.r)) {
+    c.hit.push(0); shoved(h, at, 14);
+    if (!s.quiet) ev(s, { t: 'cometHit', id: 0, x: h.x, z: h.z });
+    hurtShip(s, SKY_RULES.cometShip, 'comet', at.x, at.z);
+  }
+  for (let i = 0, n = s.mutes.length; i < n; i++) {
+    const m = s.mutes[i]; if (m.hp <= 0 || m.boss || c.hit.includes(m.id) || !near(m, m.r + c.r)) continue;
+    c.hit.push(m.id); shoved(m, at, 14); s.stats.lured++;
+    if (!s.quiet) ev(s, { t: 'cometHit', id: m.id, x: m.x, z: m.z });
+    hitMute(s, m, SKY_RULES.cometMute, 1, 'comet', m.x, m.z, null);
+  }
+  for (let i = 0, n = s.gongs.length; i < n; i++) {
+    const g = s.gongs[i]; if (c.hit.includes(g.id) || !near(g, SKY_RULES.cometWake)) continue;
+    c.hit.push(g.id); ringGong(s, g, 1, s.tick);
+  }
+}
+function shoved(e, from, v) {
+  const dx = e.x - from.x, dz = e.z - from.z, d = hyp(dx, dz) || 1;
+  e.vx += dx / d * v; e.vz += dz / d * v;
+}
+
+/** One tick of the slow tide on a thing that has just moved. Distances from the star do not change. */
+let TW = 0, TC = 1, TS = 0;                       // the last tide's turn per tick, worked out once
+function turnOf(s) { const w = s.tide.w; if (w !== TW) { TW = w; TC = Math.cos(w * DT); TS = Math.sin(w * DT); } }
+function drift(s, e) { turnOf(s); const x = e.x; e.x = x * TC - e.z * TS; e.z = x * TS + e.z * TC; }
+
+/** A stone or chime under a tide: its own slow round, and the tide's. A world in the way stops it. */
+function drifting(s, g) {
+  g.vx = -g.z * g.w; g.vz = g.x * g.w; g.px = g.x; g.pz = g.z; g.x += g.vx * DT; g.z += g.vz * DT; drift(s, g);
+  for (const p of s.planets) {
+    const dx = g.x - p.x, dz = g.z - p.z, R = p.r + g.r + 1; if (dx * dx + dz * dz >= R * R) continue;
+    g.x = g.px; g.z = g.pz; if (g.w * s.tide.w > 0 || Math.abs(g.w) > Math.abs(s.tide.w)) g.w = -g.w;
+    break;
+  }
+}
+
 function addGong(s, x, z, kind, w, r) {
-  const g = { id: s.nextId++, x: fin(x), z: fin(z), px: fin(x), pz: fin(z), vx: fin(-z * w), vz: fin(x * w), w: w + 0, r: r || 2, kind, barsLeft: kind === 'chime' ? CHIME_BARS : -1, silencedUntil: 0, lastRing: -999, fedBar: -1 };
+  const g = { id: s.nextId++, x: fin(x), z: fin(z), px: fin(x), pz: fin(z), vx: fin(-z * w), vz: fin(x * w), w: w + 0, r: r || 2, kind, barsLeft: kind === 'chime' ? CHIME_BARS : -1, silencedUntil: 0, lastRing: -999, fedBar: -1, fedBar2: -1 };
   s.gongs.push(g);
   return g;
 }
@@ -161,22 +272,26 @@ function cloneMute(m) {
   // written out in full so that every copy has the same hidden class, wherever the original came from (a save, a spec, a split)
   const c = {
     id: m.id, type: m.type, name: m.name, x: m.x, z: m.z, px: m.px, pz: m.pz, vx: m.vx, vz: m.vz, heading: m.heading, hp: m.hp, hpMax: m.hpMax, r: m.r, speed: m.speed,
-    elite: m.elite, boss: m.boss, chordN: m.chordN, chordT: m.chordT, biteAt: m.biteAt, hitAt: m.hitAt, ate: m.ate, crashAt: m.crashAt, scale: m.scale, echoed: m.echoed, born: m.born,
+    elite: m.elite, boss: m.boss, chordN: m.chordN, chordT: m.chordT, biteAt: m.biteAt, hitAt: m.hitAt, ate: m.ate, crashAt: m.crashAt, scale: m.scale, echoed: m.echoed, born: m.born, leap: m.leap || 0, back: m.back || 0,
     intent: m.intent, parts: null, phaseN: m.phaseN, held: m.held, hits: m.hits,      // intents are replaced, never mutated
   };
   if (m.parts) { c.parts = []; for (let i = 0; i < m.parts.length; i++) c.parts.push(clonePart(m.parts[i])); }
   return c;
 }
 const clonePart = (p) => ({ id: p.id, name: p.name, hp: p.hp, hpMax: p.hpMax, r: p.r, dist: p.dist, a: p.a, x: p.x, z: p.z, px: p.px, pz: p.pz, open: p.open, beats: p.beats, needRest: p.needRest, needChord: p.needChord, chordN: p.chordN, chordT: p.chordT });
-const cloneGong = (g) => ({ id: g.id, x: g.x, z: g.z, px: g.px, pz: g.pz, vx: g.vx, vz: g.vz, w: g.w, r: g.r, kind: g.kind, barsLeft: g.barsLeft, silencedUntil: g.silencedUntil, lastRing: g.lastRing, fedBar: g.fedBar });
+const cloneGong = (g) => ({ id: g.id, x: g.x, z: g.z, px: g.px, pz: g.pz, vx: g.vx, vz: g.vz, w: g.w, r: g.r, kind: g.kind, barsLeft: g.barsLeft, silencedUntil: g.silencedUntil, lastRing: g.lastRing, fedBar: g.fedBar, fedBar2: g.fedBar2 == null ? -1 : g.fedBar2 });
 const clonePlanet = (p) => ({ id: p.id, x: p.x, z: p.z, r: p.r, gm: p.gm, kind: p.kind, rings: p.rings, name: p.name, seed: p.seed, lastRing: p.lastRing });
 const cloneShip = (h) => ({ x: h.x, z: h.z, px: h.px, pz: h.pz, vx: h.vx, vz: h.vz, heading: h.heading, r: h.r, hull: h.hull, hullMax: h.hullMax, breath: h.breath, breathMax: h.breathMax, bumpUntil: h.bumpUntil, tollAt: h.tollAt });
+// skies are missing altogether from battles saved by the first edition
+const cloneTide = (q) => (q ? { w: q.w } : null);
+const cloneComet = (c) => (c ? { bar: c.bar, x0: c.x0, z0: c.z0, x1: c.x1, z1: c.z1, bt0: c.bt0, bt1: c.bt1, r: c.r, hit: c.hit.slice() } : null);
+const cloneStar2 = (q) => (q ? { x: q.x, z: q.z, px: q.px, pz: q.pz, r: q.r, d: q.d, a: q.a, w: q.w, lastK: q.lastK } : null);
 function cloneList(a, f) { const o = []; for (let i = 0; i < a.length; i++) o.push(f(a[i])); return o; }
 
 /** Deep copy (static shared data such as loadout and intents is shared by reference; it is never mutated). */
 export function cloneState(s) {
   return {
-    version: s.version, tick: s.tick, bar: s.bar, barTick: s.barTick, phase: s.phase, how: s.how, rng: s.rng, nextId: s.nextId, ship: cloneShip(s.ship), star: { ...s.star },
+    version: s.version, tick: s.tick, bar: s.bar, barTick: s.barTick, phase: s.phase, how: s.how, rng: s.rng, nextId: s.nextId, sky: s.sky || null, tide: cloneTide(s.tide), comet: cloneComet(s.comet), star2: cloneStar2(s.star2), ship: cloneShip(s.ship), star: { ...s.star },
     planets: cloneList(s.planets, clonePlanet), gongs: cloneList(s.gongs, cloneGong), mutes: cloneList(s.mutes, cloneMute), waves: cloneList(s.waves, cloneWave),
     arrivals: s.arrivals.slice(), queue: s.queue.slice(), plan: clonePlan(s.plan), lastPlan: clonePlan(s.lastPlan), loadout: s.loadout, ot: s.ot,
     bar1: { ...s.bar1 }, once: { ...s.once }, pressure: s.pressure, dmg: s.dmg, meta: s.meta, stats: { ...s.stats, chords: s.stats.chords.slice() }, quiet: false, events: [],
@@ -269,6 +384,15 @@ function ringGong(s, g, gen, tick0) {
   return true;
 }
 
+/** An Eavesdrop leaps when a toll reaches it, toward where the toll was rung. The Big Ear leaps at stones and chimes too. */
+function overhear(s, w, m) {
+  if (w.src !== 'toll' && !(m.elite && w.src === 'gong' && s.tick >= m.leap)) return;
+  const dx = w.x - m.x, dz = w.z - m.z, d = hyp(dx, dz); if (d < 2) return;
+  m.vx = dx / d * LEAP.speed; m.vz = dz / d * LEAP.speed; m.heading = ang(dz, dx);
+  m.leap = s.tick + 1 + Math.min(LEAP.ticks, Math.max(6, Math.ceil(d / LEAP.speed * 60)));
+  if (!s.quiet) ev(s, { t: 'leap', id: m.id, x: w.x, z: w.z });
+}
+
 function muteRing(s, m, x, z, maxR, dmg, src) {
   const w = addWave(s, 'mute', x, z, s.tick, MUTE_SPEED, maxR, 0, maxR, 0, 0, src || 'ring', m.id, dmg);
   if (!s.quiet) ev(s, { t: 'muteRing', id: m.id, wave: w, x, z });
@@ -296,7 +420,7 @@ function shrouded(s, m) {
 
 function hitMute(s, m, dmg, chord, how, x, z, part) {
   if (m.hp <= 0) return 0;
-  const guard = !m.boss && how !== 'nova' && how !== 'crash' ? shrouded(s, m) : 0;
+  const guard = !m.boss && how !== 'nova' && how !== 'crash' && how !== 'comet' ? shrouded(s, m) : 0;
   let d = Math.max(0, dmg - guard);
   let shut = false;
   if (m.boss) {
@@ -364,11 +488,13 @@ function hurtShip(s, dmg, source, x, z) {
   if (s.ot.sympathetic_hull && h.hull > 0) bellWave(s, h.x, h.z, s.tick + 1, 60, 2, 0, 'hull', 0);
 }
 
-function kindle(s, n) {
+function kindle(s, n, two) {
   const st = s.star;
   if (st.lit) return;
   st.kindle += n; s.stats.kindled += n;
-  if (!s.quiet) ev(s, { t: 'kindle', n: st.kindle, need: st.need, add: n });
+  if (s.quiet) return;
+  const e = { t: 'kindle', n: st.kindle, need: st.need, add: n }; if (two) e.two = true;
+  ev(s, e);
 }
 
 function ignite(s) {
@@ -404,6 +530,7 @@ function waveStrike(s, w, m, x, z, d, part) {
   if (m.type === 'mirrorling') p += 1;
   if (s.ot.swell && w.src === 'toll' && !m.boss) { const k = 11 / (d || 1); m.vx += (x - w.x) * k; m.vz += (z - w.z) * k; }
   hitMute(s, m, p, n, 'wave', x, z, part);
+  if (m.type === 'eaves' && m.hp > 0) overhear(s, w, m);
 }
 function shadowPlanetFor(s, w, x, z) {
   if (s.planets.length === 0) return false;
@@ -414,7 +541,8 @@ function shadowPlanetFor(s, w, x, z) {
 // ------------------------------------------------------------------ player actions
 function toll(s, i) {
   const h = s.ship, o = s.ot, b = s.bar1;
-  let p = TOLL_POWER, far = TOLL_FAR, R = TOLL_R, sp = BELL_SPEED;
+  const bell = bellOf(s);
+  let p = Math.max(1, TOLL_POWER + bell.toll), far = TOLL_FAR, R = bell.tollR, sp = BELL_SPEED;
   if (o.long_decay) { far = 65; R = 110; }
   if (o.tenuto) sp = 25;
   if (o.fermata && i === 3) p++;
@@ -425,6 +553,8 @@ function toll(s, i) {
   h.tollAt = s.tick; b.tolls++; s.stats.tolls++;
   if (!s.quiet) ev(s, { t: 'toll', slot: i, x: h.x, z: h.z, power: p });
   addWave(s, 'bell', h.x, h.z, s.tick, sp, R, p, far, Math.max(1, p - 1), 0, 'toll', 0, 0);
+  const echo = s.sky === 'echo', anti = o.antiphon && b.tolls === 1;
+  if (echo || anti) s.queue.push({ tick: s.tick + SKY_RULES.answerTicks, k: 'wave', x: -h.x, z: -h.z, ship: false, R: SKY_RULES.answerR, p: echo && anti ? 2 : 1, src: 'answer' });
   if (o.second_harmonic) s.queue.push({ tick: s.tick + 60, k: 'wave', x: 0, z: 0, ship: true, R: 60, p: 1 });
   if (o.shepherd) for (const g of s.gongs) {
     const dx = h.x - g.x, dz = h.z - g.z, d = hyp(dx, dz);
@@ -443,6 +573,7 @@ function strikePart(m, x, z, dx, dz) { // nearest part along a ray; returns enco
 let HITP = null;
 
 function lance(s, i, angle) {
+  const base = LANCE_POWER + bellOf(s).lance + (s.ot.hot_iron && kindAt(s.plan.slots, i - 1) === 'toll' ? 2 : 0);
   const h = s.ship, o = s.ot, pts = [[h.x, h.z]], hits = [];
   let x = h.x, z = h.z, dx = Math.cos(angle), dz = Math.sin(angle), left = LANCE_RANGE, bonus = 0, skip = null;
   s.stats.lances++; s.bar1.lances++;
@@ -454,6 +585,7 @@ function lance(s, i, angle) {
     // what ends this segment
     let end = Math.min(left, exitDist(x, z, dx, dz)), stop = 'rim', wall = null;
     const ts = rayCircle(x, z, dx, dz, 0, 0, s.star.r); if (ts >= 0 && ts < end) { end = ts; stop = 'star'; }
+    if (s.star2) { const t = rayCircle(x, z, dx, dz, s.star2.x, s.star2.z, s.star2.r); if (t >= 0 && t < end) { end = t; stop = 'star2'; } }
     for (const p of s.planets) { if (p === skip) continue; const t = rayCircle(x, z, dx, dz, p.x, p.z, p.r); if (t >= 0 && t < end) { end = t; stop = 'planet'; wall = p; } }
     // Mutes on it, nearest first
     let more = true, from = -1, reflected = false;
@@ -475,16 +607,17 @@ function lance(s, i, angle) {
         hurtShip(s, s.dmg.reflect, 'lance', hx, hz);
         reflected = true; break;
       }
-      let d = LANCE_POWER + bonus, chord = 1;
+      let d = base + bonus, chord = 1;
       if (o.struck_string) { const c = bp || bm; c.chordN = s.tick - c.chordT <= (o.bourdon ? 42 : WINDOW) ? c.chordN + 1 : 1; c.chordT = s.tick; chord = c.chordN; if (chord > 1) d += Math.min(5, chord - 1); }
       const got = hitMute(s, bm, d, chord, 'lance', hx, hz, bp);
       hits.push({ id: bm.id, x: hx, z: hz, dmg: got });
+      if (o.sounding_board) bellWave(s, hx, hz, s.tick, CHIME_R, 1, 1, 'struck', bm.id);
       if (o.long_string && !bm.boss) { from = bt; more = true; } else { pts.push([hx, hz]); reflected = true; break; }
     }
     if (reflected) return;
     ringAlong(s, x, z, dx, dz, end, () => { bonus += o.harp_strings ? 2 : 0; });
     x += dx * end; z += dz * end; left -= end; pts.push([x, z]);
-    if (stop === 'star') { kindle(s, 1); return; }
+    if (stop === 'star' || stop === 'star2') { kindle(s, 1, stop === 'star2'); return; }
     if (stop === 'planet' && (wall.kind === 'mirror' || o.silvered)) {
       const nx = (x - wall.x) / wall.r, nz = (z - wall.z) / wall.r, k = 2 * (dx * nx + dz * nz);
       dx -= k * nx; dz -= k * nz; skip = wall;
@@ -509,6 +642,7 @@ function placeChime(s, x, z) {
   x = h.x + dx; z = h.z + dz;
   for (let k = 0; k < 2; k++) {
     for (const p of s.planets) { const ex = x - p.x, ez = z - p.z, e = hyp(ex, ez), m = p.r + 3; if (e < m) { const q = m / (e || 1); x = p.x + (e ? ex * q : m); z = p.z + ez * q; } }
+    if (s.star2) { const q = s.star2, ex = x - q.x, ez = z - q.z, e = hyp(ex, ez) || 1, m = q.r + 3; if (e < m) { x = q.x + ex * m / e; z = q.z + ez * m / e; } }
     const e = hyp(x, z), m = s.star.r + 3; if (e < m) { const q = m / (e || 1); x = e ? x * q : m; z *= q; }
   }
   const a = hyp(x, z); if (a > 95) { x *= 95 / a; z *= 95 / a; }
@@ -518,6 +652,8 @@ function placeChime(s, x, z) {
   const g = addGong(s, x, z, 'chime', 0, 1.6);
   if (s.ot.deep_chimes) g.barsLeft = 6;
   if (!s.quiet) ev(s, { t: 'chime', id: g.id, x: g.x, z: g.z });
+  if (bellOf(s).hang) ringGong(s, g, 1, s.tick);
+  if (s.ot.change_ringing) for (const o of s.gongs) if (o !== g && o.kind === 'chime') ringGong(s, o, 1, s.tick);
   return g;
 }
 
@@ -547,8 +683,8 @@ function markHeld(s, i) { for (const m of s.mutes) if (m.boss && m.hp > 0 && m.p
 
 // ------------------------------------------------------------------ Mute planning
 function coast(s, ticks, out) { // where the ship will be at a bar tick if it is not steered
-  const h = s.ship; let x = h.x, z = h.z, vx = h.vx, vz = h.vz;
-  for (let i = 0; i < ticks; i++) { gravity(s, x, z); vx += GX * DT; vz += GZ * DT; vx *= 1 - DRAG * DT; vz *= 1 - DRAG * DT; x += vx * DT; z += vz * DT; }
+  const h = s.ship; let x = h.x, z = h.z, vx = h.vx, vz = h.vz; if (s.tide) turnOf(s);
+  for (let i = 0; i < ticks; i++) { gravity(s, x, z); vx += GX * DT; vz += GZ * DT; vx *= 1 - DRAG * DT; vz *= 1 - DRAG * DT; x += vx * DT; z += vz * DT; if (s.tide) { const q = x; x = q * TC - z * TS; z = q * TS + z * TC; } }
   out.x = x; out.z = z; return out;
 }
 const TMP = { x: 0, z: 0 };
@@ -563,13 +699,14 @@ function gravity(s, x, z) {
 
 /** Ship positions at each 6th tick (41 points) for a course, ignoring bumps. Handy for aiming UI and the autopilot. */
 export function predictShip(s, move) {
-  const h = s.ship, th = s.ot.silk_sails ? THRUST * 1.5 : THRUST, out = [[h.x, h.z]];
+  const h = s.ship, th = helmOf(s), out = [[h.x, h.z]]; if (s.tide) turnOf(s);
   let l = hyp(move.x, move.z), mx = move.x, mz = move.z; if (l > 1) { mx /= l; mz /= l; }
   let x = h.x, z = h.z, vx = h.vx, vz = h.vz;
   for (let i = 0; i < BAR_TICKS; i++) {
     gravity(s, x, z);
     if (i < THRUST_TICKS) { vx += mx * th * DT; vz += mz * th * DT; }
     vx += GX * DT; vz += GZ * DT; vx *= 1 - DRAG * DT; vz *= 1 - DRAG * DT; x += vx * DT; z += vz * DT;
+    if (s.tide) { const q = x; x = q * TC - z * TS; z = q * TS + z * TC; }
     if ((i + 1) % 6 === 0) out.push([x, z]);
   }
   return out;
@@ -621,6 +758,18 @@ function planMute(s, m) {
       break;
     }
     case 'mirrorling': m.intent = { kind: 'echo', beat: -1, x: -h.x * 0.75, z: -h.z * 0.75, angle: 0, R: m.elite ? RING.echoElite : RING.echo, acts: [], text: m.elite ? 'Answers every toll with silence one beat later, for 1. Throws lances back.' : 'Answers your first toll with a small ring of silence one beat later, for 1. Throws lances back.' }; break;
+    case 'eaves': m.intent = {
+      kind: 'listen', beat: -1, x: h.x, z: h.z, angle: ang(h.z - m.z, h.x - m.x), reach: LEAP.reach, acts: [],
+      text: m.elite ? `Leaps at every toll, stone and chime that reaches it, up to ${LEAP.reach} paces toward the sound. Bites for ${LEAP.bite}.` : `Stays put until a toll reaches it, then leaps up to ${LEAP.reach} paces toward where you rang it. Bites for ${LEAP.bite}.`,
+    }; break;
+    case 'snuffer': {
+      const take = SNUFF.take * (m.elite ? 2 : 1), away = hyp(m.x, m.z) - s.star.r - m.r - 1.2, near = s.tick >= m.back && away < m.speed * 3.8;
+      m.intent = {
+        kind: 'snuff', beat: -1, x: 0, z: 0, angle: ang(-m.z, -m.x), take, acts: [],
+        text: s.tick < m.back ? 'Backs away from the star. It will be back for more.' : near ? `Close enough to pinch ${take} kindling out of the star this bar.` : `Walks to the star to pinch out ${take} kindling. Takes no notice of you.`,
+      };
+      break;
+    }
     default: planBoss(s, m);
   }
 }
@@ -718,6 +867,7 @@ function pierce(s, m, a) {
   const dx = Math.cos(a.angle), dz = Math.sin(a.angle); let end = exitDist(a.x, a.z, dx, dz);
   for (const p of s.planets) { const t = rayCircle(a.x, a.z, dx, dz, p.x, p.z, p.r); if (t >= 0 && t < end) end = t; }
   const ts = rayCircle(a.x, a.z, dx, dz, 0, 0, s.star.r); if (ts >= 0 && ts < end) end = ts;
+  if (s.star2) { const t = rayCircle(a.x, a.z, dx, dz, s.star2.x, s.star2.z, s.star2.r); if (t >= 0 && t < end) end = t; }
   if (!s.quiet) ev(s, { t: 'line', id: m.id, x0: a.x, z0: a.z, x1: a.x + dx * end, z1: a.z + dz * end });
   const near = (x, z, r) => { const t = (x - a.x) * dx + (z - a.z) * dz; if (t < 0 || t > end) return false; const ex = x - a.x - dx * t, ez = z - a.z - dz * t; return ex * ex + ez * ez <= r * r; };
   if (near(s.ship.x, s.ship.z, s.ship.r + RING.lineHalf)) hurtShip(s, s.dmg.line, 'line', s.ship.x, s.ship.z);
@@ -730,6 +880,8 @@ export function traceLine(s, act) {
   const dx = Math.cos(act.angle), dz = Math.sin(act.angle); let end = exitDist(act.x, act.z, dx, dz);
   for (const p of s.planets) { const t = rayCircle(act.x, act.z, dx, dz, p.x, p.z, p.r); if (t >= 0 && t < end) end = t; }
   const ts = rayCircle(act.x, act.z, dx, dz, 0, 0, s.star.r); if (ts >= 0 && ts < end) end = ts;
+  const q = star2In(s, act.beat * 60 - s.barTick);
+  if (q) { const t = rayCircle(act.x, act.z, dx, dz, q.x, q.z, s.star2.r); if (t >= 0 && t < end) end = t; }
   return { x0: act.x, z0: act.z, x1: act.x + dx * end, z1: act.z + dz * end };
 }
 
@@ -749,6 +901,12 @@ function lessonSpot(s, x, z, out) {
   return out;
 }
 const SPOT = { x: 0, z: 0 };
+function pinch(s, m) {
+  const st = s.star, lost = s.ot.ember_keeper ? 0 : Math.min(SNUFF.take * (m.elite ? 2 : 1), st.kindle);
+  m.back = s.tick + SNUFF.rest; if (!lost) return;
+  st.kindle -= lost;
+  if (!s.quiet) ev(s, { t: 'snuff', id: m.id, n: st.kindle, need: st.need, lost });
+}
 function moveMute(s, m) {
   const h = s.ship, b = MUTE_BASE[m.type]; let tx = h.x, tz = h.z, sp = m.speed, stop = 0, stay = false;
   switch (m.type) {
@@ -761,10 +919,17 @@ function moveMute(s, m) {
     }
     case 'shroud': if (m.intent.kind === 'guard') { let n = 0, cx = 0, cz = 0; for (const o of s.mutes) if (o !== m && o.hp > 0 && o.type !== 'shroud') { n++; cx += o.x; cz += o.z; } if (n) { tx = cx / n; tz = cz / n; stop = 5; } } break;
     case 'glutton': { const g = nearestGong(s, m); if (g) { tx = g.x; tz = g.z; } break; }
+    case 'eaves': stay = true; break;             // it only ever leaps
+    case 'snuffer': {
+      const d = hyp(m.x, m.z) || 1, back = s.tick < (m.back || 0), nx = m.x / d, nz = m.z / d;
+      if (!back && d < s.star.r + m.r + 1.2) { pinch(s, m); m.vx = nx * 13; m.vz = nz * 13; }
+      tx = back ? nx * 60 : 0; tz = back ? nz * 60 : 0; break;
+    }
     case 'mirrorling': tx = -h.x * 0.75; tz = -h.z * 0.75; if (tx * tx + tz * tz < 400) { const q = 20 / (hyp(tx, tz) || 1); tx = tx * q + 0.01; tz *= q; } stop = 3; break;
     case 'caesura': case 'unsung': { const R = m.type === 'caesura' ? 40 : 34, a = Math.atan2(m.z, m.x) + (m.type === 'caesura' ? 0.3 : -0.3); tx = Math.cos(a) * R; tz = Math.sin(a) * R; break; }
   }
-  if (stay) { m.vx *= 0.94; m.vz *= 0.94; }
+  const leaping = m.type === 'eaves' && s.tick < (m.leap || 0);
+  if (leaping) { /* nothing steers a leap */ } else if (stay) { const k = m.type === 'eaves' ? 0.85 : 0.94; m.vx *= k; m.vz *= k; }
   else {
     let dx = tx - m.x, dz = tz - m.z, d = hyp(dx, dz);
     if (d <= stop) { m.vx *= 0.96; m.vz *= 0.96; }
@@ -772,7 +937,7 @@ function moveMute(s, m) {
       dx /= d; dz /= d;
       if (!m.boss) {                           // steer round planets and the star; a mote only half manages it
         const w = m.type === 'mote' ? 1.3 : 1.9;
-        for (let i = -1; i < s.planets.length; i++) {
+        for (let i = m.type === 'snuffer' ? 0 : -1; i < s.planets.length; i++) {
           const px = i < 0 ? 0 : s.planets[i].x, pz = i < 0 ? 0 : s.planets[i].z, pr = (i < 0 ? s.star.r : s.planets[i].r) + m.r + 3;
           const ex = px - m.x, ez = pz - m.z; if (ex > pr + 26 || ex < -pr - 26 || ez > pr + 26 || ez < -pr - 26) continue;
           const al = ex * dx + ez * dz; if (al < 0 || al > pr + 16) continue;
@@ -786,15 +951,17 @@ function moveMute(s, m) {
     }
   }
   m.px = m.x; m.pz = m.z; m.x += m.vx * DT; m.z += m.vz * DT;
+  if (s.tide && !(stay && m.type === 'needle')) drift(s, m);            // a needle taking aim holds itself still
   const a2 = m.x * m.x + m.z * m.z; if (a2 > 9409) { const k = 97 / Math.sqrt(a2); m.x *= k; m.z *= k; m.vx *= 0.9; m.vz *= 0.9; }
-  if (stay) m.heading = m.intent.angle + 0; else if (s.barTick % 3 === 0 && m.vx * m.vx + m.vz * m.vz > 1) m.heading = ang(m.vz, m.vx);
+  if (m.type === 'eaves') { /* it faces the last thing it heard */ } else if (stay) m.heading = m.intent.angle + 0; else if (s.barTick % 3 === 0 && m.vx * m.vx + m.vz * m.vz > 1) m.heading = ang(m.vz, m.vx);
   // crashes
-  for (let i = -1; i < s.planets.length; i++) {
-    const p = i < 0 ? s.star : s.planets[i], dx = m.x - p.x, dz = m.z - p.z, R = p.r + m.r * 0.6, d2 = dx * dx + dz * dz;
+  for (let i = -1, n = s.planets.length + (s.star2 ? 1 : 0); i < n; i++) {
+    const p = i < 0 ? s.star : s.planets[i] || s.star2, dx = m.x - p.x, dz = m.z - p.z, R = p.r + m.r * 0.6, d2 = dx * dx + dz * dz;
     if (d2 >= R * R) continue;
     const d = Math.sqrt(d2) || 1, nx = dx / d, nz = dz / d, vn = m.vx * nx + m.vz * nz;
     m.x = p.x + nx * R; m.z = p.z + nz * R;
     if (vn < 0) { m.vx -= 1.6 * vn * nx; m.vz -= 1.6 * vn * nz; }
+    if (leaping) m.leap = 0;
     if (vn < -5 && !m.boss && s.tick >= m.crashAt) { m.crashAt = s.tick + 60; s.stats.lured++; if (!s.quiet) ev(s, { t: 'crash', id: m.id, x: m.x, z: m.z }); hitMute(s, m, 2, 1, 'crash', m.x, m.z, null); }
   }
   if (m.boss) for (let i = 0; i < m.parts.length; i++) { const p = m.parts[i]; p.a += 0.24 * DT; if (p.a > Math.PI) p.a -= 2 * Math.PI; const x = p.x, z = p.z; placePart(m, p); p.px = x; p.pz = z; }
@@ -807,8 +974,8 @@ function contacts(s) {
     let dx = h.x - m.x, dz = h.z - m.z, R = h.r + m.r, d2 = dx * dx + dz * dz;
     if (d2 < R * R) {
       const d = Math.sqrt(d2) || 1; dx /= d; dz /= d;
-      if (m.boss) { h.vx += dx * 1.5; h.vz += dz * 1.5; } else { m.vx = -dx * 15; m.vz = -dz * 15; }
-      if (s.tick >= m.biteAt) { m.biteAt = s.tick + 100; if (!s.quiet) ev(s, { t: 'bite', id: m.id, x: h.x, z: h.z }); hurtShip(s, m.boss ? 2 : s.dmg.bite, m.boss ? m.type : 'bite', m.x, m.z); }
+      if (m.boss) { h.vx += dx * 1.5; h.vz += dz * 1.5; } else { m.vx = -dx * 15; m.vz = -dz * 15; m.leap = 0; }
+      if (s.tick >= m.biteAt && m.type !== 'snuffer') { m.biteAt = s.tick + 100; if (!s.quiet) ev(s, { t: 'bite', id: m.id, x: h.x, z: h.z }); hurtShip(s, m.boss ? 2 : m.type === 'eaves' ? LEAP.bite : s.dmg.bite, m.boss ? m.type : 'bite', m.x, m.z); }
     }
     if (m.boss) continue;
     for (let j = i + 1; j < n; j++) {
@@ -817,28 +984,28 @@ function contacts(s) {
       const e = Math.sqrt(e2) || 1; ex /= e; ez /= e; const rel = (m.vx - o.vx) * ex + (m.vz - o.vz) * ez, push = (S - e) * 0.5;
       m.x -= ex * push; m.z -= ez * push; o.x += ex * push; o.z += ez * push;
       if (rel > 0) { m.vx -= rel * 0.8 * ex; m.vz -= rel * 0.8 * ez; o.vx += rel * 0.8 * ex; o.vz += rel * 0.8 * ez; }
-      if (rel > 26) { s.stats.lured += 2; if (!s.quiet) ev(s, { t: 'clash', id: m.id, other: o.id, x: m.x, z: m.z }); hitMute(s, m, 1, 1, 'crash', m.x, m.z, null); hitMute(s, o, 1, 1, 'crash', o.x, o.z, null); if (m.hp <= 0) break; }
+      if (rel > 26) { const hard = m.leap > s.tick || o.leap > s.tick ? LEAP.crash : 1; m.leap = o.leap = 0; s.stats.lured += 2; if (!s.quiet) ev(s, { t: 'clash', id: m.id, other: o.id, x: m.x, z: m.z }); hitMute(s, m, hard, 1, 'crash', m.x, m.z, null); hitMute(s, o, hard, 1, 'crash', o.x, o.z, null); if (m.hp <= 0) break; }
     }
   }
 }
 
 function moveShip(s) {
   const h = s.ship, mv = s.plan.move; gravity(s, h.x, h.z);
-  if (s.barTick < THRUST_TICKS) { const t = s.ot.silk_sails ? THRUST * 1.5 : THRUST; h.vx += mv.x * t * DT; h.vz += mv.z * t * DT; }
+  if (s.barTick < THRUST_TICKS) { const t = helmOf(s); h.vx += mv.x * t * DT; h.vz += mv.z * t * DT; }
   h.vx += GX * DT; h.vz += GZ * DT; h.vx *= 1 - DRAG * DT; h.vz *= 1 - DRAG * DT;
-  h.px = h.x; h.pz = h.z; h.x += h.vx * DT; h.z += h.vz * DT;
+  h.px = h.x; h.pz = h.z; h.x += h.vx * DT; h.z += h.vz * DT; if (s.tide) drift(s, h);
   if (h.vx * h.vx + h.vz * h.vz > 2) { let d = ang(h.vz, h.vx) - h.heading; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; h.heading += clamp(d, -0.03, 0.03); if (h.heading > Math.PI) h.heading -= 2 * Math.PI; if (h.heading < -Math.PI) h.heading += 2 * Math.PI; }
   const E = ARENA_R - h.r, a2 = h.x * h.x + h.z * h.z;
   if (a2 > E * E) { const a = Math.sqrt(a2), nx = h.x / a, nz = h.z / a, vn = h.vx * nx + h.vz * nz; h.x = nx * E; h.z = nz * E; if (vn > 0) { h.vx -= 1.3 * vn * nx; h.vz -= 1.3 * vn * nz; } }
-  for (let i = -1; i < s.planets.length; i++) {
-    const p = i < 0 ? s.star : s.planets[i], dx = h.x - p.x, dz = h.z - p.z, R = p.r + h.r, d2 = dx * dx + dz * dz;
+  for (let i = -1, n = s.planets.length + (s.star2 ? 1 : 0); i < n; i++) {
+    const p = i < 0 ? s.star : s.planets[i] || s.star2, dx = h.x - p.x, dz = h.z - p.z, R = p.r + h.r, d2 = dx * dx + dz * dz;
     if (d2 >= R * R) continue;
     const d = Math.sqrt(d2) || 1, nx = dx / d, nz = dz / d, vn = h.vx * nx + h.vz * nz;
     h.x = p.x + nx * R; h.z = p.z + nz * R; if (vn < 0) { h.vx -= 1.6 * vn * nx; h.vz -= 1.6 * vn * nz; }
     const out = h.vx * nx + h.vz * nz; if (out < 9) { h.vx += (9 - out) * nx; h.vz += (9 - out) * nz; }
     if (s.tick < h.bumpUntil) continue;
     h.bumpUntil = s.tick + 45;
-    if (!s.quiet) ev(s, { t: 'bump', id: i < 0 ? 0 : p.id, x: h.x, z: h.z });
+    if (!s.quiet) ev(s, { t: 'bump', id: i < 0 ? 0 : p.id || 0, x: h.x, z: h.z });
     if (s.ot.rough_music) bellWave(s, h.x, h.z, s.tick + 1, 70, 2, 0, 'bump', 0); else hurtShip(s, s.dmg.bump, 'bump', h.x, h.z);
   }
 }
@@ -849,18 +1016,20 @@ export function step(s) {
   const h = s.ship, bt = s.barTick;
   if (bt % 60 === 0) {
     const n = bt / 60; if (!s.quiet) ev(s, { t: 'beat', n, bar: s.bar });
+    if (n === 0 && s.ot.wind_chimes) for (const g of s.gongs) if (g.kind === 'chime') ringGong(s, g, 1, s.tick);
     fireSlot(s, n);
     for (let i = 0, c = s.mutes.length; i < c; i++) if (s.mutes[i].hp > 0) muteBeat(s, s.mutes[i], n);
   }
   for (let i = 0; i < s.queue.length; i++) {
     const q = s.queue[i]; if (q.tick > s.tick) continue;
     s.queue.splice(i--, 1);
-    if (q.k === 'wave') bellWave(s, q.ship ? h.x : q.x, q.ship ? h.z : q.z, s.tick, q.R, q.p, 0, 'harmonic', 0);
+    if (q.k === 'wave') bellWave(s, q.ship ? h.x : q.x, q.ship ? h.z : q.z, s.tick, q.R, q.p, 0, q.src || 'harmonic', 0);
     else for (const m of s.mutes) if (m.id === q.id && m.hp > 0) muteRing(s, m, m.x, m.z, q.R, q.p, 'echo');
   }
+  if (s.star2) { const q = s.star2; q.px = q.x; q.pz = q.z; q.a += q.w * DT; if (q.a > Math.PI) q.a -= 2 * Math.PI; else if (q.a < -Math.PI) q.a += 2 * Math.PI; placeStar2(q); }
   moveShip(s);
   for (let i = 0; i < s.gongs.length; i++) {
-    const g = s.gongs[i]; if (g.w === 0) { g.px = g.x; g.pz = g.z; continue; }
+    const g = s.gongs[i]; if (s.tide) { drifting(s, g); continue; } if (g.w === 0) { g.px = g.x; g.pz = g.z; continue; }
     g.vx = -g.z * g.w; g.vz = g.x * g.w; g.px = g.x; g.pz = g.z; g.x += g.vx * DT; g.z += g.vz * DT;
     for (const p of s.planets) { const dx = g.x - p.x, dz = g.z - p.z, R = p.r + g.r + 1; if (dx * dx + dz * dz < R * R) { g.x = g.px; g.z = g.pz; g.w = -g.w; break; } }
   }
@@ -876,6 +1045,7 @@ export function step(s) {
     }
   }
   contacts(s);
+  if (s.comet) moveComet(s);
   waves(s);
   s.tick++; s.barTick++;
   // endings
@@ -910,6 +1080,7 @@ function waves(s) {
       }
       const d = hyp(w.x, w.z) - st.r;
       if (d > r0 && d <= r1 && !st.lit && !shadowPlanetFor(s, w, 0, 0)) { const win = s.ot.bourdon ? 42 : WINDOW, ch = s.ot.candle_choir && T - st.lastK <= win; st.lastK = T; if (feeds(s, w)) kindle(s, ch ? 2 : 1); }
+      if (s.star2) kindleTwin(s, w, r0, r1);
     } else {
       if (crossed(w, h, r0, r1, lo2, hi2)) { if (shadowPlanetFor(s, w, h.x, h.z)) { if (!s.quiet) ev(s, { t: 'sheltered', x: h.x, z: h.z }); } else hurtShip(s, w.dmg, w.src, w.x, w.z); }
       const until = T - s.barTick + BAR_TICKS;
@@ -922,11 +1093,19 @@ function waves(s) {
   for (let i = 0; i < s.waves.length; i++) { const w = s.waves[i]; if ((T + 1 - w.tick0) * w.speed * DT < w.maxR) s.waves[k++] = w; }
   s.waves.length = k;
 }
+/** The second star is small and moves, casts no shadow and hears each wave for itself. */
+function kindleTwin(s, w, r0, r1) {
+  const q = s.star2, d = hyp(w.x - q.x, w.z - q.z) - q.r;
+  if (d > r1 || s.star.lit || hyp(w.x - q.px, w.z - q.pz) - q.r <= r0 || shadowPlanetFor(s, w, q.x, q.z)) return;
+  const chord = s.ot.candle_choir && s.tick - q.lastK <= (s.ot.bourdon ? 42 : WINDOW);
+  q.lastK = s.tick;
+  if (feeds(s, w, true)) kindle(s, chord ? 2 : 1, true);
+}
 let CD = 0;
 /** Each stone feeds the star once a bar, a chime only once in its life; tolls and every other bell wave always do. */
-function feeds(s, w) {
+function feeds(s, w, two) {
   if (w.src !== 'gong') return true;
-  for (let i = 0; i < s.gongs.length; i++) { const g = s.gongs[i]; if (g.id !== w.srcId) continue; if (g.fedBar === s.bar || (g.kind === 'chime' && g.fedBar >= 0)) return false; g.fedBar = s.bar; return true; }
+  for (let i = 0; i < s.gongs.length; i++) { const g = s.gongs[i]; if (g.id !== w.srcId) continue; if (two) { const f = g.fedBar2 == null ? -1 : g.fedBar2; if (f === s.bar || (g.kind === 'chime' && f >= 0)) return false; g.fedBar2 = s.bar; return true; } if (g.fedBar === s.bar || (g.kind === 'chime' && g.fedBar >= 0)) return false; g.fedBar = s.bar; return true; }
   return true;
 }
 function crossed(w, e, r0, r1, lo2, hi2) {       // did the front pass this moving thing during this tick
@@ -959,6 +1138,7 @@ function endBar(s) {
     s.pressure = 1 + Math.floor((s.bar + 1 - P) / 4);      // what the bar about to be written will cost, for the player to read
     if (s.bar > P) { if (!s.quiet) ev(s, { t: 'pressure', dmg: due }); if (!s.star.sealed) s.star.need = Math.max(1, s.star.need - 1); hurtShip(s, due, 'silence', h.x, h.z); if (h.hull <= 0) return finish(s, 'lost', 'silence'); }
   }
+  if (s.comet && s.comet.bar < s.bar) s.comet = nextComet(s, s.comet.bar + SKY_RULES.cometEvery);
   s.lastPlan = s.plan; s.plan = null; s.phase = 'plan';
   let live = 0; for (const m of s.mutes) if (m.hp > 0) live++;
   if (live === 0 && s.arrivals.length) { let first = 1e9; for (const a of s.arrivals) first = Math.min(first, a.bar); const back = first - s.bar; if (back > 0) s.arrivals = s.arrivals.map((a) => ({ ...a, bar: a.bar - back })); }
@@ -1022,6 +1202,15 @@ export function simulateBar(state, plan) {
   };
 }
 
+/** The first edition saved no skies at all; whatever is there must be whole. */
+function validSky(s) {
+  const c = s.comet, q = s.star2, ok = (...v) => v.every((x) => Number.isFinite(x));
+  if (s.tide && !ok(s.tide.w)) return false;
+  if (c && !(ok(c.bar, c.x0, c.z0, c.x1, c.z1, c.bt0, c.bt1, c.r) && Array.isArray(c.hit) && c.bt1 > c.bt0)) return false;
+  if (q && !ok(q.x, q.z, q.px, q.pz, q.r, q.d, q.a, q.w, q.lastK)) return false;
+  return s.sky == null || (s.sky === 'echo') || (s.sky === 'tide' && !!s.tide) || (s.sky === 'comet' && !!c) || (s.sky === 'twin' && !!q);
+}
+
 /** Is this a battle that can be picked up again? Saves outlive the code that wrote them, so it is played for one bar to see. */
 export function validBattle(s) {
   try {
@@ -1030,6 +1219,7 @@ export function validBattle(s) {
     if (!Array.isArray(s.loadout.overtones) || !Array.isArray(s.stats.chords) || !s.meta || !s.bar1 || !s.once || !(s.ship.hull > 0)) return false;
     for (const m of s.mutes) if (!MUTE_BASE[m.type] || !m.intent || !Array.isArray(m.intent.acts)) return false;
     for (const v of [s.bar, s.tick, s.rng, s.nextId, s.ship.hullMax, s.star.r, s.star.kindle, s.star.need]) if (!Number.isFinite(v)) return false;
+    if (!validSky(s)) return false;
     const e = rollBar(s, null); return Number.isFinite(e.ship.x + e.ship.z + e.ship.hull + e.ship.breath);
   } catch (e) { return false; }
 }

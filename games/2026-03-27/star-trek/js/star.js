@@ -21,18 +21,26 @@ export const STAR_CLASSES = {
 const ALIAS = { red: 'ember', vermilion: 'ember', orange: 'ember', yellow: 'gold', blue: 'sapphire', green: 'verdigris', bone: 'pearl', pale: 'pearl', silver: 'pearl' };
 export const starClass = c => STAR_CLASSES[c] ? c : ALIAS[c] || 'gold';
 export const STAR_CLASS_NAMES = Object.keys(STAR_CLASSES);
+/** The class of a companion: always from the other side of the fire, so the two can be told apart at a glance. */
+// And always a cool one, because iron glows orange while it wakes, whatever the star will be.
+const COMPANION = { gold: 'sapphire', ember: 'verdigris', pearl: 'sapphire', verdigris: 'sapphire', sapphire: 'verdigris', amber: 'sapphire', rose: 'verdigris', copper: 'sapphire', white: 'sapphire' };
+export const companionClass = c => COMPANION[starClass(c)];
 
-export function createStar(shared) {
+/** small: a companion star, with fewer triangles and fewer fires, for something a third of the size on the page. */
+export function createStar(shared, { small = false } = {}) {
   const { time } = shared;
   const group = new THREE.Group(); group.name = 'star';
   const U = {
     r: uniform(9), kindle: uniform(0), lit: uniform(0), flash: uniform(0), beat: uniform(0), sealed: uniform(0),
     deep: uniform(new THREE.Color()), body: uniform(new THREE.Color()), hot: uniform(new THREE.Color()), seed: uniform(0), presence: uniform(1), quality: uniform(1),
+    at: uniform(new THREE.Vector3()),
   };
+  // The great star smoulders like any iron; a companion already shows its own colour in its seams.
+  const EMBER = small ? U.deep.mul(1.15) : color('#a3200c'), FLAME = small ? mix(U.body, U.deep, .3).mul(1.2) : color('#ffb347');
   // How far the iron has given way at a point: the seams open first, then the plates themselves go.
   const melt = (seam, blotch) => smoothstep(0, .35, U.lit.mul(1.7).sub(seam.mul(.9)).sub(blotch.mul(.35)));
 
-  const core = new THREE.Mesh(new THREE.SphereGeometry(1, 160, 96), new THREE.NodeMaterial()); core.name = 'star core';
+  const core = new THREE.Mesh(new THREE.SphereGeometry(1, small ? 72 : 160, small ? 48 : 96), new THREE.NodeMaterial()); core.name = 'star core';
   core.material.name = 'star core';
   core.material.positionNode = Fn(() => {
     const n = noise4(positionLocal.mul(1.7).add(U.seed)), sw = noise4(positionLocal.mul(2.4).add(vec3(0, time.mul(.25), 0))).r;
@@ -54,8 +62,8 @@ export function createStar(shared) {
     // Embers breathe in the seams and spread as the star is rung awake.
     const wake = U.kindle, breathe = sin(time.mul(1.3).add(c1.r.mul(7))).mul(.25).add(.75);
     const wide = mix(.035, .17, wake), hotSeam = smoothstep(wide, 0, seam).toVar(), web = smoothstep(wide.mul(.8), 0, fineSeam).mul(smoothstep(.1, .8, wake.add(c1.r.mul(.4)))).toVar();
-    const embers = hotSeam.mul(smoothstep(-.35, .5, c1.g.add(wake.mul(1.1)).sub(.12))).add(web.mul(.7)).mul(breathe).mul(wake.mul(3.4).add(.5)).add(smoothstep(.45, .0, seam).mul(wake).mul(.35)).toVar();
-    iron.addAssign(mix(color('#a3200c'), color('#ffb347'), clamp(embers.mul(.4), 0, 1)).mul(embers).add(U.hot.mul(U.flash).mul(hotSeam.mul(6).add(.4))));
+    const embers = hotSeam.mul(smoothstep(-.35, .5, c1.g.add(wake.mul(1.1)).sub(.12))).add(web.mul(.7)).mul(breathe).mul(wake.mul(3.4).add(small ? 1.5 : .5)).add(smoothstep(.45, .0, seam).mul(wake).mul(.35)).toVar();
+    iron.addAssign(mix(EMBER, FLAME, clamp(embers.mul(.4), 0, 1)).mul(embers).add(U.hot.mul(U.flash).mul(hotSeam.mul(6).add(.4))));
     // Held by a boss of the Mute: wound in strips of blank paper.
     const wind = (a, f) => { const x = dot(d, normalize(a)).mul(f).add(c1.r.mul(.12)); return smoothstep(.13, .11, fract(x).sub(.5).abs()).mul(smoothstep(.86, .7, dot(d, normalize(a)).abs())); };
     const wrap = max(wind(vec3(.5, 1, .2), 3.6), wind(vec3(-.8, .5, .5), 3.1)).mul(smoothstep(0, 1, U.sealed)).toVar(), fold = dot(d, vec3(7, 9, 5)).add(c1.g).fract();
@@ -96,14 +104,14 @@ export function createStar(shared) {
     const stream = exp(out.mul(-1.55)).mul(n.r.mul(.8).add(n2.r.mul(.45)).add(.72)).toVar(), rim = exp(out.mul(-9)).mul(1.5);
     const litC = U.body.mul(stream.mul(.3)).add(U.hot.mul(rim).mul(.7)).add(mix(U.body, U.hot, taper).mul(ray).mul(.85)).mul(U.flash.mul(1.4).add(1));
     // Dormant: only the breath of the embers.
-    const cold = color('#c8541a').mul(exp(out.mul(-3.8))).mul(U.kindle.mul(.5).add(.05)).mul(n.r.mul(.5).add(.8)).add(U.hot.mul(U.flash).mul(exp(out.mul(-1.6))).mul(.9));
+    const cold = mix(EMBER, FLAME, .35).mul(exp(out.mul(-3.8))).mul(small ? U.kindle.mul(1.1).add(.55) : U.kindle.mul(.5).add(.05)).mul(n.r.mul(.5).add(.8)).add(U.hot.mul(U.flash).mul(exp(out.mul(-1.6))).mul(.9));
     const glow = mix(cold, litC, smoothstep(.15, .9, U.lit));
     return vec4(glow.mul(smoothstep(EXT, EXT * .55, r)).mul(smoothstep(.93, 1.0, r)).mul(U.presence), 1);
   })();
   group.add(corona);
 
   // Prominences: arches of fire that climb out of the limb and fall back.
-  const ARCS = 26, arcs = new THREE.Group(); arcs.name = 'prominences'; group.add(arcs);
+  const ARCS = small ? 9 : 26, arcs = new THREE.Group(); arcs.name = 'prominences'; group.add(arcs);
   const am = new THREE.NodeMaterial(); am.name = 'prominence'; am.transparent = true; am.depthWrite = false; am.blending = THREE.AdditiveBlending; am.side = THREE.DoubleSide;
   const vA = varying(vec3(0), 'vArc');
   am.positionNode = Fn(() => {
@@ -130,8 +138,9 @@ export function createStar(shared) {
     }
   }
 
+  let fires = null;
   // Embers that rise off the iron while it wakes, and off the fire once it is lit.
-  const SPARKS = 420, sg = new THREE.InstancedBufferGeometry(), sm = new THREE.NodeMaterial(); sm.name = 'embers'; sm.transparent = true; sm.depthWrite = false; sm.blending = THREE.AdditiveBlending;
+  const SPARKS = small ? 130 : 420, sg = new THREE.InstancedBufferGeometry(), sm = new THREE.NodeMaterial(); sm.name = 'embers'; sm.transparent = true; sm.depthWrite = false; sm.blending = THREE.AdditiveBlending;
   {
     const rnd = seeded(9), a = new Float32Array(SPARKS * 4);
     for (let i = 0; i < SPARKS; i++) { const z = rnd() * 1.4 - .4, p = rnd() * 6.283; a.set([z, p, rnd(), rnd()], i * 4); }
@@ -144,20 +153,24 @@ export function createStar(shared) {
       const on = smoothstep(s.z, s.z.add(.05), max(U.kindle.mul(1.05), U.lit)); vK.assign(vec3(positionGeometry.xy, s.z)); vG.assign(on.mul(smoothstep(0, .06, life)).mul(smoothstep(1, .3, life)));
       const mv = cameraViewMatrix.mul(vec4(wp, 1)); return cameraProjectionMatrix.mul(vec4(mv.xy.add(positionGeometry.xy.mul(s.w.mul(.14).add(.1))), mv.z, 1));
     })();
-    sm.fragmentNode = Fn(() => vec4(mix(color('#ff6a26'), U.hot, vK.z).mul(smoothstep(1, 0, length(vK.xy))).mul(vG).mul(2.6).mul(U.presence), 1))();
-    const m = new THREE.Mesh(sg, sm); m.name = 'embers'; m.frustumCulled = false; m.renderOrder = 4; group.add(m);
+    sm.fragmentNode = Fn(() => vec4(mix(small ? FLAME : color('#ff6a26'), U.hot, vK.z).mul(smoothstep(1, 0, length(vK.xy))).mul(vG).mul(2.6).mul(U.presence), 1))();
+    const m = new THREE.Mesh(sg, sm); m.name = 'embers'; m.frustumCulled = false; m.renderOrder = 4; group.add(m); fires = m;
   }
 
   const light = new THREE.PointLight('#ffb765', 0, 0, 1.1); light.name = 'starlight'; group.add(light);
   let sealedGoal = 0, litGoal = 0, kindleGoal = 0, flash = 0, beat = 0;
   const S = {
     group, uniforms: U, light,
+    /** Move the star (only a companion moves). */
+    place(x, z) { group.position.set(x, 0, z); U.at.value.set(x, 0, z); },
+    /** A ring has reached it. */
+    glint(k = .45) { flash = Math.min(1, flash + k); },
     /** Any of {r, cls, seed, kindle, need, lit, instant}. */
     set({ r, cls, seed, kindle, need, lit, sealed, instant }) {
       if (r) { U.r.value = r; core.scale.setScalar(r); arcs.scale.setScalar(r); }
       if (cls) { const c = STAR_CLASSES[starClass(cls)]; U.deep.value.set(c[0]); U.body.value.set(c[1]); U.hot.value.set(c[2]); light.color.set(c[2]).lerp(new THREE.Color('#ffb765'), .4); }
       if (seed !== undefined) U.seed.value = (seed % 97) * .37;
-      if (kindle !== undefined) { const k = Math.min(1, kindle / Math.max(1, need ?? 1)); if (k > kindleGoal + 1e-4) flash = Math.min(1, flash + .45); kindleGoal = k; }
+      if (kindle !== undefined) { const k = Math.min(1, kindle / Math.max(1, need ?? 1)); if (k > kindleGoal + 1e-4 && !small) flash = Math.min(1, flash + .45); kindleGoal = k; }
       if (lit !== undefined) { if (lit && !litGoal && !instant) flash = 2.6; litGoal = lit ? 1 : 0; }
       if (sealed !== undefined) sealedGoal = sealed ? 1 : 0;
       if (instant) { U.sealed.value = sealedGoal; U.kindle.value = kindleGoal; U.lit.value = litGoal; flash = 0; }
@@ -168,9 +181,9 @@ export function createStar(shared) {
       U.kindle.value += (kindleGoal - U.kindle.value) * (1 - Math.exp(-dt * 4)); const go = litGoal - U.lit.value; U.lit.value += Math.sign(go) * Math.min(Math.abs(go), dt / 1.5);
       U.sealed.value += (sealedGoal - U.sealed.value) * (1 - Math.exp(-dt * 3)); flash *= Math.exp(-dt * 2.4); beat *= Math.exp(-dt * 3.5); U.flash.value = flash; U.beat.value = beat;
       light.intensity = (U.kindle.value * (1 - U.lit.value) * 26 + U.lit.value * 60 * (1 + beat * .1) + flash * 60) * U.presence.value; light.position.y = U.r.value * .5;
-      core.visible = U.presence.value > .01; corona.visible = core.visible; arcs.visible = U.lit.value > .4 && core.visible;
+      core.visible = U.presence.value > .01; corona.visible = fires.visible = core.visible; arcs.visible = U.lit.value > .4 && core.visible;
       core.rotation.y += dt * .012;
-      group.scale.setScalar(Math.max(.001, U.presence.value));
+      group.scale.setScalar(Math.max(.001, U.presence.value)); if (small) light.intensity *= .45;
     },
     dispose() { group.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); },
   };
@@ -181,7 +194,7 @@ export function createStar(shared) {
 // ---- planets ------------------------------------------------------------------------------------------------------
 export const PLANET_KINDS = ['stone', 'gas', 'ice', 'mirror'];
 
-export function createPlanets(shared, starU) {
+export function createPlanets(shared, starU, twinU) {
   const { time } = shared, group = new THREE.Group(); group.name = 'planets';
   const presence = uniform(1);
   // Per-planet values come from userData, so each kind compiles once however many planets there are.
@@ -191,8 +204,10 @@ export function createPlanets(shared, starU) {
   const lighting = (n, V) => {
     const L = normalize(positionWorld.negate().add(vec3(0, 5, 0))), K = normalize(vec3(-.82, .5, .16));
     const starD = dot(n, L), power = starU.lit.mul(2.1).add(starU.kindle.mul(.35)).add(starU.flash.mul(.8)).toVar();
+    // The companion lights them too, from wherever it is now, and more the nearer it comes.
+    const toTwin = twinU.at.sub(positionWorld).toVar(), far = length(toTwin), twin = smoothstep(-.12, .85, dot(n, toTwin.div(max(far, .1)))).mul(twinU.lit.mul(1.9).add(twinU.kindle.mul(.45)).add(twinU.flash.mul(.7))).mul(twinU.presence).div(far.div(34).pow(2).add(1)).toVar();
     const day = smoothstep(-.12, .85, starD).mul(power).toVar(), key = smoothstep(-.05, 1, dot(n, K)).mul(1.05).toVar();
-    return { L, K, power, day, key, total: day.mul(mix(vec3(1), starU.body, .5)).add(vec3(1, .95, .85).mul(key)).add(vec3(.045, .06, .12)).toVar(), lum: max(day, key).toVar() };
+    return { L, K, power, day, key, total: day.mul(mix(vec3(1), starU.body, .5)).add(vec3(1, .95, .85).mul(key)).add(mix(twinU.body, twinU.hot, .35).mul(twin)).add(vec3(.045, .06, .12)).toVar(), lum: max(max(day, twin), key).toVar() };
   };
   // Copperplate shadow: rings of hatching where the light fails.
   const hatch = (d, lum) => { const l = gridLine(d.y.mul(20).add(noise4(d.mul(3)).r.mul(.7)), 1.15); return l.mul(smoothstep(.62, .16, lum)).mul(.5).oneMinus(); };

@@ -6,14 +6,17 @@
 //   ship.place(x, y, z, heading)            heading 0 looks along +x, as in the sim
 //   ship.update(dt, time)                   swings the bell, blows the silks
 //   ship.strike(power)                      the clapper meets the bell now
+//   ship.setBell('carillon')                one of BELL_IDS: all three hulls are built and warmed ahead, so this only changes which is seen
 import * as THREE from '../vendor/three-bellwether.min.js';
 import { noise4, fbm, seeded, gridLine } from './noise.js';
+import { carillonHull, carillonBells, carillonOutline, CARILLON, tocsinHull, tocsinYoke, tocsinHammer, tocsinOutline, TOCSIN } from './shipyard.js';
 const { TSL } = THREE;
-const { Fn, vec2, vec3, vec4, float, uniform, uniformArray, attribute, uv, texture, mix, smoothstep, clamp, max, min, pow, exp, dot, length, normalize, sin, cos, atan, abs, fract, floor,
+const { Fn, select, vec2, vec3, vec4, float, uniform, uniformArray, attribute, uv, texture, mix, smoothstep, clamp, max, min, pow, exp, dot, length, normalize, sin, cos, atan, abs, fract, floor,
   positionLocal, positionWorld, positionGeometry, normalLocal, normalView, normalWorld, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, modelWorldMatrix, color, varying, normalMap, transformNormalToView } = TSL;
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2, lerp = THREE.MathUtils.lerp, clampN = THREE.MathUtils.clamp;
-const OAK = 0, BRONZE = 1, GILT = 2, COPPER = 3, IRON = 4, WINDOW = 5, ROPE = 6, HORN = 7;
+const OAK = 0, BRONZE = 1, GILT = 2, COPPER = 3, IRON = 4, WINDOW = 5, ROPE = 6, HORN = 7, WHITE = 8, PLATE = 9, ENAMEL = 10;
+export const BELL_IDS = ['bellwether', 'carillon', 'tocsin'];
 const DETAIL = { low: .4, medium: .65, high: 1, ultra: 1.5 };
 
 // ---- a small box of geometry tools ----------------------------------------------------------------------------------
@@ -74,6 +77,9 @@ function sheet(f, nu, nv, kind, uvScale = [1, 1], flip = false) {
 }
 const ball = (r, kind, d = 12) => tag(new THREE.SphereGeometry(r, d, Math.max(6, d * .7 | 0)), kind);
 const ringOf = (R, r, kind, seg = 48, rad = 8) => tag(new THREE.TorusGeometry(R, r, rad, seg), kind);
+const TOOLS = { build, tag, at, sweep, turned, sheet, ball, ringOf, KIND: { OAK, BRONZE, GILT, COPPER, IRON, WINDOW, ROPE, HORN, WHITE, PLATE, ENAMEL } };
+// Every shape is made once and shared by every ship on the page (the battle has one, the title and the chart share another).
+const shapes = new Map(), shapeOf = (name, d, make) => { const k = name + d; let g = shapes.get(k); if (!g) shapes.set(k, g = make(d)); return g; };
 
 // ---- the bell -------------------------------------------------------------------------------------------------------
 export const BELL = { mouth: 2.75, lip: -1.35, height: 4.55, axle: 3.95 };
@@ -293,6 +299,16 @@ function hammerGeometry(d) {
   return THREE.mergeGeometries([sweep([V(0, 0, 0), V(-.55, .3, 0), V(-1.18, .16, 0)], t => [.05, lerp(.1, .06, t)], IRON, { ref: V(0, 0, 1), seg: R(12), radial: R(8) }), at(tag(new THREE.CylinderGeometry(.22, .27, .62, R(16)), BRONZE), -1.24, -.05, 0, 0, 0, .12), at(ringOf(.23, .045, GILT, R(18), 6), -1.21, .18, 0, Math.PI / 2, .12, 0), at(ball(.14, GILT, R(10)), 0, 0, 0)], false);
 }
 
+/** One small bell of the Carillon, hung by its crown from the origin; there are many, each with its place, size and moment. */
+function smallBells(d) {
+  const o = curveOf(OUT), rows = Math.round(16 * d) + 6, seg = Math.round(18 * d) + 6, prof = [], pos = [], nor = [], ins = [], idx = [];
+  for (let i = 0; i <= rows; i++) { const t = i / rows, q = o(t); prof.push([q[0] + (Math.abs(t - .19) < .025 || Math.abs(t - .7) < .03 ? .09 : 0), q[1]]); }
+  const add = (list, inside) => { const base = pos.length / 3, n = list.length; list.forEach(([r, y], i) => { const a = list[Math.max(0, i - 1)], b = list[Math.min(n - 1, i + 1)], k = inside ? -1 : 1, l = Math.hypot(b[1] - a[1], b[0] - a[0]) || 1, nr = (b[1] - a[1]) / l * k, ny = -(b[0] - a[0]) / l * k; for (let j = 0; j <= seg; j++) { const w = j / seg * TAU; pos.push(Math.cos(w) * r, y - 4.75, Math.sin(w) * r); nor.push(Math.cos(w) * nr, ny, Math.sin(w) * nr); ins.push(inside ? 1 : 0); if (i < n - 1 && j < seg) { const p = base + i * (seg + 1) + j, m = p + seg + 1; inside ? idx.push(p, p + 1, m, p + 1, m + 1, m) : idx.push(p, m, p + 1, p + 1, m, m + 1); } } }); };
+  add(prof, false); add([[2.72, 0], [2.3, .4], [1.75, 1.5], [1.4, 3], [.9, 3.9], [.01, 4.05]], true); add([[.01, -.75], [.42, -.55], [.55, -.2], [.36, .15], [.1, .4], [.08, 3.2]], false); add([[.34, 4.3], [.5, 4.55], [.3, 4.75], [.01, 4.8]], false);
+  const g = new THREE.InstancedBufferGeometry(), list = carillonBells(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('inside', new THREE.Float32BufferAttribute(ins, 1)); g.setIndex(idx);
+  g.setAttribute('hang', new THREE.InstancedBufferAttribute(new Float32Array(list.flatMap(b => b.slice(0, 4))), 4)); g.setAttribute('beat', new THREE.InstancedBufferAttribute(new Float32Array(list.flatMap((b, i) => [b[4], (i * .618) % 1])), 2)); g.instanceCount = list.length; return g;
+}
+
 /** A net of thin cracks of even width (world units of p), jagged like broken glaze. Used for wounds here and on the Mute. */
 export function crackLines(p, width = .06, freq = .85) {
   const jag = noise4(p.mul(freq * 5.3)), a = noise4(p.mul(freq).add(3.1)).r.add(jag.r.mul(.09)), b = noise4(p.mul(freq * 1.27).add(11.7)).g.add(jag.g.mul(.08)), px = length(p.fwidth()).max(1e-5);
@@ -301,17 +317,23 @@ export function crackLines(p, width = .06, freq = .85) {
 }
 
 // ---- the ship -------------------------------------------------------------------------------------------------------
-export function createShip(stage, { quality = stage.quality, shadows = quality !== 'low', cloth = true } = {}) {
-  const root = new THREE.Group(), hull = new THREE.Group(), swing = new THREE.Group(), geos = []; root.name = 'Bellwether'; hull.name = 'hull'; root.add(hull); hull.add(swing); swing.position.y = BELL.axle;
+/** How each of the three hangs and strikes. sway: how far the bell itself swings; ham: the outside hammers' rest, lift, spring, damping and first kick. */
+const RIGS = {
+  bellwether: { axle: BELL.axle, lip: BELL.lip, wide: 1, tall: 1, sway: 1, clapper: 1, ham: { rest: .5, lift: 1, k: 70, c: 9, kick: 5.5 }, tint: '#ffffff', reach: 11.5 },
+  carillon: { ...CARILLON.bell, sway: .8, clapper: .57, ham: null, tint: '#fff3e0', reach: CARILLON.reach },
+  tocsin: { ...TOCSIN.bell, sway: .14, clapper: 0, ham: { rest: .75, lift: 1.9, k: 16, c: 4.4, kick: 5.2 }, tint: '#ff8a5c', reach: TOCSIN.reach },
+};
+export function createShip(stage, { quality = stage.quality, shadows = quality !== 'low', cloth = true, bell: first = 'bellwether' } = {}) {
+  const root = new THREE.Group(), hull = new THREE.Group(); root.name = 'Bellwether'; hull.name = 'hull'; root.add(hull);
   const time = stage.env.timeUniform, lampV = LAMPS.map(l => new THREE.Vector4(l[0], l[1], l[2], l[3]));
   const U = {
     ring: uniform(0), age: uniform(9), wound: uniform(0), scar: uniform(0), flash: uniform(0), lamp: uniform(1), presence: uniform(1), heal: uniform(0),
-    lamps: uniformArray(lampV, 'vec4'), tilt: uniform(0), hot: uniform(new THREE.Color('#ffd98a')),
+    lamps: uniformArray(lampV, 'vec4'), tilt: uniform(0), hot: uniform(new THREE.Color('#ffd98a')), lampTint: uniform(new THREE.Color('#ffffff')), peal: uniform(0),
   };
   const D = DETAIL[quality] || 1;
 
   // Lamplight on wood and bronze, without adding lights to anyone else's scene. p, n in ship space.
-  const lampLight = (p, n) => { let sum = float(0); for (let i = 0; i < LAMPS.length; i++) { const l = U.lamps.element(i), v = l.xyz.sub(p), d2 = dot(v, v).add(.12); sum = sum.add(max(dot(n, v).div(d2.sqrt()).mul(.8).add(.2), 0).mul(l.w).div(d2)); } return sum.mul(U.lamp).mul(vec3(1, .56, .2)).mul(3.4); };
+  const lampLight = (p, n) => { let sum = float(0); for (let i = 0; i < LAMPS.length; i++) { const l = U.lamps.element(i), v = l.xyz.sub(p), d2 = dot(v, v).add(.12); sum = sum.add(max(dot(n, v).div(d2.sqrt()).mul(.8).add(.2), 0).mul(l.w).div(d2)); } return sum.mul(U.lamp).mul(vec3(1, .56, .2).mul(U.lampTint)).mul(3.4); };
   // Wounds: the same cracks are dark while they are open and gold once they are mended.
   const cracks = (p, thin) => {
     const c = crackLines(p, thin), w = noise4(p.mul(.21).add(7.7)), rank = clamp(w.r.mul(.9).add(.5), .02, .98), grown = u => smoothstep(rank.sub(.05), rank.add(.05), u).mul(smoothstep(0, .04, u)), open = grown(U.wound);
@@ -319,8 +341,8 @@ export function createShip(stage, { quality = stage.quality, shadows = quality !
   };
 
   // ---- bell metal ----
-  const tex = ornamentFor(quality), bellMat = new THREE.MeshStandardNodeMaterial(); bellMat.name = 'bell metal'; bellMat.side = THREE.DoubleSide;
-  {
+  const tex = ornamentFor(quality), bellMetal = iron => {
+    const bellMat = new THREE.MeshStandardNodeMaterial(); bellMat.name = iron ? 'alarm metal' : 'bell metal'; bellMat.side = THREE.DoubleSide;
     const inside = attribute('inside', 'float'), st = uv(), s = texture(tex, st), p = positionGeometry, v = st.y;
     const n1 = fbm(p.mul(.8), 4), n2 = noise4(p.mul(5.3)), pits = noise4(p.mul(17));
     const drip = noise4(vec3(atan(p.z, p.x).mul(7.5), p.y.mul(.42), 1.7)).r.mul(.62).add(noise4(vec3(atan(p.z, p.x).mul(19), p.y.mul(.7), 5.1)).r.mul(.38));
@@ -332,11 +354,14 @@ export function createShip(stage, { quality = stage.quality, shadows = quality !
     bronze = mix(bronze, color('#d08a3c'), high.mul(.55)); bronze = mix(bronze, color('#f1b748'), leaf.mul(.9));
     const patina = mix(color('#2f6d61'), color('#7fc4ab'), clamp(n2.r.mul(.6).add(drip.mul(.5)).add(.5), 0, 1));
     const k = cracks(p, .03);
-    let base = mix(bronze, patina, green); base = base.mul(mix(float(1), float(.42), smoothstep(.35, .85, s.a).mul(out).mul(.7))); base = base.mul(mix(float(1), float(.4), inside));
+    // The Tocsin is iron: black in the hollows, red lead where the ornament stands up, worn to bare metal on the edges.
+    const belt = max(smoothstep(.205, .215, v).mul(smoothstep(.255, .245, v)), smoothstep(.70, .71, v).mul(smoothstep(.80, .79, v))).mul(out), lead = clamp(max(high.mul(.85), belt), 0, 1).mul(smoothstep(-.5, -.1, n2.r.mul(.7).add(pits.g.mul(.5)))), rust = smoothstep(.15, .6, n1.add(drip.mul(.6))).mul(out);
+    if (iron) { bronze = mix(mix(color('#14151b'), color('#4a4a52'), clamp(n1.mul(.5).add(n2.g.mul(.2)).add(.42), 0, 1)), color('#5a2a16'), rust.mul(.55)); bronze = mix(bronze, color('#d23a1e'), lead); bronze = mix(bronze, color('#c9b9a0'), smoothstep(.05, .0, v).mul(out).mul(.6)); }
+    let base = iron ? bronze : mix(bronze, patina, green); base = base.mul(mix(float(1), float(.42), smoothstep(.35, .85, s.a).mul(out).mul(.7))); base = base.mul(mix(float(1), float(.4), inside));
     base = mix(base, vec3(.012, .008, .012), k.open); base = mix(base, color('#ffc654'), k.gold.mul(k.open.oneMinus()));
     bellMat.colorNode = base;
-    bellMat.metalnessNode = mix(float(1), float(.12), green).mul(k.open.oneMinus());
-    bellMat.roughnessNode = clamp(mix(mix(float(.4), float(.2), high), float(.82), green).add(pits.r.mul(.1)).add(n2.g.mul(.07)).add(inside.mul(.2)), .14, 1);
+    bellMat.metalnessNode = (iron ? mix(float(.9), float(.25), max(lead, rust.mul(.6))) : mix(float(1), float(.12), green)).mul(k.open.oneMinus());
+    bellMat.roughnessNode = clamp((iron ? mix(float(.46), float(.38), lead).add(rust.mul(.25)) : mix(mix(float(.4), float(.2), high), float(.82), green)).add(pits.r.mul(.1)).add(n2.g.mul(.07)).add(inside.mul(.2)), .14, 1);
     const q = vec3(s.xy, vec2(s.xy.mul(2).sub(1)).length().pow(2).oneMinus().max(.05).sqrt().mul(.5).add(.5)), relief = normalMap(q, vec2(1.15, 1.15));
     bellMat.normalNode = normalize(mix(relief, normalView, inside).add(vec3(pits.r, pits.g, 0).mul(.05)));
     // Struck: the standing wave of a real bell, hot where the wall moves most, runs up from the lip.
@@ -344,11 +369,24 @@ export function createShip(stage, { quality = stage.quality, shadows = quality !
     const glow = U.ring.mul(node.mul(.8).add(.25)).mul(smoothstep(.85, 0, v).mul(.8).add(.25));
     const nl = normalLocal, hot = high.mul(glow).mul(3.4).add(glow.mul(.34)).add(climb.mul(high.mul(2.6).add(.35))).mul(out).add(U.ring.mul(inside).mul(smoothstep(.9, 0, v)).mul(node.mul(.5).add(.35)).mul(gridLine(v.mul(26).sub(U.age.mul(9)), 2).mul(.8).add(.35)).mul(.9));
     const ember = k.halo.mul(.16).add(k.open.mul(.5)).mul(sin(time.mul(2.1).add(p.y)).mul(.25).add(.75));
-    bellMat.emissiveNode = color('#ffb545').mul(hot).add(lampLight(p.add(vec3(0, BELL.lip, 0)), nl).mul(base).mul(1.6)).add(color('#ff5a26').mul(ember)).add(color('#ffcf6a').mul(k.gold.mul(k.open.oneMinus())).mul(float(.35).add(U.heal.mul(4)))).add(color('#ffe0a0').mul(U.flash).mul(.5));
+    bellMat.emissiveNode = color(iron ? '#ff6a2c' : '#ffb545').mul(hot).add(lampLight(p.add(vec3(0, BELL.lip, 0)), nl).mul(base).mul(1.6)).add(color('#ff5a26').mul(ember)).add(color('#ffcf6a').mul(k.gold.mul(k.open.oneMinus())).mul(float(.35).add(U.heal.mul(4)))).add(color('#ffe0a0').mul(U.flash).mul(.5));
     // The lip really moves: an exaggerated picture of the lowest note.
     bellMat.positionNode = Fn(() => { const q = positionLocal, a = atan(q.z, q.x), w = smoothstep(3.4, 0, q.y), b = cos(a.mul(2)).mul(sin(U.age.mul(52))).mul(U.ring).mul(w).mul(.075); return q.add(vec3(q.x, 0, q.z).mul(b).mul(.5)); })();
+    return bellMat;
+  };
+  const bellMat = bellMetal(false), ironMat = bellMetal(true);
+
+  // ---- the Carillon's small bells: one draw, each swinging out from the tower when the peal reaches it ----
+  const tinyMat = new THREE.MeshStandardNodeMaterial(); tinyMat.name = 'small bells'; tinyMat.side = THREE.DoubleSide;
+  {
+    const hang = attribute('hang', 'vec4'), beat = attribute('beat', 'vec2'), since = U.age.sub(beat.x.mul(1.2)), told = select(since.greaterThan(0), exp(since.max(0).mul(-1.5)), float(0)).mul(U.peal), swing = told.mul(sin(since.mul(beat.y.mul(3).add(11)))).mul(.75).add(sin(time.mul(1.25).add(beat.y.mul(30))).mul(.055)), an = atan(hang.z, hang.x), dir = vec2(cos(an), sin(an));
+    const lean = v => { const a = dot(v.xz, dir), c = cos(swing), s = sin(swing), a2 = a.mul(c).sub(v.y.mul(s)); return vec3(v.x.add(dir.x.mul(a2.sub(a))), v.y.mul(c).add(a.mul(s)), v.z.add(dir.y.mul(a2.sub(a)))); };
+    tinyMat.positionNode = Fn(() => lean(positionLocal.mul(hang.w)).add(hang.xyz))(); const nv = varying(lean(normalLocal), 'vTinyN'), vg = varying(told, 'vTinyTold'), vs = varying(beat.y, 'vTinySeed'), p = positionGeometry, inside = attribute('inside', 'float'), n = noise4(p.mul(.9).add(vs.mul(30)));
+    tinyMat.normalNode = normalize(transformNormalToView(normalize(nv)).mul(TSL.faceDirection).add(vec3(n.r, n.g, 0).mul(.06)));
+    const green = smoothstep(.0, .5, n.r.add(vs.sub(.5).mul(.9)).add(smoothstep(-2.4, -.4, p.y).mul(.35))).mul(.85), base = mix(mix(color('#c9812f'), color('#f4c25a'), clamp(n.g.add(.5), 0, 1)), color('#74bfa6'), green).mul(inside.mul(-.6).add(1));
+    tinyMat.colorNode = base; tinyMat.metalnessNode = mix(float(1), float(.15), green); tinyMat.roughnessNode = mix(float(.24), float(.7), green);
+    tinyMat.emissiveNode = color('#ffb84a').mul(vg.mul(vg).mul(1.05)).add(base.mul(vec3(1, .62, .28)).mul(U.lamp).mul(.32)).add(base.mul(U.flash).mul(.6));
   }
-  const bell = new THREE.Mesh(undefined, bellMat); bell.position.y = BELL.lip - BELL.axle; bell.name = 'bell'; swing.add(bell);
 
   // ---- oak, gilt, copper, iron, rope and lit windows, in one material ----
   const fit = new THREE.MeshStandardNodeMaterial(); fit.name = 'ship fittings'; fit.side = THREE.DoubleSide;
@@ -360,67 +398,92 @@ export function createShip(stage, { quality = stage.quality, shadows = quality !
     const wear = clamp(n2.r.mul(.7).add(n3.r.mul(.4)).add(.55), 0, 1), gilt = mix(color('#8a5420'), color('#f0b44c'), smoothstep(.12, .5, wear)), brz = mix(color('#4a2508'), color('#c8782a'), clamp(n1.r.mul(.6).add(n2.g.mul(.3)).add(.55), 0, 1));
     const groove = st.x.mul(4.6).add(n2.r.mul(.12)).fract(), notch = smoothstep(.34, .06, groove.sub(.5).abs()), horn = mix(color('#f2b24a'), color('#5a2c0b'), notch.mul(.85)).mul(n1.r.mul(.25).add(.95)), rust = smoothstep(.1, .5, n1.g.add(n2.r.mul(.5))), cop = mix(mix(color('#2c6a5f'), color('#82cbb2'), clamp(n2.r.mul(.7).add(n3.g.mul(.4)).add(.5), 0, 1)), color('#a5582c'), rust.mul(.6)), ribs = smoothstep(.0, .12, st.y.mul(9).fract().sub(.5).abs());
     let base = oak.mul(is(OAK)).add(brz.mul(is(BRONZE))).add(gilt.mul(is(GILT))).add(cop.mul(ribs.mul(.35).add(.65)).mul(is(COPPER))).add(horn.mul(is(HORN))).add(color('#2a2622').mul(is(IRON))).add(color('#a08050').mul(is(ROPE)));
+    // Limewash over planks: ivory, streaked green where the bells drip. Iron plate: seams and rivets on a world-sized grid. Red lead: chipped at the edges.
+    const white = mix(color('#cfcbb8'), color('#fffaf0'), smoothstep(-.5, .2, grain.r.mul(.4).add(n1.r.mul(.4)).add(n3.r.mul(.2)))), drips = smoothstep(.12, .55, noise4(vec3(p.x.mul(2.6), p.y.mul(.35), p.z.mul(2.6))).r.add(n1.g.mul(.4))), lime = mix(white, color('#6fb8a2'), drips.mul(.45)).mul(gridLine(st.y.add(.02), 1.4).mul(.5).oneMinus());
+    const cu = st.x.div(1.25), cv = st.y.div(.92), eu = fract(cu).sub(.5).abs().mul(1.25), ev = fract(cv).sub(.5).abs().mul(.92), seamU = float(.625).sub(eu), seamV = float(.46).sub(ev), seams = smoothstep(.035, .012, min(seamU, seamV)), rv = length(vec2(min(seamU, seamV).sub(.1), fract(select(seamU.lessThan(seamV), st.y, st.x).div(.2)).sub(.5).mul(.2))), rivet = smoothstep(.05, .032, rv), rusty = smoothstep(.12, .6, n1.g.add(n2.r.mul(.5)).add(seams.mul(.25)));
+    const plate = mix(mix(color('#1f222d'), color('#737687'), clamp(n2.g.mul(.45).add(n1.r.mul(.5)).add(rivet.mul(.55)).add(.36), 0, 1)), color('#6b2f16'), rusty.mul(.5)).mul(seams.mul(.75).oneMinus()), chip = smoothstep(.24, .34, n2.r.mul(.7).add(n3.g.mul(.5))), lead = mix(mix(color('#5e0f0a'), color('#c2331a'), clamp(n1.r.mul(.7).add(n3.r.mul(.3)).add(n2.g.mul(.3)).add(.5), 0, 1)), color('#2b2a30'), chip);
+    base = base.add(lime.mul(is(WHITE))).add(plate.mul(is(PLATE))).add(lead.mul(is(ENAMEL)));
     // Windows: lancets in threes, each with its own lamp behind; some dark, some with somebody passing.
     const wx = st.x, cell = floor(wx), fx = fract(wx).sub(.5).abs(), wy = st.y.oneMinus(), pointY = float(.62).add(sqrtPos(float(.34).sub(fx)).mul(.42)), glass = smoothstep(.36, .3, fx).mul(smoothstep(.14, .2, wy)).mul(smoothstep(pointY.add(.03), pointY, wy)).mul(smoothstep(.02, .05, fx.sub(.0).abs()).mul(.75).add(.25)).mul(smoothstep(.0, .03, wy.sub(.46).abs()).mul(.7).add(.3));
     const h = fract(sin(cell.mul(12.99).add(p.z.sign().mul(4.1))).mul(43758.5)), flick = noise4(vec3(cell.mul(.73), time.mul(.6), 2)).r.mul(.25).add(.9), pass = smoothstep(.2, .1, fract(time.mul(.045).add(h)).mul(1.6).sub(.3).sub(fx).abs());
     const lit = glass.mul(is(WINDOW)), stone = mix(color('#3b2413'), color('#c08a3c'), smoothstep(.02, .3, n2.r.mul(.3).add(.3)));
     base = base.add(stone.mul(is(WINDOW)).mul(lit.oneMinus()).mul(.8));
-    const k = cracks(p, .026), hurt = is(OAK).max(is(BRONZE)).max(is(HORN)); base = mix(base, vec3(.01, .006, .01), k.open.mul(hurt)); base = mix(base, color('#ffc654'), k.gold.mul(k.open.oneMinus()).mul(hurt));
+    const k = cracks(p, .026), hurt = is(OAK).max(is(BRONZE)).max(is(HORN)).max(is(WHITE)).max(is(PLATE)).max(is(ENAMEL)); base = mix(base, vec3(.01, .006, .01), k.open.mul(hurt)); base = mix(base, color('#ffc654'), k.gold.mul(k.open.oneMinus()).mul(hurt));
     fit.colorNode = base;
-    fit.metalnessNode = is(BRONZE).add(is(HORN)).add(is(GILT)).add(is(IRON).mul(.8)).add(is(COPPER).mul(rust.mul(.6))).add(k.gold.mul(is(OAK)).mul(k.open.oneMinus())).clamp(0, 1);
-    fit.roughnessNode = is(OAK).mul(grain.g.mul(.14).add(.7)).add(check.mul(is(OAK)).mul(.2)).add(is(BRONZE).mul(n2.r.mul(.1).add(.34))).add(is(GILT).mul(n3.r.mul(.08).add(.24))).add(is(COPPER).mul(.62)).add(is(HORN).mul(notch.mul(.3).add(.3))).add(is(IRON).mul(.5)).add(is(ROPE).mul(.9)).add(is(WINDOW).mul(.5)).clamp(.12, 1);
+    fit.metalnessNode = is(PLATE).mul(rusty.mul(-.7).add(.85)).add(is(ENAMEL).mul(chip.mul(.6).add(.3))).add(is(BRONZE)).add(is(HORN)).add(is(GILT)).add(is(IRON).mul(.8)).add(is(COPPER).mul(rust.mul(.6))).add(k.gold.mul(is(OAK)).mul(k.open.oneMinus())).clamp(0, 1);
+    fit.roughnessNode = is(OAK).mul(grain.g.mul(.14).add(.7)).add(check.mul(is(OAK)).mul(.2)).add(is(BRONZE).mul(n2.r.mul(.1).add(.34))).add(is(GILT).mul(n3.r.mul(.08).add(.24))).add(is(COPPER).mul(.62)).add(is(HORN).mul(notch.mul(.3).add(.3))).add(is(IRON).mul(.5)).add(is(ROPE).mul(.9)).add(is(WINDOW).mul(.5)).add(is(WHITE).mul(.7)).add(is(PLATE).mul(rusty.mul(.25).add(.44))).add(is(ENAMEL).mul(chip.mul(.15).add(.36))).clamp(.12, 1);
     fit.normalNode = normalize(normalView.add(TSL.cameraViewMatrix.transformDirection(TSL.modelWorldMatrix.transformDirection(attribute('sweepT', 'vec3'))).mul(groove.sub(.5).mul(smoothstep(.5, .3, groove.sub(.5).abs())).mul(-2.2)).mul(is(HORN))).add(vec3(grain.r.mul(is(OAK)).mul(.3).add(n2.r.mul(.09)).add(fine.mul(is(OAK)).mul(.3)), fine.mul(is(OAK)).mul(.42).add(n2.g.mul(.09)).sub(check.mul(is(OAK)).mul(.35)), 0)));
-    fit.emissiveNode = vec3(1, .55, .19).mul(lit).mul(mix(float(.16), float(1.9), smoothstep(.12, .34, h))).mul(smoothstep(.9, .15, wy).mul(1.1).add(.22)).mul(noise4(vec3(wx.mul(3), wy.mul(4), 2)).r.mul(.35).add(1)).mul(flick).mul(pass.mul(.7).oneMinus()).mul(U.lamp).add(lampLight(p, normalLocal).mul(base).mul(1.5)).add(color('#ff5a26').mul(k.open.mul(.5).add(k.halo.mul(.1))).mul(hurt)).add(color('#ffcf6a').mul(k.gold.mul(k.open.oneMinus()).mul(hurt)).mul(float(.3).add(U.heal.mul(4)))).add(color('#ffcf7a').mul(is(GILT)).mul(U.ring).mul(.35)).add(base.mul(U.flash).mul(.8));
+    fit.emissiveNode = vec3(1, .55, .19).mul(lit).mul(mix(float(.16), float(1.9), smoothstep(.12, .34, h))).mul(smoothstep(.9, .15, wy).mul(1.1).add(.22)).mul(noise4(vec3(wx.mul(3), wy.mul(4), 2)).r.mul(.35).add(1)).mul(flick).mul(pass.mul(.7).oneMinus()).mul(U.lamp).mul(U.lampTint).add(lampLight(p, normalLocal).mul(base).mul(1.5)).add(color('#ff5a26').mul(k.open.mul(.5).add(k.halo.mul(.1))).mul(hurt)).add(color('#ffcf6a').mul(k.gold.mul(k.open.oneMinus()).mul(hurt)).mul(float(.3).add(U.heal.mul(4)))).add(color('#ffcf7a').mul(is(GILT)).mul(U.ring).mul(.35)).add(base.mul(U.flash).mul(.8));
   }
   function sqrtPos(x) { return max(x, 0).sqrt(); }
-  const frame = new THREE.Mesh(undefined, fit), yoke = new THREE.Mesh(undefined, fit), clapper = new THREE.Mesh(undefined, fit), hammers = [-1, 1].map(() => new THREE.Mesh(undefined, fit));
-  frame.name = 'frame'; hull.add(frame); swing.add(yoke, clapper); clapper.position.y = BELL.lip + 4.0 - BELL.axle; hammers.forEach((h, i) => { h.position.set(i ? 2.95 : -2.95, 1.92, 0); h.rotation.y = i ? 0 : Math.PI; hull.add(h); });
-  const solid = [bell, frame, yoke, clapper, ...hammers];
-  function shape(d) { geos.forEach(g => g.dispose()); geos.length = 0; const k = (m, g) => { m.geometry = g; geos.push(g); }; k(bell, bellGeometry(d)); k(frame, hullGeometry(d)); k(yoke, yokeGeometry(d)); k(clapper, clapperGeometry(d)); const h = hammerGeometry(d); k(hammers[0], h); hammers[1].geometry = h; }
-  shape(D);
+  // Three ships in one: each has its own group, and only one group is ever seen.
+  const kinds = {}, YARD = {
+    bellwether: { bell: bellMat, frame: hullGeometry, yoke: yokeGeometry, clapper: clapperGeometry, hammer: hammerGeometry, lamps: LAMPS },
+    carillon: { bell: bellMat, frame: d => carillonHull(TOOLS, d), clapper: clapperGeometry, tiny: smallBells, lamps: CARILLON.lamps, silks: CARILLON.silks },
+    tocsin: { bell: ironMat, frame: d => tocsinHull(TOOLS, d), yoke: d => tocsinYoke(TOOLS, d), hammer: d => tocsinHammer(TOOLS, d), lamps: TOCSIN.lamps, silks: TOCSIN.silks },
+  };
+  const solid = []; let cur = null;
+  for (const id of BELL_IDS) {
+    const y = YARD[id], r = RIGS[id], group = new THREE.Group(), swing = new THREE.Group(), k = kinds[id] = { id, y, rig: r, group, swing, hammers: [], parts: [], lamps: y.lamps }; group.name = id; group.visible = false; swing.position.y = r.axle; group.add(swing); hull.add(group);
+    const part = (name, make, mat, to) => { const m = new THREE.Mesh(shapeOf(name, D, make), mat); m.name = name; m.frustumCulled = false; to.add(m); k.parts.push([m, name, make]); solid.push(m); return m; };
+    k.bell = part('bell', bellGeometry, y.bell, swing); k.bell.position.y = r.lip - r.axle; k.bell.scale.set(r.wide, r.tall, r.wide);
+    part(id + ' frame', y.frame, fit, group); if (y.yoke) part(id + ' yoke', y.yoke, fit, swing); if (y.tiny) part('small bells', y.tiny, tinyMat, group);
+    if (y.clapper) { k.clapper = part('clapper', y.clapper, fit, swing); k.clapper.scale.setScalar(r.clapper); k.clapper.position.y = r.lip + 4.0 * r.tall - r.axle; }
+    if (id === 'bellwether') for (const i of [0, 1]) { const h = part('hammer', y.hammer, fit, group); h.position.set(i ? 2.95 : -2.95, 1.92, 0); h.rotation.y = i ? 0 : Math.PI; k.hammers.push(h); }
+    if (id === 'tocsin') { const h = part('great hammer', y.hammer, fit, group); h.position.copy(TOCSIN.pivot); k.hammers.push(h); }
+  }
+  /** Finer or coarser. Only the ship that is seen changes at once; the others keep the shapes they have until they are chosen. */
+  function shape(k, d) { if (k.d === d) return; k.d = d; for (const [m, name, make] of k.parts) m.geometry = shapeOf(name, d, make); }
+  for (const id of BELL_IDS) kinds[id].d = D;
 
   // ---- shadows, only for her ----
   const key = stage.env.lights?.key; let shadowOn = false; const keyDir = key ? key.position.clone().sub(key.target.position).normalize() : V(-.7, .62, .34);
   if (shadows && key && !stage.renderer.shadowMap.enabled) {
     stage.renderer.shadowMap.enabled = true; stage.renderer.shadowMap.type = THREE.PCFShadowMap; key.castShadow = true; const s = key.shadow, c = s.camera; s.mapSize.setScalar(quality === 'ultra' ? 2048 : 1024); c.left = c.bottom = -11.5; c.right = c.top = 11.5; c.near = 1; c.far = 70; s.bias = -.0012; s.normalBias = .035; s.radius = 2.2;
   }
-  shadowOn = !!key?.castShadow; for (const m of solid) { m.castShadow = m.receiveShadow = shadowOn; m.frustumCulled = false; }
+  shadowOn = !!key?.castShadow; for (const m of solid) m.castShadow = m.receiveShadow = shadowOn;
 
   // ---- lamps: a glass that burns, and a halo ----
-  const glow = new THREE.InstancedBufferGeometry(); glow.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); glow.setIndex([0, 1, 2, 0, 2, 3]); glow.setAttribute('lamp', new THREE.InstancedBufferAttribute(new Float32Array(LAMPS.flat()), 4)); glow.instanceCount = LAMPS.length;
+  const glows = [], glowOf = lamps => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('lamp', new THREE.InstancedBufferAttribute(new Float32Array(lamps.flat()), 4)); g.instanceCount = lamps.length; glows.push(g); return g; };
   const gm = new THREE.NodeMaterial(); gm.name = 'lamp glow'; gm.transparent = true; gm.depthWrite = false; gm.blending = THREE.AdditiveBlending; const vG = varying(vec3(0), 'vLamp');
   gm.vertexNode = Fn(() => { const l = attribute('lamp', 'vec4'), w = modelWorldMatrix.mul(vec4(l.xyz, 1)), c = cameraViewMatrix.mul(w), sc = length(modelWorldMatrix.mul(vec4(1, 0, 0, 0)).xyz); vG.assign(vec3(positionGeometry.xy, fract(l.x.mul(7.31)))); const toward = normalize(c.xyz).mul(l.w.mul(sc).mul(1.4)); return cameraProjectionMatrix.mul(vec4(c.xy.add(positionGeometry.xy.mul(l.w.mul(6.5)).mul(sc)).sub(toward.xy), c.z.sub(toward.z), 1)); })();
-  gm.fragmentNode = Fn(() => { const r = length(vG.xy), f = noise4(vec3(time.mul(1.7), vG.z.mul(9), 1)).r.mul(.22).add(.95), a = exp(r.mul(r).mul(-90)).mul(6).add(exp(r.mul(-5.2)).mul(.62)).mul(smoothstep(1, .5, r)); return vec4(mix(vec3(1, .48, .14), vec3(1, .84, .55), exp(r.mul(-9))).mul(a).mul(f).mul(U.lamp).mul(U.presence), 1); })();
-  const lamps = new THREE.Mesh(glow, gm); lamps.frustumCulled = false; lamps.renderOrder = 7; lamps.name = 'lamps'; hull.add(lamps);
+  gm.fragmentNode = Fn(() => { const r = length(vG.xy), f = noise4(vec3(time.mul(1.7), vG.z.mul(9), 1)).r.mul(.22).add(.95), a = exp(r.mul(r).mul(-90)).mul(6).add(exp(r.mul(-5.2)).mul(.62)).mul(smoothstep(1, .5, r)); return vec4(mix(vec3(1, .48, .14), vec3(1, .84, .55), exp(r.mul(-9))).mul(U.lampTint).mul(a).mul(f).mul(U.lamp).mul(U.presence), 1); })();
+  for (const id of BELL_IDS) { const m = new THREE.Mesh(glowOf(kinds[id].lamps), gm); m.frustumCulled = false; m.renderOrder = 7; m.name = 'lamps'; kinds[id].group.add(m); }
 
   // ---- silks ----
   const SILKS = [
     { at: MASTS.main, len: 11.5, w: 1.15, n: 26, tone: 0, seed: 1 }, { at: V(-4.72, 7.45, 0), len: 6.6, w: .6, n: 16, tone: 1, seed: 2 }, { at: MASTS.fore, len: 7.6, w: .85, n: 20, tone: 0, seed: 3 },
     { at: MASTS.port, len: 8.4, w: .72, n: 20, tone: 1, seed: 4 }, { at: MASTS.star, len: 8.4, w: .72, n: 20, tone: 1, seed: 5 }, { at: V(-6.1, 5.8, 0), len: 4.6, w: .46, n: 14, tone: 0, seed: 6 },
   ];
-  const ACROSS = 5; let silk = null; const chains = [];
-  if (cloth) {
+  const ACROSS = 5, silkMat = cloth ? cloths() : null;
+  if (cloth) for (const id of BELL_IDS) weave(kinds[id], kinds[id].y.silks || SILKS);
+  function weave(kind, list) {
+    const chains = kind.chains = [];
     let nv = 0; const idx = [], uvs = [], tone = [];
-    for (const s of SILKS) { const base = nv; chains.push({ ...s, base, p: Array.from({ length: s.n }, () => V(0, 0, 0)), q: Array.from({ length: s.n }, () => V(0, 0, 0)), anchor: V(0, 0, 0), ready: false }); for (let i = 0; i < s.n; i++) for (let j = 0; j < ACROSS; j++) { uvs.push(i / (s.n - 1), j / (ACROSS - 1)); tone.push(s.tone, s.len / s.w); if (i < s.n - 1 && j < ACROSS - 1) { const k = base + i * ACROSS + j; idx.push(k, k + 1, k + ACROSS, k + 1, k + ACROSS + 1, k + ACROSS); } } nv += s.n * ACROSS; }
+    for (const s of list) { const base = nv; chains.push({ ...s, base, p: Array.from({ length: s.n }, () => V(0, 0, 0)), q: Array.from({ length: s.n }, () => V(0, 0, 0)), anchor: V(0, 0, 0), ready: false }); for (let i = 0; i < s.n; i++) for (let j = 0; j < ACROSS; j++) { uvs.push(i / (s.n - 1), j / (ACROSS - 1)); tone.push(s.tone, s.len / s.w); if (i < s.n - 1 && j < ACROSS - 1) { const k = base + i * ACROSS + j; idx.push(k, k + 1, k + ACROSS, k + 1, k + ACROSS + 1, k + ACROSS); } } nv += s.n * ACROSS; }
     const g = new THREE.BufferGeometry(), dyn = n => { const a = new THREE.BufferAttribute(new Float32Array(nv * n), n); a.setUsage(THREE.DynamicDrawUsage); return a; };
     g.setAttribute('position', dyn(3)); g.setAttribute('normal', dyn(3)); g.setAttribute('along', dyn(3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); g.setAttribute('tone', new THREE.Float32BufferAttribute(tone, 2)); g.setIndex(idx);
+    const o = kind.silk = new THREE.Mesh(g, silkMat); o.name = 'silks'; o.frustumCulled = false; o.visible = false; root.add(o);
+  }
+  function cloths() {
     const m = new THREE.NodeMaterial(); m.name = 'silk'; m.side = THREE.DoubleSide; m.alphaTest = .5;
     m.fragmentNode = Fn(() => {
       const st = uv(), t = attribute('tone', 'vec2'), Vv = normalize(cameraPosition.sub(positionWorld)).toVar(), N = normalize(varying(attribute('normal', 'vec3'))).toVar(), T = normalize(varying(attribute('along', 'vec3'))), L = normalize(vec3(-.7, .62, .34));
       N.assign(N.mul(dot(N, Vv).sign())); const across = st.y.sub(.5).abs().mul(2).toVar(), u = st.x.mul(t.y).toVar();
       TSL.Discard(smoothstep(.72, 1, st.x).mul(.96).greaterThan(across.add(.02)).and(st.x.greaterThan(.72)));
       const weave = noise4(vec3(u.mul(2.2), st.y.mul(5), t.x)).r.mul(.1).add(1), rip = noise4(vec3(u.mul(.8).sub(time.mul(1.4)), st.y.mul(1.2), t.x.mul(4))).toVar(); N.assign(normalize(N.add(T.mul(rip.r.mul(.42)))));
-      const wine = mix(color('#7c1c1c'), color('#c23a22'), st.x.mul(.6)), saffron = mix(color('#d98a24'), color('#f3c768'), st.x), base = mix(wine, saffron, t.x).toVar();
+      const wine = mix(color('#7c1c1c'), color('#c23a22'), st.x.mul(.6)), saffron = mix(color('#d98a24'), color('#f3c768'), st.x), tone = t.x, sun = select(tone.greaterThan(.5).and(tone.lessThan(1.5)), float(1), float(0)), sea = select(tone.sub(2).abs().lessThan(.5), float(1), float(0)), soot = select(tone.greaterThan(2.5), float(1), float(0)), base = mix(wine, saffron, sun).toVar(); base.assign(mix(base, mix(color('#4f9c8a'), color('#dfe9d2'), st.x), sea)); base.assign(mix(base, color('#1d1516'), soot));
+      const thread = mix(color('#e9b24a'), color('#d6452b'), soot);
       const edge = smoothstep(.74, .8, across).mul(smoothstep(.97, .92, across)), cell = u.mul(.62).fract().sub(.5).abs(), mot = smoothstep(.42, .36, cell.mul(2.4).add(across.mul(.9))).mul(smoothstep(.16, .22, cell.mul(2.4).add(across.mul(.9)))), dotm = smoothstep(.12, .08, cell.mul(2.4).add(across.mul(.9)));
       const gold = max(edge, max(mot, dotm)).mul(smoothstep(1, .9, st.x.sub(across.mul(.2)))).toVar();
       const dl = dot(N, L), diff = dl.mul(.5).add(.5).pow(1.4), back = max(dl.negate(), 0).mul(.45), H = normalize(L.add(Vv)), th = dot(T, H), sheen = pow(th.mul(th).oneMinus().max(0), 14).mul(max(dl, 0).mul(.7).add(.18));
-      const c = base.mul(weave).mul(diff.mul(.95).add(back).add(.12)).add(base.add(.2).mul(sheen).mul(.5)).toVar(); c.assign(mix(c, color('#e9b24a').mul(diff.mul(.9).add(.2).add(sheen.mul(1.5))), gold.mul(mix(float(.95), float(.0), t.x)))); c.assign(mix(c, color('#7c1c1c').mul(diff.add(.2)), gold.mul(t.x).mul(.85)));
+      const c = base.mul(weave).mul(diff.mul(.95).add(back).add(.12)).add(base.add(.2).mul(sheen).mul(.5)).toVar(); c.assign(mix(c, thread.mul(diff.mul(.9).add(.2).add(sheen.mul(1.5))), gold.mul(mix(float(.95), float(.0), sun)))); c.assign(mix(c, color('#7c1c1c').mul(diff.add(.2)), gold.mul(sun).mul(.85)));
       c.addAssign(base.mul(U.ring).mul(.5)); return vec4(c.mul(U.presence), 1);
-    })();
-    silk = new THREE.Mesh(g, m); silk.name = 'silks'; silk.frustumCulled = false; root.add(silk);
+    })(); return m;
   }
   const W1 = V(), W2 = V(), W3 = V(), fw = V(), T1 = V(), T2 = V(), T3 = V(), scale = V(), UP = V(0, 1, 0); let acc = 0, gust = 0;
   function blow(dt, t) {
+    const { silk, chains } = cur;
     hull.updateWorldMatrix(true, false); const M = hull.matrixWorld, sc = scale.setFromMatrixColumn(M, 0).length(); fw.setFromMatrixColumn(M, 0).normalize(); root.updateWorldMatrix(true, false);
     acc = Math.min(acc + dt, 1 / 20); const h = 1 / 90, pos = silk.geometry.attributes.position, nor = silk.geometry.attributes.normal, al = silk.geometry.attributes.along; gust *= Math.exp(-dt * 2.6);
     let steps = 0; while (acc >= h) { acc -= h; steps++; }
@@ -452,19 +515,25 @@ export function createShip(stage, { quality = stage.quality, shadows = quality !
   }
 
   // ---- motion ----
-  const st = { th: 0, om: 0, cl: 0, co: 0, ham: 0, hamV: 0, wind: 0, ring: 0, age: 9, shake: 0, side: 1, x: 0, z: 0, y: 0, head: 0, bank: 0, pitch: 0, vx: 0, vz: 0, hullF: 1, scar: 0, flash: 0, heal: 0, bob: true };
+  const st = { th: 0, om: 0, cl: 0, co: 0, ham: 0, hamV: 0, wind: 0, ring: 0, age: 9, shake: 0, side: 1, x: 0, z: 0, peal: 0, y: 0, head: 0, bank: 0, pitch: 0, vx: 0, vz: 0, hullF: 1, scar: 0, flash: 0, heal: 0, bob: true };
   const LIMIT = .235;
   const ship = {
-    object3d: root, hull, bell, uniforms: U, state: st, lamps: LAMPS, reflectionY: 0,
+    object3d: root, hull, uniforms: U, state: st, reflectionY: 0, get bell() { return cur.bell; }, get kind() { return cur.id; }, get lamps() { return cur.lamps; },
+    /** Change which ship this is. Everything is already built and warm: it costs one frame of nothing. An unknown name is the Bellwether. */
+    setBell(id) {
+      if (!kinds[id]) id = 'bellwether'; if (cur && cur.id === id) return ship; if (cur) { cur.group.visible = false; if (cur.silk) cur.silk.visible = false; }
+      cur = kinds[id]; shape(cur, DETAIL[quality] || 1); cur.group.visible = true; if (cur.silk) { cur.silk.visible = true; for (const c of cur.chains) c.ready = false; }
+      cur.lamps.forEach((l, i) => lampV[i].set(l[0], l[1], l[2], l[3])); U.lampTint.value.set(cur.rig.tint); st.ham = cur.rig.ham?.rest ?? 0; st.hamV = 0; return ship;
+    },
     /** Put her somewhere. y is the height of the deck. heading is the sim's angle. */
     place(x, y, z, heading = st.head) { st.x = x; st.y = y; st.z = z; st.head = heading; return ship; },
-    setScale(k) { hull.scale.setScalar(k); chains.forEach(c => { c.ready = false; }); return ship; },
+    setScale(k) { hull.scale.setScalar(k); for (const id in kinds) kinds[id].chains?.forEach(c => { c.ready = false; }); return ship; },
     /** Velocity in world units per second: she banks into turns and pitches as she surges. */
     motion(vx, vz, turn = 0) { const c = Math.cos(st.head), s = Math.sin(st.head), f = vx * c + vz * s; st.wantBank = clampN(-turn * .55 - (-vx * s + vz * c) * .012, -.3, .3); st.wantPitch = clampN(-f * .006, -.12, .12); },
     /** 0..1: draw the bell back just before a strike. */
     windup(k) { st.wind = k; },
     /** The clapper meets the bell on this very frame. */
-    strike(power = 1) { st.side = st.th <= 0 ? 1 : -1; st.th = -st.side * clampN(Math.abs(st.th), .1, .19); st.om = st.side * .55 * Math.min(1.4, .75 + power * .25); st.cl = st.side * LIMIT; st.co = -st.side * 1.2; st.ham = 0; st.hamV = 5.5; st.ring = Math.min(1.5, .75 + power * .3); st.age = 0; st.wind = 0; gust = Math.min(1.4, gust + .8 * power); },
+    strike(power = 1) { st.side = st.th <= 0 ? 1 : -1; st.th = -st.side * clampN(Math.abs(st.th), .1, .19); st.om = st.side * .55 * Math.min(1.4, .75 + power * .25); st.cl = st.side * LIMIT; st.co = -st.side * 1.2; st.ham = 0; st.hamV = cur.rig.ham?.kick ?? 0; st.peal = Math.min(1.25, .7 + power * .2); st.ring = Math.min(1.5, .75 + power * .3); st.age = 0; st.wind = 0; gust = Math.min(1.4, gust + .8 * power); },
     /** A softer glow with no blow: ghost notes, sympathy. */
     hum(k = .4) { st.ring = Math.max(st.ring, k); st.age = Math.min(st.age, .25); },
     hurt(k = 1) { st.shake = Math.min(1.6, st.shake + k); gust = Math.min(1.5, gust + k * .5); },
@@ -472,39 +541,47 @@ export function createShip(stage, { quality = stage.quality, shadows = quality !
     flash(k = 1) { st.flash = Math.max(st.flash, k); },
     /** hull as a fraction. What was once broken and is whole again shows as gold. */
     setHull(f, scar = null) { const w = 1 - clampN(f, 0, 1); st.want = w * .92; st.scar = scar == null ? Math.max(st.scar, st.want) : scar; },
-    setQuality(q) { if (q !== quality && DETAIL[q]) { quality = q; shape(DETAIL[q]); } },
+    setQuality(q) { if (q !== quality && DETAIL[q]) { quality = q; shape(cur, DETAIL[q]); } },
     /** World position of a named place: 'bell', 'mouth', 'prow', 'crown'. */
-    anchor(name, out = V()) { const p = { bell: [0, 1, 0], mouth: [0, -1.4, 0], prow: [8, 1.7, 0], crown: [0, 7, 0] }[name] || [0, 0, 0]; return hull.localToWorld(out.set(...p)); },
+    anchor(name, out = V()) { const p = { bell: [0, 1, 0], mouth: [0, Math.min(-.6, cur.rig.lip), 0], prow: [8, 1.7, 0], crown: [0, 7, 0] }[name] || [0, 0, 0]; return hull.localToWorld(out.set(...p)); },
     update(dt, t) {
       const n = Math.max(1, Math.ceil(dt / .008)), h = dt / n;
       for (let i = 0; i < n; i++) {
         const w0 = 3.45, pull = st.wind > 0 ? -st.side * .17 * st.wind : null; st.om += ((pull === null ? 0 : (pull - st.th) * 60) - w0 * w0 * st.th - (pull === null ? .55 : 9) * st.om) * h; st.th += st.om * h;
         const ca = -26 * (st.cl + st.th * .9) - 1.1 * st.co; st.co += ca * h; st.cl += st.co * h; if (Math.abs(st.cl) > LIMIT) { st.cl = Math.sign(st.cl) * LIMIT; st.co *= -.35; }
-        const hg = st.wind > 0 ? 1.0 * st.wind : .5; st.hamV += ((hg - st.ham) * 70 - st.hamV * 9) * h; st.ham += st.hamV * h; if (st.ham < 0) { st.ham = 0; st.hamV = Math.abs(st.hamV) * .3; }
+        const H = cur.rig.ham; if (!H) continue;
+        if (st.wind > 0 && H.lift > 1.5) { // the great hammer: hauled back through most of the upbeat, then let fall, so that it lands on the beat
+          const u = st.wind, to = u < .66 ? H.rest + (H.lift - H.rest) * Math.sin(u / .66 * Math.PI / 2) : H.lift * (1 - ((u - .66) / .34) ** 2); st.ham += (to - st.ham) * Math.min(1, h * 70); st.hamV = 0; continue; }
+        const hg = st.wind > 0 ? H.lift * st.wind : H.rest; st.hamV += ((hg - st.ham) * H.k - st.hamV * H.c) * h; st.ham += st.hamV * h; if (st.ham < 0) { st.ham = 0; st.hamV = Math.abs(st.hamV) * .3; }
       }
       st.age += dt; st.ring *= Math.exp(-dt * 1.55); st.shake *= Math.exp(-dt * 4.2); st.flash *= Math.exp(-dt * 5); st.heal *= Math.exp(-dt * 1.3); const k = 1 - Math.exp(-dt * 3.2);
       st.bank += ((st.wantBank || 0) - st.bank) * k; st.pitch += ((st.wantPitch || 0) - st.pitch) * k; U.wound.value += ((st.want || 0) - U.wound.value) * (1 - Math.exp(-dt * 6)); U.scar.value += (st.scar - U.scar.value) * k;
-      U.ring.value = st.ring; U.age.value = st.age; U.flash.value = st.flash; U.heal.value = st.heal;
+      st.peal *= Math.exp(-dt * .25); U.peal.value = st.peal; U.ring.value = st.ring; U.age.value = st.age; U.flash.value = st.flash; U.heal.value = st.heal;
       const q = st.shake * st.shake * .35, bob = st.bob ? Math.sin(t * .9) * .16 : 0;
       hull.position.set(st.x + Math.sin(t * 47) * q, st.y + bob + Math.sin(t * 39 + 1) * q, st.z + Math.cos(t * 43) * q); hull.rotation.set(st.bank + (st.bob ? Math.sin(t * .63) * .022 : 0) + Math.sin(t * 36) * q * .1, -st.head, st.pitch + (st.bob ? Math.sin(t * .8 + 1) * .018 : 0), 'YXZ');
-      swing.rotation.z = st.th; clapper.rotation.z = st.cl; hammers[0].rotation.z = hammers[1].rotation.z = -st.ham;
-      if (silk) blow(dt, t);
-      if (shadowOn && root.visible) { hull.getWorldPosition(W1); const s = scale.setFromMatrixColumn(hull.matrixWorld, 0).length(); const c = key.shadow.camera, r = 11.5 * s; if (c.right !== r) { c.left = c.bottom = -r; c.right = c.top = r; c.far = 70 * s; c.updateProjectionMatrix(); } key.target.position.copy(W1); key.position.copy(W1).addScaledVector(keyDir, 34 * s); key.target.updateMatrixWorld(); key.updateMatrixWorld(); }
+      cur.swing.rotation.z = st.th * cur.rig.sway; if (cur.clapper) cur.clapper.rotation.z = st.cl; for (const m of cur.hammers) m.rotation.z = cur.id === 'tocsin' ? st.ham : -st.ham;
+      if (cur.silk) blow(dt, t);
+      if (shadowOn && root.visible) { hull.getWorldPosition(W1); const s = scale.setFromMatrixColumn(hull.matrixWorld, 0).length(); const c = key.shadow.camera, r = cur.rig.reach * s; if (c.right !== r) { c.left = c.bottom = -r; c.right = c.top = r; c.far = 70 * s; c.updateProjectionMatrix(); } key.target.position.copy(W1); key.position.copy(W1).addScaledVector(keyDir, 34 * s); key.target.updateMatrixWorld(); key.updateMatrixWorld(); }
     },
-    dispose() { geos.forEach(g => g.dispose()); glow.dispose(); gm.dispose(); bellMat.dispose(); fit.dispose(); silk?.geometry.dispose(); silk?.material.dispose(); },
+    dispose() { glows.forEach(g => g.dispose()); for (const m of [gm, bellMat, ironMat, tinyMat, fit, silkMat]) m?.dispose(); for (const id in kinds) kinds[id].silk?.geometry.dispose(); },
   };
-  return ship;
+  return ship.setBell(first);
 }
 
 /** The same hull drawn only in fine gold hatching: where she will be. Shares one geometry, costs one draw. */
-export function createGhostShip(stage) {
-  const g = new THREE.Group(), G = [], V3 = V; const side = [-1, 1];
+function bellwetherOutline() {
+  const G = [], V3 = V, side = [-1, 1];
   for (const s of side) G.push(sweep(Array.from({ length: 21 }, (_, i) => { const x = lerp(-HALF, HALF, i / 20); return V3(x, deckY(x), s * beam(x)); }), () => [.1, .1], GILT, { seg: 48, radial: 5, ref: V(0, 1, 0) }));
   const pr = curveOf(OUT); G.push(at(turned(Array.from({ length: 24 }, (_, i) => { const p = pr(i / 23); return [p[0], p[1]]; }), BRONZE, 40), 0, BELL.lip, 0)); G.push(sweep([V(6.3, 0, 0), V(7, 1.6, 0), V(7.2, 4, 0), V(8, 4.5, 0), V(8.5, 3.6, 0)], () => .1, GILT, { seg: 18, radial: 5 }));
   for (const s of side) { const pts = []; for (let i = 0; i <= 24; i++) { const t = i / 24, a = 2.05 - t * 7.3, r = 1.55 * (1 - t) ** .85 + .16; pts.push(V(6.15 + Math.cos(a) * r, .95 + Math.sin(a) * r, s * (.32 + t ** .8 * 1.75))); } G.push(sweep(pts, t => lerp(.4, .05, t), BRONZE, { seg: 40, radial: 6 })); }
   for (let i = -4; i <= 4; i++) { const a = i * .235; G.push(sweep([V(-6.3, 0, i * .13), V(-6.3 - Math.cos(a) * 3, .5, i * .13 + Math.sin(a) * 3)], t => lerp(.12, .05, t), COPPER, { seg: 2, radial: 5, smooth: false })); }
-  const geo = THREE.mergeGeometries(G, false), m = new THREE.NodeMaterial(), alpha = uniform(1); m.name = 'ghost ship'; m.side = THREE.DoubleSide; m.transparent = true; m.depthWrite = false;
+  return THREE.mergeGeometries(G, false);
+}
+const outlineOf = id => shapeOf('outline ' + id, 0, () => id === 'carillon' ? carillonOutline(TOOLS) : id === 'tocsin' ? tocsinOutline(TOOLS) : bellwetherOutline());
+export function createGhostShip(stage, { bell: first = 'bellwether' } = {}) {
+  const g = new THREE.Group(), m = new THREE.NodeMaterial(), alpha = uniform(1); m.name = 'ghost ship'; m.side = THREE.DoubleSide; m.transparent = true; m.depthWrite = false;
   m.fragmentNode = Fn(() => { const N = normalize(normalWorld), Vv = normalize(cameraPosition.sub(positionWorld)), rim = dot(N, Vv).abs().oneMinus().pow(1.6), y = positionWorld.y.mul(3.2).add(positionWorld.x.mul(.5)), w = y.fwidth().max(.001), h = smoothstep(w.add(.24), float(.24), y.fract().sub(.5).abs()); return vec4(color('#ffd07a').mul(rim.mul(1.1).add(.25)), rim.mul(.75).add(h.mul(.3)).mul(alpha)); })();
-  const mesh = new THREE.Mesh(geo, m); mesh.renderOrder = 9; mesh.frustumCulled = false; g.add(mesh); g.name = 'ghost ship';
-  return { object3d: g, alpha, place(x, y, z, h) { g.position.set(x, y, z); g.rotation.y = -h; }, dispose() { geo.dispose(); m.dispose(); } };
+  const each = {}; for (const id of BELL_IDS) { const o = each[id] = new THREE.Mesh(outlineOf(id), m); o.name = 'ghost ' + id; o.renderOrder = 9; o.frustumCulled = false; o.visible = false; g.add(o); } g.name = 'ghost ship';
+  const setBell = id => { for (const k of BELL_IDS) each[k].visible = k === (each[id] ? id : 'bellwether'); }; setBell(first);
+  return { object3d: g, alpha, setBell, place(x, y, z, h) { g.position.set(x, y, z); g.rotation.y = -h; }, dispose() { m.dispose(); } };
 }

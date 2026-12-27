@@ -21,6 +21,8 @@ export const MUTES = {
   shroud: { name: 'Shroud', plural: 'Shrouds', blurb: 'A wide sheet that settles over the others and dulls every blow.', tip: 'Small hits vanish under it. Bring a dyad or better, or strike the shroud itself.' },
   glutton: { name: 'Glutton', plural: 'Gluttons', blurb: 'It eats stones that sing, and grows.', tip: 'A chime makes good bait. When it dies it gives the stones back.' },
   mirrorling: { name: 'Mirrorling', plural: 'Mirrorlings', blurb: 'It stands across the star from you and gives back what it is given.', tip: 'Never lance it. Tolls hurt it more than most.' },
+  eaves: { name: 'Eavesdrop', plural: 'Eavesdrops', blurb: 'An ear folded out of a letter that was never sent. It cannot see you. It leaps at the sound of your bell, as soon as the sound arrives.', tip: 'It heads for where you rang, not for where you are. Toll and sail on, or put something hard in between.' },
+  snuffer: { name: 'Snuffer', plural: 'Snuffers', blurb: 'A small cone on a long handle. It has no interest in you at all. It is going to the star.', tip: 'If it reaches the star it pinches out the kindling. Stop it on the way in.' },
   caesura: { name: 'The Caesura', boss: true, blurb: 'A pause that learned to walk. It has eaten the middle out of every song on this side of the sky.', tip: 'Its leaves unfold on their own beats. When only the held breath is left, rest with it.' },
   unsung: { name: 'The Unsung', boss: true, blurb: 'All the songs that were never sung, folded into one shape. It is not cruel. It is only very lonely, and very large.', tip: 'First its masks, on their beats. Then it hears only chords. Then it sings back what you sang last.' },
 };
@@ -30,6 +32,8 @@ export const ELITES = {
   needle: { name: 'Two-Eyed Needle', text: 'Strikes two lines every bar.' },
   shroud: { name: 'The Pall', text: 'Its cover is half as wide again.' },
   glutton: { name: 'Cairn-Eater', text: 'Belches silence after each stone.' },
+  eaves: { name: 'The Big Ear', text: 'Leaps at stones and chimes too.' },
+  snuffer: { name: 'The Sexton', text: 'Pinches out twice as much, and goes back for more.' },
   mirrorling: { name: 'Glass Sister', text: 'Answers every toll, not only the first.' },
 };
 
@@ -61,7 +65,7 @@ export const OVERTONES = [
   { id: 'morning_bells', name: 'Morning Bells', rarity: 'common', tags: ['stone'], text: 'Stones that were silenced wake and ring at the end of the bar.' },
   { id: 'shepherd', name: "Shepherd's Call", rarity: 'rare', tags: ['stone', 'chime'], text: 'Each toll draws stones and chimes 5 paces closer to you.' },
   { id: 'candle_choir', name: 'Candle Choir', rarity: 'rare', tags: ['star', 'chord'], text: 'Waves that reach the star close together kindle it twice as much.' },
-  { id: 'ember_keeper', name: 'Ember Keeper', rarity: 'common', tags: ['star'], text: 'Silence cannot cool the star, and every kill kindles it by 1.' },
+  { id: 'ember_keeper', name: 'Ember Keeper', rarity: 'common', tags: ['star'], text: 'Nothing can cool the star, and every kill kindles it by 1.' },
   { id: 'deep_lungs', name: 'Deep Lungs', rarity: 'common', tags: ['rest'], text: 'You can hold 2 more breath, enough to save up for a great bar.' },
   { id: 'vigil', name: 'Vigil', rarity: 'rare', tags: ['rest', 'toll'], text: 'Rest for a whole bar and every toll in the next has 1 more power.' },
   { id: 'staccato', name: 'Staccato', rarity: 'rare', tags: ['toll'], text: 'A toll straight after a toll costs 1 less.' },
@@ -75,6 +79,11 @@ export const OVERTONES = [
   { id: 'unfolding', name: 'Unfolding', rarity: 'common', tags: ['chord'], text: 'A Mute rings softly as it comes apart, at power 1.' },
   { id: 'world_bells', name: 'World Bells', rarity: 'mythic', tags: ['toll', 'chord'], text: 'Planets no longer block your sound. Your tolls make them ring instead.' },
   { id: 'silvered', name: 'Silvered', rarity: 'rare', tags: ['lance'], text: 'Your lances glance off every planet, not only mirror-moons.' },
+  { id: 'change_ringing', name: 'Change Ringing', rarity: 'rare', tags: ['chime', 'chord'], text: 'Hang a chime and every other chime you have rings with it.' },
+  { id: 'wind_chimes', name: 'Wind Chimes', rarity: 'rare', tags: ['chime', 'rest'], text: 'Your chimes ring by themselves at the start of every bar.' },
+  { id: 'hot_iron', name: 'Hot Iron', rarity: 'common', tags: ['lance', 'toll'], text: 'A lance straight after a toll strikes 2 harder.' },
+  { id: 'sounding_board', name: 'Sounding Board', rarity: 'rare', tags: ['lance', 'chord'], text: 'Whatever your lance strikes rings out like a chime, at power 1.' },
+  { id: 'antiphon', name: 'Antiphon', rarity: 'rare', tags: ['toll', 'star'], text: 'Your first toll each bar is answered two beats later from across the star, at power 1. Under an echoing sky that answer is 1 stronger.' },
 ];
 export const OVERTONE_BY_ID = Object.fromEntries(OVERTONES.map((o) => [o.id, o]));
 
@@ -162,6 +171,54 @@ export const DIFFICULTY = {
   cruel: { id: 'cruel', name: 'Cruel', text: 'The quiet has been waiting for you by name.', hull: 9, mendAfter: 0, budget: 1.55, needAdd: 4, bossScale: 1.4, silence: 1.12, scoreMul: 1.5, foundry: 3, eliteAdd: 2, hpAdd: 2, early: { ring: 2, line: 2 }, late: { ring: 3, line: 3 }, last: { ring: 3, line: 3 } },
 };
 
+// ------------------------------------------------------------------ the bells you can sail
+// The numbers live in BELL_RULES in sim.js, all but the hull, which a voyage starts with.
+export const BELLS = [
+  {
+    id: 'bellwether', name: 'Bellwether', title: 'the lead bell', hull: 0,
+    text: 'One great voice, and a crew who trust it. Good at everything.',
+    rules: ['Tolls, lances and chimes just as written.'],
+  },
+  {
+    id: 'carillon', name: 'Carillon', title: 'forty small bells', hull: -2,
+    text: 'She was built for weddings. Nothing she says is loud, but she says it from everywhere at once.',
+    rules: ['A chime rings as you hang it.', 'Tolls have 1 less power.', '2 less hull.'],
+  },
+  {
+    id: 'tocsin', name: 'Tocsin', title: 'the alarm bell', hull: 3,
+    text: 'Cast to wake a city, and never once wrong. She turns like a church.',
+    rules: ['Lances strike 2 harder.', 'Tolls carry 65 paces, not 75.', '3 more hull.', 'She answers the helm a tenth less.'],
+  },
+];
+export const BELL_BY_ID = Object.fromEntries(BELLS.map((b) => [b.id, b]));
+
+// ------------------------------------------------------------------ skies: what the weather does to a battle
+// `text` is the whole rule in one or two sentences; `tip` is a kindness. The numbers are SKY_RULES in sim.js.
+// `need` is added to what the star asks for, because some weather does half the kindling for you. The text says how much, and says it
+// first: it is what you weigh on the chart, where a phone shows only four lines at once.
+export const SKIES = {
+  echo: {
+    id: 'echo', name: 'Echoing sky', need: 6,
+    text: 'The star needs 6 more kindling. Every toll is answered from across it two beats later, at power 1.',
+    tip: 'Toll, then toll again as the answer sets out, and catch something between the two.',
+  },
+  tide: {
+    id: 'tide', name: 'Slow tide', need: 0,
+    text: 'Everything loose is carried round the star, a little every bar: the ship, the Mute and the stones.',
+    tip: 'Worlds do not move. Let the tide carry them onto one, and mind it does not carry you.',
+  },
+  comet: {
+    id: 'comet', name: 'A comet', need: 0,
+    text: 'A comet crosses every third bar. It takes 3 from a Mute and 2 from you, and rings the stones it passes.',
+    tip: 'You can see its road well ahead. Leave something white standing on it.',
+  },
+  twin: {
+    id: 'twin', name: 'Twin star', need: 8,
+    text: 'The star needs 8 more kindling. A small twin circles it, and kindles by 1 when sound reaches it.',
+    tip: 'Hang a chime near its path. Do not sail into it: it is as hard as a world.',
+  },
+};
+
 // ------------------------------------------------------------------ battle layouts
 const LAYOUTS = {
   open: (r) => [],
@@ -202,6 +259,22 @@ export const TUNE = {
   first: [0, 2, 4, 5],                           // the most Mutes that stand there when you arrive, on the first layers
   needBase: 10, needPer: 1.7,
 };
+
+/**
+ * The Eavesdrop and the Snuffer join from their own stream, each taking the place of a Mute of the same weight, so every
+ * other thing about a battle is as it was. Three at the very most, never more than two of a kind, and both kinds only far out.
+ */
+function letIn(mutes, o) {
+  const L = o.layer, r = makeRng(hashSeed(o.seed | 0, L, 'guests'));
+  if (L < 3) return;
+  const kinds = L < 4 ? ['eaves'] : r() < 0.5 ? ['eaves', 'snuffer'] : ['snuffer', 'eaves'];
+  const elite = mutes.filter((m) => m.elite), plain = r.shuffle(mutes.filter((m) => !m.elite && COST[m.type] === 2 && m.type !== 'shroud'));
+  const swap = (m, type) => { m.type = type; if (m.elite) m.name = ELITES[type].name; };
+  if (elite.length && r() < 0.27) swap(elite[0], kinds[0]);
+  if (r() > 0.55) return;
+  const n = L >= 6 && plain.length >= 4 && r() < 0.5 ? 2 : 1;
+  for (let i = 0; i < n && plain.length > 1; i++) swap(plain.pop(), kinds[i % kinds.length]);
+}
 
 export function makeSpec(opts) {
   const o = { kind: 'mute', layer: 1, difficulty: 'true', swallowed: false, ...opts };
@@ -254,11 +327,13 @@ export function makeSpec(opts) {
       add(t, late ? { bar: late } : {});
       first = false;
     }
+    letIn(mutes, o);
   }
-  const need = o.need || (boss ? (o.kind === 'caesura' ? 14 : 18) + D.needAdd : Math.max(8, TUNE.needBase + Math.round(L * TUNE.needPer) + gongs.length + D.needAdd + (o.kind === 'choir' ? 2 : 0)));
+  const sky = !boss && !o.tutorial && L > 1 && SKIES[o.sky] ? o.sky : null;
+  const need = o.need || (boss ? (o.kind === 'caesura' ? 14 : 18) + D.needAdd : Math.max(8, TUNE.needBase + Math.round(L * TUNE.needPer) + gongs.length + D.needAdd + (o.kind === 'choir' ? 2 : 0) + (sky ? SKIES[sky].need : 0)));
   const cls = o.kind === 'unsung' ? 'white' : r.pick(STAR_CLASSES);
   return {
-    seed: hashSeed(o.seed | 0, 'battle'), kind: o.kind, layer: L, difficulty: o.difficulty, name: o.name || 'Harrowlamp', swallowed: !!o.swallowed, tutorial: !!o.tutorial, calm: !!o.tutorial || L <= 2,
+    seed: hashSeed(o.seed | 0, 'battle'), sky, kind: o.kind, layer: L, difficulty: o.difficulty, name: o.name || 'Harrowlamp', swallowed: !!o.swallowed, tutorial: !!o.tutorial, calm: !!o.tutorial || L <= 2,
     blurb: o.blurb || r.pick(BLURBS[boss ? o.kind : o.swallowed ? 'swallowed' : o.kind === 'elite' ? 'elite' : 'mute']), layout, gongLayout: gl,
     star: { r: starR, gm: 1100 + starR * 90, need, voice: o.voice || null, name: o.name || '', cls }, planets, gongs, mutes, ship, dmg: { ...(o.kind === 'unsung' ? D.last : L > 5 ? D.late : D.early) },
     look: { seed: hashSeed(o.seed | 0, 'look') >>> 0, starClass: cls, hue: r(), density: r.range(0.35, 1), figure: r.int(12), silence: o.swallowed ? 0.8 : Math.min(0.6, L * 0.05), boss },

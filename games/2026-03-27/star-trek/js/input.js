@@ -91,7 +91,7 @@ export function createInput({ stage, canvas, target, onKind, onPad }) {
 }
 /** The sheet of paper being read, if it is longer than the screen. */
 function openPage() {
-  const root = document.querySelector('.modal.on:not([inert])') || document.querySelector('.modal:not([hidden]):not([inert])') || document.querySelector('.screen.on');
+  const root = document.querySelector('.songpage.on') || document.querySelector('.modal.on:not([inert])') || document.querySelector('.modal:not([hidden]):not([inert])') || document.querySelector('.screen.on');
   for (const e of root?.querySelectorAll('.leafin,.scroller') || []) if (e.scrollHeight > e.clientHeight + 3) return e; return null;
 }
 const PAGING = { PageDown: .85, PageUp: -.85, End: 1e4, Home: -1e4 };
@@ -100,7 +100,7 @@ function scrollPage(k) { const e = openPage(); if (!e) return false; const was =
 
 /** Move focus through whatever can be pressed right now, in reading order, and turn the paper where nothing is left to press. Says whether anything changed. */
 export function focusStep(d) {
-  const root = document.querySelector('.modal:not([hidden]):not([inert])') || document.querySelector('.screen.on') || document.body, was = document.activeElement, paper = openPage();
+  const root = document.querySelector('.songpage.on') || document.querySelector('.modal:not([hidden]):not([inert])') || document.querySelector('.screen.on') || document.body, was = document.activeElement, paper = openPage();
   const all = [...root.querySelectorAll('button,a[href],input,summary,[tabindex="0"]')].filter((e) => { if (e.disabled || e.closest('[inert]') || e.offsetParent === null) return false; const shut = e.closest('details:not([open])'); return !shut || e.tagName === 'SUMMARY' && e.parentElement === shut; });
   const i = all.indexOf(was); if (paper && (was === paper || !all.length || i >= 0 && (d > 0 ? i === all.length - 1 : i === 0)) && scrollPage(d * .22)) return true;
   for (let k = 1; k <= all.length; k++) { const j = i < 0 ? (d > 0 ? k - 1 : all.length - k) : (i + d * k + all.length * k) % all.length; if (all[j] === paper && all.length > 1) continue; all[j].focus(); if (document.activeElement === all[j] && all[j] !== was) return true; }

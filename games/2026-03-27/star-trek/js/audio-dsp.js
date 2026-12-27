@@ -207,6 +207,26 @@ function bell({ ratio, major = false, size = 1, hard = 0.5, dur, seed = 1, thump
   return finish(out);
 }
 
+// The Tocsin's bell: iron, cast thick. It has no third at all, so it is at home over any chord; what makes it iron is a
+// handful of crooked modes that shout for a tenth of a second and are gone, and a body that dies in under two.
+function iron({ ratio, dur, seed }) {
+  const f = TONIC * ratio, out = stereo(dur), r = mulberry(seed);
+  const P = [[0.5, 0.75, 1.5, 0.5], [1, 1, 1.25, 1.1], [1.5, 0.34, 0.7, 1.6], [2, 0.6, 0.55, 2.2], [3, 0.3, 0.32, 3], [4, 0.14, 0.2, 4]];
+  for (const [q, a, t, s] of P) partial(out, { f: f * q, a, t60: t, split: s, att: q < 2 ? 0.003 : 0.0012, pan: (r() - 0.5) * 0.3, r });
+  for (const [q, a, t] of [[2.74, 0.4, 0.16], [3.71, 0.34, 0.13], [5.18, 0.26, 0.1], [6.83, 0.16, 0.08], [9.1, 0.08, 0.06]]) partial(out, { f: f * q, a, t60: t, split: 7, att: 0.0009, pan: (r() - 0.5) * 0.6, r });
+  noise(out, { dur: 0.07, a: 0.55, q: 0.8, sweep: t => 420 + 900 * Math.exp(-t / 0.012), shape: hit(0.0009, 0.05), width: 0.3, r });
+  glideTone(out, { dur: 0.5, a: 0.75, freq: t => 48 + 44 * Math.exp(-t / 0.03), shape: hit(0.003, 0.32) });
+  return finish(out);
+}
+
+// One of the Carillon's forty: small, quick and bright, its tierce filed down until it argues with nobody.
+function wedding({ ratio, dur, seed }) {
+  const f = TONIC * ratio, out = stereo(dur), r = mulberry(seed);
+  for (const [q, a, t, s] of [[0.5, 0.28, 1.5, 0.3], [1, 1, 1.35, 0.6], [1.5, 0.12, 0.7, 0.9], [2, 0.5, 0.75, 1.1], [3, 0.24, 0.4, 1.7], [4, 0.14, 0.26, 2.3], [5.43, 0.12, 0.15, 3]]) partial(out, { f: f * q, a, t60: t, split: s, att: 0.0012, pan: (r() - 0.5) * 0.3, r });
+  noise(out, { dur: 0.018, a: 0.16, q: 1, sweep: () => 1900, shape: hit(0.0006, 0.011), r });
+  return finish(out);
+}
+
 // Gongstones: ringing rock. Three quarries, each with its own family of overtones, and a bloom that opens after the strike.
 const QUARRY = {
   basalt: { P: [[1, 1, 1, 0.5, 0.0016], [2, 0.2, 0.7, 0.9, 0.05], [3, 0.36, 0.5, 1.2, 0.0012], [5.4, 0.16, 0.2, 2, 0.0008], [8.9, 0.06, 0.08, 3, 0.0006]], t: 3.0 },
@@ -392,6 +412,31 @@ const FX = {
     for (let h = 2; h <= 16; h++) partial(o, { f: TONIC / 2 * h, a: 0.36 / Math.pow(h, 0.85), t60: 4.4 - h * 0.13, at: 0.05 + h * 0.055, att: 0.13, split: 0.4 + h * 0.07, pan: ((h % 3) - 1) * 0.55, r });
     return finish(o);
   },
+  // An Eavesdrop leaps: a crease drawn tight, let go, and the flap of it through the air.
+  leap(r) {
+    const o = stereo(0.85);
+    glideTone(o, { dur: 0.16, a: 0.4, freq: t => 150 + 900 * t, shape: t => Math.pow(Math.min(1, t / 0.13), 2) * (t < 0.135 ? 1 : Math.max(0, 1 - (t - 0.135) / 0.025)) });
+    noise(o, { at: 0.02, dur: 0.14, a: 0.3, q: 1.6, sweep: t => 500 + 3200 * t, shape: swell(0.11, 0, 0.03), crackle: 900, r });
+    noise(o, { at: 0.14, dur: 0.6, a: 0.85, q: 0.8, sweep: t => 1500 - 1500 * t, shape: t => hit(0.006, 0.55)(t) * (0.5 + 0.5 * Math.cos(TAU * (15 - 9 * t) * t)), width: 0.6, r });
+    glideTone(o, { at: 0.135, dur: 0.4, a: 0.6, freq: t => 88 + 130 * Math.exp(-t / 0.03), shape: hit(0.002, 0.24) });
+    return finish(o);
+  },
+  // A Snuffer closes its fingers on the wick: a hiss, a small dark thump, and the smoke.
+  pinch(r) {
+    const o = stereo(1.5);
+    noise(o, { dur: 0.2, a: 0.5, q: 1, sweep: t => 2300 - 8500 * t, shape: swell(0.05, 0, 0.13), crackle: 300, width: 0.4, r });
+    glideTone(o, { at: 0.13, dur: 0.5, a: 0.8, freq: t => 62 + 90 * Math.exp(-t / 0.025), shape: hit(0.003, 0.3) });
+    noise(o, { at: 0.16, dur: 1.25, a: 0.34, q: 0.7, sweep: t => 950 - 480 * t, shape: swell(0.12, 0.05, 1.05), width: 1, r });
+    return finish(o);
+  },
+  // A leaf of the ledger: bigger paper than a page, and it lands on the others.
+  leaf(r) {
+    const o = stereo(0.95);
+    noise(o, { dur: 0.62, a: 0.75, q: 0.7, sweep: t => 600 + 1500 * Math.sin(Math.PI * Math.min(1, t / 0.55)), shape: swell(0.24, 0.04, 0.32), crackle: 180, width: 0.9, r });
+    noise(o, { at: 0.5, dur: 0.2, a: 0.42, q: 0.7, sweep: t => 420 - 700 * t, shape: hit(0.009, 0.13), r });
+    glideTone(o, { at: 0.5, dur: 0.3, a: 0.12, freq: t => 92 + 40 * Math.exp(-t / 0.02), shape: hit(0.004, 0.15) });
+    return finish(o);
+  },
   /* small brass and paper for the desk */
   tick(r) { return brass(r, [[1720, 0.5, 0.05], [2890, 0.24, 0.035], [470, 0.7, 0.03]], 0.25, 0.3); },
   tock(r) { return brass(r, [[1180, 0.55, 0.06], [2110, 0.2, 0.035], [340, 0.8, 0.04]], 0.28, 0.35); },
@@ -492,11 +537,16 @@ export const CATALOGUE = {
   reed2: [() => cloud({ f0: TONIC * 2.3, harm: (h, f) => throat('reed', 0.5)(h, f) * (h % 2 ? 1 : 0.6), bw: 4, spread: 0.6, floor: air(1900, 0.8, 0.0009), seed: 72, width: 0.5, fmax: 6000 }), 2.3],
   string1: [() => string({ ratio: 1.6, seed: 61 }), 1.6], string2: [() => string({ ratio: 2.7, seed: 62 }), 2.7],
   tenorAh: [choir('tenorAh', 1.1), 1.1], sopAh: [choir('sopAh', 4), 4],
+  // the second edition
+  iron1: [() => iron({ ratio: 0.95, dur: 2.6, seed: 81 }), 0.95], iron2: [() => iron({ ratio: 1.7, dur: 2.2, seed: 82 }), 1.7],
+  wed1: [() => wedding({ ratio: 2.7, dur: 2.4, seed: 83 }), 2.7], wed2: [() => wedding({ ratio: 4.6, dur: 2, seed: 84 }), 4.6],
+  leap: [() => FX.leap(mulberry(85)), 1], pinch: [() => FX.pinch(mulberry(86)), 1], leaf: [() => FX.leaf(mulberry(87)), 1],
+  surf: [() => cloud({ floor: air(430, 0.95, 0.02), seed: 88, width: 1, rms: 0.16 }), 1], // moving air with no note in it: tides, and a comet going by
 };
 export const SOUND_IDS = Object.keys(CATALOGUE);
 
 // Small and dry things need only one channel; the desk places them.
-const MONO = new Set(['tick', 'tock', 'latch', 'no', 'heart', 'thwack', 'choke', 'fizzle', 'dum', 'tek', 'brush', 'ratchet', 'scratch', 'tine0', 'tine1', 'tine2', 'string1', 'string2']);
+const MONO = new Set(['tick', 'tock', 'latch', 'no', 'heart', 'thwack', 'choke', 'fizzle', 'dum', 'tek', 'brush', 'ratchet', 'scratch', 'tine0', 'tine1', 'tine2', 'string1', 'string2', 'leap', 'leaf']);
 // A tail nobody can hear still costs a voice: end each strike once it has fallen 54 dB, with a soft close.
 function trimTail(s) {
   const { L, R } = s, H = 960; let top = 0, last = 0; const e = [];

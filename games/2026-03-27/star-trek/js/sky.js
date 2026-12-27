@@ -152,14 +152,17 @@ export function createSky(renderer, shared, stageCamera) {
     atlasTex.dispose(); atlasTex.needsUpdate = true;
   }
   const figMat = new THREE.NodeMaterial(); figMat.name = 'constellations'; figMat.transparent = true; figMat.depthWrite = false; figMat.blending = THREE.AdditiveBlending; figMat.side = THREE.DoubleSide;
-  const figGain = uniform(1), vFig = varying(vec3(0), 'vFig');
+  const figGain = uniform(1), wake = uniform(0), vFig = varying(vec3(0), 'vFig'), vFigAt = varying(vec2(0), 'vFigAt');
   figMat.vertexNode = Fn(() => {
-    const cell = attribute('cell', 'vec3'); vFig.assign(vec3(uv().x.add(cell.x).div(4), uv().y.sub(cell.y).add(2).div(3), cell.z));
+    const cell = attribute('cell', 'vec3'); vFig.assign(vec3(uv().x.add(cell.x).div(4), uv().y.sub(cell.y).add(2).div(3), cell.z)); vFigAt.assign(uv());
     return cameraProjectionMatrix.mul(cameraViewMatrix.mul(vec4(modelWorldMatrix.mul(vec4(positionGeometry, 0)).xyz.add(cameraPosition), 1)));
   })();
   figMat.fragmentNode = Fn(() => {
     const t = texture(atlasTex, vFig.xy), shimmer = sin(time.mul(.3).add(vFig.z.mul(9))).mul(.15).add(.85);
-    return vec4(color('#e8c27a').mul(t.r).add(color('#9fb2e0').mul(t.b).mul(.8)).mul(.34).mul(figGain).mul(shimmer).mul(dim).mul(gloom.oneMinus()), 1);
+    // As the star of this place is rung awake the joins of each figure take fire one after another, and its stars with them.
+    const at = vFigAt.x.mul(.55).add(vFigAt.y.mul(.25)).add(vFig.z.mul(.2)), lit = smoothstep(at, at.add(.12), wake.mul(1.15)).toVar(), front = lit.mul(lit.oneMinus()).mul(4);
+    const drawn = color('#e8c27a').mul(t.r).mul(lit.mul(.55).add(1)).add(mix(color('#9fb2e0').mul(.8), color('#ffd98a').mul(front.mul(2.5).add(2.3)), lit).mul(t.b));
+    return vec4(drawn.mul(.34).mul(figGain).mul(shimmer).mul(dim).mul(gloom.oneMinus()), 1);
   })();
   let figures = null;
   function buildFigures(seed) {
@@ -229,7 +232,7 @@ export function createSky(renderer, shared, stageCamera) {
 
   let ready = Promise.resolve(), fading = 0, first = true;
   return {
-    group, skySample, dome, rings, uniforms: { dim, hatch, gloom, figGain, ringGain, starPx }, environment,
+    group, skySample, dome, rings, uniforms: { dim, hatch, gloom, figGain, ringGain, starPx, wake }, environment,
     setQuality(name) { Q = SKY_QUALITY[name]; makeCubes(); drawAtlas(); },
     /** spec: {seed, palette?}. Resolves when the new sky is fully baked; the old one shows until then. */
     set(spec, instant = false) {

@@ -166,11 +166,14 @@ export function aim(stage, pos, look, { roll = 0, fov = 36, shake = 0, t = 0, br
 
 // ---- the ship -----------------------------------------------------------------------------------------------------
 // One ship is shared by the chart, the title and the cinema: only one of them is ever on stage.
-let shipPromise = null;
+let shipPromise = null, bell = 'bellwether', aboard = null;
+/** Which of the three bells is sailing. The shared ship changes at once; asking for the one she already is costs nothing. */
+export function sailAs(id) { bell = id || 'bellwether'; aboard?.setBell?.(bell); }
+export const sailing = () => bell;
 /** -> {object3d, model, place(x, y, z, heading), scale(k), motion(vx, vz, turn), strike(power), hull(0..1), lamps(0..1), windup(k), update(dt)}. World units; add object3d to something that is not turned or scaled. */
 export function borrowShip(stage) {
   return (shipPromise ||= (async () => {
-    const m = createShip(stage); m.object3d.visible = false;
+    const m = createShip(stage, { bell }); m.object3d.visible = false; aboard = m; m.setBell?.(bell);
     let k = 1; return {
       object3d: m.object3d, model: m, get size() { return k; }, place: (x, y, z, h = 0) => m.place(x, y, z, h), scale(v) { v = Math.max(.001, v); if (Math.abs(v - k) > 1e-4) { k = v; m.setScale(v); } }, motion: (vx, vz, t = 0) => m.motion(vx, vz, t),
       strike: (p = 1) => m.strike(p), windup: v => m.windup(v), hull: (f, scar = null) => m.setHull(f, scar), lamps(v) { m.uniforms.lamp.value = v; }, update: dt => m.update(dt, stage.env.timeUniform.value),

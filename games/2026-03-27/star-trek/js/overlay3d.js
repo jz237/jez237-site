@@ -41,7 +41,13 @@ function drawSheet() {
   cell('arrive', 128, g => { st(g, 5, () => { c.rect(-40, -26, 80, 52); c.moveTo(-40, -26); c.lineTo(0, 8); c.lineTo(40, -26); }); });
   cell('arrow', 128, g => { fl(g, () => { c.moveTo(34, 0); c.lineTo(-24, -26); c.lineTo(-10, 0); c.lineTo(-24, 26); c.closePath(); }); });
   cell('mend', 128, g => { st(g, 9, () => { c.moveTo(0, -30); c.lineTo(0, 30); c.moveTo(-30, 0); c.lineTo(30, 0); }); st(g, 3, () => circ(0, 0, 46)); });
+  // The second edition's signs: a hairy star, a leap, a snuffer's cone over a flame, a bell that answers from behind the sky.
+  cell('comet', 128, g => { fl(g, () => { for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, q = i % 2 ? 10 : 25; c.lineTo(24 + Math.cos(a) * q, Math.sin(a) * q); } c.closePath(); }); for (const [y, l] of [[-20, 40], [-10, 54], [0, 58], [10, 54], [20, 40]]) st(g, 3.4, () => { c.moveTo(4, y * .5); c.quadraticCurveTo(-16, y * .8, 6 - l, y * 1.3); }); });
+  cell('leap', 128, g => { st(g, 5, () => { c.moveTo(-46, 26); c.bezierCurveTo(-34, -44, 26, -46, 40, 12); }); fl(g, () => { c.moveTo(44, 34); c.lineTo(22, 8); c.lineTo(41, 13); c.lineTo(57, 2); c.closePath(); }); fl(g, () => circ(-46, 28, 6)); });
+  cell('snuff', 128, g => { fl(g, () => { c.moveTo(0, -36); c.lineTo(27, 14); c.lineTo(-27, 14); c.closePath(); }); st(g, 5, () => { c.moveTo(0, -34); c.bezierCurveTo(6, -56, 34, -50, 50, -30); }); st(g, 4, () => { c.moveTo(-14, 26); c.quadraticCurveTo(-20, 40, -8, 50); c.moveTo(0, 26); c.lineTo(0, 46); c.moveTo(14, 26); c.quadraticCurveTo(20, 40, 8, 50); }); });
+  cell('answer', 128, g => { c.save(); c.scale(-.72, .72); c.translate(-14, 4); st(g, 6, () => { c.moveTo(-34, 26); c.bezierCurveTo(-20, 16, -24, -12, -16, -28); c.bezierCurveTo(-10, -38, 10, -38, 16, -28); c.bezierCurveTo(24, -12, 20, 16, 34, 26); c.closePath(); }); fl(g, () => circ(0, 38, 7)); c.restore(); for (const r of [40, 52]) st(g, 4, () => c.arc(6, -2, r, Math.PI * .8, Math.PI * 1.2)); });
   for (const w of ['dyad', 'triad', 'tetrad', 'full choir', 'shut', 'blocked', 'sheltered', 'snuffed', 'held', 'silenced', 'thrown back']) cell('w:' + w, w.length > 8 ? 512 : w.length > 5 ? 384 : 256, text(w, 84));
+  if (y + H > SHEET_H) console.warn('the sheet of signs is full');
   sheet.needsUpdate = true;
 }
 function getSheet() {
@@ -138,7 +144,7 @@ export function lerpPath(path, tick) { if (!path || !path.length) return null; c
 // ---- the preview -----------------------------------------------------------------------------------------------------
 export function createPreview(stage, mutes, { shipScale = 1, shipY = 3 } = {}) {
   const ink = createPen(stage, { segs: 420, arcs: 120, glyphs: 110, order: 11 }), live = createPen(stage, { segs: 24, arcs: 100, glyphs: 8, order: 10.5 }), ghost = createGhostShip(stage), group = new THREE.Group(); group.name = 'preview'; ghost.object3d.scale.setScalar(shipScale); ghost.object3d.visible = false; group.add(ink.object3d, live.object3d, ghost.object3d);
-  let S = null, P = null, st = null, clock = 0, held = null, mute = false, hidden = true, waves = [], fade = 0, loss = new Map(), lastUnit = .15, lastFloor = 0, drawnAt = -9; const LOOP = 2.9, REST = .55;
+  let S = null, P = null, st = null, clock = 0, held = null, mute = false, hidden = true, waves = [], fade = 0, loss = new Map(), lastUnit = .15, floor = 0, lastFloor = 0, drawnAt = -9, signsAt = []; const LOOP = 2.9, REST = .55;
   const cam = () => { const e = stage.camera.matrixWorld.elements; return { rx: e[0], rz: e[2] }; };
 
   function harmAt(h) { const p = lerpPath(S.shipPath, h.bt); return p || [st.ship.x, st.ship.z]; }
@@ -156,8 +162,9 @@ export function createPreview(stage, mutes, { shipScale = 1, shipY = 3 } = {}) {
     for (const h of hurtRings) { // where the front will find you
       const p = harmAt(h), R = Math.hypot(p[0] - h.x, p[1] - h.z), a = angleTo(h.x, h.z, p[0], p[1]), da = Math.min(.9, 15 / Math.max(R, 4)); if (R > 3) { ink.arc(h.x, h.z, R, { a0: a - da, a1: a + da, style: 3, w: .42, c: INK.harm, a: 1, y: .55 }); ink.arc(h.x, h.z, R - 2.2, { a0: a - da * .8, a1: a + da * .8, w: .14, c: INK.harm, a: .6, y: .55 }); }
     }
+    drawSky(ev, U1);
     // Where the tolls will have reached one beat on: crossings of these circles are where chords live.
-    for (const w of S.waves) if (w.team === 'bell' && (w.src === 'toll' || w.src === 'harmonic' || w.src === 'canon') && w.tick0 >= S.tick0 - 1) ink.arc(w.x, w.z, w.speed, { style: 1, w: .11, c: INK.gold, a: .34, y: .42 });
+    for (const w of S.waves) if (w.team === 'bell' && (w.src === 'toll' || w.src === 'harmonic' || w.src === 'canon' || w.src === 'answer') && w.tick0 >= S.tick0 - 1) ink.arc(w.x, w.z, w.speed, { style: 1, w: .11, c: INK.gold, a: .34, y: .42 });
     for (const e of ev) {
       if (e.t === 'lance') { let u = 0; for (let i = 1; i < e.points.length; i++) { const [a, b] = e.points[i - 1], [c, d] = e.points[i], L = Math.hypot(c - a, d - b); ink.line(a, b, c, d, { w: .3, style: 0, c: INK.hot, a: .95, y: .7, bt: e.bt, u }); ink.line(a, b, c, d, { w: .55, style: 2, c: INK.gold, a: .3, y: .6, u, run: 22 }); u += L; } const n = e.points.length; if (n > 1) { const [a, b] = e.points[n - 2], [c, d] = e.points[n - 1]; ink.glyph('arrow', c, .7, d, { size: 3.4, px: 14, c: INK.hot, flat: angleTo(a, b, c, d), bt: e.bt });
         // Something stands in the way: a bar where it stops, and the rest of the wish only faintly.
@@ -170,21 +177,13 @@ export function createPreview(stage, mutes, { shipScale = 1, shipY = 3 } = {}) {
     }
     // Her course: an engraved double line with the four beats on it.
     if (far > 1.2) { ink.path(path, { w: .62 + 3 * U1, c: INK.night, a: .86, y: .7 }); ink.path(path, { w: .62, style: 3, c: INK.plan, a: 1, y: .75 }); const n = path.length, e = path[n - 1], b = path[Math.max(0, n - 4)]; if (Math.hypot(e[0] - b[0], e[1] - b[1]) > .4) ink.glyph('arrow', e[0], .8, e[1], { size: 4, px: 17, c: INK.plan, flat: angleTo(b[0], b[1], e[0], e[1]) }); }
-    // Beat signs stand beside the course; if she hardly moves they stand in a row below her instead of lying on each other.
-    const gap = Math.max(6.4, 31 * U1), near = far < gap * 3, mid = lerpPath(path, 120);
-    // The sentence under the arena has the last word there: signs that would lie on it stand beside the ship instead, two by two.
-    const floor = stage.height - stage.rig.insets.bottom - 46, low = (x, z) => stage.project(x, .8, z).y > floor, over = near && low(mid[0], mid[1] + far * .3 + 10 + gap * 1.05); lastFloor = floor;
-    let side = path[path.length - 1][0] > sh.x + 1 ? -1 : 1; if (over) { const p = stage.project(mid[0] + side * (13 + gap * 1.6), .8, mid[1]); if (p.x < 18 || p.x > stage.width - 18) side = -side; }
-    const marks = [0, 1, 2, 3].map(i => { const t = i * 60; if (t > S.ticks) return null; const p = lerpPath(path, t), q = lerpPath(path, Math.min(t + 18, 240)), d = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, nx = -(q[1] - p[1]) / d, nz = (q[0] - p[0]) / d, s = nz >= 0 ? 1 : -1; return { i, px: p[0], pz: p[1], x: near ? over ? mid[0] + side * (13 + gap * .55) + (i % 2 + (side < 0 ? -1 : 0)) * gap * 1.1 : mid[0] + (i - 1.5) * gap : p[0] + nx * s * 5.4, z: near ? over ? mid[1] + (i < 2 ? -.62 : .62) * gap * 1.12 : mid[1] + far * .3 + 10 + gap * 1.05 : p[1] + nz * s * 5.4 }; }).filter(Boolean);
-    if (!near) for (const m of marks) if (low(m.x, m.z)) m.z = m.pz - 9 - gap * .4;
-    for (let k = 0; k < 14; k++) for (let i = 0; i < marks.length; i++) for (let j = i + 1; j < marks.length; j++) { const a = marks[i], b = marks[j]; let dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz); if (d >= gap) continue; if (d < .4) { dx = 1; dz = .05; d = 1; } const m = (gap - d) * .5; a.x -= dx / d * m; a.z -= dz / d * m; b.x += dx / d * m; b.z += dz / d * m; }
-    for (const m of marks) { const a = slots[m.i], fired = !ev.some(e => e.t === 'fizzle' && e.slot === m.i), k = a && fired ? a.type : 'rest', act = k !== 'rest'; ink.line(m.px, m.pz, m.x, m.z, { w: .1, c: INK.plan, a: .6, y: .72 }); ink.arc(m.px, m.pz, .7, { w: .3 + 2 * U1, c: INK.night, a: .9, y: .78 }); ink.arc(m.px, m.pz, .7, { w: .3, c: act ? INK.hot : INK.plan, a: 1, y: .8 }); ink.glyph('b' + m.i, m.x, .8, m.z, { size: 6.4, px: 36, c: act ? INK.hot : INK.plan, a: act ? 1 : .86, bt: m.i * 60 }); if (act) ink.glyph(k, m.x, .8, m.z, { size: 5.8, px: 30, c: INK.hot, lift: .98, bt: m.i * 60 }); }
+    drawBeats(ev, path, slots, far, U1);
 
     // The Mute: where each goes, what it loses, where chords fall.
     const by = new Map(); for (const h of S.hits) { const k = h.part || h.id; let g = by.get(k); if (!g) by.set(k, g = { id: h.id, part: h.part, dmg: 0, chord: 0, shut: 0, hp: 0, last: h, best: h, marks: [] }); g.dmg += h.dmg; g.hp = h.hp; g.last = h; if (h.shut || (h.guard && !h.dmg)) g.shut++; if (h.chord >= 2 && !h.shut) { const m = g.marks[g.marks.length - 1]; if (m && h.chord > m.chord && h.bt - m.bt <= 45) g.marks[g.marks.length - 1] = h; else g.marks.push(h); } if (h.chord > g.chord) { g.chord = h.chord; g.best = h; } }
     const kills = new Set(ev.filter(e => e.t === 'kill').map(e => e.id));
     for (const m of st.mutes) {
-      if (m.hp <= 0) continue; const p = S.mutePaths[m.id]; if (p && !m.boss) { const e = p[p.length - 1], L = Math.hypot(e[0] - m.x, e[1] - m.z); if (L > m.r + 2.2) { ink.path(p.filter((_, i) => i % 4 === 0 || i === p.length - 1), { style: 2, w: .17, c: INK.bone, a: .5, y: .5 }); const b = p[Math.max(0, p.length - 4)]; ink.glyph('arrow', e[0], .55, e[1], { size: 2.8, px: 11, c: INK.bone, a: .8, flat: angleTo(b[0], b[1], e[0], e[1]) }); } }
+      if (m.hp <= 0) continue; const p = S.mutePaths[m.id]; if (m.type === 'eaves') { drawLeaps(m, p, ev, U1); continue; } if (p && !m.boss) { const e = p[p.length - 1], L = Math.hypot(e[0] - m.x, e[1] - m.z); if (L > m.r + 2.2) { ink.path(p.filter((_, i) => i % 4 === 0 || i === p.length - 1), { style: 2, w: .17, c: INK.bone, a: .5, y: .5 }); const b = p[Math.max(0, p.length - 4)]; ink.glyph('arrow', e[0], .55, e[1], { size: 2.8, px: 11, c: INK.bone, a: .8, flat: angleTo(b[0], b[1], e[0], e[1]) }); } }
     }
     for (const g of by.values()) {
       const m = st.mutes.find(q => q.id === g.id); const dead = kills.has(g.id); loss.set(g.part || g.id, { dmg: g.dmg, dead });
@@ -202,8 +201,124 @@ export function createPreview(stage, mutes, { shipScale = 1, shipY = 3 } = {}) {
     ink.end();
   }
 
+  /**
+   * The four beats, each a numbered coin with the sign of its sound. They stand beside the course; if she hardly moves they
+   * stand in a row below her; and where the row would lie on the sentence, two by two at her side.
+   */
+  function drawBeats(ev, path, slots, far, U1) {
+    const sh = st.ship, gap = Math.max(6.4, 31 * U1), PX = 31, near = far < gap * 3, mid = lerpPath(path, 120), tilt = Math.max(.35, Math.sin((stage.rig.now?.tilt || 45) * Math.PI / 180)), down = U1 / tilt;
+    // Everything is set out in pixels round the place on the page, so that no sign can lie on another whatever the framing.
+    const px = (x, z) => stage.project(x, .8, z), foot = (lastFloor = floor || stage.height - stage.rig.insets.bottom) - PX * .62, row = [mid[0], mid[1] + far * .3 + 10 + gap * 1.05], two = near && px(row[0], row[1]).y > foot, SIDE = PX * .98;
+    let side = path[path.length - 1][0] > sh.x + 1 ? -1 : 1; if (two) { const p = px(mid[0] + side * (13 + gap * 3.5), mid[1]); if (p.x < 18 || p.x > stage.width - 18) side = -side; }
+    const marks = [0, 1, 2, 3].map(i => {
+      const t = i * 60; if (t > S.ticks) return null; const p = lerpPath(path, t), q = lerpPath(path, Math.min(t + 18, 240)), d = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, nx = -(q[1] - p[1]) / d, nz = (q[0] - p[0]) / d, s = nz >= 0 ? 1 : -1;
+      const a = slots[i], fired = !ev.some(e => e.t === 'fizzle' && e.slot === i), sound = a && fired && a.type !== 'rest' ? a.type : null, column = i % 2 ? 1 : -1;
+      // Two by two, the sound stands on the outer side of its number, never over the number of another row.
+      const m = { i, sound, px: p[0], pz: p[1], beside: two ? column : 0 };
+      if (two) { m.x = mid[0] + side * (13 + gap * 2.1) + column * gap * .55; m.z = mid[1] + (i < 2 ? -.58 : .58) * PX * 1.08 * down; } else if (near) { m.x = mid[0] + (i - 1.5) * gap; m.z = row[1]; } else { m.x = p[0] + nx * s * 5.4; m.z = p[1] + nz * s * 5.4; }
+      return m;
+    }).filter(Boolean);
+    if (two) { const low = Math.max(0, ...marks.map(m => px(m.x, m.z).y - foot)); for (const m of marks) m.z -= low * down; }
+    if (!near) for (const m of marks) if (px(m.x, m.z).y > foot) m.z = m.pz - 9 - gap * .4;
+    // Push apart whatever still overlaps. A number and the sound above it are one box, twice as tall as it is wide.
+    const at = marks.map(m => px(m.x, m.z)), tall = m => (m.sound && !m.beside ? SIDE : 0);
+    if (!two) for (let k = 0; k < 24; k++) { let still = true; for (let i = 0; i < marks.length; i++) for (let j = i + 1; j < marks.length; j++) {
+      const a = at[i], b = at[j], dx = b.x - a.x, dy = b.y - a.y, ox = PX - Math.abs(dx), oy = PX + (dy > 0 ? tall(marks[j]) : tall(marks[i])) - Math.abs(dy); if (ox <= .5 || oy <= .5) continue; still = false;
+      if (ox <= oy) { const s = (dx < 0 ? -1 : 1) * ox * .5; a.x -= s; b.x += s; } else { const s = (dy < 0 ? -1 : 1) * oy * .5; a.y -= s; b.y += s; }
+      for (const p of [a, b]) p.y = Math.min(p.y, foot);
+    } if (still) break; }
+    marks.forEach((m, i) => { for (let k = 0; k < 3; k++) { const p = px(m.x, m.z); m.x += (at[i].x - p.x) * U1; m.z += (at[i].y - p.y) * down; } });
+    if (two) marks.forEach((m, i) => { at[i] = px(m.x, m.z); });
+    signsAt = []; const cx = cam().rx, cz = cam().rz;
+    for (const m of marks) {
+      const act = !!m.sound, sx = m.x + m.beside * cx * SIDE * U1, sz = m.z + m.beside * cz * SIDE * U1; ink.line(m.px, m.pz, m.x, m.z, { w: .1, c: INK.plan, a: .6, y: .72 }); ink.arc(m.px, m.pz, .7, { w: .3 + 2 * U1, c: INK.night, a: .9, y: .78 }); ink.arc(m.px, m.pz, .7, { w: .3, c: act ? INK.hot : INK.plan, a: 1, y: .8 });
+      ink.glyph('b' + m.i, m.x, .8, m.z, { size: 6.4, px: 36, c: act ? INK.hot : INK.plan, a: act ? 1 : .86, bt: m.i * 60 }); if (act) ink.glyph(m.sound, sx, .8, sz, { size: 5.8, px: 30, c: INK.hot, lift: m.beside ? 0 : .98, bt: m.i * 60 });
+      signsAt.push([m.x, m.z, 0]); if (act) signsAt.push([sx, sz, m.beside ? 0 : SIDE]);
+    }
+  }
+
+  /** What the sky itself will do this bar: the comet's road, the answers, the tide's pull, the second star's round. */
+  function drawSky(ev, U1) {
+    const c = st.comet, coin = (k, x, z, col, o) => ink.glyph('b' + Math.max(0, Math.min(3, k)), x, .75, z, { size: 5.8, px: 27, c: col, ...o });
+    if (c && c.bar - st.bar <= 1) {
+      const now = c.bar === st.bar, dx = c.x1 - c.x0, dz = c.z1 - c.z0, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L, k = 3 / L, x0 = c.x0 + dx * k, z0 = c.z0 + dz * k, x1 = c.x1 - dx * k, z1 = c.z1 - dz * k, yaw = Math.atan2(uz, ux);
+      if (now) { // this bar: the whole width it will burn, and where it is on each beat
+        ink.line(x0, z0, x1, z1, { w: c.r, style: 4, c: INK.harm, a: .5, y: .36, run: 26 });
+        for (let i = 0; i < 4; i++) {
+          const t = i * 60; if (t < c.bt0 || t > c.bt1) continue;
+          const f = (t - c.bt0) / (c.bt1 - c.bt0), x = c.x0 + dx * f, z = c.z0 + dz * f;
+          ink.line(x - uz * (c.r + 1), z + ux * (c.r + 1), x + uz * (c.r + 1), z - ux * (c.r + 1), { w: .2 + U1, c: INK.harm, a: 1, y: .6, bt: t });
+          const s = Math.hypot(x - uz * 20, z + ux * 20) < Math.hypot(x + uz * 20, z - ux * 20) ? 1 : -1, off = c.r + 3 + 15 * U1;
+          coin(i, x - uz * off * s, z + ux * off * s, INK.harm, { bt: t });
+        }
+        ink.glyph('arrow', x1 - ux * 3, .8, z1 - uz * 3, { size: 6, px: 24, c: INK.harm, flat: yaw });
+      } else { ink.line(x0, z0, x1, z1, { w: .16, style: 1, c: INK.harm, a: .5, y: .4 }); for (const s of [-1, 1]) ink.line(x0 - uz * c.r * s, z0 + ux * c.r * s, x1 - uz * c.r * s, z1 + ux * c.r * s, { w: .09, c: INK.harm, a: .28, y: .4 }); ink.glyph('arrow', x1 - ux * 3, .8, z1 - uz * 3, { size: 4, px: 16, c: INK.harm, a: .7, flat: yaw }); }
+      if (!now) ink.glyph('comet', c.x0 + ux * 10, .8, c.z0 + uz * 10, { size: 6.5, px: 30, c: INK.harm, a: .8 });
+    }
+    // Answers: a second bell across the star from the first. The thin line ties each to the toll it answers.
+    if (st.sky === 'echo') for (const w of S.waves) if (w.src === 'answer' && w.tick0 >= S.tick0) {
+      const bt = w.tick0 - S.tick0, own = bt >= 120;
+      if (own) ink.line(-w.x, -w.z, w.x, w.z, { w: .1, style: 2, c: INK.gold, a: .3, y: .4 });
+      ink.arc(w.x, w.z, 4.6, { w: .2, c: INK.hot, a: .9, y: .5 });
+      ink.glyph('answer', w.x, 1, w.z, { size: 6, px: 28, c: INK.hot, bt });
+      coin(Math.round(bt / 60), w.x + 5 + 16 * U1, w.z, INK.hot, { bt });
+    }
+    // The tide: how far each stone and chime will have been carried round.
+    if (st.tide) for (const g of st.gongs) {
+      const h = S.final.gongs.find(q => q.id === g.id), R = Math.hypot(g.x, g.z);
+      if (!h || Math.hypot(h.x - g.x, h.z - g.z) < 1.2) continue;
+      const a = Math.atan2(g.z, g.x), way = Math.sign(st.tide.w) || 1, b = Math.atan2(h.z, h.x), turn = Math.atan2(Math.sin(b - a), Math.cos(b - a));
+      ink.arc(0, 0, R, { a0: Math.min(a, a + turn), a1: Math.max(a, a + turn), style: 1, w: .2, c: INK.gold, a: .95, y: .5 });
+      ink.arc(h.x, h.z, 2.8, { w: .13, c: INK.gold, a: .8, y: .5 });
+      ink.glyph('arrow', Math.cos(b - way * 2.6 / R) * R, .7, Math.sin(b - way * 2.6 / R) * R, { size: 5, px: 22, c: INK.gold, flat: b + way * Math.PI / 2 });
+    }
+    // The second star: its road this bar, and a spark where it will be when a ring kindles it.
+    const q = st.star2;
+    if (q) {
+      const to = q.a + q.w * S.ticks / 60;
+      ink.arc(0, 0, q.d, { a0: Math.min(q.a, to), a1: Math.max(q.a, to), style: 1, w: .17, c: INK.bone, a: .8, y: .5 });
+      ink.glyph('arrow', Math.cos(to) * q.d, .7, Math.sin(to) * q.d, { size: 3.4, px: 15, c: INK.bone, a: .95, flat: to + Math.sign(q.w) * Math.PI / 2 });
+      let n = 0;
+      for (const e of ev) if (e.t === 'kindle' && e.two && n++ < 6) {
+        const a = q.a + q.w * e.bt / 60;
+        ink.glyph('star', Math.cos(a) * (q.d + q.r + 2.5), 1.2, Math.sin(a) * (q.d + q.r + 2.5), { size: 3.4, px: 16, c: INK.hot, bt: e.bt });
+      }
+    }
+    // Snuffers that will reach the star: what they pinch out, on the side they come from.
+    let k = 0;
+    for (const e of ev) if (e.t === 'snuff' && e.id) {
+      const p = lerpPath(S.mutePaths[e.id], e.bt), l = p ? Math.hypot(p[0], p[1]) || 1 : 1, x = p ? p[0] / l : 0, z = p ? p[1] / l : 1, r = st.star.r + 1.5;
+      ink.arc(0, 0, r + .6, { a0: Math.atan2(z, x) - .55, a1: Math.atan2(z, x) + .55, style: 3, w: .34, c: INK.harm, a: 1, y: .8 });
+      ink.glyph('snuff', x * r, 9 + k * 3, z * r, { size: 6.4, px: 30, c: INK.harm, bt: e.bt, lift: .4 });
+      ink.glyph('-' + Math.min(24, e.lost), x * r, 9 + k * 3, z * r, { size: 6.4, px: 32, c: INK.harm, bt: e.bt, lift: 1.35 });
+      k++;
+    }
+  }
+  /** An Eavesdrop goes in jumps, one for each sound: a hoop for each, with the beat that wakes it. */
+  function drawLeaps(m, p, ev, U1) {
+    if (!p) return; const jumps = [];
+    for (const e of ev) if (e.t === 'leap' && e.id === m.id) {
+      const l = jumps[jumps.length - 1]; if (l && e.bt - l.bt < 5) continue; jumps.push(e);
+    }
+    for (let i = 0; i < jumps.length; i++) {
+      const e = jumps[i], a = lerpPath(p, e.bt), end = Math.min(jumps[i + 1]?.bt ?? 999, e.bt + 60, (p.length - 1) * 6), b = lerpPath(p, end), d = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (d < 1.5) continue;
+      const bites = S.harm.some(h => h.source === 'bite' && h.bt >= e.bt && h.bt <= end + 2 && Math.hypot(h.x - b[0], h.z - b[1]) < 14), col = bites ? INK.harm : INK.bone, ux = (b[0] - a[0]) / d, uz = (b[1] - a[1]) / d;
+      ink.line(a[0], a[1], b[0], b[1], { w: .24 + U1 * .8, style: 1, c: col, a: .9, y: .6 });
+      ink.glyph('arrow', b[0], .7, b[1], { size: 4, px: 17, c: col, flat: Math.atan2(uz, ux), bt: e.bt });
+      // it stopped short of the sound
+      if (e.x != null && Math.hypot(e.x - b[0], e.z - b[1]) > 5) ink.line(b[0], b[1], e.x, e.z, { w: .1, style: 2, c: col, a: .4, y: .5 });
+      const s = uz > 0 ? 1 : -1;
+      ink.glyph('leap', a[0] + ux * d * .45 - uz * s * (3 + 10 * U1), 1, a[1] + uz * d * .45 + ux * s * (3 + 10 * U1), { size: 5, px: 24, c: col, bt: e.bt });
+      if (jumps.length > 1 || e.bt > 5) ink.glyph('b' + Math.min(3, Math.round(e.bt / 60)), a[0] + ux * d * .45 - uz * s * (3 + 10 * U1), 1, a[1] + uz * d * .45 + ux * s * (3 + 10 * U1), { size: 4, px: 20, c: col, bt: e.bt, lift: -.95 });
+    }
+  }
+
   const view = {
-    object3d: group, loss,
+    object3d: group, loss, /** The lowest line on the page the beats may reach. */ get floor() { return floor; }, set floor(y) { floor = y; },
+    /** Where the beats and their sounds stand on the page just now. */
+    spots() { return S && !hidden ? signsAt.map(([x, z, up]) => { const p = stage.project(x, .8, z); return { x: p.x, y: p.y - up, behind: p.behind }; }) : []; },
+    setBell(id) { ghost.setBell(id); },
     /** World units under one css pixel in the middle of the arena. */
     unit() { const a = stage.project(0, 0, 0), b = stage.project(10, 0, 0); return 10 / Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)); },
     /** The whole bar to come. sim is simulateBar's result, plan the plan it was made from. */
@@ -212,11 +327,23 @@ export function createPreview(stage, mutes, { shipScale = 1, shipY = 3 } = {}) {
     hold(t) { held = t; }, /** No ghosts: the real things are being shown at that moment instead. */ quiet(q) { mute = q; }, get sim() { return S; }, get tick() { return S ? now() : null; }, get active() { return !hidden; },
     update(dt) {
       if (hidden) return; clock += dt; const t = now();
-      if (S && clock - drawnAt > .16 && (Math.abs(view.unit() / lastUnit - 1) > .035 || Math.abs(stage.height - stage.rig.insets.bottom - 46 - lastFloor) > 4)) draw();                  // the camera has moved since these marks were set out
+      if (S && clock - drawnAt > .16 && (Math.abs(view.unit() / lastUnit - 1) > .035 || (floor && Math.abs(floor - lastFloor) > 4))) draw();                  // the camera has moved since these marks were set out
       ink.uniforms.at.value = t; live.begin(); if (mute) { live.end(); ghost.object3d.visible = false; return; }
       const hem = 2 * lastUnit, T = S.tick0 + t, on = held === null ? Math.min(1, t / 14) * Math.min(1, Math.max(0, (S.ticks + 14 - t) / 14)) : 1;
-      for (const w of waves) { const R = w.speed * (T - w.tick0) / 60; if (R <= .2 || R > w.maxR) continue; const k = 1 - .55 * R / w.maxR; if (w.team === 'bell') { const t0 = w.power >= 2 ? .3 : .2; live.arc(w.x, w.z, R, { w: t0 + hem, c: INK.night, a: .62 * k * on, y: .58 }); live.arc(w.x, w.z, R, { w: t0, c: INK.plan, a: .92 * k * on, y: .6 }); } else live.arc(w.x, w.z, R, { style: 3, w: .28, c: INK.harm, a: .95 * k * on, y: .6 }); }
+      for (const w of waves) { const R = w.speed * (T - w.tick0) / 60; if (R <= .2 || R > w.maxR) continue; const k = 1 - .55 * R / w.maxR; if (w.team === 'bell') { const t0 = w.power >= 2 ? .3 : .2; live.arc(w.x, w.z, R, { w: t0 + hem, c: INK.night, a: .62 * k * on, y: .58 }); live.arc(w.x, w.z, R, { w: t0, c: w.src === 'answer' ? INK.gold : INK.plan, a: .92 * k * on, y: .6 }); } else live.arc(w.x, w.z, R, { style: 3, w: .28, c: INK.harm, a: .95 * k * on, y: .6 }); }
       const p = lerpPath(S.shipPath, t), q = lerpPath(S.shipPath, Math.max(0, t - 6)), moved = Math.hypot(p[0] - st.ship.x, p[1] - st.ship.z); ghost.object3d.visible = moved > 1.5; if (ghost.object3d.visible) { const d = Math.hypot(p[0] - q[0], p[1] - q[1]); ghost.place(p[0], shipY, p[1], d > .1 ? angleTo(q[0], q[1], p[0], p[1]) : st.ship.heading); ghost.alpha.value = .9 * on; }
+      // The comet and the second star at that same moment.
+      const c = st.comet;
+      if (c && c.bar === st.bar && t >= c.bt0 && t <= c.bt1) {
+        const f = (t - c.bt0) / (c.bt1 - c.bt0), x = c.x0 + (c.x1 - c.x0) * f, z = c.z0 + (c.z1 - c.z0) * f;
+        live.arc(x, z, c.r, { w: .4, c: INK.harm, a: on, y: .7 });
+        live.glyph('comet', x, .9, z, { size: 7.5, px: 34, c: INK.harm, a: on, flat: Math.atan2(c.z1 - c.z0, c.x1 - c.x0) });
+      }
+      const s2 = st.star2;
+      if (s2) {
+        const a = s2.a + s2.w * t / 60;
+        live.arc(Math.cos(a) * s2.d, Math.sin(a) * s2.d, s2.r + .8, { w: .2, c: INK.hot, a: .8 * on, y: .6 });
+      }
       live.end(); fade = on;
     },
     /** Where a Mute (or part) will be at the ghost's moment; null when it is not moving or already gone. */

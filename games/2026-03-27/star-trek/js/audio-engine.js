@@ -2,7 +2,7 @@
 // or, where worklets are missing, the same signal path from ordinary Web Audio nodes.
 import { SR, hashStr } from './audio-dsp.js';
 
-const MAX_VOICES = { sfx: 40, music: 56 };
+const MAX_VOICES = { sfx: 40, music: 56, song: 96 };
 const CONTROL = { mus: 0, sfx: 1, ui: 2, duck: 3, hush: 4, wool: 5, dusk: 6, world: 7, hall: 8, strip: 9 };
 const clampPan = p => Math.max(-1, Math.min(1, +p || 0));
 
@@ -31,7 +31,7 @@ export async function workletBackend(ctx, bank) {
       return s;
     },
     start(s, o) {
-      const id = next++; say({ k: 'v', id, b: s.i, t: o.t, rate: o.sp, g: o.gain, att: o.att, off: o.off, rel: o.relTau, bus: o.strip ?? (o.ui ? 101 : 100), pan: o.pan, send: o.send, lp: o.lp, vib: o.vib, vf: o.vf, o: o.from });
+      const id = next++; say({ k: 'v', id, b: s.i, t: o.t, rate: o.sp, g: o.gain, att: o.att, off: o.off, rel: o.relTau, bus: o.strip ?? (o.ui ? 101 : 100), pan: o.pan, send: o.send, lp: o.lp, vib: o.vib, vf: o.vf, o: o.from, sk: o.skip * o.sp });
       return { release(at, tau) { say({ k: 'r', id, t: at, tau }); }, kill() { say({ k: 'x', id }); }, level(g, t, tau) { say({ k: 'l', id, g, t, tau }); } };
     },
     ping() { return new Promise(r => { const n = ++pings; waits.set(n, r); flush(); node.port.postMessage({ k: 'ping', n }); }); },
@@ -72,7 +72,7 @@ export function nodeBackend(ctx, bank) {
       if (o.vib) { const d = ctx.createGain(); osc = ctx.createOscillator(); osc.frequency.value = o.vf; d.gain.value = 0; d.gain.setValueAtTime(0, o.t); d.gain.setTargetAtTime(o.sp * o.vib, o.t + 0.35, 0.4); osc.connect(d); d.connect(src.playbackRate); osc.start(o.t); }
       if (o.strip !== undefined) g.connect(strips[o.strip]);
       else { const dry = o.ui ? uiDry : sfxDry, p = o.pan ? panner(o.pan, dry) : dry; g.connect(p); if (o.send > 0) { const w = G(o.send * (o.ui ? 0.6 : 1), o.ui ? uiWet : sfxWet); (p === dry ? g : p).connect(w); } }
-      src.start(o.t, s.loop ? o.from * s.dur : 0); if (o.end < 1e6) { src.stop(o.end); osc?.stop(o.end + 0.05); }
+      src.start(o.t, s.loop ? o.from * s.dur : o.skip * o.sp); if (o.end < 1e6) { src.stop(o.end); osc?.stop(o.end + 0.05); }
       src.onended = () => { try { g.disconnect(); osc?.stop(); } catch { /* fine */ } };
       return {
         release(at, tau) { aim(g.gain, [[at, 0, tau]]); try { src.stop(at + tau * 9); } catch { /* ended */ } },
@@ -86,7 +86,7 @@ export function nodeBackend(ctx, bank) {
 
 /* ---------------------------------------------------------------- the desk itself */
 export function createEngine(ctx, be) {
-  const now = () => ctx.currentTime, voices = { sfx: [], music: [] };
+  const now = () => ctx.currentTime, voices = { sfx: [], music: [], song: [] };
   let stolen = 0, dropped = 0, peak = 0, hushEnd = 0, hushDeep = 0, duckEnd = 0, serial = 0;
   const prune = (list, t) => { for (let i = list.length - 1; i >= 0; i--) if (list[i].dead || list[i].end < t) { list[i].dead = true; list.splice(i, 1); } };
   function room(list, max, prio, t) { // voice stealing: the oldest of the least important fades in 15 ms
@@ -99,17 +99,17 @@ export function createEngine(ctx, be) {
     worst.release(t, 0.015); stolen++;
     return true;
   }
-  // The one way anything makes a sound.
-  function play(id, { ratio, rate = 1, t = 0, gain = 1, pan = 0, send = 0.3, dest = 'sfx', prio = 1, group = 'sfx', att = 0, dur = 0, rel = 0.3, lp = 0, vib = 0 } = {}) {
+  // The one way anything makes a sound. skip: seconds already gone by, for a struck sound joined part way through.
+  function play(id, { ratio, rate = 1, t = 0, gain = 1, pan = 0, send = 0.3, dest = 'sfx', prio = 1, group = 'sfx', att = 0, dur = 0, rel = 0.3, lp = 0, vib = 0, skip = 0 } = {}) {
     const s = be.sound(id), T = now();
     if (!s || !(gain > 0.0005)) return null;
     t = Math.max(T, t || 0);
     const list = voices[group]; if (!room(list, MAX_VOICES[group], prio, T)) return null;
-    const sp = ratio ? ratio / s.base : rate, long = s.loop || att > 0, life = s.dur / sp;
-    if (!(sp > 0.02 && sp < 50)) return null;
+    const sp = ratio ? ratio / s.base : rate, long = s.loop || att > 0, life = s.dur / sp - skip;
+    if (!(sp > 0.02 && sp < 50) || !(life > 0)) return null;
     let end = t + life, off = 0;
     if (long) { off = dur < 1e4 ? t + (dur || (s.loop ? 2 : life)) : 0; end = off ? off + rel * 2.3 : 1e9; }
-    const h = be.start(s, { t, sp, gain, pan: clampPan(pan), send, ui: dest === 'ui', strip: typeof dest === 'object' ? dest.index : undefined, att: long ? Math.max(0.01, att) / 3 : 0, off, relTau: rel / 4, lp, vib, vf: 4.9 + (id.length % 3) * 0.17, from: (hashStr(id + ++serial) % 997) / 997, end });
+    const h = be.start(s, { t, sp, gain, pan: clampPan(pan), send, ui: dest === 'ui', strip: typeof dest === 'object' ? dest.index : undefined, att: long ? Math.max(0.01, att) / 3 : 0, off, relTau: rel / 4, lp, vib, skip, vf: 4.9 + (id.length % 3) * 0.17, from: (hashStr(id + ++serial) % 997) / 997, end });
     const v = {
       id, prio, t0: t, end, loud: gain, dead: false, leaving: false,
       release(at, tau) { if (v.dead || v.leaving) return; v.leaving = true; at = Math.max(now(), at); v.end = Math.min(v.end, at + tau * 9); h.release(at, tau); },
@@ -117,13 +117,13 @@ export function createEngine(ctx, be) {
       level(x, at, tau) { if (!v.dead && !v.leaving) { h.level(x, at, tau); v.loud = x; } },
     };
     list.push(v);
-    const c = voices.sfx.length + voices.music.length; if (c > peak) peak = c;
+    const c = voices.sfx.length + voices.music.length + voices.song.length; if (c > peak) peak = c;
     return v;
   }
   return {
     ctx, now, play, voices, door: be.door, kind: be.kind, ping: be.ping, onCrash: be.onCrash, close: be.close,
     preload(ids) { for (const i of ids) be.sound(i); },
-    strip(level, pan, send) { const index = be.addStrip(pan, send); return { index, level(x, t, tau) { be.control('strip', [[t, level * x, tau]], index); } }; },
+    strip(level, pan, send) { const index = be.addStrip(pan, send); return { index, level(x, t, tau) { be.control('strip', [[t, level * x, tau]], index); }, curve(segs) { be.control('strip', segs.map(([t, x, tau]) => [t, level * x, tau]), index); } }; },
     door01(v, tau) { const p = be.door.gain, t = now(); p.cancelScheduledValues(t); p.setTargetAtTime(v, t, tau); },
     levels(mus, sfx, t, tau = 0.05) { // 0.6 and 0.7 are where the mix is balanced: headroom above, true silence at zero
       const u = Math.pow(sfx / 0.7, 1.7); be.control('mus', [[t, 0.86 * Math.pow(mus / 0.6, 1.7), tau]]); be.control('sfx', [[t, 0.66 * u, tau]]); be.control('ui', [[t, u, tau]]);
@@ -142,6 +142,6 @@ export function createEngine(ctx, be) {
     },
     unhush() { const t = now(); hushEnd = 0; be.control('wool', [[t, 20000, 0.12]]); be.control('hush', [[t, 1, 0.1]]); },
     silence(x) { const t = now(); be.control('dusk', [[t, 20000 * Math.pow(0.11, x), 0.6]]); be.control('hall', [[t, 0.9 * (1 - 0.6 * x), 0.8]]); be.control('world', [[t, 1 - 0.3 * x, 0.8]]); },
-    stats() { const t = now(); prune(voices.sfx, t); prune(voices.music, t); return { engine: be.kind, sfx: voices.sfx.length, music: voices.music.length, peak, stolen, dropped }; },
+    stats() { const t = now(); for (const k in voices) prune(voices[k], t); return { engine: be.kind, sfx: voices.sfx.length, music: voices.music.length, song: voices.song.length, peak, stolen, dropped }; },
   };
 }

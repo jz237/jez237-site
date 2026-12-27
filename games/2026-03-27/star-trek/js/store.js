@@ -23,7 +23,7 @@ function structuredCloneSafe(v) { try { return JSON.parse(JSON.stringify(v)); } 
 
 // ------------------------------------------------------------------ settings
 const prefersCalm = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; } };
-export const DEFAULTS = { music: 0.6, sfx: 0.7, quality: 'auto', text: 1, calm: null, speed: 1, haptics: true, marks: true, initials: '', difficulty: 'true', taught: false };
+export const DEFAULTS = { music: 0.6, sfx: 0.7, quality: 'auto', text: 1, calm: null, speed: 1, haptics: true, marks: true, initials: '', difficulty: 'true', taught: false, camera: 'lively', bell: 'bellwether' };
 export const settings = { ...DEFAULTS, ...(read('settings', {}) || {}) };
 for (const k of Object.keys(settings)) if (!(k in DEFAULTS)) delete settings[k];
 export function set(key, value) { settings[key] = value; write('settings', settings); }
@@ -46,11 +46,12 @@ export function dropVoyage() { forget('voyage'); }
 
 // ------------------------------------------------------------------ best voyages
 const SAME = ['score', 'level', 'won', 'difficulty', 'seed', 'stars', 'bars'];
+const sameBell = (a, b) => (a.bell || 'bellwether') === b.bell && (a.daily || null) === b.daily;      // lists from the first edition know neither
 /** Safe to call again for the same voyage: it is only written down once. */
 export function addBest(sum) {
   const list = bestVoyages();
-  const entry = { score: sum.score | 0, level: sum.level | 0, won: !!sum.won, difficulty: sum.difficulty, seed: sum.seed, stars: sum.stars | 0, bars: sum.bars | 0, at: sum.at, when: Date.now() };
-  const old = list.findIndex((e) => SAME.every((k) => e[k] === entry[k])); if (old >= 0) return { list, place: old };
+  const entry = { score: sum.score | 0, level: sum.level | 0, won: !!sum.won, difficulty: sum.difficulty, seed: sum.seed, stars: sum.stars | 0, bars: sum.bars | 0, at: sum.at, bell: sum.bell || 'bellwether', daily: sum.daily || null, when: Date.now() };
+  const old = list.findIndex((e) => SAME.every((k) => e[k] === entry[k]) && sameBell(e, entry)); if (old >= 0) return { list, place: old };
   list.push(entry); list.sort((a, b) => b.score - a.score); list.length = Math.min(list.length, 12);
   write('best', list);
   return { list, place: list.findIndex((e) => e.when === entry.when && e.score === entry.score) };
@@ -58,6 +59,35 @@ export function addBest(sum) {
 export function bestVoyages() {
   const l = read('best', []); if (!Array.isArray(l)) return [];
   return l.filter((e) => e && Number.isFinite(e.score) && typeof e.at === 'string').map((e) => ({ ...e, when: Number.isFinite(e.when) ? e.when : 0 })).sort((a, b) => b.score - a.score).slice(0, 12);
+}
+
+// ------------------------------------------------------------------ the daily voyage, and the last voyage finished
+const DAY = 864e5, isDay = (d) => typeof d === 'string' && /^\d{4}-\d\d-\d\d$/.test(d);
+/** The day it is everywhere at once: the same date for everybody, whatever their clock says. Tests may choose one with ?day=. */
+export const today = () => (TEST && isDay(params.get('day')) ? params.get('day') : new Date().toISOString().slice(0, 10));
+function dailyBook() {
+  const d = read('daily', null) || {}, days = {}; if (d.days && typeof d.days === 'object') for (const k in d.days) if (isDay(k) && Number.isFinite(d.days[k])) days[k] = d.days[k];
+  return { days };
+}
+/** Write down the score of a daily voyage, under the date it was drawn for. Which days were sailed is the ledger's business. */
+export function noteDaily(date, score) {
+  if (!isDay(date)) return; const b = dailyBook(); b.days[date] = Math.max(b.days[date] ?? 0, score | 0);
+  for (const k of Object.keys(b.days).sort().slice(0, -30)) delete b.days[k]; write('daily', b);
+}
+/** Days in a row up to a date, or up to the day before if that one is still to be sailed. The ledger keeps the days, as runs [first, last]
+ *  of days since 1970: every page counts from the same book, so no two pages can disagree. */
+function daysInARow(date) {
+  const n = Date.parse(date) / DAY, days = read('ledger')?.days, run = Array.isArray(days) && days.find((r) => Array.isArray(r) && r[0] <= n && r[1] >= n - 1);
+  return run ? Math.max(0, Math.min(run[1], n) - run[0] + 1) || 0 : 0;
+}
+/** -> {best: your best score that day or null, streak: days in a row}. */
+export function dailyState(date = today()) { return { best: dailyBook().days[date] ?? null, streak: daysInARow(date) }; }
+
+/** Keep the last finished voyage, without what only a voyage under way needs, so it can be heard again. */
+export function saveLast(run) { const { lastReward, pending, rng, ...rest } = run; void lastReward; void pending; void rng; return write('last', { at: Date.now(), run: rest }); }
+/** The last finished voyage as a run, or null. Only one with enough bars written down to make a tune. */
+export function loadLast() {
+  const v = read('last'), r = v?.run; if (!r || !Array.isArray(r.song) || r.song.length < 3) return null; r.lastReward = r.pending = null; r.rng = 1; return validRun(r) ? r : null;
 }
 
 const SCORES = 'https://game-scores.jez237.workers.dev/scores/bellwether';

@@ -6,17 +6,22 @@
 //
 // Two packets of the same pitch interfere in a pattern that stands still while the fronts travel, so the energy
 // channel holds true standing fringes and the grains migrate into them: the figures you see are the physics.
+//
+// Light is rationed. Only rings that count for the rules can resonate; the rings the view adds for show (bursts, the
+// nova) are one thin crest with a dark breath before it, and dust that has flared cools like iron: white, gold, vermilion.
 import * as THREE from '../vendor/three-bellwether.min.js';
 import { noise4, hashU, gridLine, hash21 } from './noise.js';
 const { TSL } = THREE;
 const { Fn, If, Loop, vec2, vec3, vec4, float, int, uniform, uniformArray, instancedArray, instanceIndex, uv, texture, sin, cos, exp, sqrt,
   dot, length, normalize, mix, smoothstep, clamp, max, min, atan, positionLocal, positionGeometry, positionWorld, cameraPosition, cameraProjectionMatrix, cameraViewMatrix,
-  color, reflect, varying, screenSize, log } = TSL;
+  color, reflect, varying, screenSize, log, uint } = TSL;
 
 export const HALF = 112;                 // the field map covers -HALF..HALF on x and z
 export const WAVE_SLOTS = 40, MAX_PLANETS = 8, MAX_VOIDS = 24;
 const LAMBDA = 4.4, K = Math.PI * 2 / LAMBDA;
 const TAU = Math.PI * 2;
+const SHOW = 1, GATHER = 2;               // kinds of ring that are not the sim's: for show, and drawing in to a point
+const TIDE_FULL = .05;                    // rad/s at which the tide shows at its strongest
 
 const GOLD = () => color('#d9a441'), HOT = () => color('#ffd98a'), BONE = () => color('#f1e7d0'), VERMILION = () => color('#d6452b'), VERDIGRIS = () => color('#4f9c8a');
 
@@ -37,7 +42,7 @@ export function createMedium(renderer, shared) {
   const waveA = v4s(WAVE_SLOTS), waveB = v4s(WAVE_SLOTS), planetV = v4s(MAX_PLANETS), voidV = v4s(MAX_VOIDS);
   const U = {
     waveA: uniformArray(waveA, 'vec4'),      // x, z, radius, amplitude
-    waveB: uniformArray(waveB, 'vec4'),      // team (0 bell, 1 mute), trail scale, seed, speed
+    waveB: uniformArray(waveB, 'vec4'),      // team (0 bell, 1 mute), trail scale, seed (mute) or kind (bell), speed
     waveCount: uniform(0, 'int'),
     planets: uniformArray(planetV, 'vec4'),  // x, z, radius, depth of its well
     planetCount: uniform(0, 'int'),
@@ -46,9 +51,13 @@ export function createMedium(renderer, shared) {
     star: uniform(new THREE.Vector4(9, 0, 0, 8)),         // radius, lit 0..1, kindle, need
     starTint: uniform(new THREE.Color('#ffd98a')),
     slateA: uniform(new THREE.Color('#1b3376')), slateB: uniform(new THREE.Color('#6f8fd6')), dustSeed: uniform(new THREE.Vector2()),
+    star2: uniform(new THREE.Vector4(0, 0, 0, 0)),        // the twin: x, z, radius, how brightly it burns 0..1
+    star2Tint: uniform(new THREE.Color('#fff7e6')), star2Path: uniform(new THREE.Vector2()),       // radius of its orbit, which way it goes
+    tide: uniform(new THREE.Vector4()),                   // how far it has turned, how strong 0..1, rad/s signed, clock of the ordinary swirl
+    echo: uniform(new THREE.Vector3(0, 0, -1)),           // how much the far rim shimmers, and toward where the answer will come from
     ship: uniform(new THREE.Vector4(0, 60, 0, 0)),        // x, z, speed, presence
     window: uniform(.45), density: uniform(1), dt: uniform(0), presence: uniform(1), dustGain: uniform(1), lineGain: uniform(1),
-    resting: uniform(0), grainSize: uniform(.12), grainMax: uniform(2.6), pixel: uniform(new THREE.Vector2(1600, 900)), relief: uniform(1), calm: uniform(1),
+    resting: uniform(0), grainSize: uniform(.12), grainMax: uniform(2.6), pixel: uniform(new THREE.Vector2(1600, 900)), relief: uniform(1), loft: uniform(1), calm: uniform(1),
   };
 
   // ---- shared shader pieces ---------------------------------------------------------------------------------------
@@ -74,8 +83,20 @@ export function createMedium(renderer, shared) {
       const b = U.planets.element(pj), d = length(p.sub(b.xy)).div(b.z.mul(1.35));
       y.subAssign(b.z.mul(.5).div(d.mul(d).add(1)));
     });
+    const d2 = length(p.sub(U.star2.xy)).div(max(U.star2.z.mul(1.35), .1));
+    y.subAssign(U.star2.z.mul(.5).div(d2.mul(d2).add(1)));
     return y;
   });
+  /** Starlight over the ink: (first star, twin). It grows as they wake, and the worlds throw long shadows in it. */
+  const starlight = p => {
+    const out = vec2(0).toVar(), wake = clamp(U.star.z.div(max(U.star.w, 1)), 0, 1), a = max(U.star.y, wake.pow(1.4).mul(.5)).toVar(), r = max(length(p), .01).toVar();
+    If(a.greaterThan(.01), () => { out.x.assign(a.mul(exp(r.div(-26)).add(exp(r.div(-80)).mul(.55))).mul(reach(vec2(0), p.div(r), r))); });
+    If(U.star2.w.greaterThan(.01), () => {
+      const v = p.sub(U.star2.xy).toVar(), d = max(length(v), .01).toVar();
+      out.y.assign(U.star2.w.mul(exp(d.div(-13)).mul(1.15).add(exp(d.div(-42)).mul(.4))).mul(reach(U.star2.xy, v.div(d), d)));
+    });
+    return out;
+  };
   const toUV = p => p.div(HALF * 2).add(.5);
 
   // ---- field map --------------------------------------------------------------------------------------------------
@@ -92,10 +113,18 @@ export function createMedium(renderer, shared) {
     Loop({ start: int(0), end: U.waveCount, type: 'int', condition: '<' }, ({ i }) => {
       const w = U.waveA.element(i), q = U.waveB.element(i);
       const dv = p.sub(w.xy).toVar(), d = max(length(dv), .001).toVar(), s = w.z.sub(d).toVar();   // s > 0: the front has passed
-      If(s.greaterThan(-2.2).and(s.lessThan(80)), () => {
+      If(s.greaterThan(-4.5).and(s.lessThan(80)), () => {
         const a = w.w.mul(heard(w, q, dv, d)).toVar();
         const rise = smoothstep(-1.6, .5, s), back = max(s, 0);
-        If(q.x.lessThan(.5), () => {
+        If(q.x.lessThan(.5).and(q.z.greaterThan(GATHER - .5)), () => {
+          // Drawing in: beads on a closing ring, and a kernel that swells at the place itself. No wake, no window.
+          const beads = cos(atan(dv.y, dv.x).mul(14).add(w.z.mul(.12))).mul(.4).add(.6), kernel = exp(d.div(3.4).pow(2).negate()).mul(a).mul(a);
+          const crest = exp(s.div(1.3).pow(2).negate()).mul(a).mul(beads).add(kernel.mul(.8)); h.addAssign(crest.mul(.9)); zc.addAssign(crest.mul(1.1));
+        }).ElseIf(q.x.lessThan(.5).and(q.z.greaterThan(SHOW - .5)), () => {
+          // For show: the ink dips, then one sharp crest, then almost nothing. It never counts toward a chord.
+          const crest = exp(s.sub(.4).div(.85).pow(2).negate()).mul(a), dip = exp(s.add(1.9).div(1.25).pow(2).negate()).mul(a), wake = rise.mul(exp(back.div(q.y.mul(-4.5)))).mul(a), ph = s.mul(K);
+          h.addAssign(crest.mul(.8).sub(dip.mul(.6)).add(cos(ph).mul(wake).mul(.3))); zc.addAssign(crest.mul(.85).add(cos(ph).mul(wake).mul(.38))); zs.addAssign(sin(ph).mul(wake).mul(.38));
+        }).ElseIf(q.x.lessThan(.5), () => {
           const trail = q.y, ph = s.mul(K);
           const near = rise.mul(exp(back.div(trail.mul(-11)))).mul(a), far = rise.mul(exp(back.div(trail.mul(-19)))).mul(a);
           h.addAssign(cos(ph).mul(near));
@@ -152,6 +181,8 @@ export function createMedium(renderer, shared) {
     const key = normalize(vec3(-.45, .62, -.64));
     col.addAssign(GOLD().mul(max(dot(R, key), 0).pow(70)).mul(.34).mul(f.y.min(1).add(.12)).mul(quiet.oneMinus()));
 
+    const sun = starlight(p).toVar(); col.addAssign(U.starTint.mul(sun.x).mul(.026)); col.addAssign(U.star2Tint.mul(sun.y).mul(.09));
+
     // Engraving. Everything drawn in gold line work, anti-aliased against the size of a pixel.
     const gold = float(0).toVar(), hot = float(0).toVar();
     const wells = gridLine(well.negate().add(.12).log().mul(2.6), 1.1).mul(smoothstep(.16, .5, well.negate()));
@@ -169,12 +200,36 @@ export function createMedium(renderer, shared) {
     gold.addAssign(tick(1, 101.1, 102, .05).mul(.5)); gold.addAssign(tick(5, 101.1, 102.8, .09).mul(.7)); gold.addAssign(tick(30, 101.1, 103.6, .2)); gold.addAssign(tick(30, 95.5, 100, .05).mul(.7));
     const bead = deg.div(10).sub(.5).fract().sub(.5).abs().mul(10 * Math.PI / 180).mul(r);
     gold.addAssign(line(length(vec2(bead, r.sub(103.05))), .2).mul(.6));
+    // The orbit of a twin star, pricked, and a small dial round it.
+    If(U.star2.z.greaterThan(.01), () => {
+      const v = p.sub(U.star2.xy).toVar(), d2 = length(v), on = smoothstep(2, 3.5, d2.div(U.star2.z)), run2 = ang.mul(U.star2Path.y).div(TAU).mul(72).fract();
+      const orbit = line(r.sub(U.star2Path.x), .09).mul(smoothstep(.1, .2, run2)).mul(smoothstep(.75, .65, run2)).mul(on), dial = line(d2.sub(U.star2.z.mul(1.75)), .11).add(line(d2.sub(U.star2.z.mul(2)), .05).mul(.7));
+      col.addAssign(U.star2Tint.add(.12).mul(orbit.mul(.5).add(dial.mul(U.star2.w.mul(.8).add(.65)))));
+    });
     // Kindle dial: one tooth of the ring round the star for every ring it still needs.
     const need = max(U.star.w, 1), dialR = U.star.x.mul(1.62), da = ang.div(TAU).add(1.25).fract().mul(need), idx = da.floor(), da2 = da.fract();
     const tooth = smoothstep(.06, .1, da2).mul(smoothstep(.94, .9, da2)).mul(smoothstep(pix.negate(), pix, float(.95).sub(r.sub(dialR).abs())));
     const filled = smoothstep(.0, .35, U.star.z.sub(idx)), dialOn = U.star.y.oneMinus();
     gold.addAssign(tooth.mul(dialOn).mul(mix(.05, .55, filled))); hot.addAssign(tooth.mul(filled).mul(dialOn).mul(.9));
     gold.addAssign(line(r.sub(dialR).abs().sub(1.35), .05).mul(.45).mul(dialOn));
+
+    // The slow tide: feathered arrows of a sea chart, carried round at the very speed at which it carries everything else.
+    const current = float(0).toVar();
+    If(U.tide.y.greaterThan(.01), () => {
+      const lane = r.sub(17).div(7).floor().toVar(), rc = lane.mul(7).add(20.5), h = hash21(vec2(lane, 3.7)).toVar(), many = rc.mul(.21).floor().max(3), way = U.tide.z.sign();
+      const u = ang.sub(U.tide.x).mul(way).div(TAU).add(h).mul(many).fract().toVar(), span = rc.mul(TAU).div(many);                                  // u runs from tail to head
+      const off = r.sub(rc).add(sin(u.mul(5).add(h.mul(9))).mul(.35)).toVar(), back = float(.9).sub(u).mul(span).toVar();                                 // units behind the tip
+      const shaft = line(off, .05).mul(smoothstep(.22, .75, u)).mul(smoothstep(-.02, .02, back));
+      const barb = k => { const b = back.sub(k), w = off.abs().sub(b.mul(.42)); return line(w, .05).mul(smoothstep(-.02, .05, b)).mul(smoothstep(2.6, 2.3, b)); };
+      current.assign(shaft.add(barb(0)).add(barb(1.5).mul(.75)).add(barb(3).mul(.5)).min(1).mul(U.tide.y).mul(smoothstep(14, 22, r)).mul(smoothstep(98, 92, r)).mul(smoothstep(.05, .5, f.y).mul(.6).oneMinus()));
+    });
+    // The echoing sky: the far rim, where the answer will come from, rings very faintly all the time.
+    If(U.echo.x.greaterThan(.01), () => {
+      const face = dot(p.div(max(r, 1)), U.echo.yz).mul(.5).add(.5).clamp(0, 1).pow(3).mul(.92).add(.08), wob = noise4(vec3(p.mul(.05), time.mul(.3))).toVar();
+      const beat = sin(r.mul(.55).add(time.mul(2.1)).add(wob.r.mul(5))).mul(.5).add(.5);                                                            // slides inward
+      gold.addAssign(gridLine(r.mul(.62).add(time.mul(.42)).add(wob.g.mul(.8)), 1.1).mul(smoothstep(74, 98, r)).mul(smoothstep(100.5, 99.5, r)).mul(beat.mul(.8).add(.2)).mul(face).mul(U.echo.x).mul(3.6));
+      hot.addAssign(line(r.sub(100), .16).mul(face).mul(beat).mul(U.echo.x).mul(1.6));
+    });
 
     // Wave fronts: a hard hairline with a finer companion, so a ring can always be read exactly.
     const bone = float(0).toVar(), harm = float(0).toVar();
@@ -183,8 +238,8 @@ export function createMedium(renderer, shared) {
       const dv = p.sub(w.xy).toVar(), d = max(length(dv), .001).toVar(), s = w.z.sub(d).toVar();
       If(s.abs().lessThan(4), () => {
         const a = w.w.mul(heard(w, q, dv, d)).toVar();
-        If(q.x.lessThan(.5), () => {
-          ringHot.addAssign(line(s, .1).mul(a)); ringGold.addAssign(line(s.sub(1.15), .04).mul(a).mul(.7));
+        If(q.x.lessThan(.5).and(q.z.greaterThan(GATHER - .5)), () => { ringHot.addAssign(line(s, .07).mul(a).mul(.9)); }).ElseIf(q.x.lessThan(.5), () => {
+          ringHot.addAssign(line(s, .1).mul(a).mul(smoothstep(SHOW - .6, SHOW - .4, q.z).mul(a).mul(.7).add(1))); ringGold.addAssign(line(s.sub(1.15), .04).mul(a).mul(.7));
         }).Else(() => {
           // The Mute's rings are cut paper: a toothed, faceted edge.
           const teeth = max(w.z.mul(.42).floor(), 6), za = atan(dv.y, dv.x).div(TAU).add(q.z).mul(teeth).fract().sub(.5).abs();
@@ -198,7 +253,10 @@ export function createMedium(renderer, shared) {
     ringGold.mulAssign(hush); ringHot.mulAssign(hush); gold.addAssign(ringGold.mul(U.resting.mul(.68).oneMinus())); hot.addAssign(ringHot.mul(U.resting.oneMinus())); col.addAssign(color('#8a6a3c').mul(ringHot).mul(U.resting).mul(.42));
     col.addAssign(GOLD().mul(gold).mul(.62).mul(U.lineGain));
     col.addAssign(HOT().mul(hot).mul(1.5).mul(U.lineGain));
-    col.addAssign(vec3(1, .8, .45).mul(smoothstep(.5, 1.6, f.z).pow(2)).mul(.55).mul(U.resting.mul(.85).oneMinus()));                  // where rings resonate
+    col.addAssign(mix(U.slateB, BONE(), .35).mul(current).mul(hush).mul(.5));
+    // Where rings resonate: a warm bed, and over it fine engraved filaments that close round the strongest places.
+    const res = smoothstep(.4, 2.6, f.z).toVar(), open = smoothstep(5, 14, length(p.sub(U.ship.xy))).mul(.8).add(.2);              // but not under the ship
+    col.addAssign(vec3(1, .62, .22).mul(res.mul(.3)).add(vec3(1, .84, .5).mul(gridLine(f.z.mul(4.5), 1.2)).mul(smoothstep(.15, .7, f.z)).mul(.75)).mul(U.resting.mul(.85).oneMinus()).mul(mix(float(1), open, U.ship.w)));
     col.addAssign(BONE().mul(bone).mul(1.15)); col.addAssign(VERMILION().mul(harm).mul(1.5));
     const disc = smoothstep(105.2, 104.6, r);
     return vec4(col, disc.mul(.93).mul(U.presence));
@@ -221,6 +279,7 @@ export function createMedium(renderer, shared) {
   }
 
   // ---- dust -------------------------------------------------------------------------------------------------------
+  const stroke = uniform(new THREE.Vector4()), strokeAt = uniform(new THREE.Vector2(200, 1)), keelAt = new THREE.Vector3(), mastAt = new THREE.Vector3();
   let dust = null, compute = null, computeInit = null, grains = 0, buffers = [];
   function buildDust(n, q) {
     if (dust) { group.remove(dust); buffers.forEach(b => b.value.dispose()); dust.geometry.dispose(); dust.material.dispose(); compute.dispose?.(); }
@@ -231,8 +290,12 @@ export function createMedium(renderer, shared) {
       const id = instanceIndex, h1 = hashU(id, 1).toVar(), h2 = hashU(id, 2).toVar(), h3 = hashU(id, 3).toVar(), h4 = hashU(id, 4).toVar();
       const o = off.element(id).toVar(), v = vel.element(id).toVar(), dt = U.dt;
       // Home: a slow Kepler drift round the star, wound into an eddy near each planet.
-      const inner = U.star.x.mul(1.04), r = sqrt(mix(inner.mul(inner), 104 * 104, h1)).toVar();
-      const omega = float(.3).div(r.div(20).pow(1.5).add(1)), th = h2.mul(TAU).add(time.mul(omega)).toVar();
+      // In the tide the grains fall in behind each other, forty to a thread, and every thread is carried round as one.
+      const thread = id.div(uint(40)).toVar(), along = hashU(id, 7), inThread = smoothstep(0, .02, U.tide.y.sub(hashU(thread, 9).mul(1.35))).toVar();
+      const inner = U.star.x.mul(1.04), r = sqrt(mix(inner.mul(inner), 104 * 104, mix(h1, hashU(thread, 1), inThread))).toVar();
+      const swim = hashU(thread, 2).mul(TAU).add(along.mul(hashU(thread, 3).mul(16).add(7)).div(r.max(12)));
+      r.addAssign(h4.sub(.5).mul(.34).mul(inThread));
+      const omega = float(.3).div(r.div(20).pow(1.5).add(1)), th = mix(h2.mul(TAU), swim, inThread).add(U.tide.w.mul(omega)).add(U.tide.x).toVar();
       const p = vec2(cos(th), sin(th)).mul(r).toVar();
       const eddy = float(0).toVar();
       Loop({ start: int(0), end: U.planetCount, type: 'int', condition: '<' }, ({ i }) => {
@@ -254,14 +317,17 @@ export function createMedium(renderer, shared) {
       const acc = vec3(ge.mul(8).add(jitter.mul(f.y.min(1.5).mul(3).add(1.1))).sub(o.xz.mul(4.2)), 0).xzy.toVar();
       // Not in front of the star or a planet: bodies must stay readable.
       const airy = smoothstep(1.3, 2.6, r.div(U.star.x)).mul(eddy.mul(1.4).oneMinus().max(.1));
-      acc.y.assign(crest.mul(crest).mul(loft).mul(330).add(f.z.min(2).mul(h3).mul(h3).mul(130)).mul(airy).sub(20));
+      acc.y.assign(crest.min(1.7).pow(2).mul(loft).mul(330).mul(U.loft).add(f.z.min(2).mul(h3).mul(h3).mul(90)).mul(airy).sub(20));
       const vv = v.xyz.add(acc.mul(dt)).mul(exp(dt.mul(-2.1))).mul(mix(float(1), exp(dt.mul(-9)), soot)).toVar();
       const oo = o.xyz.add(vv.mul(dt)).toVar();
       If(oo.y.lessThan(0), () => { oo.y.assign(0); vv.y.assign(vv.y.mul(-.22)); });
       // Energy, compressed: a lone ring is gold, a standing fringe hotter, a node stays dark.
       const squash = g => g.div(g.add(.8)).mul(1.15);
-      const flare = smoothstep(.3, 1.5, f.z).toVar(), hit = squash(f.y).add(flare.mul(1.35));
-      const heat = max(o.w.mul(exp(dt.mul(mix(float(-1.7), float(-4.2), smoothstep(.8, 1.4, o.w))))), hit).toVar();
+      // A crossing sets few grains white, more of them gold, and leaves the rest alone, so there is always dark between them.
+      const h7 = hashU(id, 8).toVar(), flare = smoothstep(.35, 2.2, f.z).add(smoothstep(1.7, 3.4, f.y).mul(.55)).min(1.25).toVar(), hit = squash(f.y).mul(.5).add(flare.mul(mix(.25, 1.9, h7.mul(h7))));
+      // White goes in a breath, gold in a moment, vermilion lingers; no two grains cool alike.
+      const cool = mix(float(-.95), float(-6.5), smoothstep(.7, 1.8, o.w)).mul(h4.mul(.9).add(.6));
+      const heat = max(o.w.mul(exp(dt.mul(cool))), hit).toVar();
       off.element(id).assign(vec4(clamp(oo, vec3(-7, 0, -7), vec3(7, 22, 7)), min(heat, 2.6)));
       vel.element(id).assign(vec4(clamp(vv, vec3(-30), vec3(30)), soot));
 
@@ -269,31 +335,44 @@ export function createMedium(renderer, shared) {
       const live = smoothstep(.8, .02, soot).toVar(), thick = h4.sub(.5).mul(mix(.5, 1.5, h3)).mul(live.mul(.85).add(.15));
       const w = p.add(oo.xz).add(gh.mul(.36)).toVar();
       const fw = field(w).toVar(), glow = squash(fw.y).toVar(), up = max(fw.x, 0);             // light it by where it is now
-      const y = wellY(w).add(fw.x.mul(HEIGHT).mul(U.relief)).add(oo.y).add(thick.add(.12));
+      const y = wellY(w).add(fw.x.mul(HEIGHT).mul(U.relief)).add(oo.y).add(thick.add(.12)).toVar();
       // Colour. At rest the dust is starlit slate with a few flecks of leaf, combed into long streams by the drift.
       const wr = max(length(w), 1).toVar(), wa = atan(w.y, w.x), lr = log(wr).toVar();
       const h5 = hashU(id, 5).toVar(), h6 = hashU(id, 6).toVar();
-      const coil = wa.sub(lr.mul(2.6)).add(time.mul(.03)).toVar(), cd = vec2(cos(coil), sin(coil)).toVar();        // constant along a spiral arm
+      const coil = wa.sub(U.tide.x).sub(lr.mul(U.tide.y.mul(-1.9).add(2.6))).add(time.mul(.03)).toVar(), cd = vec2(cos(coil), sin(coil)).toVar();        // constant along a spiral arm
       const n1 = noise4(vec3(w.mul(.03).add(U.dustSeed), time.mul(.012))).toVar();
-      const comb = noise4(vec3(cd.mul(1.9).add(U.dustSeed), lr.mul(1.1).add(n1.r.mul(.35)))).toVar(), fine = noise4(vec3(cd.mul(5.5).add(3).add(U.dustSeed.yx), lr.mul(3.1).add(n1.g.mul(.4)))).toVar();
+      const comb = noise4(vec3(cd.mul(mix(1.9, 1.25, U.tide.y)).add(U.dustSeed), lr.mul(U.tide.y.mul(5.5).add(1.1)).add(n1.r.mul(U.tide.y.mul(-.3).add(.35))))).toVar(), fine = noise4(vec3(cd.mul(mix(5.5, 2.6, U.tide.y)).add(3).add(U.dustSeed.yx), lr.mul(U.tide.y.mul(15).add(3.1)).add(n1.g.mul(U.tide.y.mul(-.35).add(.4))))).toVar();
       const stream = smoothstep(-.12, .75, comb.r.add(fine.r.mul(.55)).add(n1.g.mul(.3))).toVar();
       const lane = clamp(stream.mul(stream).mul(1.25).mul(U.density).add(eddy.pow(3).mul(1.5)).add(.035), .03, 1.7).toVar();
       const leaf = smoothstep(0, .01, lane.mul(.22).add(.015).sub(h5));
       const spin = h4.mul(5).add(.7), flash = sin(time.mul(spin).mul(U.calm).add(h6.mul(TAU * 7))).abs().pow(24).toVar(), body = h6.mul(h6).mul(h6).mul(1.5).add(.22).toVar();
       const slate = mix(U.slateA, U.slateB, h5.mul(h5)).mul(lane).mul(.62);
       const rest = mix(slate, GOLD().mul(lane.mul(1.1).add(.25)), leaf).mul(flash.mul(2.6).add(.5)).toVar();
-      rest.addAssign(U.starTint.mul(U.star.y).mul(exp(wr.div(-26))).mul(lane.add(.15)).mul(.3)); rest.mulAssign(body);
-      const shade = clamp(dot(gh, vec2(.62, .78)).mul(.8).add(1), .15, 1.9).mul(up.min(1.8).mul(1.35).add(.1)).toVar();
-      const inst = max(glow, heat.min(1).mul(.3)).toVar();
-      const gold = mix(GOLD().mul(vec3(.95, .8, .6)), HOT(), smoothstep(.45, 1.05, inst)).mul(inst).mul(shade).mul(body.mul(.8).add(.35)).mul(flash.mul(1.8).add(.7)).mul(1.5).toVar();
-      const white = vec3(1, .86, .58).mul(smoothstep(1.0, 2.1, heat)).mul(1.55).mul(shade.mul(.6).add(.25)).mul(body.add(.4)).toVar();
+      const sun = starlight(w).toVar(); rest.addAssign(U.starTint.mul(sun.x).add(U.star2Tint.mul(sun.y).mul(1.7)).mul(lane.mul(1.15).add(.035)).mul(flash.add(.7)).mul(.4)); rest.mulAssign(body);
+      rest.mulAssign(U.echo.x.mul(smoothstep(80, 98, wr)).mul(dot(w.div(wr), U.echo.yz).mul(.5).add(.5).clamp(0, 1).pow(3)).mul(sin(wr.mul(.55).add(time.mul(2.1)).add(n1.r.mul(5))).mul(.5).add(.5)).mul(11).add(1));
+      // Crests, measured against the sound around them: thin and bright with dark between, whether two rings meet or twenty.
+      const crests = up.div(fw.y.max(0).add(.12).sqrt()).min(1.6).pow(1.5).mul(1.65).add(.07).mul(smoothstep(0, .5, up).mul(.45).add(.55)).toVar();
+      const shade = clamp(dot(gh,  vec2(.62, .78)).mul(.8).add(1), .15, 1.9).mul(crests).toVar();
+      // The more sound there is in a place, the less each grain may add to it: crowded light keeps its drawing.
+      const share = float(1).div(max(fw.y.sub(1), 0).mul(.3).add(fw.z.mul(.45)).add(1)).toVar(), inst = max(glow, heat.min(1).mul(.16)).toVar();
+      const gold = mix(GOLD().mul(vec3(.95, .8, .6)), HOT(), smoothstep(.45, 1.05, inst)).mul(inst).mul(shade).mul(body.mul(.8).add(.35)).mul(flash.mul(1.8).add(.7)).mul(1.5).mul(share).toVar(); // gold, but never a flood
+      const ember = mix(mix(mix(color('#a3200c'), VERMILION(), smoothstep(.2, .5, heat)), GOLD(), smoothstep(.55, 1, heat)), mix(HOT(), vec3(1, .93, .78), smoothstep(1.6, 2.2, heat)), smoothstep(.95, 1.5, heat));
+      const over = smoothstep(.02, .4, heat.sub(glow.mul(.5))).mul(h7.pow(5).mul(2.6).add(.02)), white = ember.mul(heat.mul(heat)).mul(over).mul(shade.mul(.35).add(.5)).mul(body.mul(.8).add(.25)).mul(1.5).toVar();
       const old = mix(U.slateB, color('#8a6a3c'), .72).mul(inst).mul(shade).mul(body.add(.2)).mul(.34);              // resting: tarnished, and no brighter than the dust round it
       gold.assign(mix(gold, old, U.resting)); white.mulAssign(U.resting.mul(.9).oneMinus());
       const c = mix(rest, gold.add(rest.mul(U.resting.mul(.35).add(.25))), smoothstep(.03, .3, max(inst, squash(f.y)))).add(white).add(HOT().mul(oo.y.mul(.05).min(.4)).mul(heat.min(1)).mul(body).mul(U.resting.mul(.8).oneMinus())).toVar();
       c.mulAssign(live.mul(live).mul(.985).add(.015));
       c.mulAssign(smoothstep(104.5, 99, length(w).sub(h4.mul(2))));
       // Leaves a clear pool round the ship so its silhouette always reads.
-      const clear = smoothstep(4, 10, length(w.sub(U.ship.xy))); c.mulAssign(mix(float(1), clear.mul(.75).add(.25), U.ship.w));
+      const clear = smoothstep(4, 10, length(w.sub(U.ship.xy))); c.mulAssign(mix(float(1), clear.mul(.88).add(.12), U.ship.w));
+      // The arena has an edge: one grain in thirty slips over the limb and falls away below in thin veils, so the disc hangs in depth.
+      const h9 = hashU(id, 10).toVar();
+      If(h9.greaterThan(.967), () => {
+        const fall = time.mul(h3.mul(.012).add(.012)).add(h2).fract().toVar(), a = h2.mul(TAU * 13).add(U.tide.w.mul(.025)).add(U.tide.x).sub(fall.mul(.55)).toVar();
+        const R = float(104.4).add(fall.mul(h4.mul(h4).mul(38).add(5))).toVar(), veil = noise4(vec3(cos(a).mul(2.6), sin(a).mul(2.6), time.mul(.02).add(fall.mul(.5)))).r;
+        w.assign(vec2(cos(a), sin(a)).mul(R)); y.assign(fall.pow(1.7).mul(-92).add(veil.mul(3)).sub(.3));
+        c.assign(mix(U.slateB.mul(.8), GOLD().mul(1.5), smoothstep(.45, .95, h5)).mul(body.add(.35)).mul(flash.mul(1.6).add(.6)).mul(smoothstep(-.25, .55, veil).mul(1.5).add(.12)).mul(smoothstep(0, .05, fall)).mul(fall.oneMinus().pow(1.6)));
+      });
       pos.element(id).assign(vec4(w.x, y, w.y, h1.mul(1000).fract()));
       tint.element(id).assign(vec4(c, h3.mul(h3).mul(h3).mul(1.5).add(.72).add(min(heat, 2).mul(.22))));
     })().compute(n).setName('dust');
@@ -309,13 +388,46 @@ export function createMedium(renderer, shared) {
       const mv = cameraViewMatrix.mul(vec4(aPos.xyz, 1)), clip = cameraProjectionMatrix.mul(mv).toVar();
       const pxPerUnit = cameraProjectionMatrix.element(1).y.mul(U.pixel.y).mul(.5).div(max(mv.z.negate(), 1));
       const want = U.grainSize.mul(aTint.w).mul(pxPerUnit).toVar(), px = clamp(want, .85, U.grainMax);
-      vCol.assign(aTint.rgb.mul(min(want.mul(want).div(px.mul(px)), 1)).mul(U.dustGain).mul(U.presence)); vQ.assign(positionGeometry.xy);
+      // A flood of gold may never swallow the ship. Seen from here she is an upright stroke: grains that fly between her and the
+      // eye go out, and those round her edge are dimmed, so she stands in a dark outline of her own however bright it gets.
+      const g = mv.xy.div(mv.z.negate().max(1)).sub(stroke.xy).toVar(), off = length(g.sub(stroke.zw.mul(clamp(dot(g, stroke.zw).mul(strokeAt.y), 0, 1)))).mul(strokeAt.x).toVar();
+      const front = smoothstep(-1, 4, mv.z.add(strokeAt.x)).mul(smoothstep(9, 5, off)).mul(.95), edge = smoothstep(12, 5.5, off).mul(.72);
+      const spare = max(front, edge).mul(U.ship.w).oneMinus();
+      vCol.assign(aTint.rgb.mul(min(want.mul(want).div(px.mul(px)), 1)).mul(U.dustGain).mul(U.presence).mul(spare)); vQ.assign(positionGeometry.xy);
       clip.xy.addAssign(positionGeometry.xy.mul(px).mul(2).div(U.pixel).mul(clip.w));
       return clip;
     })();
     m.fragmentNode = Fn(() => { const d = dot(vQ, vQ); const a = smoothstep(1, .1, d); return vec4(vCol.mul(a), a); })();
-    dust = new THREE.Mesh(g, m); dust.name = 'dust'; dust.frustumCulled = false; dust.renderOrder = 6;
+    dust = new THREE.Mesh(g, m); dust.name = 'dust'; dust.onBeforeRender = (_r, _s, camera) => aimStroke(camera); dust.frustumCulled = false; dust.renderOrder = 6;
     group.add(dust);
+  }
+
+  // Where the ship stands as this camera sees her: keel (xy) and the way up to her mast (zw), as slopes; how far off; and
+  // one over the square of the stroke's length. Worked out once a frame here, not once for every grain.
+  function aimStroke(camera) {
+    const s = U.ship.value, a = keelAt.set(s.x, 2, s.y).applyMatrix4(camera.matrixWorldInverse), b = mastAt.set(s.x, 16, s.y).applyMatrix4(camera.matrixWorldInverse), az = -a.z || 1, bz = -b.z || 1, x = a.x / az, y = a.y / az, dx = b.x / bz - x, dy = b.y / bz - y;
+    stroke.value.set(x, y, dx, dy); strokeAt.value.set(az, 1 / Math.max(1e-6, dx * dx + dy * dy));
+  }
+  // Her outline: a soft dark shape just behind the ship, over the dust and the ink, that comes up only while gold is round her.
+  // On the plain night it darkens nothing, so it is never seen for itself.
+  const flood = uniform(0);
+  {
+    const m = new THREE.NodeMaterial(); m.name = 'outline of the ship'; m.transparent = true; m.depthWrite = false; m.side = THREE.DoubleSide;
+    const vP = varying(vec2(0), 'vShade'), vLen = varying(float(0), 'vShadeLen'), WIDE = 10;
+    m.vertexNode = Fn(() => {
+      const foot = cameraViewMatrix.mul(vec4(U.ship.x, 1, U.ship.y, 1)).xyz.toVar(), top = cameraViewMatrix.mul(vec4(U.ship.x, 15, U.ship.y, 1)).xyz.toVar(), up = top.xy.sub(foot.xy).toVar(), len = length(up).toVar();
+      const v = up.div(max(len, .01)).toVar(), q = positionGeometry.xy, along = q.y.mul(.5).add(.5).mul(len.add(WIDE * 2)).sub(WIDE).toVar();
+      vP.assign(vec2(q.x.mul(WIDE), along)); vLen.assign(len);
+      const at = vec3(foot.xy.add(v.mul(along)).add(vec2(v.y, v.x.negate()).mul(q.x.mul(WIDE))), foot.z).toVar();
+      return cameraProjectionMatrix.mul(vec4(at.mul(at.z.sub(7).div(at.z)), 1));                    // seven units behind her, but the same size on the page
+    })();
+    m.fragmentNode = Fn(() => { const d = length(vec2(vP.x, vP.y.sub(clamp(vP.y, 0, vLen)))); return vec4(.004, .006, .018, smoothstep(3.5, WIDE, d).oneMinus().mul(flood).mul(.86)); })();
+    const o = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m); o.name = 'outline of the ship'; o.frustumCulled = false; o.renderOrder = 6.5; group.add(o);
+  }
+  /** How much gold stands round the ship just now: any ring of hers that has reached her and not long passed. */
+  function updateFlood(dt) {
+    const s = U.ship.value, on = s.w > .9 && slots.some(w => w.used && w.team === 0 && w.amp > .1 && Math.abs(Math.hypot(w.x - s.x, w.z - s.y) - w.R) < 45);
+    flood.value += ((on ? 1 : 0) - flood.value) * (1 - Math.exp(-dt * (on ? 9 : 2.5)));
   }
 
   function setQuality(name) {
@@ -327,7 +439,7 @@ export function createMedium(renderer, shared) {
   }
 
   // ---- wave pool --------------------------------------------------------------------------------------------------
-  const slots = Array.from({ length: WAVE_SLOTS }, () => ({ used: false, live: false, seen: false, own: false, id: null, x: 0, z: 0, R: 0, maxR: 75, amp: 0, power: 2, team: 0, speed: 38, trail: 1, seed: 0 }));
+  const slots = Array.from({ length: WAVE_SLOTS }, () => ({ used: false, live: false, seen: false, own: false, kind: 0, id: null, x: 0, z: 0, R: 0, maxR: 75, amp: 0, power: 2, team: 0, speed: 38, trail: 1, seed: 0 }));
   let lastTick = -1, throughPlanets = false;
   const envelope = s => Math.min(1, s.R / 3) * (1 - .45 * THREE.MathUtils.smoothstep(s.R / s.maxR, .55, 1));
   const strength = p => p >= 3 ? 1.2 : p >= 2 ? 1 : p > 0 ? .68 : .5;
@@ -341,7 +453,7 @@ export function createMedium(renderer, shared) {
       const w = waves[i], R = w.speed * (tick - w.tick0) / 60;
       if (R < 0 || R > w.maxR + .5) continue;
       let s = null; for (const c of slots) if (c.used && c.live && !c.own && c.id === w.id) { s = c; break; }
-      if (!s) { s = free(); if (!s) continue; s.used = s.live = true; s.own = false; s.id = w.id; s.seed = ((i * .37 + w.x * .013 + w.z * .029) % 1 + 1) % 1; }
+      if (!s) { s = free(); if (!s) continue; s.used = s.live = true; s.own = false; s.kind = 0; s.id = w.id; s.seed = ((i * .37 + w.x * .013 + w.z * .029) % 1 + 1) % 1; }
       s.seen = true; s.x = w.x; s.z = w.z; s.R = R; s.maxR = w.maxR; s.speed = w.speed; s.team = w.team === 'mute' ? 1 : 0; s.power = strength(w.power);
       s.trail = 1; s.amp = s.power * envelope(s);
     }
@@ -350,7 +462,14 @@ export function createMedium(renderer, shared) {
   /** A ring that belongs to the view, not the sim: bursts, the nova, title and chart flourishes. */
   function shock(x, z, { power = 1, speed = 46, maxR = 40, team = 'bell', trail = .8 } = {}) {
     const s = free(); if (!s) return;
-    Object.assign(s, { used: true, live: true, own: true, seen: true, id: null, x, z, R: 0, maxR, speed, team: team === 'mute' ? 1 : 0, power, trail, amp: 0, seed: (x * .017 + z * .031) % 1 });
+    Object.assign(s, { used: true, live: true, own: true, seen: true, kind: SHOW, id: null, x, z, R: 0, maxR, speed, team: team === 'mute' ? 1 : 0, power, trail, amp: 0, seed: (x * .017 + z * .031) % 1 });
+  }
+  const gathers = Array.from({ length: 4 }, () => ({ x: 0, z: 0, k: 0 }));
+  let tideTo = 0, echoTo = 0, turned = 0, swirl = 0;
+  function updateSky(dt) {
+    U.loft.value = 1 + (U.loft.value - 1) * Math.exp(-dt * .7);    const t = U.tide.value, k = 1 - Math.exp(-dt * 2.5); t.z += (tideTo - t.z) * k; if (Math.abs(t.z - tideTo) < 1e-5) t.z = tideTo;
+    t.y += (Math.min(1, Math.abs(tideTo) / TIDE_FULL) - t.y) * k; if (t.y < .002) t.y = 0; turned = (turned + t.z * dt) % TAU; swirl += dt * (1 - .8 * t.y); t.x = turned; t.w = swirl;
+    U.echo.value.x += (echoTo - U.echo.value.x) * k; if (U.echo.value.x < .002) U.echo.value.x = 0;
   }
   function updateWaves(dt) {
     let n = 0;
@@ -358,14 +477,18 @@ export function createMedium(renderer, shared) {
       if (!s.used) continue;
       if (s.live && s.own) { s.R += s.speed * dt; s.amp = s.power * envelope(s); if (s.R > s.maxR) s.live = false; }
       else if (!s.live) { s.R += s.speed * dt; s.amp *= Math.exp(-dt * 3.4); if (s.amp < .008) { s.used = false; continue; } }
-      waveA[n].set(s.x, s.z, s.R, s.amp); waveB[n].set(s.team === 0 && throughPlanets ? .25 : s.team, s.trail, s.seed, s.speed); n++;
+      waveA[n].set(s.x, s.z, s.R, s.amp); waveB[n].set(s.team === 0 && throughPlanets ? .25 : s.team, s.trail, s.team ? s.seed : s.kind, s.speed); n++;
+    }
+    for (const g of gathers) if (g.k > 0 && n < WAVE_SLOTS) {
+      // Three rings, one behind the other, closing on the place and brightening as they come.
+      for (let i = 0; i < 3 && n < WAVE_SLOTS; i++) { const k = g.k - i * .18; if (k <= 0) continue; waveA[n].set(g.x, g.z, 26 * (1 - k) ** 1.4 + .6, k * [1.25, .8, .5][i]); waveB[n].set(.25, 1, GATHER, 38); n++; }
     }
     U.waveCount.value = n;
   }
 
   let warm = 0, restTo = 0;
   function update(dt) {
-    updateWaves(dt); U.resting.value += (restTo - U.resting.value) * (1 - Math.exp(-dt * (restTo ? 6 : 14)));
+    updateSky(dt); updateWaves(dt); updateFlood(dt); U.resting.value += (restTo - U.resting.value) * (1 - Math.exp(-dt * (restTo ? 6 : 14)));
     U.dt.value = Math.min(dt, 1 / 24);
     group.visible = U.presence.value > .003;
     if (!group.visible && warm > 2) return;
@@ -379,7 +502,17 @@ export function createMedium(renderer, shared) {
     group, uniforms: U, setQuality, setWaves, shock, update, field, fieldTexture: target.texture, wellY,
     /** While a bar is being written the last bar's rings tarnish, so that the pen can be read over them. */
     setResting(on) { restTo = on ? 1 : 0; },
-    clear() { restTo = U.resting.value = 0; for (const s of slots) s.used = s.live = false; lastTick = -1; },
+    clear() { restTo = U.resting.value = 0; for (const s of slots) s.used = s.live = false; for (const g of gathers) g.k = 0; lastTick = -1; },
+    /** For a few seconds rings throw the dust this many times harder: a star catching fire is allowed a curtain of it. */
+    heave(k) { U.loft.value = k; },
+    /** The slow tide, rad/s, + from +x toward +z. 0 is still water. at once: no easing in. */
+    setTide(w, instant = false) { tideTo = w || 0; if (instant) { U.tide.value.z = tideTo; U.tide.value.y = Math.min(1, Math.abs(tideTo) / TIDE_FULL); } },
+    /** The echoing sky: how much the rim shimmers, and the direction the next answer would come from. */
+    setEcho(k, x = 0, z = -1, instant = false) { echoTo = k; if (instant) U.echo.value.x = k; const l = Math.hypot(x, z) || 1; U.echo.value.y = x / l; U.echo.value.z = z / l; },
+    /** list of {x, z, k}: sound drawing in to a point, k from 0 (nothing yet) to 1 (about to ring). */
+    setGathers(list, n = list.length) { for (let i = 0; i < gathers.length; i++) { const g = gathers[i], q = i < n ? list[i] : null; g.k = q ? q.k : 0; if (q) { g.x = q.x; g.z = q.z; } } },
+    /** The twin star as the ink sees it. path: radius of its orbit, way: +1 or -1. */
+    setTwin(x, z, r, light, path = 0, way = 1) { U.star2.value.set(x, z, r, light); U.star2Path.value.set(path, way); },
     setPlanets(list) {
       const n = Math.min(list.length, MAX_PLANETS);
       for (let i = 0; i < n; i++) planetV[i].set(list[i].x, list[i].z, list[i].r, list[i].gm || 0);
@@ -397,6 +530,7 @@ export function createMedium(renderer, shared) {
     heightAt(x, z) {
       const s = U.star.value.x, r2 = (x * x + z * z) / (s * s * 2.25); let y = -s * .62 / (r2 + 1);
       for (let i = 0; i < U.planetCount.value; i++) { const b = planetV[i], d2 = ((x - b.x) ** 2 + (z - b.y) ** 2) / (b.z * b.z * 1.8225); y -= b.z * .5 / (d2 + 1); }
+      const q = U.star2.value; if (q.z > .01) y -= q.z * .5 / (((x - q.x) ** 2 + (z - q.y) ** 2) / (q.z * q.z * 1.8225) + 1);
       return y;
     },
     get grains() { return grains; }, get waves() { return U.waveCount.value; },

@@ -116,6 +116,49 @@ const MODELS = {
     }
     P.tri(add(T, [0, 0, -.12]), add(T, [0, 0, .12]), [-.16, elite ? 3.0 : 2.5, 0]);
   },
+  // An ear folded from a letter. It curls round what it hears; when it leaps the whole shell springs open and lands face down.
+  eaves(P, t, a, elite) {
+    const ear = (big, turnTo, z0, x0) => {
+      const K = 15, turns = mixN(1.42, .93, a), curl = mixN(2.55, .12, a), lie = mixN(-.38, 1.36, a) + .05 * Math.sin(t), cy = Math.cos(turnTo * (1 - a * .6)), sy = Math.sin(turnTo * (1 - a * .6)), breathe = 1 + .03 * Math.sin(t);
+      // d is depth toward what it listens to, v up, h across; lying down turns the crown of the ear forward.
+      const place = (d, v, h) => { const x = d * Math.cos(lie) + v * Math.sin(lie) + x0, y = v * Math.cos(lie) - d * Math.sin(lie) + .12, z = h; return [x * cy - z * sy, y, x * sy + z * cy + z0]; };
+      const row = k => {
+        const u = k / K, th = -.55 + u * turns * TAU, R = mixN(.3 + 1.2 * (1 - u) ** .72, 1.12 + .3 * (.5 - .5 * Math.cos(th)), a) * big * breathe * (k % 2 ? mixN(.955, .84, a) : mixN(1.035, 1.12, a)), z = k % 2 ? .06 : -.06, w = big * mixN(.36, .5, a) * (1 - .45 * u * (1 - a));
+        const at = (r, d) => place(d * big, -Math.cos(th) * r * mixN(1.22, 1.42, a), Math.sin(th) * r * mixN(1, .78, a));
+        return [at(R * .22, mixN(-.42, -.1, a)), at(R * .6, mixN(-.24, .02, a) + z), at(R, .14 + z * .5), at(R + Math.cos(curl) * w, .14 + Math.sin(curl) * w * .9), at(R + Math.cos(curl) * w + Math.cos(curl + 1.5 * (1 - a)) * w * .62, .14 + Math.sin(curl) * w * .9 + Math.sin(curl + 1.5 * (1 - a)) * w * .5)];
+      };
+      const rows = Array.from({ length: K + 1 }, (_, k) => row(k)), ao = [.25, .55, .85, 1, .8];
+      for (let k = 0; k < K; k++) for (let j = 0; j < 4; j++) P.quad(rows[k][j], rows[k + 1][j], rows[k + 1][j + 1], rows[k][j + 1], { e: [1, 1, j === 3 || 1, 1], fold: j === 1 ? 1 : 0, ao: [ao[j], ao[j], ao[j + 1], ao[j + 1]] });
+      const deep = mixN(-.5, -.14, a) * big, hole = Array.from({ length: 8 }, (_, i) => place(deep, Math.cos(i / 8 * TAU) * .42 * big, Math.sin(i / 8 * TAU) * .36 * big)); P.cap(hole, place(deep - .12, 0, 0), { k: HOLLOW, e: [0, 0, 0] });
+      // a small sealed slip hangs from the lobe
+      const l = rows[0][2], s1 = Math.sin(t + 1) * .14, d1 = [l[0] - .05, l[1] - .28, l[2] + s1], d2 = [l[0] - .1 - a * .6, l[1] - .78 + a * .5, l[2] + s1 * 1.8]; P.quad(d1, [d2[0], (d1[1] + d2[1]) / 2, d2[2] - .2], d2, [d2[0], (d1[1] + d2[1]) / 2, d2[2] + .2], { fold: 1 }); P.tri(l, [d1[0], d1[1], d1[2] - .04], [d1[0], d1[1], d1[2] + .04]);
+    };
+    if (elite) { ear(.92, .62, .82, 0); ear(.92, -.62, -.82, 0); P.quad([-.35, .5, -.5], [-.35, .5, .5], [-.5, -.7, .4], [-.5, -.7, -.4], { fold: 1, ao: .7 }); P.quad([-.3, .55, -.45], [.15, 1.35 - a * .7, 0], [-.3, .55, .45], [-.55, .2, 0], { fold: 1 }); } else ear(1.12, 0, 0, 0);
+    // It stands on three creased points, and draws them in to jump.
+    for (let i = 0; i < 3; i++) { const w = (i + .5) / 3 * TAU, r = mixN(.95, 1.5, a), y = mixN(-2.05, -.35, a), c = Math.cos(w), q = Math.sin(w), hip = [c * .18 - .15, -.85 + a * .6, q * .2], knee = [c * r * .72 - .15, mixN(-1.1, -.15, a), q * r * .72], foot = [c * r - .15 - a * .7, y, q * r], side = [-q * .16, 0, c * .16]; P.tri(add(hip, side), knee, add(hip, side, -1), { ao: .6 }); P.tri(add(knee, side, .8), foot, add(knee, side, -.8), { ao: .75 }); P.tri(hip, add(knee, side, .8), add(knee, side, -.8), { ao: .6 }); }
+  },
+  // A cone on a long bent handle, going about its work on four folds. It reaches up and over to pinch a star out.
+  snuffer(P, t, a, elite) {
+    const bow = Math.sin(t) * .05, rest = [-.62, -.42, .16, .86, 1.5, 2.05], over = [.5, .6, .8, .95, 1.2, 1.5], len = [.72, .74, .68, .56, .46, .36], pts = [[-.1, .2, 0]], ang = [];
+    for (let i = 0; i < 6; i++) { const f = mixN(rest[i], over[i], a) + bow * (1 + i * .3), p = pts[i], L = len[i] * mixN(1, .95, a); ang.push(f); pts.push([p[0] + Math.sin(f) * L, p[1] + Math.cos(f) * L, Math.sin(t * 1 + i) * .02 * i]); }
+    // the handle: a strip folded square, pinched at every joint
+    const joint = i => { const f = (ang[Math.min(5, i)] + ang[Math.max(0, i - 1)]) / 2, w = (i % 2 ? .115 : .175) * (elite ? 1.2 : 1) * (1 - i * .06), n = [Math.cos(f), -Math.sin(f), 0], p = pts[i]; return [add(p, n, w), add(p, [0, 0, 1], w), add(p, n, -w), add(p, [0, 0, 1], -w)]; };
+    const J = pts.map((_, i) => joint(i)); for (let i = 0; i < 6; i++) for (let k = 0; k < 4; k++) { const m = (k + 1) % 4; P.quad(J[i][k], J[i][m], J[i + 1][m], J[i + 1][k], { fold: i % 2, ao: k === 2 ? .75 : 1 }); }
+    // the cone: it always hangs mouth down, and swings a little
+    const cone = (top, size, n, swing) => {
+      const dir = [Math.sin(swing), -Math.cos(swing), 0], ex = [Math.cos(swing), Math.sin(swing), 0], H = 1.18 * size, rim = [], mid = [], fl = 1 + .12 * a;
+      for (let i = 0; i < n; i++) { const w = i / n * TAU, r = .78 * size * fl * (i % 2 ? .86 : 1.04), q = (r0, h) => { const o = add(top, dir, h); return [o[0] + ex[0] * Math.cos(w) * r0, o[1] + ex[1] * Math.cos(w) * r0, o[2] + Math.sin(w) * r0]; }; mid.push(q(r * .44, H * .52)); rim.push(q(r, H * (i % 2 ? .97 : 1.03))); }
+      P.cap(mid, add(top, dir, -.06), {}); for (let i = 0; i < n; i++) { const m = (i + 1) % n; P.quad(mid[i], mid[m], rim[m], rim[i], { fold: i % 2, ao: [.95, .95, .8, .8] }); } P.cap(rim.map(p => add(lerp3(p, add(top, dir, H), .06), dir, -.05)), add(top, dir, H * .3), { k: HOLLOW, e: [0, 0, 0] });
+      P.tri(add(top, [0, .02, .16]), add(top, dir, -.34), add(top, [0, .02, -.16]));
+      return { rim, dir, ex };
+    };
+    const end = pts[6], sw = Math.sin(t + 1) * .13 * (1 - a) + .05; const c = cone(end, elite ? 1.18 : 1, elite ? 12 : 10, sw);
+    if (elite) { const n = c.rim.length; for (let i = 0; i < n; i++) { const m = (i + 1) % n, o = p => { const v = [p[0] - end[0], 0, p[2]], l = Math.hypot(v[0], v[2]) || 1; return [p[0] + v[0] / l * .24, p[1] - .02, p[2] + v[2] / l * .24]; }; P.quad(c.rim[i], c.rim[m], o(c.rim[m]), o(c.rim[i]), { fold: 1 }); } cone([-.95 - .1 * a, .78 + bow - .3 * a, 0], .55, 8, -.3); P.quad([-.1, .3, -.08], [-.95 - .1 * a, .8 + bow - .3 * a, -.05], [-.95 - .1 * a, .8 + bow - .3 * a, .05], [-.1, .3, .08]); }
+    // a small creased body, and four legs that fold as they go
+    const B = [[.42, .02, 0], [0, .1, .3], [-.5, .06, 0], [0, .1, -.3]]; P.cap(B, [-.05, .42, 0], {}); P.cap(B, [-.02, -.28, 0], { ao: .6 });
+    if (elite) for (let i = 0; i < 7; i++) { const w = (i / 6 - .5) * 4.6 + Math.PI, o = [Math.cos(w) * .3 - .05, .3, Math.sin(w) * .3], e = [Math.cos(w) * .95 - .1, -.75 + .07 * Math.sin(t + i), Math.sin(w) * .8], q = [-Math.sin(w) * .24, 0, Math.cos(w) * .24]; P.tri(add(o, q, .6), add(e, q), add(o, q, -.6)); P.tri(add(o, q, -.6), add(e, q), add(e, q, -1), { ao: .85 }); }
+    for (const [i, x, z] of [[0, .3, 1], [1, .3, -1], [2, -.32, 1], [3, -.32, -1]]) { const ph = t + (i === 0 || i === 3 ? 0 : Math.PI), lift = Math.max(0, Math.sin(ph)) * .3 * (1 - a), step = Math.cos(ph) * .24 * (1 - a), hip = [x * .8, .02, z * .2], knee = [x * 2.2 + step * .5, .1 + lift * .7, z * .78], foot = [x * 2.0 + step, -1.25 + lift, z * .72], w = [.12, 0, 0]; P.quad(add(hip, w), add(hip, w, -1), add(knee, w, -1), add(knee, w), { ao: [.6, .6, 1, 1] }); P.tri(add(knee, w), add(knee, w, -1), foot, { ao: [1, 1, .7] }); P.tri(knee, add(knee, [0, -.1, z * .2]), foot, { ao: .7 }); }
+  },
   // Two strokes with nothing between them. They walk.
   caesura(P, t, a) {
     for (const s of [-1, 1]) {
@@ -184,13 +227,13 @@ const MODELS = {
     for (let i = 0; i < 7; i++) { const an = (i + .3) / 7 * TAU, c = [Math.cos(an), 0, Math.sin(an)], s = [-c[2], 0, c[0]], K = 7, pt = (j, q) => { const u = j / K, r = .5 + 1.75 * u, sw = Math.sin(t - u * 5 + i * 1.3) * .22 * u; return [c[0] * r + s[0] * (sw + q * .11), -.45 - .25 * u + Math.cos(t - u * 6 + i) * .14 * u, c[2] * r + s[2] * (sw + q * .11)]; }; for (let j = 0; j < K; j++) P.quad(pt(j, -1), pt(j + 1, -1), pt(j + 1, 1), pt(j, 1), { k: STAFF, e: [1, j === K - 1, 1, 0] }); }
   },
 };
-const LIST = ['mote', 'hush', 'needle', 'shroud', 'glutton', 'mirrorling'];
+const LIST = ['mote', 'hush', 'needle', 'shroud', 'glutton', 'mirrorling', 'eaves', 'snuffer'];
 /** How large each stands for its sim radius, and how high it floats. */
 export const FORM = {
-  mote: { k: 2.2, y: 3.8 }, hush: { k: 1.46, y: 5.8 }, needle: { k: 1.7, y: 3.8 }, shroud: { k: 1.36, y: 5 }, glutton: { k: 1.32, y: 5.4 }, mirrorling: { k: 1.62, y: 4.8 },
+  mote: { k: 2.2, y: 3.8 }, hush: { k: 1.46, y: 5.8 }, needle: { k: 1.7, y: 3.8 }, shroud: { k: 1.36, y: 5 }, glutton: { k: 1.32, y: 5.4 }, mirrorling: { k: 1.62, y: 4.8 }, eaves: { k: 1.5, y: 6 }, snuffer: { k: 1.55, y: 5.2 },
   caesura: { k: 1.85, y: 13 }, leaf: { k: 1.62, y: 3.4 }, breath: { k: 1.5, y: 10 }, unsung: { k: 1.4, y: 20 }, mask: { k: 1.45, y: 5.5 }, listener: { k: 1.65, y: 13 }, verse: { k: 1.6, y: 7 },
 };
-const CAP = { mote: 48, mote_elite: 16, hush: 20, needle: 20, shroud: 10, glutton: 14, mirrorling: 14, leaf: 12, mask: 12 };
+const CAP = { mote: 48, mote_elite: 16, hush: 20, needle: 20, shroud: 10, glutton: 14, mirrorling: 14, eaves: 16, snuffer: 14, leaf: 12, mask: 12 };
 
 let baked = null;
 function bake() {
@@ -303,4 +346,20 @@ export function createMutes(stage) {
     end() { for (const k in pools) { const p = pools[k]; p.mesh.visible = p.n > 0; if (p.n) { p.mesh.geometry.instanceCount = p.n; p.buf.needsUpdate = true; } } halo.visible = halos > 0; if (halos) { hg.instanceCount = halos; hA.needsUpdate = hB.needsUpdate = true; } },
     dispose() { for (const k in pools) pools[k].mesh.geometry.dispose(); mat.dispose(); hg.dispose(); hm.dispose(); },
   };
+}
+
+// How each likes to sit for its picture: the ear shows its curl, the needle its length.
+const POSE = { eaves: [-1.75, .3], needle: [-.7, .95] };
+/** A small engraving of one of them on a canvas of its own, for a page or a book: no stage and no graphics card needed.
+ *  name: 'mote'...'snuffer', any with '_elite', or a boss's part ('caesura', 'leaf', 'breath', 'unsung', 'mask', 'listener', 'verse').
+ *  turn: which way it faces in radians (0 faces right); act 0..1 its gesture; ink and paper: the colours of shade and light. */
+export function mutePicture(name, { width = 160, height = 160, dpr = Math.min(2, globalThis.devicePixelRatio || 1), turn = POSE[name.replace('_elite', '')]?.[0] ?? -.6, tilt = POSE[name.replace('_elite', '')]?.[1] ?? .38, act = .25, idle = .15, ink = '#1b2450', paper = '#fbf2de', line = 'rgba(20,24,58,.55)', gold = '#d9a441' } = {}) {
+  const elite = name.endsWith('_elite'), f = MODELS[name.replace('_elite', '')], cv = Object.assign(document.createElement('canvas'), { width: Math.round(width * dpr), height: Math.round(height * dpr) }); cv.style.width = width + 'px'; cv.style.height = height + 'px'; if (!f) return cv;
+  const P = new Paper(), c = cv.getContext('2d'), ch = Math.cos(turn), sh = Math.sin(turn), ct = Math.cos(tilt), st = Math.sin(tilt), hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), A = hex(ink), B = hex(paper), D = hex(gold); f(P, idle * TAU, act, elite);
+  const q = P.p.map(([x, y, z]) => { const X = x * ch - z * sh, Z = x * sh + z * ch; return [X, y * ct - Z * st, y * st + Z * ct]; }), xs = q.map(p => p[0]), ys = q.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), k = Math.min(cv.width / (x1 - x0), cv.height / (y1 - y0)) * .9, ox = cv.width / 2 - (x0 + x1) / 2 * k, oy = cv.height / 2 + (y0 + y1) / 2 * k, faces = [];
+  for (let i = 0; i < q.length; i += 3) { const [a, b, d] = [q[i], q[i + 1], q[i + 2]], ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1, s = nz < 0 ? -1 : 1; nx *= s / l; ny *= s / l; nz *= s / l; faces.push([a, b, d, a[2] + b[2] + d[2], sat(.42 + .5 * (nx * -.55 + ny * .7 + nz * .35)) * (.55 + .45 * (P.x[i] + P.x[i + 1] + P.x[i + 2]) / 3), P.b[i], P.b[i + 1], P.b[i + 2]]); }
+  faces.sort((a, b) => a[3] - b[3]); c.lineJoin = 'round'; c.lineWidth = Math.max(.6, dpr * .7);
+  for (const [a, b, d, , l, e0, e1] of faces) { const kind = e0[3], t = sat((l - .18) / .62), col = kind === HOLLOW ? [6, 8, 20] : kind === HEART ? D : A.map((v, i) => Math.round(mixN(v, B[i], t))), css = `rgb(${col})`; c.fillStyle = css; c.beginPath(); for (const p of [a, b, d]) c.lineTo(ox + p[0] * k, oy - p[1] * k); c.closePath(); c.fill(); c.strokeStyle = css; c.stroke(); if (kind === HOLLOW) continue;
+    c.strokeStyle = line; const seg = (p, r) => { c.beginPath(); c.moveTo(ox + p[0] * k, oy - p[1] * k); c.lineTo(ox + r[0] * k, oy - r[1] * k); c.stroke(); }; if (e0[2] === 0) seg(a, b); if (e1[0] === 0) seg(b, d); if (e0[1] === 0) seg(d, a); }
+  return cv;
 }

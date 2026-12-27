@@ -64,7 +64,26 @@ export function assignLayers(list) {
   return out;
 }
 
-const near = (tones, target) => { // the chord note closest to a register, in any octave
+/** Which bell profile keeps its tierce inside a chord: true for the major one. r is measured from the tonic. */
+export function bellIsMajor(chord, r) {
+  const o = r / Math.pow(2, Math.floor(Math.log2(r) + 1e-6)), is = x => Math.abs(o - x) < 0.004;
+  return chord.bright ? is(D) || is(G) || is(A) : is(F) || is(Bb) || is(C) || is(Eb);
+}
+/**
+ * The three bells to sail. One stroke at ratio r over a chord, as [[sound, ratio, gain, delay, low pass], ...].
+ * bellwether: one great bronze voice. carillon: a handful of small bells tumbling out together. tocsin: iron.
+ */
+export function strokeOf(bell, chord, r) {
+  if (bell === 'tocsin') return [[r < 1.25 ? 'iron1' : 'iron2', r, 1.5, 0, 0], ['iron1', r / 2, 0.55, 0.004, 900]];
+  if (bell === 'carillon') {
+    const t = [r * 2, near([chord.n[2]], r * 3), near([chord.n[1]], r * 3.9), near([chord.n[0]], r * 5)];
+    return [[bellIsMajor(chord, r) ? 'tollMaj1' : 'tollMin1', r, 0.26, 0, 2600], ...t.map((x, i) => [x < 3.6 ? 'wed1' : 'wed2', x, [0.5, 0.36, 0.3, 0.2][i], 0.004 + [0, 0.034, 0.062, 0.104][i], 0])];
+  }
+  const maj = bellIsMajor(chord, r);
+  return [[r > 2.45 ? (maj ? 'smallMaj' : 'smallMin') : r < 1.42 ? (maj ? 'tollMaj1' : 'tollMin1') : maj ? 'tollMaj2' : 'tollMin2', r, 1, 0, 0]];
+}
+
+export const near = (tones, target) => { // the chord note closest to a register, in any octave
   let best = target, bd = 9;
   for (const n of tones) { const o = Math.round(Math.log2(target / n)), r = n * Math.pow(2, o), d = Math.abs(Math.log2(r / target)); if (d < bd) { bd = d; best = r; } }
   return best;
@@ -74,7 +93,7 @@ const near = (tones, target) => { // the chord note closest to a register, in an
 const STRIPS = {
   drone: [0.135, 0, 0.12], pad: [0.17, 0, 0.35], bells: [0.24, 0, 0.7], pulse: [0.21, 0, 0.16], clock: [0.26, 0.25, 0.3], hum: [0.165, -0.15, 0.55],
   bourdon: [0.22, -0.12, 0.25], alto: [0.215, 0.1, 0.5], glass: [0.145, 0.38, 0.65], musicbox: [0.2, 0.42, 0.45], drum: [0.31, -0.08, 0.2],
-  tenor: [0.26, -0.3, 0.5], treble: [0.1, 0.22, 0.7], psaltery: [0.25, -0.42, 0.4], reed: [0.15, -0.2, 0.4],
+  sky: [0.15, 0, 0.75], tenor: [0.26, -0.3, 0.5], treble: [0.1, 0.22, 0.7], psaltery: [0.25, -0.42, 0.4], reed: [0.15, -0.2, 0.4],
 };
 const MIX = { // scene shading on top of the strips
   title: { drone: 0.95, pad: 1, hum: 1, pulse: 0, all: 0.95 },
@@ -93,6 +112,7 @@ export function createMusic(eng) {
   let lastBeatCall = -9, lastBeatN = -1, playing = false, heat = 0, phase = 1, silence = 0;
   let resting = new Set(), breathOut = false;
   let peril = false, reuse = false; // a bar that restarts almost at once keeps its chord
+  let sky = null, airs = []; // the weather of this battle, and its long quiet sounds
   let cantor = null, cycle = 0, newcomer = null, lift = [], drones = [];
 
   for (const k in STRIPS) strips[k] = eng.strip(...STRIPS[k]);
@@ -121,10 +141,7 @@ export function createMusic(eng) {
     alto: [['altoAh1', 1.6], ['altoAh2', 2.4]], tenor: [['tenor', 1.35], ['tenor2', 1.9]], sop: [['sopOo1', 3.3], ['sopOo2', 4.4]], string: [['string1', 1.6], ['string2', 2.7]], reed: [['reed1', 1.5], ['reed2', 2.3]],
   };
   const sing = (strip, fam, ratio, t, o) => note(strip, pick(ratio, T[fam]), ratio, t, o);
-  const bellFor = r => { // which bell profile keeps its tierce inside the harmony
-    const o = r / Math.pow(2, Math.floor(Math.log2(r) + 1e-6)), is = x => Math.abs(o - x) < 0.004;
-    return chord.bright ? is(D) || is(G) || is(A) : is(F) || is(Bb) || is(C) || is(Eb);
-  };
+  const bellFor = r => bellIsMajor(chord, r);
 
   function tuneNote([deg, oct], strongBeat) {
     let r = (chord.bright ? MAJOR : MINOR)[deg] * Math.pow(2, oct);
@@ -173,6 +190,7 @@ export function createMusic(eng) {
       if (m === 'boss' && prog % 4 === 0) note('bells', 'grand', 0.5, t, { v: 0.5, prio: 2, lp: 700 });
       if (m === 'dawn') { const r = chord.toll[prog % 2]; note('bells', bellFor(r) ? 'tollMaj1' : 'tollMin1', r, t, { v: 0.5, prio: 2 }); }
     }
+    if (sky && fight) weather(b, t, d);
     if (m === 'dawn' && rnd() < 0.8) { const r = near(n, [3, 2.5, 3.8, 3][b]); note('bells', bellFor(r) ? 'smallMaj' : 'smallMin', r, t + (b % 2 ? d / 2 : 0), { v: 0.22, lp: 3200 }); }
 
     // the escapement of the great orrery, and in battle the ship's own clock
@@ -245,6 +263,28 @@ export function createMusic(eng) {
       sing('bells', 'pad', tuneNote(e, true) * 1, t, { v: 0.5, att: 0.35, dur: e[3] * d, rel: 0.8 });
   }
 
+  /* Each sky has a quiet bed of its own under the battle. Never a tune: only something the place is doing. */
+  const BEDS = {
+    tide: [['surf', 0.8, 0.46, 700], ['pad1', 1, 0.18, 500]],
+    echo: [['glass1', 3, 0.1, 0]],
+    comet: [['surf', 1.8, 0.34, 1300], ['glass1', 4, 0.17, 0]],
+    twin: [['pad2', 2, 0.24, 900], ['pad2', 2.0055, 0.22, 900], ['glass1', 3, 0.1, 0], ['glass1', 3.006, 0.1, 0]], // two of everything, a hair apart, turning
+  };
+  function openSky(now) {
+    for (const v of airs) v?.release(now, 0.8);
+    airs = (mood === 'battle' || mood === 'boss') && BEDS[sky] ? BEDS[sky].map(([id, r, v, lp]) => note('sky', id, id === 'surf' ? r / key : r, now, { v, att: 3, dur: 1e5, rel: 3, prio: 2, lp })) : [];
+  }
+  function weather(b, t, d) {
+    const n = chord.n, swell = (i, x, tau) => airs[i]?.level(BEDS[sky][i][2] * x, t, tau);
+    if (sky === 'tide' && b === 0) { const up = barNo % 2; swell(0, up ? 1 : 0.35, d * 2.2); swell(1, up ? 0.5 : 1, d * 2.2); } // it comes in for a bar and goes out for a bar
+    if (sky === 'comet' && b === 0) { const near3 = barNo % 3 === 0; swell(0, near3 ? 1 : 0.4, d * 1.6); swell(1, near3 ? 1 : 0.55, d * 2); }
+    if (sky === 'twin' && b === 0) { const a = barNo % 2; [0, 1].forEach(i => swell(i, a ? 1 : 0.45, d * 2)); [2, 3].forEach(i => swell(i, a ? 0.45 : 1, d * 2)); }
+    if (sky === 'echo' && b === 1 && barNo % 2 === 0) { // a drop, and two beats later the same drop from much farther off
+      const r = near(n, 3.4);
+      note('sky', 'tine0', r, t, { v: 0.5, lp: 1800, prio: 0 }); note('sky', 'tine0', r, t + d * 2, { v: 0.26, lp: 900, prio: 0 });
+    }
+  }
+
   function openBar(t) { // choose the harmony for the bar that starts now
     const table = PROG[mood] || PROG.battle, fight = mood === 'battle' || mood === 'boss';
     prevChord = chord; const again = reuse; reuse = false;
@@ -297,6 +337,8 @@ export function createMusic(eng) {
     phaseNow() { const x = (eng.now() - anchor) / beatDur; return { bar: barNo, beat: ((x % 4) + 4) % 4, playing }; },
     warm(x) { heat = Math.min(1, heat + x); },
     setPeril(x) { peril = !!x; },
+    setSky(id, now) { if (sky === (id || null)) return; sky = id || null; if (scene) openSky(now); },
+    get sky() { return sky; },
     setPhase(n) { phase = Math.max(1, n | 0 || 1); },
     setSilence(x, now) { silence = x; shade(now, 1.2); },
     setVoices(list, now) {
@@ -322,9 +364,10 @@ export function createMusic(eng) {
       scene = name; peril = false; phase = info?.phase || 1; heat = mood === 'boss' ? 0.4 : 0; playing = false; beatDur = 1;
       prog = 0; barNo = 0; hold = 0; cycle = 0; lift = []; cantor = null; nextBeat = 0; anchor = now + 0.06; running = true;
       shade(now, 0.5);
+      sky = (mood === 'battle' || mood === 'boss') && info?.sky || null; openSky(now);
       drones = [[0.5, 0.8], [1, 0.34], ...(mood === 'boss' ? [[0.25, 0.75]] : [])].map(([r, v]) => note('drone', 'drone', r, now, { v, att: 2.2, dur: 1e5, rel: 2, prio: 3 })).filter(Boolean);
     },
-    stop(now) { running = false; cutFuture(now, 0.4); for (const v of drones) v.release(now, 0.6); drones = []; scene = null; },
+    stop(now) { running = false; cutFuture(now, 0.4); for (const v of drones) v.release(now, 0.6); drones = []; for (const v of airs) v?.release(now, 0.6); airs = []; scene = null; },
     get droning() { return drones.some(v => !v.dead); },
     // The game's own beat. The music bends to it at once: a new bar of play always opens a new bar of music.
     beat(n, now, speed) {

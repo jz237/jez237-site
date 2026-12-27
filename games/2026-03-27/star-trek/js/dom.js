@@ -31,5 +31,5 @@ const live = {};
 /** Speak to screen readers without moving focus. */
 export function say(text, urgent = false) {
   const id = urgent ? 'say-now' : 'say', e = document.getElementById(id); if (!e || !text) return;
-  if (live[id]) clearTimeout(live[id]); e.textContent = ''; live[id] = setTimeout(() => { e.textContent = text; }, 40);
+  if (live[id]) clearTimeout(live[id]); e.textContent = ''; live[id] = setTimeout(() => { e.textContent = text; if (urgent) live[id] = setTimeout(() => { e.textContent = ''; }, 1500); }, 40);
 }

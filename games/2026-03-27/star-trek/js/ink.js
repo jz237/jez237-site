@@ -35,7 +35,24 @@ export const ICONS = {
   heart: `<path class="f" d="M24 41C8 31 5 21 9 14c4-6 12-5 15 2 3-7 11-8 15-2 4 7 1 17-15 27Z"/>`,
   close: `<path d="M11 11 37 37M37 11 11 37"/>`,
   lock: `<path d="M12 22h24v18H12zM17 22v-6c0-9 14-9 14 0v6"/>`,
+  // the two later kinds of Mute, and what they are about to do
+  listen: `<path class="f" d="M15 38C6 30 7 9 24 7c14-1 19 13 12 21-5 6-4 13-11 14-4 .500-7-1.500-10-4Z"/><path d="M17 22c0-8 13-9 13 0 0 6-7 5-7 11"/>`,
+  snuff: `<path class="f" d="M24 5 36 27H12Z"/><path d="M9 27h30M36 24c5 0 8-3 8-8"/><path d="M24 32c4 4 5 6 5 8.500a5 5 0 0 1-10 0c0-2.500 1-4.500 5-8.500Z"/>`,
+  // one figure for each bell
+  bellwether: `<path class="f" d="${BELL}"/><path d="M12 24.500c7 2 17 2 24 0M10.200 31c8.500 2.300 19.100 2.300 27.600 0M20.500 8.600c0-5 7-5 7 0"/><circle class="f" cx="24" cy="39.600" r="3.200"/>`,
+  carillon: `<path d="M3 9h42M9 9v3M24 9v6M39 9v3"/><path class="f" d="M9 12c-3 0-3.500 3-3.700 6-.2 2.500-1 4-2.300 5.500h12c-1.300-1.500-2.100-3-2.300-5.500-.2-3-.7-6-3.700-6ZM39 12c-3 0-3.500 3-3.700 6-.2 2.500-1 4-2.300 5.500h12c-1.300-1.500-2.100-3-2.300-5.500-.2-3-.7-6-3.700-6ZM24 15c-4.500 0-5.500 5-5.800 9.500-.3 4-1.200 6.500-3.200 8.500h18c-2-2-2.900-4.500-3.200-8.500-.3-4.500-1.300-9.500-5.800-9.500Z"/><circle class="f" cx="9" cy="26.500" r="1.800"/><circle class="f" cx="39" cy="26.500" r="1.800"/><circle class="f" cx="24" cy="37" r="2.600"/>`,
+  tocsin: `<path class="f" d="M24 9c-8 0-13 5-14 13-.8 6-2 9-6 13h40c-4-4-5.200-7-6-13-1-8-6-13-14-13Z"/><path d="M7 30.500c10 2.500 24 2.500 34 0M19 9c0-6 10-6 10 0"/><path class="f" d="M18 38h12l-2 6h-8Z"/><path d="M5 18 1 15M43 18l4-3M8 10 5 6M40 10l3-4"/>`,
 };
+/** What the weather of a star looks like when an engraver has a thumbnail to do it in. Drawn both on the pages and, by the chart, on the sheet itself. */
+export const SKY_SIGNS = {
+  echo: { fill: 'M12 24m-4.500 0a4.500 4.500 0 1 0 9 0a4.500 4.500 0 1 0-9 0', line: 'M22 12a17 17 0 0 1 0 24M29.500 15.500a24 24 0 0 0 0 17M36 10a30 30 0 0 0 0 28M42.500 5a40 40 0 0 0 0 38' },
+  tide: { fill: 'M24 24m-5 0a5 5 0 1 0 10 0a5 5 0 1 0-10 0', line: 'M8 28C5 14 20 5 32 10M32 10l-7-4M32 10l-6 5M40 20c3 14-12 23-24 18M16 38l7 4M16 38l6-5' },
+  comet: { fill: 'M34 34m-8 0a8 8 0 1 0 16 0a8 8 0 1 0-16 0', line: 'M27 25 6 5M34 22 21 5M22 32 5 20M41 23l-4-7M23 40l-7-4' },
+  twin: { fill: 'M20 27m-9 0a9 9 0 1 0 18 0a9 9 0 1 0-18 0M38 10m-4.500 0a4.500 4.500 0 1 0 9 0a4.500 4.500 0 1 0-9 0', line: 'M28 9.500A19 19 0 1 0 38.500 24' },
+};
+for (const [k, s] of Object.entries(SKY_SIGNS)) ICONS['sky-' + k] = `<path class="f" d="${s.fill}"/><path d="${s.line}"/>`;
+/** The same sign on a canvas, in a box of 48 whose corner is at the origin, with the current stroke and fill. */
+export function drawSky(x, id) { const s = SKY_SIGNS[id]; if (!s) return; x.lineCap = x.lineJoin = 'round'; x.fill(new Path2D(s.fill)); x.stroke(new Path2D(s.line)); }
 /** An inline icon. Filled parts take --fill (leaf) when set, otherwise nothing. */
 export const icon = (name, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 48 48" aria-hidden="true" focusable="false">${ICONS[name] || ''}</svg>`;
 

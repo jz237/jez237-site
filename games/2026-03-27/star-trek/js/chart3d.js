@@ -3,7 +3,8 @@
 import * as THREE from '../vendor/three-bellwether.min.js';
 import { noise4, fbm, gridLine, seeded, turn } from './noise.js';
 import { STAR_CLASSES, starClass } from './star.js';
-import { makeSpec, DIFFICULTY } from './content.js';
+import { makeSpec, DIFFICULTY, SKIES } from './content.js';
+import { drawSky } from './ink.js';
 import { NODE_KINDS, isBattle, reachable as reachableOf } from './run.js';
 import { overlay, quadGeometry, inst, view, createThreads, createFlakes, fitView, aim, takeStage, leaveStage, borrowShip, drawKind, fontsReady, DISPLAY, CAPS, READ, clamp01, lerp, smooth, inOut, outCubic, inCubic, approach } from './atlas3d.js';
 const { TSL } = THREE;
@@ -288,23 +289,51 @@ export function createChart(stage, { labels = true } = {}) {
   const threads = createThreads(shared, { lines: 72, points: 40, width: .34, order: 12 }); board.add(threads.mesh);
 
   // ---- lettering --------------------------------------------------------------------------------------------------
-  const ROWS = 12, LW = 340, LH = 64, lc = document.createElement('canvas'), lctx = lc.getContext('2d'), labTex = keep(new THREE.CanvasTexture(lc)); labTex.colorSpace = THREE.NoColorSpace; labTex.flipY = false; labTex.generateMipmaps = false; labTex.minFilter = THREE.LinearFilter;
+  const ROWS = 12, LW = 340, LH = 64, lc = window.OffscreenCanvas ? new OffscreenCanvas(LW, LH * ROWS) : document.createElement('canvas'), lctx = lc.getContext('2d', { willReadFrequently: true }), labTex = keep(new THREE.DataTexture(new Uint8Array(4), 1, 1)); labTex.colorSpace = THREE.NoColorSpace; labTex.flipY = false; labTex.generateMipmaps = false; labTex.minFilter = labTex.magFilter = THREE.LinearFilter;
+  // The words are drawn on a canvas in ordinary memory and handed over as plain bytes. Handing over the canvas itself makes the graphics driver wait, 20 ms and more.
+  const labelSheet = () => { labTex.dispose(); labTex.image = { data: new Uint8Array(lc.width * lc.height * 4), width: lc.width, height: lc.height }; labTex.needsUpdate = true; };
+  const handOver = (row) => { const H = Math.floor(LH * labDpr), y = Math.floor(row * LH * labDpr), im = labTex.image; if (im.width !== lc.width) return; im.data.set(lctx.getImageData(0, y, lc.width, Math.min(H + 1, lc.height - y)).data, y * lc.width * 4); labTex.needsUpdate = true; };
   const labGeo = keep(quadGeometry()), lP = inst(labGeo, 'lP', ROWS, 4), lO = inst(labGeo, 'lO', ROWS, 4); labGeo.instanceCount = ROWS; const labMat = keep(overlay(new THREE.NodeMaterial(), { depthTest: false })); labMat.name = 'chart lettering'; const vL = varying(vec3(0), 'vLab');
   labMat.vertexNode = Fn(() => { const p = attribute('lP', 'vec4'), o = attribute('lO', 'vec4'), c = cameraProjectionMatrix.mul(cameraViewMatrix.mul(modelWorldMatrix.mul(vec4(p.xyz, 1)))).toVar(), px = c.xy.div(c.w).mul(.5).add(.5).mul(view).add(o.xy).add(.5).floor().add(positionGeometry.xy.mul(vec2(LW, LH)).mul(.5).mul(o.w)); vL.assign(vec3(positionGeometry.x.mul(.5).add(.5), float(p.w).add(positionGeometry.y.mul(-.5).add(.5)).div(ROWS), o.z)); return vec4(px.div(view).mul(2).sub(1).mul(c.w), c.z, c.w); })();
   // r: first ink (gold), g: second ink (bone), b: the dark that keeps lettering readable over anything
   labMat.fragmentNode = Fn(() => { const t = texture(labTex, vL.xy); return vec4(color('#ffd98a').mul(t.r).mul(1.02).add(color('#f1e7d0').mul(t.g).mul(.86)), max(max(t.r, t.g), t.b.mul(.86))).mul(vL.z); })();
   const labelMesh = new THREE.Mesh(labGeo, labMat); labelMesh.name = 'chart lettering'; labelMesh.frustumCulled = false; labelMesh.renderOrder = 60; board.add(labelMesh);
-  const lab = Array.from({ length: ROWS }, () => ({ key: '', a: 0, want: 0, x: 0, y: 0, z: 0, ox: 0, oy: 0 })); let labDpr = 0;
+  const lab = Array.from({ length: ROWS }, () => ({ key: '', k: 1, a: 0, want: 0, x: 0, y: 0, z: 0, ox: 0, oy: 0 })); let labDpr = 0;
+  const HALO = [[16, .07], [12.5, .1], [9.5, .16], [7, .26], [4.5, .6]];     // the dark around a word, laid on in widening strokes: a real blur is many times slower
+  let written = 0;                                          // two at most in one frame: the rest wait for the next
   function writeLabel(row, top, under, tone) {
-    const L = lab[row], key = top + '|' + under + '|' + tone; if (L.key === key && labDpr === stage.dpr) return; L.key = key;
+    const L = lab[row], key = top + '|' + under + '|' + tone; if (L.key === key && labDpr === stage.dpr) return true; if (written > 1) return false; written++; L.key = key;
     const d = labDpr, x = lctx; x.setTransform(d, 0, 0, d, 0, row * LH * d); x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, LW, LH); x.fillStyle = '#000'; x.fillRect(0, 0, LW, LH); x.globalCompositeOperation = 'lighter'; x.textAlign = 'center'; x.textBaseline = 'middle';
-    const put = (s, y, font, c) => { x.font = font; x.shadowColor = '#0000ff'; x.shadowBlur = 7 * d; x.fillStyle = '#0000ff'; x.lineWidth = 5; x.strokeStyle = 'rgba(0,0,255,.75)'; x.lineJoin = 'round'; x.strokeText(s, LW / 2, y); x.shadowBlur = 0; x.fillStyle = c; x.fillText(s, LW / 2, y); };
+    const put = (s, y, font, c) => { x.font = font; x.lineJoin = 'round'; for (const [w, a] of HALO) { x.lineWidth = w; x.strokeStyle = `rgba(0,0,255,${a})`; x.strokeText(s, LW / 2, y); } x.fillStyle = c; x.fillText(s, LW / 2, y); };
     if (tone === 'open' && top) {                                       // somewhere you can go: a navy ribbon with a gilt edge and swallow tails
-      const w = Math.min(LW - 8, widthOf(top) + 34) / 2, y0 = under ? 7 : 17, y1 = y0 + 29, m = LW / 2, tail = 8; x.beginPath(); x.moveTo(m - w, y0); x.lineTo(m + w, y0); x.lineTo(m + w - tail, (y0 + y1) / 2); x.lineTo(m + w, y1); x.lineTo(m - w, y1); x.lineTo(m - w + tail, (y0 + y1) / 2); x.closePath(); x.shadowColor = '#0000ff'; x.shadowBlur = 5 * d; x.fillStyle = '#0000ff'; x.fill(); x.shadowBlur = 0; x.fill(); x.lineWidth = 1.5; x.lineJoin = 'miter'; x.strokeStyle = '#e00000'; x.stroke();
+      const w = Math.min(LW - 8, widthOf(top) + 34) / 2, y0 = under ? 7 : 17, y1 = y0 + 29, m = LW / 2, tail = 8; x.beginPath(); x.moveTo(m - w, y0); x.lineTo(m + w, y0); x.lineTo(m + w - tail, (y0 + y1) / 2); x.lineTo(m + w, y1); x.lineTo(m - w, y1); x.lineTo(m - w + tail, (y0 + y1) / 2); x.closePath(); x.lineJoin = 'round'; for (const [w, a] of HALO) { x.lineWidth = w; x.strokeStyle = `rgba(0,0,255,${a * .7})`; x.stroke(); } x.fillStyle = '#0000ff'; x.fill(); x.lineWidth = 1.5; x.lineJoin = 'miter'; x.strokeStyle = '#e00000'; x.stroke();
     }
-    if (top) put(top, under ? 22 : 32, `${tone === 'silence' ? 'italic ' : ''}${top.length > 24 ? 19 : 22}px ${DISPLAY}`, tone ? '#00ff00' : '#ff0000'); if (under) put(under, top ? 45 : 32, `italic 15px ${READ}`, '#00ff00'); labTex.needsUpdate = true;
+    if (top) put(top, under ? 22 : 32, `${tone === 'silence' ? 'italic ' : ''}${top.length > 24 ? 19 : 22}px ${DISPLAY}`, tone ? '#00ff00' : '#ff0000'); if (under) put(under, top ? 45 : 32, `italic 15px ${READ}`, '#00ff00'); handOver(row); return true;
   }
-  function setLabel(row, on, top, under, x, y, z, ox, oy, tone = '') { const L = lab[row]; L.want = on ? 1 : 0; if (!on) return; if (top || under) writeLabel(row, top, under, tone); L.x = x; L.y = y; L.z = z; L.ox = ox; L.oy = oy; }
+  function setLabel(row, on, top, under, x, y, z, ox, oy, tone = '') { const L = lab[row]; L.want = on ? 1 : 0; if (!on) return; if ((top || under) && !writeLabel(row, top, under, tone)) { L.want = 0; return; } L.x = x; L.y = y; L.z = z; L.ox = ox; L.oy = oy; }
+
+  // ---- weather ----------------------------------------------------------------------------------------------------
+  // A star with a sky of its own wears a small seal at its shoulder. Four pictures in one strip: r gilt, g bone, b the dark behind.
+  const SKY_IDS = Object.keys(SKIES), SC = 112, sc = document.createElement('canvas'), signTex = keep(new THREE.CanvasTexture(sc)); sc.width = SC * SKY_IDS.length; sc.height = SC; signTex.colorSpace = THREE.NoColorSpace; signTex.flipY = false; signTex.generateMipmaps = true; signTex.minFilter = THREE.LinearMipmapLinearFilter;
+  { const x = sc.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, sc.width, SC); x.globalCompositeOperation = 'lighter';
+    SKY_IDS.forEach((id, i) => {
+      const m = SC / 2; x.setTransform(1, 0, 0, 1, i * SC, 0); x.fillStyle = '#0000ff'; x.beginPath(); x.arc(m, m, 50, 0, 7); x.fill(); x.strokeStyle = '#ff0000'; x.lineWidth = 5; x.beginPath(); x.arc(m, m, 45, 0, 7); x.stroke(); x.lineWidth = 1.6; x.beginPath(); x.arc(m, m, 38.5, 0, 7); x.stroke();
+      x.translate(m - 28, m - 28); x.scale(56 / 48, 56 / 48); x.lineWidth = 4.4; x.strokeStyle = '#00ff00'; x.fillStyle = '#ff0000'; drawSky(x, id);
+    }); }
+  const signGeo = keep(quadGeometry()), sgP = inst(signGeo, 'sgP', MAXN, 4), sgO = inst(signGeo, 'sgO', MAXN, 4); signGeo.instanceCount = 1; const signMat = keep(overlay(new THREE.NodeMaterial(), { depthTest: false })); signMat.name = 'chart weather'; const vG = varying(vec3(0), 'vSign');
+  signMat.vertexNode = Fn(() => { const p = attribute('sgP', 'vec4'), o = attribute('sgO', 'vec4'), c = cameraProjectionMatrix.mul(cameraViewMatrix.mul(modelWorldMatrix.mul(vec4(p.xyz, 1)))).toVar(); vG.assign(vec3(p.w.add(positionGeometry.x.mul(.5).add(.5)).div(SKY_IDS.length), positionGeometry.y.mul(-.5).add(.5), o.z)); c.xy.addAssign(o.xy.add(positionGeometry.xy.mul(o.w)).div(view).mul(2).mul(c.w)); return c; })();
+  signMat.fragmentNode = Fn(() => { const t = texture(signTex, vG.xy); return vec4(color('#d9a441').mul(t.r).mul(1.05).add(color('#f1e7d0').mul(t.g)), t.b.mul(.93)).mul(vG.z); })();
+  const signs = new THREE.Mesh(signGeo, signMat); signs.name = 'chart weather'; signs.frustumCulled = false; signs.renderOrder = 59; board.add(signs);
+  const REACH = { elite: 1.5, choir: 1.45, caesura: 1.6, unsung: 1.8 };
+  /** Set every seal at the upper right of its star, never smaller than can be read, and ask the lettering to keep off if it can. */
+  function weather(on, bodies, hid, size) {
+    let n = 0; for (const b of bodies) {
+      const o = b.o, k = SKY_IDS.indexOf(o.n.sky); if (k < 0 || o.n.lit || o.n.visited || n >= MAXN) continue;
+      const strong = o.w.reach || o.id === hid, r = Math.min(26, Math.max(13, b.r * .74)) * size * (strong ? 1.16 : 1), off = b.r * (REACH[o.kind] || 1.08) * .72 + r * .62;
+      sgP.array.set([o.a, o.yNow, o.c, k], n * 4); sgO.array.set([off, off, on * clamp01(o.pop) * (strong ? 1 : lerp(.45, .92, clamp01((o.dim - .34) / .5))), r], n * 4); n++; taken.push([b.x + off, b.y - off, r, r, strong ? 1.6 : .5]);      // a seal gives way to a name
+    }
+    signGeo.instanceCount = n; signs.visible = n > 0; sgP.needsUpdate = sgO.needsUpdate = true;
+  }
 
   // ---- state ------------------------------------------------------------------------------------------------------
   let run = null, nodes = [], byId = new Map(), edges = [], known = null, active = false, ship = null, portrait = false, hover = null, focusId = null, step = 1, sig = 0, tA = 0, fade = 0, travelJob = null, introT = 9, introLen = 1, first = false, seenFirst = null, base = null, baseKey = '', laying = false;
@@ -337,11 +366,21 @@ export function createChart(stage, { labels = true } = {}) {
     const D = tex.image.data, half = THREE.DataUtils.toHalfFloat, sil = run.silence, nx = sil + step; let k = 0;
     const pts = nodes.map(o => { const n = o.n, safe = n.lit || n.visited || o.kind === 'caesura' || o.kind === 'unsung'; let d = n.depth; if (safe) d = n.x * 10; else if (n.swallowed) d = Math.min(d, sil - .4); else if (d <= sil + .4) d = sil + Math.min(.4, step * .5); if (!safe && !n.swallowed) { if (n.depth <= nx) d = Math.min(d, nx - .25); else d = Math.max(d, nx + .3); } return { a: o.a, c: o.c, off: n.x * 10 - d, hold: n.lit ? 12.5 : o.kind === 'unsung' ? 17 : o.kind === 'caesura' ? 12 : n.visited ? 8.5 : 0, lit: n.lit ? (o.kind === 'choir' || o.kind === 'cradle' ? 1.25 : 1) : 0 }; });
     const segs = []; for (let i = 1; i < run.path.length; i++) { const p = byId.get(run.path[i - 1]), q = byId.get(run.path[i]); if (p && q) segs.push([p.a, p.c, q.a - p.a, q.c - p.c]); }
-    for (let j = 0; j < FH; j++) for (let i = 0; i < FW; i++) {
-      const a = ((i + .5) / FW - .5) * A * 2, c = ((j + .5) / FH - .5) * C * 2; let w = .00002, o = 0, h = 60, g = 0, near = 99;
-      for (const p of pts) { const d2 = (a - p.a) ** 2 + (c - p.c) ** 2, d = Math.sqrt(d2), k1 = 1 / (d2 * d + 6); w += k1; o += p.off * k1; if (d < near) near = d; if (p.hold && d - p.hold < h) h = d - p.hold; if (p.lit) g += p.lit * 1.15 / (1 + d2 / 150) ** 1.35; }
-      for (const s of segs) { const t = clamp01(((a - s[0]) * s[2] + (c - s[1]) * s[3]) / (s[2] * s[2] + s[3] * s[3])), d = Math.hypot(a - s[0] - s[2] * t, c - s[1] - s[3] * t); if (d - 3.6 < h) h = d - 3.6; g += .3 / (1 + d * d / 14); }
-      D[k++] = half(a / STEP + 4.55 - o / w); D[k++] = half(h); D[k++] = half(g); D[k++] = half(near);
+    // plain numbers in flat arrays, and no powers: this runs as the page turns, and must not be felt
+    const N = pts.length, P = new Float64Array(N * 5); pts.forEach((p, i) => P.set([p.a, p.c, p.off, p.hold, p.lit * 1.15], i * 5));
+    const V = segs.map((s) => [...s, s[2] * s[2] + s[3] * s[3]]);
+    for (let j = 0; j < FH; j++) {
+      const c = ((j + .5) / FH - .5) * C * 2;
+      for (let i = 0; i < FW; i++) {
+        const a = ((i + .5) / FW - .5) * A * 2; let w = .00002, o = 0, h = 60, g = 0, near = 99;
+        for (let q = 0; q < N * 5; q += 5) {
+          const da = a - P[q], dc = c - P[q + 1], d2 = da * da + dc * dc, d = Math.sqrt(d2), k1 = 1 / (d2 * d + 6), hold = P[q + 3], lit = P[q + 4];
+          w += k1; o += P[q + 2] * k1; if (d < near) near = d; if (hold > 0 && d - hold < h) h = d - hold;
+          if (lit > 0) { const f = 1 + d2 / 150; g += lit / (f * Math.sqrt(Math.sqrt(f * f / Math.sqrt(f)))); }        // the light falls off as the power 1.375
+        }
+        for (const s of V) { const da = a - s[0], dc = c - s[1], u = clamp01((da * s[2] + dc * s[3]) / s[4]), x = da - s[2] * u, y = dc - s[3] * u, d2 = x * x + y * y, d = Math.sqrt(d2); if (d - 3.6 < h) h = d - 3.6; g += .3 / (1 + d2 / 14); }
+        D[k++] = half(a / STEP + 4.55 - o / w); D[k++] = half(h); D[k++] = half(g); D[k++] = half(near);
+      }
     }
     tex.needsUpdate = true;
   }
@@ -369,7 +408,7 @@ export function createChart(stage, { labels = true } = {}) {
   // ---- every frame ------------------------------------------------------------------------------------------------
   const go = (o, k, to, r) => { const d = to - o[k]; if (Math.abs(d) < .0008) { o[k] = to; return; } o[k] += d * r; };
   function update(dt) {
-    if (!active) return; tA += dt; view.value.set(stage.width, stage.height); layout(); if (labDpr !== stage.dpr) { labDpr = stage.dpr; lc.width = LW * labDpr; lc.height = LH * ROWS * labDpr; labTex.dispose(); for (const l of lab) l.key = ''; }
+    if (!active) return; written = 0; tA += dt; view.value.set(stage.width, stage.height); layout(); if (labDpr !== stage.dpr) { labDpr = stage.dpr; lc.width = LW * labDpr; lc.height = LH * ROWS * labDpr; labelSheet(); for (const l of lab) l.key = ''; }
     introT += dt; if (first && introT >= introLen) first = false; const intro = clamp01(introT / (first ? 2.4 : introLen)); if (first) { if (introT - dt < .3 && introT >= .3) cue('unsung', {}); if (introT - dt < 3.5 && introT >= 3.5) cue('home', {}); } U.show.value = laying ? inOut(clamp01(intro * 1.15)) : 1; threads.uniforms.gain.value = smooth(.35, .9, intro);
     const r5 = approach(dt, 5), r2 = approach(dt, 1.5); go(U.swap, 'value', front, r2); if (run) { go(U.silence, 'value', travelJob ? travelJob.silence : run.silence, approach(dt, 1.3)); go(U.next, 'value', (travelJob ? travelJob.silence : run.silence) + step, approach(dt, 1.6)); }
     go(U.ghost, 'value', travelJob ? 0 : 1, r5);
@@ -430,22 +469,37 @@ export function createChart(stage, { labels = true } = {}) {
     const list = []; for (const o of nodes) { const here = o.id === run.at, show = o.w.reach || here || o.id === hid || (COVERED(o) === false && !o.n.lit) || o.kind === 'cradle'; if (show) list.push(o); }
     list.sort((p, q) => (q.id === hid) - (p.id === hid) || q.w.reach - p.w.reach || q.w.here - p.w.here);
     // Lettering keeps clear of lettering: below its star if it can, above if it must; the least important gives way.
-    const sc = (portrait ? .8 : stage.height < 520 ? .68 : 1) * type(); taken.length = 0; const bodies = nodes.map(o => { const p = stage.project(world(o.a, o.yNow, o.c, v3).x, v3.y, v3.z); return { o, x: p.x, y: p.y, r: o.rad * big * pxPer(o) }; });
+    const sc = (portrait ? .8 : stage.height < 520 ? .68 : 1) * type(); taken.length = 0; const bodies = nodes.map(o => { const p = stage.project(world(o.a, o.yNow, o.c, v3).x, v3.y, v3.z); return { o, x: p.x, y: p.y, r: o.rad * big * pxPer(o) }; }); weather(travelJob ? 0 : smooth(.45, .9, clamp01(introT / introLen)), bodies, hid, Math.max(.9, Math.min(1.35, type())));
+    /** How bad a place is for a name: on other lettering or on a star that matters it misleads, on any other star or a weather seal it is only untidy. */
+    const gap = (b, X, Y, w, h) => Math.hypot(Math.max(0, Math.abs(b.x - X) - w), Math.max(0, Math.abs(b.y - Y) - h)), crowding = (o, X, Y, w, h, s, r) => {
+      let c = 0; for (const t of taken) if (Math.abs(t[0] - X) < t[2] + w && Math.abs(t[1] - Y) < t[3] + h) c += t[4] || 12;
+      for (const b of bodies) if (b.o !== o && Math.abs(b.x - X) < b.r + w && Math.abs(b.y - Y) < b.r + h) c += chief.includes(b) ? 12 : .3 + b.o.dim;
+      const mine = gap({ x: s.x, y: s.y }, X, Y, w, h); for (const b of chief) if (b.o !== o && gap(b, X, Y, w, h) < mine) c += 5;      // it would be read as the name of the nearer one
+      return c + Math.max(0, mine - r * 1.6 - 26) * .12;
+    };
+    const chief = bodies.filter(b => b.o.w.reach || b.o.id === run.at);          // the stars a name must never be set on by mistake
     for (const o of list) {
-      if (row >= ROWS - 2) break; const n = o.n, here = o.id === run.at, kn = NODE_KINDS[o.kind], under = here ? 'You are here' : o.kind === 'cradle' || !COVERED(o) ? '' : n.lit ? 'Rekindled' : n.visited ? 'Visited' : n.swallowed ? `${kn.name}, swallowed` : kn.name, strong = o.w.reach || here || o.id === hid;
-      const s = stage.project(world(o.a, o.yNow, o.c, v3).x, v3.y, v3.z), w = (widthOf(n.name) + (o.w.reach && !here ? 36 : 10)) * sc / 2, h = (under ? 24 : 14) * sc, below = drop(o, s, h), above = o.rad * big * pxPer(o) * (o.kind === 'unsung' ? 2 : 1.35) + (under ? 24 : 16) * sc; let oy = null;
-      // Try under, over, and to either side; lettering on lettering is worst, lettering on somebody else's star is next.
-      const body = o.rad * big * pxPer(o) * 1.3 + w + 6; let bestC = 1e9, dx = 0;
-      for (const [k, [x, y]] of [[0, below], [body, 0], [-body, 0], [0, above], [0, below - h * 1.7], [body, below * .7], [-body, below * .7], [body, h * 1.5], [-body, h * 1.5], [body, below - h], [0, above + h * 1.7], [0, below - h * 3.2]].entries()) {
-        const X = s.x + x, Y = s.y - y; if (X - w < 0 && x || X + w > stage.width && x) continue; let c = k * .12; for (const t of taken) if (Math.abs(t[0] - X) < t[2] + w && Math.abs(t[1] - Y) < t[3] + h) c += t[4] || 10; for (const b of bodies) if (b.o !== o && Math.abs(b.x - X) < b.r + w && Math.abs(b.y - Y) < b.r + h) c += 1; if (c < bestC) { bestC = c; dx = x; oy = y; }
+      if (row >= ROWS - 2) break; const n = o.n, here = o.id === run.at, kn = NODE_KINDS[o.kind], kind = here ? 'You are here' : o.kind === 'cradle' || !COVERED(o) ? '' : n.lit ? 'Rekindled' : n.visited ? 'Visited' : n.swallowed ? `${kn.name}, swallowed` : kn.name, strong = o.w.reach || here || o.id === hid;
+      const s = stage.project(world(o.a, o.yNow, o.c, v3).x, v3.y, v3.z), ribbon = o.w.reach && !here, r = o.rad * big * pxPer(o), was = o.spot; let best = null;
+      // As it should be; then without the second line; then smaller. The first that finds a good place is taken, and the one it had last time is kept while it is good enough.
+      for (let v = 0; v < 3 && !(best && best.c < 3); v++) {
+        const under = v ? '' : kind, k = sc * (v > 1 ? .8 : 1), w = (widthOf(n.name) + (ribbon ? 36 : 10)) * k / 2, h = (under ? 24 : 15) * k, below = drop(o, s, h), above = r * (o.kind === 'unsung' ? 2 : 1.35) + (under ? 24 : 16) * k, body = r * 1.3 + w + 6;
+        for (const [i, [x, y]] of [[0, below], [body, 0], [-body, 0], [0, above], [body, below * .7], [-body, below * .7], [body, h * 1.5], [-body, h * 1.5], [body * .6, below], [-body * .6, below], [body * .6, above], [-body * .6, above], [0, below - h * 1.1], [0, above + h * 1.1]].entries()) {
+          let X = s.x + x; const Y = s.y - y; if (Y - h < (strong ? 0 : stage.rig.insets.top - 20)) continue;
+          if (x) { if (X - w < 0 || X + w > stage.width) continue; } else X = Math.max(6 + w, Math.min(stage.width - 6 - w, X));
+          const c = i * .2 + v * .8 + crowding(o, X, Y, w, h, s, r) - (was && was.v === v && was.i === i ? .7 : 0); if (!best || c < best.c) best = { c, v, i, X, Y, w, h, k, under };
+        }
       }
-      if (bestC >= 10 && !strong) continue; let ox = dx; const edge = 6 + w; if (s.x + ox < edge) ox = edge - s.x; else if (s.x + ox > stage.width - edge) ox = stage.width - edge - s.x;
-      taken.push([s.x + ox, s.y - oy, w, h]); setLabel(row++, on, n.name, under, o.a, o.yNow, o.c, ox, oy, o.w.reach && !here ? 'open' : strong ? '' : 'pale');
+      o.spot = best; if (!best || best.c >= (strong ? 40 : 5)) { o.spot = null; continue; }
+      taken.push([best.X, best.Y, best.w, best.h]); lab[row].k = best.k; setLabel(row++, on, n.name, best.under, o.a, o.yNow, o.c, best.X - s.x, s.y - best.Y, ribbon ? 'open' : strong ? '' : 'pale');
     }
     for (; row < ROWS - 2; row++) lab[row].want = 0;
     // Where the blank stands now, and where it will stand after one more jump.
-    const fa = Math.max(-A + 4, LX(U.silence.value)), fc = portrait ? C - 13 : -C + 12, na = LX(U.next.value); nameSilence(on, fa, bodies, sc); setLabel(ROWS - 1, on && !portrait && type() < 1.2 && na < A - 8, '', 'after one more jump', na, sheetY(na, fc) + 1, C - 9, 0, 0, 'pale');
-    for (let i = 0; i < ROWS; i++) { const L = lab[i]; L.a += (L.want - L.a) * .18; if (L.a < .004) L.a = 0; lP.array.set([L.x, L.y, L.z, i], i * 4); lO.array.set([L.ox, L.oy, L.a, sc], i * 4); } lP.needsUpdate = lO.needsUpdate = true;
+    const fa = Math.max(-A + 4, LX(U.silence.value)), fc = portrait ? C - 13 : -C + 12, na = LX(U.next.value); nameSilence(on, fa, bodies, sc);
+    // The caption of the second line gives way to any star's name. Once it is shown it wants a little less room, so it cannot blink as the view sways.
+    const cap = stage.project(world(na, sheetY(na, fc) + 1, C - 9, v3).x, v3.y, v3.z), capW = widthOf('after one more jump') * sc * .36, room = lab[ROWS - 1].want ? 2 : 10, free = !taken.some(t => Math.abs(t[0] - cap.x) < t[2] + capW + room && Math.abs(t[1] - cap.y) < t[3] + 14 * sc + room);
+    setLabel(ROWS - 1, on && free && !portrait && type() < 1.2 && na < A - 8, '', 'after one more jump', na, sheetY(na, fc) + 1, C - 9, 0, 0, 'pale');
+    for (let i = 0; i < ROWS; i++) { const L = lab[i]; L.a += (L.want - L.a) * .18; if (L.a < .004) L.a = 0; lP.array.set([L.x, L.y, L.z, i], i * 4); lO.array.set([L.ox, L.oy, L.a, i < ROWS - 2 ? L.k : sc], i * 4); } lP.needsUpdate = lO.needsUpdate = true;
   }
   // The Silence is named in the middle of its own white, wherever nothing else stands; if there is no such place it goes unnamed.
   let hush = 0; function nameSilence(on, fa, bodies, sc) {

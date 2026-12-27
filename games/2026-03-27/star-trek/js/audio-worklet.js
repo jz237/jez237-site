@@ -3,7 +3,7 @@
 // Nothing is allocated while sound is running, apart from the messages themselves.
 
 const MAXV = 160, Q = 128;
-const STRIPS = 16, TRIM = 1.32;
+const STRIPS = 28, TRIM = 1.32;
 // control numbers shared with audio-engine.js
 const C = { mus: 0, sfx: 1, ui: 2, duck: 3, hush: 4, wool: 5, dusk: 6, world: 7, hall: 8, strip: 9 };
 const START = [1, 1, 1, 1, 1, 20000, 20000, 1, 0.9];
@@ -122,7 +122,8 @@ class Desk extends AudioWorkletProcessor {
     const B = this.bufs[m.b]; if (!B) return;
     let v = null; for (let i = 0; i < MAXV; i++) if (!this.vs[i].on) { v = this.vs[i]; break; }
     if (!v) return;
-    v.on = true; v.id = m.id; v.L = B.L; v.R = B.R; v.len = B.L.length; v.loop = B.loop; v.t0 = m.t; v.rate = m.rate * B.sr / sampleRate; v.pos = B.loop ? m.o * v.len : 0;
+    v.on = true; v.id = m.id; v.L = B.L; v.R = B.R; v.len = B.L.length; v.loop = B.loop; v.t0 = m.t; v.rate = m.rate * B.sr / sampleRate; v.pos = B.loop ? m.o * v.len : (m.sk || 0) * B.sr; // a struck sound may be joined part way through
+   
     v.x = m.att ? 0 : m.g; v.tgt = m.g; v.tau = m.att || 1; v.off = m.off || Infinity; v.rel = m.rel || 0.05; v.bus = m.bus; v.send = m.send; v.lvl = null; v.age = 0;
     if (v.R) { v.gl = m.pan > 0 ? 1 - m.pan : 1; v.gr = m.pan < 0 ? 1 + m.pan : 1; } else { const th = (m.pan + 1) * Math.PI / 4; v.gl = Math.cos(th) * 1.4142; v.gr = Math.sin(th) * 1.4142; }
     v.lp = m.lp ? 1 - Math.exp(-2 * Math.PI * m.lp * 1.35 / sampleRate) : 0; v.a = v.b = v.c = v.d = 0;
