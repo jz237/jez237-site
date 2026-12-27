@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Volcano — A Living Island</title>
-<meta name="description" content="A whole volcanic island simulated live on your graphics card: ash columns, lava that cools into new land, pyroclastic surges, mudflows, and a harbor town you can stand in or defend. Free in the browser on Jez237.">
+<meta name="description" content="A whole volcanic island simulated live on your graphics card: ash columns, lava that cools into new land, pyroclastic surges, mudflows, and a harbor town you can stand in or defend. Watch an island being born, or erupt on Io and Mars. Free in the browser on Jez237.">
 <link rel="canonical" href="https://jez237.com/games/2026-07-24/volcano/">
 <meta property="og:title" content="Volcano — A Living Island">
 <meta property="og:description" content="Ash, lava, lightning and a town in the way. Simulated live in your browser.">
@@ -22,9 +22,9 @@ button,select,input{font:inherit;color:inherit}
 button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
 :focus-visible{outline:2px solid var(--sulfur);outline-offset:2px}
 .ui{position:fixed;z-index:5;opacity:0;visibility:hidden;transition:opacity .7s;pointer-events:none}
-.live .ui{opacity:1;visibility:visible;pointer-events:auto}.bare .ui{opacity:0!important;pointer-events:none!important;visibility:hidden}
+.live .ui{opacity:1;visibility:visible;pointer-events:auto}.bare .ui{opacity:0!important;pointer-events:none!important;visibility:hidden!important}
 #unbare{position:fixed;right:12px;top:12px;z-index:6;width:44px;height:44px;opacity:0;display:none}.bare #unbare{display:block}#unbare:focus-visible{opacity:1;background:var(--panel)}
-@media(hover:none),(pointer:coarse){.bare #unbare{opacity:.6;background:var(--panel);border-radius:4px;font-size:12.5px}.bare #unbare::before{content:"Show"}}
+@media(hover:none),(pointer:coarse){.bare #unbare{opacity:.6;background:var(--panel);border-radius:4px;font-size:12.5px}.bare #unbare::before{content:"Show"}.bare #unbare{transition:opacity .8s}.bare.quiet #unbare:not(:focus-visible){opacity:0}}#hide{display:none}@media(hover:none),(pointer:coarse),(max-width:820px){#hide{display:block}}
 #gl:focus-visible{outline:2px solid var(--sulfur);outline-offset:-3px}#result:focus{outline:none}
 
 /* readings */
@@ -37,9 +37,9 @@ button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulati
 /* eruption scale */
 #dock{left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(660px,calc(100vw - 32px));background:var(--panel);border-radius:4px;padding:10px 12px 12px}
 .head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:-4px 2px 6px}#note{margin:0;color:var(--dim);font-size:12.5px;line-height:1.35}
-#defend{flex:none;height:36px;font-size:12.5px;color:var(--sulfur);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}#defend:hover{color:#f4e59b}
+#defend,#worlds-b{flex:none;height:36px;font-size:12.5px;color:var(--sulfur);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}#defend:hover,#worlds-b:hover{color:#f4e59b}.links{display:flex;gap:16px;flex:none}
 .dockrow{display:flex;gap:10px;align-items:stretch}
-#scale{display:grid;grid-template-columns:repeat(7,1fr);flex:1;gap:2px}
+#scale{display:grid;grid-template-columns:repeat(var(--n,7),1fr);flex:1;gap:2px}
 #scale button{display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;gap:6px;min-height:62px;padding:6px 4px 2px;border-radius:3px;font-size:12px;color:var(--dim);transition:background .15s,color .15s}
 #scale i{display:block;background:#6d5f57;border-radius:1px;transition:background .2s}
 #scale button:hover{background:rgba(236,230,220,.07);color:var(--bone)}
@@ -69,7 +69,7 @@ button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulati
 #toast{position:fixed;left:50%;bottom:172px;transform:translateX(-50%);z-index:7;background:var(--bone);color:var(--ink);padding:9px 16px;border-radius:3px;font-size:13.5px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:calc(100vw - 32px);text-align:center}#toast.on{opacity:1}@media(min-width:821px) and (min-height:561px){.aft #toast{bottom:222px}}.bare #toast{display:none}
 
 .mission #dock{display:none}
-#on-orbit,.orbit #on-isle,.orbit #tools,.orbit #defend,.orbit #panel .isl{display:none!important}.orbit #on-orbit{display:grid!important}
+#on-orbit,#on-far,.away #on-isle,.away #town,.away #defend,.away #panel .sea,.orbit #worlds-b,.orbit #on-isle,.orbit #tools,.orbit #defend,.orbit #panel .isl{display:none!important}.orbit #on-orbit,.away #on-far{display:grid!important}
 .mission #tools button[data-t=lava],.mission #tools button[data-t=vent],.mission #town,.orbit #town,#tools button[data-s],.town #tools button[data-t],.town #defend{display:none}
 .town #tools button[data-s]{display:block}
 
@@ -78,9 +78,14 @@ button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulati
 #age-play{flex:none;height:36px;padding:0 12px;border:1px solid var(--line);border-radius:3px;font-size:13px}#age-play:hover{background:rgba(236,230,220,.08)}
 #on-orbit .aged,.aged #on-orbit .fresh{display:none}.aged #on-orbit .aged{display:block}
 
-/* scenarios */
-#levels{left:50%;top:50%;transform:translate(-50%,-50%);background:var(--ink);border-radius:5px;padding:20px;width:min(460px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;z-index:8}#levels:focus{outline:none}#levels h2{margin:0 0 4px;font-size:21px;line-height:1.2}#levels>p{margin:0 0 12px;color:var(--dim)}
-#levels ol{list-style:none;margin:0;padding:0}#levels li button{display:grid;grid-template-columns:1fr auto;gap:1px 14px;width:100%;text-align:left;padding:9px 10px;border-radius:3px;border-top:1px solid var(--line)}#levels li button:hover{background:rgba(236,230,220,.08)}#levels li b{font-size:15px}#levels li small{grid-column:1;color:var(--dim);font-size:12.5px}#levels li span{grid-row:1/3;grid-column:2;align-self:center;text-align:right;font:12px var(--mono);color:var(--dim)}
+/* an island being born */
+#birth{display:none;grid-template-columns:auto 1fr auto;align-items:center;gap:14px;min-height:44px;padding:0 2px}#birth b{font-size:15px;min-width:9.2em}#birth .track{height:6px;background:#3a302d;border-radius:1px;overflow:hidden}#b-bar{display:block;height:100%;background:var(--sulfur);transform:scaleX(0);transform-origin:0 50%}#b-again{height:36px;padding:0 12px;border:1px solid var(--line);border-radius:3px;font-size:13px}#b-again:hover{background:rgba(236,230,220,.08)}
+.birthing #birth{display:grid}.birthing .dockrow{display:none}
+#veil{position:fixed;inset:0;z-index:9;background:#0a0708;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .4s,visibility 0s .4s}#veil.on{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .4s}
+
+/* scenarios and worlds */
+#levels,#worlds{left:50%;top:50%;transform:translate(-50%,-50%);background:var(--ink);border-radius:5px;padding:20px;width:min(460px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;z-index:8}#levels:focus,#worlds:focus{outline:none}#levels h2,#worlds h2{margin:0 0 4px;font-size:21px;line-height:1.2}#levels>p,#worlds>p{margin:0 0 12px;color:var(--dim)}
+#levels ol,#worlds ol{list-style:none;margin:0;padding:0}#levels li button,#worlds li button{display:grid;grid-template-columns:1fr auto;gap:1px 14px;width:100%;text-align:left;padding:9px 10px;border-radius:3px;border-top:1px solid var(--line)}#levels li button:hover,#worlds li button:hover{background:rgba(236,230,220,.08)}#levels li b,#worlds li b{font-size:15px}#levels li small,#worlds li small{grid-column:1;color:var(--dim);font-size:12.5px}#levels li span,#worlds li span{grid-row:1/3;grid-column:2;align-self:center;text-align:right;font:12px var(--mono);color:var(--dim)}
 .stars{display:block;font-size:17px;letter-spacing:2px;color:#5b504a;line-height:1.2}.stars em{font-style:normal;color:var(--sulfur)}#result .stars{font-size:30px;margin-bottom:6px}
 
 /* opening */
@@ -94,10 +99,14 @@ button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulati
 
 @media(max-width:820px){
   #read{width:auto;padding:9px 11px}#read h1,#seis,#read .opt{display:none}#read dl{gap:2px 10px;font-size:12px}
-  #bar2 button{padding:0 9px}#bar2 .wide{display:none}
+  #bar2 button{padding:0 9px}#bar2 .wide{display:none}#birth b{min-width:0}
+}
+@media(max-width:372px){#bar2 button{padding:0 4.5px;font-size:12.5px}
+}
+@media(max-width:820px){
   #tools{top:auto;bottom:174px;left:16px;right:16px;transform:none;flex-direction:row;overflow-x:auto;scrollbar-width:none}#tools button{min-width:0;flex:1;padding:0 9px;text-align:center;height:40px}
   #panel{background:rgba(17,13,14,.96);z-index:6}
-  #dock{width:calc(100vw - 32px);padding:8px}#scale{grid-template-columns:repeat(7,auto)}#scale button{font-size:10.5px;padding-inline:1px;min-height:56px}#erupt{flex-basis:62px;font-size:14px}.dockrow{gap:6px}#toast{bottom:232px}
+  #dock{width:calc(100vw - 32px);padding:8px}#scale{grid-template-columns:repeat(var(--n,7),auto)}#scale button{font-size:10.5px;padding-inline:1px;min-height:56px}#erupt{flex-basis:62px;font-size:14px}.dockrow{gap:6px}#toast{bottom:232px}
   #mission{top:calc(max(16px,env(safe-area-inset-top)) + 58px);gap:14px;padding:8px 12px;white-space:nowrap}#mission .rock{width:86px}
 }
 @media(max-width:520px){#read{top:calc(max(16px,env(safe-area-inset-top)) + 54px)}.mission #read{display:none}}@media(max-width:420px){#scale button{font-size:9.5px;letter-spacing:-.02em}#tools button{padding:0 6px;font-size:12px}}
@@ -129,6 +138,7 @@ button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulati
   <h1>Volcano</h1>
   <canvas id="seis" width="416" height="80" aria-hidden="true"></canvas>
   <dl id="on-isle"><dt class="opt">Summit</dt><dd id="h-top" class="opt">–</dd><dt class="opt">Molten lava</dt><dd id="h-lava" class="opt">–</dd><dt>New land</dt><dd id="h-land">–</dd><dt>Homes</dt><dd id="h-home">–</dd></dl>
+  <dl id="on-far"><dt id="w1-t"></dt><dd id="w1">–</dd><dt id="w2-t" class="opt"></dt><dd id="w2" class="opt">–</dd><dt id="w3-t"></dt><dd id="w3">–</dd><dt id="w4-t" class="opt"></dt><dd id="w4" class="opt">–</dd></dl>
   <dl id="on-orbit"><dt>Surface lost</dt><dd id="g-lost">0%</dd><dt>Cities still lit</dt><dd id="g-city">100%</dd><dt class="opt fresh">Under ash</dt><dd id="g-ash" class="opt fresh">0%</dd><dt class="opt fresh">Blast front</dt><dd id="g-front" class="opt fresh">0 km</dd><dt class="opt fresh">Elapsed</dt><dd id="g-time" class="opt fresh">0 h 00 min</dd><dt class="aged">Sunlight</dt><dd id="g-sun" class="aged">100%</dd><dt class="aged">Under ice</dt><dd id="g-ice" class="aged">0%</dd><dt class="aged">Living land</dt><dd id="g-green" class="aged">0%</dd></dl>
 </section>
 
@@ -138,27 +148,28 @@ button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulati
 </nav>
 
 <div id="bar2" class="ui">
-  <button id="town" aria-pressed="false" title="Stand in the town (T)">Town</button><button id="cinema" aria-pressed="true" title="Automatic camera (C)">Camera</button><button id="sound" aria-pressed="true" title="Sound (M)">Sound</button><button id="pause" aria-pressed="false" title="Pause (Space)">Pause</button><button id="photo" class="wide" title="Save a photo (P)">Photo</button><button id="more" aria-expanded="false" aria-controls="panel">Settings</button>
+  <button id="town" aria-pressed="false" title="Stand in the town (T)">Town</button><button id="cinema" aria-pressed="true" title="Automatic camera (C)">Camera</button><button id="sound" aria-pressed="true" title="Sound (M)">Sound</button><button id="pause" aria-pressed="false" title="Pause (Space)">Pause</button><button id="hide" title="Hide the controls (H)">Hide</button><button id="photo" class="wide" title="Save a photo (P)">Photo</button><button id="more" aria-expanded="false" aria-controls="panel">Settings</button>
 </div>
 <aside id="panel" class="ui" aria-label="Settings">
   <label class="isl"><span>Time of day</span><span id="hour-v">16:42</span><input id="hour" type="range" min="0" max="24" step="0.02" value="16.7"></label>
   <label><span>Speed</span><span id="speed-v">1.0×</span><input id="speed" type="range" min="0.15" max="1.5" step="0.05" value="1"></label>
-  <label class="isl"><span>Wind</span><span id="wind-v">25 km/h</span><input id="wind" type="range" min="-1.3" max="1.3" step="0.02" value="0.42"></label>
+  <label class="isl sea"><span>Wind</span><span id="wind-v">25 km/h</span><input id="wind" type="range" min="-1.3" max="1.3" step="0.02" value="0.42"></label>
   <label class="isl"><span>Lava</span><span id="visc-v">Normal</span><input id="visc" type="range" min="0.3" max="2" step="0.05" value="1"></label>
-  <label class="isl"><span>Storm</span><span id="rain-v">Off</span><input id="rain" type="range" min="0" max="1" step="0.05" value="0"></label>
+  <label class="isl sea"><span>Storm</span><span id="rain-v">Off</span><input id="rain" type="range" min="0" max="1" step="0.05" value="0"></label>
   <label class="isl"><span>Tool size</span><span id="size-v">240 m</span><input id="size" type="range" min="0.08" max="0.6" step="0.01" value="0.24"></label>
-  <label class="isl" for="coast"><span>Show old shoreline</span><input id="coast" type="checkbox"></label>
+  <label class="isl sea" for="coast"><span>Show old shoreline</span><input id="coast" type="checkbox"></label>
   <label><span>Quality</span><span id="fps"></span><select id="quality"><option value="low">Low</option><option value="med">Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select></label>
   <button id="story" class="pbtn" hidden>Replay the whole night</button><button id="reset" class="pbtn">Restore the island</button><button id="bare" class="pbtn">Hide controls</button>
-  <p id="keys">Drag to orbit, Shift-drag to move, scroll to zoom. Arrow keys orbit, + and − zoom. With a tool selected, right-drag orbits. Keys: 1–7 eruption, E blast, C camera, T town, P photo, H hide controls. In the town: drag to look around, arrow keys walk and turn.</p>
+  <p id="keys">Drag to orbit, Shift-drag to move, scroll to zoom. Arrow keys orbit, + and − zoom. With a tool selected, right-drag orbits. Keys: 1 to 7 eruption, E blast, C camera, T town, P photo, H hide controls. In the town: drag to look around, arrow keys walk and turn. With the controls hidden, a tap or H brings them back.</p>
 </aside>
 
-<div id="dock" class="ui"><div class="head"><p id="note">Gas and steam. The lake in the crater stays molten.</p><button id="defend">Defend the town</button></div><div class="dockrow"><div id="scale" role="group" aria-label="Eruption strength"></div><button id="erupt">Erupt</button></div><div id="after"><button id="age-play">Play</button><input id="age" type="range" min="0" max="1" step="0.002" value="0" aria-label="Time since the eruption"><output id="age-v" for="age" aria-live="off">9 hours</output></div></div>
+<div id="dock" class="ui"><div class="head"><p id="note">Gas and steam. The lake in the crater stays molten.</p><span class="links"><button id="worlds-b">Worlds</button><button id="defend">Defend the town</button></span></div><div class="dockrow"><div id="scale" role="group" aria-label="Eruption strength"></div><button id="erupt">Erupt</button></div><div id="birth"><b id="b-name"></b><div class="track"><i id="b-bar"></i></div><button id="b-again">Start again</button></div><div id="after"><button id="age-play">Play</button><input id="age" type="range" min="0" max="1" step="0.002" value="0" aria-label="Time since the eruption"><output id="age-v" for="age" aria-live="off">9 hours</output></div></div>
 
 <div id="mission" class="ui" hidden><div>Time left<b id="m-time">120 s</b></div><div>Homes<b id="m-home">–</b></div><div class="rock">Rock to move<div><span id="m-rock" style="width:100%"></span></div></div></div>
 <div id="result" class="ui" role="dialog" tabindex="-1" aria-labelledby="r-t" aria-describedby="r-p" hidden><span class="stars" id="r-s" role="img"></span><b id="r-t"></b><p id="r-p"></p><button id="next" class="pbtn">Next level</button><button id="again" class="pbtn">Try again</button><button id="done" class="pbtn">Keep exploring</button></div>
 <div id="levels" class="ui" role="dialog" tabindex="-1" aria-labelledby="l-t" hidden><h2 id="l-t">Defend Port Ember</h2><p>Raise walls and dig channels before the ground gives way. Homes still standing earn stars.</p><ol></ol><button id="l-close" class="pbtn">Not now</button></div>
-<div id="toast" role="status"></div><button id="unbare" aria-label="Show controls"></button>
+<div id="worlds" class="ui" role="dialog" tabindex="-1" aria-labelledby="w-t" hidden><h2 id="w-t">Choose a world</h2><p>The same lava, under other skies.</p><ol></ol><button id="w-close" class="pbtn">Not now</button></div>
+<div id="veil"></div><div id="toast" role="status"></div><button id="unbare" aria-label="Show controls"></button>
 
 <div id="boot"><strong>Volcano</strong>
   <p id="boot-msg">A whole island, simulated live on your graphics card. The ash is moving air. The lava cools into new land. There is a town in the way, and you can stand in it.</p>

@@ -22,6 +22,18 @@ Browsers without WebGPU are offered `classic.html`, the September 2026 photograp
 
 Five set scenarios (`LEVELS` in `src/main.js`), scored on homes still standing: one star at 35%, two at 60%, three at 85%. Best scores stay in this browser's local storage. The low setting simulates lava on a grid half as fine, where it runs further, so it cools sooner there to keep the levels comparable.
 
+## The pressure wave
+
+Each big blast sends a wave out over the sea at 2.7 km/s, about eight times too fast so that you need not wait. It kicks up a line of mist, bends the trees, shakes the camera and rattles the town's windows when it arrives, and the boom follows it. The strongest blasts break glass. Sound is placed in 3D, so the volcano stays where it is when you turn round.
+
+## Worlds
+
+"Worlds" in the dock (or `?world=birth|io|mars`) leaves Port Ember. `src/worlds.js` holds each world's eruptions, camera shots and sky, `src/worlds.wgsl.js` its ground and shaders. The same simulation runs in all of them, specialised by the `WORLD` override constant.
+
+- **Birth of an island:** open sea with a bank 100 m down. A vent opens, ash piles up through the surface, the sea is shut out and lava armours the cone, then fifty years pass. About three minutes, after which the island can be woken and reshaped like the first one.
+- **Io:** 0.18 g and no air. Plumes are ballistic umbrellas drawn from the equations of a fountain in a vacuum, frost and red sulphur settle in rings, Jupiter shows its phase and lights the night. Sound arrives through the ground only.
+- **Mars:** 0.38 g and thin air on the summit of a shield volcano: wide fountains, a flaring ash column, flood lava, butterscotch days and blue sunsets.
+
 ## Extinction
 
 The seventh eruption outgrows the island. After seven seconds the view cuts to orbit, where a second simulation runs on the whole planet (`src/planet.wgsl.js`): a ragged blast front, crust heat that takes minutes to cool, ash carried by jet streams, wildfires lit by falling debris, a tsunami ring and city lights going out. The state lives in an equirectangular texture; continents, climate, cities and weather are baked once on the GPU. The ash and the column are ray-marched. The readings ("surface lost" and so on) are area-weighted sums of that state, not scripted numbers. Erupt replays it; any other style, or Restore, returns to the island. The self-running story never triggers it.
@@ -36,4 +48,4 @@ Physically based sky table, ray-marched ash with a lighting volume, water reflec
 
 ## Files
 
-`src/engine.js` GPU resources and frame graph, `src/sim.wgsl.js` simulation, `src/render.wgsl.js` rendering, `src/planet.wgsl.js` the planet view, `src/town.js` town geometry, `src/main.js` eruption director, camera, tools, defend mode and interface, `src/audio.js` sound. `?qa` exposes `window.__v`; `?qa&manual` stops the clock so tests can step it.
+`src/engine.js` GPU resources and frame graph, `src/sim.wgsl.js` simulation, `src/render.wgsl.js` rendering, `src/planet.wgsl.js` the planet view, `src/town.js` town geometry, `src/worlds.js` and `src/worlds.wgsl.js` the other worlds, `src/main.js` eruption director, camera, tools, defend mode and interface, `src/audio.js` sound. `?qa` exposes `window.__v`; `?qa&manual` stops the clock so tests can step it.

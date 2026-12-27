@@ -1,3 +1,5 @@
+import { WORLDH, TERRAIN2 } from './worlds.wgsl.js';
+
 // ===================== one-time bakes =====================
 export const NOISE3 = /* wgsl */`
 fn pn(p: vec3f, f: i32) -> f32 {
@@ -68,7 +70,7 @@ export const MIP = (fmt) => /* wgsl */`
 }`;
 
 // ===================== the island =====================
-export const TERRAIN = /* wgsl */`
+export const TERRAIN = WORLDH + TERRAIN2 + /* wgsl */`
 const TOWN = TOWNC;
 fn pcone(p: vec2f, c: vec2f, r: f32, h: f32) -> f32 {
   let d = length(p - c) + gn(p * 5.0) * 0.05; return h * max(0.0, 1.0 - d / r) - h * 0.55 * smoothstep(r * 0.32, 0.0, d);
@@ -108,6 +110,7 @@ fn height(p: vec2f) -> f32 {
 }
 @compute @workgroup_size(8, 8) fn main(@builtin(global_invocation_id) id: vec3u) {
   let n = vec2f(textureDimensions(oA)); let p = ((vec2f(id.xy) + 0.5) / n - 0.5) * L;
+  if (WORLD > 0) { var g = vec2f(0.0); if (WORLD == 1) { g.x = seabed(p); } else if (WORLD == 2) { g = ioGround(p); } else { g = marsGround(p); } textureStore(oA, id.xy, vec4f(g.x, g.y, select(0.0, 1.05, g.y > 0.0), 0.0)); textureStore(oB, id.xy, vec4f(0.0)); textureStore(oO, id.xy, vec4f(g.x, 0.0, 0.0, 0.0)); return; }
   var h = height(p);
   let r = length(p); let an = p / max(r, 1e-4);
   let rc = 0.35 * (1.0 + gn(an * 1.6 + 5.0) * 0.3 + gn(p * 7.0) * 0.12);
@@ -171,6 +174,7 @@ fn q11(x: f32, r: f32) -> f32 { return min(floor(clamp(x, 0.0, 1.0) * 2048.0 + r
     ou += o; inn += a; heat += a * t.z; flow += dir * (o - a);
     nearHot = max(nearHot, step(0.002, t.y) * t.z); nf = max(nf, t.w); nt = max(nt, t.x + t.y);
     // while the summit falls in, rock steeper than it can stand slides to the lower cell. Both cells judge the pair at its midpoint, so none is lost
+    if (U.bld.y > 0.0) { let m = p + vec2f(NB[i]) * cell * 0.5; let dh = s.x - t.x; let lim = cell * select(1.414, 1.0, i < 4) * (0.56 + 0.35 * gn(m * 4.0 + 7.0)); slump += sign(dh) * max(abs(dh) - lim, 0.0) * smoothstep(3.0, 2.6, length(m)) * min(0.05, dt * 5.0); }
     if (U.coll.x > 0.0) {
       let m = p + vec2f(NB[i]) * cell * 0.5; let rk = 1.0 - smoothstep(U.coll.y * 1.10, U.coll.y * 1.45, length(m)); let dh = s.x - t.x;
       if (rk > 0.0) { let lim = cell * select(1.414, 1.0, i < 4) * (0.70 + 1.1 * smoothstep(-0.05, 0.30, gn(m * 1.9 + 7.0))); slump += sign(dh) * max(abs(dh) - lim, 0.0) * rk * min(0.05, dt * 12.0); }
@@ -201,8 +205,14 @@ fn q11(x: f32, r: f32) -> f32 { return min(floor(clamp(x, 0.0, 1.0) * 2048.0 + r
     let drop = min(max(h - floorh, 0.0), U.coll.x * dt * (0.8 + 0.4 * gn(p * 5.0)) * fault);
     h -= drop; 
   }
+  // tephra raining down round the vent builds a cone. It comes in bursts, now on this side and now on that
+  var teph = 0.0;
+  if (U.bld.x > 0.0) {
+    let q = p - U.vent.xz; let r = length(q); let an = q / max(r, 1e-4); let rr = U.bld.y * (1.0 + gn(an * 1.3 + 5.0) * 0.30); let x = (r - rr) / (U.bld.y * 0.62);
+    teph = exp(-x * x) * U.bld.x * dt * (0.75 + 0.9 * gn(an * 1.1 + vec2f(U.cam.w * 0.11, 3.0)) + 0.6 * gn(p * 5.0 + 2.0)) * (1.0 + 0.35 * dot(an, U.wind.xy)); teph = max(teph, 0.0); h += teph;
+  }
   // cooling
-  let sea = h + d < 0.004;
+  let sea = h + d < 0.004 && U.wld.x < 1.5;
   if (d > 1e-6) {
     T -= dt * U.misc.z * (0.064 * T * T * T * (0.012 / (d + 0.012)) + 0.0035 * 0.01 / (d + 0.01));
     if (sea) { T -= dt * 0.9; }
@@ -212,7 +222,7 @@ fn q11(x: f32, r: f32) -> f32 { return min(floor(clamp(x, 0.0, 1.0) * 2048.0 + r
     if (d > 0.0015 && T > 0.36) { fresh = 1.0; }
   } else { T = 0.0; h += d; d = 0.0; }
   // the sea shatters quenched lava into black sand (0.3 to 0.6 in this channel, solid new rock is 1) and works it along the beach
-  if (d < 1e-4 && h > -0.022 && h < 0.004 && nt > 0.0003) {
+  if (U.wld.x < 1.5 && d < 1e-4 && h > -0.022 && h < 0.004 && nt > 0.0003) {
     let bs = min(nf, 0.60) - 0.0045 * 1024.0 / f32(n.x); if (bs > fresh) { fresh = min(bs, fresh + dt * 0.55); }
     if (h < 0.0018) { h += dt * 0.0011 * smoothstep(0.34, 0.56, fresh); }
   }
@@ -223,7 +233,7 @@ fn q11(x: f32, r: f32) -> f32 { return min(floor(clamp(x, 0.0, 1.0) * 2048.0 + r
   // misc.y above 1 lays an old ash blanket at once, for the set scenarios
   let ash = clamp(B.y + dt * (plume(p) * 0.055 * min(U.misc.y, 1.0) - 0.0011 + max(U.misc.y - 1.0, 0.0) * smoothstep(0.25, 0.6, h)) - dt * wash(slope) * min(1.0, B.y * 8.0), 0.0, 1.0);
   let sg = textureSampleLevel(tS, sL, huv(p), 0.0);
-  let scorch = clamp(max(B.x, max(smoothstep(0.3, 0.9, nearHot * step(0.002, d + inn) + step(0.002, d)), smoothstep(0.015, 0.06, sg.x) * sg.y * 1.6)) - dt * 0.0012, 0.0, 1.0);
+  let scorch = clamp(max(B.x, max(smoothstep(0.3, 0.9, nearHot * step(0.002, d + inn) + step(0.002, d)), smoothstep(0.015, 0.06, sg.x) * sg.y * 1.6)) + min(teph * 900.0, 1.0) - dt * 0.0012, 0.0, 1.0);
   // speed as drawn: the same whatever the frame rate, playback speed or grid
   let v = mix(B.zw, flow / (d + 0.0025) * f32(n.x) / 1024.0 / (60.0 * max(U.wind.z, 1e-4)), 0.12);
   textureStore(oA, c, vec4f(h, d, clamp(T, 0.0, 1.2), fresh));
@@ -375,7 +385,7 @@ fn C(c: vec3i) -> f32 { return textureLoad(tC, clamp(c, vec3i(0), vec3i(textureD
   let eta = vec3f(C(c + vec3i(1, 0, 0)) - C(c - vec3i(1, 0, 0)), C(c + vec3i(0, 1, 0)) - C(c - vec3i(0, 1, 0)), C(c + vec3i(0, 0, 1)) - C(c - vec3i(0, 0, 1)));
   v += cross(eta / (length(eta) + 1e-4), w.xyz) * 0.55 * dt * 10.0 * sat(q.x + q.z);
   // buoyancy; ash loading pulls down, heat lifts
-  v.y += dt * (q.y * 1.05 - q.x * 0.07);
+  v.y += dt * (q.y * 1.05 - q.x * 0.07) * mix(1.0, U.wld.y, 0.6);
   // unresolved eddies: shear feeds turbulence, which rolls the column into billows
   let nt = vec3f(0.0, -U.cam.w * 0.16, U.cam.w * 0.05); let e1 = textureSampleLevel(tNo, sR, p * 0.30 + nt, 0.0).zw - 0.5; let e2 = textureSampleLevel(tNo, sR, p.zxy * 0.30 + nt.yzx + 0.4, 0.0).zw - 0.5; let e3 = textureSampleLevel(tNo, sR, p * 0.85 + nt * 1.7, 0.0).zw - 0.5;
   v += (vec3f(e1.x, e1.y * 0.6, e2.x) * 3.4 + vec3f(e3.x, e3.y * 0.6, e2.y) * 2.6) * dt * (0.25 + length(v)) * 1.25 * smoothstep(0.01, 0.25, q.x + q.z);
@@ -460,15 +470,15 @@ export const DYE_B = AIR + /* wgsl */`
   for (var i = 0; i < 8; i++) { let t = textureLoad(tD, clamp(b + vec3i(i & 1, (i >> 1) & 1, i >> 2), vec3i(0), vec3i(n) - 1), 0); mn = min(mn, t); mx = max(mx, t); }
   q = clamp(q, mn, mx);
   // stratified atmosphere: rising parcels lose buoyancy, so the column tops out into an umbrella
-  q.y -= dt * v.y * (0.225 + 0.55 * smoothstep(6.0, 8.0, p.y)) * smoothstep(0.02, 0.2, q.x + q.z + abs(q.y));
-  q *= exp(-dt * (vec4f(0.012 + 0.03 * (1.0 - sat(q.x * 4.0)), 0.045, 0.16, 1.5) + U.misc.w * vec4f(1.0, 0.6, 1.0, 0.0)));
+  q.y -= dt * v.y * (0.225 * mix(0.45, 1.0, U.wld.z) + 0.55 * smoothstep(6.0, 8.0, p.y)) * smoothstep(0.02, 0.2, q.x + q.z + abs(q.y));
+  q *= exp(-dt * (vec4f(0.012 + 0.03 * (1.0 - sat(q.x * 4.0)) + 0.17 * U.bld.z, 0.045 + 0.10 * U.bld.z, 0.16 + 0.55 * U.bld.z, 1.5) + U.misc.w * vec4f(1.0, 0.6, 1.0, 0.0)));
   // vent
   let d = p - vec3f(U.vent.x, max(U.vent.y, ground(U.vent.xyz)), U.vent.z); let r = length(d.xz) / U.vent.w;
   if (abs(d.y - 0.14) < 0.24 && r < 1.7) {
-    let k = sat(exp(-r * r * 1.3) * 1.3) * sat(dt * 9.0); let nz = 0.55 + 0.9 * textureSampleLevel(tNo, sR, vec3f(p.xz * 1.2, U.cam.w * 0.4), 0.0).x;
-    q = vec4f(mix(q.x, U.er.y * nz, k), mix(q.y, U.er.z * nz, k), mix(q.z, mix(0.36, 0.12, smoothstep(0.12, 0.40, U.er.y)), k), mix(q.w, min(1.0, U.er.x * 0.5) * nz, k));
+    let k = sat(exp(-r * r * 1.3) * 1.3) * sat(dt * 9.0) * smoothstep(0.0, 0.3, U.er.x) * mix(1.0, smoothstep(1.6, 0.4, r) * smoothstep(0.24, 0.04, abs(d.y - 0.14)), U.bld.z); let nz = 0.55 + 0.9 * textureSampleLevel(tNo, sR, vec3f(p.xz * 1.2, U.cam.w * 0.4), 0.0).x;
+    q = vec4f(mix(q.x, U.er.y * nz, k), mix(q.y, U.er.z * nz, k), mix(q.z, mix(0.36, 0.12, smoothstep(0.12, 0.40, U.er.y)) + 0.26 * U.bld.z * nz, k), mix(q.w, min(1.0, U.er.x * 0.5) * nz * (1.0 - 0.95 * U.bld.z), k));
   }
-  for (var i = 0; i < 16; i++) { let m = U.bombs[i]; if (m.w > 0.0) { let e = p - m.xyz; let l = dot(e, e); if (l < 0.05) { let k = exp(-l * 160.0) * m.w * dt; q += vec4f(9.0, 0.7, 1.0, 14.0) * k; } } }
+  for (var i = 0; i < 16; i++) { let m = U.bombs[i]; if (m.w > 0.0) { let e = p - m.xyz; let l = dot(e, e); if (l < 0.05) { let k = exp(-l * mix(160.0, 95.0, U.bld.z)) * m.w * dt; q += vec4f(9.0 + 15.0 * U.bld.z, 0.7 - 0.45 * U.bld.z, 1.0 - 0.9 * U.bld.z, 14.0 * (1.0 - U.bld.z)) * k; } } }
   // steam blast where lava meets the sea: white, with a dark heart of shattered lava
   if (U.lit.z > 0.0) { let e = p - vec3f(U.lit.x, 0.10, U.lit.y); let k = exp(-dot(e, e) * 42.0) * U.lit.z * dt; q += vec4f(1.3, 0.75, 3.4, 0.0) * k; q.z = min(q.z, 2.2); }
   // lava fume, ocean-entry steam, surge clouds
@@ -509,23 +519,23 @@ export const PARTICLES = /* wgsl */`
 struct Pt { p: vec4f, v: vec4f };
 fn R(s: u32, k: u32) -> vec3f { return h3(vec3u(s, u32(U.wind.w), k)); }
 @compute @workgroup_size(64) fn main(@builtin(global_invocation_id) id: vec3u) {
-  var a = pts[id.x]; let dt = U.wind.z; if (dt <= 0.0) { return; }
+  var a = pts[id.x]; let dt = U.wind.z; if (dt <= 0.0) { return; } let grav = 0.42 * U.wld.y; let life = pow(max(U.wld.y, 0.1), -0.8);
   if (a.p.w <= 0.0) {
     let r = R(id.x, 1u); let s = R(id.x, 2u); let w = R(id.x, 3u); a.p.w = 0.0;
     var o = vec3f(U.vent.x, max(U.vent.y, textureSampleLevel(tN, sL, huv(U.vent.xz), 0.0).w) + 0.02, U.vent.z); var rad = U.vent.w * 0.45; var pow1 = 1.0;
-    let vi = select(0u, 1u + u32(w.x * 28.0), w.x < 0.25); let ve = U.vents[vi];
-    if (vi > 0u && ve.z > 0.0) { o = vec3f(ve.x, textureSampleLevel(tN, sL, huv(ve.xy), 0.0).w + 0.01, ve.y); rad = ve.w * 0.6; pow1 = 0.5; }
+    let share = select(0.25, 0.88, U.wld.x > 1.5); let vi = select(0u, 1u + u32(w.x / share * 7.0), w.x < share); let ve = U.vents[vi];
+    if (vi > 0u && ve.z > 0.0) { o = vec3f(ve.x, textureSampleLevel(tN, sL, huv(ve.xy), 0.0).w + 0.01, ve.y); rad = ve.w * 0.6; pow1 = select(0.5, 0.8, U.wld.x > 1.5); }
     // black jets with glowing tips from the sea entry
-    if (U.lit.z > 0.25 && w.x > 0.93) { let an = s.x * 2.0 * PI; let sq = sqrt(s.y) * 0.75; let sp = (0.16 + 0.42 * s.z) * (0.6 + 0.5 * U.lit.z); if (r.x < 0.9 * U.lit.z * dt * 9.0) { pts[id.x] = Pt(vec4f(U.lit.x + cos(an) * 0.03 * s.y, 0.012, U.lit.y + sin(an) * 0.03 * s.y, 3.0 + 3.0 * r.y), vec4f(cos(an) * sp * sq, sp, sin(an) * sp * sq, r.z * 0.7)); return; } }
+    if (U.lit.z > 0.25 && w.x > 0.93 && U.bld.z < 0.2) { let an = s.x * 2.0 * PI; let sq = sqrt(s.y) * 0.75; let sp = (0.16 + 0.42 * s.z) * (0.6 + 0.5 * U.lit.z); if (r.x < 0.9 * U.lit.z * dt * 9.0) { pts[id.x] = Pt(vec4f(U.lit.x + cos(an) * 0.03 * s.y, 0.012, U.lit.y + sin(an) * 0.03 * s.y, 3.0 + 3.0 * r.y), vec4f(cos(an) * sp * sq, sp, sin(an) * sp * sq, r.z * 0.7)); return; } }
     let ang = s.x * 2.0 * PI; let dr = vec2f(cos(ang), sin(ang));
     o += vec3f(dr.x, 0.0, dr.y) * rad * sqrt(s.y);
     var q = r.x;
     if (q < U.pr.x * dt) {
       let sp = U.pr.w * pow1 * (0.45 + 0.75 * s.z) * (0.8 + 0.35 * sin(U.cam.w * 3.1 + f32(vi))); let sq = 0.16 + 0.16 * w.y;
-      a = Pt(vec4f(o, 4.0 + 3.0 * w.z), vec4f(dr.x * sp * sq * w.y, sp, dr.y * sp * sq * w.y, w.z * 0.9));
+      a = Pt(vec4f(o, (4.0 + 3.0 * w.z) * life), vec4f(dr.x * sp * sq * w.y, sp, dr.y * sp * sq * w.y, w.z * 0.9));
     } else if (q < (U.pr.x + U.pr.y) * dt) {
       let sp = U.pr.w * (1.1 + 1.3 * s.z * s.z); let sq = 0.2 + 0.6 * w.y;
-      a = Pt(vec4f(o, 12.0), vec4f(dr.x * sp * sq, sp, dr.y * sp * sq, 1.0 + w.z * 0.9));
+      a = Pt(vec4f(o, 12.0 * life), vec4f(dr.x * sp * sq, sp, dr.y * sp * sq, 1.0 + w.z * 0.9));
     } else if (q < (U.pr.x + U.pr.y + U.pr.z) * dt) {
       a = Pt(vec4f(o + vec3f(0.0, 0.1, 0.0), 5.0 + 9.0 * w.z), vec4f(dr.x * 0.2, U.pr.w * 0.8 * s.z, dr.y * 0.2, 2.0 + w.z * 0.9));
     }
@@ -536,7 +546,7 @@ fn R(s: u32, k: u32) -> vec3f { return h3(vec3u(s, u32(U.wind.w), k)); }
   if (all(g > vec3f(0.0)) && all(g < vec3f(1.0))) { air = textureSampleLevel(tV, sL, g, 0.0).xyz; }
   if (kind > 1.5) {
     let j = R(id.x, 5u) * 2.0 - 1.0; v += (air + vec3f(0.0, 0.02, 0.0) - v) * min(1.0, dt * 2.6) + j * dt * 0.9;
-  } else { v.y -= 0.42 * dt; v += (air - v) * dt * select(0.10, 0.02, kind > 0.5); }
+  } else { v.y -= grav * dt; v += (air - v) * dt * select(0.10, 0.02, kind > 0.5) * U.wld.z; }
   var p = a.p.xyz + v * dt;
   let gh = textureSampleLevel(tN, sL, huv(p.xz), 0.0).w;
   if (p.y < max(gh, 0.0)) {
@@ -580,12 +590,12 @@ struct House { a: vec4f, b: vec4f };
 @compute @workgroup_size(8, 8) fn main(@builtin(global_invocation_id) id: vec3u) {
   let s = textureLoad(tA, vec2i(id.xy), 0); let n = textureDimensions(tA).x; let top = s.x + s.y;
   if (s.y > 0.001 && s.z > 0.4) { atomicAdd(&st[0], u32(s.y * 16384.0)); atomicAdd(&st[1], 1u); }
-  if (top > 0.0) { atomicAdd(&st[2], 1u); }
+  if (top > 0.0) { atomicAdd(&st[2], 1u); if (s.w > 0.3 || s.y > 0.002) { atomicAdd(&st[15], 1u); } }
   atomicMax(&st[3], u32(max(top, 0.0) * 10000.0));
   if (id.x + id.y * n < arrayLength(&hs)) { let h = hs[id.x + id.y * n]; if (h.b.x > 0.3) { atomicAdd(&st[4], 1u); } if (h.b.y > 0.2) { atomicAdd(&st[5], 1u); } }
   let k = n / 64u;
   // a random cell where molten lava stands at the water's edge, and how many there are
-  if (s.y > 0.0006 && s.z > 0.46 && top < 0.02 && top > -0.06) {
+  if (s.y > 0.0006 && s.z > 0.46 && top < 0.02 && top > -0.06 && U.wld.x < 1.5) {
     let c = vec2i(id.xy); let m = vec2i(i32(n) - 1); var lo = 9.0; for (var i = 0; i < 4; i++) { let q = textureLoad(tA, clamp(c + vec2i(select(3, -3, i < 2) * (1 - (i & 1)), select(3, -3, i < 2) * (i & 1)), vec2i(0), m), 0); lo = min(lo, q.x + q.y); }
     if (lo < 0.0) { atomicAdd(&st[13], 1u); atomicMax(&st[12], ((pcg3(vec3u(id.xy, u32(U.wind.w))).x & 0xfffu) << 20u) | (id.y * n + id.x)); }
   }

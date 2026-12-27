@@ -28,6 +28,11 @@ struct Uni {
   town: vec4f,   // evacuation seconds, camera is in the streets, storm 0..1, old shoreline shown
   probe: vec4f,  // where the street camera stands x, z | planet map tile, tiles; w mud is running
   lit: vec4f,    // lava meeting the sea: x, z, blast strength, evacuation direction
+  wld: vec4f,    // which world (0 Port Ember, 1 an island being born, 2 Io, 3 Mars), gravity in g, air 0..1, fallout or regrowth 0..1
+  bld: vec4f,    // tephra piling up: rate km/s, radius of the ring it lands in, sea water in the vent 0..1 | windows broken 0..1
+  iop: vec4f,    // Io's plume: height, strength, the moment it changed, the height before that
+  io2: vec4f,    // strength before, time and strength of the last blast, -
+  wav: vec4f,    // pressure wave over sea and ground: how far out, strength
 };
 const PI = 3.14159265;
 const L = 16.0; const BX = 14.0; const BY = 10.0;
@@ -35,6 +40,7 @@ fn huv(p: vec2f) -> vec2f { return p / L + 0.5; }
 const TOWNC = vec2f(2.45, 3.75); const TOWNW = 1.6; const TOWNH = 0.024;
 fn g3(p: vec3f) -> vec3f { return vec3f(p.x / BX + 0.5, p.y / BY, p.z / BX + 0.5); }
 fn sat(x: f32) -> f32 { return clamp(x, 0.0, 1.0); }
+fn sqr(x: f32) -> f32 { return x * x; } // pow() of a negative number is undefined, and some cards return nothing for it
 fn pcg3(p: vec3u) -> vec3u {
   var v = p * 1664525u + 1013904223u;
   v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
