@@ -25,6 +25,31 @@
     }
   },
   {
+    "id": "2026-12-27-random-image-style-pressed-flowers-the-herbarium-of-imagina",
+    "title": "Pressed Flowers: The Herbarium of Imaginary Islands",
+    "tests": "; archive_slot=2026-12-27T12:20; concept=botanist-maps-imaginary-island-archipelago; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a finished, richly detailed pressed-flower artwork: The Herbarium of Imaginary Islands. Overhead view of a single large, warm ivory archival herbarium sheet, an invented archipelago assembled entirely from flattened dried botanical specimens. Islands are carefully composed of translucent violet and coral petals, fern fronds, ochre leaves, tiny seed heads and fine stems; the organic silhouettes suggest shorelines, coves and mountain ridges without hiding the recognizable plant material. Loose blue-gray pencil tide lines and a few restrained handwritten fictional island names connect the fragments into a botanist’s imaginative map; a tiny pressed-leaf compass and one small specimen envelope sit at the margin. Visual logic is a real specimen-maker mapping a world from found plants, not painted flowers or a conventional landscape. Emphasize fragile veins, curled edges, slight fading and overlapping translucent fibers, delicate shadows and tactile paper. Asymmetrical composition with a large open sea of untouched paper, muted botanical palette with restrained indigo accents, gentle natural side light, exquisite craft, no logos or watermark.",
+    "image": "images/2026-12-27-random-image-style-pressed-flowers-the-herbarium-of-imagina.jpg",
+    "thumb": "thumbs/2026-12-27-random-image-style-pressed-flowers-the-herbarium-of-imagina.webp",
+    "color": "#d6bfa6",
+    "date": "2026-12-27",
+    "batch": "Daily Prompt",
+    "slot": "random-image-style",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1536x1024",
+    "dedup": {
+      "conceptKey": "botanist-maps-imaginary-island-archipelago",
+      "imageSha256": "6c1e0248ec4c5897baf6a7f5c1008eef780a22ce48f797b1e06f16b98501f58e",
+      "imageDHash": "31b0868d83818626",
+      "styleFamily": "pressed-flower-art"
+    },
+    "randomRenderingStyle": {
+      "medium": "pressed-flower-art",
+      "description": "Pressed and dried real petals, stems, leaves and seed heads arranged as an intricate botanical collage, with translucent overlapping plant fibers, natural fading and delicate botanical fragments visible against archival paper.",
+      "template": ""
+    }
+  },
+  {
     "id": "2026-12-27-random-image-style-light-painting-the-midnight-skaters-orbi",
     "title": "Light Painting: The Midnight Skaters’ Orbit",
     "tests": "; archive_slot=2026-12-27T04:20; concept=skaters-trace-orbits-frozen-lake; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
