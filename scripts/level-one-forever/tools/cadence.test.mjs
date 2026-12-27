@@ -291,3 +291,54 @@ test('Separate delays, paused screens and high render costs do not select the sl
   }
   assert.ok(!d.limited)
 })
+
+// During a busy page task the worker can complete a frame and move the
+// simulation clock forward between two real browser callbacks.
+test('Worker replies between 30 Hz refreshes cannot change the display clock',()=>{
+  const c=new Cadence()
+  for(let i=0;i<310;i++){
+    c.pulse(1000*i/30)
+    if(i%4===2)c.observe(14.1,false,false,3)
+    c.observe(i%4===2?19.23:1000/30,false,false,3)
+  }
+  assert.ok(Math.abs(c.step-1000/30)<.01)
+})
+test('A missed callback during a 60 Hz crossing keeps the existing motion budget',()=>{
+  const c=new Cadence()
+  for(let i=0;i<43;i++)c.pulse(i*1000/60)
+  for(let i=1;i<=210;i++)c.pulse(700+i*1000/30,false)
+  assert.ok(Math.abs(c.step-1000/60)<.01)
+})
+test('A full run of quicker browser callbacks corrects a slow starting estimate',()=>{
+  const c=new Cadence()
+  for(let i=0;i<43;i++)c.pulse(i*1000/30)
+  for(let i=1;i<=8;i++)c.pulse(1400+i*1000/60,false)
+  assert.ok(Math.abs(c.step-1000/30)<.01)
+  for(let i=9;i<=45;i++)c.pulse(1400+i*1000/60,false)
+  assert.ok(Math.abs(c.step-1000/60)<.01)
+})
+test('Short timing fluctuations during play leave the estimate alone',()=>{
+  const c=new Cadence()
+  for(let i=0;i<43;i++)c.pulse(i*1000/30)
+  let t=1400
+  for(let i=0;i<110;i++)c.pulse(t+=i%5===0?11.11:i%7===0?87:33.3,false)
+  assert.ok(Math.abs(c.step-1000/30)<.01)
+})
+test('Recheck a change of display speed on the next light section',()=>{
+  const c=new Cadence()
+  for(let i=0;i<43;i++)c.pulse(i*1000/60)
+  for(let i=1;i<=84;i++)c.pulse(700+i*1000/30,true)
+  assert.ok(Math.abs(c.step-1000/30)<.01)
+})
+test('The original browser timestamp can train the display clock at common refresh rates',()=>{
+  for(const hz of [30,40,48,50,60,72,75,90,120,144]){
+    let now=0
+    const c=new Cadence()
+    for(let i=0;i<120;i++){
+      now+=(i%8===0?2:1)*1000/hz
+      c.pulse(Math.round(10*now)/10)
+      c.observe(7,false,false,3)
+    }
+    assert.ok(Math.abs(c.step-1000/Math.min(90,hz))<.15,String(hz))
+  }
+})

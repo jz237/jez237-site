@@ -581,6 +581,7 @@ function updated(){
 }
 function frame(ts){
   requestAnimationFrame(frame)
+  if(!document.hidden)d.cadence.pulse(ts,!inspect&&game.era<3.4)
   if(!paused&&!document.hidden&&game.phase!=='start'&&d.reconcile(advance))return
   advance(ts)
 }

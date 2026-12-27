@@ -9,16 +9,32 @@ export class Cadence{
   clear(){
     this.count=0;this.shortfall=0;this.pressure=0;this.time=0;this.early=0
   }
+  // A renderer reply can finish a delayed frame on the main thread.
+  // Its callback time may split a single display refresh in two. Learn
+  // the display period only from original browser animation timestamps.
+  pulse(stamp,calibrate=true){
+    const dt=stamp-this.stamp
+    this.stamp=stamp
+    if(dt>=3)this.measure(dt,calibrate)
+  }
+  measure(milliseconds,calibrate=true){
+    if(milliseconds>=45)return
+    const a=this.probe
+    a.push(milliseconds)
+    if(a.length!==12&&a.length!==42)return
+    // A busy renderer may miss every other callback on a fast screen.
+    // Only a quiet sample may lengthen a known refresh period. A clear
+    // majority of faster timestamps can shorten it during the game.
+    const t=a.slice().sort((x,y)=>x-y)[Math.floor(a.length*(calibrate ? .18 : .57))]
+    const period=Math.min(1000/30,Math.max(1000/90,t))
+    if(!this.known||(calibrate||period<this.step)&&Math.abs(period-this.step)>.42)this.step=period
+    this.known=true
+    if(a.length>=42)a.length=0
+  }
   observe(milliseconds,active,late,cost,delivery=0){
     if(milliseconds<3||milliseconds>170)return
     if(!active){
-      if(milliseconds<45){
-        this.probe.push(milliseconds)
-        if(this.probe.length===12||this.probe.length===42){
-          this.step=Math.min(1000/30,Math.max(1000/90,this.probe.slice().sort((a,b)=>a-b)[Math.floor(this.probe.length*.18)]))
-          if(this.probe.length>=42)this.probe.length=0
-        }
-      }
+      if(this.stamp===undefined)this.measure(milliseconds)
       this.clear()
       this.unsteady=0;this.spare=0
       return
