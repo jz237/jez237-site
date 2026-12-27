@@ -14,6 +14,8 @@ Game: `games/2026-11-07/gold-digger/` (three.js, plain ES modules, every local i
 | `menu_check.mjs a`, `b` and `c` | headless Edge: every menu by keyboard and gamepad, keys that must not act twice, map, replay, clickable prompt, after the last level |
 | `build_check.mjs` | Node: the Cave Builder: share codes there and back, broken codes, every made cave finished by the autopilot, natural caves, 40 scribbles |
 | `builder_check.mjs a` and `b` | headless Edge: drawing by mouse, keys and gamepad (a) and by touch (b), undo, test, share, links, the shelf, nothing on the books |
+| `bore_check.mjs [shifts]` | Node: the Big Drill: whole shifts by the AI with the money counted twice, 60 mountains, every rule by itself, random drivers |
+| `drill_check.mjs a` and `b` | headless Edge: a shift by keys and gamepad, the workshop, pause, the AI, the end card (a); by touch, and the menu bugs mended in 2.6 (b) |
 | `race_check.mjs [caves]` | Node: the Claim Race: one cave for two, blows that cost gold, the whistle, heats won by a careful digger |
 | `screens_check.mjs` | headless Edge: double presses, gamepad reach, sounds left running, REDUCED flashes, graphics memory between screens |
 | `float_check.mjs [baseUrl]` | headless Edge, every level at high (sculpted) + medium (phone) quality: every prop's feet (rock pieces, drips, living growth, settled props' contact points via `globalThis.__gdAudit`) within 3 cm of the DRAWN rock, kickables on the floor, the exact surface query agrees with a THREE raycast, the digger's soles on the floor |
@@ -69,3 +71,21 @@ Test hooks: `window.__gd` (`tick(n, dt, draw)`, `startCampaign(depth, {level, au
 - A drawn cave is `run.cave`, `mode: 'cave'`: nothing in it counts for the journal, the camp, the jar, the bests or a world board. Local keys: `caves` (the shelf) and `cavemade` (stars).
 - The time in a link is the builder's own. Any change to the drawing takes it away until the cave has been beaten again.
 - In a drawn cave crumbled ledges grow back after six seconds, so one bad jump cannot wall anybody in.
+
+## 2.6: the Big Drill
+
+- `js/bore.js` is the rules and the AI's `Driver`, with no imports at all, so Node can work whole shifts in half a second each. `js/boreview.js` draws it, `js/boreui.js` is the dials, workshop, cards and sounds (`DrillGame`). `main.js` only routes: states `bore` and `borend`, screens `borecard`, `boreshop`, `borepause`, actions `bore…`.
+- Cells are counted DOWN (`d`), the machine is in metres with y UP: cell (x, d) fills x..x+1 and -d-1..-d. Whatever changes a cell must push it to `o.dirty` (`setCell` does), or the picture keeps the old rock.
+- The rock is a cut face traced through a smoothed field, in 8 by 8 cell chunks that are rebuilt when something in them is dug. The machine is 0.84 wide in a one-cell tunnel: raising the edge noise in `chunkGeo` much further makes rock poke into it.
+- Everything the mode can show is drawn once behind the black in `loadBore`. Add new models there, or the first one stops the game for a quarter of a second.
+- The clock stands still in the workshop. A shift the AI had its hands on does not count for scores, medals or the camp.
+- Balance: the AI makes 9,000 to 76,000 gold and gets 230 to 500 m down. After a change of prices, tanks or digging times run `bore_check.mjs 30`.
+- World board `gold-digger-drill`; local key `drill`.
+
+Mended in 2.6 (two reviewers read all of the code): a lift or guardian timed contract that was met but not paid when the
+last seconds went by after the way out opened; loose carts, gifts and rats left hanging where the floor had been dug away;
+the steam drill hopping up when you stepped off it; relics buried in rock nobody could dig; the pause button during a
+replay; a prompt or key hint left on the title; medals from the level before shown again; a detour to the dragon that lost
+the rest of the expedition's score when you walked out; a cave link opened during play that was forgotten; COPY on a full
+shelf; no way to take over again in a watched solo run; ESC after a cart ride with the initials open; the AI's bar over
+the cart ride; your own ghost compared with the wrong score.

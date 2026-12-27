@@ -1,13 +1,13 @@
 // Draws everything in W.things (things.js): views, lights, idle life and the effects of what happens to them, plus the
 // pit canary, the power-up glow round the digger, and small portraits of critters, minerals and fish for the journal.
-import * as WV from './winterview.js?v=27';
+import * as WV from './winterview.js?v=28';
 import * as THREE from '../vendor/three.module.min.js';
-import * as M2 from './models2.js?v=27';
-import * as MD from './models.js?v=27';
-import { cupPose } from './cups.js?v=27';
-import { zipAt } from './zip.js?v=27';
-import { CALM } from './fx.js?v=27';
-import { BUFFS, CRITTERS, MINERALS, FISH, FOLK, TRADES } from './content.js?v=27';
+import * as M2 from './models2.js?v=28';
+import * as MD from './models.js?v=28';
+import { cupPose } from './cups.js?v=28';
+import { zipAt } from './zip.js?v=28';
+import { CALM } from './fx.js?v=28';
+import { BUFFS, CRITTERS, MINERALS, FISH, FOLK, TRADES } from './content.js?v=28';
 
 const obj3 = () => ({ group: new THREE.Group() });
 const FARX = 24, FARY = 16;                       // further from the camera than this a thing is not drawn (never on screen)

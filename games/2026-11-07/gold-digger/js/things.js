@@ -2,14 +2,14 @@
 // crystals, an ore chute, a shrine, the mole trader, a mine cart, geodes, power-ups, a will-o'-the-wisp, a fishing
 // rod, contracts and level events. Plain data in W.things, stepped with the simulation, so replays stay exact.
 // Everything random here draws from its own stream (W.trs): adding a crate never moves a bat.
-import { T, PHYS, LOOT, DIFFICULTY } from './config.js?v=27';
-import { CRITTERS, CRITTERS_PER, MINERALS, FISH, BUFFS, BUFF_KEYS, WARES, SIGNS, MOLE_LINES, JOBS, EVENTS, COMBO_T, comboMul, FOLK } from './content.js?v=27';
-import { tileAt, solidT, standable, fallHurt } from './physics.js?v=27';
-import { slotX, cupPrize, dealCups, guessCup, stepCups } from './cups.js?v=27';
-import { plantThings } from './build.js?v=27';
-import { placeZip, startZip } from './zip.js?v=27';
-import { placeWinter, stepWinter, snowmanHit, lightTree, FROZEN } from './winter.js?v=27';
-import { buildNav, search, pathTo, nodeAt, K_STAND } from './nav.js?v=27';
+import { T, PHYS, LOOT, DIFFICULTY } from './config.js?v=28';
+import { CRITTERS, CRITTERS_PER, MINERALS, FISH, BUFFS, BUFF_KEYS, WARES, SIGNS, MOLE_LINES, JOBS, EVENTS, COMBO_T, comboMul, FOLK } from './content.js?v=28';
+import { tileAt, solidT, standable, fallHurt } from './physics.js?v=28';
+import { slotX, cupPrize, dealCups, guessCup, stepCups } from './cups.js?v=28';
+import { plantThings } from './build.js?v=28';
+import { placeZip, startZip } from './zip.js?v=28';
+import { placeWinter, stepWinter, snowmanHit, lightTree, FROZEN } from './winter.js?v=28';
+import { buildNav, search, pathTo, nodeAt, K_STAND } from './nav.js?v=28';
 
 const trnd = (W) => { W.trs = (W.trs + 0x6D2B79F5) >>> 0; let t = W.trs; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const tr = (W, a, b) => a + (b - a) * trnd(W);
@@ -251,7 +251,7 @@ function jobHave(W, j) {
   const t = W.tally, s = W.stats;
   switch (j.k) {
     case 'gold': return s.gold; case 'streak': return W.comboBest; case 'explore': return W.openCells ? Math.floor(s.seen / W.openCells * 100) : 0;
-    case 'finds': return s.finds; case 'kills': return s.kills; case 'secret': return s.secrets; case 'unhurt': return s.hits || s.deaths ? 0 : 1; case 'quick': return W.t <= j.n ? 1 : 0;
+    case 'finds': return s.finds; case 'kills': return s.kills; case 'secret': return s.secrets; case 'unhurt': return s.hits || s.deaths ? 0 : 1; case 'quick': return (W.doneT ?? W.t) <= j.n ? 1 : 0;   // (the clock stops at the deed, not after the lift ride)
     default: return t[j.k] || 0;
   }
 }
@@ -412,7 +412,7 @@ export function blastThings(W, x, y, r, api) {
 // the floor under it was dug away
 export function loosen(W, x, y) {
   if (!W.things) return;
-  for (const t of W.things) if ((BREAKS[t.k] || t.k === 'geode' || t.k === 'tnt' || (t.k === 'mimic' && t.st === 'idle')) && t.st !== 'gone' && !t.fall && Math.floor(t.x) === x && Math.floor(t.y + 0.01) - 1 === y) { t.fall = true; t.vy = 0; }
+  for (const t of W.things) if ((BREAKS[t.k] || t.k === 'geode' || t.k === 'tnt' || t.k === 'gift' || t.k === 'sniff' || (t.k === 'cart' && t.st !== 'roll') || t.k === 'rat' || (t.k === 'critter' && t.mv !== 'flutter') || (t.k === 'mimic' && t.st === 'idle')) && t.st !== 'gone' && !t.fall && Math.floor(t.x) === x && Math.floor(t.y + 0.01) - 1 === y) { t.fall = true; t.vy = 0; }
 }
 // lit lanterns keep pale shades off
 export const lampNear = (W, x, y, r) => { if (W.things) for (const t of W.things) if ((t.k === 'lamp' && t.lit && D2(t.x, t.y + 1.4, x, y) < r * r) || (t.k === 'miner' && t.st === 'follow' && W.mate === 'fiddle' && D2(t.x, t.y + 1, x, y) < 20)) return true; return false; };
@@ -470,7 +470,7 @@ export function useThing(W, P, api) {
     W.things.push({ id: W.uid++, k: 'boulder', x: bx, y: top - 1.8, y0: top, st: 'warn', t: 0, dir: t.dir, vx: 0, vy: 0, ang: 0, turns: 0, cd: 0, hitP: 0 });
     api.ev(W, 'idol', { x: t.x, y: t.y + 1.4, v: pts, bx, by: top });
   }
-  if (q.k === 'drill') { t.st = 'ride'; t.f = null; t.v = 0; t.vy = 0; t.jh = true; t.bl = 0; P.ride = t.id; api.ev(W, 'drillgo', { x: t.x, y: t.y + 0.8 }); }
+  if (q.k === 'drill') { t.st = 'ride'; t.f = null; t.fall = false; t.v = 0; t.vy = 0; t.jh = true; t.bl = 0; P.ride = t.id; api.ev(W, 'drillgo', { x: t.x, y: t.y + 0.8 }); }
   if (q.k === 'cart') { t.st = 'roll'; t.dir = Math.abs(P.x - t.x) > 0.25 ? (t.x > P.x ? 1 : -1) : P.face; t.v = 1.2; W.tally.cart++; api.ev(W, 'cartgo', { x: t.x, y: t.y + 0.4 }); }
   if (q.k === 'chimes') { t.st = 'show'; t.t = -0.2; t.step = -1; t.prog = 0; }
   if (q.k === 'rod') {
@@ -625,7 +625,8 @@ function amble(W, t, sp, dt) {
 function dropDown(W, t, dt) {
   const M = W.M; t.vy = (t.vy || 0) - PHYS.grav * dt;
   const ny = t.y + t.vy * dt, cx = Math.floor(t.x);
-  if (solidT(M, cx, Math.floor(ny)) || ny < 1) { t.y = Math.floor(ny) + 1; t.fall = false; const v = t.vy; t.vy = 0; return v; }
+  const wet = t.k === 'gift' || t.k === 'sniff' ? tileAt(M, cx, Math.floor(ny)) : T.AIR;   // (nothing to collect may sink out of reach)
+  if (solidT(M, cx, Math.floor(ny)) || wet === T.WATER || wet === T.LAVA || wet === T.SPIKES || ny < 1) { t.y = Math.floor(ny) + 1; t.fall = false; const v = t.vy; t.vy = 0; return v; }
   t.y = ny; return 0;
 }
 // ------------------------------------------------------------------ the steam drill: bores a tunnel two cells high, one column at a time
@@ -649,7 +650,7 @@ function boreColumn(W, t, my, api) {
 function runway(W, x, y, dir, max = 26) { const t = { dir, head: Math.floor(x), f: { [Math.floor(x)]: y } }; let n = 0; while (n < max && boreColumn(W, t, 0, null)) n++; return n; }
 function stepDrill(W, t, P, dt, api) {
   const M = W.M, I = P.input;
-  const off = (why) => { t.st = t.fuel > 0 ? 'idle' : 'spent'; t.v = 0; t.y = t.f ? (t.f[Math.floor(t.x)] ?? Math.round(t.y)) : t.y; P.ride = 0; P.x = t.x; P.y = t.y + 0.15; P.vx = -t.dir * 1.5; P.vy = why === 'jump' ? 8 : 4; P.ground = false; P.peakY = P.y; P.inv = Math.max(P.inv, 1); api.ev(W, 'drilloff', { x: t.x, y: t.y + 0.8, why }); };
+  const off = (why) => { t.st = t.fuel > 0 ? 'idle' : 'spent'; t.v = 0; const y0 = t.y; t.y = t.f ? (t.f[Math.floor(t.x)] ?? Math.round(t.y)) : t.y; if (y0 > t.y + 0.3) { t.y = y0; t.fall = true; t.vy = 0; } P.ride = 0; P.x = t.x; P.y = t.y + 0.15; P.vx = -t.dir * 1.5; P.vy = why === 'jump' ? 8 : 4; P.ground = false; P.peakY = P.y; P.inv = Math.max(P.inv, 1); api.ev(W, 'drilloff', { x: t.x, y: t.y + 0.8, why }); };
   if (P.dead) { P.ride = 0; t.st = 'idle'; return; }
   t.fuel -= dt; if (t.fuel <= 0) return off('empty');
   if (I.jump && !t.jh) return off('jump'); t.jh = !!I.jump;

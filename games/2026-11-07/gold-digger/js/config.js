@@ -1,6 +1,6 @@
 // Gold Digger: every tunable in one place. The simulation (sim.js), the level generator (levelgen.js) and the
 // autopilot (ai.js) read only from here, so the Node checks and the browser agree exactly.
-export const VERSION = '2.5.0';
+export const VERSION = '2.6.0';
 export const STEP = 1 / 120;
 
 // ------------------------------------------------------------------ tiles (1 m cells, row 0 = bottom)
@@ -289,5 +289,6 @@ export const MEDALS = [
   ['camp6', 'FOUNDER', 'Put up all six buildings in your camp'], ['camp18', 'BOOM TOWN', 'Finish every building in your camp'],
   ['race1', 'CLAIM STAKED', 'Beat a rival in the Claim Race'], ['race5', 'BEST PICK IN THE VALLEY', 'Beat all five rivals in one Claim Race'], ['wallop', 'SHAKEDOWN', 'Knock 10,000 gold out of rivals'],
   ['cave1', 'FIRST DRAFT', 'Get out of a cave you drew yourself'], ['cave8', 'INSPECTOR OF MINES', 'Get out of all eight drawing office caves'], ['cave24', 'SIGNED AND STAMPED', 'Earn all 24 drawing office stars'], ['cavepar', 'RETURN TO SENDER', 'Beat the time of somebody who sent you a cave'],
+  ['drillworm', 'DRILL PRESS', 'See off the thing in the deep with the Big Drill'], ['drill25', 'COMPANY OF ONE', 'Make 25,000 gold in one shift on the Big Drill'], ['drillclean', 'MINT CONDITION', 'Sell five loads in a shift without once needing the winch crew'], ['drillode', 'THE MOTHER LODE', 'Reach the bottom of the mountain with the Big Drill'],
   ['lamps50', 'LAMPLIGHTER', 'Light 50 old lanterns'], ['smash200', 'BULL IN A MINE', 'Smash 200 crates, barrels and urns'],
 ];

@@ -2,9 +2,9 @@
 // A rival lives in a world of its own (the same level from the same seed, with the autopilot in it) that is kept in step with
 // yours: rock either of you breaks is gone for both, and so is the gold. Only the rival itself crosses over: it is drawn in
 // your cave, you can knock the gold out of its pockets, and some of them knock back.
-import { makeWorld, step, drainEvents, rivalBreak, raceHit } from './sim.js?v=27';
-import { Autopilot } from './ai.js?v=27';
-import { T, PHYS, SOLID, TYPICAL_UP, STEP } from './config.js?v=27';
+import { makeWorld, step, drainEvents, rivalBreak, raceHit } from './sim.js?v=28';
+import { Autopilot } from './ai.js?v=28';
+import { T, PHYS, SOLID, TYPICAL_UP, STEP } from './config.js?v=28';
 
 export const RIVAL0 = 100;   // rivals are miners too (render.js miner()), numbered from here
 // skill: the share of the time spent working; temper: how gladly they swing at you; say: what you hear from them

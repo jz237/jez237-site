@@ -2,17 +2,17 @@
 // checks reproduce a run exactly. No rendering, no Math.random: every random number comes from W.rs.
 // Events for sound, effects and the HUD go into W.ev and are drained by the game each frame.
 import { T, SOLID, PHYS, TOOLS, STEP, PICK_HP, BLASTABLE, DIG, LOOT, GEMS, START, LIFE_EVERY, LEVELS, DEPTHS, BIOMES, BOSSES,
-  rampAt, endlessRamp, applyDiff, DIFFICULTY } from './config.js?v=27';
-import { tileAt, solidT, makeBody, stepBody, fallHurt, boxOverlapsTile, EPS } from './physics.js?v=27';
-import { generate, bossArena, makeMap, hash, findName } from './levelgen.js?v=27';
-import { validateLevel } from './nav.js?v=27';
-import { updateBoss, makeBoss, bossHit } from './boss.js?v=27';
-import { hoardArena, makeHoard, stepHoard, HOARD } from './dragon.js?v=27';
-import { compile } from './build.js?v=27';
-import { stepZip } from './zip.js?v=27';
-import { stepHook } from './hook.js?v=27';
-import { onIce, snowHit, crackIce, FROZEN } from './winter.js?v=27';
-import { placeThings, updateThings, strikeThings, blastThings, loosen, useThing, goldGain, finishJobs, modRamp, lampNear } from './things.js?v=27';
+  rampAt, endlessRamp, applyDiff, DIFFICULTY } from './config.js?v=28';
+import { tileAt, solidT, makeBody, stepBody, fallHurt, boxOverlapsTile, EPS } from './physics.js?v=28';
+import { generate, bossArena, makeMap, hash, findName } from './levelgen.js?v=28';
+import { validateLevel } from './nav.js?v=28';
+import { updateBoss, makeBoss, bossHit } from './boss.js?v=28';
+import { hoardArena, makeHoard, stepHoard, HOARD } from './dragon.js?v=28';
+import { compile } from './build.js?v=28';
+import { stepZip } from './zip.js?v=28';
+import { stepHook } from './hook.js?v=28';
+import { onIce, snowHit, crackIce, FROZEN } from './winter.js?v=28';
+import { placeThings, updateThings, strikeThings, blastThings, loosen, useThing, goldGain, finishJobs, modRamp, lampNear } from './things.js?v=28';
 
 export { STEP };
 export const rnd = (W) => { W.rs = (W.rs + 0x6D2B79F5) >>> 0; let t = W.rs; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -277,7 +277,7 @@ export function step(W, dt = STEP) {
     // the exit cage
     if (X && X.state === 'idle' && P.ground && P.onLift === 0 && !P.dead && (!W.hoard || ((W.hoard.got || W.hoard.woke) && Math.abs(P.vx) < 0.8))) {
       X.standT += dt;
-      if (X.standT > 0.55) { X.state = 'down'; X.t = 0; ev(W, 'cagego', { x: M.exit.x, y: M.exit.y }); }
+      if (X.standT > 0.55) { X.state = 'down'; X.t = 0; W.doneT ??= W.t; ev(W, 'cagego', { x: M.exit.x, y: M.exit.y }); }
     } else if (X && X.state === 'idle') X.standT = 0;
   }
   if (X && X.state === 'down') {
@@ -293,7 +293,7 @@ export function step(W, dt = STEP) {
     if (c.done) continue;
     c.t -= dt;
     if (c.gone) { if (c.t <= 0 && !W.players.some((p) => Math.abs(p.x - c.x - 0.5) < 0.6 + PHYS.w / 2 && p.y < c.y + 1.1 && p.y + 2 > c.y)) { c.done = true; setTile(W, c.x, c.y, T.CRUMBLE); W.M.hp[c.y * W.M.w + c.x] = 0; ev(W, 'regrow', { x: c.x + 0.5, y: c.y + 0.5 }); } continue; }
-    if (c.t <= 0) { setTile(W, c.x, c.y, T.AIR); ev(W, 'crumble', { x: c.x + 0.5, y: c.y + 0.5 }); if (W.M.plan) { c.gone = true; c.t = 6; } else c.done = true; }   // (in a drawn cave it grows back: nobody should be walled in by one bad jump)
+    if (c.t <= 0) { setTile(W, c.x, c.y, T.AIR); floorGone(W, c.x, c.y); ev(W, 'crumble', { x: c.x + 0.5, y: c.y + 0.5 }); if (W.M.plan) { c.gone = true; c.t = 6; } else c.done = true; }   // (in a drawn cave it grows back: nobody should be walled in by one bad jump)
   }
 
   // --- lamp oil
@@ -422,17 +422,20 @@ export function raceHit(W, P, sx, Wc, f = 1, share = 1) {
   ev(Wc, 'rivalhit', { x: P.x, y: P.y + 1.2, v, me: W === Wc }); return v;
 }
 
+function floorGone(W, x, y) {
+  // what slept on it, walked on it or lay on it comes loose: a roosting bat wakes, beetles and loose loot drop
+  for (const b of W.bats) if (b.st === 'hang' && Math.floor(b.hx) === x && Math.floor(b.hy) + 1 === y) { b.st = 'wake'; b.t = 0; ev(W, 'batwake', { x: b.x, y: b.y }); }
+  for (const c of W.crawlers) if (!c.dead && Math.floor(c.x) === x && Math.floor(c.y + 0.01) - 1 === y) { c.fall = true; c.vy = 0; }
+  for (const l of W.loot) if (!l.got && !l.fly && Math.abs(l.x - (x + 0.5)) < 0.8 && Math.floor(l.y + 0.01) - 1 === y) { l.fly = true; l.vx = l.vx || 0; l.vy = 0; l.t = 0.35; l.rest = false; }
+  loosen(W, x, y);
+}
 function breakTile(W, x, y, how) {
   const M = W.M, t = tileAt(M, x, y);
   if (!BLASTABLE[t] && t !== T.DOOR && !(t === T.ROCK && !M.bed[y * M.w + x])) return;
   setTile(W, x, y, T.AIR);
   ev(W, 'break', { x: x + 0.5, y: y + 0.5, t, how });
   { const r = crackIce(W, x, y); if (r) ev(W, 'icecrack', { x: r[0] + r[2] / 2, y: r[1], x0: r[0], w: r[2] }); }
-  // what slept on it, walked on it or lay on it comes loose: a roosting bat wakes, beetles and loose loot drop
-  for (const b of W.bats) if (b.st === 'hang' && Math.floor(b.hx) === x && Math.floor(b.hy) + 1 === y) { b.st = 'wake'; b.t = 0; ev(W, 'batwake', { x: b.x, y: b.y }); }
-  for (const c of W.crawlers) if (!c.dead && Math.floor(c.x) === x && Math.floor(c.y + 0.01) - 1 === y) { c.fall = true; c.vy = 0; }
-  for (const l of W.loot) if (!l.got && !l.fly && Math.abs(l.x - (x + 0.5)) < 0.8 && Math.floor(l.y + 0.01) - 1 === y) { l.fly = true; l.vx = l.vx || 0; l.vy = 0; l.t = 0.35; l.rest = false; }
-  loosen(W, x, y);
+  floorGone(W, x, y);
   const rv = how === 'rival';
   if (t === T.VEIN && !rv) {
     if (W.tally) W.tally.veins++;

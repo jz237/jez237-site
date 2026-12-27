@@ -1,9 +1,9 @@
 // The Cave Builder's screens: the shelf of caves, the drawing board, and the card before and after a cave. Like hub.js it
 // brings its own markup and styles. main.js plays the caves (startCave / caveDone); build.js knows what a cave is.
-import { SYMS, S, GROUPS, SIZES, LIMIT, at, blank, clone, compile, check, encode, decode, planId, natural, strokes, liftFits, cleanName, NAME_MAX } from './build.js?v=27';
-import { drawPlan, iconCanvas, thumb } from './draw2d.js?v=27';
-import { CAVES } from './caves.js?v=27';
-import { BIOMES } from './config.js?v=27';
+import { SYMS, S, GROUPS, SIZES, LIMIT, at, blank, clone, compile, check, encode, decode, planId, natural, strokes, liftFits, cleanName, NAME_MAX } from './build.js?v=28';
+import { drawPlan, iconCanvas, thumb } from './draw2d.js?v=28';
+import { CAVES } from './caves.js?v=28';
+import { BIOMES } from './config.js?v=28';
 
 const $ = (id) => document.getElementById(id), esc = (t) => String(t).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 export const fmtS = (t) => { const v = Math.round(t * 10) / 10; return `${Math.floor(v / 60)}:${(v % 60).toFixed(1).padStart(4, '0')}`; };
@@ -86,7 +86,7 @@ export class Builder {
       case 'cave-shelf': this.leave(); break;
       case 'cave-made': { const o = CAVES.find((q) => q.key === id); if (o) this.card({ src: 'made', key: o.key, P: strokes(o), par: o.par, about: o.about }); break; }
       case 'cave-play': { const q = this.find(id); if (q && q.P) this.card({ src: q.from ? 'sent' : 'mine', id, P: q.P, par: q.from ? q.P.par : 0 }); break; }
-      case 'cave-edit': { const q = this.find(id); if (q && q.P) { if (q.from) this.open({ ...q.P, par: 0 }, null); else this.open(q.P, id); } break; }
+      case 'cave-edit': { const q = this.find(id); if (q && q.P) { if (q.from) { if (this.mine().length >= MOST) { this.say('Your shelf is full: throw one away first'); return; } this.open({ ...q.P, par: 0 }, null); } else this.open(q.P, id); } break; }
       case 'cave-link': { const q = this.find(id); if (q && q.P) this.share(q.P); break; }
       case 'cave-bin': if (this.sure !== id) { this.sure = id; el.textContent = 'SURE?'; el.classList.add('warn'); } else { this.X.store.set('caves', this.mine().filter((q) => q.id !== id)); this.shelf(); } break;
       case 'cave-undo': this.step(this.undo, this.redo); break;
@@ -144,9 +144,9 @@ export class Builder {
     this.card(N, r);
   }
   // ---------------------------------------------------------------- the drawing board
-  open(P, id) { this.P = clone(P); this.id = id; this.undo = []; this.redo = []; this.view = null; this.dirty = false; this.keys = false; this.cur = null; this.show(); }
+  open(P, id) { this.P = clone(P); this.id = id; this.undo = []; this.redo = []; this.view = null; this.dirty = false; this.told = false; this.keys = false; this.cur = null; this.show(); }
   show() { if (!this.P) { this.X.show('cavelist'); return; } this.X.show('builder'); $('bd-name').value = this.P.name; this.palette(); this.pick(this.tool); this.setMode(this.mode); this.look(); requestAnimationFrame(() => this.draw()); }
-  leave() { this.save(); this.X.show('cavelist'); }
+  leave() { this.save(); if (this.dirty && !this.told) { this.told = true; this.say('This cave could not be saved: the shelf is full. Press SHELF again to leave without it'); return; } this.told = false; this.X.show('cavelist'); }
   save() { if (!this.P || !this.dirty) return; const id = this.put(this.P, { id: this.id, set: { t: this.P.par || 0 } }); if (id) { this.id = id; this.dirty = false; } }
   palette() {
     const b = this.P.b; if (this.palB === b) return; this.palB = b; const pal = $('bd-pal'); pal.innerHTML = '';
@@ -218,5 +218,5 @@ export class Builder {
     return true;
   }
   // the box on the title's noticeboard
-  box() { const m = this.made(), got = CAVES.reduce((a, o) => a + this.starsMade(o, m), 0), o = CAVES.find((q) => this.starsMade(q, m) < 3) || CAVES[CAVES.length - 1], n = this.mine().length; return `<div class="sbox maker"><h4>THE CAVE BUILDER<span>NEW</span></h4><p>Draw a cave of your own, get out of it alive, and send the link to somebody who thinks they are good at this. Eight caves are ready to play.</p>${this.pic(o.key, strokes(o))}<button class="mini" data-act="caves">${n || got ? `${got} OF ${CAVES.length * 3} STARS · ${n} OF YOUR OWN` : 'TO THE DRAWING BOARD'}</button></div>`; }
+  box() { const m = this.made(), got = CAVES.reduce((a, o) => a + this.starsMade(o, m), 0), o = CAVES.find((q) => this.starsMade(q, m) < 3) || CAVES[CAVES.length - 1], n = this.mine().length; return `<div class="sbox maker"><h4>THE CAVE BUILDER<span>EIGHT CAVES</span></h4><p>Draw a cave of your own, get out of it alive, and send the link to somebody who thinks they are good at this. Eight caves are ready to play.</p>${this.pic(o.key, strokes(o))}<button class="mini" data-act="caves">${n || got ? `${got} OF ${CAVES.length * 3} STARS · ${n} OF YOUR OWN` : 'TO THE DRAWING BOARD'}</button></div>`; }
 }

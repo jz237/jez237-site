@@ -10,7 +10,7 @@ const SFX = ['pebble', 'rustle', 'tinkle', 'potbreak', 'dig', 'rubble', 'woodkno
   'uimove', 'uiok', 'uiback', 'rewind', 'slowmo', 'warn', 'amb1', 'amb2', 'amb3', 'amb4', 'amb5', 'waterfall'];
 const VOICE = ['begin', 'd2', 'd3', 'd4', 'd5', 'deep', 'boss', 'bossdown', 'wonder', 'relic', 'lowoil', 'lastlife', 'gameover', 'newrecord', 'champion'];
 export const MUSIC = new Set(['title', 'd1', 'd2', 'd3', 'd4', 'd5', 'deep', 'boss', 'clear', 'over', 'discover']);
-const V = '?v=27';
+const V = '?v=28';
 
 export class Audio {
   constructor(base) {
@@ -86,8 +86,16 @@ export class Audio {
     mk('flame', 1.55, 0.95, (d) => { let slow = 0; pipe(d, (u, t) => { slow += (noise() - slow) * 0.0035; return noise() * (0.75 + slow * 9); }, (u) => 130 + 60 * Math.sin(u * 5), 0.9, (u) => 620 + 700 * Math.sin(Math.PI * Math.min(1, u * 1.4)), 0.8, 0.8, (u) => Math.min(1, u * 9) * Math.min(1, (1 - u) * 3.2)); });
     mk('zip', 0.34, 0.7, (d) => pipe(d, (u, t) => flap(t, 60 + u * 150) + noise() * 0.25, (u) => 900 + u * 1100, 4, (u) => 2300 + u * 1700, 5, 0.7, (u) => Math.min(1, u * 18) * (1 - u) ** 0.8));
   }
+  // the Big Drill: the bit in rock, the engine ticking over and the steam jets, three loops whose ends meet
+  voiceDrill() {
+    const sr = this.ctx.sampleRate, mk = (name, len, amp, f) => { const n = Math.floor(sr * len), x = Math.floor(sr * 0.12), t = new Float32Array(n + x); f(t); const b = this.ctx.createBuffer(1, n, sr), d = b.getChannelData(0); let m = 0; for (let i = 0; i < n; i++) { d[i] = i < x ? t[i] * (i / x) + t[n + i] * (1 - i / x) : t[i]; m = Math.max(m, Math.abs(d[i])); } for (let i = 0; i < n; i++) d[i] *= amp / (m || 1); this.buf.set(name, b); };
+    let r = 24681357; const noise = () => (r = (r * 16807) % 2147483647) / 1073741823.5 - 1, low = (f) => { let a = 0; const k = 1 - Math.exp(-2 * Math.PI * f / sr); return (v) => (a += (v - a) * k); };
+    mk('grind', 1.5, 0.8, (d) => { const a = low(900), b = low(170), c = low(2600); for (let i = 0; i < d.length; i++) { const t = i / sr, tooth = Math.exp(-((t * 34) % 1) * 5), turn = 0.7 + 0.3 * Math.sin(t * 2 * Math.PI * 4), n = noise(); d[i] = Math.tanh((a(n * tooth) * 2.2 + b(n) * 2.4 + (c(n) - a(0)) * 0.25 * tooth) * turn * 1.7); } });
+    mk('chug', 1.2, 0.8, (d) => { const a = low(420), b = low(120); for (let i = 0; i < d.length; i++) { const t = i / sr, p = (t * 5) % 1, k = Math.exp(-p * 9) * (Math.floor(t * 5) % 2 ? 0.7 : 1), n = noise(); d[i] = a(n * k) * 1.8 + b(n * k) * 3 + Math.sin(2 * Math.PI * 55 * t) * k * 0.35; } });
+    mk('jet', 1.4, 0.7, (d) => { const a = low(3200), b = low(500), c = low(9); for (let i = 0; i < d.length; i++) { const n = noise(), w = 1 + c(noise()) * 6; d[i] = ((a(n) - b(n) * 0.7) * 0.9 + b(n) * 0.5) * w; } });
+  }
   async loadAll() {
-    try { this.voiceDog(); this.voiceDragon(); } catch (e) { console.warn('voices', e); }
+    try { this.voiceDog(); this.voiceDragon(); this.voiceDrill(); } catch (e) { console.warn('voices', e); }
     const jobs = [];
     for (const n of SFX) jobs.push([n, `${this.base}audio/${n}.mp3${V}`]);
     for (const n of VOICE) jobs.push(['v_' + n, `${this.base}voice/v_${n}.mp3${V}`]);

@@ -20,6 +20,7 @@ export const KINDS = {
   hoard: { name: "DRAGON'S HOARD", diff: true, row: (r) => (r.level ? "THE KING'S CHEST" : r.phase ? 'GOT AWAY' : 'SINGED') },
   frost: { name: 'FROZEN MINE', diff: true, row: (r) => (r.level ? (r.level > 4 ? 'THE KING IS DOWN' : r.level === 4 ? 'THE SNOW KING' : 'LEVEL ' + r.level) + (r.phase ? ` · ${r.phase} GIFT${r.phase === 1 ? '' : 'S'}` : '') : '') },
   race: { name: 'CLAIM RACE', diff: true, row: (r) => (r.level >= 5 ? 'ALL FIVE BEATEN' : `BEAT ${r.level || 0} OF 5`) },
+  drill: { name: 'THE BIG DRILL', row: (r) => (r.phase ? 'THE MOTHER LODE' : r.level ? `DEPTH ${r.level}` : '') },
   cart: { name: 'CART RIDE', show: (s) => s.toLocaleString() + ' M', row: () => '' },
 };
 export const rushScore = (t) => Math.max(1, RUSH0 - Math.round(t * 10));

@@ -1,27 +1,28 @@
 // Gold Digger: the game shell. Fixed-step simulation (sim.js) + renderer (render.js), level flow, the general store,
 // the journal of discoveries, tips, cinematics, the attract demo, the AI playthrough, scores and menus.
-import { VERSION, STEP, T, BIOMES, LEVELS, DEPTHS, UPGRADES, TYPICAL_UP, DIFFICULTY, MEDALS, RELICS, FOSSILS, WONDERS, NOTES, CREATURES, RANKS, START, STRATA, REWARDS, MAX_PERKS, variantOf } from './config.js?v=27';
-import { makeWorld, step, drainEvents, cloneWorld, carryOut } from './sim.js?v=27';
-import { Builder, injectBuilder, CAVE_SCREENS, fmtS } from './builder.js?v=27';
-import { decode, planId } from './build.js?v=27';
-import { hash, findName } from './levelgen.js?v=27';
-import { Autopilot } from './ai.js?v=27';
-import { Renderer, pickQuality, LOOKS } from './render.js?v=27';
-import { CALM } from './fx.js?v=27';
-import { Audio } from './audio.js?v=27';
-import { Input } from './input.js?v=27';
-import { Scores, NO_POST, KINDS, boardId, rushScore, flush as flushScores, startScores } from './scores.js?v=27';
-import { Recorder, Replay } from './replay.js?v=27';
-import { FROZEN } from './winter.js?v=27';
-import { Ghost, drawGhost, hideGhost } from './ghost.js?v=27';
-import { Rival, RIVALS, RIVAL0 } from './rival.js?v=27';
-import { CRITTERS, MINERALS, FISH, BUFFS, MODS, MOLE_LINES, SIGNS, comboMul, FOLK, TRADES, BUILDINGS, BUILD_COST, DOGS } from './content.js?v=27';
-import { loadRide, rideFrame, rideEvent } from './cart.js?v=27';
-import { makeRide, stepRide, drive } from './ride.js?v=27';
-import { loadCamp, campFrame, campBuilt as campShow, STOPS } from './camp.js?v=27';
-import { Hub, inject, dailyOf, dayKey } from './hub.js?v=27';
+import { VERSION, STEP, T, BIOMES, LEVELS, DEPTHS, UPGRADES, TYPICAL_UP, DIFFICULTY, MEDALS, RELICS, FOSSILS, WONDERS, NOTES, CREATURES, RANKS, START, STRATA, REWARDS, MAX_PERKS, variantOf } from './config.js?v=28';
+import { makeWorld, step, drainEvents, cloneWorld, carryOut } from './sim.js?v=28';
+import { Builder, injectBuilder, CAVE_SCREENS, fmtS } from './builder.js?v=28';
+import { decode, planId } from './build.js?v=28';
+import { hash, findName } from './levelgen.js?v=28';
+import { Autopilot } from './ai.js?v=28';
+import { Renderer, pickQuality, LOOKS } from './render.js?v=28';
+import { CALM } from './fx.js?v=28';
+import { Audio } from './audio.js?v=28';
+import { Input } from './input.js?v=28';
+import { Scores, NO_POST, KINDS, boardId, rushScore, flush as flushScores, startScores } from './scores.js?v=28';
+import { Recorder, Replay } from './replay.js?v=28';
+import { FROZEN } from './winter.js?v=28';
+import { Ghost, drawGhost, hideGhost } from './ghost.js?v=28';
+import { Rival, RIVALS, RIVAL0 } from './rival.js?v=28';
+import { CRITTERS, MINERALS, FISH, BUFFS, MODS, MOLE_LINES, SIGNS, comboMul, FOLK, TRADES, BUILDINGS, BUILD_COST, DOGS } from './content.js?v=28';
+import { loadRide, rideFrame, rideEvent } from './cart.js?v=28';
+import { makeRide, stepRide, drive } from './ride.js?v=28';
+import { DrillGame, injectBore, BORE_SCREENS } from './boreui.js?v=28';
+import { loadCamp, campFrame, campBuilt as campShow, STOPS } from './camp.js?v=28';
+import { Hub, inject, dailyOf, dayKey } from './hub.js?v=28';
 
-injectBuilder(); inject();   // the version 2 screens and HUD, added to the page before anything looks them up
+injectBuilder(); inject(); injectBore();   // the version 2 screens and HUD, added to the page before anything looks them up
 
 const Q = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
@@ -83,7 +84,9 @@ let ini = ['A', 'A', 'A'], iniOpen = false, iniFor = null, iniAt = 0;   // the l
 const G = { state: 'boot', screen: 'title', mode: 'title', W: null, run: null, acc: 0, slow: 1, slowT: 0, replay: null, clip: null, idleT: 0, demoT: 0, ap: null, paused: false, tipT: 0, findT: 0, transT: 0, levelT: 0, newMedals: [] };
 window.__gd = { G, R, A, I, VERSION, settings, journal };
 const caves = new Builder({ store, show: (n) => show(n), screen: () => G.screen, play: playCave, sound: (n, o) => A.play(n, o), medal: (k) => award(k), url: () => location.origin + location.pathname });
-const hub = new Hub({ caveBox: () => caves.box(), ghost: () => G.state === 'play' ? G.ghost : null, rival: () => G.state === 'play' ? G.rival : null, G, R, A, I, store, settings, journal, discoveries: () => discoveries(), unlocks: () => unlocks, medals: () => medals, bests: () => bests, openTo: (d) => openTo(d), startAt(d, l) { A.play('uiok'); startCampaign(d, { level: l }); }, findName,
+const drill = new DrillGame({ R, A, I, G, store, settings, fixed: FIXED, show: (n, p) => show(n, p), award: (k) => award(k), board: (k) => board(k), askIni: (...a) => askIni(...a), seed: () => (Q.has('seed') ? +Q.get('seed') : randSeed()), camp: (v) => { camp.fund += v; store.set('camp', camp); },
+  hideHud() { for (const k of ['hud', 'bossbar', 'letterbox', 'find', 'tut', 'demo-badge', 'tb-pause', 'tb-map']) $(k).classList.add('hidden'); document.querySelectorAll('.bub').forEach((b) => b.remove()); } });
+const hub = new Hub({ caveBox: () => drill.box() + caves.box(), ghost: () => G.state === 'play' ? G.ghost : null, rival: () => G.state === 'play' ? G.rival : null, G, R, A, I, store, settings, journal, discoveries: () => discoveries(), unlocks: () => unlocks, medals: () => medals, bests: () => bests, openTo: (d) => openTo(d), startAt(d, l) { A.play('uiok'); startCampaign(d, { level: l }); }, findName,
   camp: () => camp, campBuilt: () => campBuilt(), rushOpen: () => rushOpen(),
   supply: (k) => supply(k), buySupply: (k) => buySupply(k), stoneCost: () => stoneCost(), betList: () => betList(), jar: () => jar(), addJar: (v) => addJar(v), pansLeft: () => pansLeft(), usePan: () => usePan(), takings: () => takings() });
 
@@ -103,7 +106,7 @@ addEventListener('resize', resize);
 resize();
 
 // ------------------------------------------------------------------ screens
-const SCREENS = [...CAVE_SCREENS, 'title', 'depths', 'shop', 'results', 'journal', 'map', 'scores', 'medals', 'options', 'help', 'pause', 'museum', 'locker', 'report', 'pan', 'ai', 'basecamp', 'cartend', 'racecard'];
+const SCREENS = [...CAVE_SCREENS, ...BORE_SCREENS, 'title', 'depths', 'shop', 'results', 'journal', 'map', 'scores', 'medals', 'options', 'help', 'pause', 'museum', 'locker', 'report', 'pan', 'ai', 'basecamp', 'cartend', 'racecard'];
 let screenStack = [];
 function show(name, push = false) {
   if (iniOpen && name !== iniFor.scr) submitIni();
@@ -154,6 +157,7 @@ function refreshTitle() {
 // ------------------------------------------------------------------ runs and levels
 const randSeed = () => (Q.has('seed') ? +Q.get('seed') : (Date.now() ^ (Math.random() * 1e9)) >>> 0);
 function startCampaign(depth = 0, o = {}) {
+  G.newMedals = [];
   A.unlock();
   const up = { ...(TYPICAL_UP[o.mode === 'frost' ? 1 : depth] || {}) };
   const run = { cave: o.cave || null, mode: o.mode || 'campaign', diff: o.diff || settings.diff, depth, level: o.level || 0, endlessN: 0, seed: o.seed ?? randSeed(), purse: o.purse ?? (o.auto || o.cave || o.mode === 'daily' ? 0 : takeJar()), up, carry: { up }, mods: o.mods || [], daily: o.daily || null, route: [], items: [],
@@ -215,6 +219,7 @@ function startDaily() {
   startCampaign(D.depth, { level: D.level, seed: D.seed, mods: D.mods, mode: 'daily', daily: D.key, diff: 'normal' });
 }
 function startEndless(o = {}) {
+  G.newMedals = [];
   A.unlock();
   const run = { mode: 'endless', diff: o.diff || settings.diff, depth: 0, level: 0, endlessN: o.n || 0, seed: o.seed ?? randSeed(), purse: o.auto ? 0 : takeJar(), up: {}, carry: { up: {} }, auto: o.auto || null, watch: !!o.watch, medals: [], finds: 0, gold: 0, mods: [], route: [], items: [] };
   outfit(run);
@@ -240,7 +245,7 @@ function loadLevel() {
   const spec = run.cave ? { seed: parseInt(planId(run.cave.P).slice(2), 36) >>> 0 || 1, mode: 'cave', diff: 'normal', depth: run.cave.P.b, level: 1, endlessN: 0, plan: run.cave.P, carry: run.carry, mods: [] } : det ? { seed: levelSeed(run) ^ 0xd4a6, mode: 'hoard', detour: true, diff: run.diff, depth: 0, level: LEVELS, endlessN: 0, carry: { ...run.carry, lives: 0, dog: null }, mods } : { seed: levelSeed(run), mode: ['endless', 'frost', 'hoard'].includes(run.mode) ? run.mode : 'campaign', diff: run.diff, depth: run.depth, level: run.level, endlessN: run.endlessN, carry: run.mode === 'hoard' ? { ...run.carry, lives: 0 } : run.carry, mods }, W = makeWorld(spec);
   { const g = store.get('ghost', null); G.ghost = run.daily ? new Ghost(g && g.k === run.daily && g.v === VERSION && g.d.length > 40 ? g : null, { ...spec, carry: JSON.parse(JSON.stringify(run.carry)) }, levelSeed(run)) : null; G.ghostSaid = 0; G.rival = run.mode === 'race' ? new Rival(run.depth, spec, W, levelSeed(run)) : null; }
   G.caveLoot = run.cave ? W.loot.filter((l) => ['gold', 'gem', 'chest'].includes(l.k)) : null;
-  G.W = W; G.way = null; G.news = new Set(); G.after = null; G.state = 'play'; G.paused = false; G.acc = 0; G.levelT = 0; G.slow = 1; G.slowT = 0; G.replay = null; G.clip = null;
+  G.W = W; G.way = null; G.news = new Set(); G.after = null; G.state = 'play'; G.paused = false; G.acc = 0; G.levelT = 0; G.slow = 1; G.slowT = 0; if (A.ctx) A.setRate(1); G.replay = null; G.clip = null; G.medal0 = G.newMedals.length;
   rec.reset();
   R.load(W);
   G.ap = run.auto && !run.hands ? new Autopilot(run.auto, levelSeed(run) & 0xffff) : null;
@@ -329,7 +334,7 @@ function levelDone() {
   G.state = 'report'; G.after = run.daily ? () => { G.state = 'results'; run.won = true; showResults(true); } : nextLevel;
   setTimeout(() => {
     if (G.state !== 'report') return; touchUI();
-    hub.report({ last: !!run.daily || (W.boss && (W.frost || (!W.endless && W.depth >= DEPTHS - 1))), W, stars, sent: W.sent, best: run.solo ? null : before.t ? before : { t: W.t }, news: G.news, next, bet, medals: G.newMedals, label: $('level-name').textContent, name: W.boss ? (W.frost ? FROZEN.bossName : BIOMES[W.depth].bossName) + ' IS DOWN' : $('depth-name').textContent });
+    hub.report({ last: !!run.daily || (W.boss && (W.frost || (!W.endless && W.depth >= DEPTHS - 1))), W, stars, sent: W.sent, best: run.solo ? null : before.t ? before : { t: W.t }, news: G.news, next, bet, medals: G.newMedals.slice(G.medal0), label: $('level-name').textContent, name: W.boss ? (W.frost ? FROZEN.bossName : BIOMES[W.depth].bossName) + ' IS DOWN' : $('depth-name').textContent });
     show('report');
   }, FIXED ? 0 : 900);
 }
@@ -354,7 +359,7 @@ function saveDaily(W, stars) {
   const D = store.get('daily', {}), k = G.run.daily; D.days = D.days || {}; const r = D.days[k] || { s: 0, j: 0 };
   if (G.ghost) {
     if (W.score > r.s && W.score > 0) store.set('ghost', { k, v: VERSION, ...G.ghost.save(W) });
-    if (G.ghost.who === 'foreman' && W.clear && W.score > G.ghost.score) award('foreman1'); if (W.clear && W.score > G.ghost.score) { journal.life.ghost = (journal.life.ghost || 0) + 1; store.set('journal', journal); }
+    if (G.ghost.who === 'foreman' && W.clear && W.score > G.ghost.score) award('foreman1'); if (W.clear && W.score > (G.ghost.d ? G.ghost.d[G.ghost.d.length - 1] : G.ghost.score)) { journal.life.ghost = (journal.life.ghost || 0) + 1; store.set('journal', journal); }
   }
   r.s = Math.max(r.s, W.score); r.j = Math.max(r.j, stars); D.days[k] = r;
   if (D.last !== k) { D.streak = D.last === dayBefore(k) ? (D.streak || 0) + 1 : 1; D.last = k; }
@@ -364,7 +369,7 @@ function saveDaily(W, stars) {
 // the last few expeditions, for the scores screen
 function logRun(W) {
   const run = G.run, race = run && run.mode === 'race'; if (!run || run.auto || run.cave || run.logged || !W || !(race ? run.raceTotal : W.score)) return; run.logged = true;
-  const w = race ? `CLAIM RACE · BEAT ${run.beat || 0} OF 5` : W.hoard ? `DRAGON'S HOARD · ${run.won ? 'GOT AWAY' : 'TOASTED'}` : run.daily ? 'DAILY DIG' : run.mode === 'rush' ? `BOSS RUSH · ${run.won ? 'ALL FIVE' : W.depth + ' DOWN'}` : W.frost ? `FROZEN MINE · ${run.won ? 'THE KING IS DOWN' : 'LEVEL ' + (W.level + 1)}` : W.endless ? `ENDLESS · LEVEL ${W.endlessN + 1}` : run.won ? 'REACHED THE HEART' : `DEPTH ${W.depth + 1} · ${W.isBoss ? 'GUARDIAN' : 'LEVEL ' + (W.level + 1)}`;
+  const w = race ? `CLAIM RACE · BEAT ${run.beat || 0} OF 5` : W.hoard && !run.detour ? `DRAGON'S HOARD · ${run.won ? 'GOT AWAY' : 'TOASTED'}` : run.detour ? `DEPTH ${run.depth + 1} · THE DRAGON'S CAVE` : run.daily ? 'DAILY DIG' : run.mode === 'rush' ? `BOSS RUSH · ${run.won ? 'ALL FIVE' : W.depth + ' DOWN'}` : W.frost ? `FROZEN MINE · ${run.won ? 'THE KING IS DOWN' : 'LEVEL ' + (W.level + 1)}` : W.endless ? `ENDLESS · LEVEL ${W.endlessN + 1}` : run.won ? 'REACHED THE HEART' : `DEPTH ${W.depth + 1} · ${W.isBoss ? 'GUARDIAN' : 'LEVEL ' + (W.level + 1)}`;
   store.set('runs', [{ d: dayKey().slice(5), w, s: race ? run.raceTotal : W.score }, ...store.get('runs', [])].slice(0, 8));
 }
 function nextLevel() {
@@ -397,8 +402,9 @@ function toStore() {
 }
 // ------------------------------------------------------------------ the runaway cart: down to the next depth after a guardian, or for its own sake from the title
 function startCart(o) {
-  A.unlock(); $('fade').dataset.t = o.run ? 'THE CART BREAKS LOOSE' : 'CLIMB IN'; $('fade').classList.add('on'); if (!o.run) { G.state = 'between'; G.mode = 'title'; }
+  const tok = G.cartTok = {}; A.unlock(); $('fade').dataset.t = o.run ? 'THE CART BREAKS LOOSE' : 'CLIMB IN'; $('fade').classList.add('on'); if (!o.run) { G.state = 'between'; G.mode = 'title'; }
   setTimeout(() => {
+    if (G.cartTok !== tok || (!o.run && G.state !== 'between')) { $('fade').classList.remove('on'); $('fade').dataset.t = ''; return; }
     const B = BIOMES[o.biome], ai = !!(o.run && o.run.auto && !o.run.hands); G.ride = makeRide({ seed: o.seed ?? randSeed(), len: o.len || 0, biome: o.biome }); G.rideO = o; G.rideAcc = 0; G.rideIn = {}; G.rideAI = ai; G.ridePaused = false; G.rideCoin = 0;
     A.stopLoops(); show(null); $('hud').classList.add('hidden'); $('bossbar').classList.add('hidden'); $('letterbox').classList.add('hidden'); $('find').classList.add('hidden'); $('tut').classList.add('hidden'); $('demo-badge').classList.add('hidden'); document.querySelectorAll('.bub').forEach((b) => b.remove());
     G.state = 'cart'; loadRide(R, G.ride, o.biome); $('cartui').classList.remove('hidden'); $('cart-pause').classList.add('hidden'); touchUI();
@@ -635,6 +641,7 @@ addEventListener('pagehide', () => { if (iniOpen) submitIni(); });   // (a close
 // QUIT from the pause menu: a run with something on the counter gets its results
 function quitRun() {
   if (G.run && G.run.cave) { if (G.state === 'paused') caveDone(false); return; }
+  if (G.run && G.run.detour && !G.run.auto && G.W?.hoard && G.state === 'paused') { const c0 = G.run.carry.score || 0; G.W.score = c0 + Math.round((G.W.score - c0) / 2); }   // walking out on the dragon pays what being caught pays
   const W = G.W, run = G.run, k = run && kindOf(run); const pts = k === 'race' ? run.raceTotal || 0 : W ? W.score : 0;
   if (G.state !== 'paused' || !run || run.auto || !W || !(pts > 0) || !['campaign', 'endless', 'frost', 'race'].includes(k) || !board(k, run.diff).qualifies(pts)) { toTitle(); return; }
   G.paused = false; A.muffle(false); A.hush(); G.state = 'results'; $('hud').classList.add('hidden'); showResults(false, true);
@@ -1139,7 +1146,7 @@ function drawMini(W) {
 }
 function touchUI() {
   const on = I.touchOn && G.state === 'play' && G.mode !== 'demo' && !(G.run && G.run.auto && !G.run.hands);
-  hub.aiBar(G.run, I.touchOn);
+  hub.aiBar(G.state === 'cart' ? null : G.run, I.touchOn);
   $('touch').classList.toggle('hidden', !on);
   $('tb-pause').classList.toggle('hidden', !(G.state === 'play' && G.mode !== 'demo'));
   $('tb-map').classList.toggle('hidden', !(G.state === 'play' && G.mode !== 'demo' && !G.W?.isBoss));
@@ -1166,7 +1173,7 @@ function endDemo() {
 }
 function toTitle() {
   if (G.run && !G.run.auto && G.W && G.state !== 'title') { bank(G.W, false); logRun(G.W); }
-  A.hush(); A.stopLoops(); A.muffle(false); G.paused = false; G.ride = null; $('cartui').classList.add('hidden');
+  A.hush(); A.stopLoops(); A.muffle(false); G.paused = false; G.ride = null; $('cartui').classList.add('hidden'); drill.leave();
   G.state = 'title'; G.mode = 'title'; G.run = null; G.replay = null; G.rival = null;
   $('hud').classList.add('hidden'); $('bossbar').classList.add('hidden'); $('demo-badge').classList.add('hidden'); $('letterbox').classList.add('hidden'); $('find').classList.add('hidden'); $('tut').classList.add('hidden');
   // a quiet scene behind the title: the copper workings in lamp light
@@ -1178,6 +1185,7 @@ function toTitle() {
   show('title');
   A.playMusic('title'); if (A.ctx) A.setBed('amb', BIOMES[0].amb, 0.14);
   touchUI();
+  if (G.cavePending) setTimeout(() => { if (G.cavePending && G.state === 'title' && G.screen === 'title') sentCave(); }, 0);   // a cave link that came in while something else was going on
 }
 
 // ------------------------------------------------------------------ the loop
@@ -1188,9 +1196,10 @@ function tick(dt) {
   const playing = G.state === 'play' && !G.paused;
   // slow motion
   if (G.slowT > 0) { G.slowT -= dt; if (G.slowT <= 0) { G.slow = 1; if (A.ctx) A.setRate(1); } }
-  if (G.state === 'museum' || G.state === 'basecamp' || R.ride || G.replay) hideGhost(R);
+  if (G.state === 'museum' || G.state === 'basecamp' || R.ride || R.bore || G.replay) hideGhost(R);
   if (G.state === 'museum') { R.museumFrame(dt, G.museumSel); return; }
   if (G.state === 'basecamp') { campFrame(R, dt, STOPS[G.campSel]); return; }
+  if (R.bore && (G.state === 'bore' || G.state === 'borend' || G.state === 'between')) { drill.tick(dt); return; }
   if (R.ride && (G.state === 'cart' || G.state === 'cartend' || G.state === 'shop' || G.state === 'between')) { cartTick(dt); return; }
   if (G.replay) {
     const evs = G.replay.advance(dt * 0.6);
@@ -1310,6 +1319,8 @@ function act(a, el) {
   if (a === 'caves') { show('cavelist', true); return; }
   if (a === 'cave-again') { if (G.state === 'paused' && G.run && G.run.cave) { const N = G.run.cave; toTitle(); playCave(N.P, N); } return; }
   if (a.startsWith('cave-')) { caves.act(a, el); return; }
+  if (a === 'bore') { if (G.state === 'title') drill.open(); return; }
+  if (a.startsWith('bore-')) { drillAct(a, el); return; }
   switch (a) {
     case 'campaign': startCampaign(0); break;
     case 'daily': startDaily(); break;
@@ -1361,10 +1372,15 @@ function act(a, el) {
     case 'reload': location.reload(); break;
   }
 }
-function pause() { if (G.state !== 'play' || G.mode === 'demo') return; G.state = 'paused'; G.paused = true; $('pause-sub').textContent = $('depth-name').textContent + ' · ' + $('level-name').textContent; $('pause-replay').classList.toggle('hidden', !G.clip); $('pause-again').classList.toggle('hidden', !G.run.cave); $('pause').querySelector('[data-act="quit"]').textContent = G.run.cave ? 'LEAVE THE CAVE' : 'QUIT TO TITLE'; $('pause').querySelector('[data-act="map"]').classList.toggle('hidden', !!G.W.isBoss); $('pause-camp').classList.toggle('hidden', !!(G.W.boss || G.W.hoard)); { const b = $('pause-ai'), r = G.run; b.classList.toggle('hidden', !!r.solo); b.innerHTML = r.watch && !r.hands ? 'TAKE OVER<small>You dig from here</small>' : `LET THE AI PLAY<small>${r.watch ? 'Hand the pick back' : 'Watch it dig on. This run stops counting for scores'}</small>`; } A.muffle(true); if (A.ctx) A.setLoop('flare', 0, 0, 0, 0); hub.pause(G.W); show('pause'); }
+function drillAct(a, el) {
+  if (a === 'bore-go' || a === 'bore-watch') { if (G.state === 'title' || G.state === 'borend') { if (iniOpen) submitIni(); drill.start(a === 'bore-watch'); } }
+  else if (a === 'bore-shop') drill.shop(); else if (a === 'bore-shut') drill.shut(); else if (a === 'bore-buy') drill.buy(el.dataset.k); else if (a === 'bore-pause') drill.pause(); else if (a === 'bore-hands' || a === 'bore-aiset') drill.hands(); else if (a === 'bore-end') drill.endNow();
+  else if (a === 'bore-speed') { settings.aiSpeed = { 1: '2', 2: '4' }[settings.aiSpeed] || '1'; saveSettings(); applySettings(); drill.touch(); }
+}
+function pause() { if (G.state !== 'play' || G.mode === 'demo') return; G.state = 'paused'; G.paused = true; $('pause-sub').textContent = $('depth-name').textContent + ' · ' + $('level-name').textContent; $('pause-replay').classList.toggle('hidden', !G.clip); $('pause-again').classList.toggle('hidden', !G.run.cave); $('pause').querySelector('[data-act="quit"]').textContent = G.run.cave ? 'LEAVE THE CAVE' : 'QUIT TO TITLE'; $('pause').querySelector('[data-act="map"]').classList.toggle('hidden', !!G.W.isBoss); $('pause-camp').classList.toggle('hidden', !!(G.W.boss || G.W.hoard)); { const b = $('pause-ai'), r = G.run; b.classList.toggle('hidden', !!r.solo && !r.watch); b.innerHTML = r.watch && !r.hands ? 'TAKE OVER<small>You dig from here</small>' : `LET THE AI PLAY<small>${r.watch ? 'Hand the pick back' : 'Watch it dig on. This run stops counting for scores'}</small>`; } A.muffle(true); if (A.ctx) A.setLoop('flare', 0, 0, 0, 0); hub.pause(G.W); show('pause'); }
 function resume() { if (G.state !== 'paused') return; G.state = 'play'; G.paused = false; I.hold(); A.muffle(false); for (const s of SCREENS) $(s).classList.add('hidden'); G.screen = null; document.body.classList.remove('paused'); touchUI(); }
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { if (G.state === 'play' && !(G.run && G.run.watch && !G.run.hands)) pause(); else if (G.state === 'cart' && !G.rideAI && !G.ridePaused) cartPause(true); if (A.ctx) A.ctx.suspend(); }
+  if (document.hidden) { if (G.state === 'play' && !(G.run && G.run.watch && !G.run.hands)) pause(); else if (G.state === 'cart' && !G.rideAI && !G.ridePaused) cartPause(true); else if (G.state === 'bore' && !G.screen && !drill.ai) drill.pause(); if (A.ctx) A.ctx.suspend(); }
   else if (A.ctx) A.ctx.resume();
 });
 document.addEventListener('click', (e) => {
@@ -1379,13 +1395,13 @@ document.addEventListener('click', (e) => {
   const ib = e.target.closest('[data-ini]'); if (ib) { const i = +ib.dataset.ini, d = +ib.dataset.d; ini[i] = String.fromCharCode(((ini[i].charCodeAt(0) - 65 + d + 26) % 26) + 65); iniPos = i; drawIni(); return; }
 });
 document.addEventListener('input', (e) => { const r = e.target.closest('[data-set]'); if (r) { settings[r.dataset.set] = +r.value; saveSettings(); applySettings(); } });
-I.on('tap', (k) => { if (k === 'pause') { if (G.state === 'play') pause(); else if (G.state === 'paused') resume(); } if (k === 'map') { if (G.replay) endReplay(); else act('map'); } });
-I.on('pause', (by) => { if (G.screen === 'builder') { if (by === 'pad') caves.act('cave-test'); else caves.leave(); return; } if (CAVE_SCREENS.includes(G.screen)) { caveBack(); return; } if (by === 'key' && performance.now() - iniKey < 30 && G.state === 'cartend') return; if (G.state === 'cart') { cartPause(); return; } if (G.state === 'cartend') { if (G.run) act('cart-go'); else toTitle(); return; } if (G.state === 'basecamp') { toTitle(); return; } if (G.state === 'museum') { if (G.screen === 'locker') back(); else toTitle(); return; } if (G.replay) { endReplay(); return; } if (G.state === 'play') pause(); else if (G.state === 'paused' && G.screen === 'pause') resume(); else if (G.screen && !noBack()) back(); });
+I.on('tap', (k) => { if (k === 'pause') { if (G.replay) endReplay(); else if (G.state === 'play') pause(); else if (G.state === 'paused') resume(); } if (k === 'map') { if (G.replay) endReplay(); else act('map'); } });
+I.on('pause', (by) => { if (G.screen === 'builder') { if (by === 'pad') caves.act('cave-test'); else caves.leave(); return; } if (CAVE_SCREENS.includes(G.screen)) { caveBack(); return; } if (by === 'key' && performance.now() - iniKey < 30 && (G.state === 'cartend' || G.state === 'borend')) return; if (G.state === 'bore') { drill.pause(); return; } if (G.state === 'borend') { toTitle(); return; } if (G.state === 'cart') { cartPause(); return; } if (G.state === 'cartend') { if (G.run) act('cart-go'); else toTitle(); return; } if (G.state === 'basecamp') { toTitle(); return; } if (G.state === 'museum') { if (G.screen === 'locker') back(); else toTitle(); return; } if (G.replay) { endReplay(); return; } if (G.state === 'play') pause(); else if (G.state === 'paused' && G.screen === 'pause') resume(); else if (G.screen && !noBack()) back(); });
 I.on('map', () => { if (G.state === 'play' && G.mode !== 'demo') act('map'); else if (G.screen === 'map') back(); });
 for (const event of ['pointermove','focusin','wheel','scroll']) document.addEventListener(event, () => { if (G.state === 'title') G.idleT = 0; }, { passive: true, capture: true });
 I.on('any', () => { G.idleT = 0; if (G.mode === 'demo') { endDemo(); return true; } });
 const noBack = () => ['title', 'results', 'shop', 'report'].includes(G.screen) || (G.screen === 'racecard' && G.state !== 'title');   // (screens that must be answered)
-I.on('back', () => { if (G.replay) { endReplay(); return; } if (G.screen === 'builder') { caves.leave(); return; } if (CAVE_SCREENS.includes(G.screen)) { caveBack(); return; } if (G.state === 'cartend') { if (G.run) act('cart-go'); else toTitle(); return; } if (G.state === 'cart' && G.ridePaused) { act('cart-out'); return; } if (G.screen && !noBack()) back(); });
+I.on('back', () => { if (G.replay) { endReplay(); return; } if (G.screen === 'builder') { caves.leave(); return; } if (CAVE_SCREENS.includes(G.screen)) { caveBack(); return; } if (G.state === 'bore') { if (G.screen) drill.pause(); return; } if (G.state === 'borend') { toTitle(); return; } if (G.state === 'cartend') { if (G.run) act('cart-go'); else toTitle(); return; } if (G.state === 'cart' && G.ridePaused) { act('cart-out'); return; } if (G.screen && !noBack()) back(); });
 // keyboard / pad menu navigation
 function menuItems() { const scr = G.screen && $(G.screen); if (!scr) return []; return [...scr.querySelectorAll('.mbtn:not(.hidden):not([disabled]), .upg, .sec:not([disabled]), button.good:not([disabled]), .seg button, .opt input[type="range"], .mini:not([disabled]), .stone, .lock-it[data-eq], .jtabs button, .shelf .cv, #cavelist .bb')].filter((b) => b.offsetParent); }
 let iniKey = -1e9;
@@ -1394,8 +1410,8 @@ I.on('key', (k, e) => {
   if (e && e.target && e.target.tagName === 'INPUT' && e.target.type !== 'range') return;   // (typing a name or a link)
   if (G.screen === 'builder' && G.state === 'title') { if (k !== 'Escape' && k !== 'KeyP') caves.key(k, e); return; }
   if (G.state === 'cart') { if (G.ridePaused) { if (k === 'Enter' || k === 'Space') cartPause(false); else if (k === 'Backspace') act('cart-out'); return; } const m = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'jump', KeyW: 'jump', Space: 'jump', KeyK: 'jump', KeyZ: 'jump', ArrowDown: 'duck', KeyS: 'duck' }[k]; if (m) cartIn(m); return; }
-  if ((G.screen === 'results' || G.screen === 'cartend') && iniOpen) {
-    iniKey = performance.now(); if (iniKey - iniAt < 350) return;   // (a key still being hammered from the game)
+  if ((G.screen === 'results' || G.screen === 'cartend' || G.screen === 'borecard') && iniOpen) {
+    if (k !== 'Escape') iniKey = performance.now(); if (performance.now() - iniAt < 350) return;   // (a key still being hammered from the game)
     if (e && /^Key[A-Z]$/.test(k)) { ini[iniPos] = k.slice(3); iniPos = Math.min(2, iniPos + 1); drawIni(); return; }
     if (k === 'ArrowUp' || k === 'ArrowDown') { const d = k === 'ArrowUp' ? 1 : -1; ini[iniPos] = String.fromCharCode(((ini[iniPos].charCodeAt(0) - 65 + d + 26) % 26) + 65); drawIni(); return; }
     if (k === 'ArrowLeft') { iniPos = Math.max(0, iniPos - 1); drawIni(); return; }
@@ -1403,6 +1419,8 @@ I.on('key', (k, e) => {
     if (k === 'Enter' || k === 'Space') { submitIni(); return; }
     if (k === 'Backspace') { iniPos = Math.max(0, iniPos - 1); drawIni(); return; }
   }
+  if (G.state === 'bore' && !G.screen) { if (k === 'KeyT') drill.hands(); else if (drill.ai && k === 'KeyG') drillAct('bore-speed'); return; }
+  if (G.screen === 'boreshop' && (k === 'KeyE' || k === 'Backspace')) { drill.shut(); return; }
   if (G.run?.watch && G.state === 'play') {
     if (k === 'KeyT') act('ai-toggle');
     else if (k === 'KeyN' && G.ap) act('ai-skip');
@@ -1437,7 +1455,7 @@ function hallKey(k) {
   if ((k === 'Enter' || k === 'Space') && i >= 0) { it[i].click(); return true; }
   return false;
 }
-I.on('confirm', () => { if (G.screen === 'builder' && G.state === 'title') { caves.key('Enter', null); return; } if (G.state === 'cart') { if (G.ridePaused) cartPause(false); else cartIn('jump'); return; } if (G.screen === 'pan' && hub.panGrab()) return; if (G.screen === 'basecamp' || G.screen === 'museum') { if (!hallKey('Enter') && G.screen === 'basecamp') campBuild(); return; } if (iniOpen && (G.screen === 'results' || G.screen === 'cartend')) { if (performance.now() - iniAt > 700) submitIni(); return; } const items = menuItems(); const s = items.find((b) => b.classList.contains('sel')); if (s) s.click(); });
+I.on('confirm', () => { if (G.screen === 'builder' && G.state === 'title') { caves.key('Enter', null); return; } if (G.state === 'cart') { if (G.ridePaused) cartPause(false); else cartIn('jump'); return; } if (G.screen === 'pan' && hub.panGrab()) return; if (G.screen === 'basecamp' || G.screen === 'museum') { if (!hallKey('Enter') && G.screen === 'basecamp') campBuild(); return; } if (iniOpen && (G.screen === 'results' || G.screen === 'cartend' || G.screen === 'borecard')) { if (performance.now() - iniAt > 700) submitIni(); return; } const items = menuItems(); const s = items.find((b) => b.classList.contains('sel')); if (s) s.click(); });
 
 // ------------------------------------------------------------------ the version 2 screens
 // which level of a depth can be started: anything reached before, any mode of proof counts (older saves have best times)
@@ -1454,7 +1472,7 @@ async function boot() {
   checkUnlocks(true); applyLoadout();
   toTitle(); startScores(); sentCave();
   $('loading').style.opacity = 0; setTimeout(() => $('loading').remove(), 700);
-  if (Q.has('test')) { const T2 = await import('./tests.js?v=27'); T2.run({ G, R, startCampaign, startEndless, toTitle, tick, makeWorld, step }); return; }
+  if (Q.has('test')) { const T2 = await import('./tests.js?v=28'); T2.run({ G, R, startCampaign, startEndless, toTitle, tick, makeWorld, step }); return; }
   if (Q.has('autoplay')) startCampaign(+(Q.get('depth') || 0), { mode: 'autoplay', auto: 'demo', level: +(Q.get('level') || 0) });
   if (Q.has('playthrough')) startCampaign(+(Q.get('depth') || 0), { mode: 'playthrough', auto: 'demo', level: +(Q.get('level') || 0) });
   requestAnimationFrame(raf);
@@ -1468,9 +1486,9 @@ function sentCave() {
 addEventListener('hashchange', sentCave);
 // test hooks: tick(n) runs n frames at dt (drawing the last), plus helpers to start things
 Object.assign(window.__gd, {
-  caves, playCave, caveDone, sentCave,
+  caves, drill, playCave, caveDone, sentCave,
   unlocks: () => unlocks, loadout, checkUnlocks, applyLoadout, equip,
-  tick(n = 1, dt = 1 / 60, draw = true) { for (let i = 0; i < n; i++) { const d = draw || i === n - 1; if (!d) { const R0 = R.frame; R.frame = () => {}; tick(dt); R.frame = R0; } else tick(dt); } },
+  tick(n = 1, dt = 1 / 60, draw = true) { for (let i = 0; i < n; i++) { const d = draw || i === n - 1; if (!d) { const R0 = R.frame; R.frame = () => {}; drill.blind = true; tick(dt); drill.blind = false; R.frame = R0; } else tick(dt); } },
   startCampaign, startEndless, toTitle, startDemo, pause, resume, act, show,
   board, askIni, submitIni, quitRun, flushScores, startCart, cartIn, drive, hub, camp, openCamp, startRush, startRace, openRace, raceEnd, startDaily, levelDone, toStore, bank, store, supply, buySupply,
   auto(p = 'human') { if (G.run) { G.run.auto = p; G.ap = new Autopilot(p, 7); } },

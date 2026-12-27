@@ -1,7 +1,7 @@
 // The five bosses. Every attack is shown before it can hurt (W.zones with a `warn` time from RAMP.bossWarn),
 // and every boss has a moment when it is open to the pick (stuck, stunned or resting) plus a weak point that
 // dynamite can reach. Shapes the renderer draws: rect (bands, columns), circle (impact marks), curve (a swoop).
-import { BOSSES, PHYS, TOOLS, LOOT } from './config.js?v=27';
+import { BOSSES, PHYS, TOOLS, LOOT } from './config.js?v=28';
 
 const D2 = (ax, ay, bx, by) => (ax - bx) * (ax - bx) + (ay - by) * (ay - by);
 
@@ -51,7 +51,7 @@ export function bossHit(W, B, x, y, how, dmg, api, radius = 0) {
   if (B.phase === 0 && f < 0.6) { B.phase = 1; api.ev(W, 'bossphase', { x: B.x, y: B.y, phase: 1 }); }
   if (B.phase === 1 && f < 0.3) { B.phase = 2; api.ev(W, 'bossphase', { x: B.x, y: B.y, phase: 2 }); }
   if (B.hp <= 0) {
-    B.hp = 0; B.dead = true; B.deathT = 0; B.vuln = 0;
+    B.hp = 0; B.dead = true; W.doneT ??= W.t; B.deathT = 0; B.vuln = 0;
     for (const z of W.zones) z.dead = true;
     for (const p of W.proj) p.dead = true;
     for (const b of W.bats) if (b.st !== 'dead') api.killBat(W, b, W.players[0]);

@@ -5,7 +5,7 @@
 // (mirrored at random), then hazards, creatures and loot are scattered by the RAMP numbers for this level.
 // Everything is deterministic from (seed, depth, level). Boss lairs are separate hand-shaped arenas.
 // Tile rows here are world rows: y = 0 is the bottom of the map. Templates are written top-down.
-import { T, RAMP, LEVELS, RELICS, FOSSILS, WONDERS, NOTES, GEMS, LOOT, STRATA } from './config.js?v=27';
+import { T, RAMP, LEVELS, RELICS, FOSSILS, WONDERS, NOTES, GEMS, LOOT, STRATA } from './config.js?v=28';
 
 export const RW = 16, RH = 12, BORDER = 2;
 
@@ -486,7 +486,8 @@ function tryGenerate(o) {
   const rel = vaults[0] || sides[0];
   if (rel && F.relic >= 0) {
     const a = (rel.anchors && rel.anchors[0]) || [rel.x0 + 7, rel.y0 + 3];
-    M.finds.push({ kind: 'relic', id: F.relic, x: a[0] + 1, y: a[1] });
+    const free = [1, 0, 2, -1, 3, -2, 4, -3, 5, -4, 6, -5].find((q) => getT(M, a[0] + q, a[1]) === T.AIR && getT(M, a[0] + q, a[1] - 1) !== T.AIR) ?? 1;   // (never half inside a wall or on the ladder)
+    M.finds.push({ kind: 'relic', id: F.relic, x: a[0] + free, y: a[1] });
   }
   // a second vault holds a chest
   for (const v of vaults.slice(1)) { const a = (v.anchors && v.anchors[0]) || [v.x0 + 7, v.y0 + 3]; M.spawns.loot.push({ k: 'chest', x: a[0] + 1, y: a[1] }); }

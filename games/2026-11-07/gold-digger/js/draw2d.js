@@ -1,5 +1,5 @@
 // A cave as a drawing: the builder's board, its palette and the little pictures of caves. Canvas 2D, no images.
-import { SYMS, S, at, compile } from './build.js?v=27';
+import { SYMS, S, at, compile } from './build.js?v=28';
 export const INK = [
   { air: '#2a1a10', air2: '#33211a', rock: '#7a4a2a', dark: '#4b2b17', lit: '#c98a54' }, { air: '#0c2326', air2: '#12302f', rock: '#2f5a52', dark: '#1b3936', lit: '#69c0a4' },
   { air: '#1d1430', air2: '#271b3f', rock: '#594079', dark: '#36254e', lit: '#a684dd' }, { air: '#0c2130', air2: '#112c3e', rock: '#35596b', dark: '#1e3a4a', lit: '#76b4cc' }, { air: '#260c06', air2: '#33120a', rock: '#5e2c20', dark: '#371510', lit: '#dc6a3c' },

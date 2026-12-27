@@ -3,11 +3,11 @@
 //   plan: { name, b: biome 0-4, f: 1 = furnish it, w, h, s: [x, y] start lift, e: [x, y] exit lift, par: seconds (0 = not
 //           beaten by its builder yet), c: Uint8Array(w * h) of symbols }        x runs right, y runs UP, like the game
 // A lift stands on the two cells x - 1 and x; the way in comes down its shaft from above, the way out goes on down.
-import { T, SOLID, BIOMES } from './config.js?v=27';
-import { makeMap, generate, hash } from './levelgen.js?v=27';
-import { buildNav, search, nodeAt, validateLevel } from './nav.js?v=27';
-import { fallHurt } from './physics.js?v=27';
-import { rampAt } from './config.js?v=27';
+import { T, SOLID, BIOMES } from './config.js?v=28';
+import { makeMap, generate, hash } from './levelgen.js?v=28';
+import { buildNav, search, nodeAt, validateLevel } from './nav.js?v=28';
+import { fallHurt } from './physics.js?v=28';
+import { rampAt } from './config.js?v=28';
 
 // The order of this list is the share code's alphabet: only ever ADD to its end.
 //   k: name  t: tile it lays  th: thing it puts in an air cell (or in water)  g: palette group  on: floor | roof | any | water

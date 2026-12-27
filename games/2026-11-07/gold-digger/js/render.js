@@ -3,26 +3,26 @@
 // Lights are a FIXED set (helmet spot with shadows, a fill, a hemisphere and a pool of point lights that are
 // re-aimed every frame at the nearest flares, fires, lanterns, crystals and lava): their number never changes,
 // so no material ever recompiles mid-game.
-import { buildHoard, hoardLights } from './hoardview.js?v=27';
-import { RIVALS, RIVAL0 } from './rival.js?v=27';
-import { buildWinter, FROST_LOOKS, king, animKing } from './winterview.js?v=27';
+import { buildHoard, hoardLights } from './hoardview.js?v=28';
+import { RIVALS, RIVAL0 } from './rival.js?v=28';
+import { buildWinter, FROST_LOOKS, king, animKing } from './winterview.js?v=28';
 import * as THREE from '../vendor/three.module.min.js';
-import { T, SOLID, PHYS, TOOLS, GEMS, BIOMES, variantOf } from './config.js?v=27';
-import { Cave, rockMaterial } from './cavemesh.js?v=27';
-import { rockTextures, spriteTextures, waterTextures } from './textures.js?v=27';
-import { FX, CALM } from './fx.js?v=27';
-import { Post } from './post.js?v=27';
-import * as MD from './models.js?v=27';
-import { buildDecor, bake } from './decor.js?v=27';
-import { Digger, cloneBody, loadDiggerAsset } from './digger.js?v=27';
-import { FOLK } from './content.js?v=27';
-import { buildDetail } from './detail.js?v=27';
-import { buildLiving } from './living.js?v=27';
-import { buildLoose } from './loose.js?v=27';
-import { protos as rockProtos } from './detail.js?v=27';
-import { prebuild, ThingViews, Portraits } from './thingviews.js?v=27';
-import * as M2 from './models2.js?v=27';
-import { spikeMesh } from './drips.js?v=27';
+import { T, SOLID, PHYS, TOOLS, GEMS, BIOMES, variantOf } from './config.js?v=28';
+import { Cave, rockMaterial } from './cavemesh.js?v=28';
+import { rockTextures, spriteTextures, waterTextures } from './textures.js?v=28';
+import { FX, CALM } from './fx.js?v=28';
+import { Post } from './post.js?v=28';
+import * as MD from './models.js?v=28';
+import { buildDecor, bake } from './decor.js?v=28';
+import { Digger, cloneBody, loadDiggerAsset } from './digger.js?v=28';
+import { FOLK } from './content.js?v=28';
+import { buildDetail } from './detail.js?v=28';
+import { buildLiving } from './living.js?v=28';
+import { buildLoose } from './loose.js?v=28';
+import { protos as rockProtos } from './detail.js?v=28';
+import { prebuild, ThingViews, Portraits } from './thingviews.js?v=28';
+import * as M2 from './models2.js?v=28';
+import { spikeMesh } from './drips.js?v=28';
 
 export function pickQuality(name) {
   const mobile = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad/i.test(navigator.userAgent);
@@ -247,7 +247,7 @@ export class Renderer {
 
   // the realistic digger (a skinned, motion-captured body); the old built digger stands in if it fails to load
   async loadDigger() {
-    try { this.digGltf = await loadDiggerAsset('assets/digger.glb?v=27'); this.digProto = cloneBody(this.digGltf.scene); this.miners = new Map(); } catch (e) { console.warn('digger asset', e); }
+    try { this.digGltf = await loadDiggerAsset('assets/digger.glb?v=28'); this.digProto = cloneBody(this.digGltf.scene); this.miners = new Map(); } catch (e) { console.warn('digger asset', e); }
   }
   // one of the lost miners (made once each, then kept)
   miner(who) {
@@ -297,7 +297,7 @@ export class Renderer {
     this.scene.add(this.warmed);
   }
   load(W) {
-    if (this.ride) this.leaveRide();
+    if (this.ride) this.leaveRide(); if (this.bore) this.leaveBore();
     this.warmMats(); if (this.camp) { this.camp = null; this.lamp.color.set(0xffd6a0); }
     const M = W.M; this.M = M; this.W = W;
     // clear the old level
