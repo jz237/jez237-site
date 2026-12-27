@@ -1,7 +1,7 @@
 // The Dragon's Hoard, drawn: the dragon (one chain of joints for the neck, one for the tail), her gold, and her fire.
 import * as THREE from '../vendor/three.module.min.js';
-import { hdr, Kit, protoMake as make, by, cyl, sph, cone, rbox, tor } from './models.js?v=23';
-import { CALM } from './fx.js?v=23';
+import { hdr, Kit, protoMake as make, by, cyl, sph, cone, rbox, tor } from './models.js?v=24';
+import { CALM } from './fx.js?v=24';
 
 const HIDE = 0x3f1410, DARK = 0x1c0a0a, BELLY = 0x8a5c28, HORN = 0xb8a680, NECK = 8, TAIL = 9, SEG = 0.8, TS = 0.86;
 // neck angles from the hips to the head, above the horizon, for each mood
@@ -82,5 +82,5 @@ export function hoardLights(R, W, cand, t) {
   const V = R.hoard, H = W.hoard; V.candles.forEach((c, i) => cand.push({ key: 'hc' + i, x: c[0], y: c[1] + 0.3, z: c[2] + 0.9, col: [1, 0.62, 0.26], int: 9 * (0.9 + 0.1 * Math.sin(t * 9 + i * 2)), range: 9, pri: 3 }));
   if (H.eye === 'open' && V.lid > 0.4) cand.push({ key: 'deye', x: V.mouth.x - H.face * 1.2, y: V.mouth.y + 0.8, z: 1.0, col: [1, 0.66, 0.12], int: 12, range: 6, pri: 9 });
   cand.push({ key: 'dragon', x: H.x - H.face * 3.4, y: W.M.arena.floorY + 5.2, z: 3.4, col: [1, 0.66, 0.36], int: H.st === 'sleep' ? 52 : 60, range: 18, pri: 9 });
-  if (H.fire === 'blow') cand.push({ key: 'dfire', x: H.x + H.face * (2 + H.reach * 0.6), y: W.M.arena.floorY + 1.6, z: 1.4, col: [1, 0.42, 0.12], int: 60 * (0.8 + Math.random() * 0.4), range: 16, pri: 10 });
+  if (H.fire === 'blow') cand.push({ key: 'dfire', x: H.x + H.face * (2 + H.reach * 0.6), y: W.M.arena.floorY + 1.6, z: 1.4, col: [1, 0.42, 0.12], int: CALM.on ? 34 : 60 * (0.8 + Math.random() * 0.4), range: 16, pri: 10 });
 }

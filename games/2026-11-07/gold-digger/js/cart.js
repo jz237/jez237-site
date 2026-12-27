@@ -1,11 +1,11 @@
 // The runaway cart: what you see. The rules are in ride.js. The line is built from four-metre pieces laid along the path
 // just ahead of you and taken up behind you; every depth has its own rock, light and things standing beside the track.
 import * as THREE from '../vendor/three.module.min.js';
-import * as MD from './models.js?v=23';
-import * as MD2 from './models2.js?v=23';
-import { hdr, Kit, protoMake as make, PAL as C, modelRng as rng, modelFbm as fbm, box, cyl, sph, tor, cone, rbox, lump } from './models.js?v=23';
-import { CALM } from './fx.js?v=23';
-import { LANE, SEG, RIDE, at, world } from './ride.js?v=23';
+import * as MD from './models.js?v=24';
+import * as MD2 from './models2.js?v=24';
+import { hdr, Kit, protoMake as make, PAL as C, modelRng as rng, modelFbm as fbm, box, cyl, sph, tor, cone, rbox, lump } from './models.js?v=24';
+import { CALM } from './fx.js?v=24';
+import { LANE, SEG, RIDE, at, world } from './ride.js?v=24';
 
 const P2 = Math.PI / 2, obj = (x) => (x && x.group) ? x.group : x, AHEAD = 88;
 const LOOK = [
@@ -90,7 +90,7 @@ export function loadRide(R, o, biome) {
 export function leaveRide(R) {
   const V = R.ride; if (!V) return; R.ride = null; R.camera.fov = V.fov; R.camera.up.set(0, 1, 0); R.camera.updateProjectionMatrix();
   const d = R.player && R.player.dig; if (d) { d.root.scale.y = d.root.scale.x; (V.home || R.scene).add(d.root); }
-  V.wallM.dispose(); V.floorM.dispose(); for (const g of [...V.shells, ...V.floors, V.mouth]) g.dispose(); R.level.remove(V.G);
+  V.wallM.dispose(); V.floorM.dispose(); for (const g of [...V.shells, ...V.floors, V.mouth]) g.dispose(); for (const m of [V.coins, V.pit, V.wind]) { m.geometry.dispose(); m.material.dispose(); } V.coins.dispose(); for (const k in V) if (/^pil\d/.test(k)) (V[k].geometry || V[k]).dispose?.(); R.level.remove(V.G);
   R.lamp.color.set(0xffd6a0);
 }
 const place = (o, g, s) => { const a = at(o, s - SEG / 2), b = at(o, s + SEG / 2), dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2]; g.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); g.rotation.order = 'YZX'; g.rotation.set(0, Math.atan2(-dz, dx), Math.asin(dy / Math.hypot(dx, dy, dz))); };

@@ -1,13 +1,13 @@
 // Draws everything in W.things (things.js): views, lights, idle life and the effects of what happens to them, plus the
 // pit canary, the power-up glow round the digger, and small portraits of critters, minerals and fish for the journal.
-import * as WV from './winterview.js?v=23';
+import * as WV from './winterview.js?v=24';
 import * as THREE from '../vendor/three.module.min.js';
-import * as M2 from './models2.js?v=23';
-import * as MD from './models.js?v=23';
-import { cupPose } from './cups.js?v=23';
-import { zipAt } from './zip.js?v=23';
-import { CALM } from './fx.js?v=23';
-import { BUFFS, CRITTERS, MINERALS, FISH, FOLK, TRADES } from './content.js?v=23';
+import * as M2 from './models2.js?v=24';
+import * as MD from './models.js?v=24';
+import { cupPose } from './cups.js?v=24';
+import { zipAt } from './zip.js?v=24';
+import { CALM } from './fx.js?v=24';
+import { BUFFS, CRITTERS, MINERALS, FISH, FOLK, TRADES } from './content.js?v=24';
 
 const obj3 = () => ({ group: new THREE.Group() });
 const FARX = 24, FARY = 16;                       // further from the camera than this a thing is not drawn (never on screen)
@@ -22,7 +22,7 @@ const BUILD = {
   lamp: () => M2.lampPost(), critter: (t) => M2.critter(t.sp), rat: () => M2.packRat(), chimes: () => M2.chimes(), chute: () => M2.chute(), shrine: () => M2.shrine(),
   trader: (t) => { const m = M2.trader(); m.wares = t.wares.map((w) => { const g = new THREE.Group(), i = obj(M2.ware(w.k)); g.add(i); g.position.set(w.x - t.x, 0.9, 0.08); m.group.add(g); return g; }); return m; },
   sign: (t) => M2.signpost(t.dir), cart: () => MD.cart(), geode: (t) => M2.geodeShut(MINERALS[t.sp][2], t.v), buff: (t) => M2.buffOrb(t.b, BUFFS[t.b].hex), bounce: () => M2.bounceCap(), wisp: () => M2.wisp(),
-  miner: (t, R) => { const d = R.miner(t.who); return { group: d.root, dig: d }; }, bell: () => M2.bellPost(), mimic: () => M2.mimic(), dog: (t) => M2.mineDog(t.coat), sniff: () => obj3(), gift: (q) => ({ group: WV.gift(q.hue) }), snowman: () => WV.snowman(), xtree: () => WV.greatTree(), idol: () => M2.idol(), boulder: () => M2.boulder(), drill: () => M2.steamDrill(), spider: (t) => M2.spider(SPC[t.b]),
+  miner: (t, R) => { const d = R.miner(t.who); d.root.visible = true; return { group: d.root, dig: d }; }, bell: () => M2.bellPost(), mimic: () => M2.mimic(), dog: (t) => M2.mineDog(t.coat), sniff: () => obj3(), gift: (q) => ({ group: WV.gift(q.hue) }), snowman: () => WV.snowman(), xtree: () => WV.greatTree(), idol: () => M2.idol(), boulder: () => M2.boulder(), drill: () => M2.steamDrill(), spider: (t) => M2.spider(SPC[t.b]),
   cups: () => M2.cupTable(),
   zip: (t) => M2.zipLine(Array.from({ length: 13 }, (_, i) => { const [x, y] = zipAt(t, i / 12); return [x - t.x, y - t.y, 0]; }), t.bx - t.x, t.by - t.y),
   rod: () => { const m = M2.rodStand(); m.bob = M2.bobber(); m.group.add(m.bob); return m; }, tnt: () => M2.tnt(),

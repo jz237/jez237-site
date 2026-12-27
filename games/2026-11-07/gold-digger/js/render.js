@@ -3,25 +3,25 @@
 // Lights are a FIXED set (helmet spot with shadows, a fill, a hemisphere and a pool of point lights that are
 // re-aimed every frame at the nearest flares, fires, lanterns, crystals and lava): their number never changes,
 // so no material ever recompiles mid-game.
-import { buildHoard, hoardLights } from './hoardview.js?v=23';
-import { buildWinter, FROST_LOOKS, king, animKing } from './winterview.js?v=23';
+import { buildHoard, hoardLights } from './hoardview.js?v=24';
+import { buildWinter, FROST_LOOKS, king, animKing } from './winterview.js?v=24';
 import * as THREE from '../vendor/three.module.min.js';
-import { T, SOLID, PHYS, TOOLS, GEMS, BIOMES, variantOf } from './config.js?v=23';
-import { Cave, rockMaterial } from './cavemesh.js?v=23';
-import { rockTextures, spriteTextures, waterTextures } from './textures.js?v=23';
-import { FX, CALM } from './fx.js?v=23';
-import { Post } from './post.js?v=23';
-import * as MD from './models.js?v=23';
-import { buildDecor, bake } from './decor.js?v=23';
-import { Digger, cloneBody, loadDiggerAsset } from './digger.js?v=23';
-import { FOLK } from './content.js?v=23';
-import { buildDetail } from './detail.js?v=23';
-import { buildLiving } from './living.js?v=23';
-import { buildLoose } from './loose.js?v=23';
-import { protos as rockProtos } from './detail.js?v=23';
-import { prebuild, ThingViews, Portraits } from './thingviews.js?v=23';
-import * as M2 from './models2.js?v=23';
-import { spikeMesh } from './drips.js?v=23';
+import { T, SOLID, PHYS, TOOLS, GEMS, BIOMES, variantOf } from './config.js?v=24';
+import { Cave, rockMaterial } from './cavemesh.js?v=24';
+import { rockTextures, spriteTextures, waterTextures } from './textures.js?v=24';
+import { FX, CALM } from './fx.js?v=24';
+import { Post } from './post.js?v=24';
+import * as MD from './models.js?v=24';
+import { buildDecor, bake } from './decor.js?v=24';
+import { Digger, cloneBody, loadDiggerAsset } from './digger.js?v=24';
+import { FOLK } from './content.js?v=24';
+import { buildDetail } from './detail.js?v=24';
+import { buildLiving } from './living.js?v=24';
+import { buildLoose } from './loose.js?v=24';
+import { protos as rockProtos } from './detail.js?v=24';
+import { prebuild, ThingViews, Portraits } from './thingviews.js?v=24';
+import * as M2 from './models2.js?v=24';
+import { spikeMesh } from './drips.js?v=24';
 
 export function pickQuality(name) {
   const mobile = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad/i.test(navigator.userAgent);
@@ -241,12 +241,12 @@ export class Renderer {
   solidAt(x, y) { const M = this.M; if (!M) return false; const tx = Math.floor(x), ty = Math.floor(y); if (tx < 0 || ty < 0 || tx >= M.w || ty >= M.h) return true; return SOLID[M.tiles[ty * M.w + tx]] === 1; }
   flash(x, y, z, intensity, color, dur, range = 16) {
     const F = this.flashes[this.fi]; this.fi = (this.fi + 1) % this.flashes.length;
-    F.l.position.set(x, y, z); F.l.color.set(color); F.l.distance = range; F.t = dur; F.max = dur; F.i0 = intensity;
+    F.l.position.set(x, y, z); F.l.color.set(color); F.l.distance = range; F.t = dur; F.max = dur; F.i0 = intensity * (CALM.on ? 0.35 : 1);
   }
 
   // the realistic digger (a skinned, motion-captured body); the old built digger stands in if it fails to load
   async loadDigger() {
-    try { this.digGltf = await loadDiggerAsset('assets/digger.glb?v=23'); this.digProto = cloneBody(this.digGltf.scene); this.miners = new Map(); } catch (e) { console.warn('digger asset', e); }
+    try { this.digGltf = await loadDiggerAsset('assets/digger.glb?v=24'); this.digProto = cloneBody(this.digGltf.scene); this.miners = new Map(); } catch (e) { console.warn('digger asset', e); }
   }
   // one of the lost miners (made once each, then kept)
   miner(who) {
@@ -552,10 +552,10 @@ export class Renderer {
     this.r.setClearColor(new THREE.Color(0.035, 0.026, 0.02), 1);
     this.fx.setLook(look);
     const G = new THREE.Group(); this.level.add(G);
-    const stone = new THREE.MeshStandardMaterial({ map: this.tex.rock.alb, color: 0x9a8670, roughness: 0.9 });
-    this.tex.rock.alb.repeat.set(6, 2);
+    if (!this.hallRock) { this.hallRock = this.tex.rock.alb.clone(); this.hallRock.wrapS = this.hallRock.wrapT = THREE.RepeatWrapping; this.hallRock.repeat.set(6, 2); this.hallRock.needsUpdate = true; }   // (its own tiling: the cart's tunnels use the same picture)
+    const stone = new THREE.MeshStandardMaterial({ map: this.hallRock, color: 0x9a8670, roughness: 0.9 });
     const N = 8, gap = 8;
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(N * gap + 16, 16), new THREE.MeshStandardMaterial({ map: this.tex.rock.alb, color: 0x6e5d4c, roughness: 0.95 }));
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(N * gap + 16, 16), new THREE.MeshStandardMaterial({ map: this.hallRock, color: 0x6e5d4c, roughness: 0.95 }));
     floor.rotation.x = -Math.PI / 2; floor.position.set((N - 1) * gap / 2, 0, -1); floor.receiveShadow = true; G.add(floor);
     const wall = new THREE.Mesh(new THREE.PlaneGeometry(N * gap + 16, 12), stone); wall.position.set((N - 1) * gap / 2, 5, -4.6); wall.receiveShadow = true; G.add(wall);
     const ceil = new THREE.Mesh(new THREE.PlaneGeometry(N * gap + 16, 16), stone); ceil.rotation.x = Math.PI / 2; ceil.position.set((N - 1) * gap / 2, 7.5, -1); G.add(ceil);
@@ -628,7 +628,8 @@ export class Renderer {
     // the camera drifts to the chosen alcove; the digger walks over to look
     Mu.camX += (A.x - Mu.camX) * (1 - Math.exp(-dt * 3));
     const cam = this.camera;
-    cam.position.set(Mu.camX + Math.sin(t * 0.25) * 0.4, 2.0, 6.0); cam.lookAt(Mu.camX, 0.15, -2.4);
+    const back = Math.max(0, Math.min(9.5, 2.95 / (0.3443 * cam.aspect) - 8.2));   // a tall screen stands further off, to see all three plinths
+    cam.position.set(Mu.camX + Math.sin(t * 0.25) * 0.4, 2.0 + back * 0.12, 6.0 + back); cam.lookAt(Mu.camX, 0.15, -2.4);
     const pl = this.player; if (Mu.digX == null) Mu.digX = pl.root.position.x;
     const px = Mu.digX, want = A.x - 3.35;   // by the timber post, out of the way of the plinths
     const walking = Math.abs(want - px) > 0.05;

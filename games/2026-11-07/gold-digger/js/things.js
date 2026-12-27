@@ -2,13 +2,13 @@
 // crystals, an ore chute, a shrine, the mole trader, a mine cart, geodes, power-ups, a will-o'-the-wisp, a fishing
 // rod, contracts and level events. Plain data in W.things, stepped with the simulation, so replays stay exact.
 // Everything random here draws from its own stream (W.trs): adding a crate never moves a bat.
-import { T, PHYS, LOOT } from './config.js?v=23';
-import { CRITTERS, CRITTERS_PER, MINERALS, FISH, BUFFS, BUFF_KEYS, WARES, SIGNS, MOLE_LINES, JOBS, EVENTS, COMBO_T, comboMul, FOLK } from './content.js?v=23';
-import { tileAt, solidT, standable, fallHurt } from './physics.js?v=23';
-import { slotX, cupPrize, dealCups, guessCup, stepCups } from './cups.js?v=23';
-import { placeZip, startZip } from './zip.js?v=23';
-import { placeWinter, stepWinter, snowmanHit, lightTree, FROZEN } from './winter.js?v=23';
-import { buildNav, search, pathTo, nodeAt, K_STAND } from './nav.js?v=23';
+import { T, PHYS, LOOT, DIFFICULTY } from './config.js?v=24';
+import { CRITTERS, CRITTERS_PER, MINERALS, FISH, BUFFS, BUFF_KEYS, WARES, SIGNS, MOLE_LINES, JOBS, EVENTS, COMBO_T, comboMul, FOLK } from './content.js?v=24';
+import { tileAt, solidT, standable, fallHurt } from './physics.js?v=24';
+import { slotX, cupPrize, dealCups, guessCup, stepCups } from './cups.js?v=24';
+import { placeZip, startZip } from './zip.js?v=24';
+import { placeWinter, stepWinter, snowmanHit, lightTree, FROZEN } from './winter.js?v=24';
+import { buildNav, search, pathTo, nodeAt, K_STAND } from './nav.js?v=24';
 
 const trnd = (W) => { W.trs = (W.trs + 0x6D2B79F5) >>> 0; let t = W.trs; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const tr = (W, a, b) => a + (b - a) * trnd(W);
@@ -114,7 +114,7 @@ export function placeThings(W, seed) {
     const n = 3 + (d > 1 ? 1 : 0), seq = []; for (let k = 0; k < n; k++) { let v = ti(W, 3); if (k && v === seq[k - 1] && trnd(W) < 0.7) v = (v + 1) % 3; seq.push(v); }
     add('chimes', p.x, p.y, { xs: [p.x - 1.6, p.x, p.x + 1.6], seq, prog: 0, lit: -1, cd: 0 });
   }
-  if ((E === 'market' || lv === 1 || trnd(W) < 0.35) && (p = big(5, 3))) {
+  if ((E === 'market' || lv === 1 || trnd(W) < 0.35) && (p = big(5, 3) || (E === 'market' && (take(open, 5, { head: 3, fix: true }) || take(open, 4, { head: 3, fix: true }))))) {
     const keys = shuffled(Object.keys(WARES)).slice(0, 3), half = E === 'market' ? 0.5 : 1, hag = hasPerk(W.players[0], 'haggler') ? 0.75 : 1;
     add('trader', p.x, p.y, { line: ti(W, MOLE_LINES.length), wares: keys.map((k, i) => ({ k, x: p.x - 1.4 + i * 1.4, cost: round50(WARES[k].cost * (1 + d * 0.15) * half * hag), sold: false })) });
   }
@@ -168,7 +168,7 @@ export function placeThings(W, seed) {
   }
   // --- pack rats and the wisp
   const rats = E === 'rats' ? 2 : trnd(W) < 0.55 ? 1 : 0;
-  for (let k = 0; k < rats; k++) if ((p = take(mid, 3, { main: true }) || take(mid, 3))) add('rat', p.x, p.y, { hp: 4, dir: 1, run: 0, cd: 0, vy: 0 });
+  for (let k = 0; k < rats; k++) if ((p = take(mid, 3, { main: true }) || take(mid, 3) || (E === 'rats' && (take(mid, 1) || take(open, 1))))) add('rat', p.x, p.y, { hp: 4, dir: 1, run: 0, cd: 0, vy: 0 });
   if (!first && trnd(W) < 0.5 && (p = take(open, 1))) add('wisp', p.x, p.y + 1.2, { hy: p.y + 1.2, vx: 0, vy: 0 });
   // --- 2.2: a lost miner somewhere off the straight way down, the foreman's bell, and now and then a gilded creature
   // (all placed last, so nothing above ever moves)
@@ -193,6 +193,8 @@ export function placeThings(W, seed) {
     for (let k = 0; k < 3; k++) if ((p = take(shuffled(mid).slice(0, 3), 1) || take(mid, 1))) add('sniff', p.x, p.y, {});
     add('dog', M.start.x - 0.45, M.start.y, { st: 'cage', coat: W.dog, face: 1, vx: 0, vy: 0, md: 0, tr: [], seen: [] });
   }
+  // a level never promises what found no room to stand
+  if ((E === 'market' && !W.things.some((t) => t.k === 'trader')) || (E === 'rats' && !W.things.some((t) => t.k === 'rat'))) W.levelEvent = null;
   makeJobs(W);
 }
 
@@ -208,7 +210,7 @@ function goldRun(M, x, y) {
 }
 
 // ------------------------------------------------------------------ contracts
-export function jobText(j) { const t = JOBS[j.k].t; return (j.n === 1 ? t.replace('discoveries', 'discovery').replace(/(lanterns|critters|geodes|creatures|veins)$/, (w) => w.slice(0, -1)) : t).replace('#', j.k === 'quick' ? `${Math.floor(j.n / 60)}:${String(j.n % 60).padStart(2, '0')}` : j.n.toLocaleString('en-US')); }
+export function jobText(j) { const t = j.k === 'quick' && j.boss ? 'Beat the guardian within #' : JOBS[j.k].t; return (j.n === 1 ? t.replace('discoveries', 'discovery').replace(/(lanterns|critters|geodes|creatures|veins)$/, (w) => w.slice(0, -1)) : t).replace('#', j.k === 'quick' ? `${Math.floor(j.n / 60)}:${String(j.n % 60).padStart(2, '0')}` : j.n.toLocaleString('en-US')); }
 function makeJobs(W) {
   const count = (k) => W.things.filter((t) => t.k === k).length, M = W.M;
   const d = W.endless ? Math.min(4, Math.floor(W.endlessN / 3)) : W.depth, pool = [];
@@ -223,7 +225,9 @@ function makeJobs(W) {
   for (const k of ['chime', 'rat', 'cart', 'shrine', 'chute', 'zip', 'cups']) if (count(k === 'chime' ? 'chimes' : k)) J(k, 1, k === 'chime' ? 1.3 : 0.9);
   if (count('rod')) J('fish', 1);
   const gold = W.loot.reduce((a, l) => a + (l.k === 'gold' || l.k === 'gem' ? l.v : l.k === 'chest' ? l.v : 0), 0);
-  if (gold > 1500) J('gold', round50(gold * 0.8));
+  // (what a chest itself pays is not "gathered", only what spills from it; and the counter runs at the difficulty's rate)
+  const spill = W.loot.reduce((a, l) => a + (l.k === 'gold' || l.k === 'gem' ? l.v : l.k === 'chest' ? 500 : 0), 0);
+  if (gold > 1500) J('gold', round50(spill * 0.8 * (DIFFICULTY[W.diff] || DIFFICULTY.normal).score));
   J('streak', 8 + 2 * d); J('explore', 55 + 5 * ti(W, 4));
   const f = W.finds.length; if (f >= 2) J('finds', Math.min(3, f - 1));
   const beasts = W.bats.length + W.crawlers.length; if (beasts >= 5) J('kills', Math.max(3, Math.round(beasts * 0.45)));
@@ -239,7 +243,7 @@ function makeJobs(W) {
   }
   W.jobs = out.map((j) => job(W, j, d));
 }
-const job = (W, j, d) => ({ k: j.k, n: j.n, have: 0, done: false, g: round50(JOBS[j.k].g * (1 + d * 0.3)) });
+const job = (W, j, d) => ({ k: j.k, n: j.n, have: 0, done: false, boss: W.isBoss ? 1 : 0, g: round50(JOBS[j.k].g * (1 + d * 0.3)) });
 function jobHave(W, j) {
   const t = W.tally, s = W.stats;
   switch (j.k) {
@@ -398,7 +402,7 @@ export function blastThings(W, x, y, r, api) {
     else if (t.k === 'mimic') mimicHit(W, t, W.players[0], api, 4);
     else if (t.k === 'boulder' && t.st !== 'warn') { t.turns = 9; t.st = 'gone'; t.t = 0; api.ev(W, 'boulderend', { x: t.x, y: t.y + 0.85, how: 'cut', clean: false, v: 0 }); }
     else if (t.k === 'spider') spiderHit(W, t, api, 3);
-    else if (t.k === 'cart' && t.st === 'idle') { t.st = 'roll'; t.dir = t.x > x ? 1 : -1; t.v = 3; }
+    else if (t.k === 'cart' && t.st === 'idle') { t.st = 'roll'; t.dir = t.x > x ? 1 : -1; t.v = 3; W.tally.cart++; }
   }
 }
 // the floor under it was dug away
@@ -800,7 +804,7 @@ export function updateThings(W, dt, P, api) {
       case 'bounce':
         t.sq = Math.max(0, t.sq - dt * 2.5);
         if (alive && P.vy < -1.5 && Math.abs(dx) < 0.72 && py > t.y && py < t.y + 0.7) {
-          P.vy = 15.4; P.ground = false; P.peakY = P.y; P.y = Math.max(P.y, t.y + 0.55); t.sq = 1; W.tally.bounce++; P.jumpHeld = true; P.boing = W.n;
+          P.vy = 15.4; P.soft = 1; P.ground = false; P.peakY = P.y; P.y = Math.max(P.y, t.y + 0.55); t.sq = 1; W.tally.bounce++; P.jumpHeld = true; P.boing = W.n;
           api.ev(W, 'bounce', { x: t.x, y: t.y + 0.5 });
           if (!t.paid) { t.paid = 1; for (let k = 0; k < 4; k++) W.loot.push({ id: W.uid++, k: 'gold', x: t.x, y: t.y + 1.4 + k * 0.7, v: 60, got: false, fly: false, ex: 1 }); }
         }

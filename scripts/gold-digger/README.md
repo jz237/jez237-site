@@ -9,6 +9,9 @@ Game: `games/2026-11-07/gold-digger/` (three.js, plain ES modules, every local i
 | `replay_check.mjs [runs]` | records autopilot runs, replays clips around deaths/random ticks, compares the world exactly |
 | `autopilot_check.mjs [minutes]` | demo autopilot plays the whole campaign like AI PLAYTHROUGH (store buys, retries) |
 | `console_check.mjs [baseUrl]` | headless Edge: `?test=1` self-test, frames of every depth/guardian, phone layouts, demo, playthrough→store→depth 2, game over initials, shader programs flat, no console errors, no score POSTs (`ONLY=test,frames,demo,playthrough,title`) |
+| `score_check.mjs` | headless Edge against the real `workers/game-scores` code in memory: saving by touch and keyboard, no network, a busy service, quitting, all seven kinds of board |
+| `rules_check.mjs` | Node, seconds: rules that once went wrong (hoard lift, gated vaults, event promises, hearts after a guardian, mushrooms, the gold medal, the hook) |
+| `screens_check.mjs` | headless Edge: double presses, gamepad reach, sounds left running, REDUCED flashes, graphics memory between screens |
 | `float_check.mjs [baseUrl]` | headless Edge, every level at high (sculpted) + medium (phone) quality: every prop's feet (rock pieces, drips, living growth, settled props' contact points via `globalThis.__gdAudit`) within 3 cm of the DRAWN rock, kickables on the floor, the exact surface query agrees with a THREE raycast, the digger's soles on the floor |
 | `dig_check.mjs [baseUrl]` | the physical cave: in the sim five blows open plain rock, bedrock only clinks, a beetle whose floor goes drops; in headless Edge (high + medium) blows dent the drawn rock and the dents go with the cell, rubble and knocked lane props come to rest ON the drawn floor within 5 s, blasting the rock under a prop drops it onto the floor below, nothing leaves the world, no new shader programs, no page errors |
 | `gen_audio.py` / `process_audio.py` | ElevenLabs SFX/music/voice → `audio/`, `music/`, `voice/` (key read from the Windows user env, never printed) |
@@ -36,3 +39,11 @@ Test hooks: `window.__gd` (`tick(n, dt, draw)`, `startCampaign(depth, {level, au
 - `loot.ex` marks gold that an attraction adds; it scores and spends as usual but is left out of the level's "gold found" count (`stats.goldGot`).
 - The dog, the dragon and the hook's line are synthesised in `audio.js` (`voiceDog`, `voiceDragon`); there are no files for them.
 - Difficulty lives in `RAMP` only, and a self-test insists that every threat rises from depth to depth. Judge the last depth on 120 trials, not 40: the clear rate moves by 7 points either way.
+
+## 2.3: world boards
+
+- `js/scores.js` `KINDS` lists the boards (expedition, endless, daily, rush, hoard, frost, cart); `boardId()` names them on the shared `game-scores` service, which takes any id and needs no change for a new one.
+- A score goes into `gd.outbox` first and leaves it only when the service has confirmed it; the service takes one post per board per minute, so a second one waits. Its `submissionId` stops doubles.
+- Boss Rush is a time, and boards only sort upwards, so it is sent as `rushScore(t)` and shown as a time again.
+- Leaving any screen with open initials saves them (`show()`), and quitting a run with a score goes through the results. Never add a way out that skips `show()`.
+- `Renderer.flash` is the one place that softens light for FLASHES: REDUCED.

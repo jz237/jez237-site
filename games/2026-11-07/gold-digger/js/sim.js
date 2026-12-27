@@ -2,16 +2,16 @@
 // checks reproduce a run exactly. No rendering, no Math.random: every random number comes from W.rs.
 // Events for sound, effects and the HUD go into W.ev and are drained by the game each frame.
 import { T, SOLID, PHYS, TOOLS, STEP, PICK_HP, BLASTABLE, DIG, LOOT, GEMS, START, LIFE_EVERY, LEVELS, DEPTHS, BIOMES, BOSSES,
-  rampAt, endlessRamp, applyDiff, DIFFICULTY } from './config.js?v=23';
-import { tileAt, solidT, makeBody, stepBody, fallHurt, boxOverlapsTile, EPS } from './physics.js?v=23';
-import { generate, bossArena, makeMap, hash, findName } from './levelgen.js?v=23';
-import { validateLevel } from './nav.js?v=23';
-import { updateBoss, makeBoss, bossHit } from './boss.js?v=23';
-import { hoardArena, makeHoard, stepHoard, HOARD } from './dragon.js?v=23';
-import { stepZip } from './zip.js?v=23';
-import { stepHook } from './hook.js?v=23';
-import { onIce, snowHit, crackIce, FROZEN } from './winter.js?v=23';
-import { placeThings, updateThings, strikeThings, blastThings, loosen, useThing, goldGain, finishJobs, modRamp, lampNear } from './things.js?v=23';
+  rampAt, endlessRamp, applyDiff, DIFFICULTY } from './config.js?v=24';
+import { tileAt, solidT, makeBody, stepBody, fallHurt, boxOverlapsTile, EPS } from './physics.js?v=24';
+import { generate, bossArena, makeMap, hash, findName } from './levelgen.js?v=24';
+import { validateLevel } from './nav.js?v=24';
+import { updateBoss, makeBoss, bossHit } from './boss.js?v=24';
+import { hoardArena, makeHoard, stepHoard, HOARD } from './dragon.js?v=24';
+import { stepZip } from './zip.js?v=24';
+import { stepHook } from './hook.js?v=24';
+import { onIce, snowHit, crackIce, FROZEN } from './winter.js?v=24';
+import { placeThings, updateThings, strikeThings, blastThings, loosen, useThing, goldGain, finishJobs, modRamp, lampNear } from './things.js?v=24';
 
 export { STEP };
 export const rnd = (W) => { W.rs = (W.rs + 0x6D2B79F5) >>> 0; let t = W.rs; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -260,7 +260,7 @@ export function step(W, dt = STEP) {
       if (Math.abs(P.x - (d.x + 0.5)) < 1.25 && P.y >= d.y0 - 0.5 && P.y <= d.y1) {
         d.open = true;
         for (let y = d.y0; y <= d.y1; y++) setTile(W, d.x, y, T.AIR);
-        ev(W, 'door', { x: d.x + 0.5, y: d.y0 + 1.5 });
+        ev(W, 'door', { x: d.x + 0.5, y: d.y0 + 1.5 }); for (let y = d.y0; y <= d.y1; y++) secretAt(W, d.x, y);
       }
     }
     // crumbling ledges under the feet
@@ -274,7 +274,7 @@ export function step(W, dt = STEP) {
       }
     }
     // the exit cage
-    if (X && X.state === 'idle' && P.ground && P.onLift === 0 && !P.dead && (!W.hoard || (W.hoard.got && Math.abs(P.vx) < 0.8))) {
+    if (X && X.state === 'idle' && P.ground && P.onLift === 0 && !P.dead && (!W.hoard || ((W.hoard.got || W.hoard.woke) && Math.abs(P.vx) < 0.8))) {
       X.standT += dt;
       if (X.standT > 0.55) { X.state = 'down'; X.t = 0; ev(W, 'cagego', { x: M.exit.x, y: M.exit.y }); }
     } else if (X && X.state === 'idle') X.standT = 0;
@@ -424,7 +424,7 @@ function breakTile(W, x, y, how) {
   if (t === T.VEIN) {
     if (W.tally) W.tally.veins++;
     const n = 2 + Math.floor(rnd(W) * 3) + (W.players[0].perks.includes('luckypick') ? 1 : 0);
-    for (let k = 0; k < n; k++) W.loot.push({ id: W.uid++, k: 'gold', x: x + 0.5, y: y + 0.3, vx: rr(W, -2.5, 2.5), vy: rr(W, 2, 5), v: Math.round(rr(W, 40, 90) / 5) * 5, fly: true, got: false, t: 0 });
+    for (let k = 0; k < n; k++) W.loot.push({ id: W.uid++, k: 'gold', x: x + 0.5, y: y + 0.3, vx: rr(W, -2.5, 2.5), vy: rr(W, 2, 5), v: Math.round(rr(W, 40, 90) / 5) * 5, fly: true, got: false, t: 0, ex: 1 });
   }
   if (t === T.GEMV) {
     const g = Math.floor(rnd(W) * GEMS.length);
@@ -436,12 +436,7 @@ function breakTile(W, x, y, how) {
   if (t === T.SOFT) for (const f of W.finds) if (f.kind === 'cache' && !f.got && Math.floor(f.x) === x && Math.floor(f.y) === y) gotFind(W, f, W.players[0]);
   // a broken seal on a vault: the room behind is a secret
   if ((t === T.SOFT || t === T.HARD) && !W.secretAt) W.secretAt = {};
-  if (t === T.SOFT || t === T.HARD || t === T.DOOR) {
-    for (const c of M.rooms) {
-      if (c.kind !== 'vault' || c.foundSecret) continue;
-      if (x >= c.x0 - 1 && x <= c.x0 + 16 && y >= c.y0 && y < c.y0 + 12) { c.foundSecret = true; W.stats.secrets++; addScore(W, LOOT.secret, x, y); W.found.push({ kind: 'secret', id: c.rx + c.ry * 16 }); ev(W, 'secret', { x: x + 0.5, y: y + 0.5 }); }
-    }
-  }
+  if (t === T.SOFT || t === T.HARD || t === T.DOOR) secretAt(W, x, y);
   // what stood on it may fall (stalactites hang from it, loot lies on it)
   for (const s of W.stalac) if (s.st === 'idle' && Math.floor(s.x) === x && Math.floor(s.y0) === y) { s.st = 'fall'; s.vy = 0; }
 }
@@ -716,7 +711,7 @@ function gotFind(W, f, P) {
   if (f.kind === 'map') W.mapFound = true;
   if (f.kind === 'cache') {
     // the chest bursts open where the X was
-    for (let k = 0; k < 7; k++) W.loot.push({ id: W.uid++, k: 'gold', x: f.x, y: f.y + 1, vx: rr(W, -2.8, 2.8), vy: rr(W, 4, 7.5), v: 150, fly: true, got: false, t: 0 });
+    for (let k = 0; k < 7; k++) W.loot.push({ id: W.uid++, k: 'gold', x: f.x, y: f.y + 1, vx: rr(W, -2.8, 2.8), vy: rr(W, 4, 7.5), v: 150, fly: true, got: false, t: 0, ex: 1 });
     const g = Math.floor(rnd(W) * GEMS.length);
     W.loot.push({ id: W.uid++, k: 'gem', gem: g, x: f.x, y: f.y + 1, vx: rr(W, -1, 1), vy: 6.5, v: GEMS[g].v, fly: true, got: false, t: 0 });
   }
@@ -732,6 +727,7 @@ function updatePickups(W, dt, P) {
   const alive = !P.dead && !P.inCage;
   for (const l of W.loot) {
     if (l.got) continue;
+    if (l.hk && !P.hook) { l.hk = 0; l.fly = true; l.vx = l.vy = 0; l.t = 0.4; l.rest = false; }   // the hook went away with this on it: it drops
     if (l.fly) {
       l.t += dt;
       ballistic(W, l, dt, 0.3);
@@ -743,9 +739,9 @@ function updatePickups(W, dt, P) {
     if (D2(l.x, l.y + 0.3, px, py) > r * r + 0.3) continue;
     if (l.k === 'chest') {
       l.got = true; W.stats.chests++;
-      const cv = l.v * ((W.levelEvent === 'goldrush') ? 1.5 : 1); addScore(W, cv, l.x, l.y); W.purse += cv;
-      ev(W, 'chest', { x: l.x, y: l.y, v: l.v });
-      for (let k = 0; k < 5; k++) W.loot.push({ id: W.uid++, k: 'gold', x: l.x, y: l.y + 0.6, vx: rr(W, -2.5, 2.5), vy: rr(W, 3, 6), v: 100, fly: true, got: false, t: 0 });
+      const cv = l.v * ((W.levelEvent === 'goldrush') ? 1.5 : 1), cpts = addScore(W, cv, l.x, l.y); W.purse += cv;
+      ev(W, 'chest', { x: l.x, y: l.y, v: cpts });
+      for (let k = 0; k < 5; k++) W.loot.push({ id: W.uid++, k: 'gold', x: l.x, y: l.y + 0.6, vx: rr(W, -2.5, 2.5), vy: rr(W, 3, 6), v: 100, fly: true, got: false, t: 0, ex: 1 });
       if (rnd(W) < 0.5) W.loot.push({ id: W.uid++, k: 'gem', gem: Math.floor(rnd(W) * GEMS.length), x: l.x, y: l.y + 0.6, vx: rr(W, -1, 1), vy: 5, v: 600, fly: true, got: false, t: 0 });
       continue;
     }
@@ -783,11 +779,18 @@ function updatePickups(W, dt, P) {
   }
 }
 
+// a sealed vault opened, by pick, by powder or by key: the room behind is a secret
+function secretAt(W, x, y) {
+  for (const c of W.M.rooms) {
+    if (c.kind !== 'vault' || c.foundSecret) continue;
+    if (x >= c.x0 - 1 && x <= c.x0 + 16 && y >= c.y0 && y < c.y0 + 12) { c.foundSecret = true; W.stats.secrets++; addScore(W, LOOT.secret, x, y); W.found.push({ kind: 'secret', id: c.rx + c.ry * 16 }); ev(W, 'secret', { x: x + 0.5, y: y + 0.5 }); }
+  }
+}
 // what the boss module needs from here
 const API = { breakTile, hurt, ev, rnd, rr, addScore, explode, litBy, killBat, bossCleared, D2, spawnBat: (W, x, y) => W.bats.push({ id: W.uid++, x, y, hx: x, hy: y + 3, vx: 0, vy: 0, st: 'wake', t: 0, hp: 1, tx: 0, ty: 0, face: 1 }) };
 
 // a run's carry-over into the next level
 export function carryOut(W) {
   const P = W.players[0];
-  return { score: W.score, lifePts: W.lifePts, lives: W.lives, hp: P.hp, dyn: P.dyn, flares: P.flares, oil: P.oil, up: P.up, perks: P.perks, purse: W.purse };
+  return { score: W.score, lifePts: W.lifePts, lives: W.lives, hp: Math.max(1, P.hp), dyn: P.dyn, flares: P.flares, oil: P.oil, up: P.up, perks: P.perks, purse: W.purse };
 }

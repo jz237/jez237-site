@@ -175,7 +175,7 @@ export class FX {
         s: (o.size ?? 0.16) * (0.4 + Math.random() * 1.2), life: (o.life ?? 3.5) + Math.random() * 2, bounces: 0 });
     }
   }
-  flash(x, y, z, intensity, color = 0xffa060, dur = 0.35, range = 16) { this.requestLight(x, y, z, intensity * (CALM.on ? 0.35 : 1), color, dur, range); }
+  flash(x, y, z, intensity, color = 0xffa060, dur = 0.35, range = 16) { this.requestLight(x, y, z, intensity, color, dur, range); }   // (render.js softens every flash when FLASHES is REDUCED)
   ring(x, y, z, r, color = 0xffc890, vertical = true) {
     const R = this.rings[this.ri]; this.ri = (this.ri + 1) % this.rings.length;
     R.m.position.set(x, y, z); R.m.rotation.set(vertical ? 0 : -Math.PI / 2, 0, 0); R.t = 0; R.max = 0.55; R.r = r; R.m.visible = true; R.m.material.color.set(color);

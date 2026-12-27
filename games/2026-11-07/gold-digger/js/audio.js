@@ -10,7 +10,7 @@ const SFX = ['pebble', 'rustle', 'tinkle', 'potbreak', 'dig', 'rubble', 'woodkno
   'uimove', 'uiok', 'uiback', 'rewind', 'slowmo', 'warn', 'amb1', 'amb2', 'amb3', 'amb4', 'amb5', 'waterfall'];
 const VOICE = ['begin', 'd2', 'd3', 'd4', 'd5', 'deep', 'boss', 'bossdown', 'wonder', 'relic', 'lowoil', 'lastlife', 'gameover', 'newrecord', 'champion'];
 export const MUSIC = new Set(['title', 'd1', 'd2', 'd3', 'd4', 'd5', 'deep', 'boss', 'clear', 'over', 'discover']);
-const V = '?v=23';
+const V = '?v=24';
 
 export class Audio {
   constructor(base) {
@@ -158,7 +158,8 @@ export class Audio {
   bed(key, name) {
     if (!this.ctx) return null;
     let h = this.beds.get(key);
-    if (h) return h;
+    if (h && h.name === name) return h;
+    if (h) { const t = this.ctx.currentTime; h.gain.gain.cancelScheduledValues(t); h.gain.gain.setTargetAtTime(0, t, 0.4); h.src.stop(t + 2.5); this.beds.delete(key); }   // another place, another air
     const b = this.buf.get(name);
     if (!b) return null;
     const src = this.ctx.createBufferSource(); src.buffer = b; src.loop = true;
@@ -166,13 +167,13 @@ export class Audio {
     const g = this.ctx.createGain(); g.gain.value = 0;
     src.connect(g).connect(this.sfxBus);
     src.start(this.ctx.currentTime, Math.random() * b.duration);
-    h = { src, gain: g };
+    h = { src, gain: g, name };
     this.beds.set(key, h);
     return h;
   }
   setBed(key, name, vol, rate = 1) {
     const h = this.bed(key, name);
-    if (!h) return;
+    (this.want ||= {})[key] = name; if (!h) { if (this.loading && !this.buf.has(name)) this.loading.then(() => { if (this.want[key] === name && this.buf.has(name)) this.setBed(key, name, vol, rate); }); return; }
     const t = this.ctx.currentTime;
     h.gain.gain.setTargetAtTime(vol, t, 0.25);
     h.src.playbackRate.setTargetAtTime(rate * this.rate, t, 0.3);

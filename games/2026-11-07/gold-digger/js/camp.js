@@ -1,11 +1,11 @@
 // Your camp on the surface: a snowy clearing at the mine mouth, with six buildings that go up in stages as you pay for
 // them, the miners you brought home going about their evening, and a fire in the middle. Presentation only.
 import * as THREE from '../vendor/three.module.min.js';
-import * as MD from './models.js?v=23';
-import { hdr, Kit, protoMake as make, by, PAL as C, modelRng as rng, modelFbm as fbm, box, cyl, sph, hemi, tor, cone, rbox, lathe, tube, plate, lump } from './models.js?v=23';
-import { mineDog, poseDog } from './models2.js?v=23';
-import { BUILDINGS, FOLK } from './content.js?v=23';
-import { CALM } from './fx.js?v=23';
+import * as MD from './models.js?v=24';
+import { hdr, Kit, protoMake as make, by, PAL as C, modelRng as rng, modelFbm as fbm, box, cyl, sph, hemi, tor, cone, rbox, lathe, tube, plate, lump } from './models.js?v=24';
+import { mineDog, poseDog } from './models2.js?v=24';
+import { BUILDINGS, FOLK } from './content.js?v=24';
+import { CALM } from './fx.js?v=24';
 
 export const STOPS = ['smithy', 'powder', 'lamps', 'fire', 'cook', 'assay', 'doctor'];
 const GAP = 11, P2 = Math.PI / 2, SNOW = 0xdfe9fa, WARM = [1, 0.62, 0.28], X = (k) => STOPS.indexOf(k) * GAP;
@@ -199,7 +199,11 @@ void main(){ vec2 u = vUv; vec3 c = mix(vec3(.030,.052,.105), vec3(.006,.010,.03
   vec2 g = u * vec2(420., 130.), id = floor(g); float s = h(id); vec2 q = fract(g) - .5 - (vec2(h(id+3.), h(id+7.)) - .5) * .6; if (s > .965) c += vec3(.9,.95,1.) * smoothstep(.11,.0,length(q)) * (.35 + .65*fract(s*91.)) * (.7+.3*sin(uT*2.+s*900.)) * 1.5;
   for (int k = 0; k < 3; k++) { float f = float(k), w = n(vec2(u.x*7.+f*4.+uT*.03, uT*.05+f)) * .16 + n(vec2(u.x*22.-uT*.05, f*3.)) * .035, y = u.y - .40 - f*.075 - w; float b = smoothstep(0., .015, y) * exp(-y*(11.+f*4.)); b *= .45 + .55 * n(vec2(u.x*90.+f*20.+uT*.12, uT*.15)); b *= smoothstep(.0,.25, n(vec2(u.x*3.+f*2.-uT*.02, 4.)) - .22); c += mix(vec3(.10,.85,.50), vec3(.45,.20,.85), clamp(y*4.5,0.,1.)) * b * .42 * uC; }
   gl_FragColor = vec4(c, 1.); }`;
+const boards = new Map();   // painted once, hung every time
 function board(text, w) {
+  const k = text + w; if (!boards.has(k)) boards.set(k, paint(text, w)); const b = boards.get(k), m = new THREE.Mesh(b.geometry, b.material); m.castShadow = true; return m;
+}
+function paint(text, w) {
   const c = document.createElement('canvas'); c.width = 512; c.height = 112; const x = c.getContext('2d'); const g = x.createLinearGradient(0, 0, 0, 112); g.addColorStop(0, '#7a5636'); g.addColorStop(1, '#553820'); x.fillStyle = g; x.fillRect(0, 0, 512, 112); x.strokeStyle = 'rgba(25,14,6,.5)'; for (let i = 0; i < 16; i++) { x.beginPath(); x.moveTo(0, i * 7 + 3); x.bezierCurveTo(150, i * 7 - 3, 350, i * 7 + 9, 512, i * 7 + 2); x.stroke(); }
   x.strokeStyle = '#e8c06a'; x.lineWidth = 5; x.strokeRect(9, 9, 494, 94); x.font = '56px Rye, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#ffe6a8'; x.shadowColor = '#000'; x.shadowBlur = 7; let fs = 56; while (x.measureText(text).width > 460 && fs > 20) x.font = `${fs -= 3}px Rye, serif`; x.fillText(text, 256, 60);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; const m = new THREE.Mesh(new THREE.BoxGeometry(w, w * 0.22, 0.06), new THREE.MeshStandardMaterial({ map: t, roughness: 0.75, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.16 })); m.castShadow = true; return m;
