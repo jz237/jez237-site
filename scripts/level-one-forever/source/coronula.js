@@ -52,6 +52,11 @@ function shellBed(near,surface){
     const tiltX=(surface(x0+.48*r,y0)-surface(x0-.48*r,y0))/.96
     const tiltY=(surface(x0,y0+.48*r)-surface(x0,y0-.48*r))/.96
     const n=near?id===0?360:id<5?114:60:18
+    // Pairs from the same group retain different iron and algal stains.
+    const mineral=id?sin(phase*13.66):.05
+    const copper=.14*mineral+.128*(1-size)
+    const bleach=id ? .91+.201*cos(phase*3) : 1
+    const gap=id ? .69+.451*(.5+.5*sin(phase*1.37)) : 1
     function point(x,y,z,R,G,B,u,v){
       p.push(x0+r*(tx*x-ty*y+z*skew),y0+r*(tx*y+ty*x-.084*z),base+ht*z+tiltX*(tx*x-ty*y)+tiltY*(tx*y+ty*x))
       col.push(R,G,B);uv.push(u,v)
@@ -62,6 +67,30 @@ function shellBed(near,surface){
     const rings=near?profile:[0,4,10,16,18,21,25,28].map(k=>profile[k])
     const offset=p.length/3
     for(const [i,[width,h,c]] of rings.entries()){
+      // One shared floor vertex closes the cup. Duplicating the origin
+      // once per flute made the normals converge in a dark starburst.
+      if(!width){
+        const center=p.length/3
+        point(0,0,.431,.008,.006,.007,-2,.431)
+        for(let j=0;j<n;j++)idx.push(center-n+j,center-n+(j+1)%n,center)
+        continue
+      }
+      // Below the last fold the lining becomes flexible. Let the two
+      // innermost rings follow one shallow bowl instead of the flutes.
+      if(near&&i>=rings.length-3){
+        const radius=i===rings.length-3 ? .461 : .306
+        const center=p.length/3
+        for(let j=0;j<n;j++){
+          const a=j*2*PI/n
+          const x=radius*cos(a),y=.91*radius*sin(a)
+          const level=.431+.123*(x*x+y*y)+.021*x*y
+          const L=.008+.018*(x*x+y*y)
+          point(x,y,level,L,.711*L,.792*L,-2,level)
+          const k=center+j,q=center+(j+1)%n
+          idx.push(k-n,q-n,k,q-n,q,k)
+        }
+        continue
+      }
       for(let j=0;j<n;j++){
         const a=2*PI*j/n
         const u=a+.061*sin(a*3+phase)+.031*cos(a*2-phase)
@@ -83,7 +112,9 @@ function shellBed(near,surface){
         const patina=pow(.5+.5*cos(plate*2.5+.462*phase+cos(4*u)),5)*out
         const ao=max(.07,(a0+.091*flutes)*(1-.63*slot-.13*tooth))*(1-.17*patina)
         const s=radial*cos(a),t=radial*sin(a)*(.872+.11*lip)
-        point(s,t,level,c.r*ao,c.g*ao*(1-.16*patina),c.b*ao*(1-.29*patina),cos(stripe),level)
+        const colour=ao*bleach,edge=1-smooth((level-.16)*1.25)
+        point(s,t,level,c.r*colour*(1+copper),c.g*colour*(1-.16*patina),
+          c.b*colour*(1-.29*patina-copper*.47-.12*edge),cos(stripe),level)
         if(i){
           const k=offset+i*n+j,q=offset+i*n+(j+1)%n
           idx.push(k-n,q-n,k,q-n,q,k)
@@ -102,7 +133,7 @@ function shellBed(near,surface){
         const flex=.023*sin(4*t+phase)+.014*sin(6*t+phase)+.041*cos(3.41*t)
         for(let k=0;k<=breadth;k++){
           const u=k/breadth
-          const x=d*(.008+.029*sin((t+.16)*PI)**3+.024*(1.-t)+u*half)+flex
+          const x=d*(.008+.029*gap*sin((t+.16)*PI)**3+.024*(1.-t)+u*half)+flex
           const y=s*(sin(a)*.464+.003)+(.21-.431*abs(x)+.063*cos(11*x+phase))*(1-t)
           const meet=pow(1-t,29)
           const growth=sin((abs(x)*.36+y*y*.481)*174.+1.9*sin(y*15)+phase+1.34*sin(27*x+13*y))
@@ -113,7 +144,7 @@ function shellBed(near,surface){
           const eye=pow(1-u,2)
           const v=max(.1,light+.114*sin(11*u+phase*s)+.069*growth+.074*sin(25*u+phase)-.21*root-.15*t)
           const f=v*(1-.73*tip)*(1-.44*meet)
-          point(x,y,z,(.69-.22*eye)*f,(.519-.27*eye)*f,(.362-.219*eye)*f,growth,z)
+          point(x,y,z,(.69-.22*eye+copper*.43)*f,(.519-.27*eye)*f,(.362-.219*eye-copper*.24)*f,2+u,t)
           if(k&&j)strip(p.length/3-1,...(d===s?[breadth+1,1]:[1,breadth+1]))
         }
       }
@@ -132,49 +163,126 @@ export function crown(w,root,skin){
     shader.uniforms.grit={value:w.tex.granules}
     shader.uniforms.wash={value:w.tex.scour}
     shader.uniforms.inspectShell=w.tex.close
-    const head='varying vec3 shellP; varying vec2 shellU;\n'
+    const head='varying vec3 shellP,shellN; varying vec2 shellU;\n'
     shader.vertexShader=head+shader.vertexShader.replace('#include <begin_vertex>',
-      '#include <begin_vertex>\nshellP=position; shellU=uv;')
-    shader.fragmentShader=head+'uniform sampler2D grit,wash; uniform float inspectShell;\n'+shader.fragmentShader
+      '#include <begin_vertex>\nshellP=position; shellN=normal; shellU=uv;')
+    shader.fragmentShader=head+'uniform sampler2D grit,wash; uniform float inspectShell;\n'+`
+// Weighted projections keep the pores round across a ridge. The texture
+// has a light mount along its border, so roll over just inside the stone.
+vec2 insideStone(vec2 p) {
+  return .055+.89*abs(2.*fract(p*.5+.5)-1.);
+}
+vec3 shellSurvey(vec2 p, float level) {
+  vec2 d=vec2(max(.00089,exp2(level)*.00082),0.);
+  float a=sqrt(textureLod(grit,insideStone(p-d.xy),level).g);
+  float b=sqrt(textureLod(grit,insideStone(p+d.xy),level).g);
+  float c=sqrt(textureLod(grit,insideStone(p-d.yx),level).g);
+  float e=sqrt(textureLod(grit,insideStone(p+d.yx),level).g);
+  return vec3((b-a)*.5,(e-c)*.5,(a+b+c+e)*.25);
+}
+// Use a distinct part of the sample at each scale. The scratch texture
+// contains small pits as well as long hairline cuts.
+vec3 shellRock(vec3 p, vec3 w, float level){
+  return sqrt(w.x*textureLod(grit,insideStone(p.yz+.36),level).rgb+
+              w.y*textureLod(grit,insideStone(p.zx+.61),level).rgb+
+              w.z*textureLod(grit,insideStone(p.xy+.47),level).rgb);
+}
+float shellCuts(vec3 p, vec3 w, float level){
+  return w.x*textureLod(wash,p.yz+.583,level).r+
+         w.y*textureLod(wash,p.zx+.721,level).r+
+         w.z*textureLod(wash,p.xy+.348,level).r;
+}
+`+shader.fragmentShader
       .replace('#include <color_fragment>',`
         #include <color_fragment>
-        float closeup=inspectShell*(1.-smoothstep(.00011,.00068,length(fwidth(shellP))));
-        vec2 stoneST=vec2(shellP.xy+vec2(.617,.824)*shellP.z)*13.94;
-        vec3 gritC=sqrt(texture2D(grit,stoneST*.204+.413).rgb);
-        vec2 scalePoint=vec2(.051)+.898*abs(fract(stoneST*.497+.178)*2.-1.);
-        float crystal=sqrt(texture2D(grit,scalePoint).r);
-        float cut=texture2D(wash,stoneST*1.832).r;
-        float salt=texture2D(wash,stoneST*4.651+.71).r;
-        float pock=clamp((gritC.g-.498)*1.49+(crystal-.511)*1.06+(cut-.084)*.36,-.49,.51);
-        float t=shellU.y*246.+3.12*gritC.r+3.61*cut+3.1*sin(27.*shellP.y);
-        float strata=(.5+.5*cos(t))*(.5+.5*sin(t*.13+1.63*shellU.x));
-        float scour=pow(abs(sin(t*1.34)),9.)*smoothstep(.11,.46,cut);
-        float hollow=1.-smoothstep(.143,.308,crystal+.036*salt);
-        float layer=pock+.49*(salt-.062)-.187*strata-.087*scour;
-        float base=(1.-smoothstep(.047,.38,shellU.y))*(1.-smoothstep(.085,.39,gritC.r));
-        diffuseColor.rgb*=vec3(1.,.986,.916)+closeup*(layer*.96-hollow*.36);
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.119,.074,.008),.49*base);
-        diffuseColor.rgb+=vec3(.094,.083,.044)*max(0.,layer)*closeup;
-        float film=closeup*clamp(1.29-.94*gritC.r-.65*salt,.12,.9);
-        float scaleH=(layer*.000067+.000031*shellU.x-.000057*hollow)*closeup;
+        float widthP=length(fwidth(shellP));
+        float closeup=inspectShell*(1.-smoothstep(.00015,.00079,widthP));
+        float shellFilm=0.;
+        float shellShine=0.;
+        vec3 shellSlope=vec3(0.);
+        float scaleH=0.;
+        float cavity=smoothstep(1.,1.95,-shellU.x);
+        float valve=step(1.5,shellU.x);
+        float age=mix(shellU.y,.694,valve);
+        if(closeup>.0001) {
+          vec3 P=shellP, N=abs(shellN);
+          vec3 W=N*N*N;
+          W/=max(.00001,dot(W,vec3(1.)));
+          float mip=max(0.,log2(max(.0001,widthP*6260.)));
+          vec3 coarse=shellRock(P*3.657,W,max(0.,mip-1.85));
+          vec3 mineral=shellRock(P*9.6+vec3(.17,.32,.087),W,mip);
+          float cut=shellCuts(P*17.4,W,mip+.31);
+          float salt=shellCuts(P*39.82,W,mip+1.);
+          vec3 g=shellP*13.4;
+          vec3 yz=shellSurvey(g.yz+vec2(.811,.426),mip);
+          vec3 zx=shellSurvey(g.zx+vec2(.389,.147),mip);
+          vec3 xy=shellSurvey(g.xy+vec2(.185,.357),mip);
+          float chalk=dot(vec3(yz.z,zx.z,xy.z),W);
+          vec3 grad=W.x*vec3(0.,yz.xy)+W.y*vec3(zx.y,0.,zx.x)+W.z*vec3(xy.xy,0.);
+          float u=shellU.x-2.,v=shellU.y;
+          float rim=1.-smoothstep(0.,.13,u);
+          float root=smoothstep(.82,1.,u);
+          float young=valve*(1.-root)*(.44+.56*smoothstep(.05,.32,1.-v));
+          // The fine lines run across the valves and follow the outer
+          // growth rings on the sides, intersected by pits and abrasions.
+          float stride=mix(age*241.+shellU.x*1.18+2.62*sin(P.y*72.),
+                       u*104.+18.*v*v+9.*sin(v*3.6+u*2.8)+1.8*sin(23.*v+u*4.)+1.3*cos(u*38.+v*7.),valve);
+          float t=stride+1.62*coarse.g+.457*mineral.g;
+          float fine=t*4.94+.99*sin(t*1.82)+1.9*chalk;
+          float line=sin(t)+.23*sin(t*2.32-.7)+.39*sin(fine);
+          float rib=pow(.5-.5*cos(t*.37+.6*sin(3.*t)),4.);
+          float split=pow(.5-.5*sin(fine),4.)*smoothstep(.27,.52,mineral.r);
+          float pock=(coarse.g-.509)*1.53+(mineral.g-.503)*.772+(chalk-.496)*1.064;
+          float hollow=1.-smoothstep(.232,.395,chalk*.32+.68*mineral.r);
+          float chalkPit=1.-smoothstep(.22,.342,chalk);
+          float ochre=smoothstep(.107,.23,coarse.r-coarse.b+.024*line+.036*rib);
+          float ghost=.22*smoothstep(.43,.75,sin(.193*t+2.18*coarse.r));
+          float acid=smoothstep(.066,.388,cut)*smoothstep(.15,.64,coarse.g);
+          // Scrapes expose fresh calcite. The dark, broken edge of
+          // an older deposit follows each interval in the plate's growth.
+          float chip=smoothstep(.16,.55,cut+.17*salt)*smoothstep(.28,.6,mineral.g);
+          float crust=smoothstep(.47,.8,coarse.g+.19*sin(.207*t+.6*mineral.g)+.31*salt);
+          float lip=pow(smoothstep(.45,1.,sin(.284*t+2.1*coarse.g)),3.);
+          float weather=crust*lip*mix(.3,1.,valve);
+          float layer=clamp(.885*pock-.153*rib-.112*split+.106*line-.487*hollow-.215*chalkPit+.21*acid+.41*(salt-.065)+.103*weather,-.67,.65);
+          float base=(1.-smoothstep(.064,.42,age))*(1.-smoothstep(.15,.44,coarse.r));
+          float rust=smoothstep(.14,.55,coarse.r-coarse.b*.604+.068*line);
+          float stain=(.146+.116*valve)*rust+.096*ochre;
+          float patina=.98*layer+.186*(coarse.r-.47);
+          diffuseColor.rgb*=mix(vec3(1.),vec3(1.+patina,1.+patina-.51*stain,.992+patina-stain),closeup);
+          diffuseColor.rgb+=closeup*(vec3(.112,.096,.083)*max(0.,layer+.069*line)+
+            vec3(.118,.078,.036)*young*smoothstep(.43,.82,rib)+vec3(.17,.114,.054)*max(.0,.51-rust)*ghost);
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.073,.047,.017),.47*base*closeup);
+          diffuseColor.rgb*=1.-.43*valve*(.79*rim+.57*root)*closeup;
+          float wax=clamp(.071+1.24*coarse.r-.096*line-.81*salt+.143*valve,.031,.97);
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.823,.732,.583),(.367*chip+.093*weather)*closeup);
+          diffuseColor.rgb=max(diffuseColor.rgb,vec3(.001));
+          shellFilm=closeup*wax*(1.-cavity);
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.009,.007,.011)*(.92+.4*mineral.g),cavity);
+          shellShine=(.081*layer+.13*hollow+.35*cavity)*closeup;
+          shellSlope=grad*1.78*closeup*(1.-.62*cavity);
+          scaleH=(.0000046*line-.0000068*rib-.000014*hollow+.000014*coarse.r-.000011*chip+.000009*weather)*closeup;
+        }
       `)
       .replace('#include <roughnessmap_fragment>',`
         #include <roughnessmap_fragment>
-        roughnessFactor=clamp(.375+.22*layer-.207*film,.13,.572);
+        roughnessFactor=clamp(.419+shellShine-.234*shellFilm,.182,.81);
       `)
       .replace('#include <normal_fragment_maps>',`
         #include <normal_fragment_maps>
         vec3 dx=-dFdx(vViewPosition),dy=-dFdy(vViewPosition);
         vec3 U=cross(dy,normal),V=cross(normal,dx);
         float D=dot(dx,U);
-        vec3 G=(U*dFdx(scaleH)+V*dFdy(scaleH))*sign(D);
-        normal=normalize(normal-G/max(1.e-13,max(abs(D),2.6*length(G))));
+        float sx=dFdx(scaleH)+dot(shellSlope,dFdx(shellP));
+        float sy=dFdy(scaleH)+dot(shellSlope,dFdy(shellP));
+        vec3 G=(U*sx+V*sy)*sign(D);
+        normal=normalize(normal-G/max(1.e-13,max(abs(D),3.12*length(G))));
       `)
       .replace('#include <emissivemap_fragment>',`
         #include <emissivemap_fragment>
         float translucent=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.);
         totalEmissiveRadiance+=diffuseColor.rgb*vec3(.229,.147,.083)*
-          (.313+translucent)*smoothstep(.62,.865,shellU.y);
+          (.313+translucent)*smoothstep(.62,.865,age);
       `)
   }
   const fine=shellBed(true,surface),patch=mesh(cluster,fine,mat)
