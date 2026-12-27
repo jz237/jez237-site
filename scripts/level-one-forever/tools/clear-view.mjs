@@ -23,8 +23,16 @@ try{
    p.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
    await p.addInitScript(()=>{
      const orig=Worker.prototype.postMessage
+     const delivered=window.delivered={count:0,pixels:0}
+     let last
      Worker.prototype.postMessage=function(q,...a){
-       if(q?.op==='frame')window.framing=[q.lens.pin?.key,q.lens.settled,q.lens.orbit,q.lens.pitch,q.lens.zoom,q.lens.manualFocus,q.state.time]
+       if(q?.op==='open')this.addEventListener('message',({data:d})=>{
+         if(d.op!=='drawn'||!last)return
+         const key=last.join('/')
+         delivered.count=last[1]?(key===delivered.key?delivered.count+1:1):0
+         delivered.key=key;delivered.pixels=d.outputPixels
+       })
+       if(q?.op==='frame')last=window.framing=[q.lens.pin?.key,q.lens.settled,q.lens.orbit,q.lens.pitch,q.lens.zoom,q.lens.manualFocus,q.state.time]
        return Reflect.apply(orig,this,[q,...a])
      }
    })
@@ -47,7 +55,11 @@ try{
      await hit('#inspect');await hit('#macro');await hit('[data-pin="visor"]')
    }
    await p.waitForFunction(()=>framing[0]==='visor'&&framing[1])
-   await wait(900)
+   // Camera arrival precedes the exposure. Count actual worker replies
+   // for this exact pose, including the probe, jitter passes and any
+   // tiled transfer. A timer can expire part way through a busy exposure.
+   await p.waitForFunction(mobile=>delivered.count>=30&&(mobile||delivered.pixels===3840*2160),mobile,{timeout:30000})
+   await wait(101)
    const pose=await get()
    assert.ok(await visible('#clearView'))
    const bars=await p.evaluate(()=>{

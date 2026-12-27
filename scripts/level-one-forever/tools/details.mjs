@@ -21,6 +21,13 @@ const errors=[],records=[],wait=v=>p.waitForTimeout(v)
 const snap=name=>p.screenshot({path:file+name+'.jpg',quality:98,timeout:14000})
 const hit=async id=>touch?p.locator(id).tap({timeout:4900}):p.locator(id).click({timeout:4900})
 const press=key=>p.keyboard.press(key)
+const develop=async()=>{
+ // Waiting for the zoom to arrive does not guarantee that the samples
+ // and optional four-part 4K transfer have all been presented.
+ await p.waitForFunction(native=>monitor.exposures>=30&&(!native||monitor.frames.at(-1)[3]===3840*2160),
+   width===3840,{timeout:30000})
+ await wait(110)
+}
 const measure=async label=>{
   const boxes=await p.locator('#glass button:visible').evaluateAll(buttons=>buttons.map(b=>{
      const {left:l,top:t,right:r,bottom:a,width:w,height:h}=b.getBoundingClientRect()
@@ -36,16 +43,22 @@ p.on('console',e=>{if(e.type()==='error'||e.text().includes('INVALID_OPERATION')
 try{
  if(direct)await p.addInitScript(()=>{Object.defineProperty(window,'Worker',{value:undefined})})
  else await p.addInitScript(()=>{
-   window.monitor={poses:[],frames:[],latest:{},problem:[]}
+   window.monitor={poses:[],frames:[],latest:{},problem:[],exposures:0}
+   let submitted,prior
    const send=Worker.prototype.postMessage
    Worker.prototype.postMessage=function(o,...args){
      if(o?.op==='open')this.addEventListener('message',({data:v})=>{
-       if(v.op==='drawn')monitor.frames.push([performance.now(),v.width,v.height,v.outputPixels])
+       if(v.op==='drawn'){
+         monitor.frames.push([performance.now(),v.width,v.height,v.outputPixels])
+         monitor.exposures=submitted?(prior===submitted?monitor.exposures+1:1):0
+         prior=submitted
+       }
        if(v.op==='error')monitor.problem.push(v.error)
      })
      if(o?.op==='frame'){
        const {state:s,lens:v}=o
        const old=monitor.latest,point=v.pin?.key
+       submitted=v.settled&&v.fixed?[point,v.zoom,v.orbit,v.pitch,v.manualFocus,s.time,s.night].join('/'):null
        monitor.latest={time:s.time,night:s.night,zoom:v.zoom,point,phase:s.phase,locked:v.fixed,steady:v.settled,orbit:v.orbit,manual:v.manualFocus}
        if(old.point!==point&&point)monitor.poses.push([performance.now(),point])
      }
@@ -96,7 +109,7 @@ try{
    await p.waitForFunction(()=>document.getElementById('macro').getAttribute('aria-pressed')==='true')
    if(!direct){
      await p.waitForFunction(k=>monitor.latest.point===k&&monitor.latest.steady,key,{timeout:7000})
-     await wait(642)
+     await develop()
      const state=await p.evaluate(()=>[monitor.latest,monitor.frames.at(-1)])
      assert.ok(state[0].locked&&state[0].zoom>20)
      if(width===3840)assert.deepEqual(state[1].slice(1),[3840,2160,8294400])
@@ -113,7 +126,7 @@ try{
      else await press(j%3===1?'KeyV':'Shift+KeyZ')
      if(!direct){
        await p.waitForFunction(old=>monitor.latest.steady&&monitor.latest.zoom>1.14*old,zoom,{timeout:12000})
-       await wait(width===3840?947:687)
+       await develop()
        const shot=await p.evaluate(()=>[monitor.latest,monitor.frames.at(-1)])
        assert.equal(shot[0].time,records[0][1].time)
        if(width===3840)assert.deepEqual(shot[1].slice(1),[3840,2160,8294400])
