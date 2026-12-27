@@ -317,11 +317,12 @@ dialog select{background:#101b2b;padding:6px 9px;border-radius:7px}
 #glass #macro{background:#b4efd8;color:#13241f;border-color:#dcfff480;font-weight:700}
 #glass #macro:hover,#glass #macro[aria-expanded=true]{background:#d6fff2}
 #glass #macro[aria-pressed=true]{background:#ffd68b;color:#1c130c}
-#glass #closer{position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;justify-content:center;white-space:nowrap;min-height:38px;padding:0 16px;font:15px Space,sans-serif;letter-spacing:.02em;border:1px solid #fff0c17d;background:#0e161be8;color:#ffdf9c;border-radius:22px;box-shadow:0 3px 16px #07111340}
+#glass #closer{position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:center;justify-content:center;white-space:nowrap;min-height:38px;padding:0 16px;font:15px Space,sans-serif;letter-spacing:.02em;border:1px solid #fff0c17d;background:#0e161be8;color:#ffdf9c;border-radius:22px;box-shadow:0 3px 16px #07111340}
 #glass #closer:hover,#glass #closer:focus-visible{background:#263138;color:#fff4d4}
-#glass #closer::before{content:"";width:15px;height:15px;border:1.6px solid currentColor;border-radius:50%;background:linear-gradient(currentColor 0 0) center / 7px 1.5px no-repeat,linear-gradient(currentColor 0 0) center / 1.5px 7px no-repeat}
-#glass #closer[data-out=true]::before{background-size:7px 1.5px,0}
-#glass #closer::after{content:"";width:6px;height:2px;position:absolute;left:30px;bottom:9px;transform:rotate(45deg);background:currentColor}
+/* Keep the two strokes in the existing SVG paint path. The first pair
+   of gradient fills could stall Chromium raster on a fresh 4K tab. */
+#glass #closer svg{width:19px;height:19px}
+#glass #closer[data-out=true] .plus{display:none}
 #subjects{position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:min(354px,93vw);padding:8px;gap:5px;background:#0c1221f5;border:1px solid #fbf4e04a;box-shadow:0 9px 42px #080b1342;border-radius:13px}
 #glass #subjects button{font:14px Space,sans-serif;background:#ffffff0c;color:#fff;border-color:#ffffff2e;padding:5px 4px;height:41px}
 #glass #subjects button:hover,#glass #subjects button:focus-visible{background:#ffffff21;border-color:#b8f9dfa6}

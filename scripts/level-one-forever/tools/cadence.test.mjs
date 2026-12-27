@@ -216,7 +216,7 @@ test('Macro requests during a change of era respect cancellation and graphics re
   try{
     let focus=null
     const element=()=>({dataset:{},hidden:true,setAttribute(){},appendChild(){},addEventListener(){},focus(){focus=this.dataset.pin}})
-    const tabs={macro:element(),subjects:element(),closer:element()}
+    const tabs={macro:element(),subjects:element(),closer:element(),detailName:element()}
     globalThis.document={getElementById:k=>tabs[k],createElement:element,addEventListener(){}}
     const screen={view:{fixed:true},loaded:3}
     const game={phase:'out',era:1,goal:4}
@@ -233,10 +233,10 @@ test('Macro requests during a change of era respect cancellation and graphics re
     screen.view.pin={key:'visor',width:.831,height:.447,detail:{width:.027,height:.026,label:'Sea spray'}}
     m.hide()
     assert.equal(tabs.closer.hidden,false)
-    assert.equal(tabs.closer.textContent,'Sea spray')
+    assert.equal(tabs.detailName.textContent,'Sea spray')
     m.dive()
     assert.ok(screen.view.zoom>950)
-    assert.equal(tabs.closer.textContent,'Visor')
+    assert.equal(tabs.detailName.textContent,'Visor')
     m.toggle()
     assert.equal(tabs.closer.hidden,true)
     m.leave()

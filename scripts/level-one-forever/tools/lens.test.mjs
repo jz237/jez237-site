@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {Lens,macroLimit} from '../source/lens.js'
+import {Lens,macroLimit,opticalStep} from '../source/lens.js'
 import {Journey} from '../source/world.js'
 
 for(const [w,h] of [[390,844],[844,390],[1920,1080],[3440,1440]]){
@@ -111,4 +111,74 @@ test('Changing light in a final close-up never advances the pose',()=>{
    assert.equal(JSON.stringify(s.hero),keeper)
    assert.equal(s.time,61.51)
  }
+})
+
+// Measure apparent size rather than distance travelled in world units.
+test('The outward and inward optical steps are reciprocal and independent of refresh rate',()=>{
+  for(const ratio of [1.001,1.2,3.78,5.4,17.98,31]){
+    const update=(h,t,dt)=>h+(t-h)*opticalStep(h,t,dt)
+    let from=1,to=ratio
+    for(let k=0;k<75;k++){
+      const a=update(from,ratio,1/60),b=update(to,1,1/60)
+      assert.ok(a>=from&&a<=ratio&&b<=to&&b>=1)
+      assert.ok(a/from<1.079&&to/b<1.079)
+      assert.ok(Math.abs(a*b-ratio)<.0000001)
+      const mid=update(from,ratio,1/120)
+      assert.ok(Math.abs(a-update(mid,ratio,1/120))<.0000001)
+      from=a;to=b
+    }
+  }
+})
+test('Queued updates share a single optical step when a 4K transfer is late',()=>{
+  const view=new Lens(),s=new Journey()
+  s.start();s.era=4;s.time=8
+  view.pin={key:'visor',x:2.1,y:1.04,z:.32,az:1.29,el:.07,distance:.614,height:.447,width:.831,
+    detail:{x:2.088,y:1.133,z:.54,az:1.45,el:.025,distance:.166,height:.026,width:.027}}
+  const aspect=16/9
+  view.fixed=true
+  const low=macroLimit(view.pin,aspect),high=macroLimit(view.pin.detail,aspect)
+  const field=z=>(50.5/aspect)/z
+  view.zoom=low;view.frame(s,aspect,0,true)
+  for(const z of [high,low,high,low]){
+    view.zoom=z;view.settled=false
+    let count=0
+    while(!view.settled){
+      const last=view.height
+      for(let j=0;j<15;j++)view.frame(s,aspect,1/60,false,last)
+      const step=Math.log(view.height/last)
+      assert.ok(Math.abs(step)<=.21701)
+      assert.ok(z===low?step>=0:step<=0)
+      const f=(view.height-field(low))/(field(high)-field(low))
+      for(const key of ['x','y','z','distance']){
+        const expected=view.pin[key]+(view.pin.detail[key]-view.pin[key])*f
+        assert.ok(Math.abs(view[key]-expected)<.000001,key)
+      }
+      count++
+      assert.ok(count<24)
+    }
+    assert.ok(count>=13)
+    assert.ok(Math.abs(view.height-field(z))<1e-7)
+    assert.equal(s.time,8)
+  }
+})
+test('A direction change during an interrupted close-up preserves the new target',()=>{
+  const view=new Lens(),s=new Journey()
+  s.start();s.era=4;view.fixed=true
+  const pin=view.pin={key:'bee',x:7,y:.44,z:1.89,az:.123,el:.06,width:.034,height:.0308,distance:.208,
+    detail:{x:6.9887,y:.441,z:1.894,az:.216,el:.11,width:.0054,height:.00476,distance:.121}}
+  for(const aspect of [390/844,844/390,16/9]){
+    view.zoom=macroLimit(pin,aspect);view.frame(s,aspect,0,true)
+    const origin=view.height
+    view.zoom=macroLimit(pin.detail,aspect)
+    for(let i=0;i<12;i++)view.frame(s,aspect,1/60)
+    assert.ok(view.height<.5*origin)
+    view.zoom=macroLimit(pin,aspect)
+    for(let i=0;i<90;i++){
+      const last=view.height
+      view.frame(s,aspect,i%5===1?.05:1/60)
+      assert.ok(view.height>=last&&view.height<=origin+.000001)
+    }
+    assert.ok(view.settled)
+    assert.equal(view.height,origin)
+  }
 })

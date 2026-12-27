@@ -168,6 +168,7 @@ export class Screen{
   }
   submit(state){
     this.stamp=performance.now()
+    this.shownHeight=this.view.height;this.shownPin=this.view.pin
     this.worker.postMessage({op:'frame',state,lens:this.view,stamp:this.stamp})
   }
   rest(){
@@ -199,7 +200,8 @@ export class Screen{
     const v=this.view
     v.recover=this.recovery.step(elapsed*1000,this.cadence.step,this.pending>0,this.cost,
       this.quality!=='light'&&this.presented&&s.era===4&&!v.fixed&&s.phase!=='start'&&s.phase!=='end')
-    v.frame(s,this.aspect||1.7,dt,snap)
+    const anchor=this.worker&&this.pending&&v.pin&&v.pin===this.shownPin?this.shownHeight:v.height
+    v.frame(s,this.aspect||1.7,dt,snap,anchor)
     if(this.worker&&this.loaded>=5){
       if(this.prints?.wall&&!this.prints.fits(v))this.prints.clear()
       this.lastDraw=performance.now()

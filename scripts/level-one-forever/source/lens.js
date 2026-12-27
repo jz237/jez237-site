@@ -5,6 +5,20 @@ function baseHeight(aspect){return max(25,50.5/aspect)}
 export function macroLimit(pin,aspect){
   return baseHeight(aspect)/max(pin.height,pin.width/aspect)
 }
+// Linearly easing the size of the frame made the small end of a zoom
+// race away. Bound the change in apparent size, in either direction,
+// and slow down near the target. The same fraction carries the bearing,
+// working distance and focus point. A queued pose shares this allowance
+// with every other update since the last submission.
+export function opticalStep(from,to,dt,visible=from){
+  if(!(dt>0&&from>0&&to>0))return 0
+  const span=Math.log(to/from)
+  if(abs(span)<1e-7)return 1-Math.exp(-8.8*dt)
+  const budget=max(0,.217-abs(Math.log(from/visible)))
+  // Exact flow of a smooth speed limit on log magnification.
+  const tail=Math.asinh(Math.sinh(span*1.95)*Math.exp(-8.8*dt))/1.95
+  return Math.expm1(clamp(span-tail,-budget,budget))/Math.expm1(span)
+}
 export class Lens{
   constructor(){
     this.x=3;this.y=2.13;this.z=0;this.subject=0;this.height=12.25;this.width=22;this.aspect=1;this.lead=2.9;this.zoom=1;this.base=0
@@ -25,7 +39,7 @@ export class Lens{
     this.peekX=clamp(this.peekX+dx*this.width,-mx,mx)
     this.peekY=clamp(this.peekY+dy*this.height,-my,my)
   }
-  frame(s,aspect,dt,snap=false){
+  frame(s,aspect,dt,snap=false,visible=this.height){
     this.aspect=aspect
     let h=s.hero,portrait=aspect<.88,end=s.phase==='end'||s.phase==='reveal',returning=s.phase==='return'
     const top=terrain(h.x,s.time,h.y+.35,s.mill)
@@ -115,11 +129,14 @@ export class Lens{
       el=lerp(el,this.subject===0?.075:this.subject===2?.094:.16,ft)
     }
     const previous=this.distance
-    let arm=0
+    let arm=0,match=false,key=null
     this.distance=0;this.filling=0
     if(this.pin&&this.fixed&&!this.compare&&s.era===4){
       const p=this.pin,detail=p.detail||p
       const base=macroLimit(p,aspect)
+      key=p.key
+      match=!snap&&p.detail&&previous>0&&this.closeKey===key&&this.zoom>=base*.99999&&
+        this.height<=baseHeight(aspect)/base*1.02
       // Follow a feature in the original model through the second stop.
       // Re-centre it before it can move off screen. Use the short rotation
       // when the two bearings straddle the back of the compass.
@@ -141,15 +158,27 @@ export class Lens{
       targetY=lerp(targetY,lerp(p.y,detail.y,part),weight)
       az=lerp(az,angle,weight);el=lerp(el,lerp(p.el,detail.el,part),weight)
     }
-    this.azimuth=snap?az+this.orbit:ease(this.azimuth,az+this.orbit,6.55,dt)
-    this.elevation=snap?el+this.pitch:ease(this.elevation,el+this.pitch,6.55,dt)
+    this.closeKey=key
     const newH=targetH/this.zoom
-    this.height=snap?newH:ease(this.height,newH,6.3,dt)
-    this.width=aspect*this.height
     if(!this.reduce&&s.hit>.1)targetY+=.089*sin(s.hit*62)*s.hit
-    this.z=snap?zz:ease(this.z,zz,8.16,dt)
-    this.x=snap?xx+this.peekX:ease(this.x,xx+this.peekX,returning?10:13.6,dt)
-    this.y=snap?targetY+this.peekY:ease(this.y,targetY+this.peekY,snap?12:end?9:7.8,dt)
+    if(match&&abs(this.height-newH)>newH*1.e-7){
+      const f=opticalStep(this.height,newH,dt,visible)
+      this.height=lerp(this.height,newH,f)
+      this.distance=lerp(previous,arm,f)
+      this.azimuth=lerp(this.azimuth,az+this.orbit,f)
+      this.elevation=lerp(this.elevation,el+this.pitch,f)
+      this.z=lerp(this.z,zz,f)
+      this.x=lerp(this.x,xx+this.peekX,f)
+      this.y=lerp(this.y,targetY+this.peekY,f)
+    }else{
+      this.azimuth=snap?az+this.orbit:ease(this.azimuth,az+this.orbit,6.55,dt)
+      this.elevation=snap?el+this.pitch:ease(this.elevation,el+this.pitch,6.55,dt)
+      this.height=snap?newH:ease(this.height,newH,6.3,dt)
+      this.z=snap?zz:ease(this.z,zz,8.16,dt)
+      this.x=snap?xx+this.peekX:ease(this.x,xx+this.peekX,returning?10:13.6,dt)
+      this.y=snap?targetY+this.peekY:ease(this.y,targetY+this.peekY,snap?12:end?9:7.8,dt)
+    }
+    this.width=aspect*this.height
     this.settled=false
     if(this.fixed){
       const error=max(abs(this.distance-arm),abs(this.height-newH),abs(this.z-zz),abs(this.x-xx-this.peekX),abs(this.y-targetY-this.peekY))

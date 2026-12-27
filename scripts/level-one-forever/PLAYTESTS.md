@@ -381,3 +381,16 @@ Edge played the five-star hunt with a 2560 × 1440 viewport at 150% scale. The n
 In Chrome under background load, with 56 deliberate page interruptions lasting 74 to 215 ms, I counted 323 compositor draws strictly inside those tasks. Every interruption produced at least one. The page accepted the movement after all 56 pauses without losing a displayed step. Median machine CPU was 86% during the trial. All output frames were 3840 × 2160. Six of 737 display intervals exceeded 50 ms. The longest was 138.91 ms. These are Chrome compositor events, which can differ from both the page callback rate and physical monitor output.
 
 I tried adding speculative draws on a GPU-composited 30 Hz surface. In matched short checks the GPU load went from 34% to 64%. In the longer trials the number of display intervals over 50 ms went both up and down. One experimental test stalled under severe scheduling delays and timed out at the reveal. I kept the existing midpoint for slow transfers and the recovery path for normal surfaces. The experimental timers and extra GPU queries are excluded from the build.
+
+
+### First motion into Macro
+
+The first frame back from the sea spray was too abrupt. Within 17 ms the visible height of the scene jumped from 26 to 70 millimetres. The droplet shrank by 63%. Returning from the dial, lamp, scarf, compass and boots also took away between 31% and 47% of the apparent size in one frame.
+
+I changed the interpolation to limit the rate of change in magnification. The bearing, working distance and focus point travel along the same path. Inputs waiting on a slow transfer share one movement allowance. In the Windows test, the first step on all six took about 7% at 60 Hz. Both directions reached exactly the previous framings. I also checked the other three subjects and an interrupted move on the Radeon. I measured no reversal in these tests.
+
+To isolate a slow graphics driver I used a local test that withheld confirmation of every signalled frame for 145 or 250 ms. This deliberately creates long display intervals. On the 250 ms variant the scarf took 18 display updates in each direction, up from 12, and the biggest optical step fell from about 60% to 20%. The tradeoff was a longer camera move. The return took 2.08 seconds, up from 1.30 seconds under that artificial delay. All six exposures in this trial finished at 3840 × 2160.
+
+I then found a separate pause immediately after the first Macro selection in a new browser. The pause appeared at the visor and at the great eye, even on a phone layout. Without screenshots, Chrome showed a 138 ms interval, including 136 ms inside its raster operation. I hid the new magnifier, hid only the icon, then removed just the two small gradients that drew the plus sign. Each test removed that initial hitch. I restored the original icon and the gap returned at 134 ms.
+
+The final icon uses a circle and line strokes in the same SVG drawing style as the other controls. In two new 4K Auto sessions, the longest interval overlapping the first 120 ms of the approach was 17.5 and 16.9 ms. High on the scarf had a 125.6 ms gap with the gradients and a 39.0 ms maximum with the new icon. All these values are browser compositor timings. The rest of the machine still affects them.

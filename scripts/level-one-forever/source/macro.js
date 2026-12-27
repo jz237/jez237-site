@@ -9,6 +9,7 @@ export function macroMenu(screen,read,subject,timeline){
   const v=screen.view,trigger=document.getElementById('macro')
   const panel=document.getElementById('subjects')
   const buttons=new Map(),closer=document.getElementById('closer')
+  const caption=document.getElementById('detailName')
   let label=''
   const inset=()=>v.pin?.detail&&v.zoom>1.035*macroLimit(v.pin,screen.aspect)
   function dive(force=false){
@@ -30,7 +31,7 @@ export function macroMenu(screen,read,subject,timeline){
     if(name!==label){
       label=name
       closer.dataset.out=wide?'true':'false'
-      closer.textContent=name
+      caption.textContent=name
       closer.setAttribute('aria-label',wide?'Return to '+name:'Look closer at '+name)
     }
   }
