@@ -174,6 +174,8 @@ input[type=range]{-webkit-appearance:none;appearance:none;background:none;height
  .announce{top:17%}
 }
 @media (max-width:760px){.breath .pips i{font-size:min(.95rem,3.5vw)!important}.hull .pips i{font-size:min(.72rem,2.75vw)!important}.vital b{white-space:nowrap}.tool span{font-size:min(.9rem,3.7vw)!important;white-space:nowrap}.tool.speed span{font-size:min(.9rem,3.5vw)!important}.strip .info h2,.strip .info .kind{margin-right:-6.6rem}.tally div{white-space:nowrap}}
+/* hull and breath share one row on upright pages: however many marks there are, they shrink to fit it */
+@media (max-width:760px) and (min-height:521px),(max-width:559px),(min-width:761px) and (max-width:1000px) and (orientation:portrait){.vital{flex:0 1 auto;min-width:0}.vital.breath{flex-shrink:.6}.vital .pips{min-width:0}.vital .pips i{flex:0 1 1.5em;min-width:0}.vital .pips .ic{width:100%;height:auto}}
 /* phones on their side */
 @media (max-height:520px) and (min-width:560px){
  .staffsheet{grid-template-columns:auto minmax(0,1fr) auto;padding:.38rem 6.9rem .35rem .95rem}.staff:not(.x){padding:0 calc(.4rem + var(--sar)) calc(.3rem + var(--sab)) calc(.4rem + var(--sal))}
