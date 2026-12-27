@@ -1,11 +1,72 @@
 {
   "version": 1,
   "title": "AI Discoveries, Explained",
-  "updated": "2026-12-26",
+  "updated": "2026-12-27",
   "coverageStart": "2026-09-21",
-  "coverageEnd": "2026-12-26",
+  "coverageEnd": "2026-12-27",
   "editorialNote": "Source-linked discoveries, research demonstrations, follow-ups and corrections from AI Discovery Watch. Historical milestones posted before the fresh-news brief are not included. Coverage dates are when a story was shared, not necessarily when its discovery occurred. Evidence labels reflect the linked report at that time; read later updates too.",
   "stories": [
+    {
+      "category": "Physics & materials",
+      "evidenceKind": "lab",
+      "modelNote": "ABSI chose experiments using Bayesian search; a method called SISSO looked for patterns in the results.",
+      "sources": [
+        "https://doi.org/10.1021/acsnano.6c15677",
+        "https://europepmc.org/article/MED/43239836"
+      ],
+      "status": "Peer-reviewed lab study; the proposed growth mechanism still needs direct testing.",
+      "takeaway": "The researchers doubled the length of tiny magnetic wires in 29 lab experiments. In their December 24 paper, they describe how their model used each round of measurements to pick what to try next. The model also spotted a shift: at first, temperature seemed to matter most, but later it appeared to matter more how much material could reach the growing wire. That gives the team a specific idea to test; the experiments did not directly prove why growth changed.",
+      "title": "AI helped grow longer magnetic nanowires and suggested why they stop growing",
+      "id": "d-1586764934497177722-ai-picks-tests-grow-longer-magnetic-nanowires",
+      "coveredOn": "2026-12-27",
+      "context": "🔬 **AI Discovery Watch · December 27, 2026**\n\n**AI helped grow longer magnetic nanowires and suggested why they stop growing**\nThe researchers doubled the length of tiny magnetic wires in 29 lab experiments. In their December 24 paper, they describe how their model used each round of measurements to pick what to try next. The model also spotted a shift: at first, temperature seemed to matter most, but later it appeared to matter more how much material could reach the growing wire. That gives the team a specific idea to test; the experiments did not directly prove why growth changed.\n\n**AI used:** ABSI chose experiments using Bayesian search; a method called SISSO looked for patterns in the results.\n**Evidence:** Peer-reviewed lab study; the proposed growth mechanism still needs direct testing.\nOriginal source: <https://doi.org/10.1021/acsnano.6c15677>\nSupporting source: <https://europepmc.org/article/MED/43239836>"
+    },
+    {
+      "category": "Mathematics",
+      "evidenceKind": "proof",
+      "modelNote": "OpenAI, Anthropic and Google models helped find constructions; Gemini Neon and Claude Opus 5.5 prepared separate Lean 4 checks.",
+      "sources": [
+        "https://arxiv.org/html/2612.41446",
+        "https://arxiv.org/abs/2612.41446"
+      ],
+      "status": "Preprint; the author reports computer-checked proofs. No independent verification is established here.",
+      "takeaway": "Imagine a shape that balances locally like a soap film and can keep going without hitting an edge. Two long-standing predictions said such shapes couldn’t stay confined in certain ways. In a December 24 preprint, mathematician Niels Martin Møller reports using AI to find higher-dimensional examples that fit inside a ball, breaking both predictions in the setting he studied. He directed the search and extensively rewrote the proofs. Ordinary two-dimensional examples were already known; the new claim concerns their higher-dimensional cousins.",
+      "title": "AI helped find shapes that break two old geometry predictions",
+      "id": "d-1586765179406786654-ai-helps-find-calabi-shapes-that-stay-in-a-ball",
+      "coveredOn": "2026-12-27",
+      "context": "🔬 **AI Discovery Watch · December 27, 2026**\n\n**AI helped find shapes that break two old geometry predictions**\nImagine a shape that balances locally like a soap film and can keep going without hitting an edge. Two long-standing predictions said such shapes couldn’t stay confined in certain ways. In a December 24 preprint, mathematician Niels Martin Møller reports using AI to find higher-dimensional examples that fit inside a ball, breaking both predictions in the setting he studied. He directed the search and extensively rewrote the proofs. Ordinary two-dimensional examples were already known; the new claim concerns their higher-dimensional cousins.\n\n**AI used:** OpenAI, Anthropic and Google models helped find constructions; Gemini Neon and Claude Opus 5.5 prepared separate Lean 4 checks.\n**Evidence:** Preprint; the author reports computer-checked proofs. No independent verification is established here.\nOriginal source: <https://arxiv.org/html/2612.41446>\nSupporting source: <https://arxiv.org/abs/2612.41446>"
+    },
+    {
+      "category": "Research in action",
+      "evidenceKind": "early",
+      "modelNote": "Anthropic’s Claude Opus 5.6 ran the searches and reviewed the images.",
+      "sources": [
+        "https://github.com/ogienet/peyton-survey",
+        "https://www.alphaxiv.org/abs/2612.peyton-survey-2-euclid-ring-galaxies",
+        "https://www.alphaxiv.org/abs/2612.peyton-survey-5-euclid-ring-galaxies"
+      ],
+      "status": "Early result; these are candidates from images, not confirmed or all newly discovered galaxies.",
+      "takeaway": "Some galaxies look like rings in telescope images. On December 25 and 26, an amateur astronomy project reported that Claude had flagged 575 possible examples in public Euclid images, then 853 more in a second search. Jason Peyton set the goal; the AI wrote the search programs and examined the pictures. The project shared image cutouts so others can check the shortlist, but professional astronomers have not reviewed it, and some objects were already known.",
+      "title": "Claude flagged more than a thousand possible ring-shaped galaxies",
+      "id": "d-1586765423712665723-claude-shortlists-ring-shaped-galaxies-in-euclid-images",
+      "coveredOn": "2026-12-27",
+      "context": "🔬 **AI Discovery Watch · December 27, 2026**\n\n**Claude flagged more than a thousand possible ring-shaped galaxies**\nSome galaxies look like rings in telescope images. On December 25 and 26, an amateur astronomy project reported that Claude had flagged 575 possible examples in public Euclid images, then 853 more in a second search. Jason Peyton set the goal; the AI wrote the search programs and examined the pictures. The project shared image cutouts so others can check the shortlist, but professional astronomers have not reviewed it, and some objects were already known.\n\n**AI used:** Anthropic’s Claude Opus 5.6 ran the searches and reviewed the images.\n**Evidence:** Early result; these are candidates from images, not confirmed or all newly discovered galaxies.\nOriginal source: <https://github.com/ogienet/peyton-survey>\nSupporting source: <https://www.alphaxiv.org/abs/2612.peyton-survey-2-euclid-ring-galaxies>\nSupporting source: <https://www.alphaxiv.org/abs/2612.peyton-survey-5-euclid-ring-galaxies>"
+    },
+    {
+      "category": "Mathematics",
+      "evidenceKind": "proof",
+      "modelNote": "ChatGPT-6.3 Astra supplied both proofs, according to the author.",
+      "sources": [
+        "https://arxiv.org/html/2612.40211",
+        "https://arxiv.org/abs/2612.40211"
+      ],
+      "status": "Preprint with written proofs; no independent verification established here.",
+      "takeaway": "In a December 24 preprint, mathematician Bartosz Walczak presents two proofs he credits to ChatGPT. One says that ruling out a certain pattern limits how complicated a network can look from far away, though the limit depends on the pattern. The other shows how to color certain networks so any connected patch of one color stays local. That is weaker than requiring neighbors to always have different colors, and a stronger result mentioned in the paper is left for a follow-up.",
+      "title": "ChatGPT found two proofs about how networks fit together",
+      "id": "d-1586765739140841574-chatgpt-proofs-limit-network-complexity-and-color-clumps",
+      "coveredOn": "2026-12-27",
+      "context": "🔬 **AI Discovery Watch · December 27, 2026**\n\n**ChatGPT found two proofs about how networks fit together**\nIn a December 24 preprint, mathematician Bartosz Walczak presents two proofs he credits to ChatGPT. One says that ruling out a certain pattern limits how complicated a network can look from far away, though the limit depends on the pattern. The other shows how to color certain networks so any connected patch of one color stays local. That is weaker than requiring neighbors to always have different colors, and a stronger result mentioned in the paper is left for a follow-up.\n\n**AI used:** ChatGPT-6.3 Astra supplied both proofs, according to the author.\n**Evidence:** Preprint with written proofs; no independent verification established here.\nOriginal source: <https://arxiv.org/html/2612.40211>\nSupporting source: <https://arxiv.org/abs/2612.40211>"
+    },
     {
       "category": "Computing & engineering",
       "evidenceKind": "demo",
