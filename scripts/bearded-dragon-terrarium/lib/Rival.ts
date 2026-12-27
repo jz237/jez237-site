@@ -11,6 +11,9 @@ const between = (a: number, b: number) => a + Math.random() * (b - a);
 
 /** How far (m) before the glass the body stands to look, and to threaten; a small-feeling animal keeps farther off. */
 const LOOK = .29, NEAR = .20, SHY = .33;
+/** Rows (m) before the glass where it may stand, the best first, and how far beside the middle; the nearest row that will do for either answer is ROOMY. */
+const ROWS = [0, .04, -.04, -.08], SIDES = [0, .03, .06, .09, -.03, -.06, -.09];
+export const ROOMY = LOOK - .04;
 /** How far (m) beside the middle it stands for that. */
 const ASIDE = .055;
 /** One bout tires it by about this much; above WEARY it has had enough, and below FRESH it is taken in again. */
@@ -83,6 +86,10 @@ export class Rival {
   private pushes = 0;
   private waves = 0;
   private left = 0;
+  /** The other one was there a moment ago and is not where it looks now: what it put on for it comes down at once. */
+  private lost = false;
+  /** For how long it has been standing about before the glass, a step short of where it meant to stand. */
+  private near = 0;
   /** Its arm is up, or about to be. */
   private waving = false;
   /** It stands broadside: now it can be filmed. */
@@ -153,7 +160,15 @@ export class Rival {
       if (this.phase === 'come') this.weary = Math.max(this.weary, ++this.tries > 3 ? 1 : .2);
       this.enter('off', this.met ? between(4, 9) : between(2, 4));
     }
+    if (this.phase === 'come') {
+      // Somewhere just short of its place it gets no farther (up against the case's own glass, say): it is well placed there too.
+      const [ahead, along] = this.place(brain.rig.inputs.x, brain.rig.inputs.z);
+      this.near = ahead > .15 && ahead < (this.answer === 'yield' ? SHY : LOOK) + .06 && Math.abs(along) < .12 ? this.near + dt : 0;
+      // (With its back to the glass it only has to turn round.)
+      if (this.near > 3 && brain.rig.canRedirect && !brain.rig.motion.transferring && (this.sees(brain) === 'itself' || Math.abs(wrap(this.facing - brain.rig.inputs.heading)) > 1.6)) {this.near = 0; brain.attend('Eyeing its own image');}
+    } else this.near = 0;
     if (this.phase === 'off') {
+      if (this.moved) this.lost = true;
       this.moved = false;
       Object.assign(this.want, {flare: 0, dark: 0, flat: 0, lean: 0});
       if (this.glass && (this.look -= dt) <= 0) {
@@ -172,9 +187,10 @@ export class Rival {
     const w = this.want;
     // On its way there it has already caught sight of the other one.
     if (this.phase === 'come' && this.answer === 'threat' && w.dark < .75 && (this.look -= dt) <= 0) {this.look = .25; if (this.sees(brain) === 'itself') {w.flare = .45; w.dark = .75;}}
-    this.flare = damp(this.flare, w.flare, w.flare > this.flare ? 2.6 : .55, dt);
+    if (w.flare > 0 || this.flare + this.dark < .02) this.lost = false;
+    this.flare = damp(this.flare, w.flare, w.flare > this.flare ? 2.6 : this.lost ? 4 : .55, dt);
     // The black comes within some seconds and takes longer to go.
-    this.dark = damp(this.dark, w.dark, w.dark > this.dark ? .42 : .20, dt);
+    this.dark = damp(this.dark, w.dark, w.dark > this.dark ? .42 : this.lost ? 1.6 : .20, dt);
     this.flat = damp(this.flat, w.flat, 1.6, dt); this.lean = damp(this.lean, w.lean, 1.8, dt);
     if (this.phase === 'off' && Math.abs(this.lean) < .001) this.lean = 0;
     I.display = Math.max(I.display, this.flare); I.beardDark = Math.max(I.beardDark, this.dark); I.flatten = Math.max(I.flatten, this.flat);
@@ -184,13 +200,14 @@ export class Rival {
   /** Whether it feels the smaller of the two: the likelier the warier it is. */
   private shy(brain: LizardBrain) {return Math.random() < clamp(.40 - brain.trust * .45, .10, .40) + brain.stress * .3;}
 
-  /** Eyes on the head of the other one. */
-  private watch(brain: LizardBrain) {
+  /** Eyes on the head of the other one; false while there is none to be seen. */
+  private watch(brain: LizardBrain): boolean {
     const {snout} = brain.rig, g = this.glass!;
     // (From behind or from high up there is no other one yet, only the thing itself.)
-    if (this.phase === 'glance' && !this.met && this.sees(brain) !== 'itself') this.image.set(g.x, (g.bottom + g.top) / 2, g.z);
+    const there = this.phase !== 'glance' || this.met || this.sees(brain) === 'itself';
+    if (!there) this.image.set(g.x, (g.bottom + g.top) / 2, g.z);
     else {this.mirrored(snout, this.image); this.image.y += .012;}
-    brain.lookPoint.copy(this.image); brain.looking = true; brain.rig.inputs.look = brain.lookPoint;
+    brain.lookPoint.copy(this.image); brain.looking = true; brain.rig.inputs.look = brain.lookPoint; return there;
   }
   private turnTo(brain: LizardBrain, heading: number, within = .12) {
     const e = wrap(heading - brain.rig.inputs.heading);
@@ -205,8 +222,8 @@ export class Rival {
   private stand(brain: LizardBrain, far: number): [number, number] | null {
     const g = this.glass!, I = brain.rig.inputs, s = Math.sin(g.yaw), c = Math.cos(g.yaw);
     let best: [number, number] | null = null, least = Infinity;
-    for (const out of [far, far + .04, far - .04, far - .08]) for (const side of [0, .03, .06, .09, -.03, -.06, -.09]) {
-      const x = g.x + s * out + c * side, z = g.z + c * out - s * side;
+    for (const row of ROWS) for (const side of SIDES) {
+      const out = far + row, x = g.x + s * out + c * side, z = g.z + c * out - s * side;
       if (!brain.nav.reachable(x, z)) continue;
       const cost = Math.hypot(x - I.x, z - I.z) * .5 + Math.abs(out - far) * 2 + Math.abs(side - this.side * ASIDE) * 2.5 + Math.min(brain.nav.costAt(x, z), 12) * .02;
       if (cost < least) {least = cost; best = [x, z];}
@@ -226,11 +243,11 @@ export class Rival {
       return still;
     }
     const [ahead, along] = this.place(I.x, I.z), h0 = this.facing;
-    if (this.moved) {this.enter('glance', between(.8, 1.8)); Object.assign(w, {flare: 0, dark: 0, flat: 0, lean: 0});}
+    if (this.moved) {this.enter('glance', between(.8, 1.8)); Object.assign(w, {flare: 0, dark: 0, flat: 0, lean: 0}); this.lost = true; brain.status = 'Looking for the other dragon';}
     this.moved = false;
     if (this.phase === 'off') this.enter('size', between(.8, 1.8));
     if (this.phase === 'come') this.enter('size', between(1, 2.4));
-    this.watch(brain);
+    const there = this.watch(brain);
     /** Back and forth along the line to the glass, in small steps. */
     const shift = (goal: number, pace: number) => {
       const gap = ahead - goal, e = wrap(h0 - I.heading), v = clamp(gap * 3, -pace, pace);
@@ -241,11 +258,11 @@ export class Rival {
     switch (this.phase) {
       case 'glance': {
         stance('alert', {chestLift: 1.2});
-        // So large a thing, so suddenly: the beard darkens a little before it knows what it is.
-        if (!this.met && this.answer === 'threat') {w.flare = .35; w.dark = .5;}
+        // Another one, so suddenly: the beard darkens a little before it knows more. The back of the thing is only a board.
+        if (!this.met && this.answer === 'threat') {w.flare = there ? .35 : 0; w.dark = there ? .5 : 0;}
         if (this.t < this.wait) return still;
         const far = this.answer === 'yield' ? SHY : LOOK;
-        if (ahead > .15 && ahead < far + .03 && Math.abs(along) < .12) {this.enter('size', between(1, 2)); return still;}
+        if (there && ahead > .15 && ahead < far + .03 && Math.abs(along) < .12) {this.enter('size', between(1, 2)); return still;}
         this.side = this.place(I.x, I.z)[1] > 0 ? 1 : -1;
         const to = this.stand(brain, far);
         if (to && brain.goTo(to[0], to[1], 'display', this.answer === 'yield' ? .14 : .20)) {
@@ -261,8 +278,10 @@ export class Rival {
         // Square on, chest up, quite still: what is that?
         brain.status = 'Eyeing its own image'; this.met = true;
         stance('alert', {chestLift: this.answer === 'yield' ? .5 : 1.25});
-        const turn = this.t < 4 ? this.turnTo(brain, h0, .3) : 0;
+        const off = Math.abs(wrap(h0 - I.heading)), turn = this.t < (off > 1.2 ? 9 : 4) ? this.turnTo(brain, h0, .3) : 0;
         if (turn) {this.wait = Math.max(this.wait, this.t + .7); return {speed: 0, turn};}
+        // It cannot get round to the glass here: nothing to threaten where it looks.
+        if (off > 1.2) {this.met = false; if (++this.tries > 3) this.weary = 1; this.give(brain, 'Watching'); return still;}
         if (this.answer === 'threat') {w.flare = .35; w.dark = .3;}
         if (this.t < this.wait) return still;
         if (this.answer === 'yield') {this.side = this.freeSide(brain, h0); this.waves = 1 + Math.floor(Math.random() * 2.6); this.left = 0; this.enter('cower', between(.8, 1.6)); return still;}

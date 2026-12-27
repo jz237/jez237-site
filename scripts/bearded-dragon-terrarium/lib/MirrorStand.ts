@@ -3,7 +3,7 @@ import type {LizardBrain} from './LizardBrain';
 import {SurfaceKind} from './Surface';
 import {BASK} from './Ground';
 import {GREENS, GREENS_OPEN, HIDE, WATER, WATER_OPEN} from './Layout';
-import {Rival, type Glass} from './Rival';
+import {Rival, ROOMY, type Glass} from './Rival';
 
 /** The pane (m), its thickness with the board behind it, and the wooden foot it stands in. */
 export const PANE = {w: .24, h: .18, thick: .010, low: .006};
@@ -55,7 +55,7 @@ export class MirrorStand {
       const a = Math.atan2(to.x - from.x, to.z - from.z) - yaw; return Math.abs(Math.atan2(Math.sin(a), Math.cos(a)));
     };
     const spots: [number, number][] = [];
-    if (wish) for (const r of [0, .035, .07, .11, .15]) for (let k = 0; k < (r ? 10 : 1); k++) spots.push([wish.x + r * Math.cos(k * Math.PI / 5), wish.z + r * Math.sin(k * Math.PI / 5)]);
+    if (wish) for (const r of [0, .035, .07, .11, .15, .19]) for (let k = 0; k < (r ? 10 : 1); k++) spots.push([wish.x + r * Math.cos(k * Math.PI / 5), wish.z + r * Math.sin(k * Math.PI / 5)]);
     else for (let x = -.36; x <= .34; x += .07) for (let z = .06; z <= .30; z += .06) spots.push([x, z]);
     for (const [sx, sz] of spots) {
       const x = THREE.MathUtils.clamp(sx, ROOM.x0, ROOM.x1), z = THREE.MathUtils.clamp(sz, ROOM.z0, ROOM.z1), from = {x, z};
@@ -64,7 +64,7 @@ export class MirrorStand {
         const yaw = k * Math.PI / 12 - Math.PI, s = Math.sin(yaw), c = Math.cos(yaw);
         const seen = turned(yaw, I, from), shown = turned(yaw, viewer, from), far = Math.hypot(I.x - x, I.z - z);
         // (The dragon walks up to it anyway; the visitor stays where they are, and would else look at its edge.)
-        let cost = 1.1 * Math.max(0, seen - .8) + 1.5 * Math.max(0, shown - .8) + (seen > 1.45 ? 1 : 0);
+        let cost = 1.1 * Math.max(0, seen - .8) + 1.5 * Math.max(0, shown - .8) + (seen > 1.45 ? 1 : 0) + (shown > 1.45 ? 1 : 0);
         cost += wish ? 7 * Math.hypot(x - wish.x, z - wish.z) : .8 * Math.abs(far - .50) + .25 * Math.abs(x);
         if (cost >= least) continue;
         const at: Standing = {x, z, yaw, y: 0, width: PANE.w, bottom: 0, top: 0};
@@ -80,7 +80,10 @@ export class MirrorStand {
         if (!sand || high - low > .009) continue;
         // Room before it to stand, facing it and broadside.
         const free = (out: number, side: number) => nav.reachable(x + s * out + c * side, z + c * out - s * side);
-        if (!([[.17, 0], [.20, .10], [.20, -.10], [.29, 0]] as const).every(([out, side]) => free(out, side))) continue;
+        if (!([[.17, 0], [.20, .10], [.20, -.10]] as const).every(([out, side]) => free(out, side))) continue;
+        // It likes to look from farther off, but makes do with less; without any place to stand it would never come.
+        if (![0, .06, -.06].some(side => free(ROOMY, side))) continue;
+        if (!free(.29, 0)) {cost += .5; if (cost >= least) continue;}
         at.y = (low + high) / 2; at.bottom = at.y + PANE.low; at.top = at.bottom + PANE.h;
         if (!surface.visibleFrom(rig.snout, new THREE.Vector3(x + s * .01, at.y + .1, z + c * .01))) {cost += .8; if (cost >= least) continue;}
         least = cost; best = at;
