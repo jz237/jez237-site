@@ -137,6 +137,7 @@ function page(name){
   }).join('')
 }
 function pause(value=true,tab='guide'){
+  if(value)cleanView(false)
   clearInput()
   paused=value
   body.classList.toggle('paused',value)
@@ -194,7 +195,16 @@ function subject(id){
   $('subject').textContent=['Eye','Keeper','Tower','Houses'][id]+' ›'
   $('subject').setAttribute('aria-label','Show '+['keeper','lighthouse','village','eye'][id]+' close-up')
 }
+function cleanView(on){
+  const back=$('restoreView')
+  if(on===!back.hidden)return
+  if(on)macro.hide()
+  body.classList.toggle('clear-view',on)
+  back.hidden=!on
+  if(on)back.focus({preventScroll:true})
+}
 function lens(on){
+  cleanView(false)
   macro.leave()
   compare(false)
   inspect=on;d.view.fixed=on;body.classList.toggle('inspecting',inspect)
@@ -248,6 +258,7 @@ function buttons(){
   on('begin',start)
   on('resumeSave',()=>{if(!lastSave)return;wake();game.restore(lastSave);d.view.frame(game,d.aspect,0,true)})
   on('inspect',()=>lens(!inspect));on('lensBack',()=>lens(false))
+  on('clearView',()=>cleanView(true));on('restoreView',()=>cleanView(false))
   on('timelineSwitch',()=>timeline(!body.classList.contains('showTimeline')))
   on('lightSwitch',()=>{game.aurora=!game.aurora;hudKey=''})
   on('subject',()=>{macro.leave();subject((d.view.subject+1)%4)})
@@ -359,8 +370,12 @@ function keyboard(e,down){
   const keys=['KeyA','KeyD','KeyW','Space','ArrowRight','ArrowLeft','ArrowUp']
   if(keys.includes(code))e.preventDefault()
   if(e.repeat)return
+  if(inspect&&!$('restoreView').hidden){
+    e.preventDefault();cleanView(false)
+    if(code==='Escape'||code==='KeyH')return
+  }else if(inspect&&code==='KeyH'){e.preventDefault();cleanView(true);return}
   if(code==='Escape'&&macro.open()){e.preventDefault();macro.hide(true);return}
-  if(code==='KeyX'&&game.era===4){
+  if(code==='KeyX'&&game.goal===4&&game.phase!=='start'&&game.phase!=='reveal'&&!d.error){
     e.preventDefault()
     if(!inspect)lens(true)
     macro.toggle(true)

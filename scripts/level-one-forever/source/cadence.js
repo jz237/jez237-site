@@ -84,29 +84,57 @@ export class PresentationClock{
 // those CPU times. If the four existing warm-up frames disagree, try up
 // to four cheap monochrome frames before committing to an output size.
 export class TransferCheck{
+  severe=0
   slow=0
   fast=0
   observe(draw,delay){
     if(draw>=16||delay<0)return
     if(delay>22&&delay<102)this.slow++
     else if(delay<=16)this.fast++
+    else if(draw<10&&delay>=102&&delay<420)this.severe++
   }
-  get limited(){return this.slow>=3}
+  get limited(){
+    return this.slow>=3||(this.severe>=2&&this.severe+this.slow>=4&&this.fast<2)
+  }
   get uncertain(){return !this.limited&&this.fast<3}
 }
 
 // On some compositors, the cost of passing a large OffscreenCanvas back to
 // the page dominates even a trivially cheap draw. Lowering the scene detail
 // alone never touches that copy. Require several consecutive slow transfers
-// with a fast draw, and never learn from a frozen photograph or a long pause.
+// with a fast draw. Ignore idle exposures, isolated hitches and long pauses.
 export class Delivery{
   streak=0
   limited=false
+  recent=[]
   observe(delay,draw,pixels,active){
     if(this.limited)return false
-    const copied=active&&pixels>4590000&&delay>25&&delay<94&&draw<12.6&&delay-draw>18
-    this.streak=copied?this.streak+1:0
-    if(this.streak<6)return false
+    if(!active||pixels<=4590000||delay>=420){
+      this.streak=0;this.recent.length=0
+      return false
+    }
+    const late=delay>25&&delay-draw>18
+    const fast=late&&draw<12.6
+    this.streak=fast&&delay<94?this.streak+1:0
+    // Extremely slow copies can exceed the ordinary hitch threshold every
+    // time. Look for a cluster of those copies, interspersed with a few
+    // expensive draws, before switching to the smaller moving surface.
+    if(fast&&delay>=94||this.recent.length){
+      const list=this.recent
+      list.push(!late?0:!fast?1:delay<94?2:3)
+      if(list.length===8){
+        let blocked=0,quick=0,severe=0
+        for(const sample of list){
+          if(sample)blocked++
+          if(sample>=2)quick++
+          if(sample===3)severe++
+        }
+        list.shift()
+        if(blocked>=6&&quick>=4&&severe>=3)this.limited=true
+        else if(!severe)list.length=0
+      }
+    }
+    if(!this.limited&&this.streak<6)return false
     this.limited=true
     return true
   }

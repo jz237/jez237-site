@@ -71,10 +71,17 @@ try{
    await hit('#begin')
    if(touch)await hit('.tick[data-id="4"]')
    else await press('Digit5')
-   await p.waitForFunction(()=>document.body.dataset.era==='4')
-   await wait(1228)
-   if(!touch&&!direct){await press('KeyX');await p.locator('#subjects').waitFor();await press('Escape');assert.equal(await p.locator('#subjects').isVisible(),false)}
-   else await hit('#inspect')
+   if(!touch&&!direct){
+     await press('KeyX')
+     await p.locator('#subjects').waitFor({timeout:7000})
+     assert.equal(await p.evaluate(()=>document.activeElement.dataset.pin),'visor')
+     await press('Escape')
+     assert.equal(await p.locator('#subjects').isVisible(),false)
+   }else{
+     await p.waitForFunction(()=>document.body.dataset.era==='4')
+     await wait(1228)
+     await hit('#inspect')
+   }
  }
  await p.locator('#macro').waitFor({timeout:7000})
  await wait(900)

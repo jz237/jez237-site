@@ -93,8 +93,11 @@ export class Screen{
           if(prints.wall&&!data.printing)prints.clear()
           this.cost=data.delta
           this.turnaround=performance.now()-data.stamp
+          // A cold 4K start can go straight into the lens. Include moving
+          // previews in delivery checks, but never a developing still.
+          const motion=this.view.fixed?data.moving&&!this.view.settled:!data.inspect
           if(this.delivery.observe(this.turnaround,data.delta,data.outputPixels,
-            this.quality==='auto'&&!this.view.fixed&&!data.inspect&&!document.hidden)){
+            this.quality==='auto'&&motion&&!document.hidden)){
             this.cadence.clear()
             worker.postMessage({op:'handoff'})
           }
@@ -142,6 +145,7 @@ export class Screen{
     v.frame(s,this.aspect||1.7,dt,snap)
     if(this.worker&&this.loaded>=5){
       if(this.prints?.wall&&!this.prints.fits(v))this.prints.clear()
+      v.primePreview=this.prints.primed()
       // One state in flight. If it straddles refresh, replace the waiting
       // view on every input tick. The worker always gets the newest pose.
       if(!this.pending){

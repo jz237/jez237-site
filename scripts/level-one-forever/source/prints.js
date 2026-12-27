@@ -10,7 +10,24 @@ export class Prints{
     this.enabled=!!globalThis.ImageBitmapRenderingContext
     this.clear()
   }
+  // On the slow handoff path the browser can take several refreshes to
+  // start accepting a moving surface again. Reuse the image already on
+  // the GPU through a quick change of subject, then let the canvas idle.
+  followInput(){
+    this.until=performance.now()+1320
+    this.listening=new AbortController()
+    const active=()=>{this.until=Math.max(this.until,performance.now()+410)}
+    const opts={passive:true,signal:this.listening.signal}
+    for(const type of ['pointerdown','pointermove','keydown','wheel']){
+      this.target.ownerDocument.addEventListener(type,active,opts)
+    }
+  }
+  primed(){
+    return !!this.until&&performance.now()<this.until
+  }
   clear(){
+    this.listening?.abort()
+    this.listening=null;this.until=0
     this.wall?.remove()
     this.wall=null
     this.count=0
@@ -40,6 +57,9 @@ export class Prints{
     }
     this.wall.appendChild(panel)
     this.count++
-    if(this.count===4)this.target.after(this.wall)
+    if(this.count===4){
+      this.target.after(this.wall)
+      if(this.id===null)this.followInput()
+    }
   }
 }

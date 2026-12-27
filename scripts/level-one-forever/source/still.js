@@ -77,6 +77,7 @@ export class Still{
     // The compositor keeps the last completed canvas until a new draw.
     if(this.count===this.limit){
       if(this.cutting&&this.strips<4)this.section(d)
+      else if(this.strips===4&&v.primePreview)this.show(d)
       return true
     }
     this.count++

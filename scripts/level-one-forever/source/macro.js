@@ -10,11 +10,13 @@ export function macroMenu(screen,read,subject,timeline){
   const panel=document.getElementById('subjects')
   const buttons=new Map()
   const open=()=>!panel.hidden
-  let request=0
+  let request=0,pending=false
+  function allowed(s){
+    return v.fixed&&!v.compare&&s.goal===4&&!screen.error&&s.phase!=='reveal'&&s.phase!=='start'
+  }
   function active(){
     const s=read()
-    return v.fixed&&!v.compare&&s.era===4&&s.goal===4&&screen.loaded===5&&
-      !screen.error&&s.phase!=='reveal'&&s.phase!=='start'
+    return allowed(s)&&s.era===4&&screen.loaded===5
   }
   function draw(){
     trigger.setAttribute('aria-pressed',String(!!v.pin))
@@ -24,6 +26,7 @@ export function macroMenu(screen,read,subject,timeline){
     }
   }
   function hide(focus=false){
+    pending=false
     panel.hidden=true
     trigger.setAttribute('aria-expanded','false')
     if(focus)trigger.focus({preventScroll:true})
@@ -60,7 +63,9 @@ export function macroMenu(screen,read,subject,timeline){
     panel.appendChild(b);buttons.set(key,b)
   }
   function toggle(keyboard=false){
-    if(!active())return
+    // A quick 5, X can arrive while the dial is still sliding into Modern.
+    if(!active()){pending=keyboard&&!pending&&allowed(read());return}
+    pending=false
     if(open()){hide(keyboard);return}
     timeline(false);draw()
     trigger.setAttribute('aria-expanded','true')
@@ -77,6 +82,8 @@ export function macroMenu(screen,read,subject,timeline){
   return {open,toggle,hide,leave,update(){
     const enabled=active()
     if(trigger.hidden===enabled)trigger.hidden=!enabled
+    if(pending&&enabled)toggle(true)
+    if(pending&&!allowed(read()))pending=false
     if(!enabled&&open())hide()
     if(!enabled&&v.pin)leave()
   }}

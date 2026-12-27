@@ -168,6 +168,19 @@ body.showTimeline:not([data-phase=return]) #bottom,body.inspecting.showTimeline 
 body.showTimeline :is(#glass,#showEnd){bottom:calc(var(--bottom) + 76px)}
 body:is([data-phase=return],[data-phase=reveal],[data-phase=end]) #quote{bottom:calc(var(--bottom) + 2.5vh)}
 body.showTimeline:is([data-phase=return],[data-phase=reveal]) #quote,body.touch[data-phase=return] #quote{bottom:calc(var(--bottom) + 80px);top:auto}
+/* Leave light and shadow to the lens. Confine UI contrast to its controls. */
+body.inspecting .shade{opacity:0;transition:none}
+body.inspecting :is(#rightHud,#leftHud){background:#080d19ac;border-radius:23px}
+#clearView{display:none;align-items:center;justify-content:center;gap:7px;border-radius:23px}
+body.inspecting #clearView{display:inline-flex}
+#clearView:hover{background:#ffffff21}
+#clearView span{display:none}
+@media(min-width:680px){
+  #clearView{padding:0 15px 0 12px;font:14px Space,sans-serif}
+  #clearView span{display:inline}
+}
+body.clear-view :is(#hud,#bottom,#glass,#pair,#divider,#focusMark,#lensLabel){visibility:hidden}
+#restoreView{position:absolute;inset:0;z-index:22;cursor:none;width:100%;height:100%;padding:0;border:none;background:transparent;outline:none}
 body.inspecting #sea{cursor:grab}
 body.inspecting #sea:active{cursor:grabbing}
 body.inspecting :is(#objective,#stars){display:none}

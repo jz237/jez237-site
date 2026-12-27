@@ -1,3 +1,4 @@
+import {macroMenu} from '../source/macro.js'
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
 import {Prints,splitId} from '../source/prints.js'
@@ -156,4 +157,125 @@ test('Deep UHD reductions recover promptly when draw and delivery have spare tim
   assert.equal(q.rank,1)
   for(let i=0;i<310;i++)q.observe(16.67,true,false,2.5,4)
   assert.equal(q.rank,0)
+})
+
+// Only the low bandwidth 4K path sends an image in four pieces.
+test('The hidden motion surface goes idle and wakes briefly on real input',t=>{
+  let now=51
+  t.mock.method(performance,'now',()=>now)
+  const target={ownerDocument:new EventTarget()}
+  const p=new Prints(target)
+  const signal=name=>target.ownerDocument.dispatchEvent(new Event(name))
+  assert.equal(p.primed(),false)
+  p.followInput()
+  assert.equal(p.primed(),true)
+  signal('keydown')
+  now+=1319
+  assert.equal(p.primed(),true)
+  now+=2
+  assert.equal(p.primed(),false)
+  for(const type of ['pointerdown','pointermove','wheel','keydown']){
+    signal(type)
+    assert.equal(p.primed(),true)
+    now+=412
+    assert.equal(p.primed(),false)
+  }
+  signal('pointermove')
+  const lifetime=p.listening.signal
+  p.clear()
+  assert.ok(lifetime.aborted)
+  signal('pointermove')
+  assert.equal(p.primed(),false)
+})
+
+test('Only a complete 4K picture can prime the preview, never a divider or partial picture',()=>{
+  const saved=globalThis.document
+  const target={ownerDocument:new EventTarget(),after(){this.displayed++},displayed:0}
+  const p=new Prints(target)
+  p.enabled=true
+  try{
+    globalThis.document={createElement:()=>({setAttribute(){},appendChild(){},remove(){},getContext(){return {transferFromImageBitmap(){}}}})}
+    for(const compare of [true,false]){
+      const v={fixed:true,settled:true,zoom:14,peekX:0,peekY:0,blur:false,sideL:0,sideR:4,divider:.32,compare}
+      for(let index=0;index<4;index++){
+        p.accept({index,split:splitId(v),image:{width:1920,height:1080}},v)
+        assert.equal(p.primed(),index===3&&!compare)
+      }
+      p.clear()
+      assert.equal(p.primed(),false)
+    }
+    assert.equal(target.displayed,2)
+  }finally{
+    if(saved)globalThis.document=saved
+    else delete globalThis.document
+  }
+})
+
+test('Macro requests during a change of era respect cancellation and graphics readiness',()=>{
+  const saved=globalThis.document
+  try{
+    let focus=null
+    const element=()=>({dataset:{},hidden:true,setAttribute(){},appendChild(){},addEventListener(){},focus(){focus=this.dataset.pin}})
+    const tabs={macro:element(),subjects:element()}
+    globalThis.document={getElementById:k=>tabs[k],createElement:element,addEventListener(){}}
+    const screen={view:{fixed:true},loaded:3}
+    const game={phase:'out',era:1,goal:4}
+    const m=macroMenu(screen,()=>game,()=>{},()=>{})
+    m.toggle(true)
+    game.era=4;m.update()
+    assert.equal(m.open(),false)
+    screen.loaded=5;m.update()
+    assert.equal(m.open(),true)
+    assert.equal(focus,'visor')
+    m.leave()
+    for(const stop of ['leave','error','goal','compare','repeat']){
+      game.era=2
+      m.toggle(true)
+      if(stop==='leave')m.leave()
+      if(stop==='repeat')m.toggle(true)
+      if(stop==='error')screen.error='No WebGL'
+      if(stop==='goal')game.goal=1
+      if(stop==='compare')screen.view.compare=true
+      m.update()
+      game.era=game.goal=4;screen.error='';screen.view.compare=false
+      m.update()
+      assert.equal(m.open(),false,stop)
+    }
+  }finally{
+    if(saved)globalThis.document=saved
+    else delete globalThis.document
+  }
+})
+
+test('A run of very slow 4K handoffs prompts a smaller preview, never a lone long timer',()=>{
+  const cold=new TransferCheck()
+  cold.observe(2,166);cold.observe(4,260)
+  cold.observe(5,75)
+  assert.equal(cold.limited,false)
+  cold.observe(3,140)
+  assert.ok(cold.limited)
+  const busy=new TransferCheck()
+  for(const delay of [7,310,8,470,97,11,315])busy.observe(4,delay)
+  assert.ok(!busy.limited)
+})
+
+test('A missed 4K probe can recover during an orbit with outlying transfers',()=>{
+  const d=new Delivery(),pixels=3840*2160
+  const sample=[[5,5],[3,160],[5,148],[4,196],[43,245],[4,4],[5,149],[3,153],[4,101]]
+  sample.forEach(([cost,ms],i)=>assert.equal(d.observe(ms,cost,pixels,true),i===8))
+  assert.equal(d.limited,true)
+  assert.equal(handoff(3840,2160,d.limited,true),1)
+})
+
+test('Separate delays, paused screens and high render costs do not select the slow path',()=>{
+  const d=new Delivery(),pixels=3840*2160
+  for(let i=0;i<11;i++){
+    for(const [delay,cpu] of [[196,7],[150,10],[29,27],[39,38],[260,111],[13,4],[9,5],[11,6],[44,4],[32,4],[34,4]])assert.equal(d.observe(delay,cpu,pixels,true),false)
+    d.observe(71,4,pixels,false)
+  }
+  for(let n=0;n<6;n++){
+    for(let j=0;j<4;j++)assert.equal(d.observe(147,3,pixels,true),false)
+    assert.equal(d.observe(150,6,pixels,false),false)
+  }
+  assert.ok(!d.limited)
 })

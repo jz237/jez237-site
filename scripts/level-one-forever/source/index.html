@@ -41,6 +41,7 @@
 <header id="hud">
   <div id="leftHud">
     <button id="stars" aria-label="Open the star journal" title="Star journal"><svg><use href="#i-star"/></svg><span id="count">0 / 5</span></button>
+    <button id="clearView" title="Hide controls (H) · Tap the picture to restore" aria-label="Hide controls. Tap the picture or press H to restore." aria-keyshortcuts="H"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12c2.3-4.7 5.7-7 10-7s7.7 2.3 10 7c-2.3 4.7-5.7 7-10 7s-7.7-2.3-10-7Z"/><circle cx="12" cy="12" r="3.3"/><path d="M3 3 21 21" stroke="#18202a" stroke-width="4.5"/><path d="M3 3 21 21"/></svg><span>Hide controls</span></button>
     <button id="lightSwitch" title="Change the sky" aria-label="Change the sky" hidden><svg><use href="#i-sun"/></svg></button>
     <div id="objective"></div>
   </div>
@@ -81,6 +82,7 @@
 </div>
 <div id="walk"><button id="left" aria-label="Move left"><svg><use href="#i-left"/></svg></button><button id="right" aria-label="Move right"><svg><use href="#i-right"/></svg></button></div>
 <button id="jump" aria-label="Jump"><svg><use href="#i-jump"/></svg></button>
+<button type="button" id="restoreView" hidden aria-label="Show controls" aria-keyshortcuts="H Escape"></button>
 <div id="lensLabel" hidden>Preparing 3D…</div>
 <div id="finish" hidden>
  <div class="finishBody">
@@ -96,7 +98,7 @@
   <div class="tabbar"><button id="guideTab" aria-pressed="true">Controls</button><button id="starTab">Stars</button><button id="prefsTab">Settings</button></div>
   <section id="guide">
     <p>Find the bell at the far end of the causeway. Ring it and follow the wind home.</p>
-    <div id="moves">Use <b>← →</b> or <b>A D</b> to move. Press <b>Space</b> to jump. Use <b>1–5</b> or drag the timeline to change eras. <b>0</b> restores Auto.</div>
+    <div id="moves">Use <b>← →</b> or <b>A D</b> to move. Press <b>Space</b> to jump. Use <b>1–5</b> or drag the timeline to change eras. <b>0</b> restores Auto. Inspect with <b>Z</b>, choose a detail in Modern with <b>X</b> and hide or show controls with <b>H</b>.</div>
     <div id="movesTouch">Hold the arrows to move. Tap <b>↑</b> to jump. Slide the timeline or tap an era. <b>Auto</b> follows the story.</div>
     <div id="abilities"></div>
     <p class="small">You keep your takeoff physics until you land. At a marked obstacle, tap Borrow or press B to use an earlier move in the current view. On the flight home, hold jump to climb, ← to speed up or → to slow down.</p>

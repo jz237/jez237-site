@@ -43,7 +43,7 @@ if(typeof document==='undefined'){
         const part=scene.still.part,printing=!!scene.still.strips
         scene.still.part=null
         const outputPixels=scene.canvas.width*scene.canvas.height*(scene.still.strips===4?4:1)
-        postMessage({op:'drawn',part,printing,...(import.meta.env.DEV?{layers:scene.still.count}:{}),delta,stamp:data.stamp,outputPixels,inspect:!!scene.view.fixed,width:scene.modernRT.width,height:scene.modernRT.height},part?[part.image]:[])
+        postMessage({op:'drawn',part,printing,...(import.meta.env.DEV?{layers:scene.still.count}:{}),delta,stamp:data.stamp,outputPixels,inspect:!!scene.view.fixed,moving:scene.view.fixed&&!scene.view.settled,width:scene.modernRT.width,height:scene.modernRT.height},part?[part.image]:[])
       }
     }catch(e){postMessage({op:'error',error:String(e)})}
   }
