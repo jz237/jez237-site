@@ -29,7 +29,7 @@ const st = {
   time: 0, speed: 1, paused: false, style: 'rest', p: { ...STYLES.rest }, hour: 16.7, hourAuto: true, wind: [0.42, -0.10], drift: [0, 0], rain: 0,
   shock: [0, 0], coll: [0, 0.6, 0, 0], surge: 0, surgeDir: 1, kick: 0, burst: 0, bolt: [0, 3, 0, 0], boltT: 0, fissures: [], bombs: [], shake: 0, tremor: 0.1,
   tool: 'orbit', brushR: 0.24, story: true, cinema: !reduced, script: null, defend: null, visc: 1, cool: 1, homes0: 0, next: 0, exposure: 1, clear: 0, calm: 99, since: 0, vent: [0, 2.0, 0], doom: null, globe: null, flash: 0,
-  town: null, evac: 0, evacDir: 1, turn: 1, wet: 0, storm: 0, mudT: 0, lit: [0, 0, 0], litT: 1, blanket: 0, coast: false, surgeT: 99, adapt: 0,
+  town: null, evac: 0, evacDir: 1, turn: 1, wet: 0, storm: 0, mudT: 0, lit: [0, 0, 0], litT: 1, blanket: 0, coast: false, surgeT: 99, adapt: 0, warm: 0,
 };
 const cam = { az: 1.95, el: 0.10, dist: 10.5, tx: 0, ty: 1.55, tz: 0, fov: 0.62, g: null }; cam.g = { ...cam };
 const mouse = { x: 0.5, y: 0.5, down: false, sculpt: false, over: false }, ptr = new Map();
@@ -125,7 +125,7 @@ function step(dt) {
 
 // ------------------------------------------------------------------ extinction: the island fails, then the view has to move to orbit
 function doomStep(dt) {
-  const d = st.doom; d.t += dt; if (d.t > 0.4 && eng.hasPlanet) { eng.startPlanet(); d.map = eng.bakePlanet(d.t > 5.6 ? 6 : 1); } if (!d.map && d.t > 5.8) { d.t = 5.8; d.wait += dt / st.speed; if (eng.planetFailed || d.wait > 30) { setStyle('caldera', false); toast('The planet view could not load'); return; } } // hold before the flash, never in it
+  const d = st.doom; d.t += dt; if (eng.hasPlanet) d.map = eng.bakePlanet(d.t > 5.6 ? 6 : 0); if (!d.map && d.t > 5.8) { d.t = 5.8; d.wait += dt / st.speed; if (eng.planetFailed || d.wait > 30) { setStyle('caldera', false); toast('The planet view could not load'); return; } } // hold before the flash, never in it
   st.shake = Math.max(st.shake, 0.10 + d.t * 0.09); st.tremor = Math.max(st.tremor, 0.5 + d.t * 0.12);
   if (d.n < 7 && d.t > 0.6 + d.n * 0.62) { const a = d.n * 2.4 + rnd(0, 0.5), r = 0.9 + d.n * 0.42; st.fissures.push([Math.cos(a) * r, Math.sin(a) * r, 0.05, 0.07, 1]); d.n++; snd.play('rockfall', 0.8, rnd(0.6, 0.9), 3); st.burst = Math.max(st.burst, 0.5); }
   if (d.hit === 0 && d.t > 3.4) { d.hit = 1; blast(1.7); collapseColumn(0.8); }
@@ -261,9 +261,9 @@ function defendStep(dt) {
 }
 function endDefend() { if (st.defend) { st.defend = null; st.fissures = []; st.blanket = 0; setTool('orbit'); setStyle('rest', false); } $('#mission').hidden = true; document.body.classList.remove('mission'); }
 
-function reset(keepStory) { if (st.town && !st.town.user) leaveTown(); $('#result').hidden = true;
+function reset(keepStory) { const far = !!st.globe; if (st.town && !st.town.user) leaveTown(); $('#result').hidden = true;
   toIsland(); eng.resetWorld(); Object.assign(st, { doom: null, calm: 99, clear: 0.08, since: 0, shock: [0, 0], coll: [0, 0.6, 0, 0], surge: 0, burst: 0, fissures: [], bombs: [], script: null, vent: [0, 2.0, 0], homes0: 0, next: 3, bolt: [0, 3, 0, 0], boltT: 0, evac: 0, evacDir: 1, turn: 1, wet: 0, storm: 0, mudT: 0, lit: [0, 0, 0], litT: 1, blanket: 0, surgeT: 99 }); eng.closePlanet(); if (st.town) st.town.y = null; st.p = { ...STYLES.rest }; st.style = 'rest';
-  if (keepStory) { si = 0; sT = 0; st.story = true; st.hour = 16.7; } $$('#scale button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === 'rest')); $('#note').textContent = NOTES.rest; prewarm(90);
+  if (keepStory) { si = 0; sT = 0; st.story = true; st.hour = 16.7; } $$('#scale button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === 'rest')); $('#note').textContent = NOTES.rest; st.warm = far ? 90 : 0; if (!far) prewarm(90);
 }
 function prewarm(n) { for (let i = 0; i < n; i++) { st.time += 1 / 40; const s = scene(0); s.headless = true; eng.render(s, 1 / 40, true); } }
 
@@ -329,12 +329,14 @@ let slow = 0, fast = 0, stall = 0, cap = false; // cap: the browser itself limit
 function adapt(ms) {
   fps += (1000 / Math.max(ms, 1) - fps) * 0.05; if (document.hidden) { stall = 0; return; }
   if (ms > 250) { fast = 0; if (++stall < 3) return; slow += 14; } else { stall = 0; if (ms > (cap ? 42 : 27)) { slow++; fast = 0; } else { slow = Math.max(0, slow - 1); if (ms < 17.5 && ++fast > 240) cap = false; } }
-  if (slow > 40) { slow = 0; if (eng.scale > 0.5) { eng.scale = Math.max(0.5, eng.scale * 0.86); eng.resize(innerWidth, innerHeight); } else if (!cap && fps > 27) { cap = true; eng.scale = 1; eng.resize(innerWidth, innerHeight); } } else if (fast > 900 && eng.scale < 1) { eng.scale = Math.min(1, eng.scale * 1.08); fast = 0; eng.resize(innerWidth, innerHeight); }
+  if (slow > 40) { slow = 0; if (eng.scale > 0.5) { eng.scale = Math.max(0.5, eng.scale * 0.86); eng.resize(innerWidth, innerHeight); } else if (!cap && fps > 27 && !st.doom && !st.globe) { cap = true; eng.scale = 1; eng.resize(innerWidth, innerHeight); } } else if (fast > 900 && eng.scale < 1 && !st.doom && !st.globe) { eng.scale = Math.min(1, eng.scale * 1.08); fast = 0; eng.resize(innerWidth, innerHeight); }
 }
 function frame(now) {
   requestAnimationFrame(frame); const ms = now - last; last = now; if (eng.dead) return; adapt(ms); tick(clamp(ms / 1000, 1 / 240, 1 / 30));
 }
 function tick(real) {
+  // back from orbit, the island's head start is spread over the fading flash
+  if (st.warm > 0 && !st.globe) { prewarm(2); st.warm -= 2; }
   const dt = st.paused ? 0 : real * st.speed; if (dt) { if (st.globe) globeStep(dt); else { story(dt); step(dt); } } else if (!st.globe && !(st.doom && st.doom.t > 5.9)) st.flash *= Math.exp(-real * 1.6); eng.render(scene(real), dt, dt > 0); hud(real);
   snd.update({ dist: dist(), power: st.globe ? 1.2 * (1 - smooth(14, 45, st.globe.t)) + 0.05 : clamp(st.p.up / 4.6 + st.burst * 0.35, 0, 1.2), fountain: st.globe ? 0 : st.p.f, rain: st.globe ? 0 : st.wet, shore: !!st.town, tremor: Math.min(1.2, st.tremor), paused: st.paused });
 }

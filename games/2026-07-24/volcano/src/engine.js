@@ -109,6 +109,8 @@ export class Engine {
       Rn('bolts', { U, seg: 'ro:array<vec4f>', tVo: 't2', tDm: 't2', sL: 's' }, R.BOLTS, { targets: add, depth: { format: 'depth32float', depthWriteEnabled: false, depthCompare: 'greater' } }),
       Rn('final', { U, tC: 't2', spk: 't2', tB: 't2', sL: 's' }, R.FINAL, { targets: [{ format: this.format }] }),
     ];
+    for (const f of ['rgba16float', 'rgba32float', 'r32float']) jobs.push(C('z2d' + f, { o: 'w2:' + f }, '@compute @workgroup_size(8, 8) fn main(@builtin(global_invocation_id) id: vec3u) { textureStore(o, id.xy, vec4f(0.0)); }'));
+    for (const f of ['rgba16float', 'r32float']) jobs.push(C('z3d' + f, { o: 'w3:' + f }, '@compute @workgroup_size(4, 4, 4) fn main(@builtin(global_invocation_id) id: vec3u) { textureStore(o, id, vec4f(0.0)); }'));
     let done = 0; jobs.forEach(j => j.then(() => progress(0.2 + 0.7 * ++done / jobs.length), () => {}));
     const res = await Promise.allSettled(jobs); await g.check();
     const bad = res.filter(x => x.status === 'rejected'); if (bad.length) throw Error(bad.map(b => b.reason.message).join('\n'));
@@ -126,6 +128,8 @@ export class Engine {
     this.town = { map: g.tex('town', [1024, 1024], 'rgba8unorm', { usage: T().COPY_DST }), mesh: store('mesh', sc.mesh), n: sc.mesh.length / 16, boat: store('boat', K.boat()), boats: store('boats', K.boats()), tree: null, trees: store('trees', K.trees(H, q.trees)), church: sc.church };
     { const b = K.boat(), t = K.tree(q.taps > 1), t1 = this.town; t1.nb = b.length / 16; t1.kb = K.boats().length / 8; t1.tree = store('tree', t); t1.nt = t.length / 16; t1.kt = t1.trees.size / 32; }
     d.queue.writeTexture({ texture: this.town.map.tex }, K.townMap(H, sc.poles, sc.church), { bytesPerRow: 4096 }, [1024, 1024]);
+    // the planet's textures are made and blanked once, here: making 80 MB in the middle of an eruption drops frames, and far more when graphics memory is nearly full
+    { const F = HDR, use = { usage: T().STORAGE_BINDING | T().RENDER_ATTACHMENT }, t = (n, w) => g.tex(n, [w, w / 2], F, use), pt = this.pt = { M: t('pmap', q.pmap), S: [t('ps0', q.psim), t('ps1', q.psim)], i: 0, row: 0, rows: q.pmap / 32, on: false }, en = d.createCommandEncoder(); for (const x of [pt.M, ...pt.S]) en.beginRenderPass({ colorAttachments: [att(x)] }).end(); d.queue.submit([en.finish()]); }
     this.resetWorld(); progress(1);
     this.planetReady = this._planet().then(() => { this.hasPlanet = true; }, e => { this.planetFailed = true; console.error('[volcano] planet', e.message); this.gpuErrors.push(e.message); }); // compiles behind the title screen
   }
@@ -138,28 +142,32 @@ export class Engine {
       g.compute('pmap', { U, o2: 'w2:' + F }, map), g.compute('psim', { U, tS: 't2', tNo: 't3', sR: 's', oS: 'w2:' + F }, P.PSIM), g.compute('pstats', { U, tS: 't2', tM: 't2', tNo: 't3', sL: 's', sR: 's', st: 'rw:array<atomic<u32>>' }, P.PSTATS),
       g.render('planet', { U, tM: 't2', tS: 't2', tNo: 't3', sR: 's' }, draw, { targets: [{ format: HDR }], depth: { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'always' }, constants: { STEPS: q.psteps, TAPS: q.ptaps } }),
       g.render('debris', { U }, P.PDEBRIS, { targets: add, depth: { format: 'depth32float', depthWriteEnabled: false, depthCompare: 'greater' } })]); await g.check();
+    // use every pipeline once on a tiny picture, so the driver finishes its work on them now and not at the cut to orbit
+    const { sL, sR, noise: tNo, pt, ub } = this, col = g.tex('warm', [16, 16], F, { usage: T().RENDER_ATTACHMENT }), z = g.tex('warmz', [16, 16], 'depth32float', { usage: T().RENDER_ATTACHMENT }), en = this.device.createCommandEncoder(), p = en.beginComputePass();
+    c.sim(p, { U: ub, tS: pt.S[0], tNo, sR, oS: pt.S[1] }, 1); c.stats(p, { U: ub, tS: pt.S[0], tM: pt.M, tNo, sL, sR, st: this.statB }, 1); p.end();
+    const rp = en.beginRenderPass({ colorAttachments: [att(col)], depthStencilAttachment: { view: z, depthClearValue: 0, depthLoadOp: 'clear', depthStoreOp: 'store' } }); c.draw(rp, { U: ub, tM: pt.M, tS: pt.S[0], tNo, sR }); c.debris(rp, { U: ub }, x => x.draw(6, 1)); rp.end(); this.device.queue.submit([en.finish()]); col.tex.destroy(); z.tex.destroy();
   }
-  // The planet's textures only exist around its eruption. Its map is baked in strips, one a frame, while the island is still failing, so the cut to orbit does not stall
-  startPlanet() { if (this.pt || !this.hasPlanet) return; const q = this.q, g = this.g, F = HDR; this.pt = { M: g.tex('pmap', [q.pmap, q.pmap / 2], F), S: [g.tex('ps0', [q.psim, q.psim / 2], F), g.tex('ps1', [q.psim, q.psim / 2], F)], i: 0, row: 0, rows: q.pmap / 32 }; }
+  // The planet's map never changes, so it is baked once, in strips, one a frame from the title screen on (see render)
   // one strip is 16 texels high; its number goes through the uniforms, so there can be one per submit
   _strip(k) { const pt = this.pt, q = this.q; this.u[242] = pt.row; this.device.queue.writeBuffer(this.ub, 968, this.u, 242, 1); const en = this.device.createCommandEncoder(), p = en.beginComputePass(); this.pc.map(p, { U: this.ub, o2: pt.M }, q.pmap / 8, 2 * k); p.end(); this.device.queue.submit([en.finish()]); pt.row += k; }
-  bakePlanet(k = 1) { if (this.pt && this.pt.row < this.pt.rows) this._strip(Math.min(k, this.pt.rows - this.pt.row)); return !!this.pt && this.pt.row >= this.pt.rows; }
-  openPlanet() { this.startPlanet(); while (!this.bakePlanet(this.pt.rows)); this.pt.on = true; this.pstats = null; this.pgen = (this.pgen || 0) + 1; this.histReset = 1; }
-  closePlanet() { if (!this.pt) return; for (const x of [this.pt.M, ...this.pt.S]) x.tex.destroy(); this.pt = null; this.histReset = 1; this.pvp = null; }
+  bakePlanet(k) { const pt = this.pt; if (k && pt.row < pt.rows) this._strip(Math.min(k, pt.rows - pt.row)); return pt.row >= pt.rows; }
+  openPlanet() { this.bakePlanet(this.pt.rows); this.pt.on = true; this.pstats = null; this.pgen = (this.pgen || 0) + 1; this.histReset = 1; }
+  closePlanet() { if (!this.pt.on) return; this.pt.on = false; this.pgen++; this.histReset = 1; this.pvp = null; }
 
   resetWorld() {
     const g = this.g, q = this.q, F = 'rgba16float', two = (n, s, f, o) => [g.tex(n + '0', s, f, o), g.tex(n + '1', s, f, o)];
-    if (this.w) for (const v of Object.values(this.w)) for (const x of [v].flat()) { x.tex ? x.tex.destroy() : x.destroy?.(); }
-    const w = this.w = {
+    const again = !!this.w, w = this.w ||= {
       A: two('A', [q.N, q.N], 'rgba32float'), B: two('B', [q.N, q.N], F), K: g.tex('K', [q.N, q.N], 'r32float'),
       W: g.tex('W', [q.N / 2, q.N / 2], F), Mu: two('Mu', [q.N / 2, q.N / 2], 'rgba32float'), Fl: two('Fl', [q.N / 2, q.N / 2], 'rgba32float'), O: g.tex('O', [q.N, q.N], 'r32float'), N: g.tex('N', [q.N, q.N], F), L: g.tex('L', [q.N, q.N], F), Sh: g.tex('Sh', [q.N / 2, q.N / 2], F), G: g.tex('G', [256, 256], F, { mips: 8 }),
       S: two('S', [q.surge, q.surge], F), V: two('V', q.air, F, { dim: '3d' }), D: two('D', q.air, F, { dim: '3d' }), Tm: g.tex('Tm', q.air, F, { dim: '3d' }), Cu: g.tex('Cu', q.air, F, { dim: '3d' }),
       Dv: g.tex('Dv', q.air, F, { dim: '3d' }), P: two('P', q.air, 'r32float', { dim: '3d' }), LV: g.tex('LV', q.air.map(x => x >> 1), F, { dim: '3d' }),
-      pts: g.buf('pts', q.pts * 32, B().STORAGE), acc: g.buf('acc', q.N * q.N * 4, B().STORAGE), hs: null,
+      pts: g.buf('pts', q.pts * 32, B().STORAGE | B().COPY_DST), acc: g.buf('acc', q.N * q.N * 4, B().STORAGE | B().COPY_DST), hs: null,
     };
     this.ix = { A: 0, S: 0, V: 0, D: 0, P: 0, M: 0 };
-    this.houses = this.homes.length / 8; w.hs = g.buf('hs', this.homes.byteLength, B().STORAGE | B().COPY_DST); this.device.queue.writeBuffer(w.hs, 0, this.homes);
-    const en = this.device.createCommandEncoder(), p = en.beginComputePass();
+    this.houses = this.homes.length / 8; w.hs ||= g.buf('hs', this.homes.byteLength, B().STORAGE | B().COPY_DST); this.device.queue.writeBuffer(w.hs, 0, this.homes);
+    const en = this.device.createCommandEncoder(); if (again) { en.clearBuffer(w.pts); en.clearBuffer(w.acc); } const p = en.beginComputePass();
+    // a second world reuses the first one's memory: making 420 MB again would freeze the picture
+    if (again) for (const [k, v] of Object.entries(w)) for (const x of [v].flat()) if (x.tex && k !== 'G') { const d3 = x.tex.dimension === '3d', e = d3 ? 4 : 8; this.c['z' + x.tex.dimension + x.tex.format](p, { o: x }, Math.ceil(x.size[0] / e), Math.ceil(x.size[1] / e), d3 ? Math.ceil(x.size[2] / e) : 1); }
     this.c.terrain(p, { oA: w.A[0], oB: w.B[0], oO: w.O }, q.N / 8, q.N / 8); p.end(); this.device.queue.submit([en.finish()]);
     this.frame = 0; this.histReset = 1; this.stats = null; const world = this.world = (this.world || 0) + 1;
     // the ground under the town, read back once so that someone can stand on it
@@ -188,19 +196,19 @@ export class Engine {
 
   // s: scene state assembled by the director
   render(s, dt, simulate = true) {
-    if (this.dead || !this.t) return; const t = this.t, w = this.w, c = this.c, r = this.r, q = this.q, d = this.device, u = this.u, ix = this.ix; const f = this.frame;
+    if (this.dead || !this.t) return; if (this.hasPlanet && !s.headless) this.bakePlanet(1); const t = this.t, w = this.w, c = this.c, r = this.r, q = this.q, d = this.device, u = this.u, ix = this.ix; const f = this.frame;
     // camera
     const halton = (i, b) => { let x = 0, k = 1; while (i > 0) { k /= b; x += k * (i % b); i = i / b | 0; } return x; };
     const jx = (halton(f % 16 + 1, 2) - 0.5) * 2 / t.w, jy = (halton(f % 16 + 1, 3) - 0.5) * 2 / t.h;
     const P = perspective(s.fov, t.w / t.h, s.near || 0.02), Vw = lookAt(s.eye, s.target, s.up); const clean = mul(P, Vw); P[8] = -jx; P[9] = -jy; const vp = mul(P, Vw);
-    u.set(vp, 0); u.set(invert(vp), 16); u.set(this.pvp || clean, 32); this.pvp = clean; this.vpClean = clean;
-    u.set([...s.eye, s.time], 48); u.set([...(this.peye || s.eye), this.histReset], 52); this.peye = s.eye; this.histReset = 0;
+    u.set(vp, 0); u.set(invert(vp), 16); u.set(this.pvp || clean, 32); if (!s.headless) this.pvp = clean; this.vpClean = clean;
+    u.set([...s.eye, s.time], 48); u.set([...(this.peye || s.eye), this.histReset], 52); if (!s.headless) { this.peye = s.eye; this.histReset = 0; }
     u.set([t.w, t.h, 1 / t.w, 1 / t.h], 56); u.set([...s.key, s.skyI], 60); u.set([...s.keyCol, s.night], 64); u.set([...s.sun, s.exposure], 68); u.set([...s.amb, s.haze], 72);
     u.set([s.wind[0], s.wind[1], simulate ? dt : 0, f], 76); u.set(s.vent, 80); u.set(s.er, 84); u.set([jx, jy, 0, 0], 88); u.set(s.bolt, 92); u.set([...s.shock, ...(s.drift || [0, 0])], 96); u.set(s.surge, 100); u.set(s.coll, 104);
     u.set(s.brush, 108); u.set([...s.mouse, q.sub, s.rain], 112); u.set(s.pr, 116); u.set(s.misc, 120);
     for (let i = 0; i < 8; i++) u.set(s.vents[i] || [0, 0, 0, 1], 124 + i * 4); for (let i = 0; i < 16; i++) u.set(s.bombs[i] || [0, 0, 0, 0], 156 + i * 4); u.set(s.planet || [s.flash || 0, 0, 0, 0, ...VENT, 0, 0, 0, 0, 0], 220); u.set(s.after || [0, 0, 0, 0], 232); u.set(s.town || [0, 0, 0, 0], 236); u.set([...(s.probe || [0, 0]), 0, s.mud ? 1 : 0], 240); u.set(s.lit || [0, 0, 0, 1], 244);
     d.queue.writeBuffer(this.ub, 0, u);
-    const U = this.ub, { sL, sR, sA } = this, tNo = this.noise; const en = d.createCommandEncoder(); if (s.planet && this.pt?.on) return this._renderPlanet(en, simulate && !s.after?.[0]); let p = en.beginComputePass(); const n8 = q.N / 8, [ax, ay, az] = q.air.map(x => Math.ceil(x / 4));
+    const U = this.ub, { sL, sR, sA } = this, tNo = this.noise; const en = d.createCommandEncoder(); if (s.planet && this.pt.on) return this._renderPlanet(en, simulate && !s.after?.[0]); let p = en.beginComputePass(); const n8 = q.N / 8, [ax, ay, az] = q.air.map(x => Math.ceil(x / 4));
     c.sky(p, { U, o2: this.skyT }, 32, 16); c.ocean(p, { U, o2: this.oc.mip[0] }, 32, 32); for (let i = 1; i < 8; i++) { const m = Math.max(1, 256 >> i + 3); c.mip(p, { src: this.oc.mip[i - 1], dst: this.oc.mip[i] }, m, m); }
     if (f > 0) c.pick(p, { U, tZ: t.z, pick: this.pickB }, 1);
     const derive = () => { c.derive(p, { tA: w.A[ix.A], tB: w.B[ix.A], oN: w.N, oL: w.L }, n8, n8); c.glow(p, { tL: w.L, tN: w.N, oG: w.G.mip[0] }, 32, 32); for (let i = 1; i < 8; i++) { const m = Math.max(1, 256 >> i + 3); c.mip(p, { src: w.G.mip[i - 1], dst: w.G.mip[i] }, m, m); } };
