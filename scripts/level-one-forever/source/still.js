@@ -55,7 +55,11 @@ export class Still{
   prepare(d){
     // Compile the actual blended, half-float path with real depth and
     // colour attachments. Linking the opaque path alone misses this cost.
-    this.result.setSize(d.w,d.h)
+    // At 4K the negative and the blended print alone can occupy more
+    // than 170 MB. Link the same shaders and blend state on a thumbnail.
+    // Full-sized attachments are reserved for an actual inspection.
+    if(d.w*d.h>4590000)this.result.setSize(64,36)
+    else this.result.setSize(d.w,d.h)
     this.count=1
     this.composite(d)
     this.count=2

@@ -88,11 +88,11 @@ export class Lantern{
     this.shaft.visible=a>.01;this.shaft.scale.y=Math.max(.001,this.low?a:a/4.2)
     this.light.position.y=a*(this.low?.87:.856)
     this.light.visible=a>.78
-    this.light.rotation.y=s.time*.91
+    this.light.rotation.y=(s.ambient??s.time)*.91
     const close=!this.low&&v?smooth((5.8-v.height)/4.1):0
     for(const beam of this.cones)beam.material.uniforms.proximity.value=close
     this.glow.material.opacity=smooth(a/3.21)*(this.low?1.84:.876-.67*close)
-    this.lens.material.opacity=(s.phase==='home'?1.95:.54)+sin(s.time*3)*.27
+    this.lens.material.opacity=(s.phase==='home'?1.95:.54)+sin((s.ambient??s.time)*3)*.27
     if(!this.low)this.lens.material.opacity*=.431-.22*close
     this.lamp.position.y=this.low?1.24+a*.84:1.24+a*.628
     this.lamp.intensity=s.phase==='home'?5.3:a>1?(this.low?13.44:7.44):1.06

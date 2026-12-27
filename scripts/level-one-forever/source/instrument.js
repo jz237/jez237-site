@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {dataGeo,group,mesh,lathe} from './forms.js'
+import {mechanism} from './balance.js'
 import {SEA,clamp} from './world.js'
 const {sin,cos,PI,sqrt}=Math
 const circle=PI*2
@@ -58,10 +59,11 @@ export function slot(b,x,y,z,scale,orientation){
 // A hand graduated, 32 metre dial, drawn in its own plane in the housing.
 // Match the dial zero to the surface of the sea, not the platform.
 function face(){
-  const n=1024
+  const n=2048
   const canvas=typeof OffscreenCanvas==='function'?new OffscreenCanvas(n,n):document.createElement('canvas')
   canvas.width=canvas.height=n
   const g=canvas.getContext('2d')
+  g.scale(n/1024,n/1024)
   g.translate(512,512)
   const paper=g.createRadialGradient(-34,-61,28,0,0,515)
   for(const [t,ink] of [[0,'#f8e1ae'],[.64,'#ffecc6'],[.81,'#e8cd99'],[.87,'#c4a076'],[1,'#38241c']])paper.addColorStop(t,ink)
@@ -92,17 +94,44 @@ function face(){
     g.save();g.rotate(PI*.25*a);mark(180,155,3,ink);g.restore()
   }
   g.fillStyle=ink;g.font='bold 43px Georgia, serif';g.fillText('METRES',0,-95)
-  g.font='36px Georgia, serif';g.fillText('Nº  01',0,88)
-  g.font='bold 31px Georgia, serif';g.fillText('1 9 7 2',0,131)
+  // Small seconds aperture and the two halves of the instrument serial.
+  g.fillStyle='#2d2b27'
+  g.beginPath();g.arc(0,147,78.5,0,circle);g.fill()
+  g.save();g.translate(0,147);arc(82,1.8,sepia);arc(85,.74,ink);g.restore()
+  for(let i of [-1,1]){
+    const x=i*113
+    g.font='bold 16px Georgia, serif'
+    g.fillText(i===-1?'Nº 01':'1972',x,176)
+    g.strokeStyle=sepia;g.lineWidth=.9
+    g.beginPath();g.moveTo(x-15,164);g.lineTo(x+15,164);g.moveTo(x-15,189);g.lineTo(x+15,189);g.stroke()
+  }
   let seed=37
   const random=()=>((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296
   for(let i=0;i<13000;i++){
     g.fillStyle=i%5?'#3c230821':'#fff7dd2d'
-    g.beginPath();g.arc(random()*1030-515,random()*1030-515,1.+2.4*random()**7,0,circle);g.fill()
+    g.beginPath();g.arc(random()*1030-515,random()*1030-515,.31+1.58*random()**7,0,circle);g.fill()
+  }
+  for(let i=0;i<58000;i++){
+    g.fillStyle=i%2?'#7d401414':'#fffeff2b'
+    g.fillRect(random()*1024-512,random()*1024-512,.13+random()*.91,.13+random()*.68)
   }
   const map=new T.CanvasTexture(canvas)
   map.colorSpace=T.SRGBColorSpace;map.anisotropy=6
-  return new T.MeshStandardMaterial({map,roughness:.53,metalness:.036,emissive:'#ffe0a4',emissiveMap:map,emissiveIntensity:.177})
+  const dial=new T.MeshStandardMaterial({map,roughness:.53,metalness:.036,emissive:'#ffe0a4',emissiveMap:map,emissiveIntensity:.167})
+  dial.onBeforeCompile=h=>{
+    h.fragmentShader=h.fragmentShader.replace('#include <map_fragment>',`
+      #include <map_fragment>
+      vec2 st=vMapUv-vec2(.5,.35632);
+      float lower=length(st);
+      float border=exp(-abs(lower-.0791)*384.);
+      vec2 r=vMapUv-.5;
+      float wheel=length(r);
+      float engine=sin(lower*4301.)*.016+sin(atan(r.y,r.x)*92.+wheel*1644.)*.017;
+      float fine=1.-smoothstep(.00041,.00112,fwidth(r.x));
+      diffuseColor.rgb*=1.+engine*fine-.44*border;
+    `)
+  }
+  return dial
 }
 function crystal(w){
   return new T.ShaderMaterial({
@@ -124,8 +153,8 @@ function crystal(w){
         vec3 light=mix(texture2D(sky,toward.xy*.43+.5).rgb,textureLod(bay,toward,.64).rgb,strength*.79);
         light+=vec3(.22,.36,.41)*smoothstep(.1,.61,toward.y);
         float line=pow(max(0.,1.-abs(r-.965)*32.),3.);
-        float dust=texture2D(salt,p*.161+.18).r;
-        float a=.066+.32*pow(1.-clamp(dot(toEye,n),0.,1.),2.2)+.098*smoothstep(.35,.947,r);
+        float dust=.56*texture2D(salt,p*.161+.18).r+.29*texture2D(salt,p*1.7-.166).r;
+        float a=.046+.32*pow(1.-clamp(dot(toEye,n),0.,1.),2.2)+.098*smoothstep(.35,.947,r);
         gl_FragColor=vec4(light*1.37+line*.96+dust,.95*a+.28*dust);
       }`
   })
@@ -133,7 +162,7 @@ function crystal(w){
 // Two radial windows on the communications cups. The pointer is a rigid
 // enamelled part above the dial. It turns as the keeper changes height.
 export function gauge(w,b,shell){
-  const dial=face(),glass=crystal(w)
+  const dial=face(),glass=crystal(w),movement=mechanism(w)
   const crystalShape=lathe([[.089,0],[.083,.0017],[.072,.004],[.049,.0056],[.022,.0064],[.0,.0067]],80)
   const stem=new T.MeshStandardMaterial({color:'#693616',roughness:.371,metalness:.62})
   const red=new T.MeshStandardMaterial({color:'#ab2815',roughness:.33,metalness:.184,emissive:'#3c0801'})
@@ -150,15 +179,20 @@ export function gauge(w,b,shell){
     mesh(pod,'pipe_56',stem,0,0,.001,.18,.015,.18,PI/2)
     const dialFace=mesh(pod,new T.CircleGeometry(.087,88),dial,0,0,.0092)
     dialFace.castShadow=false
+    movement(pod)
     const needle=group(pod,0,0,.012)
     const penumbra=group(pod,.00187,-.00205,.00955)
     const cast=mesh(penumbra,pointerFace,shadow,0,0,0,1.36,.99,1)
     cast.receiveShadow=false
     const dart=mesh(needle,pointerFace,red)
     dart.castShadow=false
-    mesh(needle,'pipe_20',red,0,-.0205,0,.012,.002,.012,PI/2)
-    mesh(pod,'pipe_32',center,0,0,.013,.020,.004,.020,PI/2)
-    mesh(pod,'orb_16_8',gold,0,0,.015,.012,.012,.004)
+    mesh(needle,'pipe_64',red,0,-.0205,0,.012,.002,.012,PI/2)
+    mesh(pod,'pipe_96',center,0,0,.013,.0195,.004,.0195,PI/2)
+    mesh(pod,'crown_96_0.021_8',gold,0,0,.015,.0185,.0185,.021)
+    mesh(pod,'orb_58_26',gold,0,0,.015,.012,.012,.004)
+    mesh(pod,'crown_64_0.019_7',stem,0,0,.0162,.0091,.0091,.013)
+    mesh(pod,'pipe_40',center,0,0,.01697,.0032,.0008,.0032,PI/2)
+    mesh(pod,'tile',gold,0,0,.01739,.00305,.0005,.00016,0,0,-.43)
     const front=mesh(pod,crystalShape,glass,0,0,.018,1,1,1,PI/2)
     front.renderOrder=9
     front.castShadow=front.receiveShadow=false

@@ -10,7 +10,7 @@ export function portGlass(w){
     Object.assign(shader.uniforms,{dialTime:w.time,harborLight:w.sea.params.night,detailWeight:w.tex.close,
       portScene:w.lookout.reflection,portStrength:w.lookout.strength,
       windowSky:{value:w.tex.sound},weather:{value:w.tex.bronze},
-      scratches:{value:w.tex.scour},brine:{value:w.tex.brine}})
+      scratches:{value:w.tex.scour},brine:{value:w.tex.brine},saltFilm:{value:w.tex.saltline}})
     shader.vertexShader='varying vec3 platePoint,windowEye,portX,portY,portZ;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
       #include <begin_vertex>
       platePoint=position;
@@ -24,7 +24,7 @@ export function portGlass(w){
       uniform float dialTime,harborLight,detailWeight;
       uniform samplerCube portScene;
       uniform float portStrength;
-      uniform sampler2D windowSky,weather,scratches,brine;
+      uniform sampler2D windowSky,weather,scratches,brine,saltFilm;
       vec2 randomGlass(vec2 k){
         vec3 p=fract(k.xyx*vec3(.1031,.1092,.121));
         p+=dot(p,p.zxy+33.33);
@@ -64,7 +64,17 @@ export function portGlass(w){
         salt*=detailWeight*smoothstep(.71,1.,outward);
         vec4 water=rain(p*32.+vec2(.1,.39))+.74*rain(p*83.+vec2(.92,.19));
         water*=detailWeight*smoothstep(.28,.87,outward)*(1.-smoothstep(.006,.009,fwidth(p.x)));
-        float scratch=clamp(etch*1.91+salt,.0,1.);
+        vec2 coastDrop=vec2(abs(p.x)-.224,p.y-.083);
+        float clearSpot=length(coastDrop);
+        water*=smoothstep(.019,.028,clearSpot);
+        vec2 trail=coastDrop*vec2(35.37,31.32)+vec2(.48,.436);
+        float remnant=texture2D(saltFilm,clamp(trail,.002,.998)).r;
+        vec2 stains=p*18.97+vec2(.34,.87);
+        float old=texture2D(saltFilm,stains*.7+.76*randomGlass(floor(stains*.7))).r;
+        salt+=detailWeight*(remnant*.65+old*wipe*.48);
+        float fine=1.-smoothstep(.000075,.00023,fwidth(p.x));
+        float fogging=texture2D(scratches,p*31.38+vec2(.08,.43)).r;
+        float scratch=clamp(etch*1.91+salt+.245*fogging*fine,.0,1.);
         roughnessFactor=clamp(roughnessFactor+wear*.19+wipe*.136+scratch*.36-.27*water.z,.065,.59);
       `)
       .replace('#include <normal_fragment_maps>',`
@@ -153,6 +163,15 @@ export function portGlass(w){
         totalEmissiveRadiance*=1.-.57*water.z*(1.-water.w*.46);
         totalEmissiveRadiance+=vec3(.756,.869,1.)*(bead*2.43*water.z+beadRim+pinLight*3.1);
         totalEmissiveRadiance+=vec3(1.,.728,.419)*(focusSpot*1.63+water.w*max(0.,-water.y)*.42);
+        if(detailWeight>.001&&clearSpot<.024){
+          float shell=length((coastDrop-vec2(.00033,-.00045))/vec2(.00727,.00867));
+          float drape=exp(-abs(shell-1.053)*7.5);
+          float split=clamp(-coastDrop.y*116.+coastDrop.x*46.,0.,1.);
+          totalEmissiveRadiance+=vec3(.36,.34,.29)*remnant*(.49+2.*fogging);
+          totalEmissiveRadiance*=.24+.76*smoothstep(1.,1.283,shell);
+          totalEmissiveRadiance+=vec3(.072,.092,.097)*drape*split*split;
+          totalEmissiveRadiance+=vec3(.89,.688,.49)*drape*pow(split,9.)*.239;
+        }
         totalEmissiveRadiance*=1.-.37*smoothstep(.917,1.,outward);
       `)
   }

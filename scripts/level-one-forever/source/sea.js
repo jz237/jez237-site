@@ -139,7 +139,7 @@ export class Air{
     this.mist.o.material.fog=false
   }
   update(v,s,slide=0,away=0){
-    const t=s.time,h=s.hero,k=this.low
+    const t=s.ambient??s.time,h=s.hero,k=this.low
     const g=this.flock.geometry,p=g.attributes.position
     let f=0
     for(const q of this.birds){
@@ -178,7 +178,7 @@ export class Air{
       }
     }
     for(const b of s.bursts){
-      const age=t-b.t,dust=b.kind==='dust',spray=b.kind==='spray'
+      const age=s.time-b.t,dust=b.kind==='dust',spray=b.kind==='spray'
       for(let i=0;i<b.n;i++){
         const [a,e,d,f]=this.motes[(b.seed+27*i)%2900],life=(dust?.29:.59)+.49*d
         if(age>life)continue

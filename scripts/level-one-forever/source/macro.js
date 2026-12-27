@@ -8,7 +8,32 @@ const labels=[
 export function macroMenu(screen,read,subject,timeline){
   const v=screen.view,trigger=document.getElementById('macro')
   const panel=document.getElementById('subjects')
-  const buttons=new Map()
+  const buttons=new Map(),closer=document.getElementById('closer')
+  let label=''
+  const inset=()=>v.pin?.detail&&v.zoom>1.035*macroLimit(v.pin,screen.aspect)
+  function dive(force=false){
+    if(!active()||!v.pin?.detail)return
+    hide()
+    const target=force||!inset()?v.pin.detail:v.pin
+    v.manualFocus=false;v.peekX=v.peekY=v.orbit=v.pitch=0
+    v.zoom=macroLimit(target,screen.aspect)
+    v.settled=false
+    cue(true)
+  }
+  closer.addEventListener('click',()=>{closer.blur();dive()})
+  function cue(enabled){
+    const show=!!(enabled&&v.pin?.detail&&!open())
+    if(closer.hidden===show)closer.hidden=!show
+    if(!show)return
+    const wide=inset()
+    const name=wide?buttons.get(v.pin.key).textContent:v.pin.detail.label
+    if(name!==label){
+      label=name
+      closer.dataset.out=wide?'true':'false'
+      closer.textContent=name
+      closer.setAttribute('aria-label',wide?'Return to '+name:'Look closer at '+name)
+    }
+  }
   const open=()=>!panel.hidden
   let request=0,pending=false
   function allowed(s){
@@ -28,6 +53,7 @@ export function macroMenu(screen,read,subject,timeline){
   function hide(focus=false){
     pending=false
     panel.hidden=true
+    cue(active())
     trigger.setAttribute('aria-expanded','false')
     if(focus)trigger.focus({preventScroll:true})
   }
@@ -37,7 +63,7 @@ export function macroMenu(screen,read,subject,timeline){
     v.pin=null;v.manualFocus=false;v.peekX=v.peekY=v.orbit=v.pitch=0
     if(read().phase==='end')subject(v.subject)
     else v.zoom=screen.aspect<.78?3.45:2.65
-    draw()
+    draw();cue(false)
   }
   function point(id,kind){
     if(id==='wide'){leave();return}
@@ -48,7 +74,7 @@ export function macroMenu(screen,read,subject,timeline){
       if(game.phase==='end')subject(kind??1)
       v.pin=pin;v.manualFocus=false;v.peekX=v.peekY=v.orbit=v.pitch=0
       v.zoom=macroLimit(pin,screen.aspect);v.settled=false
-      draw()
+      draw();cue(true)
     })
   }
   for(const [key,label,kind] of [...labels,['wide','Wide view']]){
@@ -70,6 +96,7 @@ export function macroMenu(screen,read,subject,timeline){
     timeline(false);draw()
     trigger.setAttribute('aria-expanded','true')
     panel.hidden=false
+    cue(false)
     if(keyboard)(buttons.get(v.pin?.key)||buttons.get('visor')).focus({preventScroll:true})
   }
   trigger.addEventListener('click',e=>{trigger.blur();toggle(!e.detail)})
@@ -79,12 +106,13 @@ export function macroMenu(screen,read,subject,timeline){
   document.addEventListener('focusin',e=>{
     if(open()&&!panel.contains(e.target)&&!trigger.contains(e.target))hide()
   })
-  return {open,toggle,hide,leave,update(){
+  return {open,toggle,hide,leave,dive,update(){
     const enabled=active()
     if(trigger.hidden===enabled)trigger.hidden=!enabled
     if(pending&&enabled)toggle(true)
     if(pending&&!allowed(read()))pending=false
     if(!enabled&&open())hide()
     if(!enabled&&v.pin)leave()
+    cue(enabled)
   }}
 }

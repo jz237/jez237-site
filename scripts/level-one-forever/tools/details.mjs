@@ -6,6 +6,7 @@ import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 const [name='25',where='build',mode='desktop',action='route']=process.argv.slice(2)
 const end=action==='ending',direct=mode==='direct'
+const closer=process.argv.find(s=>s.startsWith('--closer='))?.slice(9).split(',')||[]
 const touch=['portrait','landscape','tiny'].includes(mode)
 const [width,height]=({desktop:[1920,1080],uhd:[3840,2160],portrait:[390,844],landscape:[844,390],direct:[1440,900],tiny:[320,648]})[mode]
 const server=where.startsWith('https://')?null:serve(where==='build'?'build':'site',0)
@@ -103,6 +104,33 @@ try{
      records.push([key,...state])
    }else{await wait(3100);records.push([key])}
    await snap(key)
+   if(closer.includes('all')||closer.includes(key)){
+     await measure('at '+key)
+     const zoom=records.at(-1)[1]?.zoom
+     const label=await p.locator('#closer').textContent()
+     assert.equal(await p.locator('#closer').isVisible(),true,'second magnifier '+key)
+     if(touch||j%3===0)await hit('#closer')
+     else await press(j%3===1?'KeyV':'Shift+KeyZ')
+     if(!direct){
+       await p.waitForFunction(old=>monitor.latest.steady&&monitor.latest.zoom>1.14*old,zoom,{timeout:12000})
+       await wait(width===3840?947:687)
+       const shot=await p.evaluate(()=>[monitor.latest,monitor.frames.at(-1)])
+       assert.equal(shot[0].time,records[0][1].time)
+       if(width===3840)assert.deepEqual(shot[1].slice(1),[3840,2160,8294400])
+       records.at(-1).push({label,zoom:shot[0].zoom})
+     }else await wait(3084)
+     await measure('closer '+key)
+     await snap(key+'-detail')
+     await press('KeyH')
+     await p.locator('#restoreView').waitFor({state:'visible'})
+     await wait(120)
+     await snap(key+'-clean')
+     await press('KeyH')
+     if(touch)await hit('#closer')
+     else await press('KeyV')
+     if(!direct)await p.waitForFunction(old=>monitor.latest.steady&&Math.abs(monitor.latest.zoom-old)<.003,zoom,{timeout:12000})
+     else await wait(2375)
+   }
    if(end&&key==='bee'){
      const prior=records.at(-1)[1]
      await hit('#lightSwitch')

@@ -1,3 +1,4 @@
+import {confirm as confirmMovement} from './continuity.js'
 import {PresentationClock} from './cadence.js'
 import {macroMenu} from './macro.js'
 import {macroLimit} from './lens.js'
@@ -43,11 +44,13 @@ function fail(msg){$('message').hidden=false;$('message').textContent=msg}
 try{d=new Screen(sea)}catch(e){fail('The display could not start. Enable hardware acceleration and reload.');throw e}
 const macro=macroMenu(d,()=>game,subject,timeline)
 function resize(){
-  const v=d.view,limit=inspect?zoomLimit(d.aspect):1
+  const v=d.view
+  const subject=v.pin&&v.zoom<=1.0001*macroLimit(v.pin,d.aspect)
+  const limit=subject?macroLimit(v.pin,d.aspect):inspect?zoomLimit(d.aspect):1
   d.size(innerWidth,innerHeight)
   if(inspect){
     // Keep wide establishing shots wide and preserve the closest setting across a phone rotation.
-    const next=zoomLimit(d.aspect)
+    const next=subject?macroLimit(v.pin,d.aspect):zoomLimit(d.aspect)
     const ratio=clamp((v.zoom-2.1)/(limit-2.1),0,1)
     if(v.zoom>2.1)v.zoom=2.1+ratio*(next-2.1)
   }
@@ -140,6 +143,7 @@ function pause(value=true,tab='guide'){
   if(value)cleanView(false)
   clearInput()
   paused=value
+  if(value)d.rest()
   body.classList.toggle('paused',value)
   if(value){
     restartArmed=0;$('restart').textContent='Start over'
@@ -220,7 +224,7 @@ function lens(on){
   document.activeElement?.blur()
 }
 function zoomLimit(aspect){
-  if(d.view.pin)return macroLimit(d.view.pin,aspect)
+  if(d.view.pin)return macroLimit(d.view.pin.detail||d.view.pin,aspect)
   if(game.phase!=='end')return Math.max(15.9,14.7/aspect)
   const i=d.view.subject
   const minimumHeight=Math.max([.568,.72,.69,.406][i],[.467,.695,.59,.329][i]/aspect)
@@ -232,6 +236,7 @@ function zoom(f){
 }
 function closest(){
   if(!inspect)lens(true)
+  if(d.view.pin?.detail)return macro.dive(true)
   d.view.zoom=zoomLimit(d.aspect)
 }
 function select(v,mode='dial'){
@@ -385,6 +390,7 @@ function keyboard(e,down){
   if(code==='KeyB'){if(!inspect)game.borrow();return}
   if(code==='KeyM'){$('sound').click();return}
   if(code==='KeyF'){fullscreen();return}
+  if(code==='KeyV'&&inspect){e.preventDefault();macro.dive();return}
   if(code==='KeyZ'){if(e.shiftKey)closest();else lens(!inspect);return}
   if(code==='KeyC'){if(!inspect)lens(true);compare(!d.view.compare);return}
   if(code==='KeyJ'){pause(true,'journal');return}
@@ -575,12 +581,27 @@ function updated(){
 }
 function frame(ts){
   requestAnimationFrame(frame)
-  const raw=(ts-lastLoop)/1e3
-  lastLoop=ts
+  if(!paused&&!document.hidden&&game.phase!=='start'&&d.reconcile(advance))return
+  advance(ts)
+}
+function advance(ts,shown){
+  const raw=Math.max(0,ts-lastLoop)/1e3
+  lastLoop=Math.max(ts,lastLoop)
   pad()
   if(paused||document.hidden)return
   const inPlay=!inspect&&d.presented&&game.phase!=='start'&&game.phase!=='end'
-  const dt=presentation.advance(raw,d.rendered,d.cadence.step,inPlay)
+  // Only carry forward steps the rendering worker actually showed. The
+  // oldest input supplies those steps. A new jump belongs to the next one.
+  let elapsed=raw
+  if(inspect&&shown?.camera&&d.view.pin&&shown.start===game.time){
+    // Use the delivered pose as a starting point. Preserve new camera
+    // controls, focus and target, including a drag during a long task.
+    Object.assign(d.view,shown.camera)
+    elapsed=Math.min(raw,d.cadence.step*.001)
+  }else if(!inspect&&confirmMovement(game,d.view,d.aspect,shown)){
+    elapsed=Math.min(raw,d.cadence.step*.001)
+  }
+  const dt=presentation.advance(elapsed,d.rendered,d.cadence.step,inPlay)
   if(import.meta.env.DEV){
     recent.push([ts,raw*1e3,game.hero.x,game.era,game.phase])
     if(recent.length>9600)recent.shift()
@@ -588,6 +609,7 @@ function frame(ts){
   if(!inspect){
     acc+=dt
     const {axis,held}=travelDir()
+    d.view.move=axis;d.view.held=held
     for(;acc>=STEP;acc-=STEP)game.tick(STEP,axis,held)
   }else game.era=approach(game.era,game.goal,dt*game.rate)
   // Day and night can change while the keeper and camera stay put.
@@ -604,7 +626,7 @@ addEventListener('keyup',e=>keyboard(e,false))
 addEventListener('blur',clearInput)
 addEventListener('pagehide',save)
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){save();clearInput();audio.pause(true);if(['out','return','home','reveal'].includes(game.phase)&&!paused)pause()}
+  if(document.hidden){d.rest();save();clearInput();audio.pause(true);if(['out','return','home','reveal'].includes(game.phase)&&!paused)pause()}
   else if(!paused){lastLoop=performance.now();audio.pause(false)}
 })
 sea.addEventListener('webglcontextlost',ev=>{ev.preventDefault();if(game.phase!=='start')save();fail('Graphics paused. Reload to resume at your last landing.')})

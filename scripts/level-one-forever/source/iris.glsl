@@ -21,6 +21,105 @@ float fiber(float a,float r){
   float ray=sin(63.*a+13.*r+sin(21.*a-r*9.)+h*4.);
   return .38+.17*strokes+.116*hair+.147*ray+h*.513;
 }
+// Small, irregular melanocyte islands embedded in the surface tissue.
+// Work in the same coordinates as the fibre roots, so these stay anchored
+// to the expanding iris through pupil dilation and changes in viewpoint.
+vec3 pigmentIslands(vec3 c,vec2 p,float seed,float opacity){
+  vec2 cell=floor(p),d=fract(p);
+  float point=.9,id=.0;
+  vec2 r=vec2(.0);
+  for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){
+    vec2 v=vec2(float(x),float(y)),g=cell+v;
+    vec3 q=fract(g.xyx*vec3(.11823,.1647,.09942));
+    q+=dot(q,q.zxy+31.134);
+    vec3 code=fract((q.xxy+q.zyz)*q.yzx);
+    vec2 delta=d-(v+.1+.8*code.xy);
+    float a=dot(delta,delta);
+    if(a<point){r=delta;point=a;id=code.z;}
+  }
+  float rad=.008+.124*id*id+.095*seed;
+  float pigment=1.-smoothstep(.249*rad,rad,point);
+  float n=dot(r,vec2(-.65,.76));
+  float gloss=1.-smoothstep(.0,rad*.58,point+n*sqrt(rad)+rad*.25);
+  float granule=opacity*(.59+.39*id);
+  vec3 hue=mix(vec3(.116,.034,.009),vec3(.937,.546,.087),smoothstep(.71,.89,id));
+  c=mix(c,c*(hue+.25)+hue*.23,granule*pigment);
+  return c+vec3(.294,.173,.052)*granule*gloss*seed;
+}
+// Refracted layers of the stroma. Use complete turns for the thread index
+// so that a turn past the far edge of the pupil cannot open a seam.
+vec3 tethers(vec3 c,vec2 root,vec2 ray,float radius,float front){
+  float span=radius;
+  float outer=1.-.81*smoothstep(.58,.946,radius);
+  float fan=.63+.37*smoothstep(.02,.48,front);
+  // Folds between the ciliary band and the collarette interrupt the fibres.
+  float cells=textureLod(tissuePores,root*2.77+.811,1.).g;
+  float crevice=1.-smoothstep(.063,.292,front+.17*(cells-.25));
+  vec3 under=textureLod(irisRoots,root+ray*.014,0.).rgb;
+  float grain=textureLod(tissuePores,root*4.13+.17,0.).b;
+  float fleck=textureLod(tissuePores,root*9.3+.27,0.).g;
+  vec3 low=c*mix(vec3(.627,.553,.49),vec3(1.13,1.17,1.24),grain);
+  low+=under*vec3(.133,.092,.047)*smoothstep(.17,.53,span);
+  vec2 lathe=root-.497;
+  float fold=exp(-abs(radius-.27)*13.);
+  // Sample from the deeper brown layer to the pale cords above it.
+  // Each has its own parallax along the bent ray inside the chamber.
+  for(int k=0;k<3;k++){
+    float j=float(k);
+    vec2 f=lathe+(.0077-.0062*j)*ray;
+    float angle=atan(f.y,f.x),d=(length(f)-.126)*3.1847;
+    float curl=sin(angle*41.+d*13.+j*3.)*.57+sin(83.*angle-d*19.+j)*.26+
+      .112*sin(d*63.+angle*37.+j*3.);
+    float threads=237.+j*116.;
+    float winding=angle*threads*.15915494+.71*j+curl*(.354+.55*fold)
+      +.58*sin(d*6.3+j*5.+4.*sin(8.*angle));
+    float index=mod(floor(winding+.5),threads);
+    float id=fract(index*.1031+j*.731);
+    id=fract((id+.099)*(id+37.53)*13.526);
+    float twist=d*(57.+32.*id)+id*19.;
+    float q=fract(winding+.5)-.5;
+    float across=abs(q+.097*sin(twist));
+    float taper=smoothstep(.023,.158,d)*(1.-smoothstep(.802,.957,d));
+    float w=(.028+.139*id+.064*fold)*(.91+.24*cos(twist*.7)+.211*grain);
+    float wire=1.-smoothstep(w*.41,w+.034,across);
+    float hollow=1.-smoothstep(w*.72,w+.096,abs(q+.099*sin(twist)-.134));
+    float cut=clamp(.17+front*1.38+.43*grain+.17*fleck,0.,1.);
+    float bundle=.54+.48*smoothstep(.12,.57,cells+.64*fleck)+.12*cos(17.*d+id*11.);
+    float fade=taper*(.782+.28*sin(29.*d+8.91*id))*(.13+.91*cut);
+    fade*=outer*fan*bundle*(1.-.78*crevice);
+    float glint=1.-smoothstep(.008,.038,abs(q+.097*sin(twist)+.36*w));
+    vec3 colour=mix(vec3(.137,.049,.009),vec3(.931,.547,.199),id);
+    colour=mix(colour,vec3(.573,.637,.448),smoothstep(.29,.82,d)*.64);
+    colour*=.26+1.56*cut+.34*fold;
+    low*=1.-.473*hollow*fade;
+    low=mix(low,colour,wire*fade*(.556-.057*j));
+    low+=vec3(.24,.18,.095)*glint*fade*(.29+.7*id);
+  }
+  // Light caught on small boundaries in the uppermost tissue. Leave
+  // the troughs of the collarette in shade.
+  vec2 edge=vec2(.00063,0.);
+  vec2 grad=vec2(textureLod(irisRoots,root+edge,0.).r-textureLod(irisRoots,root-edge,0.).r,
+    textureLod(irisRoots,root+edge.yx,0.).r-textureLod(irisRoots,root-edge.yx,0.).r);
+  float relief=dot(grad,vec2(-.672,.741));
+  float flecks=pow(clamp((fleck+grain*.621-.417)*2.17,0.,1.),5.);
+  low*=clamp(.984+.76*relief+.49*(grain-.3),.63,1.39);
+  // Small pigment clusters lie on the surface of the larger folds.
+  vec2 centers=root*10.21+ray*.0057+vec2(.0041,.006)*grain;
+  float sand=textureLod(tissuePores,centers,.31).b;
+  float facet=textureLod(tissuePores,centers+vec2(.00116,-.00114),.31).b;
+  float light=smoothstep(-.01,.37,sand-facet)*smoothstep(.06,.73,front);
+  float fissure=smoothstep(.03,.29,facet-sand)*smoothstep(.07,.54,front);
+  low*=1.-fissure*.67;
+  low+=vec3(.197,.133,.064)*light*outer;
+  low*=clamp(1.+.68*(sand-.23)+.27*(cells-.34),.69,1.34);
+  low+=vec3(.298,.197,.092)*flecks*smoothstep(.054,.26,span)*fan*outer;
+  low*=1.-.28*crevice;
+  vec2 layer=(root+ray*.0027+vec2(.00079,.00117)*grain+vec2(.00041,-.00052)*sand)*1341.;
+  layer+=vec2(.48,.45)*cells+vec2(.14,-.19)*fleck;
+  float prevalence=smoothstep(.14,.91,sand+front*.67+.34*fissure)*(.51+.38*cells);
+  low=pigmentIslands(low,layer,clamp(fleck+front*.58,.0,1.),prevalence*outer*fan);
+  return low;
+}
 void main(){
   vec3 V=normalize(lookFrom-lensP);
   vec3 N=normalize(lensP/vec3(.4356,.275625,.166056));
@@ -101,11 +200,21 @@ void main(){
     // The contracted iris is thicker near the pupil. Follow the actual
     // non-circular opening when mapping the root fibres and preserve both
     // sides of the collarette when it dilates at night.
-    float radius=clamp((pup-open)/max(.244,pup/max(.0001,r)-open),0.,1.);
+    float surface=pow(rounded,.44053)+.006*sin(11.*theta)+.004*cos(7.*theta)+.008+.0021*strand;
+    float radius=clamp((surface-open)/max(.244,surface/max(.0001,r)-open),0.,1.);
+    float macro=1.-smoothstep(.28,.585,length(lookFrom-lensP));
     float tissueDepth=.014+.004*sin(31.*theta+radius*19.);
     vec2 stromaPos=.497+radial*(.126+.314*radius);
     vec2 shift=ray.xy*tissueDepth;
     vec3 upper=texture2D(irisRoots,stromaPos).rgb;
+    vec2 refraction=ray.xy/max(.41,-ray.z);
+    if(macro>.012){
+      // Two small steps down the local fibre relief.
+      float t=.0031*macro*(.54-sqrt(upper.r));
+      float h=sqrt(textureLod(irisRoots,stromaPos+t*refraction,1.).r);
+      stromaPos+=refraction*(.51*t+.0023*macro*(.52-h));
+      upper=textureLod(irisRoots,stromaPos,.0).rgb;
+    }
     vec3 innerLayer=texture2D(irisRoots,stromaPos+shift).rgb;
     float thread=sqrt(upper.r);
     float ciliary=sqrt(innerLayer.r);
@@ -123,9 +232,14 @@ void main(){
     crown*=.49+.51*smoothstep(.0,.052,radius);
     crown*=1.-lacuna*.39;
     float outline=exp(-abs(pup-open-.005+scallop)*134.);
+    if(macro>.012){
+      vec3 cords=tethers(crown,stromaPos,refraction,radius,thread);
+      crown=mix(crown,cords,.892*macro);
+      crown*=1.-.33*smoothstep(.35,.71,relief);
+    }
     iris=mix(iris,crown*.94+iris*(.069+.141*thread),.889*exposure);
     iris+=vec3(.242,.177,.091)*outline*max(0.,thread-.24)*exposure;
-    inner=mix(inner,smoothstep(open-.0025,open+.009,pup+.43*scallop),exposure);
+    inner=mix(inner,smoothstep(open-.0025,open+.008,mix(surface,pup,.35)+.39*scallop),exposure);
   }
   vec3 dark=vec3(.0015,.004,.005);
   vec3 globe=mix(dark,vec3(.018,.032,.033),smoothstep(1.,1.72,r)*(.45+sub));

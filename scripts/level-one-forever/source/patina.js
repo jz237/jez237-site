@@ -53,7 +53,7 @@ const alloy=`
     float pores=texture2D(wearTap,(localP.xy+localP.z*.57)*5.1).r;
     float grit=clamp((pores-.14)*2.3,-.26,.28);
     float nick=max(scratch(itemP.xy*139.+itemP.z*63.),scratch((itemP.zy+itemP.x*.23)*91.));
-    float brush=sin(itemP.y*2001.+bright*5.+.2*sin(itemP.x*101.))*falloff(itemP.y*322.);
+    float brush=sin(itemP.y*2001.+bright*5.+.2*sin(itemP.x*101.))*falloff(itemP.y*322.)*(1.-.86*inspection);
     float oxide=smoothstep(.11,.39,bare.g-bare.r*.48)+smoothstep(.08,.27,bare.b);
     float corrosion=clamp(.87*oxide+.24*(1.-smoothstep(.26,.46,copperLevel)),0.,1.);
     float cut=clamp(nick*1.74+.91*(1.-smoothstep(.29,.412,copperLevel)),0.,1.);
@@ -129,6 +129,19 @@ const leather=`
       float scratch=clamp(grain*4.28,-.33,.63);
       float ridge=pow(.5+.5*sin(648.*p.y+stress*4.61+hide*3.),8.)*falloff(111.*p.y);
       float toeFlex=flex*ridge*smoothstep(.067,.149,p.x);
+      // A second grain scale from a worn russet boot. Seat the leather
+      // around the eyelet and the old needle holes along each side.
+      vec3 grainHide=patina(russet,p*22.67,normalP);
+      float pore=clamp(sqrt(grainHide.r)-.351,-.218,.234);
+      float crazing=smoothstep(.021,.196,pore);
+      vec2 flatBoot=vec2(abs(p.z),p.y*1.17-.35*p.x);
+      float punch=length(flatBoot-vec2(.04685,-.14613));
+      float under=smoothstep(.077,.103,p.x)*(1.-smoothstep(.113,.134,-p.y));
+      float edge=under*(1.-smoothstep(.00841,.01112,punch));
+      diffuseColor.rgb*=1.+inspection*(pore*1.46-.58*edge);
+      diffuseColor.rgb+=vec3(.091,.034,.006)*inspection*crazing;
+      height+=inspection*(.233*pore-.26*edge+.035*crazing);
+      wearRoughness+=inspection*(.29*pore+.085*crazing);
       diffuseColor.rgb*=1.+inspection*(.827*scratch+tip*.096-.33*toeFlex);
       diffuseColor.rgb+=vec3(.192,.104,.038)*inspection*(rubbed+.109*rim*(1.13+grain)+max(0.,.39*scratch));
       height+=inspection*(scratch*.148-rubbed*.141-toeFlex*.146);
@@ -236,6 +249,8 @@ export function patinated(mat,tex,type,scale=1){
   mat.customProgramCacheKey=()=>type
   mat.onBeforeCompile=shader=>{
     if(close){
+      if(type==='fabric')shader.uniforms.flock={value:tex.spindle}
+      if(type==='leather')shader.uniforms.russet={value:tex.russet}
       shader.uniforms.engraving={value:tex.lathed}
       shader.uniforms.deposit={value:tex.scour}
       shader.uniforms.panel={value:type==='fabric'?tex.fleece:type==='planks'?tex.teak:type==='leather'?tex.saddle:type==='alloy'?tex.foxing:tex.chip}
@@ -269,6 +284,8 @@ export function patinated(mat,tex,type,scale=1){
       .replace('#include <normal_fragment_maps>',`
         #include <normal_fragment_maps>
         normal=relief(-vViewPosition,normal,height,gain);`)
+    if(type==='fabric')shader.fragmentShader='uniform sampler2D flock;\n'+shader.fragmentShader
+    if(type==='leather')shader.fragmentShader='uniform sampler2D russet;\n'+shader.fragmentShader
     if(type==='planks'){
       shader.uniforms.porches={value:mat.userData.porches}
       shader.fragmentShader='uniform vec3 porches[4];\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>',`

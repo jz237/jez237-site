@@ -150,7 +150,7 @@ export class Journey {
   get active(){return this.borrowed>=0?this.borrowed:this.past}
   borrow(){
     const q=challenge(this)
-    if(!q||this.phase!=='out')return
+    if(!q||this.phase!=='out'||(this.borrowed===q.key&&this.borrowFrom===q.from))return
     this.borrowed=q.key;this.borrowFrom=q.from;this.borrowTo=q.to
     if(this.hero.feet>=0)this.hero.carry=q.key
     this.burst(this.hero.x,this.hero.y+.68,'jump',16)

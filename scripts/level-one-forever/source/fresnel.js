@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {mesh,lathe,dataGeo} from './forms.js'
+import {guild} from './guild.js'
 import prisms from './prisms.glsl'
 
 function dioptres(sides,small=false){
@@ -48,12 +49,13 @@ function maker(w,parent){
   const grad=g.createLinearGradient(0,0,0,174)
   for(let [v,color] of [[0,'#613619'],[.084,'#f4c285'],[.16,'#c79344'],[.59,'#e5b96c'],[.886,'#bd8641'],[1,'#724113']])grad.addColorStop(v,color)
   g.fillStyle=grad;g.fillRect(0,0,1024,174)
-  g.textAlign='center';g.textBaseline='middle';g.font='bold 97px Georgia, serif'
+  g.textAlign='center';g.textBaseline='middle';g.font='bold 94px Georgia, serif'
   g.strokeStyle='#6f4624';g.lineWidth=3
   g.strokeRect(16,11,992,152);g.lineWidth=2;g.strokeRect(26,21,972,132)
   for(let i=0;i<2;i++){
     g.fillStyle=i?'#312213':'#ffdd95'
-    g.fillText('Nº  01    ✦    1972',512,99-i*4)
+    g.fillText('Nº  01',272,99-i*4)
+    g.fillText('1972',755,99-i*4)
   }
   for(let i=0;i<1157;i++){
     const k=Math.sin(i*233.431)*5407.92,j=Math.sin(i*48.351)*14971.09
@@ -62,7 +64,7 @@ function maker(w,parent){
   }
   const label=new T.CanvasTexture(canvas)
   label.colorSpace=T.SRGBColorSpace;label.anisotropy=6
-  const mat=new T.MeshStandardMaterial({map:label,bumpMap:label,bumpScale:.0014,roughness:.49,metalness:.56,emissive:'#c97621',emissiveMap:label,emissiveIntensity:.265})
+  const mat=new T.MeshStandardMaterial({map:label,bumpMap:label,bumpScale:.00023,roughness:.42,metalness:.81,emissive:'#c97621',emissiveMap:label,emissiveIntensity:.119})
   const p=[],uv=[],idx=[],n=[]
   for(let i=0;i<=32;i++){
     let u=i/32,a=(u-.5)*.322
@@ -75,7 +77,6 @@ function maker(w,parent){
     if(i)idx.push(h-2,h,h+1,h-2,h+1,h-1)
   }
   const o=mesh(parent,dataGeo(p,n,uv,null,idx),mat,0,3.598,0)
-  const fast=new T.MeshStandardMaterial({color:'#fdce85',roughness:.22,metalness:.81})
-  for(let sign of [-1,1])mesh(o,'orb_16_8',fast,sign*.072,0,.531,.0073,.0073,.0037)
+  guild(w,o,mat)
   w.detail.hide.push(o)
 }

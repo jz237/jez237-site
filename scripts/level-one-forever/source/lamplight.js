@@ -1,4 +1,6 @@
 import * as T from 'three'
+import {tungsten} from './tungsten.js'
+import {smooth} from './world.js'
 import {mesh,halo,lathe} from './forms.js'
 
 // Pressed glass with concentric steps around a small yellow filament. The
@@ -20,8 +22,10 @@ export function headlamp(w,b,shell){
     b.add('pipe_9','copper','#ebcf94',.198,.416,.108*j,.041,.012,.041,PI/2)
     b.add('tile','solid','#30241b',.198,.416,.115*j,.028,.005,.002,.03,0,.79)
   }
+  const bulb=tungsten(w,shell),transmission={value:0}
   const mat=new T.ShaderMaterial({
-    uniforms:{field:{value:w.tex.sound},dust:{value:w.tex.scour},close:w.tex.close,bay:w.lookout.reflection,strength:w.lookout.strength},
+    transparent:true,depthWrite:false,
+    uniforms:{transmission,field:{value:w.tex.sound},dust:{value:w.tex.scour},close:w.tex.close,bay:w.lookout.reflection,strength:w.lookout.strength},
     vertexShader:`
        varying vec3 N,V,axis;
        varying vec2 pt;
@@ -37,7 +41,7 @@ export function headlamp(w,b,shell){
        varying vec3 N,V,axis;
        varying vec2 pt;
        uniform sampler2D field,dust;
-       uniform float close,strength;
+       uniform float close,strength,transmission;
        uniform samplerCube bay;
        float wire(vec2 p,vec2 a,vec2 end){
          vec2 arm=end-a;
@@ -114,7 +118,17 @@ export function headlamp(w,b,shell){
            bowl+=vec3(.94,.783,.443)*(.024+dusting*(.93+.71*edge));
            color=mix(color,bowl,smoothstep(.18,.94,close));
          }
-         gl_FragColor=vec4(color,1.);
+         float passage=transmission*(1.-smoothstep(.265,.404,r));
+         if(passage>.0){
+           float ridge=pow(.5+.5*cos(641.*r+.624),3.)*smoothstep(.176,.29,r);
+           float x=reflection.x*.73+reflection.z*.51+reflection.y*.38;
+           vec3 bayLight=mix(reflected,textureLod(bay,reflection,.86).rgb,strength);
+           vec3 sheen=bayLight*.93+vec3(.76,.593,.358)*ridge;
+           sheen+=vec3(1.,.62,.27)*pow(max(.0,cos(14.*x)),12.)*.074;
+           sheen+=vec3(1.,.89,.721)*dusting*2.42;
+           color=mix(color,sheen,passage);
+         }
+         gl_FragColor=vec4(color,1.-passage*.91);
        }`
   })
   const profile=[[.0719,0],[.072,.004]]
@@ -124,7 +138,11 @@ export function headlamp(w,b,shell){
   }
   profile.push([.014,.014],[.009,.0145],[.004,.0148],[0,.015])
   const lamp=mesh(shell,lathe(profile,72),mat,.34,.454,0,1,1,1,0,0,-PI/2)
-  lamp.castShadow=false
+  lamp.castShadow=false;lamp.renderOrder=8
   const glow=halo(shell,.382,.454,0,.59,'#ffb745',.68)
-  w.dynamic.push((s,v)=>glow.material.opacity=.68-w.tex.close.value*.589)
+  w.dynamic.push((s,v)=>{
+    transmission.value=v.fixed?smooth((1.63-v.height)/.94):0
+    bulb.visible=transmission.value>0
+    glow.material.opacity=(.68-w.tex.close.value*.589)*(1.-transmission.value*.91)
+  })
 }

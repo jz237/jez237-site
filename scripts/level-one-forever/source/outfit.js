@@ -1,5 +1,6 @@
 import * as T from 'three'
-import {dataGeo} from './forms.js'
+import {dataGeo,lathe,V,up} from './forms.js'
+import {smooth} from './world.js'
 import {Hardware} from './hardware.js'
 import {Yarn,scarfNap,rose} from './threadwork.js'
 import {patinated} from './patina.js'
@@ -149,6 +150,33 @@ export function coatKit(w,body,bag){
   for(let j=0;j<4;j++)b.box('copper',gold,-.278,-.084-j*.011,0,.013,.004,.124)
   b.flush(bag)
 }
+// Rolled brass with a back washer, flared lip and a blackened throat.
+// The ferrule follows both the curve of the instep and the lateral taper.
+const ferrule=lathe([
+  [.0079,-.0042],[.00849,-.00316],[.00868,-.0013],[.00857,-.00043],
+  [.00831,.00014],[.00787,.00068],[.00768,.000752],[.00748,.00061],
+  [.00728,.000794],[.00694,.00114],[.00642,.001345],[.00608,.00118],
+  [.00576,.00076],[.00555,.00019],[.00553,-.0016],[.00556,-.0039]
+],88)
+const washer=lathe([[.0083,-.00295],[.00949,-.0025],[.00978,-.00185],[.00937,-.00128],[.0085,-.000916],[.0082,-.0019]],76)
+function eyelet(b,t,z,point){
+  const n=V(cos(1.039*t),sin(1.039*t),z*9.82).normalize() // axis of the throat
+  const q=new T.Quaternion().setFromUnitVectors(up,n)
+  const center=V(...point(t,z,.0094))
+  b.add(washer,'copper','#573019',...center.toArray(),1,1,1,q)
+  b.add(ferrule,'copper','#e3a55d',...center.toArray(),1,1,1,q)
+  const throat=center.clone().addScaledVector(n,-.00317)
+  b.add('pipe_48','solid','#180e09',...throat.toArray(),.01163,.0027,.01163,q)
+  const ring=new T.Quaternion().setFromUnitVectors(V(0,0,1),n)
+  b.add('crown_80_0.008_5','copper','#593317',...center.clone().addScaledVector(n,.00059).toArray(),.01497,.01497,.01167,ring)
+  // Four clusters of crimp marks left by the setting tool.
+  for(let j=0;j<28;j++){
+    const a=j*TAU/28+.036*cos(j*14.)
+    const mark=V(.0079*cos(a),.00063,.0079*sin(a)).applyQuaternion(q).add(center)
+    const r=q.clone().multiply(new T.Quaternion().setFromAxisAngle(up,-a+.27))
+    b.add('tile','copper',j%7<3?'#9b5426':'#d7944a',...mark.toArray(),.000424,.000087,.000116,r)
+  }
+}
 // Rolled eyelet rims and round waxed laces, threaded through the vamp.
 // The whole assembly shares the ankle's transform through each step.
 function lacing(w,knee,b,s){
@@ -206,18 +234,53 @@ function lacing(w,knee,b,s){
       const t=j*.296+.062,z=dir*(.039+.012*t)
       const tilt=PI*.5-1.039*t
       const edge=point(t,z,.007)
-      b.add('pipe_24','copper',bronze,...edge,.017,.005,.017,0,0,-tilt)
-      b.add('crown_28_0.106_8','copper',gold,...point(t,z,.01),.013,.013,.013,-PI/2,tilt)
-      b.add('pipe_8','solid','#1e1011',...point(t,z,.01),.011,.001,.011,0,0,-tilt)
+      if(j===2&&dir===s)eyelet(b,t,z,point)
+      else{
+        b.add('pipe_32','copper',bronze,...edge,.017,.005,.017,0,0,-tilt)
+        b.add('crown_40_0.106_8','copper',gold,...point(t,z,.01),.013,.013,.013,-PI/2,tilt)
+        b.add('pipe_28','solid','#1e1011',...point(t,z,.01),.011,.001,.011,0,0,-tilt)
+      }
       if(j===3)continue
       const out=t+.296,r=-dir*(.039+.012*out),over=(dir===1)===!!(j%2)
+      const near=(j===2&&dir===s)||(j===1&&dir===-s)
       const at=f=>{
+        if(near){
+          const q=Math.min(f,1.-f)
+          const k=Math.min(1,q/.121)
+          const lift=k*(2.-k)
+          const u=f<.5?f*lift:1.-q*lift
+          const m=t+.296*u,angle=m*1.039
+          const h=.0019+.01175*lift+(over?.0064:-.00068)*sin(PI*f)
+          const pad=point(m,z+(r-z)*u,h)
+          const lateral=(f<.5?-.00278:.00278)*(1.-k*k)
+          pad[0]+=sin(angle)*lateral
+          pad[1]-=cos(angle)*lateral
+          // Both passes through a single opening curve into the ferrule.
+          // Follow its normal on entry. Seat each end on its own side of
+          // the hole so that the crossing happens past the rolled lip.
+          const start=f<.5
+          if(q<.147&&start===(j===2)){
+            const origin=start?t:out,edgeZ=start?z:r,a=origin*1.039
+            const trap=V(...point(origin,edgeZ,.0094))
+            const normal=V(cos(a),sin(a),9.82*edgeZ).normalize()
+            const side=V(sin(a),-cos(a),0)
+            const tangent=V().crossVectors(normal,side).multiplyScalar(Math.sign(edgeZ))
+            const u=Math.min(1,q/.088)
+            const height=-.0054+.01135*(1.-(1.-u)**1.43)
+            trap.addScaledVector(normal,height)
+            trap.addScaledVector(side,(start?1:-1)*(.00253+.00138*smooth((q-.033)*13.2)))
+            trap.addScaledVector(tangent,-.00136+.00677*u*u)
+            return trap.lerp(V(...pad),smooth((q-.056)/.091)).toArray()
+          }
+          return pad
+        }
         const dip=Math.max(0,1-Math.min(f,1-f)/.086)
         const u=f-(f<.5?f:f-1)*dip*.86
         return point(t+.296*u,z+(r-z)*u,.012+.0031*Math.sin(PI*f)+(over?.0054:-.0017)*Math.sin(PI*f)-.008*dip*dip)
       }
-      for(let k=0;k<11;k++)run(at(k/11),at((k+1)/11),.00368,k<2||k>8?shade:'#a26d3a')
-      lace.cord(79,at,.00229,8.94)
+      const links=near?32:11
+      for(let k=0;k<links;k++)run(at(k/links),at((k+1)/links),near?.00186:.00368,k<2||k>links-3?near?'#462918':shade:'#a26d3a')
+      lace.cord(79,at,.00229,near?7.81:8.94,near)
     }
   }
   const bow=point(.09,.002,.019)
@@ -235,9 +298,24 @@ function lacing(w,knee,b,s){
     const knot=point(.318,.048*dir,.016),end=point(.367,.058*dir,.008)
     run(bow,knot,.0037);run(knot,end,.0052,bronze)
     lace.cord(53,t=>bow.map((a,j)=>a+(knot[j]-a)*t),.00204,5.7)
-    b.beam('copper',gold,knot,end,.00541,'pipe_13')
+    // Folded sheet brass around each aglet. Leave a thin band and
+    // a frayed brush of fibres visible at the open end.
+    b.beam('copper',gold,knot,end,.00541,'pipe_32')
+    const u=V(...end).sub(V(...knot)).normalize()
+    const q=new T.Quaternion().setFromUnitVectors(V(0,0,1),u)
+    for(const p of [.113,.193,.766,.897]){
+      const at=knot.map((m,i)=>m+(end[i]-m)*p)
+      b.add('crown_28_0.052_8','copper',p>.81?gold:bronze,...at,.00538,.00538,.0046,q)
+    }
+    b.add('orb_14_9','solid','#6c421f',...end,.00447,.0029,.00447)
+    for(let k=0;k<21;k++){
+      const angle=k*2.39,frac=(k+1)/22
+      const base=V(.00134*cos(angle)*frac,.00147*sin(angle)*frac,.0).applyQuaternion(q).add(V(...end))
+      const tuft=.00084+.00134*(.5+.5*sin(k*89.27))
+      lace.sew(7,t=>V(.0007*cos(angle+.61*t)*t,.00064*sin(angle+.39*t)*t,tuft*t).applyQuaternion(q).add(base).toArray(),.000326*(1.-.49*frac),k%3?col:shade,.077,5)
+    }
   }
-  lace.attach(w,knee,.727)
+  lace.attach(w,knee,.727).castShadow=true
   const edge=f=>{
     const a=1.91*f-.955,x=.155*cos(a),z=.101*sin(a)*(1.09-.32*(x/.16)**4+.045*sin(x*27))
     return [x+.031,-.152+.017*(x/.16)**4,z]

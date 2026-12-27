@@ -75,9 +75,9 @@ export class Pile{
 
 export function nap(w,root){
   const count=w.detail.mobile?8650:21500
-  const fur=new Pile(w,root,count+3400)
+  const fur=new Pile(w,root,count+10900)
   const r=seedRandom(11702)
-  const dark=['#19120b','#2a2016','#4a3321','#0f0d0d']
+  const dark=['#211813','#2a2016','#533c26','#190f0d']
   const yellow=['#fbc02b','#e49a19','#ffdb6b','#ffbb29']
   const pale=['#d5c39a','#fceec8','#fffcdc','#fff6da']
   for(let j=0;j<count;j++){
@@ -102,6 +102,22 @@ export function nap(w,root){
       L*(u+.16*(r()-.5)),L*(k+.22*(r()-.5)),
       L*(brush+.11*wisp+.391*(r()-.5)),L*(.063-.247*u+.21*wisp*k+.21*(r()-.5)),
       L*(-.251*k-.19*wisp*u+.19*(r()-.5)),(.009+.0137*r())*(w.detail.mobile?1.54:1),tint)
+  }
+  // Short ruff around the compound eyes and mouth. Lay each hair flat
+  // along the cuticle first, then turn its tip out towards the pollen.
+  for(let i=0;i<(w.detail.mobile?1800:4480);i++){
+    const a=2*r()*Math.PI,h=1.88*r()-.98,f=Math.sqrt(1-h*h)
+    const u=f*Math.cos(a),k=f*Math.sin(a)
+    const x=.12+h*2.293,y=u*2.348,z=k*2.29
+    const eye=(x+.684)*(x+.684)/1.367+(y-.477)*(y-.477)/2.17
+    if(eye<1.02&&Math.abs(k)>.54)continue
+    const rim=1.-Math.min(1,Math.abs(eye-1.11))
+    const light=r()<.053+.136*rim
+    const L=.081+.23*r()**2+.11*rim
+    const color=light?r()<.35?'#c49352':'#916b45':dark[Math.floor(4*r())]
+    fur.lay(x,y,z,h*L*.62,u*L*.68,k*L*.7,
+        L*(.93+.256*(r()-.5)),L*(.4*r()-.17*u+.41*h-.28),L*(-.43*k+.39*r()-.21),
+        .004+.006*r(),color)
   }
   return fur
 }

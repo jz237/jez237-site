@@ -46,7 +46,7 @@ function smoothRamp(v){v=Math.min(1,v*1.73);return v*v*(3-2*v)}
 // An annulus of individual pollen sacs around the ovary. Bake the tiny
 // florets into the existing window box material for one draw per surface.
 function pollen(b,center,lean,tilt,k,close){
-  const dust=seedRandom(12741)
+  if(close)b.visitor.anthers=[]
   const [x,y,z]=center
   const random=seedRandom(k*28547+Math.round((x+z)*6153))
   const top=(a,r,h)=>{
@@ -59,17 +59,20 @@ function pollen(b,center,lean,tilt,k,close){
     const a=j*2.39996+random()*.19,scale=Math.sqrt(j/42)
     const r=scale*.0056,h=.0048-.0021*scale+.001*random(),w=.00091+random()*.00054
     const tip=top(a,r,h)
-    if(j>19)b.beam('cloth',tint(tone,1.67),top(a,r*.67,-.00086),tip,.00049,'pipe_4')
-    b.add(close?'orb_16_11':'orb_5_4','cloth',tint(j%5?(k===6?'#ed8622':'#ffb314'):'#fff195',.9+random()*1.14),...tip,w,w*.87,w*1.36,lean,tilt,a)
+    if(j>19||close)b.beam('cloth',tint(tone,close?2.46:1.67),top(a,r*.67,-.00086),tip,close?.000273:.00049,close?'pipe_8':'pipe_4')
+    const hue=tint(j%5?(k===6?'#ed8622':'#ffb314'):'#fff195',.9+random()*1.14)
     if(close){
-      for(let t=0;t<23;t++){
-        const az=dust()*PI*2,v=dust()*1.67-.68
-        const radius=.491*Math.sqrt(1-v*v),p=dust()*.000114+.000064
-        const pos=top(a,r,h+.65*v*w)
-        pos[0]+=cos(az)*radius*w;pos[1]+=sin(az)*radius*w*.914
-        b.add('orb_5_4','cloth',tint(t%3?'#ffab24':'#ffcf44',dust()+.66),...pos,p,p*.92,p)
+      // The pollen sits in the long split between two tapered lobes.
+      // Keep the exact position of each anther for the grains.
+      const angle=a+.47*sin(21.1*j)
+      const axis=top(angle,0,h)
+      b.add('orb_10_8','cloth',tint('#a44e13',.681),...tip,.46*w,w*1.24,.632*w,lean,tilt,angle)
+      for(const side of [-1,1]){
+        const lobe=top(angle,side*w*.215,h+.098*w).map((f,i)=>f+tip[i]-axis[i])
+        b.add('orb_14_9','cloth',tint(hue,.692+.214*sin(j*1.71)),...lobe,.536*w,w*1.246,.724*w,lean,tilt,angle)
       }
-    }
+      b.visitor.anthers.push({tip,angle,w,lean,tilt})
+    }else b.add('orb_5_4','cloth',hue,...tip,w,w*.87,w*1.36,lean,tilt,a)
   }
 }
 function bloom(b,x,y,z,k,r){

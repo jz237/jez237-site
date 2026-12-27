@@ -1,5 +1,6 @@
 import {slot,gauge,capBolt} from './instrument.js'
 import {headlamp} from './lamplight.js'
+import {seaSpray} from './spray.js'
 import {portGlass} from './window.js'
 import {Hardware} from './hardware.js'
 import {mesh,V,dataGeo} from './forms.js'
@@ -62,6 +63,7 @@ export function buildHelmet(w,shell,bag){
     glass.push([.575-.057*f*f,.19*f,.345*f])
   }
   const pane=mesh(shell,port(glass),portGlass(w),0,neck,0)
+  seaSpray(w,shell,neck)
   pane.castShadow=false
   const thin=port(glass.filter((_,i)=>i%3===0),4.6,40)
   w.detail.add(pane,thin)

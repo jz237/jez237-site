@@ -35,7 +35,7 @@ export function makeFlag(w,parent,x,y,z,length,height,seed){
   const g=dataGeo(pos,null,uv,c,idx)
   const flag=mesh(parent,g,w.m.cloth,x,y,z)
   w.dynamic.push((s)=>{
-    const t=s.time*4+seed,vert=g.attributes.position
+    const t=(s.ambient??s.time)*4+seed,vert=g.attributes.position
     for(let i=0;i<=n;i++)for(let j=0;j<=m;j++){
       const q=i/n,k=i*(m+1)+j,v=j/m,a=q*(1-(.23*sin(v*PI)+fray[j])*Math.pow(q,4))
       vert.setXYZ(k,a*length*(1+.045*sin(t*1.1-a*2)),-v*height+q*(.092*sin(6*a-t)+.06*sin(t*.65)-.039),q*.18*sin(9*a-t*1.78-v))
@@ -117,7 +117,7 @@ function mill(w,x,y,z,radius){
     }
   }
   b.flush(g)
-  w.dynamic.push(s=>g.rotation.z=x===179.3?-s.mill*3.4-s.wheelAngle:-s.time*.31)
+  w.dynamic.push(s=>g.rotation.z=x===179.3?-s.mill*3.4-s.wheelAngle:-(s.ambient??s.time)*.31)
   return mount
 }
 function pie(b,x,y,z,r,h,mat,color,low){
@@ -164,7 +164,7 @@ function marker(w,q,i){
   }
   b.flush(badge)
   let glow=halo(badge,0,0,.243,2.26,'#ffac43',.65)
-  w.dynamic.push(s=>{badge.position.y=2.145+sin(s.time*3+i)*.064;glow.material.opacity=s.gates>>i&1?.06:.49+.14*sin(4*s.time)})
+  w.dynamic.push(s=>{badge.position.y=2.145+sin((s.ambient??s.time)*3+i)*.064;glow.material.opacity=s.gates>>i&1?.06:.49+.14*sin(4*(s.ambient??s.time))})
   return g
 }
 function cascade(w,x,y,z,width){
@@ -337,8 +337,8 @@ function lock(w){
   const glow=halo(bell,0,-2.77,.7,7,'#ff9f3e',.49)
   w.dynamic.push(s=>{
     const rung=s.phase==='return'&&s.t<12
-    bell.rotation.z=rung?sin(s.t*4.28)*.77*Math.exp(-s.t*.21):sin(s.time*1.3)*.052
-    glow.material.opacity=rung?.7+.49*sin(s.t*4):.33+.18*sin(s.time*2)
+    bell.rotation.z=rung?sin(s.t*4.28)*.77*Math.exp(-s.t*.21):sin((s.ambient??s.time)*1.3)*.052
+    glow.material.opacity=rung?.7+.49*sin(s.t*4):.33+.18*sin((s.ambient??s.time)*2)
   })
 }
 function jewel(w,p){
@@ -353,7 +353,7 @@ function jewel(w,p){
   }
   b.add('crown_28_0.012','gold',gold,0,0,0,.91,.91,.91)
   b.flush(g,false);halo(g,0,0,0,2.85,'#ffae31',1.18)
-  w.dynamic.push(s=>{g.visible=!(s.stars>>p.i&1);g.rotation.y=.46*sin(s.time*2+p.i);g.rotation.z=sin(s.time*1.6)*.12;g.position.y=p.y+.13*sin(s.time*3)+(p.i===0?s.carryHeight:0)})
+  w.dynamic.push(s=>{g.visible=!(s.stars>>p.i&1);g.rotation.y=.46*sin((s.ambient??s.time)*2+p.i);g.rotation.z=sin((s.ambient??s.time)*1.6)*.12;g.position.y=p.y+.13*sin((s.ambient??s.time)*3)+(p.i===0?s.carryHeight:0)})
 }
 export function landmarks(w){
   const near=[]

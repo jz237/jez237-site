@@ -93,7 +93,8 @@ export class Negative {
     const z=smooth((v.zoom-1.12)/1.48)
     const sun=stage.sea.sun
     u.sunlight.value.set(sun.x,sun.y,(1.-s.night)*(1.-z*.964)*(1.-smooth((Math.abs(v.azimuth)-.81)/.34)))
-    const aperture=v.blur===false||!enabled?0:z*(this.small?.017:v.pin?.027:.022)
+    const nearWing=v.pin?.key==='bee'?smooth((.026-v.height)/.019):0
+    const aperture=v.blur===false||!enabled?0:z*((this.small?.017:v.pin?.027:.022)+.139*nearWing)
     u.focusPoint.value.set(v.focusX??.5,v.focusY??.5)
     u.lensInfo.value.set(enabled?1:0,aperture,this.focusDistance(v,s,distance),v.manualFocus?1:0)
     if(!enabled)return
@@ -109,9 +110,9 @@ const toward=new T.Vector3(.62,1,-.76).normalize(),vertical=new T.Vector3(0,1,0)
 right.crossVectors(vertical,toward).normalize()
 up.crossVectors(toward,right).normalize()
 export function frameSun(light,v){
-  let width=clamp(v.width*1.2,v.pin?.302:3.6,58)
+  let width=clamp(v.width*1.2,v.pin?.key==='bee'?.015:v.pin?.052:3.6,58)
   if(v.zoom<=1.1)width=Math.max(width,25)
-  width=Math.round(width*12)/12
+  width=width<.3?Math.ceil(width*128)/128:Math.round(width*12)/12
   const shadow=light.shadow,cam=shadow.camera,extent=width*.5
   if(cam.right!==extent){
     cam.left=cam.bottom=-extent;cam.right=cam.top=extent

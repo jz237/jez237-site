@@ -67,5 +67,25 @@ void main(){
    rotor=spin*rotor;
  }
  shade=clamp(shade*(2.18/float(PROBES)),0.,.88);
+ // Trace a broad sky light over the tiny clearances between real surfaces.
+ // Blur the penumbra with a different point on the light at each pixel.
+ // A normal offset keeps engraving on the same plane from self-shadowing.
+ if(photo.w<.245){
+   float reach=radius*.974;
+   vec3 from=p+n*(radius*.009+pixelSize.y*photo.w*.57);
+   vec3 key=normalize(vec3(-.52,.73,.94)+vec3(rotor*.305,0.));
+   float crest=0.;
+   for(int j=0;j<12;j++){
+     float f=(float(j)+.31+.61*seed)/12.;
+     float delta=reach*(.027+.973*f*f);
+     vec3 w=from+key*delta;
+     vec2 at=.5+(w.xy/vec2(aspect,1.))*(-photo.z/(w.z*photo.w));
+     float h=-w.z-depthAt(clamp(at,vec2(.0),vec2(1.)));
+     float block=smoothstep(.0015,.034,h/radius)*(1.-smoothstep(.47,1.67,h/radius));
+     crest=max(crest,block*(1.-.72*f*f));
+   }
+   float strength=1.-smoothstep(.126,.245,photo.w);
+   shade+=strength*(1.-shade)*(.51*crest+.44*shade);
+ }
  gl_FragColor=vec4(shade,guide,shafts,1.);
 }

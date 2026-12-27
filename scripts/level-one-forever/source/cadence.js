@@ -139,6 +139,28 @@ export class Delivery{
     return true
   }
 }
+// Respond to sustained GPU debt even when the page misses so much time
+// there aren't enough ordinary intervals to estimate a display cadence.
+// Only automatic motion can switch. A hold remains full resolution.
+export class Congestion{
+  hits=0
+  clear=0
+  active=false
+  observe(age,dt,live){
+    if(!live)return
+    if(age>=59)this.hits+=age>=143?3:1
+    else if(age<22&&dt<37)this.hits=Math.max(0,this.hits-.33)
+    this.clear=age<38&&dt<42?this.clear+Math.min(34,dt):0
+    if(!this.active&&this.hits>=4){
+      this.active=true;this.clear=this.hits=0
+      return true
+    }
+    if(this.active&&this.clear>=6840){
+      this.active=false;this.clear=this.hits=0
+      return false
+    }
+  }
+}
 export function handoff(width,height,limited,inspect){
   if(!limited||inspect||width*height<=4590000)return 1
   return Math.min(1,Math.sqrt(2073600/(width*height)))

@@ -35,7 +35,15 @@ export const bronze=`
  if(inspection>.0){
    vec3 p=itemP;
    vec2 axis=p.xy+p.z*vec2(.64,.012);
-   vec2 pp=insideSheet(axis*1.8+.21);
+   // On a round casting the path of the cutting tool is circular.
+   // Unwrap along the axis of the gauge and the axis of the light.
+   float cup=smoothstep(.45,.49,abs(p.z))*(1.-smoothstep(.151,.166,length(p.xy-vec2(-.052,.12))));
+   float cap=(1.-smoothstep(.101,.107,length(p.zy-vec2(.0,.454))))*smoothstep(.136,.23,p.x);
+   vec2 disk=mix(p.xy-vec2(-.052,.12),p.zy-vec2(.0,.454),cap);
+   float r=length(disk);
+   vec2 turns=vec2(.061*sin(atan(disk.y,disk.x)),r);
+   float roundStock=max(cup,cap);
+   vec2 pp=insideSheet(mix(axis*1.8+.21,turns*vec2(3.51,3.96)+vec2(.13,.051),roundStock));
    float strand=texture2D(engraving,pp).r;
    float hair=patina(deposit,p*2.81,normalP).r;
    // Remove the illumination of the photographic reference. Retain the
@@ -52,20 +60,28 @@ export const bronze=`
    vec2 flow=vec2(.5+.417*sin(atan(p.y-.12,p.z)+.76),.039+.77*distanceToLip);
    vec2 grainCoord=.052+.896*(1.-abs(fract((p.zy+p.x*vec2(.23,.83))*1.41+.289)*2.-1.));
    vec2 sheetUV=mix(grainCoord,flow,bevel);
+   sheetUV=mix(sheetUV,.5+disk*2.92,roundStock);
    vec3 brass=texture2D(panel,sheetUV).rgb;
    float glaze=brass.r-textureLod(panel,sheetUV,4.).r;
    float verde=clamp((brass.g-brass.r*.81)*4.6,0.,1.);
    float line=cos(radial*479.+4.*glaze)*falloff(radial*83.);
    float inlay=bevel*exp(-abs(radial-.981)*649.);
    float crack=bevel*exp(-abs(radial-1.036)*880.);
-   float luma=1.+clamp(cuts*1.72+glaze*1.5,-.54,.56)+nicks*.31;
+   float spinner=sin(3804.*r+.75*sin(650.*r)+glaze*3.5)*falloff(r*589.);
+   float facets=pow(abs(dot(normalize(disk+.000001),normalize(vec2(-.29,.928)))),14.);
+   float spoke=cos(2.*atan(disk.y,disk.x)+r*.6);
+   float ringWear=smoothstep(.076,.127,r)*cup;
+   float luma=1.+clamp(cuts*1.142+glaze*1.8,-.52,.61)+nicks*.295;
+   luma*=1.+roundStock*(.091*spinner-.228*spoke+.32*facets-.1);
    luma*=1.+bevel*(.032*line-.052)-.44*inlay-.23*crack;
    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.044,.113,.088),verde*inspection*.83);
    height+=inspection*(.298*glaze-.19*inlay-.127*crack+.016*line*bevel);
    wearRoughness+=inspection*(.31*verde-.27*glaze-.039*bevel);
    diffuseColor.rgb*=mix(1.,luma,inspection);
    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.047,.12,.083),.54*pore*inspection);
-   height+=inspection*(cuts*.83-.16*nicks-.056*pore);
+   height+=inspection*(cuts*.61-.12*nicks-.056*pore+.012*spinner*roundStock);
+   diffuseColor.rgb*=1.-.33*inspection*ringWear*(1.-smoothstep(.0,.0024,abs(r-.0933)));
+   wearRoughness-=inspection*roundStock*(.06+.085*facets);
    wearRoughness+=inspection*(clamp(-cuts,-.076,.19)+nicks*.31+corrosion*.083-.061);
  }
 `
@@ -135,11 +151,29 @@ export const knit=`
       float foldEdge=.6+.4*smoothstep(.045,.209,abs(threadUv.y-.53));
       diffuseColor.rgb*=mix(1.,foldEdge+.063*loops,inspection*.47);
       height+=inspection*(.107*tuft+.043*loops+.27*needle+.675*yarn-.092*crevice);
-      gain=mix(gain,.00174,inspection);
+      // As the three-dimensional loops come into view, look through
+      // their gaps at the finer, brushed yarn of the lining.
+      float loom=1.-smoothstep(.000118,.000471,fwidth(threadUv.y));
+      vec2 across=vec2(threadUv.y*9.83,threadUv.x*118.+.181*sin(threadUv.y*177.));
+      float staple=texture2D(flock,across).r-.447;
+      float stitch=texture2D(flock,vec2(across.y*.74,across.x*.618+.067*sin(across.y*11.))).r-.416;
+      float fuzz=staple*.51+stitch*.49;
+      height=mix(height,inspection*(.174*yarn+.126*fuzz),loom);
+      gain=mix(gain,mix(.00174,.000227,loom),inspection);
+      diffuseColor.rgb*=mix(1.,clamp(.67+2.149*fuzz,.25,1.56),loom);
       diffuseColor.rgb*=mix(1.,(.91+.25*tuft+.12*loose)*max(.18,1.038+.86*yarn-.10*crevice),inspection);
       diffuseColor.rgb+=inspection*vec3(.181,.024,.019)*max(0.,yarn)*(.67+.69*rim);
       diffuseColor.rgb+=vec3(.31,.072,.023)*inspection*(needle+.73*rim*rim*(1.+tuft));
    }else{
+      // A narrow warp in the blue backing of the compass badge.
+      float crest=smoothstep(.121,.125,abs(p.z))*(1.-smoothstep(.054,.061,length(p.xy+vec2(.0,.074))));
+      vec2 woven=vec2(p.x+.34*p.y,p.y-.34*p.x)*vec2(1228.,1149.);
+      vec2 uv=fract(woven)-.5;
+      vec2 tread=max(vec2(.0),1.-abs(uv)*2.1);
+      float lift=mix(tread.x,tread.y,mod(floor(woven.x)+floor(woven.y),2.))-.53;
+      float fine=falloff(woven.x)*falloff(woven.y);
+      diffuseColor.rgb*=1.+.43*lift*crest*fine;
+      height+=.061*lift*fine*crest;
       // Tightly packed diagonal cotton twill is finer than the scarf.
       vec2 bias=vec2(p.x+.712*p.z,p.y)*vec2(542.,673.);
       float rib=cos((bias.x+bias.y*.573)*6.283+tuft*.44)*falloff(bias.x)*falloff(bias.y);

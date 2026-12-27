@@ -216,7 +216,7 @@ test('Macro requests during a change of era respect cancellation and graphics re
   try{
     let focus=null
     const element=()=>({dataset:{},hidden:true,setAttribute(){},appendChild(){},addEventListener(){},focus(){focus=this.dataset.pin}})
-    const tabs={macro:element(),subjects:element()}
+    const tabs={macro:element(),subjects:element(),closer:element()}
     globalThis.document={getElementById:k=>tabs[k],createElement:element,addEventListener(){}}
     const screen={view:{fixed:true},loaded:3}
     const game={phase:'out',era:1,goal:4}
@@ -227,6 +227,18 @@ test('Macro requests during a change of era respect cancellation and graphics re
     screen.loaded=5;m.update()
     assert.equal(m.open(),true)
     assert.equal(focus,'visor')
+    assert.equal(tabs.closer.hidden,true)
+    screen.aspect=1.77
+    screen.view.zoom=57
+    screen.view.pin={key:'visor',width:.831,height:.447,detail:{width:.027,height:.026,label:'Sea spray'}}
+    m.hide()
+    assert.equal(tabs.closer.hidden,false)
+    assert.equal(tabs.closer.textContent,'Sea spray')
+    m.dive()
+    assert.ok(screen.view.zoom>950)
+    assert.equal(tabs.closer.textContent,'Visor')
+    m.toggle()
+    assert.equal(tabs.closer.hidden,true)
     m.leave()
     for(const stop of ['leave','error','goal','compare','repeat']){
       game.era=2

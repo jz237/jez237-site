@@ -21,6 +21,7 @@ export class Mirror{
     this.frame=0
   }
   paint(r,stage,v,small,active){
+    this.fresh=false
     const {scene,camera,sea}=stage
     const uniforms=sea.params
     const dy=camera.position.y-SEA
@@ -34,6 +35,7 @@ export class Mirror{
     const close=older>=0&&older<(v.recover?.052:small?.058:.0301)&&
       Math.abs(v.x-this.x)<(v.recover?.87:.487)&&Math.abs(v.y-this.y)<.27&&Math.abs(v.height-this.height)<.46
     if(!v.fixed&&this.frame&&close&&uniforms.reflection.value)return
+    this.fresh=true
     this.frame++
     this.time=stage.time.value;this.x=v.x;this.y=v.y;this.height=v.height
     const mirror=this.camera

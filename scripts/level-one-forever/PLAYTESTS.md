@@ -305,3 +305,65 @@ On the next public pass I could lose a quick X while the picture was still chang
 A separate Chrome trace found a hitch about four frames into a camera move on the Radeon. For a short time after a 4K print appears, the renderer now reuses the finished exposure behind it. Pointer or keyboard activity can briefly wake that preview again. It never rerenders the world to do this. In the trial, 23 of 32 moves after an existing close-up had a compositor gap of at least 51 ms starting within the first 210 ms. With the short preview, that fell to 2 of 40 moves. Across the full moves there were 62 intervals over 50 ms in 1,369 before and 29 in 1,815 after. Loads varied and there were still hitches under contention.
 
 An unusually slow start exposed another problem. Consistently long transfers could all exceed the threshold for excluding a single pause. Automatic now checks for clusters of those transfers, including during camera motion. I simulated 137 ms of extra transfer time in five isolated browser tests. Movement and orbit switched to a smaller preview. In High, with one delay, or during a stationary exposure, the output size stayed unchanged. All five confirmed a full 3840 × 2160 picture at rest.
+
+## 26 | A busy browser on a 4K display
+
+I played the previous public version through the gallery in High at 3840 × 2160. All four Borrow trials worked. Of 5,240 Chrome display intervals, 25 exceeded 50 ms, the longest 348 ms. In a second play through the opening I put twelve timed CPU jobs in the page's event queue. All twelve interrupted the visible game. One gap was 710 ms.
+
+1. The renderer waited for the page even with the GPU idle. The rendering worker now wakes independently after a missed refresh and draws the world from its most recent copy.
+2. Holding the last pose froze the water, birds and scarf. The weather and cloth have a separate clock. Burst ages, terrain and jump windows stay on the simulation clock.
+3. Running blindly through late input risked missing a ledge. The worker uses the same 120 Hz physics and progressively slows before takeoffs, double jumps and ground pounds. It never advances a long interval in one draw.
+4. A stale page callback could rewind the keeper after a burst. I reproduced it on twelve of twelve returns. A single ordered reply now confirms the steps actually drawn. The page runs those ticks once before taking a new input.
+5. Recovery could redraw the shadow, reflection and scene together. The light projection can now survive a refresh when the reflected camera updates. I limited autonomous draws on systems with slow transfers after seeing the extra draws compete with an unfinished copy.
+
+I repeated 56 foreground jobs on a short stretch of the route at 4K High. A separate low priority process adjusted its own work to available CPU capacity. The previous build showed 55 display intervals over 50 ms with median system CPU at 85%. The candidate showed zero with median CPU at 88%, a longest interval of 32.12 ms and no position reversals in the 56 handoffs. This isolates a busy page. It cannot guarantee scheduling of the entire browser. The next full run had four long intervals out of 5,642 at 82% median CPU, including a 439 ms interruption at 100% CPU.
+
+## 27 | Inside the keeper’s helmet
+
+I ran a five-star hunt at 4K with the same background pressure. I verified audio playback, cleared all four gates, saw the ending and reopened the saved adventure. Then I took the camera back to the keeper, checked full-size crops and orbited from both directions.
+
+1. The lens stopped at a whole subject even when the interesting detail was tiny. Added a second stop in the same camera. A labelled button, V, the existing zoom controls and a pinch all reach it. V also returns to the first framing.
+2. The smallest drops were nearly identical stamps. Modelled a group of curved beads against the real pane with uneven contact lines, refraction, internal reflection, smaller bubbles and a mineral ring from Spark 1. The image in the water comes from the current coast.
+3. The dial became flat at close range and its hub showed polygon edges. Built a movement under the pointer with four toothed wheels, three jewel bearings, a hairspring and bridges. Moved the serial clear of the scale and improved shadows at millimetre distances.
+4. The lamp coil was a luminous zigzag. Wound a solid tube between two leads behind the glass. The contacts, hanging supports, ceramic insulators and reflector can now overlap as the viewing angle changes.
+5. Machining marks ran straight across circular instrument parts. Wrapped the grain around both tool axes, varied the polish and let the edges catch the light as the keeper turns.
+
+## 28 | The keeper’s clothes and the cost of a queued frame
+
+I replayed the level with phone controls in portrait, collecting the four borrowed abilities. The keeper fell once and reached the ending. I reopened the save, checked focus and the comparison and then inspected the moving clothing at the second zoom stop. A second run checked the transfer to the Radeon. It completed without a fall. Two of its 2,681 display intervals exceeded 50 ms, with the longer at 51.35 ms.
+
+1. A queued second tap could take an ability back immediately after borrowing it. A second tap at the same trial now leaves the selected move ready. Choosing another era still releases the loan.
+2. The scarf’s weave broke up into a painted pattern. Knitted a little ivory repair into the front of the scarf using continuous curves with crossing plies. Darning takes the camera to that patch.
+3. The middle of the compass badge had no fastening. Changed the yarn lighting, stitched the centre together and tied the cord with a raised knot. Checked the curves for invalid end tangents.
+4. The laces looked cut off at the boot. Passed the braided cord through rolled eyelets with tool marks, bent the ends and put aglets on the tips. Added a second hide study from Spark 2 for the fine wear around the holes.
+5. On the busiest Windows run I found up to twelve outstanding GPU markers at a time, including one more than 17 seconds old. Put a two-frame limit on submissions. Only the newest waiting pose is eligible for the next slot. The page takes precedence over extra motion. Auto can temporarily reduce its moving surface under sustained GPU pressure. High keeps native pixels. I also stopped reserving large photo buffers before opening the lens at 4K.
+
+In another run under simultaneous system saturation the diagnostic sampled no more than one outstanding marker. Long display intervals still occurred. I kept measuring those separately from the timed foreground tasks.
+
+## 29 | The bell, window box and eye
+
+I played a five-star hunt on the second computer in Chrome with a 3840 × 2160 viewport and Auto quality. It completed all four gates without a fall. The output during travel was 1920 × 1080. Of 2,936 display intervals measured at 30 Hz, nine exceeded 50 ms and the longest was 98.94 ms. In the lens, zooming in farther on the old centres gave me blank pupil, a flat star and the middle of the bee’s back.
+
+1. Moved the bee’s second framing to the face. Rebuilt the compound eye with small convex facets catching separate reflections from the coast, a much finer rim of hair and jointed antennae.
+2. The flower centre looked like plastic beads. Separated the lobes of the anthers, rooted the stems, set individual grains in the openings and carried some over onto the muzzle. The aperture now resolves a difference in focus over a few millimetres.
+3. The nameplate had two round blobs in place of fasteners. Fitted the screws and their seats. Used the angle of the cut, pits, wear and brushing to break up the reflection.
+4. The maker’s mark fell apart under magnification. Replaced it with a relief of the lighthouse and its travelling companion, set in a fluted brass rim. The five settings in the enamel record the five stars even when seen in miniature.
+5. The innermost part of the eye was obscured. The new stop follows the edge of the pupil, where the three layers of tissue slide at different depths as seen through the fluid. Reduced the warping at the root of the fibres.
+
+From a saved ending in Chrome I used the keys and buttons to bring up the iris, enamel, compound eye, clockwork and embroidery. All ten framings supplied 3840 × 2160 stills. I switched night lighting, reopened the menu and resumed. Repeated the six keeper subjects on the outward route.
+
+## 30 | Holding a moving shot at 4K
+
+I played in High in Windows Chrome at 3840 × 2160 with background CPU load. The keeper finished with all four gates, 26 jumps and no falls. Game audio ran, 23 recordings decoded and I reopened the save. On this run, 879 of 3,224 display intervals crossed 50 ms. Median system CPU was 86%. The worst gap was 487 ms during the reveal. I also drove the same stretch on the second computer, zoomed in and out six times while injecting page delays, then repeated those checks on the changes.
+
+1. Moving the magnifier stopped the instant the page got busy. A renderer with a copy of the camera and its destination can now finish the move. The subject, time of day and wind stay frozen. I delayed the first full exposure until the page accepts that camera, including its exact working distance.
+2. A pending pose sometimes jumped back in front of the latest one. The renderer now gives the fresh input priority and reports how far it advanced. If the page already processed some of the same steps it takes only the rest. I checked 56 returns after 74–215 ms interruptions and another twelve up to 730 ms. I also fixed the menu state left behind when switching subjects quickly.
+3. A delayed transfer on a 30 Hz display could miss a whole refresh. The worker can now fill half of that interval on a slow moving surface. I tested three timings and kept the midpoint. Switching output dimensions in response to short fluctuations caused 140 ms and 129 ms pauses. The output now remains stable through those changes. The camera can advance between transfers, with a short limit on any one step.
+4. A native crop of the clockwork showed an unfastened spring. Added its anchor, brass regulator fingers and a finer finish. The lamp now has 407 turns of fine wire around ten main coils. The supports carry heat away at the two suspension points. Real openings appear between the turns in side view.
+5. One-to-one crops still showed smooth threads, cut ends over the eyelet and angular joints on the bee. Built a fine layer of overlapping fibres and a shaded scarf lining, bent both laces down through the brass and rounded the leg joints. Also fitted a glass cover to the miniature enamel and broke up the brightest strands of the iris with smaller pigment clusters.
+
+On the Radeon in Auto with a 4K viewport, the first complete five-star test under load had 139 long intervals in 2,786. In the last development pass it had 17 in 2,898, with 88% median CPU, a 47 ms 99th percentile and a 74.14 ms maximum. Both runs completed without a fall. The moving output was 1920 × 1080. The camera test separately checked full 3840 × 2160 exposures. All six deliberate page pauses between 223 and 644 ms left the lens moving. The original loaded zoom test produced 73 intervals over 50 ms in 185. One candidate had nine in 260. Build 9e3ff208d8 drew 69 frames within the six injected tasks with no backwards step. One of 263 display intervals crossed 50 ms, at 53.2 ms with measured system CPU medians of 88–90% during the six moves. I kept the full colour precision and the original shadow accuracy after testing alternatives.
+
+Windows performance varied with concurrent CPU and GPU work. A later complete High run at 82% median CPU recorded 104 intervals over 50 ms in 4,433, including six over 100 ms and a 244 ms maximum. Five of the six overlapped 100% CPU. Even Chrome clearing an empty canvas at native 4K showed six gaps over 50 ms with a 216 ms maximum during a separate control. The scheduled tasks are repeatable. Availability of the rest of the computer varies between trials.
+
+The renderer never tries to simulate an entire long pause as one step. This preserves jump windows and prevents a camera snap. It cannot make the browser present while the whole system is unable to schedule a draw.

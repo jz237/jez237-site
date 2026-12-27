@@ -121,7 +121,7 @@ export class Keeper{
     this.angle=-.5;this.run=0;this.spread=0;this.lastTime=0
   }
   update(s){
-    const h=s.hero, t=s.time, dt=clamp(t-this.lastTime,0,.1)
+    const h=s.hero, t=s.ambient??s.time, dt=clamp(t-this.lastTime,0,.1)
     this.lastTime=t
     const fly=h.feet<0, stride=Math.sin(h.walk),step=Math.cos(h.walk)
     this.run=ease(this.run,clamp(Math.abs(h.vx)*.165,0,1),12,dt)

@@ -1,6 +1,8 @@
 import * as T from 'three'
-import {Bake,group,mesh,dataGeo} from './forms.js'
+import {Bake,group,mesh,dataGeo,lathe} from './forms.js'
 import {Yarn} from './threadwork.js'
+import {grains} from './anthers.js'
+import {compound} from './compound.js'
 import {nap} from './pile.js'
 import {seedRandom} from './world.js'
 const {sin,cos,sqrt,PI}=Math
@@ -14,45 +16,55 @@ export function pollinator(w,parent,point){
   w.visitor=observer
   const silk=new T.MeshStandardMaterial({vertexColors:true,roughness:.721})
   const shell=new T.MeshStandardMaterial({vertexColors:true,roughness:.297,metalness:.183})
-  const eye=new T.MeshStandardMaterial({color:'#15171b',roughness:.168,metalness:.216})
-  eye.onBeforeCompile=s=>{
-    s.vertexShader='varying vec2 ommatidia;\n'+s.vertexShader.replace('#include <begin_vertex>',`
+  shell.onBeforeCompile=s=>{
+    s.uniforms.cuticle={value:w.tex.outer}
+    s.vertexShader='varying vec3 chitin;\n'+s.vertexShader.replace('#include <begin_vertex>',`
       #include <begin_vertex>
-      ommatidia=uv;`)
-    s.fragmentShader='varying vec2 ommatidia;\n'+s.fragmentShader.replace('#include <color_fragment>',`
-      #include <color_fragment>
-      vec2 p=ommatidia*vec2(127.,73.);
-      vec2 stepSize=vec2(1.,1.7320508);
-      vec2 a=mod(p,stepSize)-.5*stepSize;
-      vec2 b=mod(p-.5*stepSize,stepSize)-.5*stepSize;
-      vec2 facet=dot(a,a)<dot(b,b)?a:b;
-      float dist=length(facet);
-      diffuseColor.rgb+=vec3(.021,.029,.033)*(1.-smoothstep(.27,.52,dist));`)
+      chitin=position;`)
+    s.fragmentShader='uniform sampler2D cuticle;varying vec3 chitin;\n'+s.fragmentShader
+      .replace('#include <color_fragment>',`
+        #include <color_fragment>
+        vec2 chart=chitin.xy*vec2(.52,.38)+chitin.z*vec2(.53,.39);
+        vec3 g=texture2D(cuticle,chart).rgb;
+        float pit=clamp((g.g-.37)*2.41+.43*g.b,0.,1.);
+        float striae=cos(chitin.y*64.+chitin.x*11.+.62*cos(11.*chitin.z));
+        diffuseColor.rgb*=.611+.61*g.b+.522*g.r+.171*striae;
+        diffuseColor.rgb+=vec3(.042,.018,.007)*pit;`)
+      .replace('#include <roughnessmap_fragment>',`
+        #include <roughnessmap_fragment>
+        roughnessFactor=clamp(.34+.21*pit+.162*(g.b-.5)+.021*striae,.23,.674);`)
       .replace('#include <normal_fragment_maps>',`
         #include <normal_fragment_maps>
-        normal=normalize(normal+vec3(.163*facet,.0));
-        `)
+        normal=normalize(normal+vec3(.183*(g.g-.23),.132*(g.r-.51),.039*striae));`)
   }
+  const eye=compound(w)
   const b=new Bake({silk,shell,eye}),fur=nap(w,observer),r=seedRandom(11702)
   const black='#201a17'
   const legs=(v,end,width=.32,tone=black)=>b.beam('shell',tone,v,end,width,'pipe_7')
   function jointed(start,end,r0,r1,coat=75,shade='#302119'){
     const along=t=>start.map((a,i)=>a+(end[i]-a)*t)
     // Broad tibia, rounded hinge and a thinner tarsal joint.
-    const steps=5
-    for(let j=0;j<steps;j++){
-      const q=(j+.5)/steps
-      legs(along(j/steps),along((j+1)/steps),(r0*(1.-q)+r1*q)*2.05*(1+.16*sin(PI*q)),shade)
+    const dir=new T.Vector3(...end).sub(new T.Vector3(...start))
+    const length=dir.length(),outline=[]
+    dir.normalize()
+    const rot=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),dir)
+    const shape=t=>(r0*(1.-t)+r1*t)*(1.+.143*sin(PI*t)+.067*Math.cos(14.7*t)**8)
+    for(let k=0;k<=21;k++){
+      const t=k/21
+      const cuff=.089*Math.exp(-(((t-.922)/.036)**2))
+      outline.push([shape(t)*(1-cuff),length*t])
     }
-    b.add('orb_12_9','shell',shade,...end,r1*2.11,r1*2.23,r1*2.13)
-    const dir=new T.Vector3(...end).sub(new T.Vector3(...start)).normalize()
+    const section=lathe(outline,w.detail.mobile?12:19)
+    b.add(section,'shell',shade,...start,.972,1,1,rot)
+    section.dispose()
+    b.add('orb_20_14','shell',shade,...end,r1*2.19,r1*2.21,r1*2.18)
     const u=new T.Vector3(0,0,1).cross(dir).normalize(),v=dir.clone().cross(u)
-    for(let i=0;i<coat;i++){
+    for(let i=0;i<coat*1.82;i++){
       const q=r(),a=2*PI*r(),n=u.clone().multiplyScalar(sin(a)).addScaledVector(v,cos(a))
-      const w=(r0*(1.-q)+r1*q)*(.94+.137*sin(PI*q))
+      const w=shape(q)*.981
       const root=new T.Vector3(...along(q)).addScaledVector(n,w)
-      const p=n.multiplyScalar(.087+.247*r()),t=dir.clone().multiplyScalar(.184+r()*.22)
-      fur.lay(root.x,root.y,root.z,p.x,p.y,p.z,t.x,t.y,t.z,.011+r()*.009,r()<.11?'#bb833e':'#331f13')
+      const p=n.multiplyScalar(.057+.172*r()),t=dir.clone().multiplyScalar(.101+r()*.251)
+      fur.lay(root.x,root.y,root.z,p.x,p.y,p.z,t.x,t.y,t.z,.006+r()*.007,r()<.073?'#bb833e':'#331f13')
     }
   }
   // Head, thorax and segmented abdomen.
@@ -65,11 +77,19 @@ export function pollinator(w,parent,point){
   }
   legs([-1.3,-1.,-.33],[-2.7,-2.,-3.7],.42)
   for(let s of [-1,1]){
-    b.add('orb_42_27','eye','#e9efef',-.691,.48,1.87*s,2.38,3.04,1.73,.117,.42*s,-.3)
-    b.add('orb_13_7','shell','#eee5bc',-1.271,1.287,2.495*s,.339,.168,.104)
-    const elbow=[-2.43,2.168,1.631*s],tip=[-4.472,1.576,2.72*s]
-    legs([-.88,.9,s*.69],elbow,.226);legs(elbow,tip,.187)
-    b.add('orb_10_6','shell',black,...tip,.65,.323,.31)
+    b.add('orb_88_56','eye','#e9efef',-.691,.48,1.87*s,2.38,3.04,1.73,.117,.42*s,-.3)
+    // A flexible flagellum hangs from the hard first segment. Leave the
+    // ring of cuticle and bristles at each joint visible against the petals.
+    const elbow=[-2.62,2.06,1.627*s]
+    jointed([-.88,.9,s*.69],elbow,.143,.104,42)
+    const antenna=t=>[-2.62-2.28*t,2.06-.41*t-.412*t*t+.178*sin(PI*t),s*(1.627+1.19*t+.136*sin(PI*t))]
+    for(let i=0;i<11;i++){
+      const t=i/11,girth=.097+.041*t*t
+      const tip=antenna(t+.0882)
+      legs(antenna(t),tip,2.*girth,'#30201a')
+      b.add('orb_12_8','shell','#573723',...tip,girth*2.057,girth*2.02,girth*1.96)
+    }
+    b.add('orb_16_10','shell',black,...antenna(1),.393,.302,.297,0,s*.56,.43)
     for(let j=0;j<3;j++){
       const x=2.401+1.9*j
       const knee=[x+2.52*j-2.71,-1.39+.43*j,s*3.56-.471]
@@ -137,6 +157,7 @@ export function pollinator(w,parent,point){
     observer.visible=v.fixed&&v.zoom>4&&v.subject===3&&s.rise>.78
     observer.rotation.set(-.061,-.649,.626+.033*sin(s.time*3.413))
   })
+  grains(w,parent,point,observer)
 }
 
 function membrane(tex){

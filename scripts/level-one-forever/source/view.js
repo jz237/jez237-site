@@ -79,14 +79,14 @@ class Stage{
     if(!this.low){ivyAtDistance(this);this.detail.coast(this.scene)}
   }
   update(s,v){
-    this.time.value=s.time
+    this.time.value=s.ambient??s.time
     const {camera,low,sun}=this
     camera.aspect=v.aspect;camera.fov=low?39:34
     // Zoom through the lens once the subject is close. The physical camera
     // never has to enter the lamp, the keeper or the flower box.
     let arm=.5*v.height/Math.tan(PI*camera.fov/360)
-    if(!low&&v.pin&&arm<v.pin.distance){
-      arm=v.pin.distance
+    if(!low&&v.pin&&arm<v.distance){
+      arm=v.distance
       camera.fov=360/PI*Math.atan(.5*v.height/arm)
     }
     const x=v.x,y=v.y,ax=v.azimuth,el=v.elevation
@@ -236,7 +236,7 @@ export class Director{
         pass.start();pass.era=4;pass.hero.x=278
         this.draw(pass,0,true);await later()
       }
-      if(this.liveWidth<this.w&&this.quality!=='light')this.preparePhoto()
+      if(this.w*this.h<=4590000&&this.liveWidth<this.w&&this.quality!=='light')this.preparePhoto()
       this.still.prepare(this)
       await drained(this.r.getContext())
       this.loaded=5
@@ -262,7 +262,13 @@ export class Director{
     this.size(...this.dimensions)
   }
   output(still){
-    const ratio=handoff(this.w,this.h,this.limitedTransfer&&this.quality==='auto',still)
+    let ratio=handoff(this.w,this.h,(this.limitedTransfer||this.strain)&&this.quality==='auto',still)
+    // Avoid an expensive output resize when only the internal shading
+    // resolution changes on a slow transfer. Reserve a smaller surface
+    // for sustained GPU debt. The completed exposure stays native.
+    if(ratio<1&&!this.view.fixed&&this.strain&&this.scale<.78){
+      ratio=min(ratio,Math.sqrt(2822400/(this.w*this.h))*this.scale)
+    }
     const w=round(this.w*ratio),h=round(this.h*ratio)
     if(this.canvas.width===w&&this.canvas.height===h)return
     this.r.setSize(w,h,false)
@@ -278,13 +284,13 @@ export class Director{
     const ratio=min(deviceRatio,density,Math.sqrt(budget/(width*height)))
     // Preserve the crossing's pixel budget on HiDPI displays even when the
     // compositor and the stationary view have room for native pixels.
-    const limit=this.limitedTransfer&&width*height*ratio*ratio>4590000?2822400:5250000
+    const limit=(this.limitedTransfer||this.strain)&&width*height*ratio*ratio>4590000?2822400:5250000
     const motion=this.lowPower?.83:min(1,1.4/ratio,Math.sqrt(limit/(width*height))/ratio)
     this.pixelRatio=ratio
     if(this.aspect!==width/height&&this.retroTex)for(const tex of this.retroTex)tex.dispose()
     this.aspect=width/height
     const w=this.w=round(width*ratio),h=this.h=round(height*ratio)
-    const preview=handoff(w,h,this.limitedTransfer&&this.quality==='auto',false)
+    const preview=handoff(w,h,(this.limitedTransfer||this.strain)&&this.quality==='auto',false)
     this.quarters=round(w*preview)*2===w&&round(h*preview)*2===h
     if(this.r){
       if(this.photoRT&&(w!==this.photoRT.width||h!==this.photoRT.height||cheap)){
@@ -323,7 +329,10 @@ export class Director{
     }
     // Preserve the last light projection while reusing it. Only do this
     // for one frame and within the inner part of the light's footprint.
+    // Do not place two secondary cameras on the same recovery frame if
+    // the previous light projection still covers this patch of the shore.
     const shade=i===4&&v.recover&&!v.fixed&&!this.heldShadow&&
+      (this.mirror.fresh||this.mirror.frame===0||stage.time.value-this.mirror.time<.022)&&
       Math.abs(this.shadowX-v.x)<.79&&Math.abs(this.shadowY-v.y)<.36&&Math.abs(v.width-this.shadowSpan)<.68
     if(i===4){
       this.heldShadow=!!shade
@@ -376,11 +385,20 @@ export class Director{
     // Some systems spend more time handing an 8 MP surface back to the
     // browser than shading it. Accumulate in GPU memory and present just
     // the finished print. The last motion preview remains on screen.
-    this.deferPrint=hold&&this.limitedTransfer&&this.quality==='auto'&&
+    this.deferPrint=hold&&(this.limitedTransfer||this.strain)&&this.quality==='auto'&&
       this.w*this.h>4590000&&v.settled&&!v.compare&&s.era===4
     const split=v.fixed&&v.settled&&v.compare&&this.quarters&&this.splitPrint
     if(!this.deferPrint)this.output(hold&&!split)
     else if(this.quarters&&this.splitPrint)this.output(false)
+    // Spread first use over the approach, before a stationary exposure.
+    if(!hold&&v.fixed&&v.zoom>1.08&&this.w*this.h>4590000&&this.quality!=='light'
+      &&(i===4||j===4&&frac>0)){
+      if(this.liveWidth<this.w&&!this.photoRT)this.preparePhoto()
+      else if(this.still.result.width!==this.w||this.still.result.height!==this.h){
+        this.still.result.setSize(this.w,this.h)
+        this.r.initRenderTarget(this.still.result)
+      }
+    }
     if(hold&&!this.liveRT&&this.liveWidth<this.w){
       this.preparePhoto()
       this.liveRT=this.modernRT
@@ -400,7 +418,7 @@ export class Director{
     u.front.value=p;u.back.value=q
     u.frontKind.value=i<3||this.stages[i]?i:2;u.backKind.value=j<3||this.stages[j]?j:2
     u.divider.value=v.compare?v.divider:-1
-    u.fade.value=frac;u.t.value=s.time
+    u.fade.value=frac;u.t.value=s.ambient??s.time
     if(this.still.active)return this.still.composite(this)
     this.r.setRenderTarget(null)
     this.r.render(this.scene,this.ortho)

@@ -1,4 +1,4 @@
-import {Cadence,Recovery,Delivery} from './cadence.js'
+import {Cadence,Recovery,Delivery,Congestion} from './cadence.js'
 import {Lens} from './lens.js'
 import {Prints} from './prints.js'
 import {Retro} from './retro.js'
@@ -10,7 +10,7 @@ export class Screen{
     this.ctx=canvas.getContext('2d',{alpha:false,willReadFrequently:true})
     this.mobile=matchMedia('(pointer:coarse)').matches
     this.stages={};this.start=[new Retro(0)]
-    this.delivery=new Delivery()
+    this.delivery=new Delivery();this.crowd=new Congestion()
     this.quality='auto';this.error='';this.loaded=0;this.presented=false
     this.pending=0;this.submitted=0;this.rendered=0
     this.modernRT={};this.gpu='';this.scale=1;this.cadence=new Cadence();this.recovery=new Recovery();this.cost=0
@@ -24,7 +24,7 @@ export class Screen{
     return this.stage
   }
   options(){
-    return {width:this.width,height:this.height,ratio:devicePixelRatio||1,quality:this.quality,mobile:this.mobile,scale:this.scale}
+    return {width:this.width,height:this.height,ratio:devicePixelRatio||1,quality:this.quality,mobile:this.mobile,scale:this.scale,strain:this.crowd.active}
   }
   size(width,height){
     this.prints?.clear()
@@ -49,7 +49,7 @@ export class Screen{
       this.directMode=true
       if(import.meta.env.DEV)this.directReason=String(why)
       this.prints?.clear()
-      this.worker?.terminate();this.worker=null
+      this.worker?.terminate();this.worker=null;this.resume=null
       this.presented=false;this.canvas.style.opacity='1'
       this.loaded=0;this.stages={}
       try{
@@ -78,6 +78,12 @@ export class Screen{
       worker.onmessage=({data})=>{
         if(worker!==this.worker)return
         if(data.op==='error'||data.op==='lost'){direct(data.error||'Graphics reset');return}
+        if(data.op==='motion'){
+          const resume=this.resume
+          this.resume=null
+          if(data.stamp===this.stamp)resume?.(performance.now(),data)
+          return
+        }
         if(data.op==='aim'){
           if(this.request===data.number){this.place?.(data.pin);this.place=null}
           return
@@ -95,8 +101,21 @@ export class Screen{
           this.turnaround=performance.now()-data.stamp
           // A cold 4K start can go straight into the lens. Include moving
           // previews in delivery checks, but never a developing still.
+          const now=performance.now()
+          const wait=data.debt||0
+          const live=this.quality==='auto'&&this.large&&!this.view.fixed&&!data.inspect&&!document.hidden
+          const reduced=this.crowd.observe(wait,now-(this.lastComplete||now),live)
+          this.lastComplete=now
+          if(reduced!==undefined){
+            this.cadence.clear()
+            if(reduced){
+              this.cadence.rank=3
+              this.scale=.55
+            }
+            this.size(this.width,this.height)
+          }
           const motion=this.view.fixed?data.moving&&!this.view.settled:!data.inspect
-          if(this.delivery.observe(this.turnaround,data.delta,data.outputPixels,
+          if(this.delivery.observe(Math.max(0,this.turnaround-wait),data.delta,data.outputPixels,
             this.quality==='auto'&&motion&&!document.hidden)){
             this.cadence.clear()
             worker.postMessage({op:'handoff'})
@@ -104,11 +123,20 @@ export class Screen{
           this.modernRT.width=data.width;this.modernRT.height=data.height
           if(import.meta.env.DEV){this.layers=data.layers;this.record(data.stamp,data.delta)}
           this.reveal()
+          if(this.afterDraw){
+            this.afterDraw=false
+            worker.postMessage({op:'sync',stamp:this.stamp})
+            return
+          }
+          // A credit can arrive immediately after a long page task and
+          // before the next animation callback. Do not present the camera
+          // that was waiting before the task. Ask what the worker drew.
+          if(this.waiting&&now-this.lastDraw>=(this.delivery.limited&&this.quality==='auto'&&!this.view.fixed?53:43))this.waiting=null
           if(this.waiting){
             const state=this.waiting
             this.waiting=null
             this.pending++;this.submitted++
-            worker.postMessage({op:'frame',state,lens:this.view,stamp:performance.now()})
+            this.submit(state)
           }
         }
       }
@@ -122,6 +150,31 @@ export class Screen{
     this.history.push([now,now-stamp,delta,this.pending])
     if(this.history.length>10500)this.history.splice(0,2500)
   }
+  reconcile(advance){
+    if(!this.worker||!this.presented||!(this.stamp>0))return false
+    if(this.resume)return true
+    const v=this.view
+    if(v.fixed&&(!v.pin||v.settled||v.lighting||v.compare))return false
+    const gap=performance.now()-this.stamp
+    if(gap<(this.delivery.limited&&this.quality==='auto'&&!v.fixed?53:43))return false
+    if(this.waiting&&performance.now()-this.lastDraw<43)return false
+    this.waiting=null
+    this.resume=advance
+    // The event loop may give animation callbacks priority over the reply
+    // already in its queue. Order the confirmation after that reply.
+    if(this.pending)this.afterDraw=true
+    else this.worker.postMessage({op:'sync',stamp:this.stamp})
+    return true
+  }
+  submit(state){
+    this.stamp=performance.now()
+    this.worker.postMessage({op:'frame',state,lens:this.view,stamp:this.stamp})
+  }
+  rest(){
+    this.stamp=-1;this.resume=null;this.afterDraw=false
+    this.waiting=null
+    this.worker?.postMessage({op:'rest'})
+  }
   lost(){this.canvas.dispatchEvent(new Event('webglcontextlost'))}
   reveal(){
     this.rendered++
@@ -131,8 +184,12 @@ export class Screen{
     this.start=[]
   }
   draw(s,dt,snap=false,elapsed=dt){
+    if(this.quality!=='auto'&&s.era<3.4&&!this.view.fixed)this.cadence.observe(elapsed*1000,false)
     if(this.quality==='auto'&&elapsed>0&&!this.view.fixed){
-      const scale=this.cadence.observe(elapsed*1000,this.presented&&s.era>3.48,this.pending>0,this.cost,
+      // At 30 Hz the second draw can still be in transfer while the
+      // next input arrives. A short overlap alone doesn't mean overload.
+      const filled=this.delivery.limited&&this.cadence.step>27&&this.cost<11.5&&this.turnaround<48
+      const scale=this.cadence.observe(elapsed*1000,this.presented&&s.era>3.48,this.pending>0&&!filled,this.cost,
         this.large?this.turnaround:0)
       if(scale&&scale!==this.scale){
         this.scale=scale
@@ -141,16 +198,18 @@ export class Screen{
     }
     const v=this.view
     v.recover=this.recovery.step(elapsed*1000,this.cadence.step,this.pending>0,this.cost,
-      this.quality==='auto'&&this.presented&&s.era===4&&!v.fixed&&s.phase!=='start'&&s.phase!=='end')
+      this.quality!=='light'&&this.presented&&s.era===4&&!v.fixed&&s.phase!=='start'&&s.phase!=='end')
     v.frame(s,this.aspect||1.7,dt,snap)
     if(this.worker&&this.loaded>=5){
       if(this.prints?.wall&&!this.prints.fits(v))this.prints.clear()
+      this.lastDraw=performance.now()
+      v.period=this.cadence.step
       v.primePreview=this.prints.primed()
       // One state in flight. If it straddles refresh, replace the waiting
       // view on every input tick. The worker always gets the newest pose.
       if(!this.pending){
         this.pending++;this.submitted++
-        this.worker.postMessage({op:'frame',state:s,lens:v,stamp:performance.now()})
+        this.submit(s)
       }else this.waiting=s
     }else if(this.local&&this.loaded>=2){
       const stamp=performance.now()
