@@ -15,19 +15,19 @@ if(web&&!web.listening)await new Promise(resolve=>web.once('listening',resolve))
 const url=web?'http://127.0.0.1:'+web.address().port+'/':target+'/demos/level-one-forever/'
 const browser=await chromium.launch({channel:'chrome',headless:true,args:['--use-angle=d3d11']})
 const errors=[],report=[]
-const expected=readFileSync('build/index.html','utf8').match(/adventure\.js\?v=\w+/)[0]
+const expected=readFileSync((web?target:'build')+'/index.html','utf8').match(/adventure\.js\?v=\w+/)[0]
 try{
- for(const test of ['walk','debt','lens','still','high','one']){
+ for(const test of ['coverage','walk','debt','lens','still','high','one']){
    // Start below the threshold and resize so the cold-load transfer
    // probe is separate from these tests of recovery during play.
    const p=await browser.newPage({viewport:{width:1920,height:1080}})
    p.on('pageerror',e=>errors.push(e.message))
    p.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
    await p.addInitScript(test=>{
-     if(test==='high')localStorage.setItem('lof.prefs',JSON.stringify({quality:'fine'}))
+     if(test==='high'||test==='coverage')localStorage.setItem('lof.prefs',JSON.stringify({quality:'fine'}))
      const NativeWorker=Worker
      const a=window.probe={disturbed:0,switched:0,armed:false,strained:0,fragments:[],seen:[],errors:[]}
-     const walking=test==='walk'||test==='debt'
+     const walking=test==='walk'||test==='debt'||test==='coverage'
      let disrupt=false
      window.Worker=class extends NativeWorker{
        constructor(...args){
@@ -38,7 +38,7 @@ try{
            if(d.op==='drawn'){
              const delay=disrupt?137:0
              if(disrupt)d.delta=3
-             d.blocked=d.debt=test==='debt'?delay:0
+             d.blocked=d.debt=test==='debt'||test==='coverage'?delay:0
              d.stamp=performance.now()-d.delta-delay
              disrupt=false
              a.wh=[d.width,d.height,d.outputPixels]
@@ -48,7 +48,10 @@ try{
          })
        }
        postMessage(o,...args){
-         if(o?.op==='size'&&o.strain)a.strained++
+         if(o?.op==='size'){
+           if(o.strain)a.strained++
+           if(a.strained&&!o.strain)a.recovered=true
+         }
          if(o?.op==='handoff')a.switched++
          if(o?.op==='frame'){
            const {lens:v,state:s}=o
@@ -73,11 +76,19 @@ try{
      await p.locator('#begin').click()
      await key('Digit5')
      await p.waitForFunction(()=>probe.pose?.[4]===4)
+     if(test==='coverage'||test==='debt'){
+       // First allocate a full inspection, then test the return to it after a backlog.
+       await key('KeyX');await p.click('[data-pin="visor"]')
+       await p.waitForFunction(()=>probe.pose[0]&&probe.pose[1]&&probe.wh[0]===3840)
+       await p.waitForTimeout(956)
+       await key('Escape')
+       await p.waitForFunction(()=>!probe.pose[0])
+     }
      await p.evaluate(()=>probe.armed=true)
-     if(test==='walk'||test==='debt'){
+     if(test==='walk'||test==='debt'||test==='coverage'){
        await p.keyboard.down('ArrowRight')
-       await p.waitForFunction(test=>test==='debt'
-         ? probe.strained>0&&probe.wh[0]===1920&&probe.wh[2]===3840*2160
+       await p.waitForFunction(test=>test==='debt'||test==='coverage'
+         ? probe.strained>0&&probe.wh[0]===(test==='coverage'?3840:1920)&&probe.wh[2]===3840*2160
          : probe.switched===1&&probe.wh[2]===1920*1080,test,{timeout:12000})
        await p.keyboard.up('ArrowRight')
      }
@@ -113,11 +124,16 @@ try{
      assert.equal(snap.initial,false)
      assert.ok(!snap.errors.length&&snap.disturbed>0)
      assert.equal(snap.switched,test==='walk'||test==='lens'?1:0)
-     assert.equal(!!snap.strained,test==='debt')
+     assert.equal(!!snap.strained,test==='debt'||test==='coverage')
+     if(test==='coverage')assert.deepEqual(snap.seen,[1920*1080,3840*2160])
      assert.equal(snap.tiles,4*snap.switched)
      if(test==='debt')assert.deepEqual(snap.seen,[1920*1080,3840*2160])
      await key('Escape')
      await p.waitForFunction(t=>!probe.pose[0]&&!probe.pose[2]&&probe.pose[3]>t&&document.querySelectorAll('#print canvas').length===0,clock)
+     if(test==='coverage'){
+       await p.waitForFunction(()=>probe.recovered,null,{timeout:16000})
+       assert.deepEqual(await p.evaluate(()=>probe.wh),[3840,2160,8294400])
+     }
      console.log(test,snap.disturbed,snap.switched,snap.tiles,snap.wh)
      report.push({test,...snap})
    }catch(error){

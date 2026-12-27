@@ -141,7 +141,8 @@ export class Delivery{
 }
 // Respond to sustained GPU debt even when the page misses so much time
 // there aren't enough ordinary intervals to estimate a display cadence.
-// Only automatic motion can switch. A hold remains full resolution.
+// Auto can change the moving scene size. High only sheds multisampling.
+// Both retain the full-resolution still.
 export class Congestion{
   hits=0
   buildup=0

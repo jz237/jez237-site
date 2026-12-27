@@ -10,7 +10,7 @@ export class Screen{
     this.ctx=canvas.getContext('2d',{alpha:false,willReadFrequently:true})
     this.mobile=matchMedia('(pointer:coarse)').matches
     this.stages={};this.start=[new Retro(0)]
-    this.delivery=new Delivery();this.crowd=new Congestion()
+    this.delivery=new Delivery();this.crowd=new Congestion();this.coverage=new Congestion()
     this.quality='auto';this.error='';this.loaded=0;this.presented=false
     this.pending=0;this.submitted=0;this.rendered=0
     this.modernRT={};this.gpu='';this.scale=1;this.cadence=new Cadence();this.recovery=new Recovery();this.cost=0
@@ -24,7 +24,7 @@ export class Screen{
     return this.stage
   }
   options(){
-    return {width:this.width,height:this.height,ratio:devicePixelRatio||1,quality:this.quality,mobile:this.mobile,scale:this.scale,strain:this.crowd.active}
+    return {width:this.width,height:this.height,ratio:devicePixelRatio||1,quality:this.quality,mobile:this.mobile,scale:this.scale,strain:this.quality==='fine'?this.coverage.active:this.crowd.active}
   }
   size(width,height){
     this.prints?.clear()
@@ -103,10 +103,16 @@ export class Screen{
           // previews in delivery checks, but never a developing still.
           const now=performance.now()
           const wait=this.gpuWait=data.blocked??data.debt??0
-          const live=this.quality==='auto'&&this.large&&!this.view.fixed&&!data.inspect&&!document.hidden
-          const reduced=this.crowd.observe(wait,now-(this.lastComplete||now),live,data.debt,this.cadence.step)
+          const motion4k=this.large&&!this.view.fixed&&!data.inspect&&!document.hidden
+          const interval=now-(this.lastComplete||now)
+          const reduced=this.crowd.observe(wait,interval,motion4k&&this.quality==='auto',data.debt,this.cadence.step)
+          // Track High independently so a mode change never inherits
+          // the other mode's queue or changes the native scene size.
+          const coverage=this.coverage.observe(wait,interval,motion4k&&!this.mobile&&this.quality==='fine',data.debt,this.cadence.step)
           this.lastComplete=now
-          if(reduced!==undefined){
+          if(coverage!==undefined){
+            this.size(this.width,this.height)
+          }else if(reduced!==undefined){
             this.cadence.clear()
             this.cadence.rank=reduced?3:2
             this.scale=reduced?.55:.7

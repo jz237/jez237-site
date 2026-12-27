@@ -207,3 +207,79 @@ test('A moving inspection has a separate clock on a slow 4K transfer and no catc
     assert.equal(line.id,null)
   }finally{line.rest()}
 })
+
+test('Leaving a held 30 Hz 4K view fills one gap before the next camera pose',()=>{
+  const state=play()
+  for(const [w,h,period,warm] of [[3840,2160,33.33,true],[3840,2160,16.67,false],[1920,1080,33.33,false]]){
+    const lens=new Lens(),line=new Continuity(),deltas=[]
+    lens.fixed=lens.settled=true;lens.period=period
+    lens.frame=(s,a,t)=>deltas.push(t)
+    const scene={view:lens,w,h,quality:'fine',aspect:16/9,draw(){}}
+    try{
+      line.accept(scene,structuredClone(state),1)
+      lens.pin={key:'visor'};lens.settled=false
+      const first=structuredClone(state)
+      line.accept(scene,first,2)
+      assert.equal(line.next===16,warm)
+      clearTimeout(line.id)
+      if(warm){
+        line.when=line.last=performance.now()-17
+        line.poll()
+        assert.equal(line.extra,1)
+        assert.equal(line.steps,0)
+        assert.equal(first.time,state.time)
+        assert.ok(deltas[0]>=.016&&deltas[0]<=.045)
+      }
+      line.accept(scene,structuredClone(state),3)
+      assert.ok(line.next>period)
+      assert.equal(line.camera,null)
+      lens.settled=true
+      line.accept(scene,structuredClone(state),4)
+      assert.equal(line.id,null)
+    }finally{line.rest()}
+  }
+})
+test('One intermediate exposure of the changing sky leaves the journey frozen',()=>{
+  for(const day of [false,true]){
+    const s=play(),v=new Lens(),line=new Continuity(),frames=[]
+    s.phase='end';s.stars=31;s.t=16;s.time=76
+    s.aurora=!day;s.night=day?1:0
+    v.fixed=v.settled=true;v.period=1000/30
+    const scene={view:v,w:3840,h:2160,aspect:16/9,draw:q=>frames.push(q.night)}
+    try{
+      line.accept(scene,structuredClone(s),1)
+      v.lighting=true;v.settled=false
+      const copy=structuredClone(s)
+      line.accept(scene,copy,2)
+      assert.equal(line.next,16)
+      clearTimeout(line.id)
+      line.when=line.last=performance.now()-21
+      line.poll()
+      assert.ok(frames[0]>0&&frames[0]<1)
+      assert.ok(Math.abs(s.night-frames[0])<.017)
+      assert.equal(frames.length,1)
+      assert.equal(line.snapshot,null)
+      assert.equal(copy.time,s.time)
+      assert.deepEqual(copy.hero,s.hero)
+      assert.equal(line.camera,null)
+      assert.equal(line.steps,0)
+      const second=structuredClone(s)
+      line.accept(scene,second,3)
+      assert.equal(line.id,null)
+      assert.equal(line.offset,0)
+      assert.equal(second.ambient,s.time)
+    }finally{line.rest()}
+  }
+})
+test('A drag on a stationary wipe never inserts a new zoom exposure',()=>{
+  const s=play(),v=new Lens(),line=new Continuity()
+  v.fixed=v.settled=true;v.period=1000/30
+  const scene={view:v,w:3840,h:2160,quality:'fine',aspect:16/9,draw(){}}
+  try{
+    line.accept(scene,structuredClone(s),1)
+    v.pin={key:'lamp'};v.settled=false;v.compare=true
+    line.accept(scene,structuredClone(s),2)
+    assert.equal(line.id,null)
+    assert.equal(line.snapshot,null)
+  }finally{line.rest()}
+})

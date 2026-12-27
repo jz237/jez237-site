@@ -1,3 +1,4 @@
+import {Gulls} from './gulls.js'
 import * as T from 'three'
 import {lands,terrain,levelY,seedRandom,clamp,lerp,SEA,beacons,windZones,trials,DRUM,BELL,SQUARE,BOX,smooth} from './world.js'
 import {Bake,group,mesh,C,V,tint,glowTex,lit,dataGeo} from './forms.js'
@@ -122,11 +123,16 @@ export class Air{
     this.birds=[];this.cascades=[];this.chimneys=[]
     if(!low)this.smoke=pointCloud(scene,56,1.31)
     const count=low?19:45
-    const pos=new Float32Array(18*count*2),g=new T.BufferGeometry()
-    g.setAttribute('position',new T.BufferAttribute(pos,3))
-    const mat=new T.MeshBasicMaterial({color:low?'#284455':'#243237',side:T.DoubleSide})
-    this.flock=mesh(scene,g,mat)
-    this.flock.frustumCulled=this.flock.castShadow=this.flock.receiveShadow=false
+    if(low){
+      const pos=new Float32Array(18*count*2),g=new T.BufferGeometry()
+      g.setAttribute('position',new T.BufferAttribute(pos,3))
+      const mat=new T.MeshBasicMaterial({color:'#284455',side:T.DoubleSide})
+      this.flock=mesh(scene,g,mat)
+      this.flock.frustumCulled=this.flock.castShadow=this.flock.receiveShadow=false
+    }else{
+      this.stage=w
+      this.gulls=new Gulls(scene,count)
+    }
     for(let i=0;i<count;i++){
       this.birds.push({x:Math.floor(i/5)*37-5,y:3+10*rand(),z:-9-rand()*18,phase:rand()*30,size:.2+rand()*.63,v:.19+rand()*.26,excursion:9+16*rand()})
     }
@@ -140,20 +146,22 @@ export class Air{
   }
   update(v,s,slide=0,away=0){
     const t=s.ambient??s.time,h=s.hero,k=this.low
-    const g=this.flock.geometry,p=g.attributes.position
-    let f=0
-    for(const q of this.birds){
-      const u=q.phase+t*q.v,dx=cos(u),dz=sin(u)
-      const x=q.x+q.excursion*dz,y=q.y+q.size*sin(u*.91)*1.7,z=q.z+dx*q.excursion*.36,l=q.size
-      const wing=.51*sin(u*18.1)*smooth(.34+.58*sin(u*1.5))+.12
-      for(let side of [-1,1]){
-        const w=side*l,tipY=y+(wing+.27*dx*side)*l
-        p.setXYZ(f++,x,y,z);p.setXYZ(f++,x-.36*l*dx,y-.032,z+.25*l*dz);p.setXYZ(f++,x+w*.51*dz,tipY,z+w*.51*dx)
-        p.setXYZ(f++,x+w*.51*dz,tipY,z+w*.51*dx);p.setXYZ(f++,x+w*.44*dz-.14*l*dx,tipY-.052,z+w*.44*dx)
-        p.setXYZ(f++,x+w*dz-.23*l*dx,y+(wing*1.52+.46*dx*side-.05)*l,z+w*dx+.23*l*dz)
+    if(k){
+      const g=this.flock.geometry,p=g.attributes.position
+      let f=0
+      for(const q of this.birds){
+        const u=q.phase+t*q.v,dx=cos(u),dz=sin(u)
+        const x=q.x+q.excursion*dz,y=q.y+q.size*sin(u*.91)*1.7,z=q.z+dx*q.excursion*.36,l=q.size
+        const wing=.51*sin(u*18.1)*smooth(.34+.58*sin(u*1.5))+.12
+        for(let side of [-1,1]){
+          const w=side*l,tipY=y+(wing+.27*dx*side)*l
+          p.setXYZ(f++,x,y,z);p.setXYZ(f++,x-.36*l*dx,y-.032,z+.25*l*dz);p.setXYZ(f++,x+w*.51*dz,tipY,z+w*.51*dx)
+          p.setXYZ(f++,x+w*.51*dz,tipY,z+w*.51*dx);p.setXYZ(f++,x+w*.44*dz-.14*l*dx,tipY-.052,z+w*.44*dx)
+          p.setXYZ(f++,x+w*dz-.23*l*dx,y+(wing*1.52+.46*dx*side-.05)*l,z+w*dx+.23*l*dz)
+        }
       }
-    }
-    p.needsUpdate=true
+      p.needsUpdate=true
+    }else this.gulls.place(this.birds,t,this.stage.camera,v,v.fixed&&this.stage.lookout.face<6)
     const lum=this.spark,water=this.water,large=this.shine,smoke=this.mist
     if(!k&&v.x<v.width+15){
       for(let [n,[x,h,z]] of this.chimneys.entries())for(let j=0;j<(n===1?0:15);j++){

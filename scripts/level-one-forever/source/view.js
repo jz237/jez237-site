@@ -310,10 +310,18 @@ export class Director{
       this.earlyRT.setSize(ww,round(ww/this.aspect))
       const quality=cheap?.68:high?1:motionScale(w,h,motion,this.scale)
       this.liveWidth=Math.max(2,round(w*quality));this.liveHeight=Math.max(2,round(h*quality))
-      // In a long queue on Auto, avoid a second colour and depth pair,
-      // two resolves and the extra copy to the texture. High keeps its
-      // two samples. Stills always use their full multi-exposure pass.
-      const strained=this.strain&&this.quality==='auto'&&w*h>4590000&&this.liveWidth<w
+      // Under a sustained backlog, save the multisample colour and depth
+      // buffers and both resolves. High keeps every pixel. Stills
+      // resolve sixteen independent exposures at the original dimensions.
+      const strained=this.strain&&w*h>4590000&&(high||this.quality==='auto'&&this.liveWidth<w)
+      if(strained&&!this.view.fixed){
+        // A visit to the magnifier may have left a full-size negative,
+        // the floating-point print and a second contact map in memory.
+        // A backed-up crossing has no use for any of the three.
+        if(this.photoRT){this.photoRT.dispose();this.photoRT=null}
+        if(this.still.result.width*this.still.result.height>4590000)this.still.result.setSize(64,36)
+        this.negative.stillContact.setSize(16,16)
+      }
       const samples=this.hdr&&!this.lowPower&&!cheap&&!strained?2:0
       if(this.modernRT.samples!==samples&&this.modernRT.width===this.liveWidth&&this.modernRT.height===this.liveHeight)this.modernRT.dispose()
       this.modernRT.samples=samples

@@ -62,13 +62,20 @@ export class Continuity{
   accept(scene,state,stamp){
     const v=scene.view,now=performance.now()
     if(state.time<this.sent||state.phase==='start')this.offset=0
-    else if(this.extra&&!this.camera)this.offset=Math.max(this.offset,this.ambient-state.time)
+    else if(this.extra&&!this.camera&&!this.twilight)this.offset=Math.max(this.offset,this.ambient-state.time)
     state.ambient=state.time+this.offset
     this.rest()
     const more=this.extra;this.extra=0
     this.camera=null
     const follow=v.fixed&&v.pin&&!v.settled&&!v.lighting&&!v.compare&&state.era===4
-    if((!v.fixed||follow)&&state.phase!=='start'){
+    // While a still is held there are no new frames. On a 30 Hz 4K
+    // transfer the first new image can just miss a swap. Schedule one
+    // earlier step for the camera or the sky, with the subject frozen.
+    const waking=this.lastHold&&scene.w*scene.h>4590000&&v.period>=27&&v.period<38
+    this.lastHold=v.fixed&&v.settled&&!v.compare
+    this.twilight=waking&&v.fixed&&v.lighting&&!v.compare&&state.phase==='end'&&state.era===4
+    const opening=waking&&(follow||this.twilight)
+    if((!v.fixed||follow||this.twilight)&&state.phase!=='start'){
       this.buffer=state.hero.buffer;this.move=v.move;this.held=v.held
       this.sent=state.time;this.when=this.last=now;this.stamp=stamp;this.steps=0
       // When a 4K display's slow handoff runs at 30 Hz, a small
@@ -84,7 +91,7 @@ export class Continuity{
       this.following=this.slack&&follow
       this.refresh=this.following?1000/60:Math.min(34,Math.max(this.slack?1000/30:8,v.period||1000/60))
       this.scene=scene;this.snapshot=state
-      this.next=this.middle||this.following?16:this.slack&&!follow?109:this.refresh+2.3
+      this.next=this.middle||this.following||opening?16:this.slack&&!follow?109:this.refresh+2.3
       this.id=setTimeout(this.poll,this.next)
     }
     return more
@@ -98,6 +105,11 @@ export class Continuity{
     // isolated GPU spike has subsided, resume at the learned refresh.
     if(scene.pipe?.waiting||scene.pipe?.full(now)){
       this.id=setTimeout(this.poll,Math.max(7,this.refresh*.64))
+      return
+    }
+    if(this.twilight){
+      Journey.prototype.light.call(s,Math.min(.017,age*.001),true)
+      this.finish(scene,v,s,now,age,true)
       return
     }
     if(v.fixed){
