@@ -1,0 +1,5 @@
+// Settings and progress, kept in this browser.
+const KEY = 'lanternfall.v1', mobile = matchMedia('(pointer: coarse)').matches;
+const BASE = { settings: { quality: 'auto', sens: 1, padSens: 1, touchSens: 1, invertY: false, autoLevel: mobile, fov: 78, master: .8, music: .7, sfx: .9, voice: .9, shake: 1, blur: 1, difficulty: 1, cockpit: true, crosshair: true, reducedFlash: false, fps: false, touchFire: true, keys: {} }, progress: { unlocked: 1, best: {}, fathom: 0, fathomScore: 0, runs: 0, kills: 0, seen: {} } };
+const merge = (a, b) => { const o = { ...a }; for (const k in b) o[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) ? merge(a[k] || {}, b[k]) : b[k]; return o; };
+export function loadSave() { let d = {}; try { d = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { } const s = merge(structuredClone(BASE), d); s.write = () => { try { localStorage.setItem(KEY, JSON.stringify({ settings: s.settings, progress: s.progress })); } catch { } }; s.wipe = () => { for (const k in s.progress) delete s.progress[k]; Object.assign(s.progress, structuredClone(BASE.progress)); s.write(); }; return s; }

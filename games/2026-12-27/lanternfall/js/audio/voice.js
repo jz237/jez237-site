@@ -1,0 +1,22 @@
+// The ship's companion: no words, a small glass throat that says each line as three to six sliding notes.
+const SHAPES = [ // [test, steps, pace (1 = calm), register shift in steps, weight]
+  [/(wake|waking|sing|chime|voice|choir)/, [0, 2, 4, 7], 1], [/(warden|boss|beware|danger|unlit|precentor|carillon|auger|organ)/, [4, 3, 1, -3], 1.25, -3], [/(fall|run|escape|hurry|collapse)/, [0, 4, 1, 5, 7], .62, 2], [/(dead|die|lost|over)/, [4, 3, 1, 0, -3], 1.5], [/(win|won|done|exit|victory|clear|complete|free)/, [0, 2, 4, 7, 9], 1.05], [/(gate|open|unlock|found|cache|vault|secret|new|weapon)/, [2, 4, 3, 7], .85], [/(hull|hurt|low|empty|careful|alert)/, [5, 4, 5, 1], .6], [/(well|light|refill|wisp|heal|pickup)/, [2, 4, 5, 4], .9], [/(where|hint|look|find|way|ask)/, [0, 2, 1, 5], .95], [/(start|intro|hello|begin|enter|geode|nave|kiln|rime|heart|level|hollow)/, [0, 4, 3, 5, 4], 1.15]];
+const LOOSE = [[0, 3, 2, 4], [4, 2, 5], [2, 1, 4, 3, 5], [0, 1, 4], [5, 4, 2, 4], [3, 5, 4, 7, 5]], hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
+export class Voice {
+  constructor(ctx, out, bank, bend) { this.ctx = ctx; this.bank = bank; this.bend = bend; this.now = null; const i = this.in = ctx.createGain(), d = ctx.createDelay(1), f = ctx.createGain(), l = ctx.createBiquadFilter(), w = ctx.createGain(); d.delayTime.value = .19; f.gain.value = .34; l.type = 'lowpass'; l.frequency.value = 2600; w.gain.value = .4; i.connect(out); i.connect(d); d.connect(l); l.connect(f); f.connect(d); l.connect(w); w.connect(out); }
+  stop() { const n = this.now; if (!n) return; const t = this.ctx.currentTime; n.g.gain.cancelScheduledValues(t); n.g.gain.setTargetAtTime(0, t, .03); for (const s of n.src) try { s.stop(t + .2); } catch { } this.now = null; }
+  // Returns how long the phrase lasts, in seconds. `wait` holds it back a moment
+  say(id, score, wait = 0) {
+    const ctx = this.ctx, V = ['gva', 'gvi', 'gvo'].map(n => this.bank.note(n, 72)); if (V.some(v => !v)) return 0; id = String(id).toLowerCase(); const h = hash(id), S = SHAPES.find(s => s[0].test(id)), steps = S ? S[1] : LOOSE[h % LOOSE.length], pace = S ? S[2] : .8 + (h % 5) * .08, reg = S?.[3] || 0; this.stop();
+    let base = 0; while (score.midi(base) < 69) base += 7; while (score.midi(base) > 80) base -= 7; const t0 = ctx.currentTime + .02 + wait, g = ctx.createGain(), G = g.gain, src = [], vg = []; g.connect(this.in); G.setValueAtTime(0, t0); const vib = ctx.createOscillator(), vd = ctx.createGain(); vib.frequency.value = 5.6; vd.gain.setValueAtTime(0, t0); vib.connect(vd); vib.start(t0); src.push(vib);
+    for (const s of V) { const b = ctx.createBufferSource(), a = ctx.createGain(); b.buffer = s.buf; b.loop = true; a.gain.setValueAtTime(0, t0); b.connect(a); a.connect(g); if (b.detune) { vd.connect(b.detune); this.bend?.connect(b.detune); } b.start(t0, .1); src.push(b); vg.push(a); }
+    let t = t0; steps.forEach((d, i) => {
+      const m = score.midi(base + d + reg), last = i === steps.length - 1, len = (last ? .46 : .13 + ((h >> (i * 3)) & 3) * .035) * pace, r = Math.pow(2, (m - 72) / 12), slide = i ? .035 * pace : .01, vow = i === 0 ? (h >> 4) % 3 : last ? ((h >> 7) % 2 ? 0 : 2) : (h >> (i * 2 + 5)) % 3;
+      for (let k = 1; k < 4; k++) { const p = src[k].playbackRate; if (!i) p.setValueAtTime(r * .86, t); p.setTargetAtTime(r, t, slide); if (last && /(where|hint|look|find|way|ask)/.test(id)) p.setTargetAtTime(r * 1.12, t + len * .6, .07); vg[k - 1].gain.setTargetAtTime(k - 1 === vow ? 1 : .08, t, .03 * pace); }
+      const v = .26 * (i === 0 || last ? 1 : .82); G.setTargetAtTime(v, t, .018); G.setTargetAtTime(last ? 0 : v * .35, t + len * (last ? .55 : .78), last ? .13 * pace : .022); if (last) vd.gain.setTargetAtTime(28, t + .1, .1);
+      const b = this.bank.note('bell', m + 12); if (b && (i === 0 || last)) { const q = ctx.createBufferSource(), a = ctx.createGain(); q.buffer = b.buf; q.playbackRate.value = Math.pow(2, (m + 12 - b.key) / 12); a.gain.value = .07; q.connect(a); a.connect(this.in); q.start(t); q.onended = () => { q.disconnect(); a.disconnect(); }; }
+      t += len;
+    });
+    const end = t + .9, me = this.now = { g, src }; for (const s of src) s.stop(end); src[1].onended = () => { for (const s of src) { s.disconnect(); if (s.detune) try { vd.disconnect(s.detune); this.bend?.disconnect(s.detune); } catch { } } vd.disconnect(); for (const a of vg) a.disconnect(); g.disconnect(); if (this.now === me) this.now = null; }; return t - t0;
+  }
+}

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#07060a">
+  <title>Lanternfall</title>
+  <meta name="description" content="Lanternfall is a free six-axis cave shooter that runs in the browser. Carry the last light down through five singing hollows inside the moon Ysmer, blast your own way through the rock, and get out before each one falls. Keyboard, mouse, gamepad or touch; no download.">
+  <link rel="canonical" href="https://jez237.com/games/2026-12-27/lanternfall/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Jez237">
+  <meta property="og:title" content="Lanternfall">
+  <meta property="og:description" content="Carry the last light down through five singing hollows. A free six-axis cave shooter in the browser, where every wall can be blasted away.">
+  <meta property="og:url" content="https://jez237.com/games/2026-12-27/lanternfall/">
+  <meta property="og:image" content="https://jez237.com/games/previews/lanternfall.webp">
+  <meta property="og:image:alt" content="A small light-bearing ship flying through a glowing crystal cave in Lanternfall">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Lanternfall">
+  <meta name="twitter:description" content="Carry the last light down through five singing hollows. A free six-axis cave shooter in the browser.">
+  <meta name="twitter:image" content="https://jez237.com/games/previews/lanternfall.webp">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2307060a'/%3E%3Cpath d='M16 2v5M8 13l8-6 8 6-2 15H10z' fill='none' stroke='%23ffc978' stroke-width='1.6' stroke-linejoin='round'/%3E%3Cpath d='M16 13c4 4 3.4 9 0 11.500-3.400-2.500-4-7.500 0-11.500z' fill='%23ffb04d'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css?v=1">
+</head>
+<body>
+  <canvas id="view" aria-label="Lanternfall, a three-dimensional view from the ship"></canvas>
+  <div id="ui"></div>
+  <div id="boot" aria-live="polite"><i></i><span>Lighting the lantern</span></div>
+  <div id="fatal" role="alert" hidden>
+    <div>
+      <h1>The lantern went out</h1>
+      <p></p>
+      <nav><a href="./">Try again</a><a href="../../">Back to games</a></nav>
+    </div>
+  </div>
+  <noscript><div class="nojs">Lanternfall needs JavaScript and WebGL 2 to run. <a href="../../">Back to games</a></div></noscript>
+  <script type="module" src="js/main.js?v=1" onerror="var f=document.getElementById('fatal');f.hidden=false;f.querySelector('p').textContent='Part of the game did not download. Check your connection and try again.'"></script>
+</body>
+</html>

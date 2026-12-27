@@ -1,0 +1,101 @@
+// The Carillon (hollow I): a hanging bell of amethyst and brass inside two turning carousels of smaller bells.
+// Every strike throws a shell of sound across the chamber; the way through is the hole in it.
+import { THREE, clamp, damp, lerp, smooth, V3, C3, TAU, UP, TMP, BRASS, IRON, GLASS, FIL, at, Mesher, lathe, facets, box, ball, ico, torus, rod, tube, gem, choir, Boss, hide } from './warden-kit.js';
+const OUT = 8, INN = 6, N = OUT + INN, { A, B, C, D, Q, Q2, M, M2, S, col } = TMP;
+const BELL = [[9.9, 0], [10.35, .5], [9.6, 1.6], [8.35, 3.6], [7.2, 6.2], [6.45, 9.2], [6.05, 12.4], [5.75, 14.8], [4.9, 16.8], [2.9, 18.2], [.4, 18.8]];
+const rAt = y => { for (let i = 1; i < BELL.length; i++) if (y <= BELL[i][1]) { const a = BELL[i - 1], b = BELL[i]; return lerp(a[0], b[0], clamp((y - a[1]) / (b[1] - a[1]))); } return .4; };
+const H = 19, DROP = 9; // the bell's pivot sits H above its lip; the lip hangs DROP below the chamber's centre
+const RINGS = [{ R: 23.5, y: 5, n: OUT, w: .16 }, { R: 16.2, y: -5.5, n: INN, w: -.24 }];
+export class Carillon extends Boss {
+  get kind() { return 'carillon'; } get name() { return 'The Carillon'; } get title() { return 'It has struck every hour since the mountain closed'; }
+  build() {
+    const { K, G } = this, gfx = G.gfx, look = { glow: [.48, .10, 1], glow2: [.30, .80, 1], metal: [1, .62, .24], glass: [.30, .08, .55] };
+    this.vio = C3([.56, .16, 1]); this.cya = C3([.25, .85, 1]); this.gold = C3([1, .66, .28]); this.mat = choir(gfx, look); this.matG = choir(gfx, { ...look, side: THREE.DoubleSide }); this.matC = choir(gfx, look); this.matR = [choir(gfx, look), choir(gfx, look)]; this.matS = choir(gfx, { ...look, detail: 1.6 });
+    const m = new Mesher(); // brass skeleton of the great bell
+    m.add(lathe([[8.9, .1], [9.6, -.55], [10.6, -.35], [11.0, .45], [10.55, 1.35], [9.75, 1.75], [9.5, 1.5]], 72), BRASS, 90); m.add(lathe([[8.9, .1], [9.35, 1.4], [9.5, 1.5]], 72), IRON);
+    for (const [y, h, q, d] of [[2.9, .5, 0, .28], [6.6, .95, 96, .34], [8.0, .22, 0, .3], [11.6, .22, 0, .3], [12.9, 1.15, 72, .36], [15.6, .45, 0, .34]]) { const a = rAt(y - h), b = rAt(y + h); m.add(lathe([[a - .1, y - h], [a + d, y - h], [(a + b) / 2 + d * 1.25, y], [b + d, y + h], [b - .1, y + h]], 72), BRASS, q); }
+    for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, pts = BELL.slice(1, 10).map(([r, y]) => [Math.cos(a) * (r + .16), y, Math.sin(a) * (r + .16)]); m.add(tube(pts, .27, 26, 6), BRASS); }
+    for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; m.add(ball(.34, 10, 8), FIL, 5, at(Math.cos(a) * 11, .45, Math.sin(a) * 11)); } // studs of light round the lip
+    // crown, yoke and chain
+    m.add(lathe([[5.6, 16.4], [5.9, 16.9], [4.4, 18.1], [2.2, 18.9], [1.9, 19.6], [0, 19.7]], 48), BRASS, 48); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU, c = Math.cos(a), s = Math.sin(a); m.add(tube([[c * 1.6, 18.6, s * 1.6], [c * 3.4, 20.2, s * 3.4], [c * 2.6, 22, s * 2.6], [c * .7, 22.3, s * .7]], .38, 16, 7), BRASS); }
+    m.add(ball(1.5, 20, 14), BRASS, 0, at(0, 22.4, 0)); this.bell = new THREE.Mesh(m.build(), this.mat);
+    for (let i = 0; i < 26; i++) m.add(torus(.95, .26, 8, 20), i % 5 === 2 ? BRASS : IRON, 0, at(0, 1.2 + i * 1.62, 0, 0, i % 2 ? Math.PI / 2 : 0, 0, 1, 1.32, 1)); this.chain = new THREE.Mesh(m.build(), this.mat);
+    // amethyst skin, and the geode lining inside it
+    const skin = BELL.map(([r, y]) => [r - .12, y]); m.add(facets(skin, 40, .035, 5), GLASS, 1, null, true); this.skin = new THREE.Mesh(m.build(), this.matG);
+    for (let i = 0; i < 46; i++) { const a = i * 2.39996, y = 14.6 + (i % 5) * .75, r = rAt(y) + .1, l = 1.6 + ((i * 7) % 11) * .28; m.add(gem(.42 + (i % 4) * .13, l), GLASS, 1.25, at(Math.cos(a) * r, y, Math.sin(a) * r, 0, -a, -1.05 + (i % 5) * .13)); } this.spikes = new THREE.Mesh(m.build(), this.matG);
+    // clapper: a cage of brass round a star
+    m.add(rod([0, H - 1, 0], [0, 4.4, 0], .32, .45), BRASS); for (let i = 0; i < 3; i++) m.add(torus(3.5, .17, 8, 48), BRASS, 0, at(0, .8, 0, 0, i * Math.PI / 3, 0)); m.add(torus(3.55, .24, 8, 48), BRASS, 0, at(0, .8, 0, Math.PI / 2)); m.add(lathe([[.1, -3.9], [.9, -3.4], [.5, -2.6]], 16), BRASS); m.add(ico(2.55, 1), GLASS, 2.4, at(0, .8, 0), true); m.add(ball(1.35, 16, 12), FIL, 26, at(0, .8, 0)); this.clap = new THREE.Mesh(m.build(), this.matC);
+    // carousels
+    this.rings = RINGS.map(({ R, n }, i) => {
+      const w = i ? .85 : 1.1; m.add(lathe([[R - w, -.32], [R + w, -.32], [R + w * 1.12, 0], [R + w, .32], [R - w, .32], [R - w * 1.12, 0], [R - w, -.32]], 96), BRASS, i ? 200 : 260); for (const y of [.36, -.36]) m.add(torus(R, .09, 6, 96), FIL, 5, at(0, y, 0, Math.PI / 2)); const T = Math.round(R * 2.6);
+      for (let j = 0; j < T; j++) { const a = j / T * TAU; m.add(box(.55, .5, .95), IRON, 0, at(Math.cos(a) * (R + w * 1.25), 0, Math.sin(a) * (R + w * 1.25), 0, -a, 0)); }
+      for (let j = 0; j < n; j++) { const a = j / n * TAU, c = Math.cos(a), s = Math.sin(a), y = i ? 20 : 9.5; m.add(tube([[c * R, .3, s * R], [c * R * .86, y * .30, s * R * .86], [c * R * .5, y * .72, s * R * .5], [c * 2.2, y * .97, s * 2.2]], .15, 22, 5), BRASS); m.add(lathe([[1.5, -.6], [1.7, 0], [1.2, .7], [.3, 1.1]], 16), BRASS, 0, at(c * R, 0, s * R)); m.add(gem(.42, 2.6), GLASS, 1.4, at(c * R, .9, s * R)); }
+      m.add(torus(2.3, .3, 8, 32), BRASS, 0, at(0, i ? 19.4 : 9.2, 0, Math.PI / 2)); return new THREE.Mesh(m.build(), this.matR[i]);
+    });
+    // one small bell, hung from its own stem
+    const small = [[2.15, -4.4], [2.28, -4.2], [1.85, -3.5], [1.45, -2.5], [1.28, -1.6], [.95, -.95], [.12, -.7]]; m.add(facets(small.map(([r, y]) => [r - .05, y]), 14, .05, 9), GLASS, 1.1, null, true); m.add(lathe([[1.95, -4.35], [2.3, -4.62], [2.52, -4.3], [2.2, -3.9], [2.0, -3.85]], 28), BRASS); m.add(lathe([[1.42, -2.75], [1.72, -2.6], [1.62, -2.2], [1.35, -2.1]], 28), BRASS, 24); m.add(lathe([[1.1, -1.2], [.95, -.75], [.3, -.45], [.18, 0]], 20), BRASS);
+    for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; m.add(tube(small.slice(1, 6).map(([r, y]) => [Math.cos(a) * (r + .05), y, Math.sin(a) * (r + .05)]), .09, 10, 5), BRASS); } m.add(rod([0, -1, 0], [0, -4.6, 0], .07), IRON); m.add(ball(.62, 14, 10), FIL, 8, at(0, -4.7, 0));
+    this.small = K.inst(m.build(), this.matS, N, this.g); this.g.add(this.bell, this.chain, this.skin, this.spikes, this.clap, ...this.rings); this.ringM = [new THREE.Matrix4(), new THREE.Matrix4()]; this.ringI = [new THREE.Matrix4(), new THREE.Matrix4()]; this.ringA = [0, 0]; this.core = V3(); this.lip = V3(); this.pivot = V3(); this.axis = V3(1, 0, 0);
+  }
+  place() {
+    this.pos.copy(this.C); this.pivot.copy(this.C).add(A.set(0, H - DROP, 0)); this.sw = 0; this.swV = 0; this.lift = 1; this.lit = .10; this.ringA[0] = this.ringA[1] = 0; this.spin = 0; this.flare = 0; this.openK = 0; this.clapA = 0; this.next = 1.2; this.step = 0; this.fall = 0;
+    this.bells = []; for (let i = 0; i < N; i++) { const p = this.part(i < OUT ? 5.2 : 6.2, 2.9); p.i = i; p.chg = 0; this.bells.push(p); } this.heart = this.part(34, 4.1); this.matG.uniforms.uGone.value = 0; this.mat.uniforms.uGone.value = 0; for (const r of this.matR) r.uniforms.uGone.value = 0; this.skin.visible = this.bell.visible = this.spikes.visible = this.clap.visible = this.chain.visible = true; this.rings.forEach(r => { r.visible = true; r.userData.fall = 0; }); this.pose(0);
+  }
+  enter() {
+    const s = this.seq, G = this.G; this.swV = .25; for (let i = 0; i < N; i++) s.at(.35 + i * .16, () => { const p = this.bells[i]; p.awake = true; p.chg = 1.6; G.audio.play?.('chime-ring', { pos: p.pos, rate: .7 + i * .07, gain: .7 }); G.fx.ring?.(p.pos, UP, this.vio, 5, .7); });
+    s.at(2.9, () => { this.kickBell(1.5); G.audio.play?.('alert'); }); s.at(3.7, () => { this.strike(); G.gfx.shock(this.lip, 60, .07, 1.2); G.player.shake(.5); }); s.at(4.3, () => { this.state = 'fight'; this.bells.forEach(p => p.i < OUT && this.arm(p)); });
+  }
+  kickBell(v) { this.axis.set(this.r() - .5, 0, this.r() - .5).normalize(); this.swV = v * .45; }
+  strike(rate = .55) { this.flare = 1; this.G.audio.play?.('chime-ring', { pos: this.lip, gain: 1.4, rate }); this.G.fx.ring?.(this.lip, UP, this.vio, 26, .8); this.G.player.shake(.18); }
+  // Holes are always cut within reach of the player: one 25-50 degrees off their bearing, others spread about
+  toll(speed, holes = 3, wide = .56, tell = 1.35) {
+    const P = this.G.player.pos, d = A.subVectors(P, this.lip).normalize().clone(), gaps = [], side = B.crossVectors(d, UP).normalize().clone(); if (side.lengthSq() < .1) side.set(1, 0, 0); const a0 = this.r() * TAU, off = lerp(.45, .85, this.r());
+    for (let i = 0; i < holes; i++) { const g = d.clone(); if (i === 0) g.applyAxisAngle(C.copy(side).applyAxisAngle(d, a0), off); else g.applyAxisAngle(C.copy(side).applyAxisAngle(d, a0 + i * TAU / holes), 1.25 + this.r() * .6); gaps.push({ d: g, a: wide }); }
+    this.kickBell(1.35); this.G.audio.play?.('enemy-charge', { pos: this.lip, gain: 1 }); this.K.shells.add({ pos: this.lip, gaps, tell, speed, max: 66, dmg: 15 * this.dmgK, color: this.vio, safe: this.cya, from: 13, onGo: () => this.strike(.5) });
+  }
+  belts(n, speed) { this.kickBell(1.2); this.G.audio.play?.('enemy-charge', { pos: this.lip }); for (let i = 0; i < n; i++) { const ax = V3(this.r() - .5, .55 + this.r() * .5, this.r() - .5).normalize(); if (i === 0) { A.subVectors(this.G.player.pos, this.lip).normalize(); ax.addScaledVector(A, -ax.dot(A)).normalize(); } this.K.shells.add({ pos: this.lip, gaps: [{ d: ax }], belt: 2.3, tell: 1.15 + i * .55, speed, max: 66, dmg: 13 * this.dmgK, color: this.gold, safe: this.gold, from: 13, onGo: () => this.strike(.8 + i * .12) }); } }
+  // The small bells answer one after another, each lighting up before it lets go of a note
+  arpeggio(gapT, n) { const live = this.bells.filter(p => p.armed && p.alive); if (!live.length) return; const G = this.G; for (let i = 0; i < Math.min(n, live.length * 2); i++) { const p = live[i % live.length]; this.seq.at(i * gapT, () => { if (!p.alive) return; p.tell = .75; G.audio.play?.('enemy-charge', { pos: p.pos, gain: .35, rate: 1.4 }); }); this.seq.at(i * gapT + .75, () => { if (!p.alive || this.state !== 'fight') return; p.chg = 2.2; A.subVectors(G.player.pos, p.pos).normalize(); G.audio.play?.('chime-ring', { pos: p.pos, gain: .6, rate: 1 + (i % 7) * .12 }); G.weapons.enemyShot?.({ pos: p.pos.clone(), dir: A.clone(), speed: 27, damage: 8 * this.dmgK, color: this.vio, size: .75, homing: .25, life: 4, kind: 'note', from: p }); }); } }
+  spray() { const G = this.G, n = 14; for (let i = 0; i < n; i++) this.seq.at(.8 + i * .07, () => { if (this.state !== 'fight') return; const a = i * 2.4, y = 1 - 2 * (i + .5) / n, s = Math.sqrt(1 - y * y); A.set(Math.cos(a) * s, y, Math.sin(a) * s); if (i % 3 === 0) A.subVectors(G.player.pos, this.core).normalize(); G.weapons.enemyShot?.({ pos: this.core.clone().addScaledVector(A, 4.6), dir: A.clone(), speed: 21, damage: 8 * this.dmgK, color: this.cya, size: .8, homing: .15, life: 5, kind: 'note', from: this.heart }); }); this.flareT = .8; G.audio.play?.('enemy-charge', { pos: this.core }); }
+  fight(dt) {
+    const outer = this.bells.filter(p => p.i < OUT && !p.done).length, inner = this.bells.filter(p => p.i >= OUT && !p.done).length;
+    if (this.phase === 1 && !outer) { this.setPhase(2); this.dropRing(0); this.bells.forEach(p => p.i >= OUT && this.arm(p)); this.next = 2.2; }
+    if (this.phase === 2 && !inner) { this.setPhase(3); this.dropRing(1); this.next = 2.8; this.seq.at(.9, () => this.shatterSkin()); this.seq.at(1.6, () => this.arm(this.heart)); }
+    if (this.heart.done) return this.die(); this.next -= dt * this.pace; if (this.next > 0) return; const k = this.step++ % 4;
+    if (this.phase === 1) { if (k % 2 === 0) { this.toll(16, 3, .60); this.next = 4.4; } else { this.arpeggio(.34, 7); this.next = 3.6; } }
+    else if (this.phase === 2) { if (k === 0) { this.belts(2, 18); this.next = 4.2; } else if (k === 2) { this.toll(18, 3, .54); this.arpeggio(.4, 4); this.next = 4.4; } else { this.arpeggio(.26, 9); this.next = 3.4; } }
+    else { if (k === 0) { this.toll(19, 3, .54, 1.2); this.seq.at(1.9, () => this.state === 'fight' && this.toll(19, 4, .56, 1.1)); this.next = 5.4; } else if (k === 2) { this.belts(3, 20); this.next = 4.8; } else { this.spray(); this.next = 3.3; } }
+  }
+  dropRing(i) { const r = this.rings[i], G = this.G, R = RINGS[i].R; r.userData.fall = .01; for (let j = 0; j < 7; j++) this.seq.at(j * .11, () => { A.set(Math.cos(j * 2.4) * R, 0, Math.sin(j * 2.4) * R).applyMatrix4(this.ringM[i]); this.boom(A, 6, this.vio, { smoke: .5 }); G.fx.shards?.(A, 14, this.vio, 22); }); }
+  shatterSkin() { const G = this.G; this.openK = .001; G.audio.play?.('shatter', { pos: this.lip, gain: 1.4 }); G.slowmo = Math.max(G.slowmo, .5); G.gfx.shock(this.lip, 60, .09, 1); for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, y = 2 + (i * 5 % 14), r = rAt(y); A.set(Math.cos(a) * r, y, Math.sin(a) * r).applyMatrix4(this.bell.matrixWorld); G.fx.shards?.(A, 16, this.vio, 26); } G.fx.flash?.(this.core, this.vio, 900, 60, .9); }
+  partDead(p) { const G = this.G; if (p === this.heart) return; this.boom(p.pos, 6.5, this.vio, { smoke: .35, debris: .4 }); G.fx.shards?.(p.pos, 34, this.vio, 24); G.audio.play?.('shatter', { pos: p.pos }); G.audio.play?.('chime-ring', { pos: p.pos, rate: .45, gain: .9 }); G.fx.ring?.(p.pos, UP, this.cya, 12, .6); }
+  pose(dt) {
+    const t = this.T, C0 = this.pivot; // the great bell swings from its yoke
+    Q.setFromAxisAngle(this.axis, this.sw); M.makeRotationFromQuaternion(Q); M2.makeTranslation(0, -H, 0); M.multiply(M2); M.setPosition(A.set(0, -H, 0).applyQuaternion(Q).add(C0).add(B.set(0, -this.fall, 0)));
+    for (const o of [this.bell, this.skin, this.spikes]) { o.matrixAutoUpdate = false; o.matrix.copy(M); o.matrixWorldNeedsUpdate = true; } this.lip.set(0, .6, 0).applyMatrix4(M); this.pos.copy(C0).add(A.set(0, -H * .55 - this.fall, 0)); this.bell.matrixWorld.copy(M);
+    Q2.setFromAxisAngle(this.axis, -this.clapA); M.makeRotationFromQuaternion(Q2); M.multiply(M2); M.setPosition(A.set(0, -H, 0).applyQuaternion(Q2).add(C0).add(B.set(0, -this.fall, 0))); this.clap.matrixAutoUpdate = false; this.clap.matrix.copy(M); this.clap.matrixWorldNeedsUpdate = true; this.core.set(0, .8, 0).applyMatrix4(M); this.heart.pos.copy(this.core); this.chain.position.copy(C0).add(A.set(0, 22.6 - H, 0));
+    RINGS.forEach((r, i) => { const o = this.rings[i], f = o.userData.fall; if (f > 0) o.userData.fall += dt; const wob = .05 + .035 * this.spin + Math.min(f, 2) * .3; Q.setFromEuler(TMP.e ||= new THREE.Euler()); TMP.e.set(Math.sin(t * .31 + i * 2) * wob, this.ringA[i], Math.cos(t * .27 + i * 3) * wob); Q.setFromEuler(TMP.e); const y = r.y - 4 * (1 - this.lift) - 5 * f * f; M.compose(A.copy(this.C).add(B.set(0, y - 1, 0)), Q, S.setScalar(1)); o.matrixAutoUpdate = false; o.matrix.copy(M); o.matrixWorldNeedsUpdate = true; this.ringM[i].copy(M); this.ringI[i].copy(M).invert(); this.matR[i].uniforms.uGone.value = clamp((f - .5) / 1.8); if (f > 2.4) o.visible = false; });
+    for (let j = 0; j < N; j++) { const p = this.bells[j], i = j < OUT ? 0 : 1, R = RINGS[i].R, k = i ? j - OUT : j, a = k / RINGS[i].n * TAU; A.set(Math.cos(a) * R, -.5, Math.sin(a) * R).applyMatrix4(this.ringM[i]); if (p.done) { hide(this.small, j); continue; } const swing = Math.sin(t * 1.9 + j * 1.3) * (.07 + .16 * Math.min(1, p.chg)); Q.setFromAxisAngle(B.set(Math.cos(a + this.ringA[i]), 0, -Math.sin(a + this.ringA[i])), swing); this.small.setMatrixAt(j, M.compose(A, Q, S.setScalar(1))); p.pos.set(0, -3.1, 0).applyMatrix4(M); }
+    S.setScalar(1); this.small.instanceMatrix.needsUpdate = true;
+  }
+  tick(dt) {
+    const G = this.G, live = this.state !== 'sleep'; this.swV += (-this.sw * 7.4 - this.swV * .55) * dt; this.sw += this.swV * dt; this.clapA = damp(this.clapA, clamp(this.sw * .5 - this.swV * .3, -.26, .26), 5, dt); this.flare = damp(this.flare, 0, 2.4, dt);
+    this.spin = damp(this.spin, live && this.state !== 'dying' ? 1 + (this.phase - 1) * .35 : 0, .8, dt); this.lift = damp(this.lift, live ? 1 : 0, .8, dt); this.lit = damp(this.lit, this.state === 'dying' ? 2.6 : live ? 1 : .12, 1, dt); RINGS.forEach((r, i) => { this.ringA[i] += r.w * this.spin * dt; });
+    if (this.openK > 0 && this.openK < 1) { this.openK = Math.min(1, this.openK + dt * 1.4); this.matG.uniforms.uGone.value = this.openK; if (this.openK >= 1) this.skin.visible = this.spikes.visible = false; } if (this.state === 'fight') this.fight(dt); if (this.state === 'dead') return;
+    this.pose(dt); const beat = G.gfx.U.uBeat.value; const dmg = 1 - this.heart.hp / this.heart.max;
+    this.mat.uniforms.uState.value.set(this.lit * (.8 + 1.6 * this.flare), 0, this.phase > 2 ? dmg * .7 : 0); this.matG.uniforms.uState.value.set(this.lit * (.75 + 1.8 * this.flare + .25 * beat), 0, this.phase > 1 ? .25 : 0); this.matC.uniforms.uState.value.set(this.lit * (this.phase > 2 ? 1.5 + this.flare : .8 + this.flare), this.heart.flash, dmg * .8); this.matR.forEach((m, i) => m.uniforms.uState.value.set(this.lit * (.9 + this.flare), 0, 0));
+    for (const p of this.bells) { p.chg = damp(p.chg, p.tell > 0 ? 3.4 : live && p.awake !== false ? (p.armed ? 1 : .45) : .1, p.tell > 0 ? 7 : 3, dt); if (p.tell > 0) { p.tell -= dt; } this.small.setColorAt(p.i, col.setRGB(p.chg, p.flash, (1 - p.hp / p.max) * .9)); if (!p.done && live) G.gfx.addLight(p.pos, this.vio, 4.5 * p.chg + 30 * p.flash, 13); if (p.done) p.chg = 0; } this.small.instanceColor.needsUpdate = true;
+    // light spills from under the bell and through its skin
+    A.copy(this.lip); A.y -= 3; G.gfx.addLight(A, this.vio, this.lit * (70 + 420 * this.flare + 40 * beat), 62, true); A.copy(this.pivot); A.y += 7; G.gfx.addLight(A, this.gold, this.lit * 60, 40); if (this.phase > 2 || this.state === 'dying') G.gfx.addLight(this.core, this.cya, 160 * this.lit + 200 * this.heart.flash, 45);
+  }
+  solid(p, r, v) {
+    if (this.phase < 3 && this.fall === 0) { A.copy(p).sub(this.lip); const y = A.y + .6; if (y > -1.4 && y < 23) { const rad = Math.hypot(A.x, A.z), R = (y < 0 ? 10.4 : y > 18.5 ? 2.4 : rAt(y) + .5) + r; if (rad < R && !(rad < R - r - 3.2 && y < 2) && rad > .01) { const nx = A.x / rad, nz = A.z / rad; p.x += nx * (R - rad); p.z += nz * (R - rad); const q = v.x * nx + v.z * nz; if (q < 0) { v.x -= nx * q * 1.2; v.z -= nz * q * 1.2; } } } }
+    RINGS.forEach((o, i) => { if (this.rings[i].userData.fall > 0) return; A.copy(p).applyMatrix4(this.ringI[i]); const rad = Math.hypot(A.x, A.z), dx = rad - o.R, d = Math.hypot(dx, A.y), R = r + .95; if (d < R && d > .01 && rad > .1) { B.set(A.x / rad * dx / d, A.y / d, A.z / rad * dx / d).transformDirection(this.ringM[i]); p.addScaledVector(B, R - d); const q = v.dot(B); if (q < 0) v.addScaledVector(B, -q * 1.2); } });
+  }
+  death() {
+    const G = this.G, s = this.seq; this.flare = 1; this.kickBell(2.2); for (let i = 0; i < 9; i++) s.at(.3 + i * .32, () => { A.set(Math.cos(i * 2.4) * 7, 2 + (i * 5) % 14, Math.sin(i * 2.4) * 7).add(this.lip); this.boom(A, 5 + i * .5, i % 2 ? this.vio : this.gold, { smoke: .5 }); G.audio.play?.('chime-ring', { pos: this.lip, rate: 1.5 - i * .12, gain: 1 }); this.kickBell(1.4 - i * .1); this.flare = 1; G.fx.beam?.(this.core, A.sub(this.core).normalize().multiplyScalar(45).add(this.core).clone(), this.vio, .5, .7); });
+    s.at(3.4, () => { this.dropT = .01; G.audio.play?.('shatter', { pos: this.lip }); }); s.at(4.4, () => { G.slowmo = .9; G.fx.flash?.(this.core, this.vio, 3200, 110, 1.6); this.boom(this.core, 24, this.vio, { debris: 2, smoke: 1.4 }); G.fx.shards?.(this.core, 90, this.vio, 44); G.fx.shards?.(this.core, 50, this.gold, 34); G.gfx.shock(this.core, 110, .13, 1.5); G.player.shake(1); }); s.at(4.55, () => { this.bell.visible = this.clap.visible = this.chain.visible = false; }); s.at(5.3, () => this.finish(this.C));
+    this.fallV = 0; const old = this.tick; this.tick = dt => { if (this.dropT && this.state === 'dying') { this.fallV += 16 * dt; this.fall += this.fallV * dt; this.mat.uniforms.uGone.value = this.matC.uniforms.uGone.value = clamp((this.phaseT - 3.5) / 1.1) * .8; } old.call(this, dt); };
+  }
+  clean() { delete this.tick; this.dropT = 0; this.matC.uniforms.uGone.value = 0; }
+}

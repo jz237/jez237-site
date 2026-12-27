@@ -1,0 +1,1 @@
+export class Events { constructor() { this.m = {}; } on(n, f) { (this.m[n] ||= []).push(f); return () => { this.m[n] = this.m[n].filter(x => x !== f); }; } emit(n, d) { for (const f of this.m[n] || []) try { f(d); } catch (e) { console.error('event ' + n, e); } } }
