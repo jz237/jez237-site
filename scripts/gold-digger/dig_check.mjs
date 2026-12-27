@@ -54,7 +54,7 @@ const t0 = Date.now();
 }
 
 // ------------------------------------------------------------------ the browser
-const browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--use-angle=d3d11', '--ignore-gpu-blocklist'] });
+const browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--use-angle=d3d11', '--ignore-gpu-blocklist', ...(process.env.LOWGPU ? ['--force_low_power_gpu'] : [])] });
 for (const phone of [false, true]) {
   const ctx = await browser.newContext(phone ? { viewport: { width: 412, height: 732 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : { viewport: { width: 960, height: 540 } });
   await ctx.route('**/game-scores.jez237.workers.dev/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));

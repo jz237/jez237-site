@@ -5,7 +5,7 @@
 // (mirrored at random), then hazards, creatures and loot are scattered by the RAMP numbers for this level.
 // Everything is deterministic from (seed, depth, level). Boss lairs are separate hand-shaped arenas.
 // Tile rows here are world rows: y = 0 is the bottom of the map. Templates are written top-down.
-import { T, RAMP, LEVELS, RELICS, FOSSILS, WONDERS, NOTES, GEMS, LOOT, STRATA } from './config.js?v=25';
+import { T, RAMP, LEVELS, RELICS, FOSSILS, WONDERS, NOTES, GEMS, LOOT, STRATA } from './config.js?v=26';
 
 export const RW = 16, RH = 12, BORDER = 2;
 
@@ -619,6 +619,7 @@ function tryGenerate(o) {
       for (let y = r2.y0 + 3; y < r2.y0 + 7; y++) setT(M, r2.x0 + 12, y, T.HARD);
       M.spawns.kegs.push({ x: r2.x0 + 5.5, y: r2.y0 + 3 });
     }
+    M.spawns.loot = M.spawns.loot.filter((l) => l.hidden || ![T.ROCK, T.SOFT, T.HARD].includes(getT(M, Math.floor(l.x), Math.floor(l.y))));   // (nothing buried in either)
   }
   // loot, keys and finds rest on whatever is below them (a floor, a plank, a ladder top or the water)
   const settle = (o) => {

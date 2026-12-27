@@ -13,7 +13,7 @@ const base = process.argv[2] || 'http://127.0.0.1:8795/games/2026-11-07/gold-dig
 let fail = 0;
 const ok = (c, m) => { console.log(`${c ? 'PASS' : 'FAIL'}  ${m}`); if (!c) fail++; return c; };
 const t0 = Date.now();
-const browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--use-angle=d3d11', '--ignore-gpu-blocklist'] });
+const browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--use-angle=d3d11', '--ignore-gpu-blocklist', ...(process.env.LOWGPU ? ['--force_low_power_gpu'] : [])] });
 for (const phone of [false, true]) {
   const ctx = await browser.newContext(phone ? { viewport: { width: 412, height: 732 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : { viewport: { width: 960, height: 540 } });
   await ctx.route('**/game-scores.jez237.workers.dev/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));

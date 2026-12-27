@@ -2,16 +2,16 @@
 // checks reproduce a run exactly. No rendering, no Math.random: every random number comes from W.rs.
 // Events for sound, effects and the HUD go into W.ev and are drained by the game each frame.
 import { T, SOLID, PHYS, TOOLS, STEP, PICK_HP, BLASTABLE, DIG, LOOT, GEMS, START, LIFE_EVERY, LEVELS, DEPTHS, BIOMES, BOSSES,
-  rampAt, endlessRamp, applyDiff, DIFFICULTY } from './config.js?v=25';
-import { tileAt, solidT, makeBody, stepBody, fallHurt, boxOverlapsTile, EPS } from './physics.js?v=25';
-import { generate, bossArena, makeMap, hash, findName } from './levelgen.js?v=25';
-import { validateLevel } from './nav.js?v=25';
-import { updateBoss, makeBoss, bossHit } from './boss.js?v=25';
-import { hoardArena, makeHoard, stepHoard, HOARD } from './dragon.js?v=25';
-import { stepZip } from './zip.js?v=25';
-import { stepHook } from './hook.js?v=25';
-import { onIce, snowHit, crackIce, FROZEN } from './winter.js?v=25';
-import { placeThings, updateThings, strikeThings, blastThings, loosen, useThing, goldGain, finishJobs, modRamp, lampNear } from './things.js?v=25';
+  rampAt, endlessRamp, applyDiff, DIFFICULTY } from './config.js?v=26';
+import { tileAt, solidT, makeBody, stepBody, fallHurt, boxOverlapsTile, EPS } from './physics.js?v=26';
+import { generate, bossArena, makeMap, hash, findName } from './levelgen.js?v=26';
+import { validateLevel } from './nav.js?v=26';
+import { updateBoss, makeBoss, bossHit } from './boss.js?v=26';
+import { hoardArena, makeHoard, stepHoard, HOARD } from './dragon.js?v=26';
+import { stepZip } from './zip.js?v=26';
+import { stepHook } from './hook.js?v=26';
+import { onIce, snowHit, crackIce, FROZEN } from './winter.js?v=26';
+import { placeThings, updateThings, strikeThings, blastThings, loosen, useThing, goldGain, finishJobs, modRamp, lampNear } from './things.js?v=26';
 
 export { STEP };
 export const rnd = (W) => { W.rs = (W.rs + 0x6D2B79F5) >>> 0; let t = W.rs; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -61,7 +61,7 @@ export function makeWorld(o) {
     dead: false, deadT: 0, cause: '', input: { mx: 0, my: 0, jump: false, pick: false, dyn: false, flare: false, use: false }, prev: {}, inCage: true, lastHitT: -9,
     perks: (c.perks || []).slice(0, 2),
   });
-  if (P.perks.includes('spareflare')) P.flares = Math.min(P.flareMax, P.flares + 1);
+  if (P.perks.includes('spareflare')) P.flares = Math.max(P.flares, Math.min(P.flareMax, P.flares + 1));
   P.oil = Math.min(P.oilMax, c.oil ?? P.oilMax);
   W.players = [P];
   // spawn the level's things
@@ -134,7 +134,7 @@ export function addScore(W, v, x, y) {
 const setTile = (W, x, y, t) => { const M = W.M; if (x < 0 || y < 0 || x >= M.w || y >= M.h) return; M.tiles[y * M.w + x] = t; M.hp[y * M.w + x] = 0; W.tilesDirty = (W.tilesDirty || 0) + 1; };
 
 export function hurt(W, P, n, cause, sx, sy) {
-  if (P.dead || P.inv > 0 || P.inCage || P.ride || W.clear) return false;
+  if (P.dead || P.inv > 0 || P.inCage || P.ride || W.clear || (W.boss && W.boss.dead)) return false;   // (nothing can take a beaten guardian away from you)
   if (P.helmet > 0 && n < 50) {
     P.helmet--; P.inv = PHYS.inv * 0.8;
     ev(W, 'helmet', { x: P.x, y: P.y + 1.6 });
@@ -154,13 +154,13 @@ function knock(P, sx, f) {
   P.vx = d * PHYS.knock * f; P.vy = Math.max(P.vy, 5 * f); P.ground = false; P.peakY = P.y + 1.5;
 }
 function die(W, P, cause) {
-  if (P.dead) return;
+  if (P.dead || (W.boss && W.boss.dead)) return;
   P.dead = true; P.deadT = 0; P.hp = 0; P.cause = cause; W.stats.deaths++;
   P.state = 'walk'; P.vx *= 0.3;
   ev(W, 'death', { x: P.x, y: P.y, cause, n: W.n });
 }
 function respawn(W, P) {
-  W.lives--;
+  W.lives--; if (W.lives < 0 && W.boss && W.boss.dead) W.lives = 0;   // (you both went down, but the guardian went first)
   if (W.lives < 0) { W.lives = 0; W.over = true; ev(W, 'gameover', { n: W.n }); return; }
   Object.assign(P, makeBody(W.cp.x, W.cp.y + 0.05), { dead: false, deadT: 0, hp: P.maxHp, inv: 2.2, darkT: 0, pickT: 0, throwT: 0, hook: null, zip: null });
   P.oil = Math.max(P.oil, P.oilMax * 0.6);
@@ -231,7 +231,7 @@ export function step(W, dt = STEP) {
       if (!P.pickHit && P.pickT <= PHYS.pickT - PHYS.pickHitT) { P.pickHit = true; pickStrike(W, P); }
     }
     // back to the last camp (pause menu, or the autopilot when it is trapped): a recorded input, so replays agree
-    if (edge('camp') && !W.boss) { Object.assign(P, makeBody(W.cp.x, W.cp.y + 0.05), { inv: 1.5, pickT: 0, throwT: 0, hook: null, zip: null }); ev(W, 'tocamp', { x: P.x, y: P.y }); P.prev = { ...I }; return; }
+    if (edge('camp') && !W.boss && !W.hoard) { Object.assign(P, makeBody(W.cp.x, W.cp.y + 0.05), { inv: 1.5, pickT: 0, throwT: 0, hook: null, zip: null }); ev(W, 'tocamp', { x: P.x, y: P.y }); P.prev = { ...I }; return; }
     // dynamite and flares
     P.throwT = Math.max(0, P.throwT - dt);
     if (edge('dyn') && P.dyn > 0 && P.throwT <= 0) {
@@ -410,6 +410,16 @@ function pickStrike(W, P) {
   ev(W, 'miss', { x: sx, y: sy });
 }
 
+// the Claim Race: rock the other digger broke is simply gone here too, and whatever was in it went with them
+export function rivalBreak(W, x, y) { const t = tileAt(W.M, x, y); if (!SOLID[t]) return; if (BLASTABLE[t] || t === T.DOOR || (t === T.ROCK && !W.M.bed[y * W.M.w + x])) breakTile(W, x, y, 'rival'); else { setTile(W, x, y, T.AIR); ev(W, 'break', { x: x + 0.5, y: y + 0.5, t, how: 'rival' }); } }
+// a blow that costs gold, not hearts: some of it flies out of the pockets, in the cave Wc, for anybody to pick up
+export function raceHit(W, P, sx, Wc, f = 1, share = 1) {
+  if (P.dead || P.inCage || P.inv > 0 || W.clear) return 0; const v = Math.min(W.score, Math.round((150 + W.score * 0.1) * f / 25) * 25, 2000);
+  W.score -= v; P.inv = Math.max(P.inv, 1.2); P.hook = P.zip = null; knock(P, sx, 0.8); const mul = (DIFFICULTY[W.diff] || DIFFICULTY.normal).score, n = v ? 5 : 0;
+  for (let k = 0; k < n; k++) Wc.loot.push({ id: Wc.uid++, k: 'gold', x: P.x, y: P.y + 1, vx: rr(Wc, -4, 4), vy: rr(Wc, 4, 7), v: Math.max(5, Math.round(v * share / n / mul / 5) * 5), fly: true, got: false, t: 0, ex: 1 });
+  ev(Wc, 'rivalhit', { x: P.x, y: P.y + 1.2, v, me: W === Wc }); return v;
+}
+
 function breakTile(W, x, y, how) {
   const M = W.M, t = tileAt(M, x, y);
   if (!BLASTABLE[t] && t !== T.DOOR && !(t === T.ROCK && !M.bed[y * M.w + x])) return;
@@ -421,22 +431,23 @@ function breakTile(W, x, y, how) {
   for (const c of W.crawlers) if (!c.dead && Math.floor(c.x) === x && Math.floor(c.y + 0.01) - 1 === y) { c.fall = true; c.vy = 0; }
   for (const l of W.loot) if (!l.got && !l.fly && Math.abs(l.x - (x + 0.5)) < 0.8 && Math.floor(l.y + 0.01) - 1 === y) { l.fly = true; l.vx = l.vx || 0; l.vy = 0; l.t = 0.35; l.rest = false; }
   loosen(W, x, y);
-  if (t === T.VEIN) {
+  const rv = how === 'rival';
+  if (t === T.VEIN && !rv) {
     if (W.tally) W.tally.veins++;
     const n = 2 + Math.floor(rnd(W) * 3) + (W.players[0].perks.includes('luckypick') ? 1 : 0);
     for (let k = 0; k < n; k++) W.loot.push({ id: W.uid++, k: 'gold', x: x + 0.5, y: y + 0.3, vx: rr(W, -2.5, 2.5), vy: rr(W, 2, 5), v: Math.round(rr(W, 40, 90) / 5) * 5, fly: true, got: false, t: 0, ex: 1 });
   }
-  if (t === T.GEMV) {
+  if (t === T.GEMV && !rv) {
     const g = Math.floor(rnd(W) * GEMS.length);
     W.loot.push({ id: W.uid++, k: 'gem', gem: g, x: x + 0.5, y: y + 0.3, vx: rr(W, -1.5, 1.5), vy: 4, v: GEMS[g].v, fly: true, got: false, t: 0 });
   }
   if (t === T.FOSSIL) {
-    for (const f of W.finds) if (f.kind === 'fossil' && !f.got && Math.floor(f.x) === x && Math.floor(f.y) === y) gotFind(W, f, W.players[0]);
+    for (const f of W.finds) if (f.kind === 'fossil' && !f.got && Math.floor(f.x) === x && Math.floor(f.y) === y) rv ? f.got = true : gotFind(W, f, W.players[0]);
   }
-  if (t === T.SOFT) for (const f of W.finds) if (f.kind === 'cache' && !f.got && Math.floor(f.x) === x && Math.floor(f.y) === y) gotFind(W, f, W.players[0]);
+  if (t === T.SOFT) for (const f of W.finds) if (f.kind === 'cache' && !f.got && Math.floor(f.x) === x && Math.floor(f.y) === y) rv ? f.got = true : gotFind(W, f, W.players[0]);
   // a broken seal on a vault: the room behind is a secret
   if ((t === T.SOFT || t === T.HARD) && !W.secretAt) W.secretAt = {};
-  if (t === T.SOFT || t === T.HARD || t === T.DOOR) secretAt(W, x, y);
+  if (!rv && (t === T.SOFT || t === T.HARD || t === T.DOOR)) secretAt(W, x, y);
   // what stood on it may fall (stalactites hang from it, loot lies on it)
   for (const s of W.stalac) if (s.st === 'idle' && Math.floor(s.x) === x && Math.floor(s.y0) === y) { s.st = 'fall'; s.vy = 0; }
 }

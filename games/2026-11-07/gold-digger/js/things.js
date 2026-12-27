@@ -2,13 +2,13 @@
 // crystals, an ore chute, a shrine, the mole trader, a mine cart, geodes, power-ups, a will-o'-the-wisp, a fishing
 // rod, contracts and level events. Plain data in W.things, stepped with the simulation, so replays stay exact.
 // Everything random here draws from its own stream (W.trs): adding a crate never moves a bat.
-import { T, PHYS, LOOT, DIFFICULTY } from './config.js?v=25';
-import { CRITTERS, CRITTERS_PER, MINERALS, FISH, BUFFS, BUFF_KEYS, WARES, SIGNS, MOLE_LINES, JOBS, EVENTS, COMBO_T, comboMul, FOLK } from './content.js?v=25';
-import { tileAt, solidT, standable, fallHurt } from './physics.js?v=25';
-import { slotX, cupPrize, dealCups, guessCup, stepCups } from './cups.js?v=25';
-import { placeZip, startZip } from './zip.js?v=25';
-import { placeWinter, stepWinter, snowmanHit, lightTree, FROZEN } from './winter.js?v=25';
-import { buildNav, search, pathTo, nodeAt, K_STAND } from './nav.js?v=25';
+import { T, PHYS, LOOT, DIFFICULTY } from './config.js?v=26';
+import { CRITTERS, CRITTERS_PER, MINERALS, FISH, BUFFS, BUFF_KEYS, WARES, SIGNS, MOLE_LINES, JOBS, EVENTS, COMBO_T, comboMul, FOLK } from './content.js?v=26';
+import { tileAt, solidT, standable, fallHurt } from './physics.js?v=26';
+import { slotX, cupPrize, dealCups, guessCup, stepCups } from './cups.js?v=26';
+import { placeZip, startZip } from './zip.js?v=26';
+import { placeWinter, stepWinter, snowmanHit, lightTree, FROZEN } from './winter.js?v=26';
+import { buildNav, search, pathTo, nodeAt, K_STAND } from './nav.js?v=26';
 
 const trnd = (W) => { W.trs = (W.trs + 0x6D2B79F5) >>> 0; let t = W.trs; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const tr = (W, a, b) => a + (b - a) * trnd(W);
@@ -283,14 +283,15 @@ export function goldGain(W, l, P) {
 // a lodestone (or its power-up) draws loose gold in
 export function magnetStep(W, P, dt) {
   const lv = P.up.magnet || 0, r = P.buffs.magnet ? 6 : lv ? 1.6 + lv * 0.9 : 0;
-  if (!r) return;
-  const px = P.x, py = P.y + 0.7;
+  const px = P.x, py = P.y + 0.7, drop0 = (l) => { if (l.pull) { l.pull = 0; l.fly = true; l.vx = l.vy = 0; l.t = 0.45; l.rest = false; } };   // (let go of, it falls)
   for (const l of W.loot) {
+    if (!r) { if (!l.got) drop0(l); continue; }
     if (l.got || (l.k !== 'gold' && l.k !== 'gem') || (l.fly && l.t < 0.45)) continue;
     const dx = px - l.x, dy = py - (l.y + 0.3), d = Math.hypot(dx, dy);
-    if (d > r || d < 0.2 || solidT(W.M, Math.floor((l.x + px) / 2), Math.floor((l.y + 0.3 + py) / 2))) continue;
-    const s = Math.min(d, (5 + (r - d) * 2.4) * dt);
-    l.x += dx / d * s; l.y += dy / d * s; l.fly = false; l.pull = 1;
+    if (d > r || d < 0.2 || solidT(W.M, Math.floor((l.x + px) / 2), Math.floor((l.y + 0.3 + py) / 2))) { drop0(l); continue; }
+    const s = Math.min(d, (5 + (r - d) * 2.4) * dt), nx = l.x + dx / d * s, ny = l.y + dy / d * s;
+    if (solidT(W.M, Math.floor(nx), Math.floor(ny)) && !solidT(W.M, Math.floor(l.x), Math.floor(l.y))) { drop0(l); continue; }
+    l.x = nx; l.y = ny; l.fly = false; l.pull = 1;
   }
 }
 function giveBuff(W, P, k, api, x, y) {
@@ -494,7 +495,7 @@ export function useThing(W, P, api) {
   }
   if (q.k === 'ware') {
     const w = t.wares[q.i];
-    if ((w.k === 'heart' && P.hp >= P.maxHp) || (w.k === 'dyn' && P.dyn >= P.dynMax) || (w.k === 'flare' && P.flares >= P.flareMax) || (w.k === 'map' && (W.mapFound || !W.finds.some((f) => f.kind === 'cache' && !f.got)))) { api.ev(W, 'noneed', { x: q.x, y: q.y + 1.4 }); return true; }
+    if ((w.k === 'heart' && P.hp >= P.maxHp) || (w.k === 'dyn' && P.dyn >= P.dynMax) || (w.k === 'flare' && P.flares >= P.flareMax) || (w.k === 'oil' && P.oil >= P.oilMax - 1) || (w.k === 'map' && (W.mapFound || !W.finds.some((f) => f.kind === 'cache' && !f.got)))) { api.ev(W, 'noneed', { x: q.x, y: q.y + 1.4 }); return true; }
     if (!pay(w.cost)) return true;
     w.sold = true; W.tally.wares++;
     if (w.k === 'oil') P.oil = Math.min(P.oilMax, P.oil + 50);
@@ -695,7 +696,8 @@ export function updateThings(W, dt, P, api) {
   }
   // a gilded creature pays out, however it went
   if (W.n % 6 === 0) for (const list of [W.crawlers, W.bats]) for (const c of list) if (c.gilt === 1 && (c.dead || c.st === 'dead')) {
-    c.gilt = 2; W.tally.gilt++; spill(W, c.x, c.y + 0.2, 9, 130 + 25 * Math.min(4, W.biome), 7); gemDrop(W, c.x, c.y + 0.2); const pts = api.addScore(W, 1000, c.x, c.y); api.ev(W, 'gilt', { x: c.x, y: c.y + 0.5, v: pts });
+    const gy = solidT(M, Math.floor(c.x), Math.floor(c.y + 0.5)) ? c.y - 0.5 : c.y + 0.2;   // (a bat hangs right under the rock)
+    c.gilt = 2; W.tally.gilt++; spill(W, c.x, gy, 9, 130 + 25 * Math.min(4, W.biome), 7); gemDrop(W, c.x, gy); const pts = api.addScore(W, 1000, c.x, c.y); api.ev(W, 'gilt', { x: c.x, y: c.y + 0.5, v: pts });
   }
   for (const t of W.things) {
     if (t.st === 'gone') { t.t += dt; continue; }

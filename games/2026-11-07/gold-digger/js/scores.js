@@ -18,7 +18,8 @@ export const KINDS = {
   daily: { name: 'DAILY DIG', row: (r) => '★'.repeat(Math.max(0, Math.min(3, r.level || 0))) },
   rush: { name: 'BOSS RUSH', diff: true, show: (s) => clock((RUSH0 - s) / 10), row: () => 'ALL FIVE' },
   hoard: { name: "DRAGON'S HOARD", diff: true, row: (r) => (r.level ? "THE KING'S CHEST" : r.phase ? 'GOT AWAY' : 'SINGED') },
-  frost: { name: 'FROZEN MINE', diff: true, row: (r) => (r.level ? (r.level > 4 ? 'THE KING IS DOWN' : r.level === 4 ? 'THE SNOW KING' : 'LEVEL ' + r.level) + (r.phase ? ` · ${r.phase} GIFTS` : '') : '') },
+  frost: { name: 'FROZEN MINE', diff: true, row: (r) => (r.level ? (r.level > 4 ? 'THE KING IS DOWN' : r.level === 4 ? 'THE SNOW KING' : 'LEVEL ' + r.level) + (r.phase ? ` · ${r.phase} GIFT${r.phase === 1 ? '' : 'S'}` : '') : '') },
+  race: { name: 'CLAIM RACE', diff: true, row: (r) => (r.level >= 5 ? 'ALL FIVE BEATEN' : `BEAT ${r.level || 0} OF 5`) },
   cart: { name: 'CART RIDE', show: (s) => s.toLocaleString() + ' M', row: () => '' },
 };
 export const rushScore = (t) => Math.max(1, RUSH0 - Math.round(t * 10));

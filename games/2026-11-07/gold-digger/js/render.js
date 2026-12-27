@@ -3,25 +3,26 @@
 // Lights are a FIXED set (helmet spot with shadows, a fill, a hemisphere and a pool of point lights that are
 // re-aimed every frame at the nearest flares, fires, lanterns, crystals and lava): their number never changes,
 // so no material ever recompiles mid-game.
-import { buildHoard, hoardLights } from './hoardview.js?v=25';
-import { buildWinter, FROST_LOOKS, king, animKing } from './winterview.js?v=25';
+import { buildHoard, hoardLights } from './hoardview.js?v=26';
+import { RIVALS, RIVAL0 } from './rival.js?v=26';
+import { buildWinter, FROST_LOOKS, king, animKing } from './winterview.js?v=26';
 import * as THREE from '../vendor/three.module.min.js';
-import { T, SOLID, PHYS, TOOLS, GEMS, BIOMES, variantOf } from './config.js?v=25';
-import { Cave, rockMaterial } from './cavemesh.js?v=25';
-import { rockTextures, spriteTextures, waterTextures } from './textures.js?v=25';
-import { FX, CALM } from './fx.js?v=25';
-import { Post } from './post.js?v=25';
-import * as MD from './models.js?v=25';
-import { buildDecor, bake } from './decor.js?v=25';
-import { Digger, cloneBody, loadDiggerAsset } from './digger.js?v=25';
-import { FOLK } from './content.js?v=25';
-import { buildDetail } from './detail.js?v=25';
-import { buildLiving } from './living.js?v=25';
-import { buildLoose } from './loose.js?v=25';
-import { protos as rockProtos } from './detail.js?v=25';
-import { prebuild, ThingViews, Portraits } from './thingviews.js?v=25';
-import * as M2 from './models2.js?v=25';
-import { spikeMesh } from './drips.js?v=25';
+import { T, SOLID, PHYS, TOOLS, GEMS, BIOMES, variantOf } from './config.js?v=26';
+import { Cave, rockMaterial } from './cavemesh.js?v=26';
+import { rockTextures, spriteTextures, waterTextures } from './textures.js?v=26';
+import { FX, CALM } from './fx.js?v=26';
+import { Post } from './post.js?v=26';
+import * as MD from './models.js?v=26';
+import { buildDecor, bake } from './decor.js?v=26';
+import { Digger, cloneBody, loadDiggerAsset } from './digger.js?v=26';
+import { FOLK } from './content.js?v=26';
+import { buildDetail } from './detail.js?v=26';
+import { buildLiving } from './living.js?v=26';
+import { buildLoose } from './loose.js?v=26';
+import { protos as rockProtos } from './detail.js?v=26';
+import { prebuild, ThingViews, Portraits } from './thingviews.js?v=26';
+import * as M2 from './models2.js?v=26';
+import { spikeMesh } from './drips.js?v=26';
 
 export function pickQuality(name) {
   const mobile = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad/i.test(navigator.userAgent);
@@ -246,16 +247,27 @@ export class Renderer {
 
   // the realistic digger (a skinned, motion-captured body); the old built digger stands in if it fails to load
   async loadDigger() {
-    try { this.digGltf = await loadDiggerAsset('assets/digger.glb?v=25'); this.digProto = cloneBody(this.digGltf.scene); this.miners = new Map(); } catch (e) { console.warn('digger asset', e); }
+    try { this.digGltf = await loadDiggerAsset('assets/digger.glb?v=26'); this.digProto = cloneBody(this.digGltf.scene); this.miners = new Map(); } catch (e) { console.warn('digger asset', e); }
   }
   // one of the lost miners (made once each, then kept)
   miner(who) {
     if (!this.digProto) { const d = make('digger'); return { root: obj(d), update(dt, S) { this.root.position.set(S.x, S.y, S.z || 0); this.root.rotation.y = S.face > 0 ? 0 : Math.PI; } }; }
     let m = this.miners.get(who); if (m) return m;
+    if (who >= RIVAL0) {   // a rival of the Claim Race: pick in hand
+      const V = RIVALS[who - RIVAL0]; m = new Digger(this.digGltf, MD.minerGear(), { ...V, pick: true }, cloneBody(this.digProto)); m.root.scale.setScalar(V.size); m.root.traverse((o) => { if (o.isMesh) o.geometry.userData.shared = true; }); this.miners.set(who, m); return m;
+    }
     const F = FOLK[who], hairs = [0x3a2618, 0x7a3a1a, 0x1c1614, 0xb08a4a, 0x8a8478];
     m = new Digger(this.digGltf, MD.minerGear(), { cloth: F[4], helmet: F[5], beard: F[6], hair: hairs[who % 5], scarf: [0xa8322a, 0x2a6a8a, 0xc89a3a, 0x3a7a4a][who % 4], pick: F[1] === 'brawn' }, cloneBody(this.digProto));
     m.root.scale.setScalar([0.96, 0.92, 1.07, 0.98, 0.93, 0.97, 0.95, 1, 1.09, 0.91, 0.99, 0.93, 1.02, 0.92, 1][who]); m.root.traverse((o) => { if (o.isMesh) o.geometry.userData.shared = true; });
     this.miners.set(who, m); return m;
+  }
+  // the rival of the Claim Race, in the same cave; null puts them away
+  rival(V, W, dt) {
+    const d = V && this.miner(RIVAL0 + V.k); if (this.rivalD && this.rivalD !== d) this.rivalD.root.removeFromParent(); this.rivalD = d; this.rivalAt = null; if (!V) return;
+    const S = V.pose(W.M), out = V.done || V.whistle; if (d.root.parent !== this.scene) this.scene.add(d.root);
+    V.gone = Math.max(0, Math.min(1, (V.gone || 0) + (out ? dt : -dt * 4))); d.root.visible = V.gone < 1; if (!d.root.visible) return; if (out) S.y += V.gone * V.gone * 5;   // (up and away on the lift)
+    this.rivalAt = S; d.update(dt, S);
+    if (S.stun && d.body) { d.root.rotation.z = Math.sin(this.time * 9) * 0.07; if (Math.random() < dt * 16) this.fx.glint(S.x + Math.cos(this.time * 7) * 0.4, S.y + 2, 0.2, 0.45, [2, 1.6, 0.5]); } else if (d.body) d.root.rotation.z = 0;
   }
   makePlayer() {
     if (this.digGltf) {
@@ -1231,6 +1243,7 @@ export class Renderer {
     if (W.boss && this.boss && W.boss.kind === 'king') cand.push({ key: 'boss', x: W.boss.x + W.boss.face * 2.2, y: W.boss.y + 4.2, z: 3.2, col: [0.55, 0.8, 1], int: 26, range: 13, pri: 8 });
     if (W.boss && this.boss && W.boss.kind === 'warden') cand.push({ key: 'boss', x: W.boss.x, y: W.M.arena.floorY + 3, z: 1, col: [0.7, 0.45, 1], int: 8, range: 12, pri: 8 });
     this.things.lights(W, cand);
+    if (this.rivalAt) cand.push({ key: 'rival', x: this.rivalAt.x, y: this.rivalAt.y + 1.7, z: 1.1, col: [1, 0.78, 0.5], int: 9, range: 8, pri: 7 });
     for (const e of this.emitters) { if (e.int > 0) cand.push(e); }
     for (const c of cand) { const d2 = (c.x - cx) ** 2 + (c.y - cy) ** 2; c.score = (c.pri + 1) / (1 + d2 / 120); }
     cand.sort((a, b) => b.score - a.score);

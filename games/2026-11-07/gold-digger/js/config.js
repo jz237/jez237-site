@@ -1,6 +1,6 @@
 // Gold Digger: every tunable in one place. The simulation (sim.js), the level generator (levelgen.js) and the
 // autopilot (ai.js) read only from here, so the Node checks and the browser agree exactly.
-export const VERSION = '2.3.1';
+export const VERSION = '2.4.0';
 export const STEP = 1 / 120;
 
 // ------------------------------------------------------------------ tiles (1 m cells, row 0 = bottom)
@@ -261,6 +261,7 @@ export const REWARDS = [
   { key: 'dog-coal', kind: 'dog', coat: 1, name: 'COAL', col: 0x26221f, how: 'Dig up 5 buried treasures with your dog', need: (j) => [Math.min((j.life || {}).dog || 0, 5), 5] },
   { key: 'dog-spot', kind: 'dog', coat: 3, name: 'DOMINO', col: 0xf0ece4, how: 'Bring home 3 lost miners', need: (j) => [Math.min((j.folk || []).length, 3), 3] },
   { key: 'dog-snow', kind: 'dog', coat: 2, name: 'SNOWBALL', col: 0xe4e2dc, how: 'Finish 5 building stages in your camp', need: (j) => [Math.min(j.built || 0, 5), 5] },
+  { key: 'pick-baron', kind: 'pick', name: 'THE BLACK PICK', how: 'Beat all five rivals in one Claim Race', need: (j) => [Math.min((j.life || {}).rivals || 0, 5), 5], mat: { color: 0x101014, metalness: 1, roughness: 0.16, emissive: 0x3a2600 } },
   { key: 'gentle', kind: 'perk', name: 'GENTLE HANDS', desc: 'Critters no longer run from you', how: 'Catch 5 kinds of cave critter', need: (j) => [(j.critter || []).length, 5] },
   { key: 'haggler', kind: 'perk', name: 'HAGGLER', desc: 'The mole trader takes a quarter off', how: 'Finish 10 contracts', need: (j) => [Math.min(j.jobs || 0, 10), 10] },
   { key: 'longstreak', kind: 'perk', name: 'LONG STREAK', desc: 'Gold streaks last twice as long', how: 'Finish 20 contracts', need: (j) => [Math.min(j.jobs || 0, 20), 20] },
@@ -286,5 +287,6 @@ export const MEDALS = [
   ['hoard1', 'LIGHT FINGERS', 'Leave the Dragon\'s Hoard with 10,000 gold or more'], ['hoard2', 'NOT A SOUND', 'Take the king\'s chest and leave without waking the dragon'], ['cupall', 'SHARP EYES', 'Win all three rounds of the cup game'], ['cups12', 'PETE\'S RUIN', 'Find the nugget 12 times'], ['zip10', 'WHEEE', 'Ride 10 zip lines'], ['hook50', 'SWINGING', 'Haul yourself up on the grappling hook 50 times'], ['outrun1', 'NOT A SCRATCH', 'Take an idol and get away from the boulder unhurt'], ['dog10', 'GOOD DOG', 'Dig up 10 buried treasures with your dog'],
   ['cartclean', 'WHITE KNUCKLES', 'Finish a cart ride without a bump'], ['cart2k', 'END OF THE LINE', 'Ride a runaway cart 2,000 metres'],
   ['camp6', 'FOUNDER', 'Put up all six buildings in your camp'], ['camp18', 'BOOM TOWN', 'Finish every building in your camp'],
+  ['race1', 'CLAIM STAKED', 'Beat a rival in the Claim Race'], ['race5', 'BEST PICK IN THE VALLEY', 'Beat all five rivals in one Claim Race'], ['wallop', 'SHAKEDOWN', 'Knock 10,000 gold out of rivals'],
   ['lamps50', 'LAMPLIGHTER', 'Light 50 old lanterns'], ['smash200', 'BULL IN A MINE', 'Smash 200 crates, barrels and urns'],
 ];

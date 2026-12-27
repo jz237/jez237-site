@@ -17,7 +17,7 @@ const ONLY = (process.env.ONLY || '').split(',').filter(Boolean), want = (k) => 
 let fail = 0;
 const ok = (c, m) => { console.log(`${c ? 'PASS' : 'FAIL'}  ${m}`); if (!c) fail++; return c; };
 const errors = [], posts = [], t0 = Date.now();
-const browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
+const browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--use-angle=d3d11', '--ignore-gpu-blocklist', ...(process.env.LOWGPU ? ['--force_low_power_gpu'] : []), '--autoplay-policy=no-user-gesture-required'] });
 async function open(viewport = { width: 1280, height: 720 }, touch = false) {
   const ctx = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch });
   await ctx.route('**/game-scores.jez237.workers.dev/**', (r) => {

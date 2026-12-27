@@ -9,8 +9,10 @@ Game: `games/2026-11-07/gold-digger/` (three.js, plain ES modules, every local i
 | `replay_check.mjs [runs]` | records autopilot runs, replays clips around deaths/random ticks, compares the world exactly |
 | `autopilot_check.mjs [minutes]` | demo autopilot plays the whole campaign like AI PLAYTHROUGH (store buys, retries) |
 | `console_check.mjs [baseUrl]` | headless Edge: `?test=1` self-test, frames of every depth/guardian, phone layouts, demo, playthrough→store→depth 2, game over initials, shader programs flat, no console errors, no score POSTs (`ONLY=test,frames,demo,playthrough,title`) |
-| `score_check.mjs` | headless Edge against the real `workers/game-scores` code in memory: saving by touch and keyboard, no network, a busy service, quitting, all seven kinds of board |
+| `score_check.mjs` | headless Edge against the real `workers/game-scores` code in memory: saving by touch and keyboard, no network, a busy service, quitting, all eight kinds of board |
 | `rules_check.mjs` | Node, seconds: rules that once went wrong (hoard lift, gated vaults, event promises, hearts after a guardian, mushrooms, the gold medal, the hook) |
+| `menu_check.mjs a` and `b` | headless Edge: every menu by keyboard and gamepad, keys that must not act twice, map, replay, clickable prompt, after the last level |
+| `race_check.mjs [caves]` | Node: the Claim Race: one cave for two, blows that cost gold, the whistle, heats won by a careful digger |
 | `screens_check.mjs` | headless Edge: double presses, gamepad reach, sounds left running, REDUCED flashes, graphics memory between screens |
 | `float_check.mjs [baseUrl]` | headless Edge, every level at high (sculpted) + medium (phone) quality: every prop's feet (rock pieces, drips, living growth, settled props' contact points via `globalThis.__gdAudit`) within 3 cm of the DRAWN rock, kickables on the floor, the exact surface query agrees with a THREE raycast, the digger's soles on the floor |
 | `dig_check.mjs [baseUrl]` | the physical cave: in the sim five blows open plain rock, bedrock only clinks, a beetle whose floor goes drops; in headless Edge (high + medium) blows dent the drawn rock and the dents go with the cell, rubble and knocked lane props come to rest ON the drawn floor within 5 s, blasting the rock under a prop drops it onto the floor below, nothing leaves the world, no new shader programs, no page errors |
@@ -18,6 +20,8 @@ Game: `games/2026-11-07/gold-digger/` (three.js, plain ES modules, every local i
 
 Serve the repo root without caching (the browser otherwise keeps old `?v=` modules), e.g. a tiny no-store `http.server`
 on port 8795, then `node scripts/gold-digger/console_check.mjs`.
+
+`LOWGPU=1` runs the browser checks on the processor's own graphics; use it when the big card is full (tabs then crash with "Target crashed").
 
 Test hooks: `window.__gd` (`tick(n, dt, draw)`, `startCampaign(depth, {level, auto, seed})`, `W`, `G`, `R`).
 `?fixed` stops the real-time loop (drive it with `tick`), `?noscores`/`?test`/`?fixed`/webdriver never post scores.
@@ -47,3 +51,10 @@ Test hooks: `window.__gd` (`tick(n, dt, draw)`, `startCampaign(depth, {level, au
 - Boss Rush is a time, and boards only sort upwards, so it is sent as `rushScore(t)` and shown as a time again.
 - Leaving any screen with open initials saves them (`show()`), and quitting a run with a score goes through the results. Never add a way out that skips `show()`.
 - `Renderer.flash` is the one place that softens light for FLASHES: REDUCED.
+
+## 2.4: the Claim Race
+
+- `js/rival.js` holds the five rivals and `Rival`, a second world of the same level and seed with the demo autopilot in it. `step(W)` runs right after yours: rock (`rivalBreak`) and the loot, crates and urns that both worlds started with are kept the same in both. Nothing else crosses over; creatures leave the rival alone because you could not see it.
+- `skill` in `RIVALS` is the share of the time a rival works, `temper` how gladly they swing at you. Judge a change with `race_check.mjs 8`.
+- A race is `mode: 'race'`, one heat for each depth with set gear (`outfit()`); `raceEnd()` settles a heat, `hub.raceCard()` is the page before and after it. No instant replay in a race: a clip replays one world only.
+- `Input.hold()` blocks whatever is held down when a menu closes until it is let go; an `any` handler that returns true uses the press up.

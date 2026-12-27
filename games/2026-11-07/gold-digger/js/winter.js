@@ -1,7 +1,7 @@
 // THE FROZEN MINE, the sim half: ice you slide on, eight wrapped gifts a level, snowmen with a good arm, and a great dark
 // tree that wants five gifts before it lights. Deterministic like the rest of the sim; winterview.js draws it.
-import { T } from './config.js?v=25';
-import { tileAt, solidT, standable } from './physics.js?v=25';
+import { T } from './config.js?v=26';
+import { tileAt, solidT, standable } from './physics.js?v=26';
 
 export const FROZEN = { levels: ['THE ICE STAIR', 'THE GIFT HALLS', 'THE WINTER HEART', 'THE THRONE OF ICE'], boss: 'king', bossName: 'THE SNOW KING', gifts: 8, tree: 5 };
 const D2 = (x, y, X, Y) => (x - X) ** 2 + (y - Y) ** 2;
@@ -12,7 +12,7 @@ export function placeWinter(W, h) {
   W.gifts = 0;
   if ((p = take(mid, 5, { main: true, head: 5, fix: true }) || take(mid, 5, { head: 4, fix: true }) || take(mid, 3, { head: 4, fix: true }) || take(mid, 3, { head: 3, fix: true }) || take(open, 2, { head: 3, fix: true }) || take(open, 1, { head: 2, fix: true }))) add('xtree', p.x, p.y);
   for (let i = 0; i < 3 + W.level; i++) if ((p = take(mid, 3, { head: 3, fix: true }) || take(mid, 2, { head: 2, fix: true }) || take(open, 1, { head: 2, fix: true }))) add('snowman', p.x, p.y, { hp: 2, cd: 1 + rnd() * 1.5, face: 1 });
-  for (let i = 0, n = 0; i < 40 && n < FROZEN.gifts; i++) if ((p = take(any(), 1, {}))) { add('gift', p.x, p.y, { hue: n % 4, has: ['gold', 'gold', 'dyn', 'gold', 'heart', 'flare', 'gold', 'oil'][n] }); n++; }
+  for (let i = 0, n = 0; i < 40 && n < FROZEN.gifts; i++) if ((p = take(any(), 1, {}) || (i > 30 && take(open, 1, {})))) { add('gift', p.x, p.y, { hue: n % 4, has: ['gold', 'gold', 'dyn', 'gold', 'heart', 'flare', 'gold', 'oil'][n] }); n++; }
   // ice: long flat floors, well away from anything sharp, hot or deep and from the lifts
   const ice = M.ice = new Uint8Array(M.w * M.h), bad = (x, y) => { for (let yy = y - 2; yy <= y + 1; yy++) for (let xx = x - 3; xx <= x + 3; xx++) { const t = tileAt(M, xx, yy); if (t === T.SPIKES || t === T.LAVA || t === T.WATER) return true; } return [M.start, M.exit].some((q) => q && Math.abs(q.x - x) < 4 && Math.abs(q.y - y) < 3); };
   M.iceRuns = []; const lay = (x0, y, w) => { for (let k = 0; k < w; k++) ice[(y - 1) * M.w + x0 + k] = 1; M.iceRuns.push([x0, y, w]); }; let long = null;
@@ -46,7 +46,7 @@ export function stepWinter(W, t, P, dt, api) {
   }
 }
 // a snowball lands: no wound, but it shoves you and the lamp gutters
-export function snowHit(W, P, p, api) { P.vx = Math.sign(p.vx || 1) * 6.5; if (P.state === 'climb') P.vx = 0; else if (P.ground) { P.vy = 3.4; P.ground = false; } P.oil = Math.max(6, P.oil - 5); W.tally.snowed++; api.ev(W, 'snowhit', { x: p.x, y: p.y }); }
+export function snowHit(W, P, p, api) { P.vx = Math.sign(p.vx || 1) * 6.5; if (P.state === 'climb') P.vx = 0; else if (P.ground) { P.vy = 3.4; P.ground = false; } P.oil = Math.max(Math.min(P.oil, 6), P.oil - 5); W.tally.snowed++; api.ev(W, 'snowhit', { x: p.x, y: p.y }); }
 export function snowmanHit(W, t, api, n) {
   if (t.hurtT > 0 && n < 3) return; t.hp -= n; t.hurtT = 0.25;
   if (t.hp > 0) { api.ev(W, 'snowmanhit', { x: t.x, y: t.y + 1 }); return; }

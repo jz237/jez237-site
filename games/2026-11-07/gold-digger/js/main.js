@@ -1,22 +1,23 @@
 // Gold Digger: the game shell. Fixed-step simulation (sim.js) + renderer (render.js), level flow, the general store,
 // the journal of discoveries, tips, cinematics, the attract demo, the AI playthrough, scores and menus.
-import { VERSION, STEP, T, BIOMES, LEVELS, DEPTHS, UPGRADES, TYPICAL_UP, DIFFICULTY, MEDALS, RELICS, FOSSILS, WONDERS, NOTES, CREATURES, RANKS, START, STRATA, REWARDS, MAX_PERKS, variantOf } from './config.js?v=25';
-import { makeWorld, step, drainEvents, cloneWorld, carryOut } from './sim.js?v=25';
-import { hash, findName } from './levelgen.js?v=25';
-import { Autopilot } from './ai.js?v=25';
-import { Renderer, pickQuality, LOOKS } from './render.js?v=25';
-import { CALM } from './fx.js?v=25';
-import { Audio } from './audio.js?v=25';
-import { Input } from './input.js?v=25';
-import { Scores, NO_POST, KINDS, boardId, rushScore, flush as flushScores, startScores } from './scores.js?v=25';
-import { Recorder, Replay } from './replay.js?v=25';
-import { FROZEN } from './winter.js?v=25';
-import { Ghost, drawGhost, hideGhost } from './ghost.js?v=25';
-import { CRITTERS, MINERALS, FISH, BUFFS, MODS, MOLE_LINES, SIGNS, comboMul, FOLK, TRADES, BUILDINGS, BUILD_COST, DOGS } from './content.js?v=25';
-import { loadRide, rideFrame, rideEvent } from './cart.js?v=25';
-import { makeRide, stepRide, drive } from './ride.js?v=25';
-import { loadCamp, campFrame, campBuilt as campShow, STOPS } from './camp.js?v=25';
-import { Hub, inject, dailyOf, dayKey } from './hub.js?v=25';
+import { VERSION, STEP, T, BIOMES, LEVELS, DEPTHS, UPGRADES, TYPICAL_UP, DIFFICULTY, MEDALS, RELICS, FOSSILS, WONDERS, NOTES, CREATURES, RANKS, START, STRATA, REWARDS, MAX_PERKS, variantOf } from './config.js?v=26';
+import { makeWorld, step, drainEvents, cloneWorld, carryOut } from './sim.js?v=26';
+import { hash, findName } from './levelgen.js?v=26';
+import { Autopilot } from './ai.js?v=26';
+import { Renderer, pickQuality, LOOKS } from './render.js?v=26';
+import { CALM } from './fx.js?v=26';
+import { Audio } from './audio.js?v=26';
+import { Input } from './input.js?v=26';
+import { Scores, NO_POST, KINDS, boardId, rushScore, flush as flushScores, startScores } from './scores.js?v=26';
+import { Recorder, Replay } from './replay.js?v=26';
+import { FROZEN } from './winter.js?v=26';
+import { Ghost, drawGhost, hideGhost } from './ghost.js?v=26';
+import { Rival, RIVALS, RIVAL0 } from './rival.js?v=26';
+import { CRITTERS, MINERALS, FISH, BUFFS, MODS, MOLE_LINES, SIGNS, comboMul, FOLK, TRADES, BUILDINGS, BUILD_COST, DOGS } from './content.js?v=26';
+import { loadRide, rideFrame, rideEvent } from './cart.js?v=26';
+import { makeRide, stepRide, drive } from './ride.js?v=26';
+import { loadCamp, campFrame, campBuilt as campShow, STOPS } from './camp.js?v=26';
+import { Hub, inject, dailyOf, dayKey } from './hub.js?v=26';
 
 inject();   // the version 2 screens and HUD, added to the page before anything looks them up
 
@@ -57,6 +58,9 @@ function checkUnlocks(quiet) {
   setTimeout(() => { popBanner('UNLOCKED', r.name + (fresh.length > 1 ? ` +${fresh.length - 1} MORE` : '') + ' · SEE THE LOCKER'); A.play('medal', { vol: 0.9 }); }, 1800);
 }
 const discoveries = () => journal.relic.length + journal.fossil.length + journal.wonder.length + journal.note.length + journal.creature.length + Math.min(journal.secret, 30) + journal.endless.length + (journal.cache || []).length + journal.critter.length + journal.mineral.length + journal.fish.length + journal.folk.length;
+const some = (n, w) => `${n} ${w}${n === 1 ? '' : 'S'}`;
+// redraw a screen and leave the keyboard's choice where it was
+function keepSel(fn) { const i = menuItems().findIndex((b) => b.classList.contains('sel')); fn(); if (i < 0) return; const m = menuItems(); if (m.length && !m.some((b) => b.classList.contains('sel'))) m[Math.min(i, m.length - 1)].classList.add('sel'); }
 const rankName = () => { let r = RANKS[0][1]; for (const [n, name] of RANKS) if (discoveries() >= n) r = name; return r; };
 
 // ------------------------------------------------------------------ setup
@@ -69,14 +73,14 @@ const I = new Input();
 const rec = new Recorder();
 const boards = {};
 const board = (kind, diff, day = dayKey()) => { const k = boardId(kind, diff, day); return boards[k] || (boards[k] = new Scores(k, kind)); };
-const kindOf = (run) => (run.daily ? 'daily' : ['rush', 'hoard', 'frost', 'endless'].includes(run.mode) ? run.mode : 'campaign');
+const kindOf = (run) => (run.daily ? 'daily' : ['rush', 'hoard', 'frost', 'endless', 'race'].includes(run.mode) ? run.mode : 'campaign');
 // the score to beat, shown at the top right: every way to play has its own
 const bestFor = (run) => { const k = kindOf(run), s = store.get(k, null); return k === 'daily' ? ((store.get('daily', {}).days || {})[run.daily] || {}).s || 0 : k === 'campaign' || k === 'endless' ? board(k, run.diff).best() : (s && s.s) || 0; };
 const dayBefore = (k) => { const [y, m, d] = k.split('-').map(Number); return dayKey(new Date(y, m - 1, d - 1)); };
 let ini = ['A', 'A', 'A'], iniOpen = false, iniFor = null, iniAt = 0;   // the letters being entered for a score (see askIni)
 const G = { state: 'boot', screen: 'title', mode: 'title', W: null, run: null, acc: 0, slow: 1, slowT: 0, replay: null, clip: null, idleT: 0, demoT: 0, ap: null, paused: false, tipT: 0, findT: 0, transT: 0, levelT: 0, newMedals: [] };
 window.__gd = { G, R, A, I, VERSION, settings, journal };
-const hub = new Hub({ ghost: () => G.state === 'play' ? G.ghost : null, G, R, A, I, store, settings, journal, discoveries: () => discoveries(), unlocks: () => unlocks, medals: () => medals, bests: () => bests, openTo: (d) => openTo(d), startAt(d, l) { A.play('uiok'); startCampaign(d, { level: l }); }, findName,
+const hub = new Hub({ ghost: () => G.state === 'play' ? G.ghost : null, rival: () => G.state === 'play' ? G.rival : null, G, R, A, I, store, settings, journal, discoveries: () => discoveries(), unlocks: () => unlocks, medals: () => medals, bests: () => bests, openTo: (d) => openTo(d), startAt(d, l) { A.play('uiok'); startCampaign(d, { level: l }); }, findName,
   camp: () => camp, campBuilt: () => campBuilt(), rushOpen: () => rushOpen(),
   supply: (k) => supply(k), buySupply: (k) => buySupply(k), stoneCost: () => stoneCost(), betList: () => betList(), jar: () => jar(), addJar: (v) => addJar(v), pansLeft: () => pansLeft(), usePan: () => usePan(), takings: () => takings() });
 
@@ -85,7 +89,8 @@ function applySettings() {
   CALM.on = settings.flash === 'reduced';
   R.view.shake = +settings.shake;
   const touch = settings.touch === 'on' || (settings.touch === 'auto' && I.isTouch);
-  I.touchOn = touch;
+  I.touchOn = touch; I.rumbleOn = settings.rumble !== 'off';
+  $('title-best').textContent = 'BEST ' + (board('campaign', settings.diff).best() || 0).toLocaleString();
   document.querySelectorAll('[data-opt]').forEach((seg) => { const k = seg.dataset.opt; seg.querySelectorAll('button').forEach((b) => b.classList.toggle('on', String(settings[k]) === b.dataset.v)); });
   document.querySelectorAll('[data-set]').forEach((r) => { r.value = settings[r.dataset.set]; });
   $('diff-desc').textContent = (DIFFICULTY[settings.diff] || DIFFICULTY.normal).desc;
@@ -95,7 +100,7 @@ addEventListener('resize', resize);
 resize();
 
 // ------------------------------------------------------------------ screens
-const SCREENS = ['title', 'depths', 'shop', 'results', 'journal', 'map', 'scores', 'medals', 'options', 'help', 'pause', 'museum', 'locker', 'report', 'pan', 'ai', 'basecamp', 'cartend'];
+const SCREENS = ['title', 'depths', 'shop', 'results', 'journal', 'map', 'scores', 'medals', 'options', 'help', 'pause', 'museum', 'locker', 'report', 'pan', 'ai', 'basecamp', 'cartend', 'racecard'];
 let screenStack = [];
 function show(name, push = false) {
   if (iniOpen && name !== iniFor.scr) submitIni();
@@ -132,7 +137,7 @@ function firstSel() {
 }
 function refreshTitle() {
   $('ver').textContent = VERSION;
-  $('j-sub').textContent = `${discoveries()} discoveries`;
+  $('j-sub').textContent = `${discoveries()} discover${discoveries() === 1 ? 'y' : 'ies'}`;
   $('med-sub').textContent = `${medals.length} / ${MEDALS.length}`;
   $('lk-sub').textContent = `${unlocks.length} / ${REWARDS.length} unlocked`;
   $('rank').textContent = rankName();
@@ -158,7 +163,9 @@ function startCampaign(depth = 0, o = {}) {
 }
 // what the camp sends you out with (never on the Daily Dig, the Guardian Rush or an AI run: those are the same for everyone)
 function outfit(run) {
-  run.solo = !!run.daily || run.mode === 'rush' || run.mode === 'frost' || run.mode === 'hoard'; run.camp = run.auto || run.solo ? null : { ...camp.lv }; if (!run.camp) return;
+  run.solo = !!run.daily || run.mode === 'rush' || run.mode === 'frost' || run.mode === 'hoard' || run.mode === 'race'; run.camp = run.auto || run.solo ? null : { ...camp.lv };
+  if (run.mode === 'race') { const up = run.up = { ...TYPICAL_UP[run.depth] }; run.purse = 0; run.carry = { up, lives: 2, dyn: START.dyn + 2 * (up.satchel || 0), flares: START.flares + 2 * (up.pouch || 0) }; }
+  if (!run.camp) return;
   const c = run.carry, L = run.camp; if (L.powder) c.dyn = (c.dyn ?? START.dyn) + L.powder; if (L.lamps) c.flares = (c.flares ?? START.flares) + L.lamps;
   if (L.doctor >= 3) c.lives = Math.max(1, START.lives + (DIFFICULTY[run.diff] || DIFFICULTY.normal).lives) + 1;
 }
@@ -168,6 +175,27 @@ function startRush() { if (rushOpen()) startCampaign(0, { level: LEVELS, mode: '
 // the holiday special: three frozen levels of its own
 function startHoard() { startCampaign(0, { mode: 'hoard', purse: 0 }); }
 function startFrost() { startCampaign(2, { mode: 'frost', purse: 0 }); }
+// the Claim Race: five rivals in a row, one heat in each depth
+function startRace() { startCampaign(0, { mode: 'race', level: 1, purse: 0 }); }
+function openRace() { if (G.state !== 'title') return; hub.raceCard({ k: 0 }); show('racecard', true); }
+// your heat is over: up the shaft, out of lives, or caught by the whistle. The rival gets what is left of the clock first
+function raceEnd() {
+  const W = G.W, run = G.run, V = G.rival, k = V.k; G.state = 'between'; A.stopLoops(); hub.hush();
+  if (V.whistle && !W.clear && !W.over) popBanner('THE WHISTLE BLOWS', 'HALF YOUR GOLD STAYS BELOW'); else if (W.clear) { const n = V.done === 'clear' ? '' : `${V.R.name} IS STILL DIGGING`; if (n) popBanner('YOU ARE OUT FIRST', n); }
+  const go = () => { if (G.run !== run || G.W !== W || G.state !== 'between') return; if (!V.finish(W, FIXED ? 1e9 : 700)) { setTimeout(go, 12); return; } finish(); };
+  const finish = () => {
+    const x = V.result(W); V.ev.length = V.words.length = 0; run.raceTotal = (run.raceTotal || 0) + x.me; (run.raceLog = run.raceLog || []).push({ won: x.won, me: x.me, it: x.it }); run.beat = x.won ? k + 1 : k; run.won = x.won && k === 4;
+    const L = journal.life; L.rivals = Math.max(L.rivals || 0, run.beat); L.shaken = (L.shaken || 0) + V.lost; run.route.push({ n: String(k + 1), b: W.biome, s: x.won ? 1 : 0 }); bank(W, W.clear);
+    if (x.won) award('race1'); if (run.won) award('race5'); if (L.shaken >= 10000) award('wallop');
+    G.state = 'report'; G.after = x.won && k < 4 ? () => { run.depth++; outfit(run); transition(); } : () => { G.state = 'results'; showResults(run.won); };
+    if (A.ctx) A.sting(x.won ? 'clear' : 'over'); touchUI(); hub.raceCard({ k, x, W, V, run }); show('racecard');
+  };
+  if (FIXED) go(); else setTimeout(go, W.clear ? 1400 : 2200);
+}
+// what a rival shouts: over their head when you can see them, with their picture when you cannot
+function rivalSays(V, W, text) {
+  const S = V.pose(W.M), [x, y] = R.toScreen(S.x, S.y + 1); if (x > 20 && x < innerWidth - 20 && y > 90 && y < innerHeight - 10) hub.bubble(V.R.name, text, () => [V.S.x, V.S.y + 2.05], 3400); else hub.toast('miner', RIVAL0 + V.k, V.R.name, text, V.R.title, 3400);
+}
 // one fixed level a day, with a good twist and a bad one
 function startDaily() {
   const D = dailyOf(dayKey());
@@ -197,7 +225,7 @@ function loadLevel() {
   // now and then the whole level is full of moon dust (never for the AI, whose jumps are planned at normal weight)
   if (!det && !run.auto && !run.solo && !run.daily && (run.mode === 'campaign' || run.mode === 'endless') && (run.mode === 'endless' ? run.endlessN % 5 !== 4 : run.level < LEVELS && run.depth + run.level > 0) && (levelSeed(run) >>> 7) % 8 === 0) mods.push('moon');
   const spec = det ? { seed: levelSeed(run) ^ 0xd4a6, mode: 'hoard', detour: true, diff: run.diff, depth: 0, level: LEVELS, endlessN: 0, carry: { ...run.carry, lives: 0, dog: null }, mods } : { seed: levelSeed(run), mode: ['endless', 'frost', 'hoard'].includes(run.mode) ? run.mode : 'campaign', diff: run.diff, depth: run.depth, level: run.level, endlessN: run.endlessN, carry: run.mode === 'hoard' ? { ...run.carry, lives: 0 } : run.carry, mods }, W = makeWorld(spec);
-  { const g = store.get('ghost', null); G.ghost = run.daily ? new Ghost(g && g.k === run.daily && g.v === VERSION && g.d.length > 40 ? g : null, { ...spec, carry: JSON.parse(JSON.stringify(run.carry)) }, levelSeed(run)) : null; G.ghostSaid = 0; }
+  { const g = store.get('ghost', null); G.ghost = run.daily ? new Ghost(g && g.k === run.daily && g.v === VERSION && g.d.length > 40 ? g : null, { ...spec, carry: JSON.parse(JSON.stringify(run.carry)) }, levelSeed(run)) : null; G.ghostSaid = 0; G.rival = run.mode === 'race' ? new Rival(run.depth, spec, W, levelSeed(run)) : null; }
   G.W = W; G.way = null; G.news = new Set(); G.after = null; G.state = 'play'; G.paused = false; G.acc = 0; G.levelT = 0; G.slow = 1; G.slowT = 0; G.replay = null; G.clip = null;
   rec.reset();
   R.load(W);
@@ -214,10 +242,10 @@ function loadLevel() {
   const B = BIOMES[W.biome];
   const dname = W.hoard ? 'THE DRAGON\'S HOARD' : W.frost ? 'THE FROZEN MINE' : W.endless ? `${STRATA[Math.floor(W.endlessN / 3) % STRATA.length]} ${B.name.split(' ').pop()}` : B.name;
   $('depth-name').textContent = dname;
-  $('level-name').textContent = W.hoard ? 'ONE CAVE · ONE CHANCE' : run.daily ? `DAILY DIG · ${run.daily}` : run.mode === 'rush' ? `BOSS RUSH · ${W.depth + 1} OF ${DEPTHS}` : W.frost ? `${FROZEN.levels[W.level]} · ${W.level + 1} OF 4` : W.endless ? `THE ENDLESS DEEP · LEVEL ${W.endlessN + 1}` : W.boss ? `DEPTH ${W.depth + 1} · THE GUARDIAN` : `DEPTH ${W.depth + 1} · LEVEL ${W.level + 1}`;
+  $('level-name').textContent = W.hoard ? 'ONE CAVE · ONE CHANCE' : run.daily ? `DAILY DIG · ${run.daily}` : run.mode === 'race' ? `CLAIM RACE · RIVAL ${W.depth + 1} OF 5` : run.mode === 'rush' ? `BOSS RUSH · ${W.depth + 1} OF ${DEPTHS}` : W.frost ? `${FROZEN.levels[W.level]} · ${W.level + 1} OF 4` : W.endless ? `THE ENDLESS DEEP · LEVEL ${W.endlessN + 1}` : W.boss ? `DEPTH ${W.depth + 1} · THE GUARDIAN` : `DEPTH ${W.depth + 1} · LEVEL ${W.level + 1}`;
   const hi = bestFor(run);
   $('hiscore').textContent = hi.toLocaleString();
-  descendCard(dname, W.hoard ? 'TAKE WHAT YOU DARE' : W.boss ? bossName : W.endless ? `LEVEL ${W.endlessN + 1}` : `LEVEL ${W.level + 1} OF ${LEVELS}`, W.hoard ? 'She is a light sleeper.' : W.boss ? (W.frost ? 'Bow, or bring a pick.' : 'Something is waiting at the bottom of the shaft.') : W.frost ? ['Mind the ice. It minds nobody.', 'Somebody has been wrapping.', 'One more tree to light.'][W.level] : (B.levels[variantOf(W.M)] || B.sub).charAt(0) + (B.levels[variantOf(W.M)] || B.sub).slice(1).toLowerCase());
+  if (G.rival) descendCard(dname, `AGAINST ${G.rival.R.name}`, G.rival.R.about); else descendCard(dname, W.hoard ? 'TAKE WHAT YOU DARE' : W.boss ? bossName : W.endless ? `LEVEL ${W.endlessN + 1}` : `LEVEL ${W.level + 1} OF ${LEVELS}`, W.hoard ? 'She is a light sleeper.' : W.boss ? (W.frost ? 'Bow, or bring a pick.' : 'Something is waiting at the bottom of the shaft.') : W.frost ? ['Mind the ice. It minds nobody.', 'Somebody has been wrapping.', 'One more tree to light.'][W.level] : (B.levels[variantOf(W.M)] || B.sub).charAt(0) + (B.levels[variantOf(W.M)] || B.sub).slice(1).toLowerCase());
   // music and the old prospector (rarely)
   A.playMusic(W.endless || W.hoard ? 'deep' : B.music);
   if (A.ctx) A.setBed('amb', B.amb, 0.32);
@@ -253,6 +281,7 @@ function detourDone(won) {
   setTimeout(() => { if (G.run === run && G.state === 'between') transition(); }, FIXED ? 0 : 2600);
 }
 function levelDone() {
+  if (G.rival) { raceEnd(); return; }
   const W = G.W, run = G.run;
   if (W.hoard && run.detour) { detourDone(true); return; }
   if (W.hoard) { G.state = 'results'; run.won = true; showResults(true); return; }
@@ -263,7 +292,7 @@ function levelDone() {
   const before = { ...b };
   if (!run.solo && !run.auto) { if (!b.t || W.t < b.t) b.t = Math.round(W.t * 10) / 10; if (!b.s || W.score > b.s) b.s = W.score; bests[key] = b; store.set('bests', bests); }
   if (!run.auto) {
-    if (W.stats.hits === run.levelHits && !W.boss) award('nohit');
+    if (W.stats.hits === run.levelHits && !W.stats.deaths && !W.boss) award('nohit');
     if (W.M.totalGold && W.stats.goldGot >= W.M.totalGold) award('allgold');
     if ((W.stats.seenPct || 0) >= 0.95) award('explorer');
     if (W.boss && run.mode !== 'rush' && !W.frost) award(['first-depth', 'glow', 'geode', 'drowned', 'heart'][W.depth]);
@@ -285,7 +314,7 @@ function levelDone() {
   G.state = 'report'; G.after = run.daily ? () => { G.state = 'results'; run.won = true; showResults(true); } : nextLevel;
   setTimeout(() => {
     if (G.state !== 'report') return; touchUI();
-    hub.report({ W, stars, sent: W.sent, best: run.solo ? null : before.t ? before : { t: W.t }, news: G.news, next, bet, medals: G.newMedals, label: $('level-name').textContent, name: W.boss ? (W.frost ? FROZEN.bossName : BIOMES[W.depth].bossName) + ' IS DOWN' : $('depth-name').textContent });
+    hub.report({ last: !!run.daily || (W.boss && (W.frost || (!W.endless && W.depth >= DEPTHS - 1))), W, stars, sent: W.sent, best: run.solo ? null : before.t ? before : { t: W.t }, news: G.news, next, bet, medals: G.newMedals, label: $('level-name').textContent, name: W.boss ? (W.frost ? FROZEN.bossName : BIOMES[W.depth].bossName) + ' IS DOWN' : $('depth-name').textContent });
     show('report');
   }, FIXED ? 0 : 900);
 }
@@ -319,9 +348,9 @@ function saveDaily(W, stars) {
 }
 // the last few expeditions, for the scores screen
 function logRun(W) {
-  const run = G.run; if (!run || run.auto || run.logged || !W || !W.score) return; run.logged = true;
-  const w = W.hoard ? `DRAGON'S HOARD · ${run.won ? 'GOT AWAY' : 'TOASTED'}` : run.daily ? 'DAILY DIG' : run.mode === 'rush' ? `BOSS RUSH · ${run.won ? 'ALL FIVE' : W.depth + ' DOWN'}` : W.frost ? `FROZEN MINE · ${run.won ? 'THE KING IS DOWN' : 'LEVEL ' + (W.level + 1)}` : W.endless ? `ENDLESS · LEVEL ${W.endlessN + 1}` : run.won ? 'REACHED THE HEART' : `DEPTH ${W.depth + 1} · ${W.isBoss ? 'GUARDIAN' : 'LEVEL ' + (W.level + 1)}`;
-  store.set('runs', [{ d: dayKey().slice(5), w, s: W.score }, ...store.get('runs', [])].slice(0, 8));
+  const run = G.run, race = run && run.mode === 'race'; if (!run || run.auto || run.logged || !W || !(race ? run.raceTotal : W.score)) return; run.logged = true;
+  const w = race ? `CLAIM RACE · BEAT ${run.beat || 0} OF 5` : W.hoard ? `DRAGON'S HOARD · ${run.won ? 'GOT AWAY' : 'TOASTED'}` : run.daily ? 'DAILY DIG' : run.mode === 'rush' ? `BOSS RUSH · ${run.won ? 'ALL FIVE' : W.depth + ' DOWN'}` : W.frost ? `FROZEN MINE · ${run.won ? 'THE KING IS DOWN' : 'LEVEL ' + (W.level + 1)}` : W.endless ? `ENDLESS · LEVEL ${W.endlessN + 1}` : run.won ? 'REACHED THE HEART' : `DEPTH ${W.depth + 1} · ${W.isBoss ? 'GUARDIAN' : 'LEVEL ' + (W.level + 1)}`;
+  store.set('runs', [{ d: dayKey().slice(5), w, s: race ? run.raceTotal : W.score }, ...store.get('runs', [])].slice(0, 8));
 }
 function nextLevel() {
   const W = G.W, run = G.run;
@@ -479,7 +508,7 @@ function crackStone() {
 }
 // ---- the foreman's bets on the next level
 const BETS = [
-  ['Take no damage at all', 400, 1500, (W) => W.stats.hits === 0], ['Finish every contract', 500, 2000, (W) => W.sweep], ['Reach the lift inside four minutes', 300, 900, (W) => W.t <= 240],
+  ['Take no damage at all', 400, 1500, (W) => W.stats.hits === 0 && !W.stats.deaths], ['Finish every contract', 500, 2000, (W) => W.sweep], ['Reach the lift inside four minutes', 300, 900, (W) => W.t <= 240],
   ['Build a gold streak of 12', 300, 850, (W) => W.comboBest >= 12], ['Light up 60% of the level', 300, 850, (W) => W.openCells && W.stats.seen / W.openCells >= 0.6], ['Come back with two sticks of dynamite', 250, 650, (W) => W.players[0].dyn >= 2], ['Catch four critters', 300, 900, (W) => W.tally.critter >= 4],
 ];
 function betList() {
@@ -494,7 +523,7 @@ const jar = () => store.get('jar', 0), addJar = (v) => { store.set('jar', jar() 
 function takeJar() { const v = Math.min(3000, jar()); if (v) store.set('jar', jar() - v); return v; }
 const pansLeft = () => { const p = store.get('pans', {}); return p.d === today() ? Math.max(0, PANS - p.n) : PANS; }, usePan = () => { const n = PANS - pansLeft(); store.set('pans', { d: today(), n: n + 1 }); };
 const takings = () => (store.get('taken', '') === today() ? 0 : Math.min(800, 12 * (journal.relic.length * 2 + journal.fossil.length + journal.critter.length + journal.mineral.length + journal.endless.length)));
-function collectTakings() { const v = takings(); if (!v) return; store.set('taken', today()); store.set('jar', jar() + v); A.play('bigloot', { vol: 0.7 }); hub.title(); drawTitleWorld(); }
+function collectTakings() { const v = takings(); if (!v) return; store.set('taken', today()); store.set('jar', jar() + v); A.play('bigloot', { vol: 0.7 }); keepSel(() => hub.title()); drawTitleWorld(); }
 const priceOf = (u, lv) => Math.round(u.cost[lv] * (1 - 0.06 * (G.run.camp?.smithy || 0)) / 10) * 10;   // (the smithy at camp)
 function buy(k, quiet) {
   const u = UPGRADES.find((x) => x.key === k), lv = G.run.up[k] || 0;
@@ -528,7 +557,7 @@ function victory() {
 function showResults(won, left = false) {
   const W = G.W, run = G.run, kind = kindOf(run), B = board(kind, run.diff, run.daily), best0 = B.best();
   A.stopLoops(); touchUI();
-  bank(W, won); if (!won && !run.auto && run.route) run.route.push({ n: W.endless ? String(W.endlessN + 1) : `${W.depth + 1}-${W.boss ? '☠' : W.level + 1}`, b: W.biome, s: 0 });
+  bank(W, won); const race = run.mode === 'race', beat = run.beat || 0, sum = run.raceTotal || 0; if (!won && !run.auto && run.route && !race) run.route.push({ n: W.endless ? String(W.endlessN + 1) : `${W.depth + 1}-${W.boss ? '☠' : W.level + 1}`, b: W.biome, s: 0 });
   if (run.daily) saveDaily(W, 0); logRun(W);
   if (left) A.playMusic('title'); else if (!won) { A.sting('over'); say('v_gameover', 1.2); } else A.sting('clear');
   const rush = run.mode === 'rush';
@@ -536,16 +565,17 @@ function showResults(won, left = false) {
   const hoard = W.hoard, { haul, kept } = hoard ? hoardDone(W, won) : { haul: 0, kept: 0 };
   const frost = run.mode === 'frost', T0 = run.tally || {}; let gifts = T0.gift || 0, trees = T0.tree || 0;
   if (frost && !run.auto) { const r = store.get('frost', { s: 0, g: 0, w: 0 }); store.set('frost', { s: Math.max(r.s, W.score), g: Math.max(r.g, gifts), w: r.w + (won ? 1 : 0) }); if (won) award('frost1'); if (gifts >= 24) award('gifts24'); }
+  if (race) { const r = store.get('race', { s: 0, n: 0 }); run.raceBest = sum > r.s; store.set('race', { s: Math.max(r.s, sum), n: Math.max(r.n, beat) }); }
   if (frost && run.auto) { gifts = run.seenGifts || 0; trees = run.seenTrees || 0; }
-  $('res-title').textContent = hoard ? (won ? (hoard.woke ? 'OUT WITH SINGED BOOTS' : 'SHE NEVER KNEW') : 'WELL DONE. VERY WELL DONE') : left ? 'BACK IN DAYLIGHT' : won ? (run.daily ? 'THE DAILY DIG' : frost ? 'A WHITE CHRISTMAS' : rush ? 'FIVE GUARDIANS DOWN' : 'THE HEART OF THE MOUNTAIN') : 'THE MOUNTAIN WINS';
-  $('res-sub').textContent = hoard ? `${haul.toLocaleString()} GOLD CARRIED OFF${won ? '' : ` · HALF OF IT DROPPED: ${kept.toLocaleString()}`}${hoard.crown ? ' · THE KING\'S CHEST' : ''}${run.hoardBest ? ' · YOUR BEST HAUL' : ''}` : left ? 'YOU CLIMBED OUT. WHAT YOU SCORED STILL COUNTS' : won ? (run.daily ? `DUG OUT ON ${run.daily}` : frost ? `${gifts} OF 24 GIFTS · ${trees} OF 3 TREES LIT` : rush ? `ALL FIVE IN ${fmtT(run.rushT)}${run.rushBest ? ' · YOUR BEST TIME' : ''}` : 'YOU REACHED THE BOTTOM OF THE WORLD') : (W.players[0].cause ? 'TAKEN BY ' + W.players[0].cause.toUpperCase() : '');
-  const st = [['SCORE', W.score.toLocaleString()], ['REACHED', W.hoard ? (W.hoard.crown ? 'THE KING\'S CHEST' : 'THE DRAGON\'S CAVE') : W.frost ? FROZEN.levels[W.level] : W.endless ? `LEVEL ${W.endlessN + 1}` : `DEPTH ${W.depth + 1}${W.boss ? ' GUARDIAN' : ' · LEVEL ' + (W.level + 1)}`], ['DISCOVERIES', String(run.finds || 0)], ['RANK', rankName()]];
+  const foe = RIVALS[Math.min(4, beat)].name; $('res-title').textContent = race && !left ? (won ? 'THE CLAIM IS YOURS' : `${foe} TAKES THE CLAIM`) : hoard ? (won ? (hoard.woke ? 'OUT WITH SINGED BOOTS' : 'SHE NEVER KNEW') : 'WELL DONE. VERY WELL DONE') : left ? 'BACK IN DAYLIGHT' : won ? (run.daily ? 'THE DAILY DIG' : frost ? 'A WHITE CHRISTMAS' : rush ? 'FIVE GUARDIANS DOWN' : 'THE HEART OF THE MOUNTAIN') : 'THE MOUNTAIN WINS';
+  $('res-sub').textContent = race && !left ? (won ? 'FIVE RIVALS, FIVE CAVES, ONE CHAMPION' : `YOU BEAT ${beat} OF 5 RIVALS`) + (run.raceBest ? ' · YOUR BEST RACE' : '') : hoard ? `${haul.toLocaleString()} GOLD CARRIED OFF${won ? '' : ` · HALF OF IT DROPPED: ${kept.toLocaleString()}`}${hoard.crown ? ' · THE KING\'S CHEST' : ''}${run.hoardBest ? ' · YOUR BEST HAUL' : ''}` : left ? 'YOU CLIMBED OUT. WHAT YOU SCORED STILL COUNTS' : won ? (run.daily ? `DUG OUT ON ${run.daily}` : frost ? `${gifts} OF 24 GIFTS · ${trees} OF 3 TREES LIT` : rush ? `ALL FIVE IN ${fmtT(run.rushT)}${run.rushBest ? ' · YOUR BEST TIME' : ''}` : 'YOU REACHED THE BOTTOM OF THE WORLD') : (W.players[0].cause ? 'TAKEN BY ' + W.players[0].cause.toUpperCase() : '');
+  const st = [['SCORE', (race ? sum : W.score).toLocaleString()], race ? ['RIVALS BEATEN', `${beat} OF 5`] : ['REACHED', W.hoard ? (W.hoard.crown ? 'THE KING\'S CHEST' : 'THE DRAGON\'S CAVE') : W.frost ? FROZEN.levels[W.level] : W.endless ? `LEVEL ${W.endlessN + 1}` : `DEPTH ${W.depth + 1}${W.boss ? ' GUARDIAN' : ' · LEVEL ' + (W.level + 1)}`], ['DISCOVERIES', String(run.finds || 0)], ['RANK', rankName()]];
   $('res-stats').innerHTML = st.map(([a, b]) => `<div class="stat"><span>${a}</span><b>${b}</b></div>`).join('');
   if (W.score >= 100000 && !run.auto) award('rich');
   $('res-medals').innerHTML = G.newMedals.map((k) => { const m = MEDALS.find((x) => x[0] === k); return m ? `<span class="medal on new">★ ${m[1]}</span>` : ''; }).join('');
   G.newMedals = [];
   // the world board of this way to play
-  const val = hoard ? kept : rush ? (won ? rushScore(run.rushT) : 0) : W.score, f = { campaign: { level: W.depth + 1, phase: won ? 5 : W.boss ? 4 : W.level + 1 }, endless: { level: W.endlessN + 1 }, daily: { level: W.jobs.filter((j) => j.done).length, phase: won ? 1 : 0 }, rush: { level: DEPTHS }, hoard: { level: hoard && hoard.crown ? 1 : 0, phase: won ? 1 : 0 }, frost: { level: won ? 5 : W.level + 1, phase: gifts } }[kind];
+  const val = hoard ? kept : rush ? (won ? rushScore(run.rushT) : 0) : race ? sum : W.score, f = { race: { level: beat }, campaign: { level: W.depth + 1, phase: won ? 5 : W.boss ? 4 : W.level + 1 }, endless: { level: W.endlessN + 1 }, daily: { level: W.jobs.filter((j) => j.done).length, phase: won ? 1 : 0 }, rush: { level: DEPTHS }, hoard: { level: hoard && hoard.crown ? 1 : 0, phase: won ? 1 : 0 }, frost: { level: won ? 5 : W.level + 1, phase: gifts } }[kind];
   askIni('results', run.auto ? null : B, val, f);
   $('res-cont').classList.toggle('hidden', won || left || !!run.auto || !!run.solo);
   $('results').querySelector('[data-act="replay"]').classList.toggle('hidden', !G.clip);
@@ -588,8 +618,8 @@ async function submitIni() {
 addEventListener('pagehide', () => { if (iniOpen) submitIni(); });   // (a closed tab saves it too: the outbox sends it next time)
 // QUIT from the pause menu: a run with something on the counter gets its results
 function quitRun() {
-  const W = G.W, run = G.run, k = run && kindOf(run);
-  if (G.state !== 'paused' || !run || run.auto || !W || !(W.score > 0) || !['campaign', 'endless', 'frost'].includes(k) || !board(k, run.diff).qualifies(W.score)) { toTitle(); return; }
+  const W = G.W, run = G.run, k = run && kindOf(run); const pts = k === 'race' ? run.raceTotal || 0 : W ? W.score : 0;
+  if (G.state !== 'paused' || !run || run.auto || !W || !(pts > 0) || !['campaign', 'endless', 'frost', 'race'].includes(k) || !board(k, run.diff).qualifies(pts)) { toTitle(); return; }
   G.paused = false; A.muffle(false); A.hush(); G.state = 'results'; $('hud').classList.add('hidden'); showResults(false, true);
 }
 function continueRun() {
@@ -631,7 +661,7 @@ function equip(kind, key) {
     else { if (loadout.perks.length >= MAX_PERKS) loadout.perks.shift(); loadout.perks.push(key); }
   } else loadout[kind] = key || null;
   A.play(kind === 'perk' ? 'uiok' : 'upgrade', { vol: 0.6 });
-  applyLoadout(); drawLocker();
+  applyLoadout(); keepSel(drawLocker);
 }
 
 // ------------------------------------------------------------------ the relic museum
@@ -660,7 +690,7 @@ function drawMuseum() {
   const total = journal.relic.length + journal.endless.filter((e) => e.kind === 'relic').length;
   $('mus-name').textContent = A2.name;
   $('mus-sub').textContent = G.museumSel < 5 ? `DEPTH ${G.museumSel + 1} · ${have} OF 3 RELICS` : `THE LAST THREE RELICS FROM THE ENDLESS DEEP`;
-  $('mus-total').textContent = `${total} RELIC${total === 1 ? '' : 'S'} · ${journal.fossil.length} FOSSILS · ${journal.cache.length} CACHES · ${unlocks.length}/${REWARDS.length} REWARDS`;
+  $('mus-total').textContent = `${total} RELIC${total === 1 ? '' : 'S'} · ${some(journal.fossil.length, 'FOSSIL')} · ${some(journal.cache.length, 'CACHE')} · ${unlocks.length}/${REWARDS.length} REWARDS`;
   $('mus-list').innerHTML = A2.slots.map((s) => {
     if (s.id < 0) return `<div class="jent locked"><b>EMPTY PLINTH</b><small>Dig deeper into the Endless Deep.</small></div>`;
     const [n, t] = findName('relic', s.id);
@@ -693,14 +723,14 @@ function campBuild() {
   const s = STOPS[G.campSel], n = camp.lv[s] || 0; if (G.state !== 'basecamp' || s === 'fire' || n >= 3 || camp.fund < BUILD_COST[n]) return;
   camp.fund -= BUILD_COST[n]; camp.lv[s] = n + 1; store.set('camp', camp); journal.built = campBuilt(); saveJournal();
   campShow(R, s, n + 1); A.play('timber', { vol: 0.9 }); A.play('woodknock', { vol: 0.8, delay: 0.25 }); A.play('upgrade', { vol: 0.7, delay: 0.7 });
-  if (BUILDINGS.every((b) => camp.lv[b.key])) award('camp6'); if (campBuilt() >= 18) award('camp18'); drawCamp();
+  if (BUILDINGS.every((b) => camp.lv[b.key])) award('camp6'); if (campBuilt() >= 18) award('camp18'); keepSel(drawCamp);
 }
-function campJar() { const v = jar(); if (!v) return; store.set('jar', 0); camp.fund += v; store.set('camp', camp); A.play('bigloot', { vol: 0.7 }); drawCamp(); }
+function campJar() { const v = jar(); if (!v) return; store.set('jar', 0); camp.fund += v; store.set('camp', camp); A.play('bigloot', { vol: 0.7 }); keepSel(drawCamp); }
 
 // ------------------------------------------------------------------ journal, map, scores, medals, depths
 let jTab = 'relic';
 function drawJournal() {
-  $('jsum').innerHTML = `RANK <b>${rankName()}</b> · <b>${discoveries()}</b> DISCOVERIES · <b>${journal.secret}</b> SECRET ROOMS OPENED · <b>${journal.cache.length}</b> CACHES DUG UP`;
+  $('jsum').innerHTML = `RANK <b>${rankName()}</b> · <b>${discoveries()}</b> DISCOVER${discoveries() === 1 ? 'Y' : 'IES'} · <b>${journal.secret}</b> SECRET ROOM${journal.secret === 1 ? '' : 'S'} OPENED · <b>${journal.cache.length}</b> CACHE${journal.cache.length === 1 ? '' : 'S'} DUG UP`;
   hub.journalTabs(jTab); if (hub.journal(jTab)) return;
   const g = $('jgrid'); let h = '';
   const ent = (on, name, text, tag) => `<div class="jent${on ? '' : ' locked'}"><em>${tag}</em><b>${on ? name : '? ? ?'}</b><small>${on ? text : 'Not found yet.'}</small></div>`;
@@ -725,20 +755,21 @@ function drawMap() {
     c.fillRect(x * s, (M.h - 1 - y) * s, s, s);
   }
   const dot = (x, y, col, r = 1) => { c.fillStyle = col; c.beginPath(); c.arc(x * s, (M.h - y) * s, s * r, 0, 7); c.fill(); };
-  for (const cp of W.camps) if (M.seen[Math.floor(cp.y) * M.w + Math.floor(cp.x)]) dot(cp.x, cp.y + 0.5, '#ff9a3a', 0.8);
+  for (const cp of W.camps) if (W.mapAll || M.seen[Math.floor(cp.y) * M.w + Math.floor(cp.x)]) dot(cp.x, cp.y + 0.5, '#ff9a3a', 0.8);
   for (const f of W.finds) if (!f.got && f.kind !== 'cache' && (W.mapAll || M.seen[Math.floor(f.y) * M.w + Math.floor(f.x)])) dot(f.x, f.y + 0.5, '#c08aff', 0.7);
   const cache = W.mapFound && W.finds.find((f) => f.kind === 'cache' && !f.got);
   if (cache) { c.strokeStyle = '#ff4a30'; c.lineWidth = Math.max(2, s * 0.4); const X = cache.x * s, Y = (M.h - cache.y - 1) * s, r = s * 1.3; c.beginPath(); c.moveTo(X - r, Y - r); c.lineTo(X + r, Y + r); c.moveTo(X + r, Y - r); c.lineTo(X - r, Y + r); c.stroke(); }
-  if (M.exit && M.seen[M.exit.y * M.w + Math.floor(M.exit.x)]) dot(M.exit.x, M.exit.y + 0.5, '#7dff9a', 1);
+  if (M.exit && (W.mapAll || M.seen[M.exit.y * M.w + Math.floor(M.exit.x)])) dot(M.exit.x, M.exit.y + 0.5, '#7dff9a', 1);
   const marks = hub.mapMarks(W); c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `700 ${Math.max(12, s * 2)}px "Segoe UI Symbol", sans-serif`; c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.8)';
   for (const m of marks) { c.globalAlpha = m.dead ? 0.35 : 1; const X = m.x * s, Y = (M.h - m.y - 0.6) * s; c.strokeText(m.s, X, Y); c.fillStyle = m.c; c.fillText(m.s, X, Y); } c.globalAlpha = 1;
   if (G.way) { const X = G.way.x * s, Y = (M.h - G.way.y) * s; c.strokeStyle = '#8ff0ff'; c.lineWidth = 2.5; for (const r of [1.2, 2.2]) { c.beginPath(); c.arc(X, Y, s * r, 0, 7); c.stroke(); } }
   hub.mapSide(W, marks);
   cv.onclick = (e) => { const b = cv.getBoundingClientRect(); let x = (e.clientX - b.left) / b.width * M.w, y = M.h - (e.clientY - b.top) / b.height * M.h; if (G.way && Math.hypot(G.way.x - x, G.way.y - y) < 2) G.way = null; else { for (const m of marks) if (Math.hypot(m.x - x, m.y + 0.6 - y) < 1.8) { x = m.x; y = m.y + 0.6; } G.way = { x, y }; } A.play('uimove', { vol: 0.5 }); drawMap(); };
+  if (G.rival && !G.rival.done) { const S = G.rival.pose(M); dot(S.x, S.y + 0.8, G.rival.R.col, 1.1); }
   const P = W.players[0]; dot(P.x, P.y + 0.8, '#ffd27a', 1.1);
   const pct = W.openCells ? Math.round(W.stats.seen / W.openCells * 100) : 0;
   $('map-title').textContent = $('depth-name').textContent;
-  $('map-sub').textContent = `${$('level-name').textContent} · ${pct}% EXPLORED · ${W.found.filter((f) => f.kind !== 'creature').length} FINDS`;
+  $('map-sub').textContent = `${$('level-name').textContent} · ${pct}% EXPLORED · ${some(W.found.filter((f) => f.kind !== 'creature').length, 'FIND')}`;
 }
 let hsTab = 'campaign', hsDiff = null;
 const NONE = '<tr><td colspan="4" class="msg">Nobody yet. The first place is yours to take.</td></tr>';
@@ -820,7 +851,8 @@ function onEvent(e) {
   if (e.k === 'kill') popWorld(e.x, e.y + 0.6, 'KO', '');
   if (e.k === 'hurt') { popWorld(e.x, e.y + 1.4, '-' + e.n, 'r'); G.run.noHitLevel = false; }
   if (e.k === 'life') popBanner('EXTRA LIFE', '');
-  if (e.k === 'death') { G.clip = rec.clip(e.n, 3.4, 1.4); caption('TAKEN BY ' + (e.cause || 'THE DARK').toUpperCase(), true); slowmo(0.35, 0.9); if (W.lives === 0 && !G.run.auto) say('v_lastlife', 2.6); }
+  if (e.k === 'rivalhit') { popWorld(e.x, e.y + 0.7, e.v ? '-' + e.v.toLocaleString() : 'OOF', e.me ? 'r' : 'g'); A.play(e.me ? 'hurt' : 'hitflesh', { x: e.x, y: e.y, vol: 0.9 }); A.play('bigloot', { x: e.x, y: e.y, vol: 0.6, delay: 0.08 }); I.rumble(0.7, 0.5, 200); }
+  if (e.k === 'death') { if (!G.rival) G.clip = rec.clip(e.n, 3.4, 1.4); caption('TAKEN BY ' + (e.cause || 'THE DARK').toUpperCase(), true); slowmo(0.35, 0.9); if (W.lives === 0 && !G.run.auto) say('v_lastlife', 2.6); }
   if (e.k === 'bossdie') G.clip = rec.clip(e.n, 3.6, 2.4);
   if (e.k === 'secret' && G.mode === 'demo') popBanner('SECRET ROOM', 'THE WALL GIVES WAY');
   else if (e.k === 'secret') { journal.secret++; saveJournal(); popBanner('SECRET ROOM', 'THE WALL GIVES WAY'); if (journal.secret >= 10) award('secrets10'); }
@@ -1078,12 +1110,13 @@ function drawMini(W) {
     c.fillRect(xx * s, (vh - 1 - yy) * s, s, s);
   }
   const pt = (x, y, col) => { const sx = (x - x0) * s, sy = (vh - (y - y0)) * s; if (sx < 0 || sy < 0 || sx > cv.width || sy > cv.height) return; c.fillStyle = col; c.fillRect(sx - 2, sy - 2, 4, 4); };
-  if (M.exit && M.seen[M.exit.y * M.w + Math.floor(M.exit.x)]) pt(M.exit.x, M.exit.y + 0.5, '#7dff9a');
-  for (const f of W.finds) if (!f.got && f.kind !== 'cache' && M.seen[Math.floor(f.y) * M.w + Math.floor(f.x)]) pt(f.x, f.y + 0.5, '#c08aff');
+  if (M.exit && (W.mapAll || M.seen[M.exit.y * M.w + Math.floor(M.exit.x)])) pt(M.exit.x, M.exit.y + 0.5, '#7dff9a');
+  for (const f of W.finds) if (!f.got && f.kind !== 'cache' && (W.mapAll || M.seen[Math.floor(f.y) * M.w + Math.floor(f.x)])) pt(f.x, f.y + 0.5, '#c08aff');
   for (const m of hub.mapMarks(W)) if (!m.dead) pt(m.x, m.y + 0.5, m.c);
   if (G.way) pt(G.way.x, G.way.y, '#8ff0ff');
   const cache = W.mapFound && W.finds.find((f) => f.kind === 'cache' && !f.got);
   if (cache) { const sx = (cache.x - x0) * s, sy = (vh - (cache.y + 1 - y0)) * s; c.strokeStyle = '#ff4a30'; c.lineWidth = 2; c.beginPath(); c.moveTo(sx - 4, sy - 4); c.lineTo(sx + 4, sy + 4); c.moveTo(sx + 4, sy - 4); c.lineTo(sx - 4, sy + 4); c.stroke(); }
+  if (G.rival && !G.rival.done) { const S = G.rival.pose(M); pt(S.x, S.y + 0.8, G.rival.R.col); }
   pt(P.x, P.y + 0.8, '#ffd27a');
 }
 function touchUI() {
@@ -1116,7 +1149,7 @@ function endDemo() {
 function toTitle() {
   if (G.run && !G.run.auto && G.W && G.state !== 'title') { bank(G.W, false); logRun(G.W); }
   A.hush(); A.stopLoops(); A.muffle(false); G.paused = false; G.ride = null; $('cartui').classList.add('hidden');
-  G.state = 'title'; G.mode = 'title'; G.run = null; G.replay = null;
+  G.state = 'title'; G.mode = 'title'; G.run = null; G.replay = null; G.rival = null;
   $('hud').classList.add('hidden'); $('bossbar').classList.add('hidden'); $('demo-badge').classList.add('hidden'); $('letterbox').classList.add('hidden'); $('find').classList.add('hidden'); $('tut').classList.add('hidden');
   // a quiet scene behind the title: the copper workings in lamp light
   const W = makeWorld({ seed: 1234, mode: 'campaign', diff: 'normal', depth: 0, level: 0, carry: { dog: loadout.dog === 'none' ? null : dogCoat() } });
@@ -1156,9 +1189,9 @@ function tick(dt) {
       const P = W.players[0];
       if (G.ap) P.input = G.ap.control(W); else P.input = I.control();
       if (G.campPress > 0) { P.input.camp = G.campPress === 2; G.campPress--; }
-      rec.tick(W); rec.input(W);
+      if (!G.rival) { rec.tick(W); rec.input(W); }   // (a replay plays one world again; a race has two)
       step(W, STEP);
-      if (G.ghost) G.ghost.step(W);
+      if (G.ghost) G.ghost.step(W); if (G.rival) G.rival.step(W);
       for (const e of drainEvents(W)) onEvent(e);
       G.run.purse = W.purse;
       G.acc -= STEP; n++;
@@ -1168,6 +1201,7 @@ function tick(dt) {
     G.levelT += dt;
     if (W.clear && W.clearT > (W.isBoss ? 0.3 : 0.2) && G.state === 'play') { if (G.mode === 'demo') endDemoLevel(); else levelDone(); }
     if (W.over && G.state === 'play' && W.hoard && G.run.detour) { detourDone(false); }
+    if (G.rival && G.state === 'play') { const V = G.rival; for (const e of V.ev) { R.event(e, W); const s = SND[e.k] || (e.k === 'smash' ? ['splinter', 0.6] : null); if (s && s[0] && A.ctx) A.play(s[0], { x: e.x, y: e.y, vol: s[1] * 0.7, rate: s[3] ?? 1 }); } V.ev.length = 0; if (V.words.length) { rivalSays(V, W, V.words.pop()); V.words.length = 0; } if (W.over || (V.whistle && !W.clear)) raceEnd(); }
     if (W.over && G.state === 'play') {
       if (G.mode === 'demo') endDemoLevel();
       else if (G.run.watch) { const run = G.run; G.state = 'between'; setTimeout(() => { if (G.run !== run || G.state !== 'between') return; G.run.carry = { up: G.run.up }; loadLevel(); }, FIXED ? 0 : 2500); }
@@ -1194,6 +1228,7 @@ function tick(dt) {
   // draw the world as it is NOW (the tick may have just started a new level, e.g. the demo into a guardian lair)
   const Wn = G.W;
   if (G.ghost && (G.state === 'play' || G.state === 'between') && Wn && !G.paused) drawGhost(R, G.ghost, Wn, dt, G.levelT); else if (!G.paused) hideGhost(R);
+  if (!G.paused || !G.rival) R.rival(G.rival, Wn, dt);
   const titleCam = G.state === 'title' ? { x: Wn.M.start.x + 1.2, y: Wn.M.start.y + 1.5, d: 12 } : null;   // (the digger and the dog stand in the gap between the menu and the notices)
   R.frame(Wn, playing ? dt * aiSpeed() : dt, { title: titleCam, desat: G.state === 'results' ? 0.4 : 0 });
 }
@@ -1229,7 +1264,7 @@ function startReplay() {
   if (!G.clip) return;
   const c = G.clip;
   G.replay = new Replay(cloneWorld(c.snap), c.inputs, c.keyN, c.endN);
-  G.prevScreen = G.screen;
+  G.prevScreen = G.screen; document.body.classList.remove('paused');
   for (const s of SCREENS) $(s).classList.add('hidden');
   $('letterbox').classList.remove('hidden');
   R.load(G.replay.W);
@@ -1265,6 +1300,8 @@ function act(a, el) {
     case 'rush': startRush(); break;
     case 'frost': startFrost(); break;
     case 'hoard': startHoard(); break;
+    case 'race': openRace(); break;
+    case 'race-go': if (G.state === 'title') startRace(); else if (G.state === 'report' && G.after) { const f = G.after; G.after = null; f(); } break;
     case 'cart': if (G.state === 'title' || G.state === 'cartend') startCart({ biome: Math.floor(Math.random() * (Math.min(DEPTHS - 1, reached) + 1)) }); break;
     case 'cart-pause': cartPause(); break;
     case 'cart-out': G.ridePaused = false; A.muffle(false); $('cart-pause').classList.add('hidden'); if (G.ride) { G.ride.over = 'out'; cartOver(); } break;
@@ -1296,15 +1333,15 @@ function act(a, el) {
     case 'continue': continueRun(); break;
     case 'done': toTitle(); break;
     case 'resume': resume(); break;
-    case 'map': if (G.W && !G.W.isBoss) { if (G.state === 'play') pause(); show('map', true); } break;
+    case 'map': if (G.W && !G.W.isBoss && (G.state === 'play' || G.state === 'paused')) { if (G.state === 'play') pause(); show('map', true); } break;
     case 'quit': quitRun(); break;
     case 'ini-save': submitIni(); break;
     case 'camp': resume(); G.campPress = 2; break;
     case 'reload': location.reload(); break;
   }
 }
-function pause() { if (G.state !== 'play' || G.mode === 'demo') return; G.state = 'paused'; G.paused = true; $('pause-sub').textContent = $('depth-name').textContent + ' · ' + $('level-name').textContent; $('pause-replay').classList.toggle('hidden', !G.clip); $('pause-camp').classList.toggle('hidden', !!G.W.boss); { const b = $('pause-ai'), r = G.run; b.classList.toggle('hidden', !!r.solo); b.innerHTML = r.watch && !r.hands ? 'TAKE OVER<small>You dig from here</small>' : `LET THE AI PLAY<small>${r.watch ? 'Hand the pick back' : 'Watch it dig on. This run stops counting for scores'}</small>`; } A.muffle(true); if (A.ctx) A.setLoop('flare', 0, 0, 0, 0); hub.pause(G.W); show('pause'); }
-function resume() { if (G.state !== 'paused') return; G.state = 'play'; G.paused = false; I.taps.clear(); A.muffle(false); for (const s of SCREENS) $(s).classList.add('hidden'); G.screen = null; document.body.classList.remove('paused'); touchUI(); }
+function pause() { if (G.state !== 'play' || G.mode === 'demo') return; G.state = 'paused'; G.paused = true; $('pause-sub').textContent = $('depth-name').textContent + ' · ' + $('level-name').textContent; $('pause-replay').classList.toggle('hidden', !G.clip); $('pause').querySelector('[data-act="map"]').classList.toggle('hidden', !!G.W.isBoss); $('pause-camp').classList.toggle('hidden', !!(G.W.boss || G.W.hoard)); { const b = $('pause-ai'), r = G.run; b.classList.toggle('hidden', !!r.solo); b.innerHTML = r.watch && !r.hands ? 'TAKE OVER<small>You dig from here</small>' : `LET THE AI PLAY<small>${r.watch ? 'Hand the pick back' : 'Watch it dig on. This run stops counting for scores'}</small>`; } A.muffle(true); if (A.ctx) A.setLoop('flare', 0, 0, 0, 0); hub.pause(G.W); show('pause'); }
+function resume() { if (G.state !== 'paused') return; G.state = 'play'; G.paused = false; I.hold(); A.muffle(false); for (const s of SCREENS) $(s).classList.add('hidden'); G.screen = null; document.body.classList.remove('paused'); touchUI(); }
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { if (G.state === 'play' && !(G.run && G.run.watch && !G.run.hands)) pause(); else if (G.state === 'cart' && !G.rideAI && !G.ridePaused) cartPause(true); if (A.ctx) A.ctx.suspend(); }
   else if (A.ctx) A.ctx.resume();
@@ -1321,14 +1358,15 @@ document.addEventListener('click', (e) => {
   const ib = e.target.closest('[data-ini]'); if (ib) { const i = +ib.dataset.ini, d = +ib.dataset.d; ini[i] = String.fromCharCode(((ini[i].charCodeAt(0) - 65 + d + 26) % 26) + 65); iniPos = i; drawIni(); return; }
 });
 document.addEventListener('input', (e) => { const r = e.target.closest('[data-set]'); if (r) { settings[r.dataset.set] = +r.value; saveSettings(); applySettings(); } });
-I.on('tap', (k) => { if (k === 'pause') { if (G.state === 'play') pause(); else if (G.state === 'paused') resume(); } if (k === 'map') act('map'); });
-I.on('pause', (by) => { if (by === 'key' && performance.now() - iniKey < 30 && G.state === 'cartend') return; if (G.state === 'cart') { cartPause(); return; } if (G.state === 'cartend') { if (G.run) act('cart-go'); else toTitle(); return; } if (G.state === 'basecamp') { toTitle(); return; } if (G.state === 'museum') { if (G.screen === 'locker') back(); else toTitle(); return; } if (G.replay) { endReplay(); return; } if (G.state === 'play') pause(); else if (G.state === 'paused' && G.screen === 'pause') resume(); else if (G.screen && G.screen !== 'title' && G.screen !== 'results' && G.screen !== 'shop' && G.screen !== 'report') back(); });
+I.on('tap', (k) => { if (k === 'pause') { if (G.state === 'play') pause(); else if (G.state === 'paused') resume(); } if (k === 'map') { if (G.replay) endReplay(); else act('map'); } });
+I.on('pause', (by) => { if (by === 'key' && performance.now() - iniKey < 30 && G.state === 'cartend') return; if (G.state === 'cart') { cartPause(); return; } if (G.state === 'cartend') { if (G.run) act('cart-go'); else toTitle(); return; } if (G.state === 'basecamp') { toTitle(); return; } if (G.state === 'museum') { if (G.screen === 'locker') back(); else toTitle(); return; } if (G.replay) { endReplay(); return; } if (G.state === 'play') pause(); else if (G.state === 'paused' && G.screen === 'pause') resume(); else if (G.screen && !noBack()) back(); });
 I.on('map', () => { if (G.state === 'play' && G.mode !== 'demo') act('map'); else if (G.screen === 'map') back(); });
 for (const event of ['pointermove','focusin','wheel','scroll']) document.addEventListener(event, () => { if (G.state === 'title') G.idleT = 0; }, { passive: true, capture: true });
-I.on('any', () => { G.idleT = 0; if (G.mode === 'demo') endDemo(); });
-I.on('back', () => { if (G.state === 'cart' && G.ridePaused) { act('cart-out'); return; } if (G.screen && !['title', 'results', 'shop', 'report'].includes(G.screen)) back(); });
+I.on('any', () => { G.idleT = 0; if (G.mode === 'demo') { endDemo(); return true; } });
+const noBack = () => ['title', 'results', 'shop', 'report'].includes(G.screen) || (G.screen === 'racecard' && G.state !== 'title');   // (screens that must be answered)
+I.on('back', () => { if (G.replay) { endReplay(); return; } if (G.state === 'cartend') { if (G.run) act('cart-go'); else toTitle(); return; } if (G.state === 'cart' && G.ridePaused) { act('cart-out'); return; } if (G.screen && !noBack()) back(); });
 // keyboard / pad menu navigation
-function menuItems() { const scr = G.screen && $(G.screen); if (!scr) return []; return [...scr.querySelectorAll('.mbtn:not(.hidden):not([disabled]), .upg, .sec:not([disabled]), .good:not([disabled]), .mini:not([disabled]), .stone, .lock-it[data-eq], .jtabs button')].filter((b) => b.offsetParent); }
+function menuItems() { const scr = G.screen && $(G.screen); if (!scr) return []; return [...scr.querySelectorAll('.mbtn:not(.hidden):not([disabled]), .upg, .sec:not([disabled]), button.good:not([disabled]), .seg button, .opt input[type="range"], .mini:not([disabled]), .stone, .lock-it[data-eq], .jtabs button')].filter((b) => b.offsetParent); }
 let iniKey = -1e9;
 I.on('key', (k, e) => {
   if (G.state === 'cart') { if (G.ridePaused) { if (k === 'Enter' || k === 'Space') cartPause(false); else if (k === 'Backspace') act('cart-out'); return; } const m = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'jump', KeyW: 'jump', Space: 'jump', KeyK: 'jump', KeyZ: 'jump', ArrowDown: 'duck', KeyS: 'duck' }[k]; if (m) cartIn(m); return; }
@@ -1347,18 +1385,24 @@ I.on('key', (k, e) => {
     else if (k === 'KeyG' && G.ap) { settings.aiSpeed = { 1: '2', 2: '4' }[settings.aiSpeed] || '1'; saveSettings(); applySettings(); }
   }
   if (!G.screen || G.state === 'play') return;
-  if (G.screen === 'locker' && (k === 'Escape' || k === 'Backspace')) { back(); return; }
+  if (G.screen === 'locker' && k === 'Backspace') { back(); return; }
   if ((G.screen === 'museum' || G.screen === 'basecamp') && (hallKey(k))) return;
   if (G.screen === 'museum') { if (k === 'ArrowLeft' || k === 'KeyA') museumGo(-1); else if (k === 'ArrowRight' || k === 'KeyD') museumGo(1); else if (k === 'Escape' || k === 'Backspace' || k === 'Enter') toTitle(); return; }
   if (G.screen === 'basecamp') { if (k === 'ArrowLeft' || k === 'KeyA') campGo(-1); else if (k === 'ArrowRight' || k === 'KeyD') campGo(1); else if (k === 'Escape' || k === 'Backspace') toTitle(); else if (k === 'Enter' || k === 'Space') campBuild(); return; }
   if (G.screen === 'pan' && (k === 'ArrowLeft' || k === 'ArrowRight' || k === 'KeyA' || k === 'KeyD')) { hub.panKey(k === 'ArrowLeft' || k === 'KeyA' ? -1 : 1); return; }
   if (G.screen === 'pan' && (k === 'Enter' || k === 'Space') && hub.panGrab()) return;
   const items = menuItems(); if (!items.length) return;
-  let i = items.findIndex((b) => b.classList.contains('sel'));
+  let i = items.findIndex((b) => b.classList.contains('sel')); const was = i, up = k === 'ArrowUp', down = k === 'ArrowDown';
+  if (i >= 0 && items[i].type === 'range' && (k === 'ArrowLeft' || k === 'ArrowRight')) { const r = items[i]; r.value = +r.value + (k === 'ArrowLeft' ? -5 : 5); r.dispatchEvent(new Event('input', { bubbles: true })); return; }
   if (k === 'ArrowDown' || k === 'ArrowRight') i = (i + 1) % items.length;
   else if (k === 'ArrowUp' || k === 'ArrowLeft') i = (i - 1 + items.length) % items.length;
   else if (k === 'Enter' || k === 'Space') { if (i >= 0) items[i].click(); return; }
   else return;
+  // a long page of text is read a bit at a time, until the next button is close enough to step to
+  { const c = items[i].closest('.card'); if (c && (up || down) && c.scrollHeight > c.clientHeight + 4) {
+    const cr = c.getBoundingClientRect(), r = items[i].getBoundingClientRect(), wrap = items.length === 1 || (down ? i <= was : was >= 0 && i >= was);
+    if (wrap ? (down ? c.scrollTop < c.scrollHeight - c.clientHeight - 4 : c.scrollTop > 4) : down ? r.top > cr.bottom + 160 : r.bottom < cr.top - 160) { c.scrollBy({ top: down ? 130 : -130 }); return; }
+  } }
   items.forEach((b) => b.classList.remove('sel')); items[i].classList.add('sel'); items[i].scrollIntoView({ block: 'nearest' }); A.play('uimove', { vol: 0.35 });
 });
 // the camp and the museum: up and down choose among their buttons, ENTER or A presses the chosen one (or builds)
@@ -1386,7 +1430,7 @@ async function boot() {
   checkUnlocks(true); applyLoadout();
   toTitle(); startScores();
   $('loading').style.opacity = 0; setTimeout(() => $('loading').remove(), 700);
-  if (Q.has('test')) { const T2 = await import('./tests.js?v=25'); T2.run({ G, R, startCampaign, startEndless, toTitle, tick, makeWorld, step }); return; }
+  if (Q.has('test')) { const T2 = await import('./tests.js?v=26'); T2.run({ G, R, startCampaign, startEndless, toTitle, tick, makeWorld, step }); return; }
   if (Q.has('autoplay')) startCampaign(+(Q.get('depth') || 0), { mode: 'autoplay', auto: 'demo', level: +(Q.get('level') || 0) });
   if (Q.has('playthrough')) startCampaign(+(Q.get('depth') || 0), { mode: 'playthrough', auto: 'demo', level: +(Q.get('level') || 0) });
   requestAnimationFrame(raf);
@@ -1396,7 +1440,7 @@ Object.assign(window.__gd, {
   unlocks: () => unlocks, loadout, checkUnlocks, applyLoadout, equip,
   tick(n = 1, dt = 1 / 60, draw = true) { for (let i = 0; i < n; i++) { const d = draw || i === n - 1; if (!d) { const R0 = R.frame; R.frame = () => {}; tick(dt); R.frame = R0; } else tick(dt); } },
   startCampaign, startEndless, toTitle, startDemo, pause, resume, act, show,
-  board, askIni, submitIni, quitRun, flushScores, startCart, cartIn, drive, hub, camp, openCamp, startRush, startDaily, levelDone, toStore, bank, store, supply, buySupply,
+  board, askIni, submitIni, quitRun, flushScores, startCart, cartIn, drive, hub, camp, openCamp, startRush, startRace, openRace, raceEnd, startDaily, levelDone, toStore, bank, store, supply, buySupply,
   auto(p = 'human') { if (G.run) { G.run.auto = p; G.ap = new Autopilot(p, 7); } },
 });
 Object.defineProperty(window.__gd, 'W', { get: () => G.W });

@@ -1,6 +1,6 @@
 // The grappling hook: fired up and ahead (straight up with UP held, level with DOWN held), it bites on the first rock it
 // meets and hauls the digger there. JUMP lets go with a hop. On its way it knocks bats down and brings loose gold back.
-import { solidT } from './physics.js?v=25';
+import { solidT } from './physics.js?v=26';
 export const HOOK = { speed: 36, range: 9.5, pull: 13, cd: 0.45 };
 const S = Math.SQRT1_2;
 
@@ -22,7 +22,7 @@ export function stepHook(W, P, I, edge, dt, api) {
     }
   }
   // gold on the hook comes home with it, or meets the digger half way
-  if (h.got) for (const l of W.loot) if (l.hk && !l.got) { const d = Math.hypot(P.x - l.x, P.y + 0.7 - l.y) || 1, s = Math.min(d, 17 * dt); l.fly = false; l.x += (P.x - l.x) / d * s; l.y += (P.y + 0.7 - l.y) / d * s; }
+  if (h.got) for (const l of W.loot) if (l.hk && !l.got) { const d = Math.hypot(P.x - l.x, P.y + 0.7 - l.y) || 1, s = Math.min(d, (h.st === 'back' ? 60 : 17) * dt); l.fly = false; l.x += (P.x - l.x) / d * s; l.y += (P.y + 0.7 - l.y) / d * s; }
   if (h.st === 'back') { const d = Math.hypot(hx - h.x, hy - h.y), s = 46 * dt; if (d <= s + 0.3) { for (const l of W.loot) if (l.hk && !l.got) { l.hk = 0; l.fly = true; l.vx = 0; l.vy = 0; l.t = 0.4; l.rest = false; } P.hook = null; P.hookCD = HOOK.cd; } else { h.x += (hx - h.x) / d * s; h.y += (hy - h.y) / d * s; } return false; }
   if (h.st !== 'pull') return false;
   const dx = h.x - hx, dy = h.y - 0.75 - hy, d = Math.hypot(dx, dy) || 1, let_go = edge('jump') && h.t > 0.05, moved = Math.hypot(P.x - (h.px ?? -99), P.y - (h.py ?? -99)); h.still = moved < 0.015 ? h.still + dt : 0; h.px = P.x; h.py = P.y;

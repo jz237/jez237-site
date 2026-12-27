@@ -19,9 +19,11 @@ export class Input {
     this.lastKind = this.isTouch ? 'touch' : 'key';
     this.touchOn = false;
     this.ptr = new Map();
+    this.blocked = new Set();     // keys and pad buttons held down when a menu closed: they count again once let go
+    this.rumbleOn = true;
     addEventListener('keydown', (e) => this.onKey(e, true));
     addEventListener('keyup', (e) => this.onKey(e, false));
-    addEventListener('blur', () => { this.keys.clear(); this.stick = null; for (const k in this.tb) this.tb[k] = false; });
+    addEventListener('blur', () => { this.keys.clear(); this.stick = null; this.blocked.clear(); for (const k in this.tb) this.tb[k] = false; for (const p of this.ptr.values()) if (p) p.classList.remove('on'); this.ptr.clear(); this.stickUI && this.stickUI(null); });
     addEventListener('pointerdown', (e) => this.onDown(e), { passive: false });
     addEventListener('pointermove', (e) => this.onMove(e), { passive: false });
     addEventListener('pointerup', (e) => this.onUp(e));
@@ -29,22 +31,24 @@ export class Input {
     addEventListener('contextmenu', (e) => e.preventDefault());
   }
   on(kind, fn) { this.handlers[kind].push(fn); }
-  emit(kind, ...a) { for (const f of this.handlers[kind]) f(...a); }
+  // an 'any' handler that returns true has used the press up: nothing else hears of it
+  emit(kind, ...a) { let used = false; for (const f of this.handlers[kind]) if (f(...a) === true) used = true; return used; }
+  hold() { this.taps.clear(); for (const k of this.keys) this.blocked.add(k); for (const g of this.pads()) g.buttons.forEach((b, i) => { if (b.pressed || b.value > 0.4) this.blocked.add('pad' + g.index + ':' + i); }); }
   onKey(e, down) {
     const k = e.code;
-    const typing = e.target && e.target.tagName === 'INPUT';
+    const typing = e.target && e.target.tagName === 'INPUT' && e.target.type !== 'range';
     if (!typing && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Tab'].includes(k)) e.preventDefault();
     if (down) {
       this.lastInputT = performance.now(); this.lastKind = 'key';
       if (!e.repeat) {
-        this.emit('any', 'key');
+        if (this.emit('any', 'key')) return;
+        if (!typing) { this.keys.add(k); this.taps.add(k); }
         this.emit('key', k, e);
         if (typing) return;
         if (k === 'Escape' || k === 'KeyP') this.emit('pause', 'key');
         if (k === 'KeyM' || k === 'Tab') this.emit('map');
       }
-      this.keys.add(k); this.taps.add(k);
-    } else this.keys.delete(k);
+    } else { this.keys.delete(k); this.blocked.delete(k); }
   }
   onDown(e) {
     this.lastInputT = performance.now();
@@ -52,7 +56,7 @@ export class Input {
     const tb = e.target && e.target.closest && e.target.closest('[data-tap]');
     if (tb) { e.preventDefault(); this.lastKind = e.pointerType === 'mouse' ? this.lastKind : 'touch'; this.emit('tap', tb.dataset.tap); return; }
     const pad = e.target && e.target.closest && e.target.closest('[data-pad]');
-    if (pad) { e.preventDefault(); this.lastKind = 'touch'; this.tb[pad.dataset.pad] = true; this.taps.add('tb:' + pad.dataset.pad); pad.classList.add('on'); this.ptr.set(e.pointerId, pad); return; }
+    if (pad) { e.preventDefault(); if (e.pointerType !== 'mouse') this.lastKind = 'touch'; this.tb[pad.dataset.pad] = true; this.taps.add('tb:' + pad.dataset.pad); pad.classList.add('on'); this.ptr.set(e.pointerId, pad); return; }
     const onUI = e.target && e.target.closest && e.target.closest('button, .card, input, a, .clickable');
     if (onUI || e.pointerType === 'mouse' || !this.touchOn) return;
     e.preventDefault();
@@ -76,21 +80,21 @@ export class Input {
   }
   pads() { return navigator.getGamepads ? Array.from(navigator.getGamepads()).filter(Boolean) : []; }
   padCtl(g, out) {
-    const b = (i) => g.buttons[i] && g.buttons[i].pressed;
+    const off = (i) => this.blocked.size > 0 && this.blocked.has('pad' + g.index + ':' + i), b = (i) => g.buttons[i] && g.buttons[i].pressed && !off(i);
     const lx = g.axes[0] || 0, ly = g.axes[1] || 0;
     if (Math.abs(lx) > 0.2) out.mx = Math.sign(lx) * Math.min(1, (Math.abs(lx) - 0.2) / 0.6);
     if (Math.abs(ly) > 0.35) out.my = -Math.sign(ly) * Math.min(1, (Math.abs(ly) - 0.35) / 0.5);
     if (b(14)) out.mx = -1; if (b(15)) out.mx = 1; if (b(12)) out.my = 1; if (b(13)) out.my = -1;
-    const rt = g.buttons[7] ? g.buttons[7].value || 0 : 0;
+    const rt = g.buttons[7] && !off(7) ? g.buttons[7].value || 0 : 0;
     if (b(0)) out.jump = true;
     if (b(2) || b(5)) out.pick = true;
     if (b(1) || rt > 0.4) out.dyn = true;
     if (b(3)) out.flare = true;
     if (b(4)) out.hook = true;
-    if (b(6) || (g.buttons[6] && g.buttons[6].value > 0.4)) out.use = true;
+    if (b(6) || (g.buttons[6] && !off(6) && g.buttons[6].value > 0.4)) out.use = true;
   }
   control() {
-    const T = this.taps, K = { has: (k) => this.keys.has(k) || T.has(k) }, out = { mx: 0, my: 0, jump: false, pick: false, dyn: false, flare: false, use: false };
+    const T = this.taps, K = { has: (k) => (this.keys.has(k) || T.has(k)) && !this.blocked.has(k) }, out = { mx: 0, my: 0, jump: false, pick: false, dyn: false, flare: false, use: false };
     if (K.has('KeyA') || K.has('ArrowLeft')) out.mx -= 1;
     if (K.has('KeyD') || K.has('ArrowRight')) out.mx += 1;
     if (K.has('KeyW') || K.has('ArrowUp')) out.my += 1;
@@ -101,7 +105,7 @@ export class Input {
     for (const k of FLARE) if (K.has(k)) out.flare = true;
     for (const k of USE) if (K.has(k)) out.use = true;
     for (const k of HOOK) if (K.has(k)) out.hook = true;
-    for (const g of this.pads()) this.padCtl(g, out);
+    for (const g of this.pads()) { if (this.blocked.size) g.buttons.forEach((b, i) => { if (!b.pressed && !(b.value > 0.4)) this.blocked.delete('pad' + g.index + ':' + i); }); this.padCtl(g, out); }
     const s = this.stick;
     if (s) {
       const dx = s.x - s.sx, dy = s.y - s.sy;
@@ -117,22 +121,23 @@ export class Input {
     this.pads().forEach((g, i) => {
       const prev = this.padPrev[i] || (this.padPrev[i] = {});
       const pr = (b) => g.buttons[b] && g.buttons[b].pressed;
-      const edge = (b) => pr(b) && !prev[b];
-      if (edge(0)) { this.emit('any', 'pad'); this.emit('confirm'); }
-      if (edge(1)) { this.emit('any', 'pad'); this.emit('back'); }
-      if (edge(9)) { this.emit('any', 'pad'); this.emit('pause', 'pad'); }
-      if (edge(8)) { this.emit('any', 'pad'); this.emit('map'); }
+      const edge = (b) => pr(b) && !prev[b], say = (...a) => { if (!this.emit('any', 'pad')) this.emit(...a); };
+      if (edge(0)) say('confirm');
+      if (edge(1)) say('back');
+      if (edge(9)) say('pause', 'pad');
+      if (edge(8)) say('map');
       const ay = g.axes[1] || 0, ax = g.axes[0] || 0;
       const dir = Math.abs(ay) > 0.6 ? (ay > 0 ? 'ArrowDown' : 'ArrowUp') : Math.abs(ax) > 0.6 ? (ax > 0 ? 'ArrowRight' : 'ArrowLeft') : null;
-      if (dir && dir !== prev.dir) { this.emit('any', 'pad'); this.emit('key', dir, null); }
+      if (dir && dir !== prev.dir) say('key', dir, null);
       prev.dir = dir;
-      for (const b of [12, 13, 14, 15]) if (edge(b)) { this.emit('any', 'pad'); this.emit('key', ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'][b - 12], null); }
+      for (const b of [12, 13, 14, 15]) if (edge(b)) say('key', ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'][b - 12], null);
       for (let b = 0; b < 17; b++) prev[b] = pr(b);
       const moved = g.axes.some((x) => Math.abs(x) > 0.3);
       if (moved || g.buttons.some((x) => x.pressed)) { this.lastInputT = performance.now(); this.lastKind = 'pad'; }
     });
   }
   rumble(strong, weak, ms) {
+    if (!this.rumbleOn) return;
     this.pads().forEach((g) => {
       const act = g && g.vibrationActuator;
       if (act && act.playEffect) act.playEffect('dual-rumble', { duration: ms, strongMagnitude: Math.min(1, strong), weakMagnitude: Math.min(1, weak) }).catch(() => {});
