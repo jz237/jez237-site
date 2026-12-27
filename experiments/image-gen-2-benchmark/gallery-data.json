@@ -47641,5 +47641,30 @@
       "description": "Living topiary sculpture: carefully clipped, densely leafed shrubs shaped into architectural forms, with organic growth and visible pruning marks.",
       "template": ""
     }
+  },
+  {
+    "id": "2026-12-27-random-image-style-light-painting-the-midnight-skaters-orbi",
+    "title": "Light Painting: The Midnight Skaters’ Orbit",
+    "tests": "; archive_slot=2026-12-27T04:20; concept=skaters-trace-orbits-frozen-lake; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a finished, richly detailed long-exposure light-painting photograph of a midnight skating ritual on a vast frozen lake. Seen from a low shoreline vantage, three distant skaters carrying small lights trace intersecting sweeping orbital paths across the ice, their movements captured as continuous ribbons of cyan, amber and magenta, with faint translucent human motion ghosts embedded within the trails. The luminous loops converge around a still, dark island of ice; fine cracks and frost catch the reflections in the foreground. Beyond, a near-black tree line and a sparse field of cold stars provide scale and deep negative space. Make the physical extended-exposure process unmistakable: natural falloff, nuanced reflections, coherent light trails and believable night photography rather than painted neon graphics. The visual premise is an ephemeral choreography mapping motion through time; asymmetric composition, dark indigo and cool silver punctuated by the colored trails. No lettering, borders, logos or watermarks.",
+    "image": "images/2026-12-27-random-image-style-light-painting-the-midnight-skaters-orbi.jpg",
+    "thumb": "thumbs/2026-12-27-random-image-style-light-painting-the-midnight-skaters-orbi.webp",
+    "color": "#1d202c",
+    "date": "2026-12-27",
+    "batch": "Daily Prompt",
+    "slot": "random-image-style",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1672x941",
+    "dedup": {
+      "conceptKey": "skaters-trace-orbits-frozen-lake",
+      "imageSha256": "4e272abaf6928c8c74187e17c05573dda7d3f9c7ad0bcd8d11d1498c7cfbe5ee",
+      "imageDHash": "0703274d4dcd2d1d",
+      "styleFamily": "long-exposure-light-painting"
+    },
+    "randomRenderingStyle": {
+      "medium": "long-exposure-light-painting",
+      "description": "Long-exposure light painting: luminous continuous trails traced by moving handheld lights during a single extended photographic exposure, with a dark natural setting and subtle motion ghosts.",
+      "template": ""
+    }
   }
 ]
