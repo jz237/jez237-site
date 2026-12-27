@@ -6,7 +6,14 @@
     <atom:link href="https://jez237.com/computer-chronicle/feed.xml" rel="self" type="application/rss+xml"/>
     <description>A weekly early-1980s computer newspaper rebuilt from the historical record — games, software, hardware, prices, charts, and culture, one week at a time.</description>
     <language>en-us</language>
-    <lastBuildDate>Sat, 26 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Sun, 27 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <item>
+      <title>Week of June 9–15, 1986 — Epson’s Equity III challenges the IBM PC/AT on price</title>
+      <link>https://jez237.com/computer-chronicle/?date=1986-06-09</link>
+      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1986-06-09</guid>
+      <pubDate>Sun, 27 Dec 2026 12:00:00 GMT</pubDate>
+      <description>A June 9 review puts the lower-priced compatible’s hard disk under scrutiny. The IBM PC/AT has company. In its June 9 issue, InfoWorld looks at Epson America’s Equity III, a machine pitched as compatible with the AT at a lower price. That gives buyers shopping for an AT-class personal computer another name to put beside IBM on the quotation sheet. Also this week: A disk-based Commodore game crosses to Atari and Apple · Amiga owners get a dial-up terminal in OnLine! · Kennedy Approach puts home players in the control tower.</description>
+    </item>
     <item>
       <title>Week of June 2–8, 1986 — CompuServe dungeon puts up to 50 players in one adventure</title>
       <link>https://jez237.com/computer-chronicle/?date=1986-06-02</link>
@@ -139,13 +146,6 @@
       <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1986-01-27</guid>
       <pubDate>Mon, 07 Dec 2026 12:00:00 GMT</pubDate>
       <description>The Eidolon and Koronis Rift put strange landscapes on the C64 and Atari shelf in January-February magazine coverage. Home-computer adventure is taking on an unfamiliar landscape. Computer Gaming World’s January-February issue lists two Lucasfilm games distributed by Epyx: The Eidolon and Koronis Rift. Both make fractal graphics a selling point, turning the machine’s screen into a window on worlds rather than a flat playing board. Also this week: Macintosh Plus adds room to grow · A Commodore 64 can conduct a MIDI studio · Home publishing puts the newsroom on an eight-bit desk.</description>
-    </item>
-    <item>
-      <title>Week of January 20-26, 1986 — Nintendo prepares California shipments as its U.S. test market widens</title>
-      <link>https://jez237.com/computer-chronicle/?date=1986-01-20</link>
-      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1986-01-20</guid>
-      <pubDate>Sun, 06 Dec 2026 12:00:00 GMT</pubDate>
-      <description>California shipments are due at month’s end; a gradual expansion is planned, not an overnight national launch. Nintendo is preparing to take its American console test beyond the New York City area. January’s Computer Entertainer reports that the system is selling well in its initial market, though it provides no unit-sales total. For game buyers elsewhere, the important news is what the company plans next. Also this week: Macintosh Plus makes expansion central to the compact Mac · Alternate Reality plans a larger world across more machines · A sixty-dollar newsroom puts small publishers at the keyboard.</description>
     </item>
   </channel>
 </rss>

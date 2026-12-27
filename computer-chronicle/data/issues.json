@@ -4,6 +4,391 @@
   "fallbackPolicy": "Use exact-day computer news when verified. If none exists, use same-week or same-month personal-computing items with confidence labels, then fall back to a wider world/business headline.",
   "issues": [
     {
+      "currentDate": "2026-12-27",
+      "historicDate": "1986-06-09",
+      "displayDate": "Week of June 9–15, 1986",
+      "edition": "Issue 202 - Weekly 1986 Computer & Culture Chronicle",
+      "sources": [
+        {
+          "title": "InfoWorld, June 9, p. 43: Epson Equity III",
+          "url": "https://books.google.com/books?id=Ty8EAAAAMBAJ&pg=PA43",
+          "date": "1986-06-09"
+        },
+        {
+          "title": "InfoWorld Equity III review scan",
+          "url": "https://jvlone.com/computerpub/InfoWorld/IW_1986-06-09_x-x_EquityIII.pdf",
+          "date": "1986-06-09"
+        },
+        {
+          "title": "COMPUTE! No. 73, June 1986",
+          "url": "https://archive.org/details/1986-06-compute-magazine",
+          "date": "1986-06"
+        },
+        {
+          "title": "Jeff Kulczycki, Miami Ice, COMPUTE! p. 34",
+          "url": "https://www.atarimagazines.com/compute/issue73/miami_ice.php",
+          "date": "1986-06"
+        },
+        {
+          "title": "David and Robin Minnick, Kennedy Approach, COMPUTE! p. 71",
+          "url": "https://www.atarimagazines.com/compute/issue73/review_kennedy_approach.php",
+          "date": "1986-06"
+        },
+        {
+          "title": "Philip I. Nelson, OnLine! for Amiga, COMPUTE! p. 65",
+          "url": "https://www.atarimagazines.com/compute/issue73/review_online.php",
+          "date": "1986-06"
+        },
+        {
+          "title": "Computer Gaming World No. 29, June–July 1986",
+          "url": "https://cgwmuseum.org/galleries/issues/cgw_29.pdf",
+          "date": "1986-06"
+        },
+        {
+          "title": "PC Magazine, June 10, 1986",
+          "url": "https://archive.org/stream/PC-Mag-1986-06-10/PC-Mag-1986-06-10_djvu.txt",
+          "date": "1986-06-10"
+        },
+        {
+          "title": "Domestic box office, June 13–15",
+          "url": "https://boxofficehistory.com/weekend/1986-24",
+          "date": "1986-06-13"
+        },
+        {
+          "title": "The Times, June 13: South Africa in turmoil",
+          "url": "https://archive.org/stream/NewsUK1986UKEnglish/Jun%2013%201986%2C%20The%20Times%2C%20%2362482%2C%20UK%20%28en%29_djvu.txt",
+          "date": "1986-06-13"
+        },
+        {
+          "title": "Billboard rock chart, June 14",
+          "url": "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-06-14/",
+          "date": "1986-06-14"
+        }
+      ],
+      "visualProfile": {
+        "tone": "Warm ivory 1986 newsprint, brick red and navy",
+        "motifs": [
+          "Beige Epson desktop with CRT and 5.25-inch drive bay",
+          "Pixelated Miami Ice road on a Commodore CRT",
+          "Amiga serial modem"
+        ],
+        "layout": "Big lead halftone with a conspicuous gaming feature and tight ruled columns"
+      },
+      "layoutPlan": {
+        "leadPlacement": "Epson headline across the top; prominent Miami Ice driving inset below",
+        "secondaryRail": "Three Top 5 lists, software shelf, printer guide, compact world bulletin"
+      },
+      "sectionChrome": {
+        "primary": "brick red",
+        "secondary": "navy",
+        "texture": "Paper grain and slight ink bleed"
+      },
+      "masthead": {
+        "title": "Computer Chronicle",
+        "subtitle": "Issue 202 - Weekly 1986 Computer & Culture Chronicle",
+        "dateline": "Week of June 9–15, 1986",
+        "price": "75 cents"
+      },
+      "heroImage": {
+        "src": "media/computer-chronicle-gpt-image-2-week-1986-06-09.jpg",
+        "alt": "Computer Chronicle newspaper front page for June 9–15, 1986",
+        "caption": "Newspaper-style front page generated from structured Chronicle issue data.",
+        "confidence": "Generated visual based on verified structured issue data; webpage text and sources remain canonical"
+      },
+      "editorNote": "A lower sticker price is easy to spot. The time spent waiting for a disk takes a closer look.",
+      "morningLine": "Epson takes on the AT, Miami Ice crosses four machines, and the Amiga dials out.",
+      "lead": {
+        "headline": "Epson’s Equity III challenges the IBM PC/AT on price",
+        "dek": "A June 9 review puts the lower-priced compatible’s hard disk under scrutiny.",
+        "confidence": "exact-date",
+        "sourceRefs": [
+          0,
+          1
+        ],
+        "body": [
+          "The IBM PC/AT has company. In its June 9 issue, InfoWorld looks at Epson America’s Equity III, a machine pitched as compatible with the AT at a lower price. That gives buyers shopping for an AT-class personal computer another name to put beside IBM on the quotation sheet.",
+          "The machine under review came with a 20-megabyte hard disk, and that is where the review found a weakness. The criticism is about disk speed, not a blanket judgment on every part of the computer. A drive can offer enough room for the job and still keep its operator waiting while files are read or saved.",
+          "For an office choosing between the two, the useful question is what the machine spends its day doing. A lower purchase price matters up front; the pace of the disk matters whenever work calls for it. The Equity III makes the case for comparing an actual configuration, not just the initials on the front of the case."
+        ]
+      },
+      "stories": [
+        {
+          "headline": "A disk-based Commodore game crosses to Atari and Apple",
+          "dek": "A magazine type-in offers a concrete look at cross-platform home gaming.",
+          "body": [
+            "Jeff Kulczycki’s Miami Ice started on a Commodore 128 with a disk drive. The June COMPUTE! gives the driving game the cover and prints versions for the Commodore 64, Atari and Apple as well.",
+            "The magazine is selling more than a look at a game: readers can type in the version that fits their machine. At $3, the issue also gives the desk a printer buyer’s guide and Atari ST tips."
+          ],
+          "confidence": "same-month",
+          "sourceRefs": [
+            3,
+            2
+          ]
+        },
+        {
+          "headline": "Amiga owners get a dial-up terminal in OnLine!",
+          "dek": "The review shows what the Amiga could do beyond graphics and games.",
+          "body": [
+            "Philip I. Nelson’s June COMPUTE! review puts an Amiga to work as a terminal with OnLine! The task is to talk to remote computers and bulletin boards rather than draw pictures or run a game.",
+            "OnLine! is the software at the Amiga end. An RS-232C modem is still required, and the board or remote computer sits at the other end of the connection."
+          ],
+          "confidence": "same-month",
+          "sourceRefs": [
+            5,
+            2
+          ]
+        },
+        {
+          "headline": "Kennedy Approach puts home players in the control tower",
+          "dek": "A contemporary review documents a simulation built around managing air traffic rather than piloting an aircraft.",
+          "body": [
+            "In Kennedy Approach the player takes the controller’s chair, not the pilot’s seat. David and Robin Minnick review the air-traffic simulation in the June COMPUTE!, where managing the traffic is the point of the exercise.",
+            "The Commodore edition runs on a 64 or on a 128 in 64 mode. Atari 400/800, XL and XE owners need at least 48K of memory; the requirements also list a disk drive and joystick."
+          ],
+          "confidence": "same-month",
+          "sourceRefs": [
+            4
+          ]
+        }
+      ],
+      "computerItems": [
+        {
+          "title": "Epson Equity III",
+          "summary": "IBM PC/AT-compatible machine; the review discusses a 20 MB hard disk and criticizes its speed.",
+          "confidence": "exact-date",
+          "sourceRefs": [
+            0,
+            1
+          ]
+        }
+      ],
+      "softwareList": [
+        {
+          "name": "OnLine!",
+          "detail": "Amiga telecommunications software; RS-232C modem required.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            5
+          ]
+        },
+        {
+          "name": "Enable and Framework",
+          "detail": "New releases featured on the June 10 PC Magazine cover.",
+          "confidence": "exact-date",
+          "sourceRefs": [
+            7
+          ]
+        }
+      ],
+      "storeShelves": [
+        {
+          "label": "Top 5 Computer Games — desk selections, not sales ranks",
+          "items": [
+            "Miami Ice",
+            "Kennedy Approach",
+            "Battlegroup",
+            "Mech Brigade",
+            "Psi 5 Trading Company"
+          ],
+          "sourceRefs": [
+            3,
+            4,
+            6
+          ]
+        },
+        {
+          "label": "Top 5 Movies — June 13–15 domestic box office",
+          "items": [
+            "Back to School",
+            "Ferris Bueller’s Day Off",
+            "Top Gun",
+            "Cobra",
+            "Raw Deal"
+          ],
+          "sourceRefs": [
+            8
+          ]
+        }
+      ],
+      "priceWatch": [
+        {
+          "item": "COMPUTE! No. 73",
+          "price": "$3.00",
+          "note": "US cover price, not a game or hardware price.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            2
+          ]
+        },
+        {
+          "item": "Computer Gaming World No. 29",
+          "price": "$2.95",
+          "note": "US cover price for the June–July issue.",
+          "confidence": "period",
+          "sourceRefs": [
+            6
+          ]
+        },
+        {
+          "item": "Epson Equity III",
+          "price": "Below IBM PC/AT",
+          "note": "InfoWorld positioned it below the IBM PC/AT in price; no dollar amount independently verified for the reviewed configuration.",
+          "confidence": "exact-date",
+          "sourceRefs": [
+            0,
+            1
+          ]
+        }
+      ],
+      "briefs": [
+        {
+          "headline": "Atari ST desktop tips",
+          "summary": "The June COMPUTE! cover advertises guidance on customizing icons and autorunning programs.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            2
+          ]
+        },
+        {
+          "headline": "Printer shopping",
+          "summary": "The June COMPUTE! issue carries a printer buyer’s guide.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            2
+          ]
+        }
+      ],
+      "musicChart": [
+        {
+          "rank": 1,
+          "title": "Invisible Touch",
+          "artist": "Genesis",
+          "chart": "Billboard rock chart (currently labeled Mainstream Rock Airplay)",
+          "chartDate": "1986-06-14",
+          "confidence": "exact-date",
+          "sourceUrls": [
+            "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-06-14/"
+          ],
+          "sourceRefs": [
+            10
+          ]
+        },
+        {
+          "rank": 2,
+          "title": "Sledgehammer",
+          "artist": "Peter Gabriel",
+          "chart": "Billboard rock chart (currently labeled Mainstream Rock Airplay)",
+          "chartDate": "1986-06-14",
+          "confidence": "exact-date",
+          "sourceUrls": [
+            "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-06-14/"
+          ],
+          "sourceRefs": [
+            10
+          ]
+        },
+        {
+          "rank": 3,
+          "title": "When The Heart Rules The Mind",
+          "artist": "GTR",
+          "chart": "Billboard rock chart (currently labeled Mainstream Rock Airplay)",
+          "chartDate": "1986-06-14",
+          "confidence": "exact-date",
+          "sourceUrls": [
+            "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-06-14/"
+          ],
+          "sourceRefs": [
+            10
+          ]
+        },
+        {
+          "rank": 4,
+          "title": "Like No Other Night",
+          "artist": "Thirty Eight Special",
+          "chart": "Billboard rock chart (currently labeled Mainstream Rock Airplay)",
+          "chartDate": "1986-06-14",
+          "confidence": "exact-date",
+          "sourceUrls": [
+            "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-06-14/"
+          ],
+          "sourceRefs": [
+            10
+          ]
+        },
+        {
+          "rank": 5,
+          "title": "Secret Separation",
+          "artist": "The Fixx",
+          "chart": "Billboard rock chart (currently labeled Mainstream Rock Airplay)",
+          "chartDate": "1986-06-14",
+          "confidence": "exact-date",
+          "sourceUrls": [
+            "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-06-14/"
+          ],
+          "sourceRefs": [
+            10
+          ]
+        }
+      ],
+      "periodAd": {
+        "headline": "On the newsstand: COMPUTE! No. 73",
+        "summary": "The $3 June issue puts a driving game, Atari ST tips and a printer buyer’s guide on the cover.",
+        "tagline": "Four versions of Miami Ice",
+        "sourceRefs": [
+          2
+        ]
+      },
+      "market": {
+        "headline": "AT compatibility goes on the comparison sheet",
+        "summary": "InfoWorld positions Epson’s Equity III below the IBM PC/AT on price, while flagging the 20 MB disk’s speed as a trade-off.",
+        "confidence": "exact-date",
+        "sourceRefs": [
+          0,
+          1
+        ]
+      },
+      "worldAnchor": {
+        "headline": "South Africa declares nationwide state of emergency",
+        "summary": "On June 12, South Africa’s apartheid government declared a nationwide state of emergency. The Times reported the declaration on June 13.",
+        "confidence": "same-week",
+        "sourceRefs": [
+          9
+        ]
+      },
+      "bbsNote": {
+        "headline": "Dialing out from the Amiga",
+        "summary": "In its June issue, COMPUTE! reviewed OnLine!, an Amiga terminal program requiring an RS-232C modem.",
+        "posts": [
+          {
+            "topic": "Bulletin boards and remote access",
+            "platform": "Amiga / OnLine!",
+            "text": "Philip I. Nelson’s review covers using the Amiga to connect to remote computers and bulletin boards. This is a period review summary, not a recovered BBS message."
+          }
+        ]
+      },
+      "curiosity": {
+        "headline": "Looking Glass brings window commands to the Commodore 64",
+        "summary": "The June COMPUTE! cover offered window commands on the C64.",
+        "detail": "Looking Glass shared the cover with a cross-platform driving game, Atari ST desktop tips and a printer buyer’s guide. Treat it as a magazine feature, not a new Commodore operating system."
+      },
+      "accuracyLedger": {
+        "items": [
+          "June 9 dates the Equity III review, not its launch.",
+          "Game selections are editorial, not sales ranks.",
+          "Magazine cover prices are not software prices.",
+          "The Modem Desk summarizes a review, not a recovered board post."
+        ]
+      },
+      "pictureDesk": [
+        {
+          "src": "https://archive.org/services/img/1986-06-compute-magazine",
+          "alt": "June 1986 COMPUTE! magazine cover",
+          "caption": "Archive cover image: COMPUTE! No. 73, June 1986.",
+          "confidence": "Archive image of the period cover."
+        }
+      ]
+    },
+    {
       "currentDate": "2026-12-26",
       "historicDate": "1986-06-02",
       "displayDate": "Week of June 2–8, 1986",

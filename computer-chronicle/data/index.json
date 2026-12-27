@@ -2,6 +2,22 @@
   "mode": "weekly-1982",
   "issues": [
     {
+      "currentDate": "2026-12-27",
+      "historicDate": "1986-06-09",
+      "displayDate": "Week of June 9–15, 1986",
+      "edition": "Issue 202 - Weekly 1986 Computer & Culture Chronicle",
+      "morningLine": "Epson takes on the AT, Miami Ice crosses four machines, and the Amiga dials out.",
+      "leadHeadline": "Epson’s Equity III challenges the IBM PC/AT on price",
+      "storyHeadlines": [
+        "A disk-based Commodore game crosses to Atari and Apple",
+        "Amiga owners get a dial-up terminal in OnLine!",
+        "Kennedy Approach puts home players in the control tower"
+      ],
+      "hero": "media/computer-chronicle-gpt-image-2-week-1986-06-09.jpg",
+      "thumb": "media/thumbs/1986-06-09.webp",
+      "milestone": false
+    },
+    {
       "currentDate": "2026-12-26",
       "historicDate": "1986-06-02",
       "displayDate": "Week of June 2–8, 1986",
