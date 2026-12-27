@@ -50,7 +50,7 @@ Serve the folder over HTTP with its relative paths intact. The demo needs WebGL 
 ## Direct links
 
 - [The undertow (6:19)](https://jez237.com/demos/dust-convoy/?mode=cinema&scene=overtake) · [The lifeline (6:39)](https://jez237.com/demos/dust-convoy/?mode=cinema&scene=rescue) · [Into the ravine (6:56.38)](https://jez237.com/demos/dust-convoy/?mode=cinema&scene=plunge)
-- [Join the pursuit at 1:34](https://jez237.com/demos/dust-convoy/?mode=drone&at=94.4) for a steady firing angle. The Multimedia link starts in Cinema; tap once to return to Chase before firing.
+- [Join the pursuit at 1:34](https://jez237.com/demos/dust-convoy/?mode=drone&at=94.4) for a steady firing angle. A [Cinema link](https://jez237.com/demos/dust-convoy/?mode=cinema) starts widescreen; tap once to return to Chase before firing.
 
 - Use `?at=75.6` for elapsed seconds in this cut, or `?scene=` with `distress`, `vault`, `barrel`, `wire`, `hard-turn`, `valve`, `cinders`, `tower`, `overtake`, `rescue`, `plunge` or `home`.
 - Old `?t=` links still use the original 300-second timeline. For example [the earlier boarding link](https://jez237.com/demos/dust-convoy/?mode=cinema&t=150) still opens the approach to the tanker. Start reapplies the selected time even if the title sat open.
