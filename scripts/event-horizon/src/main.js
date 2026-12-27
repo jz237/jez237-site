@@ -1,4 +1,5 @@
 import {Universe} from './renderer.js'
+import {Projection,displayFactor} from './projection.js'
 import {sampleCount,nextFactor} from './pacing.js'
 import {MASS,SPIN,M_SEC,DEG,clamp,fromEvent,makeFall} from './kerr.js'
 import {Voyage,rad,titleScene,starts} from './course.js'
@@ -46,10 +47,12 @@ class Player {
     const extension=gl.getExtension('WEBGL_debug_renderer_info')
     this.device=extension?gl.getParameter(extension.UNMASKED_RENDERER_WEBGL):'WebGL 2'
     this.constrained=/SwiftShader|llvmpipe|Adreno|Mali|Apple A/i.test(this.device)||window.innerWidth<630
+    this.projection=new Projection(this,inspect)
     this.factor=this.constrained?.78:1
     this.rescale()
     window.addEventListener('resize',()=>{this.rescale();this.controls.wake()})
     const resetClock=event=>{
+      this.projection.stop()
       this.last=null
       this.sample.length=0
       this.renderNow=true
@@ -59,6 +62,7 @@ class Player {
     for(const name of ['pagehide','pageshow'])window.addEventListener(name,resetClock)
     canvas.addEventListener('webglcontextlost',e=>{
       e.preventDefault()
+      this.projection.stop()
       this.lost=true
       this.last=null
       this.audio.update(0,false,0,1)
@@ -72,6 +76,7 @@ class Player {
     this.animate=this.animate.bind(this)
   }
   rescale(){
+    this.projection.stop()
     const aspect=innerWidth/Math.max(1,innerHeight)
     this.v.aspect=aspect
     this.controls.trials.resize()
@@ -87,12 +92,23 @@ class Player {
   }
   adapt(ms){
     if(this.quality!=='auto'||this.title||!this.v.playing||this.controls.seeking)return
-    const sample=this.sample
-    sample.push(ms)
-    if(sample.length<sampleCount)return
-    const old=this.factor
-    this.factor=nextFactor(old,sample)
-    sample.length=0
+    const old=this.factor,display=this.projection
+    if(display.balanceReserve()){
+      this.sample.length=0
+      return
+    }
+    if(display.visible){
+      // UI scheduling no longer measures what is reaching the film canvas.
+      this.sample.length=0
+      if(display.periods.length<10)return
+      this.factor=displayFactor(old,display.periods,display.queued)
+      display.periods.length=0
+    }else{
+      this.sample.push(ms)
+      if(this.sample.length<sampleCount)return
+      this.factor=nextFactor(old,this.sample)
+      this.sample.length=0
+    }
     if(old!==this.factor)this.rescale()
   }
   config(){
@@ -104,9 +120,9 @@ class Player {
     return {w:this.w,h:this.h,detail:small?0:1,limit:small?100:184,
       step:this.quality==='ultra'?.115:small?.219:.15}
   }
-  draw(scene,allowReuse=true){
+  draw(scene,allowReuse=true,projected=false){
     const still=allowReuse&&!this.v.playing&&!this.v.turn&&!this.controls.seeking
-    this.gpu.render({...scene,...this.config(),still})
+    if(!projected)this.gpu.render({...scene,...this.config(),still})
     // Spread the half-size allocations across the preceding shot. A
     // seek directly into the pair can always allocate them on demand.
     const lead=this.v.splitStart-this.v.t
@@ -119,12 +135,19 @@ class Player {
     const s=this.stats.slice(-180).sort((a,b)=>a-b)
     const ms=(q)=>s[Math.floor(s.length*q)]?.toFixed(2)??'—'
     return [this.build+'  ·  '+this.w+' × '+this.h,
-      this.device.slice(0,62),'median '+ms(.5)+'   p95 '+ms(.95)+' ms',
+      this.device.slice(0,62),'UI median '+ms(.5)+'   p95 '+ms(.95)+' ms',
+      ...(this.projection.visible&&this.projection.period?[
+        'film '+(1000/this.projection.period).toFixed(1)+' fps   '+this.projection.queued+' queued']:[]),
       'yaw '+(this.v.camera.yaw/DEG).toFixed(1)+'°   fov '+this.v.camera.fov.toFixed(2)+'°',
       this.gpu.renderer.info.memory.textures+' textures'].join('\n')
   }
   animate(now){
-    if(this.lost||this.frozen||document.hidden){this.last=null;requestAnimationFrame(this.animate);return}
+    if(this.lost||this.frozen||document.hidden){
+      this.projection.stop()
+      this.last=null
+      requestAnimationFrame(this.animate)
+      return
+    }
     const dt=Math.max(0,(now-(this.last??now))*.001)
     this.last=now
     const v=this.v,u=this.controls
@@ -144,7 +167,8 @@ class Player {
         else v.updateLook(0)
         if(!v.look)v.updateLook(0)
         const scene=v.scene()
-        if(v.playing||moving||u.seeking||this.renderNow||v.ended&&!this.wasEnded)this.draw(scene)
+        const projected=this.projection.show(now,dt*1000)
+        if(v.playing||moving||u.seeking||this.renderNow||v.ended&&!this.wasEnded)this.draw(scene,true,projected)
         this.wasEnded=v.ended
         u.update(scene,now)
         const active=v.playing&&!u.seeking

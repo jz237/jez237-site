@@ -52,20 +52,29 @@ export class Narrator {
       this.onError?.()
     }).finally(()=>{this.job=null})
   }
+  get current(){
+    const p=this.playback
+    return p&&p.origin<=this.mix.ctx.currentTime?p:null
+  }
   stop(){
-    const p=this.current
+    const p=this.playback
     if(!p)return
     const now=this.mix.ctx.currentTime
     p.volume.gain.cancelScheduledValues(now)
     p.volume.gain.setTargetAtTime(0,now,.008)
-    p.source.stop(now+.05)
-    this.current=null
+    p.source.stop(p.origin>=now?now:now+.05)
+    this.playback=null
   }
   sync(v,active){
-    const cue=cueAt(v)
+    let cue=cueAt(v)
     const ctx=this.mix.ctx
     const usable=active&&this.enabled&&!v.trueLight&&!this.mix.muted&&!!readings[v.mode]&&!v.free
     if(usable&&!this.buffer)this.load()
+    // The audio thread can start the next line while the display worker
+    // advances through a busy main thread. Keep captions on the live clock.
+    if(!cue&&usable&&this.buffer&&v.mode==='film'){
+      cue=readings.film.find(c=>c.at>v.t&&c.at-v.t<=.4)
+    }
     // Keep the original pitch. Captions still work during time-lapse.
     const pos=v.t-(cue?.at??0)
     if(!usable||!this.buffer||!cue||pos>=cue.duration||Math.abs(v.speed/v.scale-1)>.001||ctx.state!=='running'){
@@ -73,17 +82,20 @@ export class Narrator {
       return 1
     }
     const now=ctx.currentTime
-    if(this.current?.cue!==cue||Math.abs(this.current.origin+pos-now)>.14){
+    if(this.playback?.cue!==cue||Math.abs(this.playback.origin+pos-now)>.14){
       this.stop()
       const source=ctx.createBufferSource(),volume=ctx.createGain()
       source.buffer=this.buffer
       source.connect(volume).connect(this.mix.guard)
       volume.gain.value=0
-      source.start(now,cue.offset+pos,cue.duration-pos)
+      const age=Math.max(0,pos),start=now+Math.max(0,-pos)
+      source.start(start,cue.offset+age,cue.duration-age)
+      if(pos<0)volume.gain.setTargetAtTime(this.level,start,.012)
       source.onended=()=>{source.disconnect();volume.disconnect()}
-      this.current={source,volume,origin:now-pos,cue}
+      this.playback={source,volume,origin:now-pos,cue}
     }
-    this.current.volume.gain.setTargetAtTime(this.level,now,.012)
+    if(pos<0)return 1
+    this.playback.volume.gain.setTargetAtTime(this.level,now,.012)
     return 1-.72*this.level*smooth(pos/.19)*smooth((cue.duration-pos)/.25)
   }
 }

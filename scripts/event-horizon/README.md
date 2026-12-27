@@ -72,11 +72,13 @@ Drag, use the arrow keys or move the right stick. Pinch, scroll, press minus or 
 | V, M, F, N | Narration, mute, fullscreen, clean PNG |
 | J | Release a numbered lantern outside the horizon |
 | W/S, A/D, Q/E | In Engine mode, thrust along the view, sideways or vertically |
-| Backtick | Frame timing, device and render dimensions |
+| Backtick | UI timing, device and render dimensions, plus film rate and queued pictures during buffered playback |
 
 For a controlled comparison, pause, open **Lab → Physics**, choose a radius above the stable orbit, then try **Fly → Hover**, **Orbit** and **Free fall**. Pause between changes or return to the same radius. To test the interior, choose **Try to escape**, point outwards and keep firing. The remaining time is the prediction for coasting from your present state.
 
 The D-pad points up for In, left for Around, down for Out and right for the companion. The left stick supplies thrust in Engine mode. Touch has the same on-screen directions, a scrubber and a hold-to-thrust control.
+
+When you play the **Full film** at normal speed, supported desktops can prepare upcoming frames in the background. The timing panel shows how many pictures are ready. A queue of 30 pictures at 60 fps gives the player half a second of protection against a busy page. Looking around, seeking or pausing hands the view back to the live camera and clears the queue. The queue can use up to 192 MiB for finished pictures, or 512 MiB on higher-end desktops. See [playback measurements](PERFORMANCE.md) for the tested limits.
 
 **Chapters** also contains lens bookmarks, frame export and a shareable link. Links open muted and paused. During a flight, the link saves the point of departure. The piloted trajectory and released lamps stay in memory. Open the separate **Sacrifice a star** experiment from Chapters or Physics. Its worker and shader are prepared on first use. Leaving the experiment restores the previous flight.
 
@@ -113,6 +115,7 @@ Open [127.0.0.1:8781](http://127.0.0.1:8781/). Set the PORT environment variable
 | `src/encounter.js`, `src/tidal.js`, `src/debris.js`, `src/glsl/tide.glsl` | Independent stellar experiment |
 | `src/guide.js`, `src/voice-points.js`, `assets/guide.mp3` | Optional voice, synchronized captions and score level during speech |
 | `src/music.js`, `tools/instruments.py` | Composition, event timing, three mixer buses and PCM bank |
+| `src/projection.js`, `src/projector-worker.js` | Full film lookahead, pacing, display and return to the live camera |
 | `src/main.js`, `src/controls.js`, `src/index.html`, `src/style.css` | Player, input, menus and adaptive quality |
 
 A normal build bundles the worker and application, creates `flight.bin` and copies the five original data files into the demo folder. The player requests those originals if the browser cannot unpack the compressed file. It does not run the long numerical and capture tests. Changes to the principal worldlines require `node tools/integrate.mjs` followed by `node tools/approach.mjs`. Changes to the exterior worldline alone require the second command. Changing only the lens direction needs neither command. Use `node tools/tidal-aim.mjs '{"out":true}'` after moving the stellar observer or changing the giant's initial trajectory. Rebuild after regenerating data.

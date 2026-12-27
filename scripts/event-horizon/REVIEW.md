@@ -2,6 +2,14 @@
 
 The task is to deliver a live, explorable fall on jez237.com. The original brief is preserved privately one level above the site checkout, alongside the full-resolution evidence. Only the demo, build source, licenses and findings are intended for the public repository.
 
+## Twelve-minute film · 4c0a5076dbff
+
+The last release shortened the GPU work, yet the long film could still freeze when a page callback arrived late. At normal speed a guided camera gives us the next pose in advance. The renderer now uses that lead to finish pictures ahead of time. The display worker is loaded when the viewer plays the full film on a supported device.
+
+Seeking, looking around, pausing or changing a visual setting invalidates the old pictures. The live camera immediately owns the view again. The audio clock can start an upcoming spoken line during a short page delay. Cancelling playback also cancels that line. The other editions continue to draw directly.
+
+Regression tests exercise three closely spaced pauses, a slow start with no usable refresh samples, and recovery on a faster screen. They check that the renderer never submits a fifth unfinished frame, compare future and present camera calculations and cancel scheduled dialogue on seek. Hardware tests record the browser compositor separately from the page clock. See [the playback report](PERFORMANCE.md) and [test instructions](TESTING.md). In a separate recording of the three pauses around 10:03, test-only frame codes identified 53 distinct pictures in order on screen. The 225 ms control test logged 13 picture updates. Three play and pause cycles released about 500 MiB of committed graphics memory each time. Returning to the tab from Chrome’s back/forward cache kept the same film time.
+
 ## Frame pacing · fce2e4a26dfe
 
 Multiple scene renders inside a single frame caused the browser to resolve the full multisample texture and generate reflection mipmaps after each strip. The renderer now submits the strip draws together, with one resolve per completed surface. The metal and glass still have their separate draws and the reflection still has its full mip chain. The full view keeps its ray map, color and bloom buffers while the paired view is on screen.

@@ -4,6 +4,22 @@ Run these commands in `scripts/event-horizon` after `npm ci` and `npm run build`
 
 Each browser gets a new profile. The test server binds only to 127.0.0.1. Browser inspection hooks are opt-in with `?inspect=1`. Only the test harness invokes the capture APIs.
 
+## Full film presentation
+
+Run `node --test test/projection.test.mjs` for clock selection, render timing, queue ownership, future camera poses, Auto and scheduled dialogue. Run `node tools/full-film-controls.mjs full-film-controls` in a hardware-accelerated desktop browser with a 60 Hz display cadence. Append the player URL to test a deployed version. The test waits for pictures to build up, occupies the test page's main thread for 225 ms, and counts distinct pictures displayed during that interval. It also covers drag, seek, pause, settings changes, the two cameras, manual flight, replay, an isolated graphics reset and a failed display worker.
+
+To revisit the fourteen long refreshes recorded in the previous full film, run `node tools/full-film-replay.mjs replay`. The optional next argument is a released player directory or URL. A final number from 0 to 5 selects a single segment. For example, `node tools/full-film-replay.mjs cluster . 3` covers the three interruptions around 10:03 and two more before 10:27.
+
+The replay uses the original times and durations to occupy just the test page’s main thread at fixed HD. It records main-thread ticks, distinct film updates and Chrome’s compositor display events separately. A compositor event can include a UI change with the same picture. A worker update alone does not prove the physical monitor showed a frame. Check both series. These tests cannot simulate an entire computer or GPU becoming unavailable.
+
+A complete fixed-HD run with narration and audio timing uses the following command.
+
+```sh
+node tools/capture.mjs '{"name":"film/narrated","mode":"film","audio":true,"narration":true,"overlays":true,"record":false,"captions":true}'
+```
+
+In `run.json`, `stats` tracks the page animation callbacks. For supported desktop playback, `presentation` reports the intervals between pictures sent to the display canvas within each uninterrupted take. Initial direct rendering, pauses, user camera takeovers and transitions between takes are outside those intervals. `display.json` contains each refresh time, film position, intended display deadline, queue depth, callback delay and take number. Refresh timestamps describe browser presentation requests. A separate compositor recording can check which frames reached the recorded screen, at the cost of additional GPU work.
+
 ## Frame pacing
 
 `node tools/pacing.mjs pacing` renders 21 moving shots twice, in a fresh hardware-accelerated browser. For a paired comparison, append the path of an earlier built player containing `index.html` and `fall.js`. The tool alternates the build order for each shot and reverses it on the second round. Use the same GPU, display and power settings for both builds.

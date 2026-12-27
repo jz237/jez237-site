@@ -1,5 +1,19 @@
 # Event Horizon · Playback report
 
+## Twelve-minute film · 4c0a5076dbff
+
+A full viewing of fce2e4a26dfe recorded fourteen intervals longer than 50 ms. Eleven overlapped a delay in a separate process. The three longest came close together just after 10:03. Short reruns of the same shots had been smooth.
+
+The guided film now prepares exact full-size pictures on its existing WebGL renderer. A worker presents them on a second canvas while the page handles input, captions and sound. The renderer normally allows three unfinished WebGL draws. It can allow a fourth during startup and recovery, including when a busy GPU can just keep pace with the screen. A steady supply of pictures at the screen rate cannot fill an empty buffer by itself. In that case the player temporarily spaces some pictures across two refreshes while it rebuilds the reserve. When there is a healthy lead and sustained GPU pressure, it limits the backlog to two draws. When the display is late, it resumes at the current film time. There is no video compression, interpolation or change in running time.
+
+In Chrome 159 on a Windows PC with an RTX 5090, we replayed the fourteen recorded delays by occupying the page’s main thread at the same points in six HD segments. The older build showed a gap over 50 ms in Chrome’s display events during ten interruptions. This build showed none during those same interruptions. The longest overlapping interval fell from 316.70 to 49.97 ms. The three clustered interruptions at 10:03 included 57 display events, up from six. Other gaps did occur outside those windows under GPU load. Chrome’s compositor events can include interface updates and cannot establish physical scanout.
+
+A separate title-screen viewing on Auto ran for 720.02 seconds with narration, all twelve caption cues and no WebGL errors. The canvas stayed at 1920 × 1080. The graphics card was at least 95% busy in 158 of 176 system-wide samples. Film updates averaged 48.73 fps under this load. The median interval was 16.7 ms and the 95th percentile was 33.4 ms. Four gaps exceeded 100 ms. In the longest, both page and worker refreshes paused for 516.7 ms with 950 ms already prepared. Chrome’s longest compositor gap was 566.7 ms. The player can cover a busy page while Chrome continues displaying frames. It cannot make the browser present a picture during a stall of the display itself.
+
+The queue is limited to 192 MiB of RGBA data, or 512 MiB on eligible desktop hardware. At 60 Hz, full HD and a large reserve, the player can prepare about one second of the film. At 4K the same byte limit fits at most sixteen pictures. The limits cover queued pixels. The browser also uses memory for the renderer, compositing and work in flight. A pause or camera change discards queued work.
+
+The player uses the direct view during interaction and on devices without the required canvas or worker support. On eligible high-end desktops, Auto keeps the full-size guided film at its initial pixel dimensions and reduces the size of the reserve under sustained pressure. It adds room for eight pictures at a time as the display recovers. Other devices retain adaptive resolution. The fixed quality presets keep their original ray budgets. A whole-device stall or an interruption longer than the prepared sequence can still delay presentation.
+
 ## Frame pacing · fce2e4a26dfe
 
 The previous release (223e156ca814) and this build ran side by side in Chrome 159 on an RTX 5090 with Direct3D 11. The benchmark alternated the two builds over 21 moving shots, then repeated them in reverse build order. Two independent runs gave 3,024 measured frames per build. Both used fixed 1920 × 1080 HD, a 0.15 integration step and the same 184-step limit.

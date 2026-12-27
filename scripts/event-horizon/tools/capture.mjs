@@ -174,6 +174,24 @@ try{
     return {count:v.length,p50:v[Math.floor(v.length*.5)],p95:v[Math.floor(v.length*.95)],p99:v[Math.floor(v.length*.99)],stalls50:v.filter(x=>x>50.1).length,stalls100:v.filter(x=>x>100.1).length,max:v.at(-1)}
   }
   const result={...data,gpuPid,version:browser.version(),config:cfg,source:base,start,stop,load,t0,wall:details.endTime-t0,stats:stats(details.samples),readings,errors,...details}
+  // Keep UI intervals separate from worker presentation deadlines.
+  // The first few frames and interactive views use the direct canvas.
+  if(mode==='film'){
+    const projection=await page.evaluate(()=>player.projection?.samples??[])
+    if(projection.length>1){
+      const dt=[]
+      let takes=1
+      for(let i=1;i<projection.length;i++){
+        const a=projection[i-1],b=projection[i]
+        if(a[5]===b[5])dt.push(b[0]-a[0])
+        else takes++
+      }
+      result.presentation={...stats(dt),takes,seconds:dt.reduce((a,b)=>a+b,0)/1000}
+      const columns=['refreshMs','filmSeconds','pictureDueMs','reserveFrames','callbackDelayMs','take']
+      writeFileSync(path('display.json'),JSON.stringify({columns,projection}))
+      console.log('Display worker',result.presentation)
+    }
+  }
   writeFileSync(path('run.json'),JSON.stringify(result,null,2))
   console.log('Complete',result.wall,result.stats,errors)
   if(record){

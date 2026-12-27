@@ -1,5 +1,13 @@
 # Event Horizon · Physics check
 
+## Twelve-minute film · 4c0a5076dbff
+
+The renderer, shader sources, trajectory tables, camera path and composition are unchanged from fce2e4a26dfe. The guided film can compute a later pose while the observer’s clock, audio and controls remain at the current instant. Each picture uses its own event, basis, lamp arrival times, exposure and camera. The paired view still solves the two observations separately.
+
+The camera test compares future poses with an independent seek to the same instant. It exercises both display orientations, reduced motion, both observers and True Light. Preparing these pictures leaves the current event and camera untouched.
+
+On the test GPU, all 56 full-size images matched pixel for pixel before and after transfer to the display worker. The 138,451,407 pixels covered the disk underside, odd dimensions, portrait, two-camera shots, True Light and 4K. Comparing separate browser sessions against the prior release, 49 images matched exactly. Across the remainder, 199 color components differed by at most four levels out of 255. Repeating the prior build itself gave 175 changed components and the same maximum.
+
 ## Frame pacing · fce2e4a26dfe
 
 The equations, path tables and shaders are unchanged from 223e156ca814. Each strip still starts on an even row, preserving the neighboring samples used for angular derivatives. Both cameras trace their own observer and emission events. Reusing storage never substitutes one camera’s light paths for the other’s.
