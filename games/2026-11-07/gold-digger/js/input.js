@@ -126,6 +126,7 @@ export class Input {
       if (edge(1)) say('back');
       if (edge(9)) say('pause', 'pad');
       if (edge(8)) say('map');
+      if (edge(2)) say('key', 'Delete', null); if (edge(4)) say('key', 'BracketLeft', null); if (edge(5)) say('key', 'BracketRight', null);   // (the drawing board's)
       const ay = g.axes[1] || 0, ax = g.axes[0] || 0;
       const dir = Math.abs(ay) > 0.6 ? (ay > 0 ? 'ArrowDown' : 'ArrowUp') : Math.abs(ax) > 0.6 ? (ax > 0 ? 'ArrowRight' : 'ArrowLeft') : null;
       if (dir && dir !== prev.dir) say('key', dir, null);

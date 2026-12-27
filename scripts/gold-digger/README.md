@@ -11,7 +11,9 @@ Game: `games/2026-11-07/gold-digger/` (three.js, plain ES modules, every local i
 | `console_check.mjs [baseUrl]` | headless Edge: `?test=1` self-test, frames of every depth/guardian, phone layouts, demo, playthrough→store→depth 2, game over initials, shader programs flat, no console errors, no score POSTs (`ONLY=test,frames,demo,playthrough,title`) |
 | `score_check.mjs` | headless Edge against the real `workers/game-scores` code in memory: saving by touch and keyboard, no network, a busy service, quitting, all eight kinds of board |
 | `rules_check.mjs` | Node, seconds: rules that once went wrong (hoard lift, gated vaults, event promises, hearts after a guardian, mushrooms, the gold medal, the hook) |
-| `menu_check.mjs a` and `b` | headless Edge: every menu by keyboard and gamepad, keys that must not act twice, map, replay, clickable prompt, after the last level |
+| `menu_check.mjs a`, `b` and `c` | headless Edge: every menu by keyboard and gamepad, keys that must not act twice, map, replay, clickable prompt, after the last level |
+| `build_check.mjs` | Node: the Cave Builder: share codes there and back, broken codes, every made cave finished by the autopilot, natural caves, 40 scribbles |
+| `builder_check.mjs a` and `b` | headless Edge: drawing by mouse, keys and gamepad (a) and by touch (b), undo, test, share, links, the shelf, nothing on the books |
 | `race_check.mjs [caves]` | Node: the Claim Race: one cave for two, blows that cost gold, the whistle, heats won by a careful digger |
 | `screens_check.mjs` | headless Edge: double presses, gamepad reach, sounds left running, REDUCED flashes, graphics memory between screens |
 | `float_check.mjs [baseUrl]` | headless Edge, every level at high (sculpted) + medium (phone) quality: every prop's feet (rock pieces, drips, living growth, settled props' contact points via `globalThis.__gdAudit`) within 3 cm of the DRAWN rock, kickables on the floor, the exact surface query agrees with a THREE raycast, the digger's soles on the floor |
@@ -58,3 +60,12 @@ Test hooks: `window.__gd` (`tick(n, dt, draw)`, `startCampaign(depth, {level, au
 - `skill` in `RIVALS` is the share of the time a rival works, `temper` how gladly they swing at you. Judge a change with `race_check.mjs 8`.
 - A race is `mode: 'race'`, one heat for each depth with set gear (`outfit()`); `raceEnd()` settles a heat, `hub.raceCard()` is the page before and after it. No instant replay in a race: a clip replays one world only.
 - `Input.hold()` blocks whatever is held down when a menu closes until it is let go; an `any` handler that returns true uses the press up.
+
+## 2.5: the Cave Builder
+
+- `js/build.js` knows what a cave is (no page needed): `SYMS` is the palette and also the alphabet of the share codes, so **only ever add symbols at the end**. `compile(P)` turns a drawing into the same kind of map the generator makes, `check(P)` says what is wrong with it, `encode`/`decode` are the `#cave=G1…` links (checksum; `decode` gives null for anything unsound).
+- `js/caves.js` holds the eight caves of the drawing office as strokes; later strokes draw over earlier ones, so ladders come after the rooms they join. After a change run `build_check.mjs`.
+- `js/draw2d.js` paints caves on a canvas, `js/builder.js` is the shelf, the board and the card. `main.js` plays them (`playCave`, `caveDone`).
+- A drawn cave is `run.cave`, `mode: 'cave'`: nothing in it counts for the journal, the camp, the jar, the bests or a world board. Local keys: `caves` (the shelf) and `cavemade` (stars).
+- The time in a link is the builder's own. Any change to the drawing takes it away until the cave has been beaten again.
+- In a drawn cave crumbled ledges grow back after six seconds, so one bad jump cannot wall anybody in.

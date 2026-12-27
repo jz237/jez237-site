@@ -1,10 +1,10 @@
 // Version 2 screens. Everything here is added to the page from script (markup and styles), so the game also runs under
 // an older copy of index.html while a release rolls out. It draws; main.js owns the state and passes it in as X.
-import { T, BIOMES, LEVELS, DEPTHS, UPGRADES, MEDALS, RELICS, FOSSILS, WONDERS, NOTES, CREATURES, RANKS, REWARDS, DIFFICULTY } from './config.js?v=26';
-import { CRITTERS, MINERALS, FISH, BUFFS, WARES, MODS, MOD_GOOD, MOD_BAD, JOBS, EVENTS, comboMul, COMBO_T, FOLK, TRADES, BUILDINGS } from './content.js?v=26';
-import { jobText } from './things.js?v=26';
-import { KINDS } from './scores.js?v=26';
-import { RIVALS, RIVAL0, FIRST } from './rival.js?v=26';
+import { T, BIOMES, LEVELS, DEPTHS, UPGRADES, MEDALS, RELICS, FOSSILS, WONDERS, NOTES, CREATURES, RANKS, REWARDS, DIFFICULTY } from './config.js?v=27';
+import { CRITTERS, MINERALS, FISH, BUFFS, WARES, MODS, MOD_GOOD, MOD_BAD, JOBS, EVENTS, comboMul, COMBO_T, FOLK, TRADES, BUILDINGS } from './content.js?v=27';
+import { jobText } from './things.js?v=27';
+import { KINDS } from './scores.js?v=27';
+import { RIVALS, RIVAL0, FIRST } from './rival.js?v=27';
 
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => Math.round(n || 0).toLocaleString('en-US');
@@ -184,6 +184,7 @@ export function inject() {
 <h3>YOUR BASE CAMP</h3><p>A quarter of the gold you gather is sent up to camp, and every miner you brought home earns wages for it. Put up six buildings, three stages each. Every stage helps on every expedition. The Daily Dig and the Boss Rush are played without that help.</p>
 <h3>THE RUNAWAY CART</h3><p>Beat a guardian and you ride down to the next depth. Change track with <b>LEFT</b> and <b>RIGHT</b>, <b>JUMP</b> over rocks and missing rails, and press <b>DOWN</b> to duck under beams. Smash the crates. On a phone, swipe, and tap to jump. Three bumps and the ride is over, but you keep the gold. CART RIDE on the title has no end: see how far you get.</p>
 <h3>BOSS RUSH</h3><p>All five guardians, one after another, with set gear and a clock. Beat Rockjaw once to open it.</p>
+<h3>THE CAVE BUILDER</h3><p>Draw a cave with a mouse, a finger, the arrow keys or a gamepad: dig out the rock, set the two lifts, then put in gold and trouble. TEST IT drops you in. Once you have got out of your own cave you can copy a link to it, with your time as the one to beat. Things fall to the nearest floor or hang from the nearest roof, a key opens every gate, and pools need rock on both sides. FURNISH lets the game add crates, critters and traders. Eight caves from the drawing office are ready to play, with three stars each. Nothing in the Cave Builder touches your collections or the world boards.</p>
 <h3>THE CLAIM RACE</h3><p>Five rival prospectors, each one better than the last, dig the same cave as you at the same time. Rock they break is open for you too, and gold they take is gone. Swing your pick at a rival, or catch them in a blast, and gold flies out of their pockets. The hot-headed ones hit back: step away when their pick goes up. The first one out gets 1,500 gold and leaves the other 45 seconds. Whoever is still down there then, or runs out of lives, keeps only half. The higher score wins.</p><h3>THE DAILY DIG</h3><p>One level a day with one good twist and one bad, the same for everyone. Dig on consecutive days to build a streak. The foreman\'s ghost digs beside you until you have a score of your own; after that you race your own best run of the day.</p>`);
   for (const p of $('help').querySelectorAll('p')) { if (p.textContent.startsWith('MOVE A D')) p.textContent = p.textContent.replace('FLARE F (or V)', 'FLARE F (or V) · USE E (or ENTER) · GRAPPLING HOOK Q (or G)'); if (p.textContent.startsWith('Left stick moves')) p.textContent = p.textContent.replace('Y or LB flare', 'Y flare · LB grappling hook · LT use'); if (p.textContent.startsWith('Drag on the left')) p.textContent += ' A green USE button appears when there is something to use.'; }
   $('help').querySelector('.card').classList.add('wide');
@@ -216,8 +217,8 @@ export class Hub {
     { const c = X.camp(), n = X.campBuilt(), rb = store.get('rush', null), open = X.rushOpen(); $('bc-tsub').textContent = n || J.folk.length ? `${n} / 18 built · ${J.folk.length} miner${J.folk.length === 1 ? '' : 's'} home` : `${fmt(c.fund)} gold to build with`; const b = document.querySelector('#title-btns [data-act="rush"]'); b.toggleAttribute('disabled', !open); $('rush-sub').textContent = !open ? 'Beat Rockjaw first' : rb ? `Best ${fmtT(rb.t)}` : 'All five guardians'; const cb = store.get('cart', null); $('cart-sub').textContent = cb ? `Best ${fmt(cb.best)} m` : 'How far can you go?'; }
     const goals = REWARDS.filter((r) => !X.unlocks().includes(r.key)).map((r) => { const [h, n] = r.need(J); return { r, h: Math.min(h, n), n, f: h / n }; }).sort((a, b) => b.f - a.f || a.n - b.n).slice(0, 3);
     const L0 = J.life || {}, L = L0, disc = X.discoveries(), next = RANKS.find(([n]) => n > disc), take = X.takings(), jar = X.jar(), full = Math.min(1, jar / 3000);
-    $('board').innerHTML = `
-      <div class="sbox racer"><h4>THE CLAIM RACE<span>NEW</span></h4><p>Five rivals, one after the other, in the same cave at the same time. What they grab is gone. So hit them with a pick.</p><div class="rvfaces">${RIVALS.map((r, i) => this.pic('miner', RIVAL0 + i, false, i > (L0.rivals || 0) ? 'shut' : '').replace('<img', `<img style="--rc:${r.col}" title="${r.name}"`)).join('')}</div><button class="mini" data-act="race">${(() => { const f = store.get('race', null); return f && f.s ? `RACE AGAIN · BEST ${fmt(f.s)} · BEAT ${f.n} OF 5` : 'STAKE YOUR CLAIM'; })()}</button></div>
+    $('board').innerHTML = `${X.caveBox()}
+      <div class="sbox racer"><h4>THE CLAIM RACE<span>FIVE RIVALS</span></h4><p>Five rivals, one after the other, in the same cave at the same time. What they grab is gone. So hit them with a pick.</p><div class="rvfaces">${RIVALS.map((r, i) => this.pic('miner', RIVAL0 + i, false, i > (L0.rivals || 0) ? 'shut' : '').replace('<img', `<img style="--rc:${r.col}" title="${r.name}"`)).join('')}</div><button class="mini" data-act="race">${(() => { const f = store.get('race', null); return f && f.s ? `RACE AGAIN · BEST ${fmt(f.s)} · BEAT ${f.n} OF 5` : 'STAKE YOUR CLAIM'; })()}</button></div>
       <div class="sbox frosty"><h4>THE FROZEN MINE<span>HOLIDAY SPECIAL</span></h4><p>Three levels of ice, 24 wrapped gifts, three great trees to light, and the Snow King on his throne at the bottom.</p><button class="mini" data-act="frost">${(() => { const f = store.get('frost', null); return f && f.s ? `DIG AGAIN · BEST ${fmt(f.s)} · ${f.g}/24 GIFTS` : 'INTO THE SNOW'; })()}</button></div>
       <div class="sbox hoardy"><h4>THE DRAGON'S HOARD<span>HEIST</span></h4><p>She sleeps on a hill of gold. Go on tiptoe, freeze when her eye opens, fill your pockets, and get back to the lift.</p><button class="mini" data-act="hoard">${(() => { const f = store.get('hoard', null); return f && f.s ? `GO BACK · BEST HAUL ${fmt(f.s)}` : 'CREEP IN'; })()}</button></div>
       <div class="sbox world"><h4>BEST IN THE WORLD<span>NORMAL</span></h4><table class="hs" id="tw-rows"><tr><td colspan="4" class="msg">Asking the world…</td></tr></table><button class="mini" data-act="scores">ALL THE BOARDS</button></div>
@@ -448,7 +449,7 @@ export class Hub {
   panNew(first) {
     const X = this.X, cv = $('pancv'), c = cv.getContext('2d'), W = cv.width, H = cv.height, cx = W / 2, cy = H * 0.54, RX = 330, RY = 215;
     if (this.panG && this.panG.st === 'wash' && !first) return;
-    const can = X.pansLeft() > 0, r = Math.random; if (can) X.usePan();
+    const can = X.pansLeft() > 0, r = Math.random;
     const g = this.panG = { st: can ? 'wash' : 'none', wash: 0, a: 0, sp: 0, t: 0, got: 0, tilt: [0, 0], rocks: [], flakes: [], fx: [], last: null };
     for (let i = 0; i < 420; i++) { const a = r() * 6.28, d = Math.sqrt(r()) * 0.9; g.rocks.push({ a, d, r: 6 + r() * 13, k: r(), c: `hsl(${22 + r() * 18} ${12 + r() * 18}% ${20 + r() * 26}%)`, s: r() * 6 }); }
     const n = 7 + Math.floor(r() * 5); for (let i = 0; i < n; i++) { const big = r() < 0.14; g.flakes.push({ a: r() * 6.28, d: Math.sqrt(r()) * 0.72, r: big ? 17 : 8 + r() * 5, v: big ? 60 + Math.round(r() * 8) * 5 : 15 + Math.round(r() * 5) * 5, got: 0 }); }
@@ -482,7 +483,7 @@ export class Hub {
     if (g.st === 'wash') { const mx = this.X.I.control().mx; if (mx) g.sp += mx * dt * 15; }   // (held down, the pan keeps turning)
     g.t += dt; g.sp *= Math.exp(-dt * 2.6); g.sp = Math.max(-9, Math.min(9, g.sp)); g.a += g.sp * dt;
     const sp = Math.abs(g.sp);
-    if (g.st === 'wash') { g.wash = Math.min(1, g.wash + sp * dt * 0.045); if (sp > 2 && Math.random() < dt * 5) this.X.A.play('swim', { vol: 0.25, gap: 0.3 }); if (g.wash >= 0.92) { g.st = 'pick'; g.pickT = 11; this.X.A.play('discover', { vol: 0.5 }); this.panText(); } }
+    if (g.st === 'wash') { g.wash = Math.min(1, g.wash + sp * dt * 0.045); if (sp > 2 && Math.random() < dt * 5) this.X.A.play('swim', { vol: 0.25, gap: 0.3 }); if (g.wash >= 0.92) { this.X.usePan(); g.st = 'pick'; g.pickT = 11; this.X.A.play('discover', { vol: 0.5 }); this.panText(); } }
     else if (g.st === 'pick') { g.pickT -= dt; if (g.pickT <= 0) { g.st = 'done'; this.panText(); } }
     g.tilt = [Math.cos(g.t * 5) * sp * 1.6, Math.sin(g.t * 5) * sp];
     // the creek

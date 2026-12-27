@@ -1,0 +1,71 @@
+// The Cave Builder in a browser: drawing with mouse, keys, gamepad and fingers, undo, testing, sharing, links, the shelf.
+//   node scripts/gold-digger/builder_check.mjs a|b     (BASE=… for another address)
+import { createRequire } from 'module'; 
+const require = createRequire(import.meta.url); let chromium; for (const p of ['playwright', 'D:/Projects/.tmp/model-s-tools/node_modules/playwright']) { try { ({ chromium } = require(p)); break; } catch { /* next */ } }
+const base = process.env.BASE || 'http://127.0.0.1:8795/games/2026-11-07/gold-digger/';
+async function start(vp = { width: 1280, height: 720 }, touch = false, q = '', fonts = false) {
+  const b = await chromium.launch({ channel: 'msedge', headless: true, args: [`--use-angle=${process.env.ANGLE || 'd3d11'}`, '--ignore-gpu-blocklist', ...(process.env.LOWGPU ? ['--force_low_power_gpu'] : []), '--autoplay-policy=no-user-gesture-required'] });
+  const ctx = await b.newContext({ viewport: vp, hasTouch: touch, isMobile: touch });
+  const errors = [], posts = [];
+  await ctx.route('**/game-scores.jez237.workers.dev/**', (r) => { if (r.request().method() === 'POST') { posts.push(1); return r.fulfill({ status: 200, body: '{}' }); } return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([{ initials: 'ACE', score: 182400, extra: 'D5 BOSS' }]) }); });
+  if (!fonts) await ctx.route('**/fonts.g*/**', (r) => r.abort());
+  const p = await ctx.newPage();
+  p.on('console', (m) => { if (m.type() === 'error' || (m.type() === 'warning' && /model|portrait|THREE/.test(m.text()))) if (!/favicon|fonts\.g|ERR_FAILED|net::/.test(m.text())) errors.push(m.text().slice(0, 300)); });
+  p.on('pageerror', (e) => errors.push('pageerror: ' + e.message + ' ' + (e.stack || '').split('\n')[1]));
+  await p.goto(base + '?fixed&noscores&seed=5' + q);
+  await p.waitForFunction(() => window.__gd && window.__gd.G.state === 'title', null, { timeout: 60000 }).catch((e) => { console.log('boot failed', errors); throw e; });
+  return { b, p, ctx, errors, posts, ev: (f, a) => p.evaluate(f, a) };
+}
+const part = process.argv[2] || 'a', touch = part === 'b', { b, p, ctx, errors, posts, ev } = await start(touch ? { width: 390, height: 844 } : { width: 1280, height: 720 }, touch); let bad = 0; p.setDefaultTimeout(6000);
+const ok = (n, v, x = '') => { if (!v) bad++; console.log(v ? 'ok  ' : 'FAIL', n, x); }, tick = (k = 1) => ev((k) => window.__gd.tick(k, 1 / 60, false), k), wait = (n) => p.waitForTimeout(n);
+const st = () => ev(() => `${window.__gd.G.state} ${window.__gd.G.screen}`), key = async (k, n = 1) => { for (let i = 0; i < n; i++) await p.keyboard.press(k); };
+const cell = (x, y) => ev(([x, y]) => { const c = window.__gd.caves, r = c.cv.getBoundingClientRect(), v = c.view; return [r.left + v.x + (x + 0.5) * v.s, r.top + v.y - (y + 0.5) * v.s]; }, [x, y]);
+const at = (x, y) => ev(([x, y]) => { const c = window.__gd.caves; return c.P.c[y * c.P.w + x]; }, [x, y]), count = (k) => ev((k) => { const c = window.__gd.caves; return [...c.P.c].filter((v) => v === k).length; }, k);
+const pick = (k) => p.click(`[data-pt="${k}"]`), act = (a) => p.click(`.screen:not(.hidden) [data-act="${a}"]`), idx = await ev(async () => { try { const u = document.querySelector('script[src*="main.js"]').src, v = /build\.js\?v=(\d+)/.exec(await (await fetch(u)).text())[1]; return (await import(new URL('build.js?v=' + v, u).href)).S; } catch { return null; } });
+// lets the AI walk a cave as if it were the player: main.js must not know the difference
+const walk = (n = 9000) => ev((n) => { const g = window.__gd; g.auto('demo'); g.G.run.auto = null; let k = 0; while (g.G.state === 'play' && k++ < n) g.tick(1, 1 / 60, false); return k; }, n);
+if (!idx) { console.log('no build.js under that address'); await b.close(); process.exit(1); }
+if (part === 'a') {
+  ok('a box on the title', await ev(() => !!document.querySelector('#title .maker canvas, #title .maker img'))); await p.click('#title .maker [data-act="caves"]'); ok('the shelf', await st() === 'title cavelist');
+  ok('eight caves', await ev(() => document.querySelectorAll('#cl-made .cv').length) === 8); await p.click('[data-size="0"]'); await wait(300); ok('the board', await st() === 'title builder');
+  // mouse
+  await pick('air'); await p.click('[data-bm="box"]'); let [x, y] = await cell(27, 9); await p.mouse.move(x, y); await p.mouse.down(); [x, y] = await cell(31, 12); await p.mouse.move(x, y, { steps: 4 }); await p.mouse.up(); ok('a box dug out', await at(27, 9) === idx.air && await at(31, 12) === idx.air);
+  await act('cave-undo'); ok('undo', await at(27, 9) === idx.rock && await at(31, 12) === idx.rock); await act('cave-redo'); ok('redo', await at(31, 12) === idx.air);
+  await p.click('[data-bm="pen"]'); await pick('gold'); [x, y] = await cell(8, 9); await p.mouse.click(x, y); ok('gold put down', await at(8, 9) === idx.gold); await p.mouse.click(x, y, { button: 'right' }); ok('right click digs it out', await at(8, 9) === idx.air); await p.mouse.click(x, y, { button: 'right' }); ok('and fills', await at(8, 9) === idx.rock);
+  await key('Control+z', 3); ok('undo by key', await at(8, 9) === idx.air);
+  // typing a name must not draw, test or pause
+  await p.click('#bd-name'); await p.fill('#bd-name', ''); await p.keyboard.type('test <b>q p t</b>'); ok('typing is typing', await st() === 'title builder' && await ev(() => document.activeElement.id) === 'bd-name'); await key('Enter'); ok('the name is clean', await ev(() => !/[<>]/.test(window.__gd.caves.P.name)), await ev(() => window.__gd.caves.P.name));
+  // keys: a cursor of its own
+  await pick('vein'); const v0 = await count(idx.vein); await key('ArrowRight', 3); await key('ArrowUp', 2); await key('Space'); ok('SPACE draws', await count(idx.vein) === v0 + 1); await key('Delete'); ok('DELETE digs', await count(idx.vein) === v0);
+  await key('KeyE'); ok('E changes the tool', await ev(() => window.__gd.caves.tool) !== 'vein');
+  // the wheel, and a drag with the middle button
+  [x, y] = await cell(18, 8); await p.mouse.move(x, y); const s0 = await ev(() => window.__gd.caves.view.s); await p.mouse.wheel(0, -500); await wait(60); ok('wheel zooms', await ev(() => window.__gd.caves.view.s) > s0); const c1 = await cell(18, 8); ok('around the pointer', Math.hypot(c1[0] - x, c1[1] - y) < 3, Math.hypot(c1[0] - x, c1[1] - y).toFixed(1)); await act('cave-fit'); await wait(60);
+  // gamepad
+  await ev(() => { window.pad = { index: 0, id: 'x', connected: true, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) }; navigator.getGamepads = () => [window.pad]; window.press = (i, on) => { window.pad.buttons[i] = { pressed: on, value: on ? 1 : 0 }; }; });
+  const pb = async (i) => { await ev((i) => window.press(i, true), i); await tick(); await ev((i) => window.press(i, false), i); await tick(); }; await pick('vein'); await pb(15); await pb(0); ok('pad A draws', await count(idx.vein) === v0 + 1); await pb(2); ok('pad X digs', await count(idx.vein) === v0); await pb(5); ok('pad RB changes the tool', await ev(() => window.__gd.caves.tool) !== 'vein'); await ev(() => { navigator.getGamepads = () => []; });
+  // no sharing before it is beaten
+  await act('cave-share'); ok('not to be shared yet', await ev(() => /FIRST/.test(document.getElementById('bd-tool').textContent)));
+  await act('cave-shelf'); ok('kept on the shelf', await ev(() => window.__gd.caves.mine().length) === 1 && await ev(() => document.querySelectorAll('#cl-mine .cv').length) === 1); await p.click('#cl-mine [data-act="cave-edit"]'); await wait(200);
+  // test it: ESC, start again, leave; then all the way
+  await act('cave-test'); await tick(200); ok('testing', (await st()).startsWith('play')); ok('no world board, no run on the books', await ev(() => window.__gd.G.run.mode === 'cave' && !window.__gd.store.get('run', null))); await key('Escape'); ok('paused', (await st()).startsWith('paused')); await act('cave-again'); ok('start again', (await st()).startsWith('play')); await tick(60); await key('Escape'); await act('quit'); ok('left', await st() === 'title cavecard'); await act('cave-back'); ok('back at the board', await st() === 'title builder');
+  await act('cave-test'); await walk(); await tick(300); ok('got out', await st() === 'title cavecard' && await ev(() => window.__gd.caves.now.res.won), await ev(() => JSON.stringify(window.__gd.caves.now.res))); const par = await ev(() => window.__gd.caves.P.par); ok('the time is in the cave', par > 1, par); ok('FIRST DRAFT', await ev(() => window.__gd.store.get('medals', []).includes('cave1')));
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {}); await act('cave-send'); await wait(200); const url = await ev(() => navigator.clipboard.readText()); ok('the link', /#cave=G1/.test(url), url.length);
+  await act('cave-back'); await pick('gold'); [x, y] = await cell(20, 9); await ev(() => window.__gd.caves.act('cave-fit')); await wait(60); await p.click('[data-bm="fill"]'); await pick('rock'); [x, y] = await cell(26, 4); await p.mouse.click(x, y); ok('any change asks for a new test', await ev(() => window.__gd.caves.P.par) === 0); await wait(300); ok('it knows there is no way now', await ev(() => !window.__gd.caves.report.exit)); await act('cave-undo'); ok('undo brings the time back', await ev(() => window.__gd.caves.P.par) === par);
+  // somebody opens the link
+  await act('cave-shelf'); await ev((u) => { location.hash = u.slice(u.indexOf('#')); }, url); await wait(200); ok('a link opens its card', await st() === 'title cavecard' && await ev(() => /SENT/.test(document.getElementById('cc-k').textContent)) && !await ev(() => location.hash)); await act('cave-keep'); ok('kept', await ev(() => window.__gd.caves.mine().some((q) => q.from)));
+  await act('cave-back'); await p.fill('#cl-code', url.slice(0, -9)); await act('cave-paste'); ok('half a link is refused', await st() === 'title cavelist' && await ev(() => document.getElementById('cl-msg').textContent.length > 9)); await ev(() => { location.hash = '#cave=G1rubbish%'; }); await wait(150); ok('so is rubbish', await st() === 'title cavelist' && !await ev(() => location.hash));
+  await p.click('#cl-mine .cv:first-child [data-act="cave-bin"]'); await p.click('#cl-mine .cv:first-child [data-act="cave-bin"]'); ok('thrown away after asking', await ev(() => window.__gd.caves.mine().length) === 1); await key('Escape'); ok('ESC goes home', await st() === 'title title');
+  await p.reload(); await p.waitForFunction(() => window.__gd && window.__gd.G.state === 'title'); ok('still there after a reload', await ev(() => window.__gd.caves.mine().length) === 1);
+} else {
+  await ev(() => window.__gd.act('caves')); await p.tap('[data-size="0"]'); await wait(300); const over = await ev(() => { const r = document.getElementById('bd-cv').getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height), document.documentElement.scrollWidth]; }); ok('room to draw on a phone', over[0] === 390 && over[1] > 300 && over[2] <= 390, over.join());
+  await ev(() => window.__gd.caves.pick('vein')); const v0 = await count(idx.vein); let [x, y] = await cell(20, 12); const cdp = await ctx.newCDPSession(p), t = (type, ...q) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: q.map(([x, y], id) => ({ x, y, id })) });
+  await t('touchStart', [x, y]); await t('touchMove', [x + 30, y]); await t('touchEnd'); ok('a finger draws', await count(idx.vein) > v0, await count(idx.vein) - v0); const v1 = await count(idx.vein), s0 = await ev(() => window.__gd.caves.view.s);
+  await t('touchStart', [150, y]); await t('touchStart', [150, y], [240, y]); await t('touchMove', [120, y], [290, y]); await t('touchMove', [100, y], [320, y]); await t('touchEnd'); ok('two fingers zoom', await ev(() => window.__gd.caves.view.s) > s0 * 1.5); ok('and draw nothing', await count(idx.vein) === v1); [x, y] = await ev(() => { const r = document.getElementById('bd-cv').getBoundingClientRect(); return [r.left + 200, r.top + 200]; }); await t('touchStart', [x, y]); await t('touchEnd'); ok('one finger draws again', await ev(() => !window.__gd.caves.stroke && !window.__gd.caves.ptrs.size));
+  // a made cave from its card to its stars, with the touch buttons
+  await ev(() => { window.__gd.caves.leave(); }); await p.tap('#cl-made [data-id="c1"]'); ok('a made cave', await st() === 'title cavecard'); await p.tap('[data-act="cave-go"]'); await tick(30); const J0 = await ev(() => JSON.stringify([window.__gd.journal, window.__gd.store.get('jar', 0), window.__gd.store.get('run', null)])); await walk(); await tick(300); ok('out of it', await st() === 'title cavecard' && await ev(() => window.__gd.caves.now.res.won)); ok('a star', await ev(() => window.__gd.caves.made().c1.out === 1));
+  const J1 = await ev(() => JSON.stringify([window.__gd.journal, window.__gd.store.get('jar', 0), window.__gd.store.get('run', null)])); ok('the journal, the jar and the saved run are as they were', J0 === J1, J0 === J1 ? '' : J0.slice(0, 200) + ' / ' + J1.slice(0, 200)); await ev(() => window.__gd.act('cave-next')); ok('the next one', await ev(() => window.__gd.caves.now.key) === 'c2');
+  await ev(() => window.__gd.act('cave-watch')); await tick(5); ok('watching the AI', await ev(() => window.__gd.G.run.auto) === 'demo'); await ev(() => { const g = window.__gd; let k = 0; while (g.G.state !== 'title' && k++ < 9000) g.tick(1, 1 / 60, false); }); ok('which wins no stars', await st() === 'title cavecard' && !await ev(() => window.__gd.caves.made().c2));
+  // dying
+  await ev(() => window.__gd.act('cave-go')); await tick(5); await ev(() => { const g = window.__gd; g.G.W.lives = 0; g.G.W.over = true; g.G.W.players[0].cause = 'the spikes'; }); await tick(3); await wait(120); ok('the cave wins', await st() === 'title cavecard' && await ev(() => /CAVE WINS/.test(document.getElementById('cc-k').textContent))); await ev(() => window.__gd.act('cave-back')); await ev(() => window.__gd.act('cave-title')); ok('home', await st() === 'title title');
+}
+ok('no errors', !errors.filter((e) => !/NonIndexed|X3577/.test(e)).length, errors.filter((e) => !/NonIndexed|X3577/.test(e)).join(' | ')); ok('no posts', posts.length === 0); await b.close(); console.log(bad ? `${bad} BAD` : 'ALL OK'); process.exit(bad ? 1 : 0);

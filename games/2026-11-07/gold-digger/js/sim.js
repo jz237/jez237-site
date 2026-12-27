@@ -2,16 +2,17 @@
 // checks reproduce a run exactly. No rendering, no Math.random: every random number comes from W.rs.
 // Events for sound, effects and the HUD go into W.ev and are drained by the game each frame.
 import { T, SOLID, PHYS, TOOLS, STEP, PICK_HP, BLASTABLE, DIG, LOOT, GEMS, START, LIFE_EVERY, LEVELS, DEPTHS, BIOMES, BOSSES,
-  rampAt, endlessRamp, applyDiff, DIFFICULTY } from './config.js?v=26';
-import { tileAt, solidT, makeBody, stepBody, fallHurt, boxOverlapsTile, EPS } from './physics.js?v=26';
-import { generate, bossArena, makeMap, hash, findName } from './levelgen.js?v=26';
-import { validateLevel } from './nav.js?v=26';
-import { updateBoss, makeBoss, bossHit } from './boss.js?v=26';
-import { hoardArena, makeHoard, stepHoard, HOARD } from './dragon.js?v=26';
-import { stepZip } from './zip.js?v=26';
-import { stepHook } from './hook.js?v=26';
-import { onIce, snowHit, crackIce, FROZEN } from './winter.js?v=26';
-import { placeThings, updateThings, strikeThings, blastThings, loosen, useThing, goldGain, finishJobs, modRamp, lampNear } from './things.js?v=26';
+  rampAt, endlessRamp, applyDiff, DIFFICULTY } from './config.js?v=27';
+import { tileAt, solidT, makeBody, stepBody, fallHurt, boxOverlapsTile, EPS } from './physics.js?v=27';
+import { generate, bossArena, makeMap, hash, findName } from './levelgen.js?v=27';
+import { validateLevel } from './nav.js?v=27';
+import { updateBoss, makeBoss, bossHit } from './boss.js?v=27';
+import { hoardArena, makeHoard, stepHoard, HOARD } from './dragon.js?v=27';
+import { compile } from './build.js?v=27';
+import { stepZip } from './zip.js?v=27';
+import { stepHook } from './hook.js?v=27';
+import { onIce, snowHit, crackIce, FROZEN } from './winter.js?v=27';
+import { placeThings, updateThings, strikeThings, blastThings, loosen, useThing, goldGain, finishJobs, modRamp, lampNear } from './things.js?v=27';
 
 export { STEP };
 export const rnd = (W) => { W.rs = (W.rs + 0x6D2B79F5) >>> 0; let t = W.rs; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -33,9 +34,9 @@ export function makeWorld(o) {
   const mods = o.mods || [], ramp = modRamp(applyDiff(base, diff), mods);
   const seed = (o.seed >>> 0) || 1;
   const isBoss = !endless && level >= LEVELS;
-  const M = hoard ? hoardArena(makeMap, (m, x, y, t) => { if (x >= 0 && y >= 0 && x < m.w && y < m.h) m.tiles[y * m.w + x] = t; }, T, LEVELS, seed) : isBoss ? bossArena(frost ? FROZEN.boss : BIOMES[depth].boss, depth, seed)
+  const M = o.plan ? compile(o.plan) : hoard ? hoardArena(makeMap, (m, x, y, t) => { if (x >= 0 && y >= 0 && x < m.w && y < m.h) m.tiles[y * m.w + x] = t; }, T, LEVELS, seed) : isBoss ? bossArena(frost ? FROZEN.boss : BIOMES[depth].boss, depth, seed)
     : generate({ seed, depth: endless ? 5 + n : depth, level: endless ? n % 3 : level, ramp, biome, endless, n, validate: validateLevel });
-  M.biome = biome; if (frost) M.frost = level + 1;
+  M.biome = biome; if (o.plan) M.seed = seed; if (frost) M.frost = level + 1;
   M.bed = bedrock(M, isBoss);
   const c = o.carry || {};
   const up = c.up || {};
@@ -291,7 +292,8 @@ export function step(W, dt = STEP) {
   if (W.crumbles) for (const c of W.crumbles) {
     if (c.done) continue;
     c.t -= dt;
-    if (c.t <= 0) { c.done = true; setTile(W, c.x, c.y, T.AIR); ev(W, 'crumble', { x: c.x + 0.5, y: c.y + 0.5 }); }
+    if (c.gone) { if (c.t <= 0 && !W.players.some((p) => Math.abs(p.x - c.x - 0.5) < 0.6 + PHYS.w / 2 && p.y < c.y + 1.1 && p.y + 2 > c.y)) { c.done = true; setTile(W, c.x, c.y, T.CRUMBLE); W.M.hp[c.y * W.M.w + c.x] = 0; ev(W, 'regrow', { x: c.x + 0.5, y: c.y + 0.5 }); } continue; }
+    if (c.t <= 0) { setTile(W, c.x, c.y, T.AIR); ev(W, 'crumble', { x: c.x + 0.5, y: c.y + 0.5 }); if (W.M.plan) { c.gone = true; c.t = 6; } else c.done = true; }   // (in a drawn cave it grows back: nobody should be walled in by one bad jump)
   }
 
   // --- lamp oil

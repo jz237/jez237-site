@@ -4,12 +4,12 @@
 //   'demo':  sharp and curious: hunts every relic, fossil, wonder and secret, then takes the lift down.
 // It plans over the navigation graph (nav.js), whose jumps were probed with the real physics, and replans
 // whenever the tiles change (rock broken, gates opened) or it ends up somewhere it did not expect.
-import { slotX } from './cups.js?v=26';
-import { T, PHYS, TOOLS, STEP, SOLID } from './config.js?v=26';
-import { tileAt, solidT, standable, fallHurt, stepBody, boxOverlapsTile } from './physics.js?v=26';
-import { hoardControl } from './dragon.js?v=26';
-import { stepHook } from './hook.js?v=26';
-import { buildNav, search, pathTo, nodeAt, probeInput, K_STAND, K_CLIMB, K_SWIM } from './nav.js?v=26';
+import { slotX } from './cups.js?v=27';
+import { T, PHYS, TOOLS, STEP, SOLID } from './config.js?v=27';
+import { tileAt, solidT, standable, fallHurt, stepBody, boxOverlapsTile } from './physics.js?v=27';
+import { hoardControl } from './dragon.js?v=27';
+import { stepHook } from './hook.js?v=27';
+import { buildNav, search, pathTo, nodeAt, probeInput, K_STAND, K_CLIMB, K_SWIM } from './nav.js?v=27';
 
 const D2 = (ax, ay, bx, by) => (ax - bx) * (ax - bx) + (ay - by) * (ay - by);
 function rngFrom(seed) { let s = seed >>> 0 || 7; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -29,6 +29,8 @@ export class Autopilot {
 
   ensureNav(W) {
     const key = (W.tilesDirty || 0) + ':' + W.M.w + 'x' + W.M.h + ':' + W.level + ':' + W.depth + ':' + W.endlessN + ':' + W.seed;
+    // (a ledge that crumbles behind you changes the cave: finish the jump you are in before thinking again)
+    if (this.nav && this.navKey !== key && this.navKey.split(':').slice(1).join(':') === key.split(':').slice(1).join(':') && !W.players[0].ground && this.exec && this.exec.kind === 'probe' && this.exec.started && !this.exec.done) return this.nav;
     if (this.navKey !== key || !this.nav) { if (!this.navKey || this.navKey.split(':').slice(1).join(':') !== key.split(':').slice(1).join(':')) this.bad = new Map(); this.nav = buildNav(W.M); this.navKey = key; this.plan = []; this.exec = null; }
     return this.nav;
   }

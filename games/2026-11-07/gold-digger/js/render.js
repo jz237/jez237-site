@@ -3,26 +3,26 @@
 // Lights are a FIXED set (helmet spot with shadows, a fill, a hemisphere and a pool of point lights that are
 // re-aimed every frame at the nearest flares, fires, lanterns, crystals and lava): their number never changes,
 // so no material ever recompiles mid-game.
-import { buildHoard, hoardLights } from './hoardview.js?v=26';
-import { RIVALS, RIVAL0 } from './rival.js?v=26';
-import { buildWinter, FROST_LOOKS, king, animKing } from './winterview.js?v=26';
+import { buildHoard, hoardLights } from './hoardview.js?v=27';
+import { RIVALS, RIVAL0 } from './rival.js?v=27';
+import { buildWinter, FROST_LOOKS, king, animKing } from './winterview.js?v=27';
 import * as THREE from '../vendor/three.module.min.js';
-import { T, SOLID, PHYS, TOOLS, GEMS, BIOMES, variantOf } from './config.js?v=26';
-import { Cave, rockMaterial } from './cavemesh.js?v=26';
-import { rockTextures, spriteTextures, waterTextures } from './textures.js?v=26';
-import { FX, CALM } from './fx.js?v=26';
-import { Post } from './post.js?v=26';
-import * as MD from './models.js?v=26';
-import { buildDecor, bake } from './decor.js?v=26';
-import { Digger, cloneBody, loadDiggerAsset } from './digger.js?v=26';
-import { FOLK } from './content.js?v=26';
-import { buildDetail } from './detail.js?v=26';
-import { buildLiving } from './living.js?v=26';
-import { buildLoose } from './loose.js?v=26';
-import { protos as rockProtos } from './detail.js?v=26';
-import { prebuild, ThingViews, Portraits } from './thingviews.js?v=26';
-import * as M2 from './models2.js?v=26';
-import { spikeMesh } from './drips.js?v=26';
+import { T, SOLID, PHYS, TOOLS, GEMS, BIOMES, variantOf } from './config.js?v=27';
+import { Cave, rockMaterial } from './cavemesh.js?v=27';
+import { rockTextures, spriteTextures, waterTextures } from './textures.js?v=27';
+import { FX, CALM } from './fx.js?v=27';
+import { Post } from './post.js?v=27';
+import * as MD from './models.js?v=27';
+import { buildDecor, bake } from './decor.js?v=27';
+import { Digger, cloneBody, loadDiggerAsset } from './digger.js?v=27';
+import { FOLK } from './content.js?v=27';
+import { buildDetail } from './detail.js?v=27';
+import { buildLiving } from './living.js?v=27';
+import { buildLoose } from './loose.js?v=27';
+import { protos as rockProtos } from './detail.js?v=27';
+import { prebuild, ThingViews, Portraits } from './thingviews.js?v=27';
+import * as M2 from './models2.js?v=27';
+import { spikeMesh } from './drips.js?v=27';
 
 export function pickQuality(name) {
   const mobile = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad/i.test(navigator.userAgent);
@@ -247,7 +247,7 @@ export class Renderer {
 
   // the realistic digger (a skinned, motion-captured body); the old built digger stands in if it fails to load
   async loadDigger() {
-    try { this.digGltf = await loadDiggerAsset('assets/digger.glb?v=26'); this.digProto = cloneBody(this.digGltf.scene); this.miners = new Map(); } catch (e) { console.warn('digger asset', e); }
+    try { this.digGltf = await loadDiggerAsset('assets/digger.glb?v=27'); this.digProto = cloneBody(this.digGltf.scene); this.miners = new Map(); } catch (e) { console.warn('digger asset', e); }
   }
   // one of the lost miners (made once each, then kept)
   miner(who) {
@@ -485,7 +485,7 @@ export class Renderer {
       for (const yy of [0.4, 2.0, 3.7]) { const b = new THREE.Mesh(new THREE.BoxGeometry(1, 0.1, 0.08), iron); b.position.set(0.5, yy, 0.2); g.add(b); }
       const lock = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.34, 0.14), new THREE.MeshStandardMaterial({ color: 0x8a6a2a, metalness: 0.9, roughness: 0.35 }));
       lock.position.set(0.5, 1.5, 0.32); g.add(lock);
-      g.position.set(d.x, d.y0, 0); G.add(g); this.gates.push({ d, g });
+      g.scale.y = (d.y1 - d.y0 + 1) / 4; g.position.set(d.x, d.y0, 0); G.add(g); this.gates.push({ d, g });
     }
     // crumbling slabs and the props that say "break me"
     this.breakProps = new Map();
@@ -741,6 +741,7 @@ export class Renderer {
       case 'pick': case 'ore': fx.sparks(e.x, e.y, z + 0.4, { n: e.k === 'ore' ? 10 : 6, speed: 5, dir: Math.PI / 2, cone: 3, g: e.k === 'ore' ? 0.85 : 0.7 }); fx.debris(e.x, e.y, z, { n: 2, speed: 2.5, size: 0.08 }); fx.dust(e.x, e.y - 0.2, z, { n: 2, s0: 0.3, s1: 1, life: 1.2, a: 0.35 }); if (e.k === 'ore') fx.glint(e.x, e.y, z + 0.6, 0.8); this.kick(0.08); break;
       case 'clink': fx.sparks(e.x, e.y, z + 0.4, { n: 8, speed: 6, s: 0.12 }); break;
       case 'blast': fx.explode(e.x, e.y, z, 1.25); this.shake(0.75); this.shock(e.x, e.y, 0.9); if (e.wet) fx.splash(e.x, e.y + 0.5, z, 1.4); break;
+      case 'regrow': { const g = this.breakProps.get(Math.floor(e.y) * this.M.w + Math.floor(e.x)); if (g) g.visible = true; fx.dust(e.x, e.y, z, { n: 4, life: 1.5 }); } break;
       case 'crumble': fx.debris(e.x, e.y, z, { n: 10, speed: 2, size: 0.2 }); fx.dust(e.x, e.y, z, { n: 6, life: 2.5 }); { const g = this.breakProps.get(Math.floor(e.y) * this.M.w + Math.floor(e.x)); if (g) g.visible = false; } break;
       case 'creak': fx.dust(e.x, e.y, z, { n: 3, s0: 0.2, s1: 0.8, life: 1, vy: -0.5, a: 0.4 }); break;
       case 'land': if (e.v > 2.5) fx.dust(e.x, e.y, z, { n: Math.min(8, Math.round(e.v)), s0: 0.3, s1: 1.4, life: 1.4, jit: 2.2, vy: 0.3, up: 0.3, a: 0.35 }); if (e.v > 5) this.kick(0.15); break;

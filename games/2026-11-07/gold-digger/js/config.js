@@ -1,6 +1,6 @@
 // Gold Digger: every tunable in one place. The simulation (sim.js), the level generator (levelgen.js) and the
 // autopilot (ai.js) read only from here, so the Node checks and the browser agree exactly.
-export const VERSION = '2.4.0';
+export const VERSION = '2.5.0';
 export const STEP = 1 / 120;
 
 // ------------------------------------------------------------------ tiles (1 m cells, row 0 = bottom)
@@ -133,7 +133,7 @@ export const BIOMES = [
   { key: 'ember', levels: ['THE BASALT FORGE', 'THE OBSIDIAN GLASS', 'THE SULFUR VENTS'], name: 'EMBER CORE', sub: 'THE HEART OF THE MOUNTAIN', boss: 'heart', bossName: 'THE MOLTEN HEART', music: 'd5', amb: 'amb5' },
 ];
 // each level of a depth has its own look (render.js VARIANTS); bosses use the first
-export const variantOf = (M) => (M.level >= 0 && M.level < 3 ? M.level : 0);
+export const variantOf = (M) => (M.plan ? 0 : M.level >= 0 && M.level < 3 ? M.level : 0);
 // endless strata: biome looks cycle with new names (the renderer shifts the palette by `hue`)
 export const STRATA = ['DEEP', 'HOLLOW', 'SUNKEN', 'GILDED', 'WHISPERING', 'SHATTERED', 'ANCIENT', 'BURNING', 'SILENT', 'FORGOTTEN', 'STARLIT', 'IRON'];
 
@@ -288,5 +288,6 @@ export const MEDALS = [
   ['cartclean', 'WHITE KNUCKLES', 'Finish a cart ride without a bump'], ['cart2k', 'END OF THE LINE', 'Ride a runaway cart 2,000 metres'],
   ['camp6', 'FOUNDER', 'Put up all six buildings in your camp'], ['camp18', 'BOOM TOWN', 'Finish every building in your camp'],
   ['race1', 'CLAIM STAKED', 'Beat a rival in the Claim Race'], ['race5', 'BEST PICK IN THE VALLEY', 'Beat all five rivals in one Claim Race'], ['wallop', 'SHAKEDOWN', 'Knock 10,000 gold out of rivals'],
+  ['cave1', 'FIRST DRAFT', 'Get out of a cave you drew yourself'], ['cave8', 'INSPECTOR OF MINES', 'Get out of all eight drawing office caves'], ['cave24', 'SIGNED AND STAMPED', 'Earn all 24 drawing office stars'], ['cavepar', 'RETURN TO SENDER', 'Beat the time of somebody who sent you a cave'],
   ['lamps50', 'LAMPLIGHTER', 'Light 50 old lanterns'], ['smash200', 'BULL IN A MINE', 'Smash 200 crates, barrels and urns'],
 ];
