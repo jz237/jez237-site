@@ -2,13 +2,13 @@
 // crystals, an ore chute, a shrine, the mole trader, a mine cart, geodes, power-ups, a will-o'-the-wisp, a fishing
 // rod, contracts and level events. Plain data in W.things, stepped with the simulation, so replays stay exact.
 // Everything random here draws from its own stream (W.trs): adding a crate never moves a bat.
-import { T, PHYS, LOOT, DIFFICULTY } from './config.js?v=24';
-import { CRITTERS, CRITTERS_PER, MINERALS, FISH, BUFFS, BUFF_KEYS, WARES, SIGNS, MOLE_LINES, JOBS, EVENTS, COMBO_T, comboMul, FOLK } from './content.js?v=24';
-import { tileAt, solidT, standable, fallHurt } from './physics.js?v=24';
-import { slotX, cupPrize, dealCups, guessCup, stepCups } from './cups.js?v=24';
-import { placeZip, startZip } from './zip.js?v=24';
-import { placeWinter, stepWinter, snowmanHit, lightTree, FROZEN } from './winter.js?v=24';
-import { buildNav, search, pathTo, nodeAt, K_STAND } from './nav.js?v=24';
+import { T, PHYS, LOOT, DIFFICULTY } from './config.js?v=25';
+import { CRITTERS, CRITTERS_PER, MINERALS, FISH, BUFFS, BUFF_KEYS, WARES, SIGNS, MOLE_LINES, JOBS, EVENTS, COMBO_T, comboMul, FOLK } from './content.js?v=25';
+import { tileAt, solidT, standable, fallHurt } from './physics.js?v=25';
+import { slotX, cupPrize, dealCups, guessCup, stepCups } from './cups.js?v=25';
+import { placeZip, startZip } from './zip.js?v=25';
+import { placeWinter, stepWinter, snowmanHit, lightTree, FROZEN } from './winter.js?v=25';
+import { buildNav, search, pathTo, nodeAt, K_STAND } from './nav.js?v=25';
 
 const trnd = (W) => { W.trs = (W.trs + 0x6D2B79F5) >>> 0; let t = W.trs; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const tr = (W, a, b) => a + (b - a) * trnd(W);

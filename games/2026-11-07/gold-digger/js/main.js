@@ -1,22 +1,22 @@
 // Gold Digger: the game shell. Fixed-step simulation (sim.js) + renderer (render.js), level flow, the general store,
 // the journal of discoveries, tips, cinematics, the attract demo, the AI playthrough, scores and menus.
-import { VERSION, STEP, T, BIOMES, LEVELS, DEPTHS, UPGRADES, TYPICAL_UP, DIFFICULTY, MEDALS, RELICS, FOSSILS, WONDERS, NOTES, CREATURES, RANKS, START, STRATA, REWARDS, MAX_PERKS, variantOf } from './config.js?v=24';
-import { makeWorld, step, drainEvents, cloneWorld, carryOut } from './sim.js?v=24';
-import { hash, findName } from './levelgen.js?v=24';
-import { Autopilot } from './ai.js?v=24';
-import { Renderer, pickQuality, LOOKS } from './render.js?v=24';
-import { CALM } from './fx.js?v=24';
-import { Audio } from './audio.js?v=24';
-import { Input } from './input.js?v=24';
-import { Scores, NO_POST, KINDS, boardId, rushScore, flush as flushScores, startScores } from './scores.js?v=24';
-import { Recorder, Replay } from './replay.js?v=24';
-import { FROZEN } from './winter.js?v=24';
-import { Ghost, drawGhost, hideGhost } from './ghost.js?v=24';
-import { CRITTERS, MINERALS, FISH, BUFFS, MODS, MOLE_LINES, SIGNS, comboMul, FOLK, TRADES, BUILDINGS, BUILD_COST, DOGS } from './content.js?v=24';
-import { loadRide, rideFrame, rideEvent } from './cart.js?v=24';
-import { makeRide, stepRide, drive } from './ride.js?v=24';
-import { loadCamp, campFrame, campBuilt as campShow, STOPS } from './camp.js?v=24';
-import { Hub, inject, dailyOf, dayKey } from './hub.js?v=24';
+import { VERSION, STEP, T, BIOMES, LEVELS, DEPTHS, UPGRADES, TYPICAL_UP, DIFFICULTY, MEDALS, RELICS, FOSSILS, WONDERS, NOTES, CREATURES, RANKS, START, STRATA, REWARDS, MAX_PERKS, variantOf } from './config.js?v=25';
+import { makeWorld, step, drainEvents, cloneWorld, carryOut } from './sim.js?v=25';
+import { hash, findName } from './levelgen.js?v=25';
+import { Autopilot } from './ai.js?v=25';
+import { Renderer, pickQuality, LOOKS } from './render.js?v=25';
+import { CALM } from './fx.js?v=25';
+import { Audio } from './audio.js?v=25';
+import { Input } from './input.js?v=25';
+import { Scores, NO_POST, KINDS, boardId, rushScore, flush as flushScores, startScores } from './scores.js?v=25';
+import { Recorder, Replay } from './replay.js?v=25';
+import { FROZEN } from './winter.js?v=25';
+import { Ghost, drawGhost, hideGhost } from './ghost.js?v=25';
+import { CRITTERS, MINERALS, FISH, BUFFS, MODS, MOLE_LINES, SIGNS, comboMul, FOLK, TRADES, BUILDINGS, BUILD_COST, DOGS } from './content.js?v=25';
+import { loadRide, rideFrame, rideEvent } from './cart.js?v=25';
+import { makeRide, stepRide, drive } from './ride.js?v=25';
+import { loadCamp, campFrame, campBuilt as campShow, STOPS } from './camp.js?v=25';
+import { Hub, inject, dailyOf, dayKey } from './hub.js?v=25';
 
 inject();   // the version 2 screens and HUD, added to the page before anything looks them up
 
@@ -759,7 +759,8 @@ async function drawScores() {
 // the title's noticeboard: the best in the world on the main expedition and on today's level
 async function drawTitleWorld() {
   const el = $('tw-rows'); if (!el) return; const rows = [];
-  for (const [k, n] of [['campaign', 'EXPEDITION'], ['daily', "TODAY'S DAILY DIG"], ['endless', 'ENDLESS DEEP']]) { const B = board(k, 'normal'), g = await B.fresh(120000); rows.push(`<tr><td colspan="4" class="twh">${n}</td></tr>` + (!g ? '<tr><td colspan="4" class="msg">Offline just now</td></tr>' : g.length ? boardRows(B, g.slice(0, 3)) : '<tr><td colspan="4" class="msg">Nobody yet. Be the first.</td></tr>')); }
+  const three = [['campaign', 'EXPEDITION'], ['daily', "TODAY'S DAILY DIG"], ['endless', 'ENDLESS DEEP']], Bs = three.map(([k]) => board(k, 'normal')), got = await Promise.all(Bs.map((B) => B.fresh(120000)));
+  for (const [i, [, n]] of three.entries()) { const B = Bs[i], g = got[i]; rows.push(`<tr><td colspan="4" class="twh">${n}</td></tr>` + (!g ? '<tr><td colspan="4" class="msg">Offline just now</td></tr>' : g.length ? boardRows(B, g.slice(0, 3)) : '<tr><td colspan="4" class="msg">Nobody yet. Be the first.</td></tr>')); }
   const now = $('tw-rows'); if (now) now.innerHTML = rows.join('');
 }
 function drawMedals() {
@@ -1119,7 +1120,7 @@ function toTitle() {
   $('hud').classList.add('hidden'); $('bossbar').classList.add('hidden'); $('demo-badge').classList.add('hidden'); $('letterbox').classList.add('hidden'); $('find').classList.add('hidden'); $('tut').classList.add('hidden');
   // a quiet scene behind the title: the copper workings in lamp light
   const W = makeWorld({ seed: 1234, mode: 'campaign', diff: 'normal', depth: 0, level: 0, carry: { dog: loadout.dog === 'none' ? null : dogCoat() } });
-  { const D = W.things.find((t) => t.k === 'dog'); if (D) { D.x = W.M.start.x + 3.4; D.y = W.M.start.y; D.st = 'follow'; D.face = -1; } }
+  { const D = W.things.find((t) => t.k === 'dog'); if (D) { D.x = W.M.start.x + 2.7; D.y = W.M.start.y; D.st = 'follow'; D.face = -1; } }
   W.cage.state = 'landed'; W.players[0].inCage = false; W.players[0].y = W.M.start.y;
   G.W = W; R.load(W);
   G.idleT = 0;
@@ -1193,7 +1194,7 @@ function tick(dt) {
   // draw the world as it is NOW (the tick may have just started a new level, e.g. the demo into a guardian lair)
   const Wn = G.W;
   if (G.ghost && (G.state === 'play' || G.state === 'between') && Wn && !G.paused) drawGhost(R, G.ghost, Wn, dt, G.levelT); else if (!G.paused) hideGhost(R);
-  const titleCam = G.state === 'title' ? { x: Wn.M.start.x + 3, y: Wn.M.start.y + 1.5, d: 12 } : null;
+  const titleCam = G.state === 'title' ? { x: Wn.M.start.x + 1.2, y: Wn.M.start.y + 1.5, d: 12 } : null;   // (the digger and the dog stand in the gap between the menu and the notices)
   R.frame(Wn, playing ? dt * aiSpeed() : dt, { title: titleCam, desat: G.state === 'results' ? 0.4 : 0 });
 }
 // ---- the AI playthrough: watch it from any depth at up to four times the speed, take the pick over, hand it back.
@@ -1385,7 +1386,7 @@ async function boot() {
   checkUnlocks(true); applyLoadout();
   toTitle(); startScores();
   $('loading').style.opacity = 0; setTimeout(() => $('loading').remove(), 700);
-  if (Q.has('test')) { const T2 = await import('./tests.js?v=24'); T2.run({ G, R, startCampaign, startEndless, toTitle, tick, makeWorld, step }); return; }
+  if (Q.has('test')) { const T2 = await import('./tests.js?v=25'); T2.run({ G, R, startCampaign, startEndless, toTitle, tick, makeWorld, step }); return; }
   if (Q.has('autoplay')) startCampaign(+(Q.get('depth') || 0), { mode: 'autoplay', auto: 'demo', level: +(Q.get('level') || 0) });
   if (Q.has('playthrough')) startCampaign(+(Q.get('depth') || 0), { mode: 'playthrough', auto: 'demo', level: +(Q.get('level') || 0) });
   requestAnimationFrame(raf);

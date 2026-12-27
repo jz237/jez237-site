@@ -2,16 +2,16 @@
 // checks reproduce a run exactly. No rendering, no Math.random: every random number comes from W.rs.
 // Events for sound, effects and the HUD go into W.ev and are drained by the game each frame.
 import { T, SOLID, PHYS, TOOLS, STEP, PICK_HP, BLASTABLE, DIG, LOOT, GEMS, START, LIFE_EVERY, LEVELS, DEPTHS, BIOMES, BOSSES,
-  rampAt, endlessRamp, applyDiff, DIFFICULTY } from './config.js?v=24';
-import { tileAt, solidT, makeBody, stepBody, fallHurt, boxOverlapsTile, EPS } from './physics.js?v=24';
-import { generate, bossArena, makeMap, hash, findName } from './levelgen.js?v=24';
-import { validateLevel } from './nav.js?v=24';
-import { updateBoss, makeBoss, bossHit } from './boss.js?v=24';
-import { hoardArena, makeHoard, stepHoard, HOARD } from './dragon.js?v=24';
-import { stepZip } from './zip.js?v=24';
-import { stepHook } from './hook.js?v=24';
-import { onIce, snowHit, crackIce, FROZEN } from './winter.js?v=24';
-import { placeThings, updateThings, strikeThings, blastThings, loosen, useThing, goldGain, finishJobs, modRamp, lampNear } from './things.js?v=24';
+  rampAt, endlessRamp, applyDiff, DIFFICULTY } from './config.js?v=25';
+import { tileAt, solidT, makeBody, stepBody, fallHurt, boxOverlapsTile, EPS } from './physics.js?v=25';
+import { generate, bossArena, makeMap, hash, findName } from './levelgen.js?v=25';
+import { validateLevel } from './nav.js?v=25';
+import { updateBoss, makeBoss, bossHit } from './boss.js?v=25';
+import { hoardArena, makeHoard, stepHoard, HOARD } from './dragon.js?v=25';
+import { stepZip } from './zip.js?v=25';
+import { stepHook } from './hook.js?v=25';
+import { onIce, snowHit, crackIce, FROZEN } from './winter.js?v=25';
+import { placeThings, updateThings, strikeThings, blastThings, loosen, useThing, goldGain, finishJobs, modRamp, lampNear } from './things.js?v=25';
 
 export { STEP };
 export const rnd = (W) => { W.rs = (W.rs + 0x6D2B79F5) >>> 0; let t = W.rs; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
