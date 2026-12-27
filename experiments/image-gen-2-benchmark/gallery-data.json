@@ -47616,5 +47616,30 @@
       },
       "group": "phobias"
     }
+  },
+  {
+    "id": "2026-12-27-random-image-style-topiary-the-gardener-s-vanishing-maze",
+    "title": "Topiary: The Gardener’s Vanishing Maze",
+    "tests": "; archive_slot=2026-12-27T00:20; concept=gardeners-open-maze-tortoise-migration; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a finished artwork in the medium of living topiary sculpture, photographed as an actual garden at the moment gardeners open a temporary corridor through a monumental maze for a slow procession of tortoises. A high, oblique view reveals the ingenious gap in tall sculpted hedges, the small tortoises following a winding earthen path, and two gardeners carefully holding movable living hedge panels aside. Make the clipped shrubs the visual language: dense tiny leaves, subtly irregular hand-trimmed surfaces, varied species and growth, woody stems visible at gaps, believable weight and structure. Composition is an asymmetrical interlocking labyrinth with a clear diagonal ribbon of movement; intimate figures give scale, while negative space makes the route legible. Palette deep boxwood green, chartreuse new growth, warm terracotta earth, and a restrained wash of early morning mist; slanting sunlight grazes the texture and casts long soft shadows. Quiet, whimsical but plausible garden craftsmanship, richly detailed, no labels, typography, logos, borders, or inset panels.",
+    "image": "images/2026-12-27-random-image-style-topiary-the-gardener-s-vanishing-maze.jpg",
+    "thumb": "thumbs/2026-12-27-random-image-style-topiary-the-gardener-s-vanishing-maze.webp",
+    "color": "#59512b",
+    "date": "2026-12-27",
+    "batch": "Daily Prompt",
+    "slot": "random-image-style",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1536x1024",
+    "dedup": {
+      "conceptKey": "gardeners-open-maze-tortoise-migration",
+      "imageSha256": "a443bfae4fb9e388a86edeaf86f538980a81ef6df5e42b7273eb9c107f6fe257",
+      "imageDHash": "81c94b35e68e1e3c",
+      "styleFamily": "topiary"
+    },
+    "randomRenderingStyle": {
+      "medium": "topiary",
+      "description": "Living topiary sculpture: carefully clipped, densely leafed shrubs shaped into architectural forms, with organic growth and visible pruning marks.",
+      "template": ""
+    }
   }
 ]
