@@ -2201,5 +2201,30 @@
       "description": "Long-exposure light painting: luminous continuous trails traced by moving handheld lights during a single extended photographic exposure, with a dark natural setting and subtle motion ghosts.",
       "template": ""
     }
+  },
+  {
+    "id": "2026-12-27-random-image-style-egg-tempera-the-orchard-keeper-s-eclipse",
+    "title": "Egg Tempera: The Orchard Keeper’s Eclipse",
+    "tests": "; archive_slot=2026-12-27T08:20; concept=orchard-keeper-sorts-eclipse-fruit; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a finished, richly detailed egg tempera painting on a gessoed panel, a fictional orchard keeper’s eclipse inventory. Viewed from a slightly elevated oblique angle, an older keeper kneels at a long low sorting table in the foreground, carefully arranging silver-skinned fruit in ordered rows by ripeness; one fruit has been cut open to reveal a deep garnet interior. Behind her, a steep hillside orchard curves away in deliberate terraced bands, individual branches and leaves articulated with exquisite tiny parallel brushstrokes. A dark eclipsed sun with a slender gold corona hangs high off-center, casting cool violet shadows and a strange stillness over the trees. Restrained palette of ultramarine, muted sage, ochre, garnet and silver, with bright pinpricks of gold; precise contours, thin translucent layers of mineral pigment and fine cross-hatching characteristic of hand-painted egg tempera, an even matte surface with subtle panel texture. The scene should tell the story through the keeper’s methodical sorting ritual and the eclipse, not through text, labels, borders or a diagram. Elegant asymmetrical composition, believable hands and objects, atmospheric depth, no logos or watermark.",
+    "image": "images/2026-12-27-random-image-style-egg-tempera-the-orchard-keeper-s-eclipse.jpg",
+    "thumb": "thumbs/2026-12-27-random-image-style-egg-tempera-the-orchard-keeper-s-eclipse.webp",
+    "color": "#685954",
+    "date": "2026-12-27",
+    "batch": "Daily Prompt",
+    "slot": "random-image-style",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1536x1024",
+    "dedup": {
+      "conceptKey": "orchard-keeper-sorts-eclipse-fruit",
+      "imageSha256": "2fdc8634f2c7a3e2b6b8a604eb54a8c91a1d0264032330293ba8432be9ce85c3",
+      "imageDHash": "c33715818b0e11c4",
+      "styleFamily": "egg-tempera-painting"
+    },
+    "randomRenderingStyle": {
+      "medium": "egg-tempera-painting",
+      "description": "Traditional egg tempera on a gessoed panel, with fine parallel brush hatching, luminous opaque mineral pigments, crisp contours and a subtly matte surface.",
+      "template": ""
+    }
   }
 ]
