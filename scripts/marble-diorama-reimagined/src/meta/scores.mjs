@@ -1,7 +1,9 @@
 // Global boards. Every failure is silent: the local top ten is always there.
 import { initials, safe } from './store.mjs';
 const HOST = 'https://game-scores.jez237.workers.dev/', NAME = 'jez237_initials';
-export const gameFor = (courseId) => 'marble-diorama-' + courseId, JOURNEY = 'marble-diorama-journey-7', CAMPAIGN = 'marble-diorama-classic-campaign'; // the Journey through six worlds had a board of its own: 'marble-diorama-journey'
+export const gameFor = (courseId) => 'marble-diorama-' + courseId, JOURNEY = 'marble-diorama-journey-7b', CAMPAIGN = 'marble-diorama-classic-campaign-b'; // rows that were counted another way keep boards of their own: 'marble-diorama-journey' (six worlds), '-journey-7' and '-classic-campaign' (a saved second was paid for at every later course)
+/** The ranking over all courses: meta/ranking.mjs. */
+export const WORLD = 'marble-diorama-world';
 export const utcDay = (d = new Date()) => d.toISOString().slice(0, 10).replaceAll('-', '');
 /** The board of one day's dream: 'YYYY-MM-DD', or today when nothing is given. */
 export const dreamGame = (day) => 'marble-diorama-dream-' + (day ? day.replaceAll('-', '') : utcDay());
@@ -23,6 +25,11 @@ export const enabled = { post: true }; // tests and automation switch posting of
 export async function submit(game, { initials: who, score, level, run }) {
   who = initials(who); if (!enabled.post || !who || !(score > 0)) return false; const send = (more) => call('scores/' + encodeURIComponent(game), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ initials: who, score: Math.round(score), level, ...more }) });
   let r = await send(run ? { run } : null); if (run && (r.status === 413 || r.status === 400)) r = await send(); cache.delete(game); asked.delete(game); /* what was asked before it does not know of it */ return r.status === 200;
+}
+/** On the World ranking every player has one row of their own, and player is what opens it. Returns the status and the answer: { rank, total, score, level, ts }. */
+export async function submitOwn(game, { initials: who, score, level, player }) {
+  who = initials(who); if (!enabled.post || !who || !player || !(score > 0)) return { status: 0, data: null };
+  const r = await call('scores/' + encodeURIComponent(game), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ initials: who, score, level, player }) }); cache.delete(game); asked.delete(game); return r;
 }
 const runs = new Map();
 /** The letters of the run behind a row, '' when it is no longer kept, null when the service cannot be reached. */

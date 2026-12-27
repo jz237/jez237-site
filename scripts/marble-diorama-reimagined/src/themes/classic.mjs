@@ -16,8 +16,8 @@ export default {
   },
   materials,
   decor(course, kit, mats) {
-    const object = room(course, kit), K = (course.decor || []).filter((d) => d.kind === 'knob'); if (K.length) { const g = new THREE.SphereGeometry(1, 28, 18); kit.disposables.push(g); object.add(kit.scatter(g, mats.movers.metal, K.map((d) => ({ pos: d.pos, scale: d.r })))); } // round ends on the rails
-    return { object, update() {} };
+    const { object, update } = room(course, kit), K = (course.decor || []).filter((d) => d.kind === 'knob'); if (K.length) { const g = new THREE.SphereGeometry(1, 28, 18); kit.disposables.push(g); object.add(kit.scatter(g, mats.movers.metal, K.map((d) => ({ pos: d.pos, scale: d.r })))); } // round ends on the rails
+    return { object, update };
   },
   pieces: {
     mover: (d, kit, mats) => (MODELS[d.look] ? MODELS[d.look](d, kit) : M.plain(d, kit, mats)),

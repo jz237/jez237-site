@@ -18,4 +18,5 @@ export default {
   materials,
   decor: (course, kit, mats) => buildScene(course, kit, mats),
   pieces,
+  ball: { rim: 0.25, lift: 1.8, stain: 1, second: 0xffffff, floor: 0.5 }, // on amber oak and copper: a white ribbon beside the red one
 };

@@ -1,6 +1,6 @@
 // The workshop's panel: a shelf of courses, and a bench where one is put together. It lives in the same sheet as the
 // other panels and shows its work on the table behind it. What a course is and how it is built: ../workshop/.
-import { h, svg, icon } from './dom.mjs'; import { clock } from '../meta/store.mjs';
+import { h, svg, icon } from './dom.mjs'; import { UNKEPT, clock } from '../meta/store.mjs';
 import { PIECES, KINDS, ROOMS, LIGHTS, STARTERS } from '../workshop/pieces.mjs'; import { buildSoon, cleanName, plateName, ownName, toCode, fromCode, shapeOf, guessTime, LEAST, MOST, SAME, LAYOUTS, NAME } from '../workshop/course.mjs'; import { Shelf, ROOM } from '../workshop/shelf.mjs';
 const DIFF = ['', 'Gentle', 'Fair', 'Lively', 'Tricky', 'Cruel'], nextFrame = () => new Promise((r) => { let done = false; const f = () => { if (!done) { done = true; r(); } }; requestAnimationFrame(f); setTimeout(f, 60); });
 const plate = (t, on, k, cls = '') => h('button.plate.small' + cls, { type: 'button', 'data-k': k, onclick: on }, h('span', {}, t)), card = (t, on, k, cls = '') => h('button.card' + cls, { type: 'button', 'data-k': k, onclick: on }, h('span', {}, t)), art = (id) => svg(PIECES[id].art, '0 0 48 36', 'piece'), knob = (i, label, on, k, off) => h('button.knob', { type: 'button', 'data-k': k, 'aria-label': label, title: label, 'aria-disabled': off ? 'true' : null, onclick: on }, icon(i));
@@ -8,7 +8,7 @@ const named = (list, id) => list.find((x) => x.id === id).name, empty = () => ({
 
 export class Workshop {
   constructor(game) {
-    this.g = game; this.ui = game.ui; this.shelf = new Shelf(); this.mode = 'shelf'; this.draft = null; this.at = -1; this.tab = 'calm'; this.ui.workshopSheet = () => { const on = this.mode === 'bench' && this.draft; this.view(true); return [on ? this.title() : 'The workshop', on ? this.bench() : this.shelves()]; };
+    this.g = game; this.ui = game.ui; this.shelf = new Shelf(); this.shelf.onfail = () => game.ui.toast(UNKEPT, 5000); this.mode = 'shelf'; this.draft = null; this.at = -1; this.tab = 'calm'; this.ui.workshopSheet = () => { const on = this.mode === 'bench' && this.draft; this.view(true); return [on ? this.title() : 'The workshop', on ? this.bench() : this.shelves()]; };
     this.ui.root.append((this.live = h('p.quiet', { role: 'status' }))); const nav = this.ui.nav.bind(this.ui); this.ui.nav = (dir) => (this.ui.sheet === 'workshop' && this.steer(dir)) || nav(dir);
     const close = this.ui.close.bind(this.ui); this.ui.close = () => { if (this.ui.sheet === 'workshop') this.view(false); close(); }; const tagged = this.ui.tagged; this.ui.tagged = (it, tag) => { tagged?.(it, tag); this.door(it, tag); };
   }

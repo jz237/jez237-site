@@ -325,3 +325,88 @@ test('storage trouble with a run never costs the score', async () => {
     assert.equal((await board(env)).filter((r) => r.run).length, 10);
   } finally { console.error = quiet; }
 });
+
+// ---------- the World ranking of Marble Madness: one row per player ----------
+const W = 'marble-diorama-world';
+const secret = (n) => `player-secret-${String(n).padStart(12, '0')}`;
+const total = (n, score, level = 5, initials = 'P' + n) => ({ initials, score, level, player: secret(n) });
+
+test('the World ranking has one row per player: better totals replace it, lower ones never do', async () => {
+  const env = makeEnv(); const now = Date.now; let t = 1700000000000; Date.now = () => t++;
+  try {
+    assert.deepEqual(await (await post(env, W, total(1, 50000, 5, 'jez'), nextIp())).json(), { ok: true, rank: 1, total: 1, score: 50000, level: 5, ts: 1700000000000 });
+    await post(env, W, total(2, 60000, 6), nextIp());
+    // the same letters, another player: a row of their own
+    assert.equal((await (await post(env, W, total(3, 40000, 4, 'JEZ'), nextIp())).json()).rank, 3);
+    const up = await (await post(env, W, total(1, 70000, 7, 'JEZ'), nextIp())).json();
+    assert.deepEqual([up.rank, up.total, up.score, up.level], [1, 3, 70000, 7]);
+    // lower: the row stays as it was, with the newest letters, and the answer says how it stands
+    const down = await (await post(env, W, total(1, 1000, 1, 'NEW'), nextIp())).json();
+    assert.deepEqual(down, { ok: true, rank: 1, total: 3, score: 70000, level: 7, ts: up.ts });
+    assert.deepEqual((await board(env, W)).map((r) => [r.initials, r.score, r.level]), [['NEW', 70000, 7], ['P2', 60000, 6], ['JEZ', 40000, 4]]);
+  } finally { Date.now = now; }
+});
+
+test('equal totals keep their order, and a post that changes nothing writes nothing', async () => {
+  const env = makeEnv(); for (const n of [1, 2, 3]) await post(env, W, total(n, 5000), nextIp());
+  const before = env.store.get(`lb:${W}`), writes = env.writes.filter((k) => k.startsWith('lb:')).length;
+  assert.equal((await (await post(env, W, total(1, 5000), nextIp())).json()).rank, 1);
+  assert.equal(env.store.get(`lb:${W}`), before); assert.equal(env.writes.filter((k) => k.startsWith('lb:')).length, writes);
+  await post(env, W, total(2, 5000, 5, 'TWO'), nextIp());
+  assert.deepEqual((await board(env, W)).map((r) => r.initials), ['P1', 'TWO', 'P3']);
+});
+
+test('nothing public tells whose row it is', async () => {
+  const env = makeEnv(); const answer = await (await post(env, W, total(1, 5000), nextIp())).text();
+  const text = await (await get(env, `/scores/${W}`)).text(), [row] = JSON.parse(env.store.get(`lb:${W}`));
+  assert.match(row.player, /^[A-Za-z0-9_-]{16}$/, 'a short hash is stored');
+  for (const said of [answer, text]) { assert.ok(!said.includes(row.player)); assert.ok(!said.includes('player')); }
+  assert.ok(!env.store.get(`lb:${W}`).includes(secret(1)), 'and never the secret');
+  assert.deepEqual(Object.keys(JSON.parse(text)[0]), ['initials', 'score', 'ts', 'level']);
+  // the hash itself opens nothing, should it ever get out
+  assert.equal((await post(env, W, { ...total(1, 9000), player: row.player }, nextIp())).status, 400);
+  await post(env, W, { ...total(1, 9000), player: row.player.padEnd(24, '0') }, nextIp());
+  assert.equal((await board(env, W)).length, 2);
+});
+
+test('without a valid player, course count or total a post to the World ranking is refused, and costs no cooldown', async () => {
+  const env = makeEnv(); const good = total(1, 5000);
+  for (const player of [undefined, null, '', 'short', 'x'.repeat(21), 'x'.repeat(65), 'x'.repeat(30) + '<', 7, {}, [secret(1)]]) {
+    const res = await post(env, W, { ...good, player }); assert.equal(res.status, 400, String(player)); assert.deepEqual(await res.json(), { error: 'invalid player' });
+  }
+  for (const bad of [{ level: undefined }, { level: 0 }, { level: 14 }, { level: 2.5 }, { level: '5' }, { score: 0 }, { score: 0.5 }, { score: 200001 }, { score: 40001, level: 1 }, { score: 520001, level: 13 }, { score: -1 }, { score: '9' }]) {
+    const res = await post(env, W, { ...good, ...bad }); assert.equal(res.status, 400, JSON.stringify(bad)); assert.deepEqual(await res.json(), { error: 'invalid score' });
+  }
+  assert.equal(env.writes.length, 0);
+  assert.equal((await post(env, W, { ...good, run: 'A'.repeat(4000) })).status, 413, 'no room for a run here');
+  assert.equal((await post(env, W, { ...good, run: RUN, submissionId: 'x' })).status, 200, 'the most a course may bring in, five times, is 200000');
+  assert.deepEqual(Object.keys((await board(env, W))[0]), ['initials', 'score', 'ts', 'level']); assert.deepEqual(runsIn(env), []);
+  assert.equal((await post(env, W, total(2, 520000, 13), nextIp())).status, 200);
+});
+
+test('the World ranking has the usual limits: one post a minute, fifty rows', async () => {
+  const env = makeEnv(); assert.equal((await post(env, W, total(1, 5000))).status, 200);
+  const again = await post(env, W, total(1, 6000)); assert.equal(again.status, 429); assert.deepEqual(await again.json(), { error: 'too fast, wait a moment' });
+  assert.equal((await board(env, W))[0].score, 5000);
+  for (let n = 2; n <= 50; n++) await post(env, W, total(n, 5000 + n), nextIp());
+  assert.deepEqual(await (await post(env, W, total(99, 4000), nextIp())).json(), { ok: true, rank: -1, total: 50 });
+  assert.deepEqual(await (await post(env, W, total(99, 5000), nextIp())).json(), { ok: true, rank: -1, total: 50 }, 'equal to the last one is not enough');
+  const last = await (await post(env, W, total(1, 5000, 5, 'NEW'), nextIp())).json(); assert.equal(last.rank, 50, 'the last one can still change its letters');
+  assert.equal((await (await post(env, W, total(99, 9000), nextIp())).json()).rank, 1);
+  const rows = await board(env, W); assert.equal(rows.length, 50); assert.ok(!rows.some((r) => r.initials === 'NEW'));
+  // whoever was pushed out comes back with the next better total
+  assert.equal((await (await post(env, W, total(1, 9500), nextIp())).json()).rank, 1);
+});
+
+test('the rule of one row holds for the World ranking alone', async () => {
+  const env = makeEnv();
+  for (const game of ['asteroids-hd', B, 'marble-diorama-world-2', 'marble-diorama-journey-7b']) {
+    for (const score of [30, 20]) assert.equal(await (await post(env, game, { ...total(1, score) }, nextIp())).text(), `{"ok":true,"rank":${score === 30 ? 1 : 2},"total":${score === 30 ? 1 : 2}}`);
+    assert.ok(!env.store.get(`lb:${game}`).includes('player')); assert.equal((await board(env, game)).length, 2, game);
+  }
+  // a foreign row that happens to have such a field is passed through as it always was
+  env.store.set('lb:odd', '[{"initials":"A","score":9,"player":"mine"}]');
+  assert.equal(await (await get(env, '/scores/odd')).text(), '[{"initials":"A","score":9,"player":"mine"}]');
+  env.store.set(`lb:${W}`, '[null,7,{"initials":"A","score":9}]'); assert.deepEqual(await board(env, W), [{ initials: 'A', score: 9 }], 'broken rows do no harm');
+  assert.equal((await post(env, W, total(1, 5000), nextIp())).status, 200); assert.equal((await board(env, W)).length, 2);
+});

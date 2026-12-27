@@ -6,7 +6,8 @@ namespace under `lb:<gameId>`; each keeps the best 50 entries.
 
 - `GET /scores/:gameId` returns the board as a JSON array, best first.
 - `POST /scores/:gameId` takes `{ initials, score }` plus optional `wave`,
-  `level`, `wallsCleared`, `phase`. Initials are stored as 1–4 letters or
+  `level`, `wallsCleared`, `phase` (and `player` on one board, see "The World
+  ranking"). Initials are stored as 1–4 letters or
   digits and every other field as a whole number, so a board never holds
   markup.
 - `GET /games` lists the ids of boards that have a score.
@@ -50,6 +51,30 @@ checks every number in it before use).
 
 Deploy this before the version of the game that sends runs, or after it: the
 game sends the score again without the run if an older service refuses the size.
+
+## The World ranking
+
+`marble-diorama-world` adds up a player's best score on each of the thirteen
+Marble Madness courses (`COURSES` in `index.mjs`; `level` says how many of them
+are in the total). It is the one board with a **single row per player**.
+
+- A post needs `player`, a random secret of 22 to 64 letters, digits, `-` and `_`
+  that the browser keeps for itself. Without one it is refused (`400`), before it
+  uses up the minute. Stored with the row is only a sixteen-letter piece of its
+  SHA-256 hash; `GET` and the answer to a post show `initials`, `score`, `ts` and
+  `level` and never the hash, and the hash would not open the row either.
+- A better total replaces the player's row. A lower or equal one changes nothing
+  but the initials. The answer adds `score`, `level` and `ts` of the row as it now
+  stands, which is how the game finds its own row in the public list.
+- `level` must be 1 to 13 and `score` at most 40,000 for each course counted.
+- Initials say nothing about who somebody is: two players may both be `JEZ`. Who
+  clears the browser's storage, or plays in a second browser, is a new player.
+- To take a row off by hand, delete it from `lb:marble-diorama-world`. The player
+  returns with the next run that is signed.
+- All other boards ignore a `player` field and work as before.
+
+**Deploy this service before the game that posts to that board.** An older service
+takes the board for an ordinary one and adds a row, without an owner, with every post.
 
 ## Limits
 

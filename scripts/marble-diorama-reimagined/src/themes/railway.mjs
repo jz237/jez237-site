@@ -60,5 +60,6 @@ export default {
     };
   },
   materials: (kit) => materials(kit), decor, pieces: { mover, prop, actor },
+  ball: { rim: 0.25, lift: 3.6, stain: 1, second: 0xff1c58, floor: 0.4 }, // by moonlight: a light of its own, striped like a candy cane
   crystalColor: 0x74f0ff, fx: { dust: 0xf2f6ff, chip: [0xffffff, 0xcfe0ff, 0xa9c4f4], paper: [0xffffff, 0xb3202e, 0xffc24a, 0x1f6a52, 0xd6e6ff, 0x3f78c8], shapes: [SHAPE.star, SHAPE.star, SHAPE.disc], fly: 0xffc878, column: 0xffd9a0 },
 };

@@ -101,3 +101,21 @@ test('the new shapes are closed and face outwards, the pipes too', () => {
 test('every machine lands within the assembly of its board', () => {
   const k = classic('aerial'); for (const m of k.machines('hammer')) k.hammer(m); for (const m of k.machines('vacuum')) k.vacuum(m); k.pegs(0); k.paddle(); const c = k.b.build(), [lo, hi] = c.orderRange; assert.ok(c.movers.length > 10); for (const m of c.movers) assert.ok(m.order >= lo && m.order <= hi, m.look + ' ' + m.order);
 });
+
+// ---------- what a death and a reward say about themselves ----------
+/** A marble on a wide floor with these creatures: every event of `secs` seconds, and the marbles afterwards. */
+function meet(actors, { secs = 2, marbles = ['glass'], at = [10, 0.5, 10], input = [] } = {}) {
+  const b = new CourseBuilder({ id: 'meet', name: 'Meet', theme: 'classic', blurb: '', time: 60, spawn: at, baseY: -4, thick: 1 }); b.flat({ x: 0, y: 0, z: 0, w: 30, d: 30 }); for (const a of actors) b.actor(a); b.goal({ box: { x: 27, y: 0, z: 27, w: 2, h: 2, d: 2 } }); b.wp(at); b.wp([28, 0.5, 28]);
+  const s = new Sim(RAPIER, b.build(), { players: marbles.length, marbles, timed: true }), all = []; s.start(); for (let k = 0; k < secs * 120; k++) { s.step(marbles.map((_, i) => input[i] || { x: 0, z: 0 })); all.push(...s.drain()); } const M = s.marbles.map((m) => ({ score: m.score, time: m.time, p: m.p })); s.dispose(); return { all, M, of: (t) => all.filter((e) => e.type === t) };
+}
+test('a death by acid, by a bird and by ink each go by their own name', () => {
+  const pool = { kind: 'ink', path: [[10, 0, 10], [10.1, 0, 10]], speed: 0.1, r: 1 }, acid = meet([{ ...pool, look: 'acid' }]).of('death')[0], ink = meet([pool]).of('death')[0]; assert.equal(acid.cause, 'ink'); assert.equal(acid.as, 'acid'); assert.equal(ink.cause, 'ink'); assert.equal(ink.as, undefined);
+  const lane = [[4, 0.5, 10], [16, 0.5, 10]], bird = meet([{ kind: 'glider', look: 'bird', tint: 0xb06cf0, path: lane, speed: 8, fatal: true, once: { rise: 0.2, sink: 0.3, rest: 0 } }]).of('death')[0]; assert.equal(bird.cause, 'shatter'); assert.equal(bird.as, 'bird'); assert.equal(bird.tint, 0xb06cf0);
+  const kind = meet([{ kind: 'glider', path: lane, speed: 8, shove: 4 }]); assert.equal(kind.of('death').length, 0); assert.ok(kind.of('gust').length);
+  for (const id of ['intermediate', 'ultimate']) { const A = getCourse('classic-' + id).actors.filter((a) => a.kind === 'ink'); assert.ok(A.length && A.every((a) => a.look === 'acid'), id); } for (const id of ['beginner', 'practice', 'intermediate', 'aerial', 'silly', 'ultimate', 'express']) for (const a of getCourse(id).actors) assert.ok(a.look !== 'acid' && !(a.kind === 'glider' && a.fatal), id);
+});
+test('a squashed mini and a fallen black marble say what they paid, and to whom', () => {
+  const area = { x: 9.9, z: 9.9, w: 0.2, d: 0.2 }, way = (o) => meet([], o).M.map((m) => m.score) /* what the road itself pays */, [plain] = way({ secs: 0.2 }), r = meet([{ kind: 'mini', look: 'mini-acid', pos: [10, 0, 10], area, bonus: 3, points: 500 }], { secs: 0.2 }), [q] = r.of('squash'), [t] = r.of('time'); assert.deepEqual([q.i, q.s, q.points, q.look], [0, 3, 500, 'mini-acid']); assert.deepEqual([t.s, t.why], [3, 'squash']); assert.equal(r.M[0].score - plain, 500); assert.ok(Math.abs(r.M[0].time - 63) < 0.3); assert.equal(meet([{ kind: 'mini', pos: [10, 0, 10], area }], { secs: 0.2 }).M[0].score - plain, 250);
+  const off = { kind: 'steelie', pos: [-3, 0.5, 10], area: { x: -9, z: 5, w: 8, d: 10 }, speed: 1 }, both = { secs: 1.6, marbles: ['glass', 'steel'], at: [4, 0.5, 10] }, two = meet([off], both), [f] = two.of('steelieFall'); assert.equal(f.points, 1000); assert.deepEqual(f.paid, [0, 1]); assert.deepEqual(two.M.map((m, i) => m.score - way(both)[i]), [1000, 1000]);
+  const [far] = meet([{ ...off, pos: [-3, 0.5, 28] }], { secs: 1.6, at: [20, 0.5, 4] }).of('steelieFall'); assert.deepEqual(far.paid, []);
+});

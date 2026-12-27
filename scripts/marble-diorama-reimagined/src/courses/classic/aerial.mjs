@@ -37,5 +37,5 @@ export default () => {
     [68.5, 71.4, 4, { name: 'road', or: 'leap' }], [75.1, 71.5, 5.5, { name: 'corner', r: 0.7 }], [75, 65.9, 5.5, { r: 0.8 }], [79.6, 65.9, 5.5, { r: 0.8 }], [79.5, 70, 7], [79.5, 82, 8], [79.5, 86, 7, { name: 'under', or: 'over' }], [79.5, 95, 7], [80, 97.1, 5], [84.1, 97.1, 5, { r: 0.8 }], [84, 92.9, 5, { r: 0.8 }], [90.6, 93, 6],
     [92, 95, 6, { name: 'junction' }], [92, 100, 6.5], [92, 103.1, 5, { r: 0.8 }], [94, 103, 5], [96, 102.8, 3, { gate: swing }],
     [96, 91.9, 9, { r: 0.8 }], [104.6, 92, 7.5], [106, 93.2, 6], [106, 95.6, 7]);
-  return k.b.build();
+  return { ...k.b.build(), go: [16.1, 17, 15.5] }; // the marble rolls down the first ramp by itself during the count: this is where it is at Go, and where every run begins
 };

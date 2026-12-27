@@ -42,7 +42,7 @@ export async function decodeRun(code, courseOf) {
     let o = 17; const s = []; for (let k = 0; k < marks; k++, o += 2) s.push(v.getUint16(o, true) / 100); if (s.some((x) => x > time + 0.01)) return broken;
     const n = Math.ceil((time * HZ) / step) + 1, P = [], { min, max } = course.bounds, low = [min[0] - 40, Math.min(min[1], course.killY) - 40, min[2] - 40];
     for (let i = 0; i < 3; i++) { const a = new Float64Array(n); let p = 0, d = 0; for (let k = 0; k < n; k++) { let z = 0, sh = 0, c; do { if (o >= u.length || sh > 21) return broken; c = u[o++]; z |= (c & 127) << sh; sh += 7; } while (c & 128); d += z & 1 ? -((z + 1) >> 1) : z >> 1; p += d; if (!k) d = 0; a[k] = p / GRID; if (!(a[k] >= low[i] && a[k] <= max[i] + 40)) return broken; } P.push(a); }
-    if (o !== u.length || Math.hypot(...course.spawn.map((x, i) => x - P[i][0])) > 4 || !home(course, P.map((a) => a[n - 1]))) return broken;
+    if (o !== u.length || Math.hypot(...(course.go || course.spawn).map((x, i) => x - P[i][0])) > 4 /* go: where the marble has rolled to by the time the flag drops, if not where it was set down */ || !home(course, P.map((a) => a[n - 1]))) return broken;
     return { world: id, marble, time, mirror: !!(u[5] & 16), soft: !!(u[5] & 32), raw: { sig: signature(course), t: time, m: marble, s, d: b64Plain(fill(P, n, step, time)) } };
   } catch { return broken; }
 }

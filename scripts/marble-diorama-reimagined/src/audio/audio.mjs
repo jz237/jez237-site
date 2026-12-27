@@ -83,6 +83,8 @@ export class GameAudio {
     this.score = new Score(this);
     this._manifest = null;
     this._manifestReady = this._fetchManifest();
+    this.asleep = false;          // stopped on purpose: nobody sees the page. Whoever suspends the context sets it
+    this._heard = false; this._tries = 0; this._since = 0;
   }
 
   // ---------------------------------------------------------------- life cycle
@@ -150,13 +152,19 @@ export class GameAudio {
     this._loops = { grain: grainLoop(ctx), noise: noiseLoop(ctx, 3, 0.25) };
     this._startWind();
 
-    ctx.onstatechange = () => { if (ctx.state === 'interrupted' && !document.hidden) ctx.resume().catch(() => {}); };
+    ctx.onstatechange = () => {
+      if (ctx.state === 'running') { this._heard = true; this._since = performance.now(); clearTimeout(this._again); return; }
+      if (ctx.state === 'interrupted' && !document.hidden) ctx.resume().catch(() => {});
+      this._revive();
+    };
     if (typeof document !== 'undefined') {
+      this.asleep = document.hidden;
       this._onVis = () => {
+        this.asleep = document.hidden; this._tries = 0;
         if (document.hidden) ctx.suspend().catch(() => {});
         else ctx.resume().catch(() => {});
       };
-      this._onTap = () => { if (ctx.state !== 'running' && !document.hidden) ctx.resume().catch(() => {}); };
+      this._onTap = () => { this._tries = 0; if (ctx.state !== 'running' && !document.hidden) ctx.resume().catch(() => {}); };
       document.addEventListener('visibilitychange', this._onVis);
       for (const t of ['pointerup', 'touchend', 'keydown']) addEventListener(t, this._onTap, { passive: true, capture: true });
     }
@@ -166,8 +174,20 @@ export class GameAudio {
     if (this.theme) { const t = this.theme; this.theme = null; this.world(t); }
   }
 
+  /** The sound went away by itself (a headset unplugged, the system's audio restarted): ask for it again after a moment, four
+   *  times at most, then leave it to the next press. Sound that has lasted ten seconds starts the count afresh. */
+  _revive() {
+    clearTimeout(this._again);
+    const lost = () => this.ctx && this._heard && !this.asleep && !document.hidden && this.ctx.state !== 'running' && this.ctx.state !== 'closed';
+    if (!lost()) return;
+    if (this._since && performance.now() - this._since > 10000) this._tries = 0;
+    this._since = 0;
+    const s = [0.3, 1, 3, 8][this._tries++];
+    if (s) this._again = setTimeout(() => { if (!lost()) return; this.ctx.resume().catch(() => {}); this._revive(); }, s * 1000);
+  }
+
   dispose() {
-    clearInterval(this._watch);
+    clearInterval(this._watch); clearTimeout(this._again); clearTimeout(this._askT); this._gone = true;
     if (this._onVis) document.removeEventListener('visibilitychange', this._onVis);
     if (this._onTap) for (const t of ['pointerup', 'touchend', 'keydown']) removeEventListener(t, this._onTap, { capture: true });
     this.ctx?.close().catch(() => {});
@@ -222,12 +242,27 @@ export class GameAudio {
 
   // ---------------------------------------------------------------- loading
   async _fetchManifest() {
-    try {
-      const r = await fetch(this.base + 'audio.json');
-      if (!r.ok) throw new Error(`audio.json ${r.status}`);
-      this._manifest = await r.json();
-    } catch (err) { this._manifest = { music: {}, voice: {}, sfx: {} }; this.offline = String(err); }
+    try { this._manifest = await this._askManifest(); }
+    catch (err) { this._manifest = { music: {}, voice: {}, sfx: {} }; this.offline = String(err); this._askAgain([1, 4, 15]); }
     return this._manifest;
+  }
+  async _askManifest() {
+    const r = await fetch(this.base + 'audio.json');
+    if (!r.ok) throw new Error(`audio.json ${r.status}`);
+    return r.json();
+  }
+  /** The list of recordings did not arrive. Seconds between further tries; when it comes, the recordings take over from the synthesizer. */
+  _askAgain(waits) {
+    clearTimeout(this._askT);
+    if (!this.offline || this._gone || !waits.length) return;
+    this._askT = setTimeout(async () => {
+      try {
+        const m = await this._askManifest(); if (!this.offline || this._gone) return;
+        this._manifest = m; this._manifestReady = Promise.resolve(m); this.offline = null;
+        if (this.ctx) this._warm();
+        if (this.theme) { if (this.ctx) this.worldReady = this._enter(this.theme).catch((e) => this._oops('world', e)); else this.preload(this.theme); }
+      } catch { this._askAgain(waits.slice(1)); }
+    }, waits[0] * 1000);
   }
   _fetchBytes(url) {
     if (!this._bytes.has(url)) {
@@ -297,6 +332,7 @@ export class GameAudio {
       if (themeId === this.theme) return;
       this.theme = themeId;
       this._crystals = 0;
+      if (this.offline) this._askAgain([0, 4, 15]);
       if (!this.ctx) { this.preload(themeId); return; }
       this._setRoom(WORLDS[themeId] || WORLDS.workbench);
       this._to(this.n.sfx.gain, (WORLDS[themeId] || WORLDS.workbench).fx ?? 1, 0.3);         // evens out the worlds: tools/audio-mix.mjs measures it

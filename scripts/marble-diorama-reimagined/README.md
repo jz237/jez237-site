@@ -63,6 +63,7 @@ Things to know:
   course on either. Never count to six. The classics unlock nothing, and the marbles keep the thresholds they had with six worlds.
 - What a release does not know, it drops when it saves. Records newer than the six worlds are therefore also kept under
   `mm-diorama-3:shelves`. `tests/live` holds that older release, frozen, and `tests/shelves.test.mjs` plays the two together.
+  The best Journey and Campaign under the present rule are kept once more under `mm-diorama-3:tours`, for the release that did not know the rule.
 - A signature on the board of a course carries the run (`src/meta/champions.mjs`, `src/ui/champions.mjs`; the service keeps it for the
   first ten rows, see `workers/game-scores/README.md`). Its ghost is raced like a run from a link, after the same checks; one that does not fit
   the course or the side of the glass only makes its row an ordinary one. Checked by `tests/champions.test.mjs` and
@@ -70,8 +71,22 @@ Things to know:
   The service keeps runs only for the courses it knows: a new course must be added to `RUN_BOARDS` there and deployed first (a test compares the lists).
   A run that does not end at the finish, or comes home sooner than `soonest()` allows, is refused; a new course needs an honest gold time for that.
   The boards rank by points and a race is about seconds, so "champion beaten" is only said when both are better.
+- The World ranking (`src/meta/ranking.mjs`, `src/ui/ranking.mjs`, board `marble-diorama-world`) adds up a player's best on the thirteen courses. Only runs
+  that may stand on a course's own board count (`session.board`), so they are kept apart from the ordinary bests, under `mm-diorama-3:ranking`, which older releases
+  never touch; bests from before count if they were signed. Nothing is sent but with a signature; a random secret in the browser keeps it to one row per player, and a post
+  that fails is sent again with the next signature or, once, on the next visit. A new course changes the thirteen on both sides: deploy the service first, always.
+  Checked by `tests/ranking.test.mjs` and `node tools/ranking-check.mjs`, with the real service code in memory.
 - The graphics device may go away at any time, also under the lid. Whoever waits for shaders waits with `stage.gone` beside them, and
   `loadNow()` returns quietly when its stage is no longer the one in front. Checked by `node tools/play-more.mjs lamps`.
+- Two falls in a row at one place bring a tip (`src/courses/tips.mjs`, one sentence per spot, never "left" or "right": in the looking glass they change places),
+  three bring the offer to be shown (`src/ui/showing.mjs`, `Guide` in `src/sim/pilot.mjs`; H, gamepad X or a touch). Only alone in Play or a dream, never
+  against a run that was sent or comes from a board. A run with help is a finish and nothing more: no board, record, medal, ghost or order.
+  After changing a course: `SHOWING=all node --test tests/showing.test.mjs` (four minutes) and `node tools/people.mjs <course> --who novice --spots 6` for the tips.
+  In the browser: `node tools/showing-check.mjs`.
+- In a Journey or Campaign a saved second is paid for once, where it was saved; sixty at most are carried on. Scores from before that rule are on the older boards
+  (`src/meta/scores.mjs`), and a saved best without `rule: 2` is dropped while its finishes stay. Change the rule again and both need a new name.
+- When the browser has no room left, the record comes first: `Store.put()` gives up ghosts one by one, those from behind the glass before the others. If nothing at
+  all can be written no ghost is touched, `store.unkept` is true, and the certificate and Settings say so (`UNKEPT`).
 - `NUMBERS` in `src/meta/challenge.mjs` are the course numbers inside run links: only add at the end, sixteen at most.
 - Changing a course's shape makes saved ghosts for it invalid, which is handled, but shared scores stay.
 - Files under `games/` are served by the `jez237-games` Worker. See the repository's `AGENTS.md` before releasing.

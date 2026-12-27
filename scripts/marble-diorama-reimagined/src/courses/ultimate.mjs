@@ -42,9 +42,9 @@ export default function ultimate() {
   spoke(D1, 'e', { k: 10, to: 14, w: 5, y1: 38 });
 
   // 3. The pulse: tiles appear in a travelling wave. Run with the light.
-  b.flat({ x: 14, z: -3, w: 3, d: 6, y: 38 }); const T = 4.2, wave = 0.5; // the light travels six units a second and both lanes glow together for nearly a second: time to look, and to change your mind
+  b.flat({ x: 14, z: -3, w: 3, d: 6, y: 38 }); const T = 4.2, wave = 0.5; // the light travels six units a second and both lanes glow together for a second and a half at a time: time to look, and to change your mind
  
-  for (let i = 0; i < 5; i++) for (const [j, z] of [[0, 1.5], [1, -1.5]]) b.mover({ id: `pulse${i}${'ab'[j]}`, shape: { type: 'box', size: [2.94, 0.5, 2.94] }, pos: [18.5 + i * 3, 37.75, z], mat: 'accent', look: 'pulse', blink: { period: T, on: 0.72, warn: 0.7, phase: j * 0.5 - (i * wave) / T } });
+  for (let i = 0; i < 5; i++) for (const [j, z] of [[0, 1.5], [1, -1.5]]) b.mover({ id: `pulse${i}${'ab'[j]}`, shape: { type: 'box', size: [2.94, 0.5, 2.94] }, pos: [18.5 + i * 3, 37.75, z], mat: 'accent', look: 'pulse', blink: { period: T, on: 0.86, warn: 0.7, phase: j * 0.5 - (i * wave) / T } });
   b.flat({ x: 32, z: -3, w: 3, d: 6, y: 38 });
 
   // 4. Dark matter on the prowl

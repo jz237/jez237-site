@@ -54,7 +54,7 @@ const xrayKeep = Fn(() => {
   const hole = max(open(U.marble, U.lead.xyz), open(U.marble2, vec3(0))).mul(U.xray); return interleavedGradientNoise(screenCoordinate.xy).greaterThan(hole.mul(fade));
 });
 // Pieces drop, spin and settle into place in order as U.build goes from 0 to 1.2.
-const assembled = Fn(() => {
+export const assembled = Fn(() => {
   const c = A.build.xyz, t = clamp(U.build.sub(A.build.w.mul(0.85)).div(0.3), 0, 1), s = float(1).sub(t), e = float(1).sub(s.mul(s).mul(s)), back = sin(t.mul(3.14159)).mul(s).mul(1.2);
   const a = s.mul(s).mul(sin(A.build.w.mul(91.7)).mul(2.6)), o = positionLocal.sub(c).mul(e.mul(0.9).add(0.1).mul(smoothstep(0, 0.06, t))), r = vec3(o.x.mul(cos(a)).sub(o.z.mul(sin(a))), o.y, o.x.mul(sin(a)).add(o.z.mul(cos(a))));
   return c.add(r).add(vec3(sin(A.build.w.mul(37)).mul(5).mul(s), s.mul(s).mul(17).sub(back.mul(0.7)), cos(A.build.w.mul(53)).mul(5).mul(s)));

@@ -12,8 +12,8 @@ const noise = mx_noise_float, turnY = (p, a) => { const c = cos(a), s = sin(a); 
 const pow24 = (x) => { const a = x.mul(x).mul(x), b = a.mul(a); return b.mul(b).mul(b).mul(b); };
 
 // ---------- 1. cat's-eye: twisted ribbons of coloured glass in a clear ball ----------
-function glass(tint, blue) {
-  const main = C(tint, 0, 1.2, 0.86), deep = C(tint, blue ? 0.02 : -0.02, 1.25, 0.34), second = color(blue ? 0x10b8c4 : 0xff9d12), pale = color(0xfff0d6), body = color(blue ? 0xdcefff : 0xfff0e6);
+function glass(tint, blue, { look } = {}) {
+  const main = C(tint, 0, 1.2, 0.86), deep = C(tint, blue ? 0.02 : -0.02, 1.25, 0.34), second = !blue && look?.second ? look.second : color(blue ? 0x10b8c4 : 0xff9d12), stain = look?.stain || float(0.16), pale = color(0xfff0d6), body = color(blue ? 0xdcefff : 0xfff0e6);
   const bubbles = [[0.42, 0.5, 0.18, 0.045], [-0.3, -0.52, 0.4, 0.035], [0.12, -0.38, -0.62, 0.05], [-0.6, 0.28, -0.12, 0.03], [0.25, 0.1, 0.66, 0.026], [0.55, -0.3, -0.2, 0.02], [-0.15, 0.7, 0.3, 0.03], [-0.42, -0.1, -0.6, 0.022], [0.66, 0.12, 0.3, 0.018], [-0.2, -0.75, -0.1, 0.024]];
   return { rough: 0.02, caustic: 1, glow: 0.35, interior(s) {
     const N = byLevel(16, 24, 36, 48), T = vec3(1).toVar(), L = vec3(0).toVar(), dt = s.chord.div(N), TW = 1.75, twist = (p) => turnY(p, p.y.mul(TW).add(0.4));
@@ -37,7 +37,7 @@ function glass(tint, blue) {
     // air bubbles: bright rim, clear middle
     for (const [x, y, z, r] of bubbles) { const c = vec3(x, y, z).sub(s.p0), along = dot(c, s.d), d = length(c.sub(s.d.mul(along))).div(r), hit = s.p0.add(s.d.mul(along)).sub(vec3(x, y, z)).div(r), side = dot(hit, s.key).mul(0.5).add(0.5), rim = smoothstep(0.2, 0.95, d).pow(3).mul(smoothstep(1.02, 0.93, d)); L.addAssign(s.amb.add(s.sun.mul(0.8)).mul(rim.mul(side.mul(side).mul(0.75).add(0.08)).add(smoothstep(0.35, 0.1, length(hit.sub(s.key.mul(0.55)))).mul(smoothstep(1, 0.9, d)))).mul(T.g.mul(0.85).add(0.15))); T.mulAssign(smoothstep(0.75, 0.95, d).mul(smoothstep(1.02, 0.95, d)).mul(-0.35).add(1)); }
     const exit = s.p0.add(s.d.mul(s.chord)), toSun = dot(exit, s.key.negate()), spot = smoothstep(0.9, 0.998, toSun), arc = smoothstep(0.62, 0.9, toSun); // sunlight gathered on the far wall
-    const clear = mix(vec3(1), body, s.chord.mul(0.5)).mul(exp(vec3(1).sub(main).mul(s.chord).mul(-0.16))); return L.add(T.mul(clear).mul(s.back())).add(mix(main, vec3(1), 0.6).mul(s.sun).mul(spot.mul(2.4).add(arc.mul(0.18))).mul(T));
+    const clear = mix(vec3(1), body, s.chord.mul(0.5)).mul(exp(vec3(1).sub(main).mul(s.chord).mul(stain).negate())); return L.add(T.mul(clear).mul(s.back())).add(mix(main, vec3(1), 0.6).mul(s.sun).mul(spot.mul(2.4).add(arc.mul(0.18))).mul(T));
   } };
 }
 
@@ -66,7 +66,7 @@ function wood(tint, blue, o, at = positionLocal) {
 function rubber(tint, blue) {
   const A = C(tint, 0, 1.25, 0.95), B = blue ? color(0x7be0ff) : color(0xffd23c), D = blue ? color(0x7a35e0) : color(0xff3d8b), W = color(0xfff4e2);
   const swirl = (p) => { const w = vec3(noise(p.mul(1.5).add(3)), noise(p.mul(1.5).add(17)), noise(p.mul(1.5).add(31))), q = p.add(w.mul(0.85)), v = sin(q.y.mul(5.2).add(q.x.mul(2.4)).add(w.z.mul(2.5))), u = sin(q.z.mul(4.4).sub(q.y.mul(2)).add(1.3)); return mix(mix(mix(A, B, smoothstep(0.52, 0.66, v)), D, smoothstep(0.72, 0.82, u).mul(0.95)), W, smoothstep(-0.86, -0.92, v).mul(0.95)); };
-  return { rough: 0.17, caustic: 0.18, glow: 0.4, interior(s) {
+  return { rough: 0.17, caustic: 0.18, glow: 0.4, takes: 0.4, interior(s) {
     const L = vec3(0).toVar(), T = float(1).toVar(), N = byLevel(3, 4, 5, 7), dl = 0.3 / N, wrap = dot(s.p0, s.key).mul(0.62).add(0.38).max(0), through = smoothstep(0.2, 1, dot(s.rd, s.key)).mul(0.5);
     Loop(N, ({ i }) => { const z = float(i).add(byLevel(0, 0, 1, 1) ? dither() : 0.35).mul(dl), p = s.p0.add(s.d.mul(z)), a = float(1).sub(exp(-dl * 9)), c = swirl(p); L.addAssign(c.mul(s.sun.mul(wrap.mul(exp(z.mul(-2.2))).mul(1.15).add(through)).add(s.amb.mul(1.15))).mul(T).mul(a)); T.mulAssign(1 - (1 - Math.exp(-dl * 9))); });
     L.addAssign(A.mul(0.55).mul(s.amb.add(s.sun.mul(0.25))).mul(T));
@@ -97,7 +97,7 @@ function galaxy(tint, blue) {
 // ---------- 6. fire opal ----------
 function opal(tint, blue) {
   const body = blue ? color(0x0a2a7a) : color(0xb81e06), milk = blue ? color(0x9fd0ff) : color(0xffb27a);
-  return { rough: 0.05, caustic: 0.4, glow: 0.8, specular: 0.8, interior(s) {
+  return { rough: 0.05, caustic: 0.4, glow: 0.8, specular: 0.8, takes: 0.25, interior(s) {
     const wrap = dot(s.p0, s.key).mul(0.55).add(0.45).max(0), H = normalize(s.key.add(s.view.mul(1.4))), cloud = noise(s.p0.mul(2.2)).mul(0.5).add(0.5), edge = float(1).sub(s.face);
     const L = mix(body, milk, cloud.mul(0.12).add(edge.mul(0.3))).mul(s.sun.mul(wrap.mul(0.4)).add(s.amb.mul(0.5))).toVar(), exit = s.p0.add(s.d.mul(s.chord)), lens = smoothstep(0.55, 1, dot(exit, s.key.negate())); L.addAssign(milk.mul(body.add(0.1)).mul(s.sun).mul(lens).mul(1.4));
     for (const [z, k, gain, seed] of [[0.05, 3.9, 0.85, 0], [0.2, 3.1, 0.95, 19], [0.45, 2.4, 0.8, 43]].slice(0, byLevel(1, 2, 3, 3))) {
@@ -133,9 +133,12 @@ export function solidLook(type, tint, p, cut) {
 }
 export const TYPES = { glass, steel, wood, rubber, galaxy, opal, snow, gilt, rival };
 
-/** Build the material for a type. Returns {material, spec}; spec.caustic and spec.glow tell the floor light how to behave. */
+/** Build the material for a type. A theme may ask for a ball that stands out from its floor: ball: { rim (key light caught in the edge), lift (light
+ *  inside the glass), floor (how strongly it colors the floor),
+ *  stain (how deep the color of clear glass is), second (the other ribbon of the red cat's-eye) }.
+ *  Without a theme (portraits, the black rival) the plain look. Returns {material, spec}; spec.caustic and spec.glow tell the floor light how to behave. */
 export function ballMaterial(kit, type, tint = 0xd8432b, opt = {}) {
-  const make = TYPES[type] || glass, spec = make(tint, isBlue(tint), opt), m = new BallMaterial(spec), appear = uniform(1), n = (v) => (v?.isNode ? v : float(v)); m.name = 'marble-' + type;
+  const make = TYPES[type] || glass, want = opt.theme && { rim: 0, lift: 1, floor: 1, stain: 0.16, second: 0xff9d12, ...opt.theme.ball }, look = want && { rim: uniform(want.rim), lift: uniform(want.lift), stain: uniform(want.stain), second: uniform(new THREE.Color(want.second)) }, spec = make(tint, isBlue(tint), { ...opt, look }); if (want) { spec.ball = look; look.lift.value = 1 + (want.lift - 1) * (spec.takes ?? 1); /* full bodies are bright already and take less of it */ spec.caustic *= want.floor; spec.glow *= want.floor; } const m = new BallMaterial(spec), appear = uniform(1), n = (v) => (v?.isNode ? v : float(v)); m.name = 'marble-' + type;
   m.colorNode = spec.color || vec3(0); m.metalnessNode = n(spec.metal ?? 0); m.roughnessNode = n(spec.rough); if (spec.specular) m.specularIntensityNode = float(spec.specular); if (spec.coat !== undefined) { m.clearcoatNode = n(spec.coat); m.clearcoatRoughnessNode = n(spec.coatRough ?? 0.05); }
   if (spec.normal) m.normalNode = spec.normal;
   // Materialise: the ball knits itself together from its own pattern with a bright seam. appear 1 = whole.

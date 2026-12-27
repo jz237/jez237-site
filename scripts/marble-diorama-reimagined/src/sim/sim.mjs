@@ -18,11 +18,13 @@ export const MARBLES = [ // handling differences are deliberately gentle; every 
 ];
 const inBox = (b, p, m = 0) => p[0] > b.x - m && p[0] < b.x + b.w + m && p[1] > b.y - m && p[1] < b.y + b.h + m && p[2] > b.z - m && p[2] < b.z + b.d + m;
 const V = (v) => ({ x: v[0], y: v[1], z: v[2] }), A = (v) => [v.x, v.y, v.z], Q = (q) => ({ x: q[0], y: q[1], z: q[2], w: q[3] });
+/** What a marble has done and won so far: put aside while the toymaker shows a piece of the course with it, and given back afterwards. */
+export const OWN = ['score', 'progress', 'check', 'safe', 'history', 'falls', 'won', 'haven', 'again', 'back', 'crystals', 'distance', 'top'];
 
 export class Sim {
-  /** options: players 1|2, marbles [type ids], timed, seconds (clock override), assist (gentler deaths), extraTime */
+  /** options: players 1|2, marbles [type ids], timed, seconds (clock override), carry (how many of those were saved on earlier courses), assist (gentler deaths) */
   constructor(RAPIER, course, options = {}) {
-    this.R = RAPIER; this.course = course; this.opt = { players: 1, marbles: ['glass', 'steel'], timed: true, assist: false, ...options };
+    this.R = RAPIER; this.course = course; this.opt = { players: 1, marbles: ['glass', 'steel'], timed: true, assist: false, carry: 0, ...options };
     this.t = 0; this.frame = 0; this.events = []; this.phase = 'ready'; this.rand = rng(course.seed || course.id);
     const w = this.world = new RAPIER.World({ x: 0, y: -course.gravity, z: 0 }); w.timestep = STEP;
     if ('numSolverIterations' in w.integrationParameters) w.integrationParameters.numSolverIterations = 6;
@@ -46,7 +48,7 @@ export class Sim {
     });
     this.marbles = []; for (let i = 0; i < this.opt.players; i++) this.addMarble(i);
     this.actors = course.actors.map((a, i) => { const Kind = ACTORS[a.kind]; if (!Kind) throw new Error('Unknown actor ' + a.kind); const o = new Kind(this, a, i); return o; });
-    this.taken = course.crystals.map(() => 0); this.crystalCount = 0; this.checkpoint = -1;
+    this.taken = course.crystals.map(() => 0); this.crystalCount = 0; this.checkpoint = -1; this.heldFor = 0; /* seconds the clock stood still for a showing */ this.quiet = 0; /* and until when it still does */
     this.path = course.path; this.queue = null;
     w.step(); // settles broad phase so the first frame has contacts
   }
@@ -170,7 +172,7 @@ export class Sim {
   }
   /** Points for a feat, once per marble and `group`: for landing here out of a real jump, or with z.pass for coming through. points: one number, or one for every strip of z.step units along z.axis from z.from on. */
   award(z, m) {
-    if (this.phase !== 'run' || (m.mode !== MODE.rolling && m.mode !== MODE.dizzy) || (!z.pass && !(m.grounded && !m.wasGrounded && m.hang > 0.2)) || (m.won ||= {})[z.group]) return;
+    if (this.phase !== 'run' || m.shown || (m.mode !== MODE.rolling && m.mode !== MODE.dizzy) || (!z.pass && !(m.grounded && !m.wasGrounded && m.hang > 0.2)) || (m.won ||= {})[z.group]) return;
     const L = [z.points].flat(), k = L.length > 1 ? clamp(Math.floor((m.p[z.axis === 'x' ? 0 : 2] - z.from) / z.step), 0, L.length - 1) : 0; m.won[z.group] = true; m.score += L[k]; this.emit('award', { i: m.i, pos: m.p, points: L[k], group: z.group });
   }
   /** Keeps a marble in the middle of a catapult for z.hold seconds. True when it is time to let fly. */
@@ -198,10 +200,10 @@ export class Sim {
     if (this.frame % 30 === m.i) this.remember(m);
     this.trackProgress(m);
     if (m.mode === MODE.rolling || m.mode === MODE.dizzy) {
-      this.course.crystals.forEach((c, k) => { if (!this.taken[k] && dist(c, p) < 1.05) { this.taken[k] = 1; this.crystalCount++; m.crystals++; m.score += 1000; this.emit('crystal', { i: m.i, pos: c, k }); } });
-      this.course.checkpoints.forEach((c, k) => { const had = m.check ?? -1; if (k > had && inBox(c.box, p)) { m.check = k; m.safe = { p: c.spawn.slice(), t: this.t }; m.history = [m.safe]; m.score += 500 * (k - had); this.emit('checkpoint', { i: m.i, k, pos: c.spawn }); } });
+      if (!m.shown) this.course.crystals.forEach((c, k) => { if (!this.taken[k] && dist(c, p) < 1.05) { this.taken[k] = 1; this.crystalCount++; m.crystals++; m.score += 1000; this.emit('crystal', { i: m.i, pos: c, k }); } });
+      if (!m.shown) this.course.checkpoints.forEach((c, k) => { const had = m.check ?? -1; if (k > had && inBox(c.box, p)) { m.check = k; m.safe = { p: c.spawn.slice(), t: this.t }; m.history = [m.safe]; m.score += 500 * (k - had); this.emit('checkpoint', { i: m.i, k, pos: c.spawn }); } });
       for (const c of this.course.havens || []) if (inBox(c.box, p)) { if (m.haven !== c) { m.haven = c; m.safe = { p: c.spawn.slice(), t: this.t }; m.history = [m.safe]; } } else if (m.haven === c) m.haven = null;
-      if (inBox(this.course.goal.box, p) && this.phase === 'run') this.finish(m);
+      if (inBox(this.course.goal.box, p) && this.phase === 'run' && !m.shown) this.finish(m);
     }
   }
   // A lost cause: nothing underneath, nor where the marble is heading, and no updraught to catch it.
@@ -248,7 +250,7 @@ export class Sim {
     m.safe = m.history[Math.max(0, m.history.length - 2)];
   }
   // How far along the route the marble is. Waypoints jumped over by a shortcut are paid for as well.
-  advance(m, to) { if (to > m.progress) { m.score += 100 * (to - m.progress); m.progress = to; } }
+  advance(m, to) { if (to > m.progress) { if (!m.shown) m.score += 100 * (to - m.progress); m.progress = to; } }
   trackProgress(m) {
     const P = this.path; for (let k = m.progress; k < Math.min(P.length, m.progress + 3); k++) if (dist(P[k].p, m.p) < Math.max(2.6, P[k].r * 1.6)) this.advance(m, k + 1);
     // A shortcut rejoins the road further on: only counts with the marble standing on that very floor, right by the waypoint.
@@ -291,20 +293,37 @@ export class Sim {
   }
   kill(m, cause) {
     if (m.mode === MODE.broken || m.mode === MODE.hidden || m.mode === MODE.finished) return;
-    m.mode = MODE.broken; m.timer = cause === 'fall' ? 1.0 : 1.5; m.falls++; this.emit('death', { i: m.i, pos: m.p, cause, vel: m.v });
+    m.mode = MODE.broken; m.timer = cause === 'fall' ? 1.0 : 1.5; m.falls++; this.emit('death', { i: m.i, pos: m.p, cause, vel: m.v, again: this.sameAgain(m) });
     m.body.setEnabled(false);
   }
+  /** How many times in a row the marble will then have come back at this very place. */
+  sameAgain(m) { return m.back && dist(m.back, m.safe.p) < 4 ? (m.again || 0) + 1 : 0; }
   respawn(m) {
     const p = m.safe.p; m.body.setEnabled(true); m.body.setTranslation(V(p), true); m.body.setLinvel({ x: 0, y: 0, z: 0 }, true); m.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
-    m.mode = MODE.rolling; m.p = p.slice(); m.v = [0, 0, 0]; m.vBefore = [0, 0, 0]; m.air = 0; m.peakY = p[1]; m.grounded = false; m.flight = 0; m.lastImpact = this.t; m.again = m.back && dist(m.back, p) < 4 ? (m.again || 0) + 1 : 0; m.back = p.slice(); m.shield = this.t + 1.5 + Math.min(3, m.again); /* back at the same place again: creatures leave it alone a little longer each time */ m.nest = true; this.emit('respawn', { i: m.i, pos: p });
+    m.mode = MODE.rolling; m.p = p.slice(); m.v = [0, 0, 0]; m.vBefore = [0, 0, 0]; m.air = 0; m.peakY = p[1]; m.grounded = false; m.flight = 0; m.lastImpact = this.t; m.again = this.sameAgain(m); m.back = p.slice(); m.shield = this.t + 1.5 + Math.min(3, m.again); /* back at the same place again: creatures leave it alone a little longer each time */ m.nest = true; this.emit('respawn', { i: m.i, pos: p, again: m.again });
   }
+  /** The toymaker takes the marble to show how it is done (Guide in pilot.mjs drives it from its safe place). The machinery goes on, the clock stands
+   *  still, and until unshow() the marble can neither win nor lose anything. False when there is no marble to take. */
+  show(m) {
+    if (m.shown || m.out || m.mode === MODE.finished || m.mode === MODE.hidden || this.phase !== 'run') return false;
+    const kept = Object.fromEntries(OWN.map((k) => [k, m[k]])); kept.history = m.history.slice(); m.shown = { kept, minis: this.actors.map((a) => a.def.kind === 'mini' && a.mode === 1) }; this.placed(m); return true;
+  }
+  /** Gives the marble back as it was, at its own safe place, and the clock a moment later. What was squashed for show gets up again. */
+  unshow(m) {
+    const S = m.shown; if (!S) return; m.shown = null; Object.assign(m, S.kept); this.actors.forEach((a, k) => { if (S.minis[k] && a.mode === 2) { a.mode = 1; a.param = 0; } }); this.placed(m); m.again = S.kept.again; m.back = S.kept.back; this.quiet = this.t + 0.7;
+  }
+  /** Sets a marble down somewhere else for good: from now on that is its safe place. */
+  setDown(m, p, progress = 0) { m.safe = { p: p.slice(), t: this.t }; m.history = [m.safe]; m.haven = null; m.progress = Math.max(m.progress, progress); this.placed(m); m.back = null; /* it has not fallen here yet */ }
+  /** Coming back without having fallen: the event says so. */
+  placed(m) { this.respawn(m); this.events.at(-1).shown = true; }
   finish(m) {
-    this.advance(m, this.path.length); m.mode = MODE.finished; m.finishT = this.t; m.paid = this.opt.timed ? Math.max(0, m.time - (this.course.grace || 0)) : 0; /* the clock's last `grace` seconds are there to get home in, not to be paid for: scores stay comparable */ m.score += 2500 + Math.round(m.paid * 100) + (m.falls === 0 ? 2000 : 0);
+    this.advance(m, this.path.length); m.mode = MODE.finished; m.finishT = this.t; m.left = this.opt.timed ? Math.max(0, m.time - (this.course.grace || 0)) : 0; /* the clock's last `grace` seconds are there to get home in, not to be paid for: scores stay comparable */ m.paid = Math.max(0, m.left - this.opt.carry); /* seconds that were brought along have been paid for where they were saved */ m.score += 2500 + Math.round(m.paid * 100) + (m.falls === 0 ? 2000 : 0);
     this.emit('goal', { i: m.i, pos: m.p, time: this.t, left: m.time, first: this.marbles.every((o) => o === m || o.finishT === null) });
     if (this.marbles.every((o) => o.finishT !== null || o.out)) { this.phase = 'done'; this.emit('done'); }
   }
-  addTime(m, s, why) { m.time += s; this.emit('time', { i: m.i, s, why, pos: m.p }); }
+  addTime(m, s, why) { if (m.shown) return; m.time += s; this.emit('time', { i: m.i, s, why, pos: m.p }); }
   rules(dt) {
+    if (this.t < this.quiet || this.marbles.some((m) => m.shown)) { this.heldFor += dt; return; }
     if (!this.opt.timed) return;
     for (const m of this.marbles) {
       if (m.finishT !== null || m.out) continue; const was = Math.ceil(m.time); m.time -= dt;

@@ -12,7 +12,7 @@ export function tidyShelf(raw) {
 export class Shelf {
   constructor() { this.data = tidyShelf(null); this.read(); }
   read() { if (this.unsaved) return this.data; const t = safe.get(SHELF); if (t) try { this.data = tidyShelf(JSON.parse(t)); } catch { /* corrupted: keep what is in memory */ } return this.data; }
-  write() { this.unsaved = !safe.set(SHELF, JSON.stringify(this.data)); return !this.unsaved; } // a full disk: from then on this window's own copy counts, and is offered again with every change
+  write() { this.unsaved = !safe.set(SHELF, JSON.stringify(this.data)); if (this.unsaved && !this.told) { this.told = true; this.onfail?.(); } return !this.unsaved; } // a full disk: from then on this window's own copy counts, and is offered again with every change
   get made() { return this.data.made; }
   /** Keeps a course, newest first. With an id it replaces that one. Returns its id, or null when the shelf is full. */
   put(spec, id) { const D = this.read(), i = D.made.findIndex((m) => m.id === id), { name, world, hour, d, v, p } = spec; if (i < 0 && D.made.length >= ROOM) return null; let key = id; if (i < 0) do key = Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36); while (D.made.some((m) => m.id === key)); /* two in one millisecond may draw the same */ if (i >= 0) D.made.splice(i, 1); D.made.unshift({ id: key, name, world, hour, d, v, p: [...p] }); this.write(); return key; }

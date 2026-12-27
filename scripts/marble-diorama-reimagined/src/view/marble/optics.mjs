@@ -5,7 +5,7 @@
 import { THREE, quality } from '../kit.mjs';
 import {
   Fn, uniform, float, vec2, vec3, vec4, positionLocal, positionWorld, positionViewDirection, normalView, normalWorld, normalLocal, cameraPosition, cameraViewMatrix, cameraProjectionMatrix, cameraWorldMatrix, modelWorldMatrix, modelWorldMatrixInverse,
-  mix, smoothstep, clamp, max, min, abs, dot, length, normalize, fract, floor, exp, cos, sin, luminance, pmremTexture, viewportTexture, materialEnvIntensity, roughness, clearcoatRoughness, screenCoordinate, interleavedGradientNoise, Loop, int, ivec3, transformNormalToView,
+  mix, smoothstep, clamp, max, min, abs, dot, length, normalize, fract, floor, exp, cos, sin, luminance, pmremTexture, viewportTexture, screenUV, materialEnvIntensity, roughness, clearcoatRoughness, screenCoordinate, interleavedGradientNoise, Loop, int, ivec3, transformNormalToView,
 } from 'three/tsl';
 
 export const R = 0.5, IOR = 1.5;
@@ -25,27 +25,31 @@ export const dither = () => interleavedGradientNoise(screenCoordinate.xy);
 
 // ---------- what a ray leaving the ball sees ----------
 const frame = viewportTexture(); // everything opaque drawn before the balls (they have a late renderOrder)
-/** Radiance arriving along world direction d at world point p. floorY = height of the ground under the ball. */
-export function surround(builder, floorY, p, d, rough) {
+/** The same for whatever else asks (crystals). It must be a picture of its own: it is taken when the first of them is drawn, after the floor (renderOrder 10) but before the marbles. */
+const early = viewportTexture();
+/** Radiance arriving along world direction d at world point p. floorY = height of the ground under the ball. pic: the picture to look the floor up in. */
+export function surround(builder, floorY, p, d, rough, pic = early) {
   const env = builder.environmentNode?.value; let c = env ? pmremTexture(env, d, rough).mul(materialEnvIntensity) : mix(vec3(0.16, 0.14, 0.13), vec3(0.7, 0.76, 0.85), smoothstep(-0.2, 0.6, d.y));
   if (quality.level >= 1) {
     const t = floorY.sub(p.y).div(min(d.y, -0.02)).clamp(0, 30), h = p.add(d.mul(t)), clip = cameraProjectionMatrix.mul(cameraViewMatrix.mul(vec4(h, 1))), n = clip.xy.div(max(clip.w, 0.01)), q = vec2(n.x.mul(0.5).add(0.5), n.y.mul(-0.5).add(0.5)), e = abs(n);
-    const seen = smoothstep(2.6, 0.95, max(e.x, e.y)).mul(smoothstep(-0.02, -0.14, d.y)).mul(smoothstep(28, 9, t)).mul(smoothstep(0.1, 1, clip.w)); c = mix(c, frame.sample(q.clamp(0.01, 0.99)).level(0).rgb.min(6), seen);
+    const seen = smoothstep(2.6, 0.95, max(e.x, e.y)).mul(smoothstep(-0.02, -0.14, d.y)).mul(smoothstep(28, 9, t)).mul(smoothstep(0.1, 1, clip.w)); c = mix(c, pic.sample(q.clamp(0.01, 0.99)).level(0).rgb.min(6), seen);
   }
   return c;
 }
 
 class BallModel extends THREE.PhysicalLightingModel {
   constructor(spec, coat) { super(coat); this.spec = spec; }
-  start(builder) { this.sumColor = vec3(0).toVar('ballLight'); this.sumDir = vec3(0).toVar('ballLightDir'); super.start(builder); }
+  start(builder) { this.sumColor = vec3(0).toVar('ballLight'); this.sumDir = vec3(0).toVar('ballLightDir'); super.start(builder); }
   direct(data, builder) { super.direct(data, builder); const c = vec3(data.lightColor); this.sumColor.addAssign(c); this.sumDir.addAssign(vec3(data.lightDirection).mul(luminance(c).add(1e-5))); }
   indirect(builder) {
     const { radiance } = builder.context, { floorY } = this.spec, world = (v) => v.transformDirection(cameraWorldMatrix), r = world(positionViewDirection.negate().reflect(normalView));
-    if (this.spec.mirror) { const down = smoothstep(0.02, -0.15, r.y); radiance.assign(mix(radiance, surround(builder, floorY, positionWorld, r, roughness), down)); if (this.clearcoat) this.clearcoatRadiance.assign(mix(this.clearcoatRadiance, surround(builder, floorY, positionWorld, r, clearcoatRoughness), down)); }
+    if (this.spec.mirror) { const down = smoothstep(0.02, -0.15, r.y); radiance.assign(mix(radiance, surround(builder, floorY, positionWorld, r, roughness, frame), down)); if (this.clearcoat) this.clearcoatRadiance.assign(mix(this.clearcoatRadiance, surround(builder, floorY, positionWorld, r, clearcoatRoughness, frame), down)); }
     super.indirect(builder);
   }
   finish(builder) {
-    super.finish(builder); if (!this.spec.interior) return; const { outgoingLight, irradiance, ambientOcclusion } = builder.context;
+    super.finish(builder); const { outgoingLight, irradiance, ambientOcclusion } = builder.context, { ball } = this.spec;
+    if (ball) { const edge = float(1).sub(dot(normalView, positionViewDirection).max(0)), side = dot(normalView, normalize(this.sumDir.add(vec3(0, 1e-4, 0)))); outgoingLight.addAssign(this.sumColor.div(Math.PI).mul(ball.rim).mul(edge.pow(4)).mul(smoothstep(-0.1, 0.7, side))); } // the key light caught in the rim, on its own side only: an edge of glass, never an outline
+    if (!this.spec.interior) return; const lift = ball ? ball.lift : float(1);
     // Exact ray/sphere entry in the ball's own space (unit radius), so even a huge close-up shows no triangles.
     const cam = modelWorldMatrixInverse.mul(vec4(cameraPosition, 1)).xyz, rd = normalize(positionLocal.sub(cam)), near = cam.sub(rd.mul(dot(cam, rd))).div(R), h = float(1).sub(dot(near, near)).max(0.0004).sqrt(), p0 = normalize(near.sub(rd.mul(h))).toVar('ballEntry');
     const bend = (n, d, eta) => { const k = dot(n, d), q = float(1).sub(float(eta * eta).mul(float(1).sub(k.mul(k)))).max(0); return normalize(d.mul(eta).sub(n.mul(k.mul(eta).add(q.sqrt())))); };
@@ -53,11 +57,12 @@ class BallModel extends THREE.PhysicalLightingModel {
     const toLocal = (v) => normalize(modelWorldMatrixInverse.mul(vec4(v, 0)).xyz), toWorld = (v) => normalize(modelWorldMatrix.mul(vec4(v, 0)).xyz);
     const key = toLocal(normalize(this.sumDir.add(vec3(0, 1e-4, 0))).transformDirection(cameraWorldMatrix)).toVar('ballKey');
     // Light leaving through the far side, once per colour if the machine can afford real dispersion
-    const leave = (ior, rough = 0.02) => { const a = bend(p0, rd, 1 / ior), c = dot(p0, a).mul(-2), q = normalize(p0.add(a.mul(c))), o = bend(q.negate(), a, ior); return surround(builder, this.spec.floorY, modelWorldMatrix.mul(vec4(q.mul(R), 1)).xyz, toWorld(o), float(rough)); };
+    const leave = (ior, rough = 0.02) => { const a = bend(p0, rd, 1 / ior), c = dot(p0, a).mul(-2), q = normalize(p0.add(a.mul(c))), o = bend(q.negate(), a, ior); return surround(builder, this.spec.floorY, modelWorldMatrix.mul(vec4(q.mul(R), 1)).xyz, toWorld(o), float(rough), frame); };
     const back = () => byLevel(0, 0, 1, 1) ? vec3(leave(1.485).r, leave(1.5).g, leave(1.525).b) : leave(1.5);
     const face = clamp(dot(p0, rd).negate(), 0, 1), F = float(1).sub(face).pow(5).mul(0.96).add(0.04);
-    const s = { p0, rd, d: d1, chord, face, key, sun: this.sumColor.div(Math.PI), amb: irradiance.div(Math.PI).mul(ambientOcclusion.mul(0.6).add(0.4)).add(0.015), back, leave, view: rd.negate(), up: toLocal(vec3(0, 1, 0)), ...this.spec };
+    const s = { ...this.spec, p0, rd, d: d1, chord, face, key, sun: this.sumColor.div(Math.PI).mul(lift), amb: irradiance.div(Math.PI).mul(ambientOcclusion.mul(0.6).add(0.4)).add(0.015).mul(lift), back, leave, view: rd.negate(), up: toLocal(vec3(0, 1, 0)) };
     outgoingLight.addAssign(vec3(this.spec.interior(s)).max(0).min(12).mul(F.oneMinus()));
+    const { veil } = this.spec; if (veil && quality.level >= 1) outgoingLight.assign(mix(frame.sample(screenUV).level(0).rgb, outgoingLight, veil)); // a ghost: whatever it does not cover shows what lies behind it, unbent
   }
 }
 /** Physical material plus optional interior(s) -> radiance. See BallModel.finish for what s holds. */

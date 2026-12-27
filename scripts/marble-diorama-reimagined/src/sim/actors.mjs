@@ -7,6 +7,8 @@ import { MODE } from './sim.mjs';
 const V = (v) => ({ x: v[0], y: v[1], z: v[2] }), A = (v) => [v.x, v.y, v.z];
 const alive = (m) => m.mode === MODE.rolling || m.mode === MODE.dizzy;
 const yawQ = (dx, dz) => qAxis([0, 1, 0], Math.atan2(dx, dz)); // +z of the model faces travel
+/** The death that was just told gets the name of its true cause, for the words and the picture; the physics and the voice go by `cause`. */
+const told = (sim, as, more) => { const e = sim.events.at(-1); if (e?.type === 'death') Object.assign(e, { as }, more); };
 
 class Actor { constructor(sim, def, i) { this.sim = sim; this.def = def; this.i = i; this.p = (def.pos || def.path?.[0] || [0, 0, 0]).slice(); this.q = [0, 0, 0, 1]; this.mode = 1; this.param = 0; this.scale = 1; this.danger = false; }
   /** Does this one pass over p (a marble centre) on its rounds? Creatures that kill keep to def.path. */
@@ -28,7 +30,7 @@ class Steelie extends Actor {
   step(dt) {
     if (this.dead > 0) { this.dead -= dt; this.mode = 0; if (this.dead <= 0) { this.body.setEnabled(true); this.body.setTranslation(V(this.def.pos), true); this.body.setLinvel(V([0, 0, 0]), true); this.mode = 1; } return; }
     this.p = A(this.body.translation()); const rq = this.body.rotation(); this.q = [rq.x, rq.y, rq.z, rq.w]; const v = A(this.body.linvel()), a = this.def.area, inA = (p, m = 0) => p[0] > a.x + m && p[0] < a.x + a.w - m && p[2] > a.z + m && p[2] < a.z + a.d - m;
-    if (this.p[1] < this.def.pos[1] - 7 || this.p[1] < this.sim.course.killY) { this.dead = this.def.gone ? 1e9 : 5; this.body.setEnabled(false); this.sim.emit('steelieFall', { pos: this.p }); for (const m of this.sim.marbles) if (alive(m) && dist(m.p, this.p) < 14) { m.score += 1000; } return; }
+    if (this.p[1] < this.def.pos[1] - 7 || this.p[1] < this.sim.course.killY) { this.dead = this.def.gone ? 1e9 : 5; this.body.setEnabled(false); const paid = []; for (const m of this.sim.marbles) if (alive(m) && dist(m.p, this.p) < 14) { m.score += 1000; paid.push(m.i); } this.sim.emit('steelieFall', { pos: this.p, points: 1000, paid }); return; }
     const rest = this.sim.t < (this.calm || 0), prey = rest ? null : this.sim.marbles.filter((m) => alive(m) && inA(m.p, -0.5) && Math.abs(m.p[1] - this.p[1]) < 3).sort((x, y) => dist(x.p, this.p) - dist(y.p, this.p))[0];
     if (prey && !this.angry) this.sim.emit('steelie', { pos: this.p }); this.angry = !!prey; this.param = prey ? 1 : 0;
     // A marble that lies still against it has been bullied enough: go home for a moment and let it get away.
@@ -45,7 +47,7 @@ class Steelie extends Actor {
 /** Crawling pool that dissolves marbles. {kind:'ink', path:[[x,y,z]..], speed, r, loop, back: share of the speed it has toward -x and -z} */
 class Ink extends Actor {
   constructor(sim, def, i) { super(sim, def, i); this.tr = track(def.path, def.loop); this.r = def.r || 1; this.danger = true; this.s = (def.phase || 0) * this.tr.T; }
-  step(dt) { this.s += (this.def.speed || 2) * (this.def.back && this.up ? this.def.back : 1) * dt; const o = this.tr.at(this.s); this.p = o.p; this.up = o.d[0] + o.d[2] < 0; this.q = yawQ(o.d[0], o.d[2]); this.param = this.s; for (const m of this.sim.marbles) if (alive(m) && !(m.shield > this.sim.t) && Math.hypot(m.p[0] - this.p[0], m.p[2] - this.p[2]) < this.r * 0.8 && Math.abs(m.p[1] - R - this.p[1]) < 0.7) { this.sim.kill(m, 'ink'); this.param = -1; } }
+  step(dt) { this.s += (this.def.speed || 2) * (this.def.back && this.up ? this.def.back : 1) * dt; const o = this.tr.at(this.s); this.p = o.p; this.up = o.d[0] + o.d[2] < 0; this.q = yawQ(o.d[0], o.d[2]); this.param = this.s; for (const m of this.sim.marbles) if (alive(m) && !(m.shield > this.sim.t) && Math.hypot(m.p[0] - this.p[0], m.p[2] - this.p[2]) < this.r * 0.8 && Math.abs(m.p[1] - R - this.p[1]) < 0.7) { this.sim.kill(m, 'ink'); if (this.def.look === 'acid') told(this.sim, 'acid', { by: this.i }); this.param = -1; } }
 }
 /** Jack-in-the-box / spring that hops along a path and swallows a marble it lands on. {kind:'hopper', path, hop (s per hop), height}
  *  hunt: {near, far, time, height, track, rest}: from the end of a hop it leaps at a marble that rolls between near and far away on the same floor, following it a little
@@ -77,7 +79,7 @@ class Mini extends Actor {
     if (this.mode === 2) { this.param = Math.min(1, this.param + dt * 2); return; } const a = this.def.area; this.turn -= dt; if (this.turn <= 0) { this.turn = 0.5 + this.sim.rand() * 1.2; this.dir += (this.sim.rand() - 0.5) * 2.4; }
     const foe = this.near(4)[0]; let d = [Math.sin(this.dir), 0, Math.cos(this.dir)], s = this.def.speed || 1.6; if (foe) { d = norm([this.p[0] - foe.p[0], 0, this.p[2] - foe.p[2]]); s *= 1.8; this.dir = Math.atan2(d[0], d[2]); }
     const n = add(this.p, mul(d, s * dt)); if (n[0] < a.x || n[0] > a.x + a.w || n[2] < a.z || n[2] > a.z + a.d) this.dir += Math.PI * (0.6 + this.sim.rand() * 0.8); else this.p = n; this.p = [clamp(this.p[0], a.x, a.x + a.w), this.p[1], clamp(this.p[2], a.z, a.z + a.d)]; this.q = yawQ(Math.sin(this.dir), Math.cos(this.dir)); this.param = 0;
-    for (const m of this.near(R + 0.35)) { this.mode = 2; this.sim.addTime(m, this.def.bonus ?? 1, 'squash'); m.score += this.def.points ?? 250; this.sim.emit('squash', { i: m.i, pos: this.p }); break; }
+    for (const m of this.near(R + 0.35)) { this.mode = 2; const s = this.def.bonus ?? 1, points = this.def.points ?? 250; this.sim.addTime(m, s, 'squash'); m.score += points; this.sim.emit('squash', { i: m.i, pos: this.p, s, points, look: this.def.look }); break; }
   }
 }
 /** Gliding bird / paper plane that shoves marbles. {kind:'glider', path, speed, loop, shove}
@@ -87,7 +89,7 @@ class Glider extends Actor {
   constructor(sim, def, i) { super(sim, def, i); this.tr = track(def.path, def.once ? false : def.loop ?? true); this.s = (def.phase || 0) * this.tr.T; this.cool = 0; this.r = 0.65; if (def.once) { const o = def.once, L = this.tr.T / 2; this.cut = [o.rise ?? 0.8, L / (def.speed || 6), o.sink ?? 1.2, o.rest ?? 0]; this.x = (def.phase || 0) * this.cut.reduce((p, q) => p + q); this.danger = !!def.fatal; this.flown = 0; this.fly(0); } }
   fly(dt) { // one way: out of the wall, along the lane, gone
     const [a, b, c, d] = this.cut; this.x += dt; if (this.x >= a + b + c + d) { this.x -= a + b + c + d; this.flown = 0; } const x = this.x; if (x < a + b) this.flown = Math.max(0, x - a) * (this.def.speed || 6); const o = this.tr.at(Math.min(this.flown, this.tr.T / 2 - 1e-3)); this.p = o.p; this.q = yawQ(o.d[0], o.d[2]); this.param = this.flown; this.scale = x < a ? smooth(x / a) : x < a + b ? 1 : x < a + b + c ? 1 - smooth((x - a - b) / c) : 0; this.danger = !!this.def.fatal && x < a + b;
-    if (x < a || x >= a + b) return; for (const m of this.near(1.05)) { this.x = a + b; if (this.def.fatal) this.sim.kill(m, 'shatter'); else { const k = m.body.mass() * (this.def.shove ?? 7); m.body.applyImpulse(V([o.d[0] * k, k * 0.35, o.d[2] * k]), true); } this.sim.emit('gust', { i: m.i, pos: m.p }); break; }
+    if (x < a || x >= a + b) return; for (const m of this.near(1.05)) { this.x = a + b; if (this.def.fatal) { this.sim.kill(m, 'shatter'); told(this.sim, 'bird', { tint: this.def.tint }); } else { const k = m.body.mass() * (this.def.shove ?? 7); m.body.applyImpulse(V([o.d[0] * k, k * 0.35, o.d[2] * k]), true); } this.sim.emit('gust', { i: m.i, pos: m.p }); break; }
   }
   step(dt) { if (this.cut) return this.fly(dt); this.s += (this.def.speed || 6) * dt; this.cool -= dt; const o = this.tr.at(this.s); this.p = o.p; this.q = yawQ(o.d[0], o.d[2]); this.param = this.s; if (this.cool <= 0) for (const m of this.near(1.15)) { const k = m.body.mass() * (this.def.shove ?? 7); m.body.applyImpulse(V([o.d[0] * k, k * 0.35, o.d[2] * k]), true); this.cool = 1; this.sim.emit('gust', { i: m.i, pos: m.p }); } }
 }

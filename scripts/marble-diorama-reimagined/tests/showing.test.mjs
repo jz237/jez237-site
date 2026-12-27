@@ -1,0 +1,34 @@
+// The toymaker's demonstration: from every safe place of a clean run he gets past what comes next, and whatever he does with the marble, it is given
+// back exactly as it was. By default each place is tried in one of three phases of the machinery (about a minute); SHOWING=all tries all three.
+import test from 'node:test'; import assert from 'node:assert/strict'; import RAPIER from '@dimforge/rapier3d-compat';
+import { Sim, MODE, OWN } from '../src/sim/sim.mjs'; import { Guide, Pilot } from '../src/sim/pilot.mjs'; import { getCourse, ORDER, CLASSIC_ORDER } from '../src/courses/index.mjs'; import { TIPS, tipFor } from '../src/courses/tips.mjs'; import { signature } from '../src/meta/replay.mjs';
+await RAPIER.init({}); const IDS = [...ORDER, ...CLASSIC_ORDER], PHASES = [0, 1.7, 3.3], every = process.env.SHOWING === 'all', copy = (x) => JSON.parse(JSON.stringify(x)), rest = [{ x: 0, z: 0 }], near = (a, b, what) => { if (typeof a === 'number' && typeof b === 'number') return assert.ok(Math.abs(a - b) <= 1e-6, `${what}: ${a} became ${b}`); if (a && typeof a === 'object') { assert.deepEqual(Object.keys(b), Object.keys(a), what); for (const k in a) near(a[k], b[k], `${what}.${k}`); return; } assert.equal(b, a, what); };
+/** A race as the game runs it, with the run-up. */
+const race = (id, o = {}) => { const s = new Sim(RAPIER, getCourse(id), { marbles: ['glass'], ...o }); s.t = -3.8; while (s.t < -1e-6) s.step([]); s.t = 0; s.drain(); s.start(); return s; };
+const TIMES = { practice: 38.07, beginner: 33.82, intermediate: 48.1, aerial: 43.82, silly: 48.61, ultimate: 54.21, express: 46.02, 'classic-practice': 14.87, 'classic-beginner': 43.04, 'classic-intermediate': 49.71, 'classic-aerial': 48.98, 'classic-silly': 52.35, 'classic-ultimate': 70.03 }, places = {};
+
+test('races nobody is helped in are what they were', () => {
+  for (const id of IDS) { const s = race(id), P = new Pilot(s), m = s.marbles[0], list = (places[id] = []); let last = null; while (s.phase === 'run' && s.t < 200) { s.step([P.update()]); if (m.safe !== last) { last = m.safe; list.push({ p: m.safe.p.slice(), progress: m.progress, t: s.t }); } } assert.ok(Math.abs(m.finishT - TIMES[id]) <= 0.01, `${id} took ${m.finishT}`); assert.deepEqual([m.falls, s.heldFor], [0, 0], id); s.dispose(); }
+});
+test('from every safe place he gets past the next hard spot, and gives the marble back as it was', () => {
+  let n = 0, ok = 0; const took = [], failed = [];
+  for (const id of IDS) for (const [i, q] of places[id].entries()) for (const ph of every ? PHASES : [PHASES[i % 3]]) {
+    const s = new Sim(RAPIER, getCourse(id), { marbles: ['glass'] }), m = s.marbles[0]; m.body.setEnabled(false); m.mode = MODE.broken; m.timer = 1e9; s.t = q.t + ph; for (let k = 0; k < 60; k++) s.step([]); s.start(); s.setDown(m, q.p, q.progress); m.falls = 3; m.again = 2; m.score = 4321; m.won = { shelf: true }; m.time = 50; s.step(rest); s.drain();
+    const was = copy(Object.fromEntries(OWN.map((k) => [k, m[k]]))), time = m.time, gems = s.taken.slice(), check = s.checkpoint, G = new Guide(s); assert.ok(G.ok); let roll, falls = m.falls; while ((roll = G.step())) s.step([roll]); const clean = G.across && m.falls === falls; took.push(G.lasted); assert.deepEqual(s.drain().filter((e) => ['crystal', 'checkpoint', 'award', 'time', 'goal', 'done'].includes(e.type)), [], 'nothing is won'); G.end(); n++; if (clean) ok++; else failed.push(`${id} ${q.p.map((v) => v.toFixed(1))} +${ph}`);
+    near(was, copy(Object.fromEntries(OWN.map((k) => [k, m[k]]))), id); near(time, m.time, 'time'); assert.deepEqual([s.taken, s.checkpoint, m.shown, m.mode], [gems, check, null, MODE.rolling], id); assert.ok(Math.hypot(...m.p.map((v, k) => v - was.safe.p[k])) < 1e-6, 'back at its safe place'); assert.ok(s.heldFor >= G.lasted - 0.02);
+    const h = s.heldFor; for (let k = 0; k < 72; k++) s.step(rest); near(m.time, time, 'the clock, for a moment more'); for (let k = 0; k < 24; k++) s.step(rest); assert.ok(m.time < time - 0.08 || m.time > time /* a second for something that ran into it */ || m.mode === MODE.broken, `${id}: the clock runs again`); assert.ok(Math.abs(s.heldFor - h - 0.7) < 0.01, `it stood still ${s.heldFor - h}`); s.dispose();
+  }
+  took.sort((a, b) => a - b); console.log(`# ${ok} of ${n} showings got across, median ${took[n >> 1].toFixed(1)} s, nine in ten within ${took[Math.floor(n * 0.9)].toFixed(1)} s`); assert.ok(n > 1000); assert.ok(ok / n >= 0.98, `${ok} of ${n}: ${failed.slice(0, 12).join(' | ')}`);
+});
+test('a showing takes nothing and wins nothing, not even at the goal', () => {
+  const s = race('practice'), m = s.marbles[0], P = s.path.length; s.step(rest); s.drain(); s.setDown(m, [41, s.course.goal.box.y + 1, 74], P - 1); const G = new Guide(s); let roll; while ((roll = G.step())) s.step([roll]); assert.equal(s.phase, 'run'); G.end(); assert.ok(G.across); assert.equal(m.finishT, null); assert.deepEqual(s.drain().filter((e) => ['goal', 'done', 'crystal', 'checkpoint', 'time', 'award'].includes(e.type)), []); assert.equal(s.show({ ...m, mode: MODE.finished }), false); s.dispose();
+  // the robins and beetles he squashes on the way get up again: they are the player's
+  const t = race('ultimate'), a = t.actors.find((x) => x.def.kind === 'mini'), q = t.marbles[0]; assert.ok(a); t.step(rest); t.setDown(q, [a.p[0], a.p[1] + 0.55, a.p[2]], 30); assert.ok(t.show(q)); q.shield = 0; const left = q.time, score = q.score; for (let k = 0; k < 240 && a.mode !== 2; k++) t.step(rest); assert.equal(a.mode, 2, 'it was squashed'); assert.equal(q.time, left); t.unshow(q); assert.deepEqual([a.mode, q.score, q.time], [1, score, left]); t.dispose();
+});
+test('a third fall in a row is announced as such', () => {
+  const s = race('beginner'), m = s.marbles[0], said = []; s.step(rest); for (let k = 0; k < 4; k++) { s.kill(m, 'fall'); while (m.mode !== MODE.rolling) s.step(rest); for (const e of s.drain()) if (e.type === 'death' || e.type === 'respawn') said.push([e.type, e.again]); } assert.deepEqual(said, [0, 1, 2, 3].flatMap((n) => [['death', n], ['respawn', n]]));
+  s.setDown(m, [41, 25.6, 26], 6); assert.deepEqual([m.again, m.safe.p, s.events.at(-1).shown], [0, [41, 25.6, 26], true]); s.dispose();
+});
+test('tips are short, stand where a course is, and are the same in the looking glass', () => {
+  assert.deepEqual(Object.keys(TIPS), IDS.filter((id) => TIPS[id])); for (const id of IDS) { const c = getCourse(id); assert.ok(TIPS[id].length >= 2, id); for (const t of TIPS[id]) { assert.ok(t.text.length <= 66, t.text); assert.doesNotMatch(t.text, /\b(left|right)(?! (after|behind|past|at)\b)\b/i, t.text); assert.ok(places[id].some((q) => tipFor(id, q.p) === t.text), `${id}: nobody ever hears "${t.text}"`); } const S = signature(c); tipFor(id, c.spawn); assert.equal(signature(c), S); } assert.equal(tipFor('nowhere', [0, 0, 0]), undefined);
+});

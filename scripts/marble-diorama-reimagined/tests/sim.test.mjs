@@ -1,7 +1,7 @@
 // The promises the simulation makes to a player: no endless deaths, no death in mid-air, rails that hold, shortcuts that
 // never cost anything, no pocket without a way out, and a fair place to come back to. Runs in about twenty seconds.
 import test from 'node:test'; import assert from 'node:assert/strict'; import RAPIER from '@dimforge/rapier3d-compat';
-import { Sim, MARBLES, MODE } from '../src/sim/sim.mjs'; import { Pilot } from '../src/sim/pilot.mjs'; import { CourseBuilder } from '../src/sim/builder.mjs'; import { getCourse, ORDER } from '../src/courses/index.mjs'; import { HAND, handTime } from '../src/courses/beginner.mjs';
+import { Sim, MARBLES, MODE } from '../src/sim/sim.mjs'; import { Pilot } from '../src/sim/pilot.mjs'; import { CourseBuilder } from '../src/sim/builder.mjs'; import { getCourse, ORDER, CLASSIC_ORDER } from '../src/courses/index.mjs'; import { HAND, handTime } from '../src/courses/beginner.mjs';
 await RAPIER.init({});
 const ALL = MARBLES.map((m) => m.id), rest = { x: 0, z: 0 }, show = (p) => p.map((v) => v.toFixed(1)).join(', ');
 const make = (id, o = {}) => { const s = new Sim(RAPIER, typeof id === 'string' ? getCourse(id) : id, { timed: false, ...o }); s.start(); for (let k = 0; k < 3; k++) s.step(); s.drain(); return s; };
@@ -89,4 +89,12 @@ test('a marble walled in on every side is put back, one that waits is left alone
   const pit = () => { const b = new CourseBuilder({ id: 'pit', spawn: [-6, 1, 0], baseY: null }); b.flat({ x: -8, z: -8, w: 16, d: 16, y: 0 }); b.edge({ x: -8, z: -8, w: 16, d: 16, y: 0 }); b.wall({ pts: [[-0.85, 0, -0.85], [0.85, 0, -0.85], [0.85, 0, 0.85], [-0.85, 0, 0.85]], h: 1.6, closed: true }); b.goal({ box: { x: 90, y: 0, z: 0, w: 1, h: 1, d: 1 } }); return b.build(); };
   const s = make(pit()), m = put(s, [0, 0.55, 0]), all = (t) => { const a = (Math.floor(t / 0.8) % 4) * Math.PI / 2; return { x: Math.cos(a), z: Math.sin(a) }; }; run(s, 15); assert.ok(Math.hypot(m.p[0], m.p[2]) < 0.5, 'waiting is allowed'); run(s, 15, () => ({ x: 1, z: 0 })); assert.ok(Math.hypot(m.p[0], m.p[2]) < 0.8, 'leaning on a wall is allowed'); assert.ok(run(s, 9, () => all(s.t), () => m.p[0] < -4), 'never let out'); assert.equal(m.falls, 0); s.dispose();
   for (const id of ORDER) { const q = make(id), o = q.marbles[0]; run(q, 20); assert.ok(!q.drain().some((e) => e.type === 'freed' || e.type === 'respawn'), id); assert.equal(o.falls, 0, id); q.dispose(); }
+});
+
+/** Home after so many seconds, on a clock that also holds what was brought along. */
+const home = (id, took, carry) => { const c = getCourse(id), s = new Sim(RAPIER, c, { seconds: c.time + carry, carry }); s.start(); const m = s.marbles[0]; m.time -= took; m.falls = 1; s.finish(m); const r = { left: m.left, paid: m.paid, score: m.score, start: c.time + carry, own: c.time, saved: Math.max(0, c.time - took - (c.grace || 0)) }; s.dispose(); return r; };
+test('a Campaign pays for every saved second once, however far it is carried on', () => {
+  const times = [15.15, 44.49, 49.91, 49.15, 53.81, 64.04]; let carry = 0, paid = 0, saved = 0, points = 0; for (const [k, id] of CLASSIC_ORDER.entries()) { const r = home(id, times[k], carry), alone = home(id, times[k], 0); assert.ok(r.start <= r.own + 60 + 1e-9, `${id} starts with ${r.start}`); assert.ok(Math.abs(r.paid - r.saved) < 1e-6, `${id} pays ${r.paid} for ${r.saved}`); assert.equal(r.score, alone.score, id); paid += r.paid; saved += r.saved; points += r.score - home(id, 1e6, 0).score; carry = Math.min(60, r.left); }
+  assert.ok(saved > 100, String(saved)); assert.ok(Math.abs(paid - saved) < 1e-6); assert.ok(Math.abs(points - saved * 100) <= 6, `${points} points for ${saved} s`); assert.equal(carry, 60);
+  const slow = home('classic-silly', 130, 40); assert.deepEqual([slow.paid, slow.left > 0], [0, true], 'whoever lives on what was brought along is paid nothing, and keeps the rest');
 });

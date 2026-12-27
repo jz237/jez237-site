@@ -42,3 +42,25 @@ export class Pilot {
     return { x, z, turbo: w.turbo || speed > 10.5 };
   }
 }
+/** A showing: takes marble i from its safe place past the spot where somebody keeps falling, and then gives it back. Ask for step() once per step of the
+ *  simulation and roll the marble with what comes back; null says that it is over, and end() must follow. */
+export class Guide {
+  static LONGEST = 14; static RIDE = 22; static NEAR = 4; static AHEAD = 3; // seconds, seconds when it has to wait for a ride and take it, units, waypoints
+  constructor(sim, i = 0) {
+    this.sim = sim; const m = (this.m = sim.marbles[i]); this.goal = Math.min(sim.path.length, m.progress + Guide.AHEAD); this.ok = !!sim.path.length && sim.show(m); if (!this.ok) return;
+    this.from = m.p.slice(); this.t0 = sim.t; this.falls = m.falls; this.pilot = new Pilot(sim, i); this.pilot.far = m.progress; this.pilot.relocate(m); this.across = 0; this.land = null; // across: how long it took
+  }
+  get lasted() { return this.sim.t - this.t0; }
+  step() {
+    const { m, sim } = this, g = sim.course.goal.box, home = m.p[0] > g.x && m.p[0] < g.x + g.w && m.p[1] > g.y && m.p[1] < g.y + g.h && m.p[2] > g.z && m.p[2] < g.z + g.d;
+    if (!this.across && (home || (m.grounded && m.ground?.kind === 'static' && m.mode === MODE.rolling && m.progress >= this.goal && dist(m.p, this.from) > Guide.NEAR))) this.across ||= this.lasted;
+    // once across it rolls on for a moment if need be, to a place where a marble can be set down and stays
+    if ((this.across && (home || this.spot || this.lasted > this.across + 1.5)) || this.lasted > (this.across || this.waits ? Guide.RIDE : Guide.LONGEST) || m.falls >= this.falls + 2) return null; return this.pilot.update();
+  }
+  /** Waiting for something that moves, or riding on it: that is not cut off half way. */
+  get waits() { return this.m.ground?.kind === 'mover' || !!this.sim.path[this.pilot.k]?.gate; }
+  /** The place of the showing that the course itself would bring a marble back to: the last but one it found safe, if there are two. */
+  get spot() { const s = this.m.history.filter((h) => h.t > this.t0 && dist(h.p, this.from) > Guide.NEAR); return s.at(-2) || s.at(-1); }
+  /** land: where somebody could be set down who cannot get past the spot at all, if the showing got that far. */
+  end() { const { m, sim } = this; if (!m.shown) return; if (this.across && this.spot) this.land = { p: this.spot.p.slice(), progress: m.progress }; sim.unshow(m); }
+}

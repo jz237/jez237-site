@@ -16,6 +16,8 @@
 // The boards in RUN_BOARDS may also carry "run", the packed track of the
 // marble. It is an opaque text here (the game checks it before use), kept under
 // a key of its own, and offered only while its row stands in the first ten.
+//
+// WORLD_BOARD is the one board with a single row per player; see postWorld().
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -28,12 +30,16 @@ const MAX_SCORE = 999999999;
 const EXTRA_FIELDS = ['wave', 'level', 'wallsCleared', 'phase'];
 // The courses of Marble Madness, each with a second board for its looking glass.
 // A new course has to be added here before its ghosts can be raced.
-const RUN_BOARDS = new Set(['practice', 'beginner', 'intermediate', 'aerial', 'silly', 'ultimate', 'express',
-  'classic-practice', 'classic-beginner', 'classic-intermediate', 'classic-aerial', 'classic-silly', 'classic-ultimate',
-].flatMap((id) => [`marble-diorama-${id}`, `marble-diorama-${id}-mirror`]));
+const COURSES = ['practice', 'beginner', 'intermediate', 'aerial', 'silly', 'ultimate', 'express',
+  'classic-practice', 'classic-beginner', 'classic-intermediate', 'classic-aerial', 'classic-silly', 'classic-ultimate'];
+const RUN_BOARDS = new Set(COURSES.flatMap((id) => [`marble-diorama-${id}`, `marble-diorama-${id}-mirror`]));
 // No run on one of these comes anywhere near it: the best stay below 40,000.
 const MAX_COURSE_SCORE = 200000;
 const RUN_ROWS = 10;
+// The World ranking: a player's best on each of those courses, added up, with the
+// number of courses in "level". No course may bring in more than any honest run.
+const WORLD_BOARD = 'marble-diorama-world';
+const MAX_WORLD_SHARE = 40000;
 // The game itself neither writes nor reads a longer one.
 const MAX_RUN_CHARS = 6000;
 const DAY = 86400;
@@ -189,6 +195,7 @@ async function postScore(request, env, gameId, ip) {
     return json({ error: 'invalid score' }, 400);
   }
   const clean = initials.toUpperCase().replace(/[^A-Z0-9]/g, '').substring(0, 4) || '???';
+  if (gameId === WORLD_BOARD) return postWorld(env, ip, body, clean);
 
   const boardKey = `lb:${gameId}`;
   const raw = await env.SCORES.get(boardKey);
@@ -240,6 +247,47 @@ async function postScore(request, env, gameId, ip) {
   return json({ ok: true, rank: index < 0 ? -1 : index + 1, total: updated.length });
 }
 
+// Who a row of the World ranking belongs to. The browser keeps a random secret of
+// at least 128 bits; stored is only this part of its hash, and no answer ever
+// shows even that, so nobody can take over a row by reading the board.
+async function ownerOf(player) {
+  if (typeof player !== 'string' || !/^[A-Za-z0-9_-]{22,64}$/.test(player)) return null;
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${WORLD_BOARD}:${player}`));
+  return btoa(String.fromCharCode(...new Uint8Array(hash, 0, 12))).replaceAll('+', '-').replaceAll('/', '_');
+}
+
+// One row per player: a better total replaces the player's own row, a lower one
+// leaves score and level as they are, and the newest initials always count. The
+// answer tells how the row now stands, which may be better than what was sent.
+async function postWorld(env, ip, body, initials) {
+  const owner = await ownerOf(body.player);
+  if (!owner) return json({ error: 'invalid player' }, 400);
+  const { level } = body, score = Math.floor(body.score);
+  if (!Number.isInteger(level) || level < 1 || level > COURSES.length || score < 1 || score > level * MAX_WORLD_SHARE) {
+    return json({ error: 'invalid score' }, 400);
+  }
+
+  const cooldownKey = `rl:${WORLD_BOARD}:${ip}`;
+  if (await env.SCORES.get(cooldownKey)) return tooFast();
+  await env.SCORES.put(cooldownKey, '1', { expirationTtl: 60 });
+
+  const boardKey = `lb:${WORLD_BOARD}`;
+  const stored = readBoard(await env.SCORES.get(boardKey)).filter((row) => row && typeof row === 'object');
+  const mine = stored.find((row) => row.player === owner);
+  const entry = mine && mine.score >= score
+    ? { ...mine, initials }
+    : { initials, score, ts: Date.now(), level, player: owner };
+  // An unchanged score keeps its place among equals; a new one stands behind them.
+  const rows = entry.score === mine?.score
+    ? stored.map((row) => (row === mine ? entry : row))
+    : [...stored.filter((row) => row !== mine), entry];
+  rows.sort((a, b) => b.score - a.score);
+  const updated = rows.slice(0, BOARD_SIZE), place = updated.indexOf(entry);
+  if (place < 0) return json({ ok: true, rank: -1, total: updated.length });
+  if (entry.score !== mine?.score || initials !== mine.initials) await env.SCORES.put(boardKey, JSON.stringify(updated));
+  return json({ ok: true, rank: place + 1, total: updated.length, score: entry.score, level: entry.level, ts: entry.ts });
+}
+
 async function getRun(env, gameId, id) {
   const run = /^[A-Za-z0-9_-]{12}$/.test(id) ? await env.SCORES.get(runKey(gameId, id)) : null;
   if (!run) return json({ error: 'no such run' }, 404, { 'Cache-Control': 'no-store' });
@@ -260,6 +308,7 @@ export default {
         if (request.method === 'POST') return await postScore(request, env, gameId, ip);
         if (!(await allowed(env.READ_LIMIT, ip))) return tooFast();
         const rows = readBoard(await env.SCORES.get(`lb:${gameId}`));
+        if (gameId === WORLD_BOARD) return json(rows.filter((row) => row && typeof row === 'object').map(({ initials, score, ts, level }) => ({ initials, score, ts, level })));
         return json(publicRows(rows, keepsRuns(gameId)));
       }
 

@@ -14,12 +14,14 @@ export const PEOPLE = {
   decent: { lag: 0.21, pace: 0.96, wander: 0.4, slip: 0.14, late: 1.12, rash: 0.08, pause: 0.25, foresee: 0.75, eye: 0.09 },
   good: { lag: 0.18, pace: 1.08, wander: 0.25, slip: 0.08, late: 1.05, rash: 0.03, pause: 0.08, foresee: 0.9, eye: 0.07 },
 };
+/** The class of a pair of hands, for tools/rivals.mjs: a worker started with { hands: true } finds it here and takes its own jobs. */
+export let Person = null;
 const src = pathToFileURL(resolve(String(arg('src', fileURLToPath(new URL('../src', import.meta.url))))) + '/').href;
 
 if (isMainThread) {
   const { ORDER, CLASSIC_ORDER, getCourse } = await import(src + 'courses/index.mjs'), first = process.argv[2] && !process.argv[2].startsWith('--') && process.argv[2] !== 'all' ? (process.argv[2] === 'classics' ? CLASSIC_ORDER : process.argv[2].split(',')) : ORDER, who = String(arg('who', 'careful,decent')).split(','), n = +arg('n', 60), spots = +arg('spots', 6), seed = +arg('seed', 0), jobs = [];
   for (const id of first) for (const w of who) for (let k = 0; k < n; k++) jobs.push({ id, who: w, k: seed + k, marble: arg('marble', 'glass'), delay: +arg('delay', 0) }); for (const id of first) jobs.push({ id, who: 'autopilot', k: 0, marble: 'glass', delay: 0 });
-  const out = []; let next = 0; await Promise.all(Array.from({ length: Math.min(+arg('workers', 20), jobs.length) }, () => new Promise((done, fail) => { const w = new Worker(fileURLToPath(import.meta.url), { workerData: {}, argv: process.argv.slice(2) }), feed = () => { if (next < jobs.length) w.postMessage(jobs[next++]); else { w.postMessage(null); done(); } }; w.on('message', (m) => { if (m !== 'ready') out.push(m); feed(); }); w.on('error', fail); })));
+  const out = []; let next = 0; await Promise.all(Array.from({ length: Math.min(+arg('workers', 20), jobs.length) }, () => new Promise((done, fail) => { const w = new Worker(fileURLToPath(import.meta.url), { argv: process.argv.slice(2) }), feed = () => { if (next < jobs.length) w.postMessage(jobs[next++]); else { w.postMessage(null); done(); } }; w.on('message', (m) => { if (m !== 'ready') out.push(m); feed(); }); w.on('error', fail); })));
   if (arg('json', null)) (await import('node:fs')).writeFileSync(arg('json'), JSON.stringify(out));
   const pc = (a, q) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[Math.min(s.length - 1, Math.floor(q * s.length))] : NaN; }, mean = (a) => a.reduce((x, y) => x + y, 0) / (a.length || 1);
   for (const id of first) { const c = getCourse(id), auto = out.find((r) => r.id === id && r.who === 'autopilot'); console.log(`\n${c.name} (${id})  clock ${c.time}  gold ${c.par.gold} silver ${c.par.silver} bronze ${c.par.bronze}  autopilot ${auto.time.toFixed(1)}`);
@@ -31,7 +33,7 @@ if (isMainThread) {
 } else {
   const RAPIER = (await import('@dimforge/rapier3d-compat')).default; await RAPIER.init({}); const { Sim, MODE } = await import(src + 'sim/sim.mjs'), { Pilot } = await import(src + 'sim/pilot.mjs'), { rng, clamp } = await import(src + 'sim/math.mjs'), { getCourse } = await import(src + 'courses/index.mjs'); // courses are pure data: one copy per worker will do
   const TRY = [1, 0.88, 1.12, 1.3, 0.8, 1.2, 1.4]; // after a fall: more care first, then more pace, then anything
-  class Person extends Pilot {
+  Person = class extends Pilot {
     constructor(sim, who, seed) { super(sim); this.w = PEOPLE[who]; this.rand = rng(`${who} ${seed}`); this.g = () => { let s = 0; for (let k = 0; k < 6; k++) s += this.rand(); return (s - 3) * 1.41; }; this.keys = seed % 3 !== 2; this.seen = []; this.next = 0; this.hold = { x: 0, z: 0 }; this.o = { x: 0, z: 0 }; this.side = 0; this.err = 0; this.care = {}; this.idle = this.w.pause; this.open = []; this.nerve = null; }
     relocate(m, low) { super.relocate(m, low); if (low) return; const P = this.sim.path, q = P[this.k].p; if (Math.hypot(q[0] - m.p[0], q[1] - m.p[1], q[2] - m.p[2]) < 9) return; let bd = 9; for (let k = 0; k < P.length; k++) { const p = P[k].p, d = Math.hypot(p[0] - m.p[0], (p[1] - m.p[1]) * 3, p[2] - m.p[2]) - k * 0.02; if (d < bd) { bd = d; this.k = k; } } this.far = Math.max(this.far, this.k); } // somewhere else altogether, by accident or by a shortcut
     floor(x, y, z) { return !!this.sim.world.castRay(new RAPIER.Ray({ x, y: y + 0.2, z }, { x: 0, y: -1, z: 0 }), 2.6, true, undefined, undefined, undefined, this.sim.marbles[0].body); }
@@ -72,13 +74,18 @@ if (isMainThread) {
       if (this.keys) { if (q < 0.3) return { x: 0, z: 0 }; const a = Math.round(Math.atan2(z, x) / (Math.PI / 4)) * (Math.PI / 4), tap = q < 0.62 ? 0.62 : 1; return { x: Math.cos(a) * tap, z: Math.sin(a) * tap }; } // short taps come out as part pressure
       return q > 1 ? { x: x / q, z: z / q } : { x, z };
     }
-  }
+    /** Thrown, launched or bounced: what everybody notices at once. */
+    hear(e) {
+      const { sim } = this, c = sim.course, m = sim.marbles[0]; if (e.type === 'boost' || e.type === 'bounce') { this.whoosh = sim.t + 0.6; const q = c.path[this.k]; if (e.type === 'bounce' && !q.gate && this.k < c.path.length - 1 && Math.abs(q.p[1] - m.p[1]) < 1.5 && Math.hypot(q.p[0] - m.p[0], q.p[2] - m.p[2]) < 3.6) this.k++; /* the pad was the place to reach: on the way to the next one now */ }
+      else if (e.type === 'launch') { let k = this.k, best = 1e9; for (let j = this.k; j < Math.min(this.k + 4, c.path.length); j++) { const q = c.path[j].p, d = Math.hypot(q[0] - e.to[0], q[1] - e.to[1], q[2] - e.to[2]); if (d < best) { best = d; k = j; } } this.k = k; this.far = Math.max(this.far, k); }
+    }
+  };
   const { writeSync } = await import('node:fs'), say = (...a) => writeSync(1, a.join(' ') + '\n');
   const TR = arg('trace', null) === null ? null : String(arg('trace')).split(','); // --who careful --n 1 --trace from,to[,seed]: a line every fifth of a second
-  parentPort.on('message', (job) => {
+  if (!workerData?.hands) parentPort.on('message', (job) => {
     if (!job) return process.exit(0); const c = getCourse(job.id), sim = new Sim(RAPIER, c, { marbles: [job.marble], timed: false }), P = job.who === 'autopilot' ? new Pilot(sim) : new Person(sim, job.who, job.k), m = sim.marbles[0], at = [0], deaths = []; let extra = 0 /* seconds won on the way, for squashing something */, last = 0, streak = 0, run = 0, lastWp = -9;
     sim.t = -3.8 - job.delay; while (sim.t < -1e-6) sim.step([]); sim.t = 0; sim.drain(); sim.start(); // as the game does: the machinery is already running when the flag drops
-    let roll = c.spawn; while (sim.phase === 'run' && sim.t < 170) { if (m.grounded && m.ground?.kind === 'static' && m.mode === MODE.rolling) roll = m.p; sim.step([P.update()]); if (TR && job.who !== 'autopilot' && job.k === +(TR[2] || 0) && sim.t > +TR[0] && sim.t < +TR[1] && sim.frame % +(TR[3] || 24) === 0) say(sim.t.toFixed(1), 'wp' + P.k, m.p.map((v) => v.toFixed(1)).join(' '), 'v', m.v.map((v) => v.toFixed(1)).join(' '), 'hold', P.hold.x.toFixed(1), P.hold.z.toFixed(1), 'mode', m.mode, m.grounded ? m.ground.kind : 'air'); for (const e of sim.drain()) if (e.type === 'time') extra += e.s; else if (e.type === 'boost' || e.type === 'bounce') { P.whoosh = sim.t + 0.6; const q = c.path[P.k]; if (e.type === 'bounce' && P.hold && !q.gate && P.k < c.path.length - 1 && Math.abs(q.p[1] - m.p[1]) < 1.5 && Math.hypot(q.p[0] - m.p[0], q.p[2] - m.p[2]) < 3.6) P.k++; /* the pad was the place to reach: on the way to the next one now */ } else if (e.type === 'launch' && P.hold) { let k = P.k, best = 1e9; for (let j = P.k; j < Math.min(P.k + 4, c.path.length); j++) { const q = c.path[j].p, d = Math.hypot(q[0] - e.to[0], q[1] - e.to[1], q[2] - e.to[2]); if (d < best) { best = d; k = j; } } P.k = k; P.far = Math.max(P.far, k); } else if (e.type === 'death') { deaths.push({ wp: P.k, cause: e.cause, from: roll.map((v) => +v.toFixed(1)), pos: e.pos.map((v) => +v.toFixed(1)), t: +sim.t.toFixed(1) }); run = Math.abs(P.k - lastWp) < 2 ? run + 1 : 1; lastWp = P.k; streak = Math.max(streak, run); } for (; last < Math.min(P.far ?? P.k, c.path.length - 1); ) at[++last] = sim.t; }
+    let roll = c.spawn; while (sim.phase === 'run' && sim.t < 170) { if (m.grounded && m.ground?.kind === 'static' && m.mode === MODE.rolling) roll = m.p; sim.step([P.update()]); if (TR && job.who !== 'autopilot' && job.k === +(TR[2] || 0) && sim.t > +TR[0] && sim.t < +TR[1] && sim.frame % +(TR[3] || 24) === 0) say(sim.t.toFixed(1), 'wp' + P.k, m.p.map((v) => v.toFixed(1)).join(' '), 'v', m.v.map((v) => v.toFixed(1)).join(' '), 'hold', P.hold.x.toFixed(1), P.hold.z.toFixed(1), 'mode', m.mode, m.grounded ? m.ground.kind : 'air'); for (const e of sim.drain()) if (P.hear?.(e), e.type === 'time') extra += e.s; else if (e.type === 'death') { deaths.push({ wp: P.k, cause: e.cause, from: roll.map((v) => +v.toFixed(1)), pos: e.pos.map((v) => +v.toFixed(1)), t: +sim.t.toFixed(1) }); run = Math.abs(P.k - lastWp) < 2 ? run + 1 : 1; lastWp = P.k; streak = Math.max(streak, run); } for (; last < Math.min(P.far ?? P.k, c.path.length - 1); ) at[++last] = sim.t; }
     const r = { ...job, end: `wp${P.k} ${m.p.map((v) => v.toFixed(1))}`, done: sim.phase === 'done', time: sim.t, falls: m.falls, extra, deaths, at, streak }; sim.dispose(); parentPort.postMessage(r);
-  }); parentPort.postMessage('ready');
+  }), parentPort.postMessage('ready');
 }

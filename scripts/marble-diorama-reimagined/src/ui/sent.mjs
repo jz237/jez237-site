@@ -29,13 +29,13 @@ export class Sent {
   /** Two lines for the result: how it compares, and what would otherwise have stood there. */
   lines(s, time, line, note, score) {
     const r = s.rival; if (!r) return { line, note }; const quick = time < r.time, more = score > r.score; /* the boards count points: say so when the watch tells only half of it */
-    return { line: verdict(time, r.time, r.who && called(r.who)) + (r.score > 0 && quick !== more ? (quick ? ', but not on points' : ', but you have more points') : ''), note: note || line };
+    return { line: verdict(time, r.time, r.name || (r.who && called(r.who))) + (r.score > 0 && quick !== more ? (quick ? ', but not on points' : ', but you have more points') : ''), note: note || line };
   }
 
   // ---------- sending ----------
   /** Packs the run just finished, so that the link is ready the moment it is asked for. Returns the button for the result. */
   offer(s, time) {
-    this.packed = null; if (s.kind !== 'solo' || !ALL.includes(s.course.id) || !able()) return []; const g = this.g, m = s.marbles[0], code = (this.packed = encodeRun(makeGhost(g.tape, s.course, time, m, g.splits), s.course, { mirror: !!s.mirror, soft: !!g.sim.opt.assist }).catch(() => null)) /* goes with a signature too */, packed = code.then((c) => c && linkFor(c, location.href)); return [[s.rival && !s.rival.who ? 'Send yours back' : 'Send this run', (e) => this.send(packed, e?.currentTarget)]];
+    this.packed = null; if (s.kind !== 'solo' || !ALL.includes(s.course.id) || !able()) return []; const g = this.g, m = s.marbles[0], code = (this.packed = encodeRun(makeGhost(g.tape, s.course, time, m, g.splits), s.course, { mirror: !!s.mirror, soft: !!g.sim.opt.assist }).catch(() => null)) /* goes with a signature too */, packed = code.then((c) => c && linkFor(c, location.href)); return [[s.rival && !s.rival.who && !s.rival.toy ? 'Send yours back' : 'Send this run', (e) => this.send(packed, e?.currentTarget)]];
   }
   async send(packed, b) {
     const g = this.g, link = await packed; if (!link) return g.ui.toast('This run is too long to fit in a link.'); this.link = link; let ok = false; try { await navigator.clipboard.writeText(link); ok = true; } catch { ok = this.byHand(link); }

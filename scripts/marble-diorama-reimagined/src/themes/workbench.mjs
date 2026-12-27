@@ -25,4 +25,5 @@ export default {
     return { object: room.object, update(dt, env) { if (!armed) { armed = true; env.stage.sun.colorNode = sunlight(SUN_POWER); } air.update(env.stage.rig); room.update(dt, env); const m = env.info[0], on = m.alive && bars.containsPoint(p.fromArray(m.pos)) ? Math.min(7, Math.floor((bars.max.x - m.pos[0]) / 1.25)) : -1; if (on >= 0 && on !== note) env.stage.onDecor?.('note', m.pos, on); note = on; } };
   },
   pieces: { mover, prop, crystal, goal },
+  ball: { rim: 0.25, lift: 0.8, stain: 2, second: 0xe0103a, floor: 0.4 }, // on pale warm wood: a deep ruby, both ribbons red
 };

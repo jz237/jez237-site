@@ -83,5 +83,15 @@ No downloaded assets or photos; everything is modelled and shaded in code. No re
 `sim.writeFrame(Float32Array)`: [t, then 10 floats per entity: px py pz qx qy qz qw a b c] for marbles, movers, props, actors in order.
 marble a=MODE b=grounded c=speed; mover a=solid 0..1 b=shake; actor a=mode b=param c=scale. The view and replays use only frames.
 Events from `sim.drain()`: {type,t,...}: start impact{i,pos,speed,mat,kind,normal} land{drop} bounce boost{dir} launch{to,dur} crystal{k} checkpoint{k}
-death{cause:fall|shatter|ink|void|gulp|laser, vel} respawn dizzy goal{time,left,first} done failed tick{left} timeup time{s,why} squash steelie clash
+death{cause:fall|shatter|ink|void|gulp|laser, vel, again} respawn{pos, again, shown} dizzy goal{time,left,first} done failed tick{left} timeup time{s,why} squash steelie clash
 steelieFall hop gust blink{on} crack crumble award{points,group}.
+`again` counts how often in a row a marble has come back at this very place before; `respawn.shown` marks one that was put there without a fall.
+
+## Help, the clock and what is paid for
+- `sim.show(m)` lends a marble to the toymaker, `sim.unshow(m)` gives it back: everything named in `OWN` (sim.mjs) as it was, at its safe place. Meanwhile the
+  machinery goes on, the clock stands still (`sim.heldFor` adds up those seconds, a race lasted `finishT - heldFor`), and the marble wins nothing: whatever new
+  thing gives points, seconds or marks must check `m.shown`. `Guide` in pilot.mjs drives it; anything a marble has earned that is kept on the marble belongs in `OWN`.
+- `opt.carry` says how many of the seconds on the clock were brought along from earlier courses. At the finish `m.left` is what remains, `m.paid` what was saved
+  on this course; only `m.paid` gives points.
+- Whether a run may stand on a shared board is decided once, at the start of a race: `session.board`. Every new kind of help must clear it, because the World
+  ranking (`Ranks.count()` in `src/ui/ranking.mjs`) counts exactly the solo runs that have it, and nobody can check that later.

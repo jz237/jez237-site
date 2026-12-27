@@ -57,17 +57,21 @@ window.drive = async (au, seconds, fn) => {
   while (performance.now() - t0 < seconds * 1000) { await wait(16); const n = performance.now(); au.update({ dt: (n - last) / 1000, listener: L, ...fn((n - t0) / 1000, (n - last) / 1000) }); last = n; }
 };
 
-window.runAll = async (base) => {
+const hushed = (au) => { au.setVolumes({ music: 0, voice: 0 }); au.n.amb.gain.value = 0; au.n.amb.gain._v = 0; au.n.amb.disconnect(); };   // only the effects are left
+// half 'steady': music, pause, mute, rolling; half 'events': every event, the voice, the worlds, the last ten seconds
+window.runHalf = async (base, half) => {
   const R = {}, au = new GameAudio({ base });
   au.update({ dt: 0.016, marbles: [], listener: L }); au.event({ type: 'boost' }); au.ui('ui_ok'); au.say('go'); au.level();   // before unlock: harmless
   au.setVolumes({ master: 1, music: 0.7, sfx: 1, voice: 1 }); au.preload('workbench'); await au.world('workbench');
   R.unlocked = await au.unlock(); await au.unlock(); await au.worldReady; await wait(1500);
   const rec = tap(au); await wait(1500);
+  const end = () => { R.errors = au.errors; R.failed = au.failed || []; R.offline = au.offline || null; R.shotsLeft = au._shots.size; rec.take(); au.dispose(); return R; };
+  if (half === 'steady') {
   R.musicDb = db(rms(rec.take()));
   au.setPaused(true); await wait(700); rec.take(); await wait(900); R.pausedDb = db(rms(rec.take())); au.setPaused(false); await wait(400);
   au.setMuted(true); await wait(400); rec.take(); await wait(400); R.mutedDb = db(rms(rec.take())); au.setMuted(false);
 
-  au.setVolumes({ music: 0, voice: 0 }); au.n.amb.gain.value = 0; au.n.amb.gain._v = 0; au.n.amb.disconnect(); await wait(400);
+  hushed(au); await wait(400);
   R.roll = {};
   for (const fam of ['wood', 'metal', 'porcelain', 'paper', 'candy', 'glass', 'snow']) {
     R.roll[fam] = [];
@@ -78,7 +82,10 @@ window.runAll = async (base) => {
   }
   const air = () => ({ marbles: [{ pos: [0, 5, 0], speed: 5, grounded: false, mat: 'floor', alive: true }] });
   await drive(au, 0.4, air); await wait(300); rec.take(); await drive(au, 0.5, air); R.airDb = db(rms(rec.take()));
+  return end();
+  }
 
+  hushed(au);
   R.events = {}; await wait(1200);
   for (const e of EVENTS) { rec.take(); au.event({ i: 0, pos: [0, 0, 0], ...e }, { demo: true }); await wait(330); const d = rec.take(); (R.events[[e.type, e.mat, e.kind, e.cause].filter(Boolean).join('/')]) = db(peak(d)); }
   R.decor = {}; await wait(800);                                               // the railway: heard once, held back when asked again at once, silent far away, unknown names harmless
@@ -107,9 +114,8 @@ window.runAll = async (base) => {
   au._setHurry(true); await wait(3200);
   au.play = play; R.beats = beats; R.rate = au._track.src.playbackRate.value;
   // clock model against the audio thread
-  R.pos = au._track.pos; R.errors = au.errors; R.failed = au.failed || []; R.offline = au.offline || null; R.shotsLeft = au._shots.size;
-  rec.take(); au.dispose();
-  return R;
+  R.pos = au._track.pos;
+  return end();
 };
 
 // a little run for the ears and the spectrogram: ramps, seams, a jump, knocks, a crystal, a fall
