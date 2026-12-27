@@ -14,7 +14,7 @@ struct Uni {
   er: vec4f,     // updraft, ash, heat, burst divergence
   jit: vec4f,    // current xy, previous xy (ndc)
   bolt: vec4f,   // xyz, intensity
-  shock: vec4f,  // radius, strength, -, -
+  shock: vec4f,   // blast shell radius, strength; zw how far the wind has carried things, km
   surge: vec4f,  // rate, radius, heat, dirangle
   coll: vec4f,   // collapse rate, collapse radius, tsunami radius, tsunami strength
   brush: vec4f,  // mode, radius, strength, visible
@@ -24,10 +24,15 @@ struct Uni {
   vents: array<vec4f, 8>, // x, z, rate, radius
   bombs: array<vec4f, 16>, // xyz, strength
   pl: array<vec4f, 3>, // planet view: flash, time, front arc, - | vent direction, vent activity | front activity, plume height, plume width, plume amount
+  aft: vec4f,    // planet, long after: age 0..1, -, -, -
+  town: vec4f,   // evacuation seconds, camera is in the streets, storm 0..1, old shoreline shown
+  probe: vec4f,  // where the street camera stands x, z | planet map tile, tiles; w mud is running
+  lit: vec4f,    // lava meeting the sea: x, z, blast strength, evacuation direction
 };
 const PI = 3.14159265;
 const L = 16.0; const BX = 14.0; const BY = 10.0;
 fn huv(p: vec2f) -> vec2f { return p / L + 0.5; }
+const TOWNC = vec2f(2.45, 3.75); const TOWNW = 1.6; const TOWNH = 0.024;
 fn g3(p: vec3f) -> vec3f { return vec3f(p.x / BX + 0.5, p.y / BY, p.z / BX + 0.5); }
 fn sat(x: f32) -> f32 { return clamp(x, 0.0, 1.0); }
 fn pcg3(p: vec3u) -> vec3u {
@@ -68,5 +73,6 @@ struct FV { @builtin(position) pos: vec4f, @location(0) uv: vec2f };
   o.pos = vec4f(p * 2.0 - 1.0, 0.0, 1.0); o.uv = vec2f(p.x, 1.0 - p.y); return o;
 }
 fn wpos(uv: vec2f, z: f32) -> vec3f { let q = U.ivp * vec4f(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0, z, 1.0); return q.xyz / q.w; }
-fn raydir(uv: vec2f) -> vec3f { return normalize(wpos(uv, 1.0) - U.cam.xyz); }
+// aim well beyond the near plane: up close, rounding would make the view shiver
+fn raydir(uv: vec2f) -> vec3f { return normalize(wpos(uv, 0.004) - U.cam.xyz); }
 `;

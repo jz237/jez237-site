@@ -13,6 +13,21 @@ fn warp(n: vec3f) -> f32 { let a = textureSampleLevel(tNo, sR, n * 0.31 + 0.13, 
 fn arc(n: vec3f) -> f32 { return acos(clamp(dot(n, U.pl[1].xyz), -1.0, 1.0)); }
 `;
 
+// The long afterwards. U.aft.x runs 0..1 over a logarithmic clock, from nine hours to a million years; everything here is a function of it, so time can be dragged both ways
+const AFTER = /* wgsl */`
+struct Aft { y: f32, veil: f32, cold: f32, heat: f32, sea: f32, kill: f32, grow: f32, ash: f32, city: f32 };
+fn after() -> Aft {
+  var a: Aft; let x = U.aft.x; let y = x * 9.0 - 3.0; a.y = y; a.city = 1.0; a.heat = 1.0; a.ash = 1.0; if (x <= 0.0) { return a; }
+  a.veil = smoothstep(-2.8, -1.8, y) * (1.0 - smoothstep(0.2, 1.3, y)); a.cold = smoothstep(-1.5, 0.3, y) * (1.0 - smoothstep(1.4, 3.1, y)); a.heat = 1.0 - smoothstep(-2.6, 1.0, y); a.ash = 1.0 - smoothstep(-2.4, -0.8, y);
+  a.sea = smoothstep(1.0, 3.0, y); a.kill = smoothstep(-2.2, -0.2, y); a.grow = smoothstep(1.9, 5.7, y); a.city = mix(1.0, 0.03, smoothstep(-2.2, -0.2, y)) + 0.30 * smoothstep(1.8, 4.8, y); return a;
+}
+// at one place: x ice cover, y plant cover, z sea back in the burnt basin (deepest parts first)
+fn heal(a: Aft, n: vec3f, h: f32, burn: f32, into: f32, k: vec2f) -> vec3f {
+  let lat = abs(n.y) + (k.x - 0.5) * 0.24 + max(h, 0.0) * 1.0; let edge = mix(0.93, 0.24, a.cold); let ice = smoothstep(edge, edge + 0.07, lat) * smoothstep(0.0, 0.05, a.cold);
+  let far = burn * (0.22 + 0.42 * max(into, 0.0)) + (k.y - 0.5) * 0.55 + 0.15; let green = max(1.0 - a.kill, smoothstep(0.0, 0.22, a.grow * 1.45 - far)) * (1.0 - ice); return vec3f(ice, green, smoothstep(0.0, 0.10, a.sea * 1.3 - 0.20 + clamp(-h, 0.0, 0.2) * step(0.001, a.sea)));
+}
+`;
+
 // once: height, moisture, city density, weather clouds
 export const PMAP = PC + /* wgsl */`
 fn n3(p: vec3f) -> f32 {
@@ -23,7 +38,7 @@ fn n3(p: vec3f) -> f32 {
 fn fbm(p0: vec3f, o: i32) -> f32 { var p = p0; var a = 0.5; var s = 0.0; for (var i = 0; i < o; i++) { s += a * n3(p); p = p.yzx * 2.03 + 11.7; a *= 0.52; } return s; }
 fn ridge(p0: vec3f, o: i32) -> f32 { var p = p0; var a = 0.5; var s = 0.0; for (var i = 0; i < o; i++) { s += a * (1.0 - abs(n3(p)) * 2.2); p = p.zxy * 2.1 + 5.3; a *= 0.5; } return s; }
 @compute @workgroup_size(8, 8) fn main(@builtin(global_invocation_id) id: vec3u) {
-  let dim = vec2f(textureDimensions(o2)); let n = uvd((vec2f(id.xy) + 0.5) / dim);
+  let px = id.xy + vec2u(0u, u32(U.probe.z) * 16u); let dim = vec2f(textureDimensions(o2)); let n = uvd((vec2f(px) + 0.5) / dim);
   let w = vec3f(fbm(n * 1.7 + 3.1, 4), fbm(n * 1.7 + 17.3, 4), fbm(n * 1.7 + 31.9, 4));
   let base = fbm(n * 1.55 + w * 1.5 + SEED, 7) + fbm(n * 6.0 + 40.0, 5) * 0.16; let mt = max(ridge(n * 5.0 + w * 2.0, 6) - 0.62, 0.0);
   // the island sits in open sea, with coasts close enough to matter
@@ -36,7 +51,7 @@ fn ridge(p0: vec3f, o: i32) -> f32 { var p = p0; var a = 0.5; var s = 0.0; for (
   // weather: warped bands with cyclones curling out of the mid latitudes
   let s = vec3f(n.x, n.y * 2.3, n.z); let q = vec3f(fbm(s * 2.1 + 5.0, 5), fbm(s * 2.1 + 25.0, 5), fbm(s * 2.1 + 45.0, 5));
   let cloud = clamp(fbm(s * 2.6 + q * 2.6, 7) * 2.3 + 0.16 + 0.22 * cos(n.y * 9.0) * 0.5, 0.0, 1.0);
-  textureStore(o2, id.xy, vec4f(h, moist, city, cloud));
+  textureStore(o2, px, vec4f(h, moist, city, cloud));
 }`;
 
 export const PSIM = PC + WARP + /* wgsl */`
@@ -62,14 +77,16 @@ export const PSIM = PC + WARP + /* wgsl */`
 }`;
 
 // area-weighted sums, scaled to integers
-export const PSTATS = PC + /* wgsl */`
+export const PSTATS = PC + WARP + AFTER + /* wgsl */`
 @compute @workgroup_size(8, 8) fn main(@builtin(global_invocation_id) id: vec3u) {
-  let n = vec2f(textureDimensions(tS)); let uv = (vec2f(id.xy) + 0.5) / n; if (uv.y > 1.0) { return; } let s = textureLoad(tS, vec2i(id.xy), 0); let m = textureSampleLevel(tM, sL, uv, 0.0); let w = sin(uv.y * PI) * 4096.0;
+  let n = vec2f(textureDimensions(tS)); let uv = (vec2f(id.xy) + 0.5) / n; if (uv.y > 1.0) { return; } let s = textureLoad(tS, vec2i(id.xy), 0); let m = textureSampleLevel(tM, sL, uv, 0.0); let w = sin(uv.y * PI) * 4096.0; let A = after();
   atomicAdd(&st[0], u32(w)); atomicAdd(&st[1], u32(w * smoothstep(0.4, 0.6, s.y))); atomicAdd(&st[2], u32(w * smoothstep(0.10, 0.25, s.z)));
-  atomicAdd(&st[3], u32(w * m.z)); atomicAdd(&st[4], u32(w * m.z * (1.0 - s.y) * smoothstep(0.75, 0.35, s.z)));
+  atomicAdd(&st[3], u32(w * m.z)); atomicAdd(&st[4], u32(w * m.z * (1.0 - s.y) * smoothstep(0.75, 0.35, s.z * A.ash) * A.city));
+  let p = uvd(uv); let H = heal(A, p, m.x, s.y, U.pl[0].z - arc(p) - warp(p), vec2f(textureSampleLevel(tNo, sR, p * 1.3, 0.0).z, textureSampleLevel(tNo, sR, p * 4.0, 0.0).w)); let land = step(0.0, m.x); let polar = smoothstep(0.90, 0.95, abs(p.y));
+  atomicAdd(&st[5], u32(w * max(H.x, polar))); atomicAdd(&st[6], u32(w * land * min(H.y, select(1.0 - s.y, 1.0, A.grow > 0.0)) * (1.0 - polar))); atomicAdd(&st[7], u32(w * land * (1.0 - polar)));
 }`;
 
-export const PDRAW = FULLVS + PC + WARP + /* wgsl */`
+export const PDRAW = FULLVS + PC + WARP + AFTER + /* wgsl */`
 override STEPS: i32 = 60; override TAPS: i32 = 2;
 struct PO { @location(0) c: vec4f, @builtin(frag_depth) z: f32 };
 fn sph(o: vec3f, d: vec3f, r: f32) -> vec2f { let b = dot(o, d); let h = b * b - dot(o, o) + r * r; if (h < 0.0) { return vec2f(1e9, -1e9); } let s = sqrt(h); return vec2f(-b - s, -b + s); }
@@ -93,7 +110,7 @@ fn plume(th: f32, h: f32) -> vec2f {
 }
 // ash at p: x density, y distance to anything interesting. Noise pushes the cloud tops in and out, so they catch light and cast shade.
 fn ashAt(p: vec3f, fine: bool) -> vec2f {
-  let r = length(p); let n = p / r; let h = r - 1.0; let s = textureSampleLevel(tS, sR, duv(n), 0.0); let th = arc(n); let F = U.pl[0].z; let live = U.pl[2].x; let tw = th + warp(n) * smoothstep(0.0, 0.35, F);
+  let r = length(p); let n = p / r; let h = r - 1.0; var s = textureSampleLevel(tS, sR, duv(n), 0.0); if (U.aft.x > 0.0) { s.z *= after().ash; } let th = arc(n); let F = U.pl[0].z; let live = U.pl[2].x; let tw = th + warp(n) * smoothstep(0.0, 0.35, F);
   let wall = 0.060 * exp(-sq((tw - F + 0.045) / 0.042)) * live * smoothstep(0.03, 0.2, F); let load = sat((s.z - 0.16) * 0.95 + wall * 14.0); let top = 0.006 + 0.036 * load + wall; let pl = plume(th, h);
   let gap = max(min(h - top, pl.y), 0.0); let a1 = 1.0 - h / top; if (a1 <= 0.0 && pl.x <= 0.0) { return vec2f(0.0, gap); }
   let dr = vec3f(U.pl[0].y * 0.0022, 0.0, U.pl[0].y * 0.0012); let inP = pl.x > 0.0 && pl.x > a1 * load * 0.7;
@@ -106,7 +123,7 @@ fn ashAt(p: vec3f, fine: bool) -> vec2f {
 
 struct Sf { c: vec3f, e: vec3f };
 fn ground(n: vec3f, rd: vec3f, t: f32, S: vec3f) -> Sf {
-  var o: Sf; let uv = duv(n); let m = textureSampleLevel(tM, sR, uv, 0.0); let s = textureSampleLevel(tS, sR, uv, 0.0); let e = 1.6 / vec2f(textureDimensions(tM)); let F = U.pl[0].z; let live = U.pl[2].x; let th = arc(n); let wr = warp(n) * smoothstep(0.0, 0.35, F); let tw = th + wr;
+  var o: Sf; let uv = duv(n); let m = textureSampleLevel(tM, sR, uv, 0.0); var s = textureSampleLevel(tS, sR, uv, 0.0); let A = after(); let dust = s.z; s.x *= A.heat; s.w *= 1.0 - smoothstep(-3.0, -2.2, A.y) * step(0.0001, U.aft.x); s.z *= A.ash; let e = 1.6 / vec2f(textureDimensions(tM)); let F = U.pl[0].z; let live = U.pl[2].x; let th = arc(n); let wr = warp(n) * smoothstep(0.0, 0.35, F); let tw = th + wr;
   let ex = normalize(cross(vec3f(0.0, 1.0, 0.0), n) + vec3f(1e-5, 0.0, 0.0)); let ny = cross(n, ex); let cl = max(sqrt(1.0 - n.y * n.y), 0.1);
   let hx = max(textureSampleLevel(tM, sR, uv + vec2f(e.x / cl, 0.0), 0.0).x, 0.0) - max(textureSampleLevel(tM, sR, uv - vec2f(e.x / cl, 0.0), 0.0).x, 0.0); let hy = max(textureSampleLevel(tM, sR, uv - vec2f(0.0, e.y), 0.0).x, 0.0) - max(textureSampleLevel(tM, sR, uv + vec2f(0.0, e.y), 0.0).x, 0.0);
   let a = N(n * 2.3); let d1 = N(n * 7.0 + 0.2); let d2 = N(n * 19.0); let d3 = N(n * 47.0 + 0.6);
@@ -118,23 +135,26 @@ fn ground(n: vec3f, rd: vec3f, t: f32, S: vec3f) -> Sf {
   var g = mix(vec3f(0.035, 0.075, 0.022), vec3f(0.34, 0.24, 0.13), dry); g = mix(g, vec3f(0.115, 0.115, 0.065), smoothstep(0.52, 0.78, lat) * (1.0 - dry)); g = mix(g, vec3f(0.20, 0.17, 0.14), smoothstep(0.10, 0.22, m.x)); g *= 0.72 + 0.62 * d2.x + fine * 0.5; g = mix(g, vec3f(0.78, 0.82, 0.88), smoothstep(0.86, 0.95, lat + fine * 0.06));
   let shelf = smoothstep(-0.045, 0.0, m.x); var sea = mix(vec3f(0.004, 0.014, 0.036), vec3f(0.012, 0.060, 0.068), shelf * shelf * shelf); let ice = smoothstep(0.90, 0.95, abs(n.y) + (d1.x - 0.5) * 0.16); sea = mix(sea, vec3f(0.62, 0.70, 0.78), ice);
   // weather, blown away at the front, and its shadow
-  let cu = duv(normalize(n + S * 0.006)); let clr = 1.0 - smoothstep(0.12, -0.02, tw - F); let wc = N(n * 5.0 + 0.3); let cm = m.w + (wc.y - 0.5) * 0.30 + (d2.y - 0.5) * 0.16; let cloud = smoothstep(0.34, 0.78, cm) * clr; let csh = smoothstep(0.46, 0.9, textureSampleLevel(tM, sR, cu, 0.0).w + (wc.y - 0.5) * 0.3) * clr;
-  let ashS = exp(-s.z * 1.3 * smoothstep(-0.05, 0.3, mu)); let lit = sun * (1.0 - csh * 0.62) * ashS; var alb = mix(sea, g, land);
-  let burn = s.y; alb = mix(alb, vec3f(0.022, 0.018, 0.016) * (0.6 + d2.x), burn); alb = mix(alb, vec3f(0.17, 0.15, 0.135), sat(s.z * 0.55) * (1.0 - burn) * 0.6); // ash fall greys what survives
+  let cu = duv(normalize(n + S * 0.006)); let hl = heal(A, n, m.x, s.y, F - tw, vec2f(N(n * 1.3).z, N(n * 4.0).w)); let clr = max(1.0 - smoothstep(0.12, -0.02, tw - F), smoothstep(0.3, 0.9, A.sea)); let wc = N(n * 5.0 + 0.3); let cm = m.w + (wc.y - 0.5) * 0.30 + (d2.y - 0.5) * 0.16; let cloud = smoothstep(0.34, 0.78, cm) * clr; let csh = smoothstep(0.46, 0.9, textureSampleLevel(tM, sR, cu, 0.0).w + (wc.y - 0.5) * 0.3) * clr;
+  let ashS = exp(-s.z * 1.3 * smoothstep(-0.05, 0.3, mu)); let lit = sun * (1.0 - csh * 0.62) * ashS * mix(1.0, 0.13, A.veil); var burn = s.y;
+  // dead ground, then whatever has crept back over it; old lava stays dark longest
+  let soil = mix(vec3f(0.115, 0.092, 0.070), vec3f(0.050, 0.046, 0.044), s.y) * (0.65 + 0.7 * d2.x + fine * 0.4); g = mix(soil, g, hl.y * (1.0 - 0.55 * s.y * smoothstep(0.42, 0.62, d1.w * 0.6 + d2.z * 0.4))); var alb = mix(sea, g, land); burn *= 1.0 - max(mix(hl.z, 0.0, land), land * smoothstep(0.0, 0.05, A.grow)); alb = mix(alb, vec3f(0.022, 0.018, 0.016) * (0.6 + d2.x), burn); alb = mix(alb, vec3f(0.17, 0.15, 0.135), sat((s.z + dust * (1.0 - A.ash) * (1.0 - A.sea)) * 0.55) * (1.0 - burn) * 0.6 * mix(1.0, land, 1.0 - A.ash)); alb = mix(alb, mix(vec3f(0.60, 0.66, 0.73), vec3f(0.76, 0.80, 0.85), land) * (0.80 + 0.30 * d2.x) * mix(1.0, 0.72, A.veil), hl.x * (1.0 - burn * 0.6 * A.heat)); burn = max(burn, hl.x); // ice hides the sun's glint too // ash fall greys what survives
   let amb = vec3f(0.055, 0.085, 0.15) * smoothstep(-0.12, 0.35, mu) + vec3f(0.0009, 0.0012, 0.0022); var c = alb * (lit * max(dot(nn, S), 0.0) + amb * U.sunc.w);
   // sun on water
   let wv = normalize(n + (d3.xyz - 0.5) * 0.045 + (d2.zxy - 0.5) * 0.03); let H = normalize(S - rd); let nh = max(dot(wv, H), 0.0); let fr = 0.02 + 0.98 * pow(1.0 - max(dot(n, -rd), 0.0), 5.0); c += lit * (1.0 - land) * (1.0 - ice) * (1.0 - burn) * (pow(nh, 260.0) * 2.4 + pow(nh, 34.0) * 0.10) * (0.25 + fr) * step(0.0, mu);
   // the wave outruns the fire across open sea
   let tz = tw - F - 0.075 - 0.05 * smoothstep(0.2, 1.4, F); let wave = (exp(-sq(tz / 0.007)) + 0.40 * exp(-sq((tz + 0.026) / 0.006)) + 0.22 * exp(-sq((tz + 0.048) / 0.006))) * smoothstep(0.03, 0.15, F) * live * (1.0 - burn); c = mix(c, vec3f(0.62, 0.72, 0.78) * (lit * max(mu, 0.0) * 0.5 + amb * 0.6 + 0.0008), sat(wave * (0.45 + d2.x)) * (1.0 - land)); c *= 1.0 - 0.5 * land * sat(wave);
   let cw = vec3f(0.80, 0.82, 0.86) * (sun * ashS * max(mu * 0.85 + 0.10, 0.0) * 0.55 + amb * 1.5); c = mix(c, cw, cloud * 0.92);
+  // soot and dust shut the sky from pole to pole
+  if (A.veil > 0.0) { let vs = N(vec3f(n.x, n.y * 2.2, n.z) * 1.1 + 0.4); let vt = N(vec3f(n.x, n.y * 1.8, n.z) * 3.1 + vs.xyz * 0.35); let vk = smoothstep(0.30, 0.62, vs.w * 0.6 + vt.z * 0.4); c = mix(c, vec3f(0.215, 0.172, 0.138) * (0.45 + 0.85 * vk) * (sun * max(mu * 0.8 + 0.12, 0.0) * 0.42 + amb * 0.7), A.veil * (0.62 + 0.33 * vk)); }
   // molten crust: plates darken first, the seams between them stay open
   let k1 = 1.0 - abs(d1.z * 2.0 - 1.0) * 2.4; let k2 = 1.0 - abs(d2.w * 2.0 - 1.0) * 2.2; let k3 = 1.0 - abs(N(n * 3.1 + d1.xyz * 0.05).w * 2.0 - 1.0) * 5.0; let crack = max(max(k1 * 0.85, k2 * 0.72), k3) + (d3.x - 0.5) * 0.35; let wet = 1.0 - 0.22 * (1.0 - land);
   let T = pow(max(s.x, 0.0), 0.6) * (0.28 + 1.0 * sat(crack)) * wet; var em = bb(min(T, 1.05)) * smoothstep(0.02, 0.25, s.x) * 0.75; let pit = smoothstep(0.075, 0.02, th + (d1.x - 0.5) * 0.03) * U.pl[1].w * smoothstep(0.0, 0.04, F); em += bb(0.55 + 0.45 * sat(crack)) * pit * 1.3;
   em += vec3f(1.0, 0.27, 0.045) * s.w * land * (smoothstep(0.50, 0.74, d3.y) * 2.0 + smoothstep(0.55, 0.85, d2.y) * 0.5) * 0.8;
   em += vec3f(1.0, 0.55, 0.22) * exp(-sq((tw - F) / 0.011)) * live * 3.2 * smoothstep(0.02, 0.1, F);
   // city lights
-  let night = smoothstep(0.03, -0.12, mu); let gl = h3(vec3u(bitcast<vec3u>(vec3i(floor(n * 330.0))) + 7777u)); let pt = step(1.0 - m.z * 0.62, gl.x) * (0.35 + gl.y); em += vec3f(1.0, 0.66, 0.32) * (pt * 0.75 + m.z * m.z * 0.11) * night * (1.0 - burn) * smoothstep(0.75, 0.35, s.z) * (1.0 - cloud * 0.75) * land;
-  o.c = c; o.e = em * mix(1.0, 0.30, cloud); return o;
+  let night = smoothstep(0.03, -0.12, mu); let gl = h3(vec3u(bitcast<vec3u>(vec3i(floor(n * 330.0))) + 7777u)); let pt = step(1.0 - m.z * 0.62, gl.x) * (0.35 + gl.y); em += vec3f(1.0, 0.66, 0.32) * (pt * 0.75 + m.z * m.z * 0.11) * night * (1.0 - burn) * smoothstep(0.75, 0.35, s.z) * (1.0 - cloud * 0.75) * land * step(gl.z, A.city * 1.01) * (1.0 - A.veil * 0.6) * (1.0 - s.y);
+  o.c = c; o.e = em * mix(1.0, 0.30, cloud) * (1.0 - 0.72 * A.veil); return o;
 }
 
 @fragment fn fs(i: FV) -> PO {
@@ -162,14 +182,14 @@ fn ground(n: vec3f, rd: vec3f, t: f32, S: vec3f) -> Sf {
       let tr = exp(-a.x * 150.0 * ds); acc += T * (1.0 - tr) * L * dust; T *= tr; t += ds;
     }
   }
-  col = col * T + acc;
+  col = col * T + acc; let A = after();
 
   // air: single scattering through the shell, over the ash
   let as_ = sph(ro, rd, 1.0 + AT);
   if (as_.y > 0.0) {
     let t0 = max(as_.x, 0.0); let t1 = min(as_.y, tmax); let nS = 14; let ds = (t1 - t0) / f32(nS); var tr = vec3f(1.0); var sc = vec3f(0.0); let c0 = dot(rd, S); let ph = 0.0597 * (1.0 + c0 * c0); let mi = hgp(c0, 0.76);
     for (var k = 0; k < nS; k++) {
-      let p = ro + rd * (t0 + (f32(k) + jt) * ds); let r = length(p); let n = p / r; let h = max(r - 1.0, 0.0); let de = exp(-h / HR); let s = textureSampleLevel(tS, sR, duv(n), 0.0); let haze = sat(s.z * 0.5) * exp(-h / 0.02) * 0.45;
+      let p = ro + rd * (t0 + (f32(k) + jt) * ds); let r = length(p); let n = p / r; let h = max(r - 1.0, 0.0); let de = exp(-h / HR); var s = textureSampleLevel(tS, sR, duv(n), 0.0); if (U.aft.x > 0.0) { s = vec4f(s.x * A.heat, s.y * (1.0 - max(A.sea, A.cold)), max(s.z * A.ash, A.veil * 1.1), s.w); } let haze = sat(s.z * 0.5) * exp(-h / 0.02) * 0.45;
       let BS = BETA * mix(vec3f(1.0), vec3f(0.42, 0.26, 0.17), sat(s.z * 0.9 + s.y * 0.92)); let ex_ = (BS * de + vec3f(1.1, 1.3, 1.5) * haze * 0.55) * ds; let sl = U.sunc.rgb * sunAt(dot(n, S), h) * mix(vec3f(1.0), vec3f(1.0, 0.62, 0.36), haze); sc += tr * ds * sl * (BS * de * ph + vec3f(0.62, 0.42, 0.27) * (haze * 0.40 + de * 0.30) * (mi * 0.7 + 0.03)) * 2.6;
       sc += tr * ds * bb(0.35 + 0.5 * s.x) * s.x * de * 0.35; tr *= exp(-ex_);
     }

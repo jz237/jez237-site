@@ -1,4 +1,5 @@
 import { Engine, TIERS, TOWN, VENT } from './engine.js';
+import { SPOTS, TOWNDIR, OUT, pierAt, houseSize } from './town.js';
 import { Sound } from './audio.js';
 import { clamp, mix, smooth, norm, cross, sub } from './gpu.js';
 
@@ -25,16 +26,17 @@ const NOTES = {
 const TOOLS = { orbit: -1, raise: 0, dig: 1, lava: 2, cool: 3, vent: 4 };
 
 const st = {
-  time: 0, speed: 1, paused: false, style: 'rest', p: { ...STYLES.rest }, hour: 16.7, hourAuto: true, wind: [0.42, -0.10], rain: 0,
+  time: 0, speed: 1, paused: false, style: 'rest', p: { ...STYLES.rest }, hour: 16.7, hourAuto: true, wind: [0.42, -0.10], drift: [0, 0], rain: 0,
   shock: [0, 0], coll: [0, 0.6, 0, 0], surge: 0, surgeDir: 1, kick: 0, burst: 0, bolt: [0, 3, 0, 0], boltT: 0, fissures: [], bombs: [], shake: 0, tremor: 0.1,
   tool: 'orbit', brushR: 0.24, story: true, cinema: !reduced, script: null, defend: null, visc: 1, cool: 1, homes0: 0, next: 0, exposure: 1, clear: 0, calm: 99, since: 0, vent: [0, 2.0, 0], doom: null, globe: null, flash: 0,
+  town: null, evac: 0, evacDir: 1, turn: 1, wet: 0, storm: 0, mudT: 0, lit: [0, 0, 0], litT: 1, blanket: 0, coast: false, surgeT: 99, adapt: 0,
 };
 const cam = { az: 1.95, el: 0.10, dist: 10.5, tx: 0, ty: 1.55, tz: 0, fov: 0.62, g: null }; cam.g = { ...cam };
 const mouse = { x: 0.5, y: 0.5, down: false, sculpt: false, over: false }, ptr = new Map();
 let eng, snd = new Sound(), started = false, last = 0, fps = 60, acc = 0, ui = true;
 
 // ------------------------------------------------------------------ events
-const dist = () => st.globe ? 2.5 : Math.hypot(...sub(eye(), st.vent));
+const dist = () => st.globe ? 2.5 : Math.hypot(...sub(st.town ? [st.town.x, 0.04, st.town.z] : eye(), st.vent));
 function blast(k = 1) {
   st.shock = [0.12, Math.min(1.5, 0.75 * k)]; st.kick = Math.max(st.kick, k); st.shake = Math.max(st.shake, 0.7 * k); st.burst = Math.max(st.burst, k); st.tremor = 1.4;
   snd.play('blast', 0.9 * k, 1.05 - 0.22 * Math.min(k, 2), dist()); if (k > 0.8) snd.play('rockfall', 0.5, 0.9, dist() + 3);
@@ -44,11 +46,16 @@ function launchBomb(k) {
   if (st.bombs.length >= 16) st.bombs.shift(); const a = rnd(0, 6.283), sp = rnd(0.75, 1.45) * (0.75 + 0.3 * k), out = rnd(0.15, 0.62);
   st.bombs.push({ p: [st.vent[0], st.vent[1] + 0.1, st.vent[2]], v: [Math.cos(a) * sp * out, sp, Math.sin(a) * sp * out], t: 0 });
 }
-function collapseColumn(k = 1) { st.surge = Math.max(st.surge, k); st.surgeDir = rnd(0, 6.283); snd.play('surge', 0.9, 0.8, dist()); }
-function lightning() {
+// someone standing in the town gets the avalanche that comes their way
+function collapseColumn(k = 1) { st.surge = Math.max(st.surge, k); st.surgeDir = st.town ? TOWNDIR + rnd(-0.12, 0.12) : rnd(0, 6.283); if (st.surgeT > 25) st.surgeT = 0; snd.play('surge', 0.9, 0.8, dist()); }
+// lava reaching the sea goes off like a kettle
+function seaBlast() { const e = eng.stats?.entry; if (!e) { st.litT = 0.6; return; } const k = rnd(0.55, 1) * Math.min(1, 0.35 + e[2] / 240); st.lit = [e[0], e[1], k]; st.litT = rnd(1.4, 4); const d = Math.hypot(...sub(st.town ? [st.town.x, 0, st.town.z] : eye(), [e[0], 0, e[1]])); snd.hiss(k, d); if (k > 0.7) snd.play('blast', 0.30 * k, 1.7, d); }
+function lightning(storm = false) {
   const h = rnd(0.5, 1.2 + st.p.up * 1.0), w = st.wind, v = st.vent; const spread = 0.18 + h * 0.16;
   const a = [v[0] + w[0] * h * 0.42 + rnd(-spread, spread), v[1] + h, v[2] + w[1] * h * 0.42 + rnd(-spread, spread)];
-  const cloud = Math.random() < 0.7, b = cloud ? [a[0] + rnd(-1, 1) * 0.9, a[1] + rnd(-0.8, 0.7), a[2] + rnd(-1, 1) * 0.9] : [v[0] + rnd(-0.6, 0.6), v[1] + 0.02, v[2] + rnd(-0.6, 0.6)];
+  const cloud = Math.random() < 0.7; let b = cloud ? [a[0] + rnd(-1, 1) * 0.9, a[1] + rnd(-0.8, 0.7), a[2] + rnd(-1, 1) * 0.9] : [v[0] + rnd(-0.6, 0.6), v[1] + 0.02, v[2] + rnd(-0.6, 0.6)];
+  // a rainstorm strikes from its own cloud base, anywhere over the island
+  if (storm) { const g = rnd(0, 6.283), r = 1.0 + 3.6 * Math.sqrt(Math.random()), x = Math.cos(g) * r, z = Math.sin(g) * r; a.splice(0, 3, x + rnd(-0.5, 0.5), 3.6, z + rnd(-0.5, 0.5)); b = [x, Math.max(0, eng.heightAt(x, z)), z]; }
   const seg = []; const grow = (p, q, width, br, depth) => {
     let pts = [p, q], amp = Math.hypot(...sub(q, p)) * 0.17; for (let i = 0; i < 5; i++) { const n = [pts[0]]; for (let j = 1; j < pts.length; j++) { const m = pts[j - 1].map((x, k) => (x + pts[j][k]) / 2 + rnd(-amp, amp)); n.push(m, pts[j]); } pts = n; amp *= 0.53; }
     for (let j = 1; j < pts.length && seg.length < 3900; j++) { seg.push(...pts[j - 1], width, ...pts[j], br); if (depth < 2 && Math.random() < 0.10) { const d = sub(pts[j], pts[j - 1]).map(x => x * rnd(6, 13) + rnd(-0.22, 0.22)); grow(pts[j], pts[j].map((x, k) => x + d[k]), width * 0.55, br * 0.5, depth + 1); } }
@@ -57,30 +64,37 @@ function lightning() {
   if (Math.random() < 0.65) snd.play('thunder', 0.5 * st.boltK, rnd(0.75, 1.25), dist());
 }
 function setStyle(k, user = true) {
-  if (user) { st.story = false; endDefend(); } if (st.globe) reset(false);
+  if (user) { st.story = false; endDefend(); $('#result').hidden = true; } if (st.globe) reset(false); if (st.doom && k !== 'doom') eng.closePlanet(); st.storm = 0;
   if (st.doom) st.fissures = []; st.doom = k === 'doom' ? { t: 0, n: 0, hit: 0, wait: 0 } : null; if (st.doom) { setTool('orbit'); st.fissures = []; toast('Something far bigger is rising'); }
   if (k === 'caldera') { st.script = { t: st.story ? -3.5 : 0, hit: false }; toast('The chamber is emptying'); } else { st.script = null; }
-  st.style = k; st.since = 0; st.next = 0.4; if (k === 'hawaii') st.fissures = [[0.50, 0.78, 0.030, 0.045, 0], [0.62, 1.00, 0.030, 0.04, 0]]; else if (k !== 'plinian' && k !== 'doom') st.fissures = st.fissures.filter(f => f[4]);
+  // Hawaiian: the last fissure opens near the shore, so the sea gets its share early
+  st.style = k; st.since = 0; st.next = 0.4; if (k === 'hawaii') st.fissures = [[0.50, 0.78, 0.030, 0.045, 0], [0.62, 1.00, 0.030, 0.04, 0], [3.55, 1.95, 0.026, 0.045, 0]]; else if (k !== 'plinian' && k !== 'doom') st.fissures = st.fissures.filter(f => f[4]);
   if (k === 'plinian') { blast(1.1); st.next = 16; } $$('#scale button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k)); $('#note').textContent = NOTES[k]; syncStory();
 }
 
 // ------------------------------------------------------------------ self-running story: afternoon, one long night, and a sunrise nobody sleeps through
 const STORY = [
   ['rest', 9, { hour: 16.7, az: 1.95, el: 0.055, dist: 11.5, ty: 1.35 }], ['stromb', 20, { hour: 17.72, az: 1.12, el: 0.16, dist: 7.2, ty: 1.7 }], ['hawaii', 34, { hour: 18.3, az: 0.98, el: 0.23, dist: 6.4, ty: 1.4 }],
-  ['vulcan', 24, { hour: 18.62, az: 1.75, el: 0.09, dist: 11.8, ty: 2.0 }], ['plinian', 44, { hour: 19.3, az: 1.28, el: 0.05, dist: 21, ty: 3.9, out: 8 }], ['caldera', 60, { hour: 30.28, az: 1.55, el: 0.13, dist: 20, ty: 3.4 }], ['rest', 22, { hour: 32.2, az: 0.9, el: 0.36, dist: 9.0, ty: 0.9 }],
+  ['vulcan', 24, { hour: 18.62, az: 1.75, el: 0.09, dist: 11.8, ty: 2.0 }], ['plinian', 46, { hour: 18.95, az: 1.28, el: 0.05, dist: 21, ty: 3.9, out: 8 }], ['caldera', 60, { hour: 30.28, az: 1.55, el: 0.13, dist: 20, ty: 3.4 }], ['rest', 22, { hour: 32.2, az: 0.9, el: 0.36, dist: 9.0, ty: 0.9 }],
 ];
-let si = 0, sT = 0;
+let si = 0, sT = 0, beat = false;
 function story(dt) {
-  if (st.story && started) { sT += dt; if (sT > STORY[si][1]) { sT = 0; si++; if (si >= STORY.length) { si = 0; reset(true); return; } setStyle(STORY[si][0], false); } }
+  if (!st.story) st.storm = 0;
+  if (st.story && started) { sT += dt; if (sT > STORY[si][1]) { sT = 0; si++; if (si >= STORY.length) { si = 0; reset(true); return; } if (st.town && !st.town.user) leaveTown(); setStyle(STORY[si][0], false); } storyBeat(); }
   if (st.cinema) { const s = st.doom ? { az: 1.32, el: 0.12, dist: 15, ty: 2.0 } : STORY[st.story ? si : Math.max(0, STORY.findIndex(x => x[0] === st.style))][2], t = st.time; const g = cam.g, k = 1 - Math.exp(-dt * 0.42); const portrait = innerWidth < innerHeight ? 1.45 : 1, o = s.out ? 1 - smooth(4, 16, st.since) : 0; // big columns: stay close until there is something to back away from
     g.az += (s.az + Math.sin(t * 0.045) * 0.34 - g.az) * k; g.el += (s.el + Math.sin(t * 0.07 + 1) * 0.028 - g.el) * k; g.dist += ((s.dist - o * (s.out || 0)) * portrait - g.dist) * k; g.tx += (0 - g.tx) * k; g.ty += (s.ty - o * 1.8 - g.ty) * k; g.tz += (0 - g.tz) * k; }
   if (st.hourAuto && started && st.story) { const d = STORY[si][2].hour - st.hour; st.hour += clamp(d * (1 - Math.exp(-dt * 0.42)), -3.0 * dt, 3.0 * dt); }
 }
-function syncStory() { $('#cinema').setAttribute('aria-pressed', st.cinema); $('#story').hidden = st.story; }
+// two scenes the island view cannot give: the avalanche seen from the pier, and the rain that comes after
+function storyBeat() {
+  const k = STORY[si][0]; if (sT < 7) beat = false; if (k === 'plinian' && st.cinema) { if (!beat && sT > 7 && sT < 8) { beat = true; if (!st.town) { enterTown('pier', false); st.next = 3.4; } } else if (st.town && !st.town.user && sT > 16.6) leaveTown(); }
+  if (si === STORY.length - 1) st.storm = 0.85 * smooth(1.5, 5, sT) * (1 - smooth(15, 19, sT));
+}
+function syncStory() { $('#cinema').setAttribute('aria-pressed', st.town ? !st.town.free : st.cinema); $('#story').hidden = st.story; }
 
 // ------------------------------------------------------------------ simulation step
 function step(dt) {
-  st.time += dt; const T = STYLES[st.style], p = st.p, k = 1 - Math.exp(-dt * 1.1);
+  st.time += dt; st.drift = st.drift.map((x, i) => x + st.wind[i] * dt); const T = STYLES[st.style], p = st.p, k = 1 - Math.exp(-dt * 1.1);
   for (const n in T) if (typeof T[n] === 'number') p[n] += (T[n] - p[n]) * k;
   st.next -= dt;
   if (st.next <= 0) {
@@ -95,6 +109,10 @@ function step(dt) {
     if (s.hit && s.t < 20) { st.coll[0] = 0.20; st.coll[1] = mix(0.55, 1.18, smooth(5, 17, s.t)); st.shake = Math.max(st.shake, 0.22); if (s.t > 10 && !s.b) { s.b = 1; blast(1.5); collapseColumn(0.5); } }
     if (s.t > 42 && !st.story) setStyle('rest', false);
   } else st.coll[0] = 0;
+  st.wet += (Math.max(st.rain, st.storm, st.defend?.storm || 0) - st.wet) * (1 - Math.exp(-dt * 0.7)); if (st.wet < 0.004 && !(st.rain || st.storm || st.defend?.storm)) st.wet = 0; if (st.wet > 0) st.mudT = 150; else st.mudT = Math.max(0, st.mudT - dt); st.surgeT += dt;
+  st.adapt += ((st.town ? 1.7 * smooth(0.1, 1.2, eng.stats?.at.ash || 0) : st.defend && (st.hour > 18.2 || st.hour < 6) ? 0.55 + 1.7 * st.wet : 0) - st.adapt) * (1 - Math.exp(-dt * 0.8)); // eyes get used to the dark under an ash cloud
+  st.lit[2] *= Math.exp(-dt * 2.1); if (st.lit[2] < 0.01) st.lit[2] = 0; st.litT -= dt; if (st.litT <= 0) seaBlast();
+  evacuate(dt); if (st.wet > 0.45 && Math.random() < dt * 0.22 * st.wet && st.boltT < -0.5) lightning(true);
   if (st.doom) doomStep(dt); else st.flash *= Math.exp(-dt * 1.6);
   if (eng.stats) st.vent[1] += (clamp(eng.heightAt(0.01, 0.01), 0.3, 2.6) - st.vent[1]) * Math.min(1, dt * 1.5);
   if (st.coll[3] > 0) { st.coll[2] += dt * 0.95; st.coll[3] = Math.max(0, st.coll[3] - dt * 0.055); }
@@ -107,7 +125,7 @@ function step(dt) {
 
 // ------------------------------------------------------------------ extinction: the island fails, then the view has to move to orbit
 function doomStep(dt) {
-  const d = st.doom; d.t += dt; if (!eng.hasPlanet && d.t > 5.8) { d.t = 5.8; d.wait += dt / st.speed; if (eng.planetFailed || d.wait > 30) { setStyle('caldera', false); toast('The planet view could not load'); return; } } // hold before the flash, never in it
+  const d = st.doom; d.t += dt; if (d.t > 0.4 && eng.hasPlanet) { eng.startPlanet(); d.map = eng.bakePlanet(d.t > 5.6 ? 6 : 1); } if (!d.map && d.t > 5.8) { d.t = 5.8; d.wait += dt / st.speed; if (eng.planetFailed || d.wait > 30) { setStyle('caldera', false); toast('The planet view could not load'); return; } } // hold before the flash, never in it
   st.shake = Math.max(st.shake, 0.10 + d.t * 0.09); st.tremor = Math.max(st.tremor, 0.5 + d.t * 0.12);
   if (d.n < 7 && d.t > 0.6 + d.n * 0.62) { const a = d.n * 2.4 + rnd(0, 0.5), r = 0.9 + d.n * 0.42; st.fissures.push([Math.cos(a) * r, Math.sin(a) * r, 0.05, 0.07, 1]); d.n++; snd.play('rockfall', 0.8, rnd(0.6, 0.9), 3); st.burst = Math.max(st.burst, 0.5); }
   if (d.hit === 0 && d.t > 3.4) { d.hit = 1; blast(1.7); collapseColumn(0.8); }
@@ -116,9 +134,9 @@ function doomStep(dt) {
 }
 const front = t => 1.60 * Math.min(1, (1 - Math.exp(-t / 12)) / (1 - Math.exp(-36 / 12)));
 let home = null, homeCinema = false, cutT = -1e9;
-function toOrbit() { home = { ...cam, g: null }; homeCinema = st.cinema; ptr.clear(); cutT = performance.now(); eng.openPlanet(); setTool('orbit'); mouse.sculpt = false; st.doom = null; st.globe = { t: 0, said: false }; document.body.classList.add('orbit'); replay(); }
-function replay() { if (st.paused) pause(false); const G = st.globe; G.t = 0; G.n = 0; G.said = false; eng.pstats = null; eng.pgen++; hudT = 0; st.cinema = true; orbitShot(0, true); syncStory(); snd.play('blast', 1.4, 0.42, 0.5); snd.play('surge', 1, 0.5, 1); snd.play('rumble', 1, 0.5, 1); }
-function toIsland() { if (!st.globe) return; st.globe = null; eng.closePlanet(); document.body.classList.remove('orbit'); Object.assign(cam, home); cam.g = { ...home }; st.cinema = homeCinema; st.flash = 0.85; }
+function toOrbit() { leaveTown(); home = { ...cam, g: null }; homeCinema = st.cinema; ptr.clear(); cutT = performance.now(); eng.openPlanet(); setTool('orbit'); mouse.sculpt = false; st.doom = null; st.globe = { t: 0, said: false }; document.body.classList.add('orbit'); replay(); }
+function replay() { if (st.paused) pause(false); const G = st.globe; G.t = 0; G.n = 0; G.said = false; G.age = 0; G.play = !reduced; document.body.classList.remove('aft', 'aged'); eng.pstats = null; eng.pgen++; hudT = 0; st.cinema = true; orbitShot(0, true); syncStory(); snd.play('blast', 1.4, 0.42, 0.5); snd.play('surge', 1, 0.5, 1); snd.play('rumble', 1, 0.5, 1); }
+function toIsland() { if (!st.globe) return; st.globe = null; eng.closePlanet(); document.body.classList.remove('orbit', 'aft', 'aged'); Object.assign(cam, home); cam.g = { ...home }; st.cinema = homeCinema; st.flash = 0.85; }
 function orbitShot(dt, cut) {
   const t = reduced ? 30 : st.globe.t, k = smooth(3, 15, t), wide = Math.max(1, 0.92 * innerHeight / innerWidth); const s = { az: 0.45 - 0.85 * smooth(0, 32, t) + Math.max(0, t - 40) ** 2 / (Math.max(0, t - 40) + 12) * 0.032, el: mix(0.04, 0.30, k), dist: mix(1.02, 4.15 * wide, k) }; const e = cut ? 1 : 1 - Math.exp(-dt * 1.2);
   const turn = Math.round((s.az - cam.g.az) / (2 * Math.PI)) * 2 * Math.PI; cam.g.az += turn; cam.az += turn; VENT.forEach((v, i) => { const n = ['tx', 'ty', 'tz'][i]; cam.g[n] += (v * 0.80 * (1 - k) - (i === 1 ? 0.17 * k : 0) - cam.g[n]) * e; }); for (const n in s) cam.g[n] += (s[n] - cam.g[n]) * e; if (cut) for (const n of ['az', 'el', 'dist', 'tx', 'ty', 'tz']) cam[n] = cam.g[n];
@@ -127,18 +145,58 @@ function globeStep(dt) {
   const G = st.globe, t = G.t += G.n++ ? dt : 0; st.time += dt; st.flash = 1 - smooth(0.1, 2.6, t); if (st.cinema) orbitShot(dt); else for (const n of ['tx', 'ty', 'tz']) cam.g[n] += ((n === 'ty' ? -0.12 : 0) - cam.g[n]) * (1 - Math.exp(-dt * 2));
   st.tremor = 0.12 + 1.1 * (1 - smooth(20, 48, t)); st.shake = 0.9 * (1 - smooth(1, 9, t)); if (Math.random() < dt * 0.35 * (1 - smooth(18, 36, t))) snd.play(Math.random() < 0.5 ? 'thunder' : 'rockfall', 0.6, rnd(0.45, 0.7), 4);
   if (!G.said && t > 41 && eng.pstats) { G.said = true; toast(`${Math.round(eng.pstats.lost * 100)}% of the planet’s surface is gone`); }
+  if (t > AFT && !document.body.classList.contains('aft')) { document.body.classList.add('aft'); syncAge(); }
+  if (t > AFT + 3 && G.play) { G.age = Math.min(1, G.age + dt / 52); if (G.age >= 1) G.play = false; syncAge(); }
 }
+// ------------------------------------------------------------------ the million years after: a log clock, nine hours to a million years
+const AFT = 47, years = a => Math.pow(10, a * 9 - 3);
+const lerpY = (a, b, y) => smooth(a, b, y);
+function ageText(a) { const y = years(a), r = n => { const p = Math.pow(10, Math.max(0, Math.floor(Math.log10(n)) - 1)); return (Math.round(n / p) * p).toLocaleString('en-US'); }, s = (n, w) => `${r(n)} ${w}${r(n) === '1' ? '' : 's'}`; return y < 1 / 183 ? s(Math.max(9, y * 8766), 'hour') : y < 1 / 6 ? s(y * 365.25, 'day') : y < 2 ? s(y * 12, 'month') : y > 9.6e5 ? '1 million years' : s(y, 'year'); }
+function syncAge() { const G = st.globe; if (!G) return; document.body.classList.toggle('aged', G.age > 0); if (document.activeElement !== $('#age') || G.play) $('#age').value = G.age; const v = ageText(G.age); if ($('#age-v').textContent !== v) $('#age-v').textContent = v; $('#age').setAttribute('aria-valuetext', v); $('#age-play').textContent = G.play ? 'Stop' : 'Play'; }
+function setAge(a, play = false) { const G = st.globe; if (!G) return; G.age = clamp(a, 0, 1); G.play = play; syncAge(); }
 function globeScene(dt) {
-  const G = st.globe, t = G.t, g = cam.g, k = 1 - Math.exp(-dt * (st.cinema ? 3 : 9)); g.el = clamp(g.el, -1.45, 1.45); g.dist = clamp(g.dist, st.cinema ? 0.9 : 1.35, 10); for (const n of ['az', 'el', 'dist', 'tx', 'ty', 'tz']) cam[n] += (g[n] - cam[n]) * k;
+  const G = st.globe, t = G.t, A = G.age || 0, Y = A * 9 - 3, fade = A > 0 ? 1 - smooth(0, 0.05, A) : 1, ember = A > 0 ? 1 - lerpY(-2, 1.5, Y) : 1, g = cam.g, k = 1 - Math.exp(-dt * (st.cinema ? 3 : 9)); g.el = clamp(g.el, -1.45, 1.45); g.dist = clamp(g.dist, st.cinema ? 0.9 : 1.35, 10); for (const n of ['az', 'el', 'dist', 'tx', 'ty', 'tz']) cam[n] += (g[n] - cam[n]) * k;
   let e = eye(); const l = Math.hypot(...e); if (l < 1.12) e = e.map(x => x * 1.12 / l); const T = [cam.tx, cam.ty, cam.tz]; if (st.shake > 0.004 && !reduced) for (let i = 0; i < 3; i++) T[i] += (Math.sin(st.time * 31 + i * 2.1) * 0.6 + Math.sin(st.time * 53 + i * 4.8) * 0.4) * st.shake * 0.008;
   const sun = norm([Math.cos(0.15) * 0.97, 0.24, Math.sin(0.15) * 0.97]), z = [0, 0, 0, 0];
-  return { eye: e, target: T, up: [0, 1, 0], fov: cam.fov, time: st.time, sun, key: sun, keyCol: [2.7, 2.6, 2.48], night: 1, amb: [0, 0, 0], exposure: 0.80 * st.exposure, skyI: 0, haze: 0, wind: [0, 0], vent: z, er: z, bolt: z, shock: [0, 0], surge: z, coll: z, brush: z, mouse: [0, 0], rain: 0, pr: z, misc: z, vents: [], bombs: [],
-    planet: [reduced ? st.flash * 0.5 : st.flash, t, front(t), 0, ...VENT, 1 - smooth(45, 120, t), smooth(0, 0.8, t) * (1 - smooth(30, 42, t)), 0.20 * (1 - Math.exp(-t / 5)), 0.10 + 0.34 * (1 - Math.exp(-t / 10)), smooth(0, 1, t) * (1 - smooth(26, 48, t))] };
+  return { eye: e, target: T, up: [0, 1, 0], fov: cam.fov, time: st.time, sun, key: sun, keyCol: [2.7, 2.6, 2.48], night: 1, amb: [0, 0, 0], exposure: 0.80 * st.exposure, skyI: 0, haze: 0, wind: [0, 0], vent: z, er: z, bolt: z, shock: [0, 0], surge: z, coll: z, brush: z, mouse: [0, 0], rain: 0, pr: z, misc: z, vents: [], bombs: [], after: [A, 0, 0, 0],
+    planet: [reduced ? st.flash * 0.5 : st.flash, t, front(t), 0, ...VENT, Math.max(1 - smooth(45, 120, t), 0) * fade, smooth(0, 0.8, t) * (1 - smooth(30, 42, t)) * ember, 0.20 * (1 - Math.exp(-t / 5)), 0.10 + 0.34 * (1 - Math.exp(-t / 10)), smooth(0, 1, t) * (1 - smooth(26, 48, t)) * fade] };
 }
 const erupt = () => st.globe ? replay() : blast(1.25);
 
 // ------------------------------------------------------------------ camera + sun
 function eye() { const c = Math.cos(cam.el); return [cam.tx + Math.cos(cam.az) * c * cam.dist, cam.ty + Math.sin(cam.el) * cam.dist, cam.tz + Math.sin(cam.az) * c * cam.dist]; }
+// ------------------------------------------------------------------ standing in the town
+const STANDING = 0.0021, held = new Set();
+function enterTown(spot = 'pier', user = true) {
+  if (st.globe || st.doom?.t > 5.2 || st.defend) return; $('#result').hidden = true; const s = SPOTS[spot], at = s.at || eng.town.church.map((x, i) => x - OUT[i] * 0.0068), from = st.town, tall = innerHeight > innerWidth;
+  // the first view of the harbour starts on the boats and comes round to the mountain
+  st.town = { spot, x: at[0], z: at[1], up: s.up, y: null, look: s.look, yaw: s.look + (!from && !reduced && spot === 'pier' ? 1.25 : 0), pitch: 0.12, gy: s.look, gp: 0.2, fov: tall ? 1.22 : 0.98, gf: tall ? 1.22 : 0.98, free: false, user, at: 0 };
+  if (from) { st.town.fov = st.town.gf = from.gf; if (from.free) { st.town.free = true; st.town.gy = st.town.yaw = s.look; st.town.gp = st.town.pitch = 0.22; } } setTool('orbit'); document.body.classList.add('town'); eng.histReset = 1; if (st.evac > 0 && st.evacDir > 0) snd.siren(9); syncTown(); syncStory(); }
+function leaveTown() { if (!st.town) return; st.town = null; held.clear(); document.body.classList.remove('town'); eng.histReset = 1; syncTown(); syncStory(); }
+function syncTown() { $('#town').setAttribute('aria-pressed', !!st.town); $$('#tools [data-s]').forEach(b => b.setAttribute('aria-pressed', st.town?.spot === b.dataset.s)); $('#gl').style.cursor = 'grab'; }
+function lookFree() { const t = st.town; if (!t.free) { t.free = true; t.user = true; t.gy = t.yaw; t.gp = t.pitch; syncStory(); } return t; }
+// feet stay on dry ground or on the pier, and out of the houses
+function walk(t, dx, dz) {
+  let x = t.x + dx, z = t.z + dz; const H = eng.homes; for (let i = 0; i < H.length; i += 8) { const ex = x - H[i], ez = z - H[i + 1]; if (ex * ex + ez * ez > 0.0009) continue; const c = Math.cos(H[i + 2]), s = Math.sin(H[i + 2]), hx = H[i + 3] + 0.0016, hz = houseSize(H[i + 3], H[i + 6])[2] + 0.0016; let u = ex * c + ez * s, v = -ex * s + ez * c; if (Math.abs(u) < hx && Math.abs(v) < hz) { if (hx - Math.abs(u) < hz - Math.abs(v)) u = Math.sign(u || 1) * hx; else v = Math.sign(v || 1) * hz; x = H[i] + u * c - v * s; z = H[i + 1] + u * s + v * c; } }
+  const C = eng.town.church, cx = x - C[0], cz = z - C[1], cd = Math.hypot(cx, cz); if (cd < 0.0064) { x = C[0] + cx / (cd || 1) * 0.0064; z = C[1] + cz / (cd || 1) * 0.0064; }
+  if (Math.hypot(x - TOWN[0], z - TOWN[1]) > 0.98 || (pierAt(x, z) === null && eng.groundAt(x, z) < 0.0006)) return false; t.x = x; t.z = z; t.up = 0; t.spot = ''; return true;
+}
+function townCamera(dt) {
+  const t = st.town, at = eng.stats?.at, k = 1 - Math.exp(-dt * 10); t.at += dt;
+  if (held.size && dt > 0) { const f = (held.has('ArrowUp') || held.has('KeyW') ? 1 : 0) - (held.has('ArrowDown') || held.has('KeyS') ? 1 : 0), r = (held.has('KeyD') ? 1 : 0) - (held.has('KeyA') ? 1 : 0), y = (held.has('ArrowRight') ? 1 : 0) - (held.has('ArrowLeft') ? 1 : 0), v = 0.009 * dt * (held.has('Shift') ? 3 : 1); t.gy += y * dt * 1.3; if (f || r) { const c = Math.cos(t.yaw), s = Math.sin(t.yaw); if (t.up) syncTown(); walk(t, (c * f - s * r) * v, 0) ; walk(t, 0, (s * f + c * r) * v); if (t.spot === '') syncTown(); } }
+  // left alone, the view follows the column and drops when an avalanche is on its way
+  if (!t.free) { const pan = t.at < 7 && !t.user ? 1 : 0, big = { plinian: 0.38, caldera: 0.40, doom: 0.40, vulcan: 0.30 }[st.style] ?? 0.22, sur = st.surgeT > 1.5 && st.surgeT < 26; t.gy = t.look + (reduced ? 0 : Math.sin(t.at * 0.11) * 0.07); t.gp = (sur ? 0.17 : big) + (reduced ? 0 : Math.sin(t.at * 0.17) * 0.012); const e = 1 - Math.exp(-dt * (t.at < 7 ? 0.75 : 0.9)); t.yaw += (t.gy - t.yaw) * e * (t.at < 1.2 ? 0.15 : 1); t.pitch += (t.gp - t.pitch) * e; }
+  else { t.yaw += (t.gy - t.yaw) * k; t.pitch += (t.gp - t.pitch) * k; } t.gp = clamp(t.gp, -0.7, 1.35); t.gf = clamp(t.gf, 0.22, 1.35); t.fov += (t.gf - t.fov) * k;
+  const deck = pierAt(t.x, t.z); let g = eng.groundAt(t.x, t.z); if (deck !== null) g = Math.max(g, deck); else { if (at && Math.hypot(at.x - t.x, at.z - t.z) < 0.03 && eng.ground) g += Math.max(0, at.ground - eng.groundAt(at.x, at.z)) + at.mud; } g = Math.max(g, 0.0004) + STANDING + t.up; if (t.y === null || !dt) t.y = t.y ?? g; t.y += (g - t.y) * k;
+  const e = [t.x, t.y, t.z], c = Math.cos(t.pitch), d = [Math.cos(t.yaw) * c, Math.sin(t.pitch), Math.sin(t.yaw) * c]; if (st.shake > 0.004 && !reduced) for (let i = 0; i < 3; i++) d[i] += (Math.sin(st.time * 31 + i * 2.1) * 0.6 + Math.sin(st.time * 53 + i * 4.8) * 0.4) * Math.min(st.shake, 1.2) * 0.010;
+  return { e, t: e.map((x, i) => x + d[i]) };
+}
+// boats put to sea when the big styles start, and come home once it has been quiet for a while
+function evacuate(dt) {
+  const bad = st.style === 'plinian' || st.style === 'caldera' || st.style === 'doom' || (st.defend && st.homes0 && eng.stats?.homes < st.homes0);
+  if (bad || (st.evac > 0 && st.evacDir > 0 && st.calm <= 12)) { if (bad && st.evac <= 0 && st.town) snd.siren(); st.evacDir = 1; st.evac = Math.min(420, st.evac + dt * Math.max(0, st.turn)); } else if (st.evac > 0) { st.evacDir = -1; st.evac = Math.max(0, st.evac - dt * 1.4 * Math.max(1, st.evac / 60) * Math.max(0, -st.turn)); if (st.evac === 0) st.evacDir = 1; }
+  st.turn += clamp(st.evacDir - st.turn, -dt / 1.5, dt / 1.5);
+}
 function camera(dt) {
   const g = cam.g, k = 1 - Math.exp(-dt * (st.cinema ? 2 : 9)); g.el = clamp(g.el, -0.32, 1.45); g.dist = clamp(g.dist, 0.7, 34); for (const n of ['az', 'el', 'dist', 'tx', 'ty', 'tz']) cam[n] += (g[n] - cam[n]) * k;
   let e = eye(); const floor = Math.max(0, eng.heightAt(e[0], e[2])) + 0.10; if (e[1] < floor) e[1] = floor; const t = [cam.tx, cam.ty, cam.tz];
@@ -152,44 +210,66 @@ function sky() {
   const moon = norm([-0.40, 0.27, -0.85]); const useMoon = y < -0.055; const mk = smooth(-0.055, -0.16, y) * 0.20;
   const day = smooth(-0.05, 0.45, y), dusk = smooth(-0.2, 0.02, y); const amb = [0, 1, 2].map(i => mix(mix([0.013, 0.0185, 0.034][i], [0.115, 0.125, 0.185][i], dusk), [0.46, 0.58, 0.82][i], day));
   const fire = clamp(st.p.f * 0.5 + st.p.lava * 6 + st.burst * 0.5, 0, 1.2); const exposure = mix(mix(1.95, 1.25, dusk) * (1 - fire * 0.22), 0.62, day) * st.exposure;
-  return { sun, key: useMoon ? moon : sun, keyCol: useMoon ? [mk * 0.72, mk * 0.84, mk * 1.1] : col, night, amb, exposure, skyI: 21 };
+  const w = st.wet, dim = 1 - 0.88 * w, grey = amb[0] * 0.3 + amb[1] * 0.5 + amb[2] * 0.2; // storm cloud eats the sun and greys what is left
+  return { sun, key: useMoon ? moon : sun, keyCol: (useMoon ? [mk * 0.72, mk * 0.84, mk * 1.1] : col).map(x => x * dim), night, amb: amb.map((x, i) => mix(x, grey * [0.92, 1, 1.08][i], w * 0.8) * (1 - 0.30 * w)), exposure: exposure * (1 + 0.22 * w) * (1 + 1.3 * st.adapt), skyI: 21 };
 }
 
 function scene(dt) {
   if (st.globe) return globeScene(dt);
-  const c = camera(dt), k = sky(), p = st.p, t = st.time; const b = st.burst, s = st.surge;
+  const T = st.town, c = T ? townCamera(dt) : camera(dt), k = sky(), p = st.p, t = st.time; const b = st.burst, s = st.surge;
   const vents = [[st.vent[0], st.vent[2], (p.lava + b * 0.03) * (st.script?.hit ? 0.3 : 1), st.script?.hit ? 0.24 : 0.11], ...st.fissures.map(f => [f[0], f[1], f[2] * 6.0 * (f[4] ? 1 : 1), f[3]])];
   const sculpt = st.tool !== 'orbit' && ui; const active = sculpt && mouse.sculpt && st.tool !== 'vent' && (!st.defend || st.tool === 'orbit' || st.defend.rock > 0 || st.tool === 'cool');
   const strength = { raise: 0.34, dig: 0.34, lava: 0.42, cool: 1.0 }[st.tool] || 0;
-  return { flash: reduced ? st.flash * 0.5 : st.flash, eye: c.e, target: c.t, up: [0, 1, 0], fov: cam.fov, time: t, ...k, haze: 0.0062 + st.rain * 0.03, wind: st.wind, vent: [...st.vent, p.r * (1 + b * 0.35)],
+  return { flash: reduced ? st.flash * 0.5 : st.flash, eye: c.e, target: c.t, up: [0, 1, 0], fov: T ? T.fov : cam.fov, near: T ? 0.0009 : 0.02, fall: !!T, time: t, ...k, haze: 0.0062 + st.wet * 0.028,
+    town: [st.evac, T ? 1 : 0, st.wet, st.coast ? 1 : 0], probe: T ? [T.x, T.z] : [TOWN[0], TOWN[1]], lit: [...st.lit, st.turn], mud: st.mudT > 0, wind: st.wind, drift: st.drift, vent: [...st.vent, p.r * (1 + b * 0.35)],
     er: [p.up + b * 2.6, p.ash + b * 0.85, p.heat + b * 0.9, p.burst + b * 5.5], bolt: st.bolt, shock: st.shock, surge: [s * 2.4, 0.46, 1.0, st.surgeDir], coll: st.coll,
-    brush: [TOOLS[st.tool], st.brushR, active ? strength : 0, sculpt && mouse.over ? 1 : 0], mouse: [mouse.x, mouse.y], rain: st.rain,
-    pr: [p.f + b * p.fb, p.b + b * 0.005, p.e + b * (0.005 + 0.02 * p.fb), p.v + b * 0.55], misc: [st.visc, 1, st.cool * (st.defend ? 0.81 : 1), st.clear], vents, bombs: st.bombs.map(x => [...x.p, clamp(1.6 - x.t * 0.30, 0, 1) * 1.1]) };
+    brush: [TOOLS[st.tool], st.brushR, active ? strength : 0, sculpt && mouse.over ? 1 : 0], mouse: [mouse.x, mouse.y], rain: st.wet,
+    pr: [p.f + b * p.fb, p.b + b * 0.005, p.e + b * (0.005 + 0.02 * p.fb), p.v + b * 0.55], misc: [st.defend?.visc ?? st.visc, 1 + st.blanket, st.cool * (st.defend ? 0.81 : 1) * (eng.q.N < 1024 ? 2.1 : 1), st.clear], vents, bombs: st.bombs.map(x => [...x.p, clamp(1.6 - x.t * 0.30, 0, 1) * 1.1]) };
 }
 
 // ------------------------------------------------------------------ defend the town
-function startDefend() {
-  reset(false); st.story = false; st.cinema = false; setStyle('hawaii', false); st.fissures = []; Object.assign(cam.g, { az: 1.02, el: 0.66, dist: innerWidth < innerHeight ? 6.4 : 4.7, tx: 1.95, ty: 0.15, tz: 3.0 }); st.hour = 17.88; st.hourAuto = false; document.body.classList.add('mission');
-  st.defend = { t: 120, rock: 100, wave: 0, n: 0 }; setTool('raise'); $('#mission').hidden = false; $('#result').hidden = true; toast('Wall off Port Ember. Lava follows the slope.'); syncStory();
+// vents: [seconds in, x, z, rate, radius]. storm: [start, strength]. ash: how much old ash lies on the slopes
+// the half-size grid of the low setting lets lava and mud run faster and further, so there it cools sooner and less of it comes
+const LEVELS = [
+  { id: 'river', name: 'Slow river', note: 'One vent, high above the town.', t: 90, rock: 90, hour: 16.6, vents: [[1, 1.42, 2.30, 0.050, 0.04]], say: ['A vent has opened above the town'] },
+  { id: 'three', name: 'Three fissures', note: 'A new one every 26 seconds.', t: 120, rock: 100, hour: 17.88, vents: [[0, 1.42, 2.30, 0.039, 0.04], [26, 1.78, 2.12, 0.046, 0.04], [52, 1.10, 2.62, 0.053, 0.04]], say: ['Fissure open above the town', 'Second fissure', 'Third fissure'] },
+  { id: 'mud', name: 'Mud season', note: 'No lava. Old ash on the slopes, and heavy rain coming.', t: 100, rock: 110, hour: 15.2, ash: 1, storm: [3, 1], feed: 0.055, vents: [], say: [] },
+  { id: 'short', name: 'Short notice', note: 'Runny lava, close to the first houses, after dark.', t: 100, rock: 120, hour: 20.4, visc: 1.45, vents: [[3, 1.92, 2.78, 0.040, 0.04], [30, 1.66, 3.02, 0.044, 0.04]], say: ['Fissure at the edge of town', 'Another one, further west'] },
+  { id: 'worst', name: 'The worst night', note: 'Fissures first. Then the storm.', t: 150, rock: 150, hour: 18.7, ash: 1, storm: [62, 1], vents: [[1, 1.42, 2.30, 0.044, 0.04], [24, 1.95, 2.35, 0.046, 0.04], [48, 1.15, 2.95, 0.050, 0.04]], say: ['Fissure open above the town', 'Second fissure', 'Third fissure'] },
+];
+const STARS = [35, 60, 85], stars = p => STARS.filter(x => p >= x).length, starRow = n => `<em>${'★'.repeat(n)}</em>${'☆'.repeat(3 - n)}`;
+let level = 0, best = {}; try { best = JSON.parse(localStorage.getItem('volcano.levels')) || {}; const o = +localStorage.getItem('volcano.best'); if (o && best.three === undefined) best.three = o; } catch { /* storage blocked */ }
+function openLevels() {
+  leaveTown(); $('#panel').classList.remove('on'); $('#more').setAttribute('aria-expanded', false); $('#result').hidden = true;
+  $('#levels ol').innerHTML = LEVELS.map((L, i) => `<li><button data-l="${i}"><b>${L.name}</b><small>${L.note}</small><span aria-label="${best[L.id] === undefined ? 'Not played' : `${stars(best[L.id])} of 3 stars, best ${best[L.id]} percent`}"><span class="stars" aria-hidden="true">${starRow(stars(best[L.id] ?? 0))}</span>${best[L.id] === undefined ? '' : `Best ${best[L.id]}%`}</span></button></li>`).join('');
+  $('#levels').hidden = false; $('#levels').focus();
+}
+const closeLevels = () => { $('#levels').hidden = true; };
+function startDefend(n = level) {
+  level = clamp(n | 0, 0, LEVELS.length - 1); const L = LEVELS[level]; closeLevels(); leaveTown(); if (st.paused) pause(false);
+  endDefend(); reset(false); st.story = false; st.cinema = false; setStyle('hawaii', false); st.fissures = []; Object.assign(cam.g, { az: 1.02, el: 0.66, dist: innerWidth < innerHeight ? 6.4 : 4.7, tx: 1.95, ty: 0.15, tz: 3.0 }); st.hour = L.hour; st.hourAuto = false; document.body.classList.add('mission'); if (L.ash) { st.blanket = 1; prewarm(44); st.blanket = 0; }
+  st.defend = { t: L.t, rock: L.rock, n: 0, storm: 0, visc: L.visc || 1, L }; setTool('raise'); $('#mission').hidden = false; $('#result').hidden = true; toast(L.vents.length ? 'Wall off Port Ember. Lava follows the slope.' : 'Mud follows the valleys. Turn it away from the town.'); syncStory();
 }
 function defendStep(dt) {
-  const d = st.defend; d.t -= dt; d.wave -= dt; if (d.wave <= 0 && d.n < 3) { const f = [[1.42, 2.30], [1.78, 2.12], [1.10, 2.62]][d.n++]; st.fissures.push([f[0], f[1], 0.032 + d.n * 0.007, 0.04, 1]); st.shake = 0.6; snd.play('rockfall', 0.8, 0.9, 3); toast(['Fissure open above the town', 'Second fissure', 'Third fissure'][d.n - 1]); d.wave = 26; }
+  const d = st.defend, L = d.L; d.t -= dt; const e = L.t - d.t, f = L.vents[d.n]; if (f && e >= f[0]) { st.fissures.push([f[1], f[2], f[3] * (eng.q.N < 1024 ? 0.66 : 1), f[4], 1]); st.shake = 0.6; snd.play('rockfall', 0.8, 0.9, 3); toast(L.say[d.n++]); }
+  if (L.storm) { if (e > L.storm[0] && !d.rained) { d.rained = true; toast('The storm is here. Watch the valleys.'); } d.storm = L.storm[1] * smooth(L.storm[0], L.storm[0] + 5, e) * smooth(4, 14, d.t); st.blanket = (L.feed || 0) * d.storm * (eng.q.N < 1024 ? 0.65 : 1); }
   if (mouse.sculpt && (st.tool === 'raise' || st.tool === 'dig')) d.rock = Math.max(0, d.rock - dt * 7);
   if (d.t < 14) st.fissures = [];
-  const h = eng.stats?.homes ?? st.homes0; if (d.t <= 0 || (h === 0 && st.homes0)) { const pct = Math.round(100 * h / Math.max(1, st.homes0)); endDefend(); let best = pct; try { best = Math.max(pct, +(localStorage.getItem('volcano.best') || 0)); localStorage.setItem('volcano.best', best); } catch { /* storage blocked */ }
-    $('#result b').textContent = `${h} of ${st.homes0} homes standing`; $('#result p').textContent = (pct > 90 ? 'The harbor sleeps through it.' : pct > 60 ? 'Port Ember will rebuild.' : pct > 0 ? 'The lava found a way around.' : 'The town is under new rock.') + ` Best: ${best}%.`; $('#result').hidden = false; $('#result').focus(); }
+  const h = eng.stats?.homes ?? st.homes0; if (d.t <= 0 || (h === 0 && st.homes0)) { st.homes0 = Math.max(st.homes0, h, 1); const pct = Math.round(100 * h / st.homes0), s = stars(pct), old = best[L.id]; endDefend(); best[L.id] = Math.max(pct, old ?? 0); try { localStorage.setItem('volcano.levels', JSON.stringify(best)); } catch { /* storage blocked */ }
+    $('#r-s').innerHTML = starRow(s); $('#r-s').setAttribute('aria-label', `${s} of 3 stars`); const more = level < LEVELS.length - 1; $('#next').hidden = !more;
+    $('#result b').textContent = `${h} of ${st.homes0} homes standing`; $('#result p').textContent = (s === 3 ? 'The harbor sleeps through it.' : s === 2 ? 'Port Ember will rebuild.' : pct > 0 ? 'It found a way around.' : 'The town is buried.') + (old !== undefined && pct > old ? ` New best, up from ${old}%.` : ` Best: ${best[L.id]}%.`) + (s < 3 ? ` Next star at ${STARS[s]}%.` : ''); $('#result').hidden = false; $('#result').focus(); }
 }
-function endDefend() { if (st.defend) { st.defend = null; st.fissures = []; setTool('orbit'); setStyle('rest', false); } $('#mission').hidden = true; document.body.classList.remove('mission'); }
+function endDefend() { if (st.defend) { st.defend = null; st.fissures = []; st.blanket = 0; setTool('orbit'); setStyle('rest', false); } $('#mission').hidden = true; document.body.classList.remove('mission'); }
 
-function reset(keepStory) {
-  toIsland(); eng.resetWorld(); Object.assign(st, { doom: null, calm: 99, clear: 0.08, since: 0, shock: [0, 0], coll: [0, 0.6, 0, 0], surge: 0, burst: 0, fissures: [], bombs: [], script: null, vent: [0, 2.0, 0], homes0: 0, next: 3, bolt: [0, 3, 0, 0], boltT: 0 }); st.p = { ...STYLES.rest }; st.style = 'rest';
+function reset(keepStory) { if (st.town && !st.town.user) leaveTown(); $('#result').hidden = true;
+  toIsland(); eng.resetWorld(); Object.assign(st, { doom: null, calm: 99, clear: 0.08, since: 0, shock: [0, 0], coll: [0, 0.6, 0, 0], surge: 0, burst: 0, fissures: [], bombs: [], script: null, vent: [0, 2.0, 0], homes0: 0, next: 3, bolt: [0, 3, 0, 0], boltT: 0, evac: 0, evacDir: 1, turn: 1, wet: 0, storm: 0, mudT: 0, lit: [0, 0, 0], litT: 1, blanket: 0, surgeT: 99 }); eng.closePlanet(); if (st.town) st.town.y = null; st.p = { ...STYLES.rest }; st.style = 'rest';
   if (keepStory) { si = 0; sT = 0; st.story = true; st.hour = 16.7; } $$('#scale button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === 'rest')); $('#note').textContent = NOTES.rest; prewarm(90);
 }
 function prewarm(n) { for (let i = 0; i < n; i++) { st.time += 1 / 40; const s = scene(0); s.headless = true; eng.render(s, 1 / 40, true); } }
 
 // ------------------------------------------------------------------ interface
 let toastT; function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 3600); }
-function setTool(k) { st.tool = k; $$('#tools button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === k)); $('#gl').style.cursor = k === 'orbit' ? 'grab' : 'crosshair'; if (k !== 'orbit') { st.cinema = false; syncStory(); } }
+function setTool(k) { st.tool = k; $$('#tools button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === k)); $('#gl').style.cursor = k === 'orbit' ? 'grab' : 'crosshair'; if (k !== 'orbit') { leaveTown(); st.cinema = false; syncStory(); } }
 function pause(v = !st.paused) { st.paused = v; $('#pause').setAttribute('aria-pressed', v); $('#pause').textContent = v ? 'Resume' : 'Pause'; }
 function hideUI(v = ui) { ui = !v; document.body.classList.toggle('bare', v); }
 function photo() { const s = scene(0); eng.render(s, 0, false); eng.canvas.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `volcano-${st.style}.png`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }, 'image/png'); toast('Photo saved'); }
@@ -202,20 +282,21 @@ function seismo(dt) {
 let hudT = 0, land0 = 0;
 function hud(dt) {
   seismo(dt); hudT -= dt; if (hudT > 0) return; hudT = 0.25; $('#fps').textContent = `${eng.q === TIERS.low ? 'Low' : eng.tierName[0].toUpperCase() + eng.tierName.slice(1)}, ${Math.round(fps)} fps`;
-  if (st.globe) { const p = eng.pstats || { lost: 0, ash: 0, city: 1 }, m = Math.round(st.globe.t * 5.2), pc = x => Math.round(x * 100) + '%'; $('#g-lost').textContent = pc(p.lost); $('#g-lost').classList.toggle('bad', p.lost > 0.01); $('#g-ash').textContent = pc(p.ash); $('#g-city').textContent = pc(p.city); $('#g-front').textContent = Math.round(front(st.globe.t) * 637.1) * 10 + ' km'; $('#g-time').textContent = `${m / 60 | 0} h ${String(m % 60).padStart(2, '0')} min`; return; }
+  if (st.globe) { const p = eng.pstats || { lost: 0, ash: 0, city: 1 }, m = Math.round(st.globe.t * 5.2), pc = x => Math.round(x * 100) + '%'; $('#g-lost').textContent = pc(p.lost); $('#g-lost').classList.toggle('bad', p.lost > 0.01); $('#g-ash').textContent = pc(p.ash); $('#g-city').textContent = pc(p.city); if (st.globe.age > 0) { const Y = st.globe.age * 9 - 3, veil = smooth(-2.8, -1.8, Y) * (1 - smooth(0.2, 1.3, Y)); $('#g-sun').textContent = pc(1 - 0.94 * veil); $('#g-ice').textContent = pc(p.ice || 0); $('#g-green').textContent = pc(p.green || 0); } $('#g-front').textContent = Math.round(front(st.globe.t) * 637.1) * 10 + ' km'; $('#g-time').textContent = `${m / 60 | 0} h ${String(m % 60).padStart(2, '0')} min`; return; }
   const s = eng.stats; if (!s) return;
   if (!st.homes0) { st.homes0 = s.homes; land0 = s.land; } const dl = (s.land - land0) * 100;
   $('#h-top').textContent = Math.round(s.top * 1000).toLocaleString('en-US') + ' m'; $('#h-lava').textContent = (s.lava * 1000).toFixed(1) + ' M m³'; $('#h-land').textContent = (dl >= 0 ? '+' : '−') + Math.abs(dl).toFixed(1) + ' ha'; $('#h-home').textContent = `${s.homes} / ${st.homes0}`; $('#h-home').classList.toggle('bad', s.homes < st.homes0);
-  if (st.defend) { $('#m-time').textContent = Math.ceil(st.defend.t) + ' s'; $('#m-rock').style.width = st.defend.rock + '%'; $('#m-home').textContent = `${s.homes} / ${st.homes0}`; }
+  if (st.defend) { $('#m-time').textContent = Math.ceil(st.defend.t) + ' s'; $('#m-rock').style.width = 100 * st.defend.rock / st.defend.L.rock + '%'; $('#m-home').textContent = `${s.homes} / ${st.homes0}`; }
   if (document.activeElement !== $('#hour')) $('#hour').value = st.hour % 24; $('#hour-v').textContent = `${String(Math.floor(st.hour) % 24).padStart(2, '0')}:${String(Math.floor(st.hour % 1 * 60)).padStart(2, '0')}`;
 }
 
 function bindUI() {
   const cv = $('#gl'); let pinch = 0, moved = 0;
   $('#scale').innerHTML = Object.entries(STYLES).map(([k, s], i) => `<button data-k="${k}" aria-pressed="${k === 'rest'}"><i style="height:${Math.min(44, 7 + i * i * 1.15)}px"></i><span>${s.name}</span></button>`).join('');
-  $('#scale').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setStyle(b.dataset.k); }); $('#tools').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setTool(b.dataset.t); });
-  $('#erupt').onclick = erupt; $('#pause').onclick = () => pause(); $('#photo').onclick = photo; $('#reset').onclick = () => { endDefend(); st.story = false; reset(false); syncStory(); toast('Island restored'); }; $('#defend').onclick = startDefend; $('#again').onclick = startDefend; $('#done').onclick = () => { $('#result').hidden = true; };
-  $('#cinema').onclick = () => { st.cinema = !st.cinema; if (st.cinema) setTool('orbit'); syncStory(); }; $('#story').onclick = () => { endDefend(); st.hourAuto = true; reset(true); st.cinema = !reduced; syncStory(); };
+  $('#scale').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setStyle(b.dataset.k); }); $('#tools').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.s) enterTown(b.dataset.s, true); else setTool(b.dataset.t); });
+  $('#erupt').onclick = erupt; $('#pause').onclick = () => pause(); $('#photo').onclick = photo; $('#reset').onclick = () => { endDefend(); st.story = false; reset(false); syncStory(); toast('Island restored'); }; $('#defend').onclick = openLevels; $('#again').onclick = () => startDefend(level); $('#next').onclick = () => startDefend(level + 1); $('#l-close').onclick = closeLevels; $('#levels').addEventListener('click', e => { const b = e.target.closest('[data-l]'); if (b) startDefend(+b.dataset.l); });
+  $('#town').onclick = () => { if (st.town) leaveTown(); else enterTown('pier'); }; $('#coast').onchange = e => { st.coast = e.target.checked; }; $('#age').oninput = e => setAge(+e.target.value); $('#age-play').onclick = () => { const G = st.globe; if (G) setAge(G.age >= 1 ? 0.001 : G.age, !G.play); if (st.paused) pause(false); }; $('#done').onclick = () => { $('#result').hidden = true; };
+  $('#cinema').onclick = () => { if (st.town) { const t = st.town; if (t.free) { t.free = false; t.at = Math.max(t.at, 8); t.look = t.yaw + ((Math.atan2(-t.z, -t.x) - t.yaw + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; } else lookFree(); syncStory(); return; } st.cinema = !st.cinema; if (st.cinema) setTool('orbit'); syncStory(); }; $('#story').onclick = () => { endDefend(); st.hourAuto = true; reset(true); st.cinema = !reduced; syncStory(); };
   $('#sound').onclick = () => { const v = !snd.on; snd.start(); snd.toggle(v); $('#sound').setAttribute('aria-pressed', v); };
   $('#more').onclick = () => { const o = $('#panel').classList.toggle('on'); $('#more').setAttribute('aria-expanded', o); };
   $('#hour').oninput = e => { st.hour = +e.target.value; st.hourAuto = false; }; $('#speed').oninput = e => { st.speed = +e.target.value; $('#speed-v').textContent = st.speed.toFixed(2).replace(/0$/, '') + '×'; };
@@ -224,19 +305,22 @@ function bindUI() {
   $('#quality').value = eng.tierName; $('#quality').onchange = e => { const u = new URL(location.href); u.searchParams.set('q', e.target.value); location.href = u; };
   const pos = e => { mouse.x = e.clientX / innerWidth; mouse.y = e.clientY / innerHeight; };
   cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId, [e.clientX, e.clientY]); pos(e); mouse.over = true; moved = 0; mouse.sculpt = st.tool !== 'orbit' && e.button === 0 && ptr.size === 1; if (ptr.size === 2) mouse.sculpt = false; if (mouse.sculpt && st.story) { st.story = false; syncStory(); } cv.style.cursor = st.tool === 'orbit' ? 'grabbing' : 'crosshair'; });
-  cv.addEventListener('pointermove', e => { pos(e); mouse.over = true; const o = ptr.get(e.pointerId); if (!o) return; const dx = e.clientX - o[0], dy = e.clientY - o[1]; ptr.set(e.pointerId, [e.clientX, e.clientY]); moved += Math.abs(dx) + Math.abs(dy); if (mouse.sculpt) return; if (moved > 4 && st.cinema) { st.cinema = false; cam.g = { ...cam.g, ...{ az: cam.az, el: cam.el, dist: cam.dist, tx: cam.tx, ty: cam.ty, tz: cam.tz } }; syncStory(); }
+  cv.addEventListener('pointermove', e => { pos(e); mouse.over = true; const o = ptr.get(e.pointerId); if (!o) return; const dx = e.clientX - o[0], dy = e.clientY - o[1]; ptr.set(e.pointerId, [e.clientX, e.clientY]); moved += Math.abs(dx) + Math.abs(dy); if (mouse.sculpt) return;
+    if (st.town) { if (moved <= 4) return; const t = lookFree(), s = t.fov / innerHeight * 1.15; if (ptr.size === 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) t.gf *= pinch / d; pinch = d; } else { t.gy -= dx * s; t.gp += dy * s; } return; } if (moved > 4 && st.cinema) { st.cinema = false; cam.g = { ...cam.g, ...{ az: cam.az, el: cam.el, dist: cam.dist, tx: cam.tx, ty: cam.ty, tz: cam.tz } }; syncStory(); }
     if (ptr.size === 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) cam.g.dist *= pinch / d; pinch = d; cam.g.az += dx * 0.002; cam.g.el += dy * 0.002; }
     else if ((e.shiftKey || e.buttons === 4) && !st.globe) { const s = cam.dist * 0.0011, r = [Math.sin(cam.az), -Math.cos(cam.az)]; cam.g.tx = clamp(cam.g.tx - r[0] * dx * s, -6, 6); cam.g.tz = clamp(cam.g.tz - r[1] * dx * s, -6, 6); cam.g.ty = clamp(cam.g.ty + dy * s, 0, 7); }
     else { cam.g.az += dx * 0.005; cam.g.el += dy * 0.004; } });
   const up = e => { if (ptr.has(e.pointerId) && moved < 6 && e.type === 'pointerup' && e.button === 0) { if (!ui && e.pointerType !== 'mouse') hideUI(false); else if (st.tool === 'vent') eng.wantPick = a => { if (a[3] > 0 && a[1] > 0.01) { st.fissures = [...st.fissures.slice(-5), [a[0], a[2], 0.034, 0.045, 1]]; st.shake = 0.5; snd.play('rockfall', 0.8, 1, 3); toast('New vent open'); } else toast('Pick a spot on land'); }; } ptr.delete(e.pointerId); pinch = 0; mouse.sculpt = false; if (e.pointerType === 'touch') mouse.over = false; cv.style.cursor = st.tool === 'orbit' ? 'grab' : 'crosshair'; };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('pointerleave', () => { mouse.over = false; }); cv.addEventListener('dblclick', () => { if (st.tool === 'orbit') erupt(); }); cv.addEventListener('contextmenu', e => e.preventDefault());
-  cv.addEventListener('wheel', e => { e.preventDefault(); if (performance.now() - cutT < 1500) return; if (st.cinema) { st.cinema = false; Object.assign(cam.g, { az: cam.az, el: cam.el, dist: cam.dist, ty: cam.ty }); syncStory(); } cam.g.dist *= Math.exp(e.deltaY * 0.0011); }, { passive: false });
-  addEventListener('keydown', e => { if (e.target.matches('select') && e.code !== 'Escape' || e.metaKey || e.ctrlKey || e.altKey || !started) return; const n = +e.key; if (n >= 1 && n <= 7) setStyle(Object.keys(STYLES)[n - 1]); else if (e.code === 'Space') { if (e.target.matches('button')) return; e.preventDefault(); pause(); } else if (e.code === 'KeyE') erupt(); else if (e.code === 'KeyH') hideUI(); else if (e.code === 'KeyC') $('#cinema').click(); else if (e.code === 'KeyM') $('#sound').click(); else if (e.code === 'KeyP') photo(); else if (e.code === 'KeyR') $('#reset').click(); else if (/^Arrow/.test(e.code) && !e.target.matches('input') || '+=-'.includes(e.key)) {
+  cv.addEventListener('wheel', e => { e.preventDefault(); if (performance.now() - cutT < 1500) return; if (st.town) { st.town.gf *= Math.exp(e.deltaY * 0.0008); return; } if (st.cinema) { st.cinema = false; Object.assign(cam.g, { az: cam.az, el: cam.el, dist: cam.dist, ty: cam.ty }); syncStory(); } cam.g.dist *= Math.exp(e.deltaY * 0.0011); }, { passive: false });
+  addEventListener('keydown', e => { if (e.target.matches('select') && e.code !== 'Escape' || e.metaKey || e.ctrlKey || e.altKey || !started) return; const n = +e.key; if (st.town && /^(Arrow(Up|Down|Left|Right)|Key[WASD])$/.test(e.code) && !(e.target.matches('input') && e.code.startsWith('Arrow'))) { e.preventDefault(); lookFree(); held.add(e.code); if (e.shiftKey) held.add('Shift'); return; } if (!$('#levels').hidden && e.code !== 'Escape') return;
+    if (n >= 1 && n <= 7) setStyle(Object.keys(STYLES)[n - 1]); else if (e.code === 'Space') { if (e.target.matches('button,input[type=checkbox]')) return; e.preventDefault(); pause(); } else if (e.code === 'KeyE') erupt(); else if (e.code === 'KeyH') hideUI(); else if (e.code === 'KeyT') { if (!st.globe && !st.defend) $('#town').click(); } else if (e.code === 'KeyC') $('#cinema').click(); else if (e.code === 'KeyM') $('#sound').click(); else if (e.code === 'KeyP') photo(); else if (e.code === 'KeyR') $('#reset').click(); else if (/^Arrow/.test(e.code) && !e.target.matches('input') || '+=-'.includes(e.key)) {
       e.preventDefault(); const g = cam.g; if (st.cinema) { st.cinema = false; for (const n of ['az', 'el', 'dist', 'tx', 'ty', 'tz']) g[n] = cam[n]; syncStory(); }
       if (e.code === 'ArrowLeft') g.az -= 0.12; else if (e.code === 'ArrowRight') g.az += 0.12; else if (e.code === 'ArrowUp') g.el += 0.08; else if (e.code === 'ArrowDown') g.el -= 0.08; else g.dist *= e.key === '-' ? 1.12 : 0.89;
-    } else if (e.code === 'Escape') { $('#result').hidden = true; if (!ui) hideUI(false); setTool('orbit'); } });
+    } else if (e.code === 'Escape') { if (!$('#levels').hidden) { closeLevels(); return; } $('#result').hidden = true; if (!ui) hideUI(false); else if (st.town) leaveTown(); setTool('orbit'); } });
+  addEventListener('keyup', e => { held.delete(e.code); if (e.key === 'Shift') held.delete('Shift'); }); addEventListener('blur', () => held.clear());
   addEventListener('resize', () => eng.resize(innerWidth, innerHeight)); $('#bare').onclick = () => hideUI(); $('#unbare').onclick = () => hideUI(false);
-  addEventListener('click', e => { if (e.detail > 0) e.target.closest?.('button')?.blur(); }); // keep shortcuts working after a mouse click
+  addEventListener('click', e => { if (e.detail > 0) e.target.closest?.('button,input[type=checkbox]')?.blur(); }); // keep shortcuts working after a mouse click
   document.addEventListener('visibilitychange', () => { if (!snd.ac) return; if (document.hidden) snd.ac.suspend(); else if (started && !eng.dead) snd.ac.resume(); });
 }
 
@@ -252,7 +336,7 @@ function frame(now) {
 }
 function tick(real) {
   const dt = st.paused ? 0 : real * st.speed; if (dt) { if (st.globe) globeStep(dt); else { story(dt); step(dt); } } else if (!st.globe && !(st.doom && st.doom.t > 5.9)) st.flash *= Math.exp(-real * 1.6); eng.render(scene(real), dt, dt > 0); hud(real);
-  snd.update({ dist: dist(), power: st.globe ? 1.2 * (1 - smooth(14, 45, st.globe.t)) + 0.05 : clamp(st.p.up / 4.6 + st.burst * 0.35, 0, 1.2), fountain: st.globe ? 0 : st.p.f, rain: st.rain, tremor: Math.min(1.2, st.tremor), paused: st.paused });
+  snd.update({ dist: dist(), power: st.globe ? 1.2 * (1 - smooth(14, 45, st.globe.t)) + 0.05 : clamp(st.p.up / 4.6 + st.burst * 0.35, 0, 1.2), fountain: st.globe ? 0 : st.p.f, rain: st.globe ? 0 : st.wet, shore: !!st.town, tremor: Math.min(1.2, st.tremor), paused: st.paused });
 }
 function classic(why) { console.warn('[volcano]', why); snd.ac?.suspend(); document.body.classList.remove('live', 'bare'); $('#boot').classList.remove('gone'); $('#boot').classList.add('fail'); $('#boot-msg').textContent = why === 'nogpu' ? 'The new eruption runs on WebGPU, which this browser does not offer yet. The earlier version still runs here.' : 'The graphics device stopped responding. Reload to try again, or open the earlier version.'; $('#go').hidden = true; $('#old').hidden = false; }
 
@@ -262,7 +346,7 @@ async function boot() {
   eng.onlost = () => classic('lost'); eng.resize(innerWidth, innerHeight); bindUI(); syncStory(); prewarm(160);
   const go = () => { if (started) return; started = true; $('#boot').classList.add('gone'); document.body.classList.add('live'); snd.start(); st.story = true; sT = 0; };
   $('#go').onclick = go; $('#go').disabled = false; $('#go').textContent = 'Wake it'; $('#bar').style.visibility = 'hidden'; if (qs.has('go')) go();
-  if (QA) window.__v = { toOrbit, replay, eng, st, cam, tick, setStyle, blast, reset, startDefend, lightning, collapseColumn, hideUI, setTool, mouse, si: i => { si = i; sT = 0; }, run(n, dt = 1 / 60) { for (let i = 0; i < n; i++) tick(dt); return eng.device.queue.onSubmittedWorkDone(); } };
+  if (QA) window.__v = { toOrbit, replay, setAge, enterTown, leaveTown, openLevels, LEVELS, eng, st, cam, tick, setStyle, blast, reset, startDefend, lightning, collapseColumn, hideUI, setTool, mouse, si: i => { si = i; sT = 0; }, run(n, dt = 1 / 60) { for (let i = 0; i < n; i++) tick(dt); return eng.device.queue.onSubmittedWorkDone(); } };
   if (!qs.has('manual')) requestAnimationFrame(t => { last = t; frame(t); });
 }
 boot();

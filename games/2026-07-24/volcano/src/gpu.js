@@ -6,8 +6,9 @@ const DECL = {
   t3: n => `var ${n}: texture_3d<f32>;`,
   td: n => `var ${n}: texture_depth_2d;`,
 };
+// a type marked '?': the shared code names it but this pass never reaches it, so it gets no resource
 function declare(name, type, i) {
-  const [k, ...rest] = type.split(':'); const arg = rest.join(':');
+  const [k, ...rest] = type.replace('?', '').split(':'); const arg = rest.join(':');
   let d;
   if (DECL[k]) d = DECL[k](name);
   else if (k === 'w2') d = `var ${name}: texture_storage_2d<${arg}, write>;`;
@@ -33,17 +34,17 @@ export class Gpu {
         this.errors.push(`${label}:${m.lineNum} ${m.message}\n    ${line}`);
       }
     }));
-    return { module, names };
+    return { module, names: names.map((n, i) => [n, i]).filter(([n]) => binds[n][0] !== '?') };
   }
   _wrap(pipe, names, label) {
     const cache = new Map(); const dev = this.device;
     const layout = pipe.getBindGroupLayout(0);
     return res => {
       let key = '';
-      for (const n of names) { const r = res[n]; if (!r) throw Error(`${label}: missing resource ${n}`); key += idOf(r) + ','; }
+      for (const [n] of names) { const r = res[n]; if (!r) throw Error(`${label}: missing resource ${n}`); key += idOf(r) + ','; }
       let bg = cache.get(key);
       if (!bg) {
-        bg = dev.createBindGroup({ label, layout, entries: names.map((n, i) => ({
+        bg = dev.createBindGroup({ label, layout, entries: names.map(([n, i]) => ({
           binding: i, resource: res[n] instanceof GPUBuffer ? { buffer: res[n] } : res[n] })) });
         if (cache.size > 64) cache.clear();
         cache.set(key, bg);

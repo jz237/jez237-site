@@ -26,6 +26,8 @@ fn scat(d: vec3f, sd: vec3f) -> vec3f {
   var c = scat(vec3f(d.x, max(d.y, -0.004), d.z), U.sund.xyz) * U.sun.w;
   let nt = U.sunc.w; c += nt * mix(vec3f(0.010, 0.016, 0.030), vec3f(0.003, 0.005, 0.014), sat(d.y * 1.4 + 0.1));
   c += nt * vec3f(0.05, 0.065, 0.10) * pow(sat(dot(d, U.sun.xyz)), 24.0) * 0.6;
+  // storm: one grey lid, darker toward the ground
+  let lum = dot(c, vec3f(0.3, 0.5, 0.2)); c = mix(c, vec3f(0.86, 0.95, 1.06) * (lum * 0.34 + dot(U.amb.rgb, vec3f(0.33)) * 0.16) * (0.75 + 0.5 * smoothstep(0.0, 0.5, d.y)), U.town.z * 0.92);
   // eruption paints the haze
   c *= mix(1.0, 0.72, smoothstep(0.0, -0.3, d.y));
   textureStore(o2, id.xy, vec4f(c, 1.0));
@@ -53,6 +55,7 @@ fn glowAt(xz: vec2f, h: f32) -> vec3f {
   for (var i = 1; i < 7; i++) { let f = f32(i); if (f + 0.99 < l) { continue; } s += textureSampleLevel(tG, sL, uv, f).rgb * 0.17 * exp(-max(0.0, l - f) * 0.6); }
   return s * exp(-h * 0.55);
 }
+fn lampsOn() -> f32 { return sat(1.15 - dot(U.sunc.rgb, vec3f(0.6)) - dot(U.amb.rgb, vec3f(0.45))) * smoothstep(0.42, 0.20, U.amb.g); }
 fn craterGlow() -> f32 { return U.er.x * 0.35 + U.pr.x * 0.012; }
 fn aerial(c: vec3f, wp: vec3f) -> vec3f {
   let v = wp - U.cam.xyz; let d = length(v); let r = v / d; let hz = exp(-max(wp.y, 0.0) * 0.55) * 0.6 + 0.4;
@@ -65,42 +68,55 @@ fn plumeShade(p: vec3f) -> vec2f {
 }
 `;
 
+// the houses are not in the terrain, so their shadows and corner shade come from the town map. up: height of p above the ground there
+const TOWNL = /* wgsl */`
+fn townMap(xz: vec2f) -> vec4f { let q = (xz - TOWNC) / TOWNW + 0.5; if (any(q < vec2f(0.0)) || any(q > vec2f(1.0))) { return vec4f(0.0); } return textureSampleLevel(tTw, sL, q, 0.0); }
+fn townShade(xz: vec2f, up: f32) -> vec2f {
+  let hl = max(length(U.sun.xz), 0.12); let d = U.sun.xz / hl; let k = max(U.sun.y, 0.02) / hl; var v = 1.0; var ao = 0.0;
+  for (var i = 0; i < 11; i++) { let s = 0.0022 + 0.0042 * f32(i) * (1.0 + 0.16 * f32(i)); let h = townMap(xz + d * s).r * TOWNH; v = min(v, 1.0 - smoothstep(0.0, 0.0008 + s * 0.05, h - up - k * s)); }
+  for (var i = 0; i < 6; i++) { let a = f32(i) * 1.0472 + 0.4; let r = 0.0035 + 0.0035 * f32(i & 1); ao += sat((townMap(xz + vec2f(cos(a), sin(a)) * r).r * TOWNH - up) / 0.008); }
+  return vec2f(v, 1.0 - ao / 6.0 * 0.62);
+}
+`;
+
 export const SKYDRAW = FULLVS + SKYL + /* wgsl */`
 @fragment fn fs(i: FV) -> @location(0) vec4f {
   // the haze over the far sea uses the same lowest strip of sky, so the two meet without a line
   let d = raydir(i.uv); var c = skyL(vec3f(d.x, sqrt(max(d.y, 0.0) * max(d.y, 0.0) + 0.000144), d.z));  let up = max(d.y, 0.0); let night = U.sunc.w;
   // sun / moon discs
   let sd = dot(d, U.sund.xyz); let tr = smoothstep(-0.03, 0.05, d.y);
-  c += (U.sunc.rgb * 34.0 * (1.0 - night)) * smoothstep(0.99990, 0.99997, sd) * tr;
-  if (night > 0.02) {
+  let clear = 1.0 - smoothstep(0.1, 0.7, U.town.z); c += (U.sunc.rgb * 34.0 * (1.0 - night)) * smoothstep(0.99990, 0.99997, sd) * tr * clear;
+  if (night > 0.02 && clear > 0.01) {
     let md = dot(d, U.sun.xyz); let u = normalize(cross(U.sun.xyz, vec3f(0.0, 1.0, 0.0))); let w = cross(u, U.sun.xyz);
     let q = vec2f(dot(d, u), dot(d, w)) / 0.013; let r2 = dot(q, q);
-    if (md > 0.0 && r2 < 1.0) { let n = vec3f(q, sqrt(1.0 - r2)); let m = textureSampleLevel(tNo, sR, n * 0.21 + 0.4, 0.0); c += night * vec3f(0.9, 0.93, 1.0) * (0.55 + 0.7 * m.z - 0.5 * smoothstep(0.5, 0.75, m.w)) * sat(n.z * 0.6 + 0.5); }
+    if (md > 0.0 && r2 < 1.0) { let n = vec3f(q, sqrt(1.0 - r2)); let m = textureSampleLevel(tNo, sR, n * 0.21 + 0.4, 0.0); c += clear * night * vec3f(0.9, 0.93, 1.0) * (0.55 + 0.7 * m.z - 0.5 * smoothstep(0.5, 0.75, m.w)) * sat(n.z * 0.6 + 0.5); }
     // stars and a faint galactic band
     let gp = d * 230.0; let ce = floor(gp); let h = h3(bitcast<vec3u>(vec3i(ce) + 4096)); let f = fract(gp) - 0.5 - (h - 0.5) * 0.6;
     let tw = 0.75 + 0.25 * sin(U.cam.w * (2.0 + h.z * 5.0) + h.x * 40.0);
     let bx = dot(d, normalize(vec3f(0.5, 0.45, -0.74))) * 3.2; let band = exp(-bx * bx); let mw = textureSampleLevel(tNo, sR, d * 0.8, 0.0);
     let br = step(0.90 - band * 0.16, h.x) * (pow(h.y, 9.0) * 2.4 + 0.10 * h.y * h.y);
-    c += night * smoothstep(0.0, 0.18, d.y) * (mix(vec3f(1.0, 0.8, 0.62), vec3f(0.7, 0.82, 1.0), h.z) * br * tw * smoothstep(0.24, 0.05, length(f)) + vec3f(0.022, 0.022, 0.03) * band * smoothstep(0.35, 0.75, mw.z) * (0.4 + mw.x));
+    c += clear * night * smoothstep(0.0, 0.18, d.y) * (mix(vec3f(1.0, 0.8, 0.62), vec3f(0.7, 0.82, 1.0), h.z) * br * tw * smoothstep(0.24, 0.05, length(f)) + vec3f(0.022, 0.022, 0.03) * band * smoothstep(0.35, 0.75, mw.z) * (0.4 + mw.x));
   }
   // high cloud sheets
   if (d.y > 0.015) {
-    let t = 9.0 / (d.y + 0.02); let p = d.xz * t * 0.0052 + U.wind.xy * U.cam.w * 0.0009;
+    let t = 9.0 / (d.y + 0.02); let p = d.xz * t * 0.0052 + U.shock.zw * 0.0009;
     let a = textureSampleLevel(tNo, sR, vec3f(p.x * 0.9, 0.31, p.y * 2.3), 0.0); let b = textureSampleLevel(tNo, sR, vec3f(p.x * 3.7 + a.w * 0.3, 0.7, p.y * 8.1), 0.0);
     let k = smoothstep(0.50, 0.86, a.w * 0.72 + b.z * 0.38) * smoothstep(0.015, 0.16, d.y) * 0.62;
     let lit = U.sunc.rgb * (0.10 + 0.55 * pow(sat(sd * 0.5 + 0.5), 5.0)) + U.amb.rgb * 0.55 + night * 0.002;
-    c = mix(c, lit, k);
+    c = mix(c, lit, k * clear);
+    // storm cloud: two decks of torn grey, lit from inside by lightning
+    let deck = U.town.z * smoothstep(0.015, 0.16, d.y); if (deck > 0.005) { let q = d.xz * (2.2 / (d.y + 0.10)) * 0.055 + U.shock.zw * 0.004; let e = textureSampleLevel(tNo, sR, vec3f(q, U.cam.w * 0.006), 0.0); let f = textureSampleLevel(tNo, sR, vec3f(q * 2.7 + e.zw * 0.25, 0.3 + U.cam.w * 0.009), 0.0); let n = e.w * 0.62 + f.z * 0.38; c *= 1.0 + deck * (smoothstep(0.30, 0.72, n) * 1.15 - 0.55); c += U.town.z * vec3f(0.55, 0.65, 1.0) * U.bolt.w * 0.018 * smoothstep(0.35, 0.7, n) * smoothstep(-0.2, 1.0, dot(d, normalize(U.bolt.xyz - U.cam.xyz))); }
   }
   // ground glow bleeding into the horizon haze below the crater
   return vec4f(c, 1.0);
 }`;
 
-export const TERRAINDRAW = LIT + /* wgsl */`
+export const TERRAINDRAW = LIT + TOWNL + /* wgsl */`
 override GRID: u32 = 1024u; override STEP: u32 = 1u; override FLOW: i32 = 1;
 struct TV { @builtin(position) pos: vec4f, @location(0) wp: vec3f };
 @vertex fn vs(@builtin(vertex_index) i: u32) -> TV {
   let c = vec2u(i % GRID, i / GRID) * STEP; let n = f32(textureDimensions(tA).x); let s = textureLoad(tA, c, 0);
-  let xz = ((vec2f(c) + 0.5) / n - 0.5) * L; var o: TV; o.wp = vec3f(xz.x, s.x + s.y, xz.y); o.pos = U.vp * vec4f(o.wp, 1.0); return o;
+  let xz = ((vec2f(c) + 0.5) / n - 0.5) * L; var o: TV; o.wp = vec3f(xz.x, s.x + s.y + textureSampleLevel(tW, sL, huv(xz), 0.0).x, xz.y); o.pos = U.vp * vec4f(o.wp, 1.0); return o;
 }
 fn det(p: vec2f, s: f32) -> vec4f { return textureSample(tDt, sA, p * s); }
 @fragment fn fs(i: TV) -> @location(0) vec4f {
@@ -108,21 +124,23 @@ fn det(p: vec2f, s: f32) -> vec4f { return textureSample(tDt, sA, p * s); }
   // fresh rock is stored per cell, so blend four by hand to avoid stair steps
   let aq = uv * vec2f(textureDimensions(tA)) - 0.5; let ac = vec2i(floor(aq)); let af = fract(aq); let am = vec2i(textureDimensions(tA)) - 1;
   let aw = mix(mix(textureLoad(tA, clamp(ac, vec2i(0), am), 0).w, textureLoad(tA, clamp(ac + vec2i(1, 0), vec2i(0), am), 0).w, af.x), mix(textureLoad(tA, clamp(ac + vec2i(0, 1), vec2i(0), am), 0).w, textureLoad(tA, clamp(ac + vec2i(1, 1), vec2i(0), am), 0).w, af.x), af.y); let B = textureSampleLevel(tB, sL, uv, 0.0);
+  let h00 = mix(mix(textureLoad(tO, clamp(ac, vec2i(0), am), 0).x, textureLoad(tO, clamp(ac + vec2i(1, 0), vec2i(0), am), 0).x, af.x), mix(textureLoad(tO, clamp(ac + vec2i(0, 1), vec2i(0), am), 0).x, textureLoad(tO, clamp(ac + vec2i(1, 1), vec2i(0), am), 0).x, af.x), af.y); let hfw = fwidth(h00); let mud = textureSampleLevel(tW, sL, uv, 0.0);
   var n = normalize(vec3f(N0.x, sqrt(max(0.02, 1.0 - dot(N0.xy, N0.xy))), N0.y)); let gn0 = n;
   let V = normalize(U.cam.xyz - wp); let dist = length(U.cam.xyz - wp);
   // rock detail: planar plus a side projection on cliffs
   let side = select(wp.zy, wp.xy, abs(n.z) > abs(n.x)); let sw = smoothstep(0.55, 0.85, 1.0 - n.y);
   let d1 = mix(det(wp.xz, 0.55), det(side, 0.55), sw); let d2 = mix(det(wp.zx, 2.3), det(side.yx, 2.3), sw); let d3 = det(wp.xz + 0.3, 9.0);
-  let near = smoothstep(9.0, 1.5, dist);
-  var dn = (d1.xy - 0.5) * 1.5 + (d2.xy - 0.5) * 1.2 + (d3.xy - 0.5) * 1.1 * near;
+  let near = smoothstep(9.0, 1.5, dist); var tm = townMap(wp.xz); tm = vec4f(tm.r, tm.gb * smoothstep(0.012, 0.004, abs(wp.y - max(h00, 0.0))), tm.a); let d4 = det(wp.zx + 0.7, 71.0); let close = smoothstep(1.1, 0.25, dist);
+  var dn = (d1.xy - 0.5) * 1.5 + (d2.xy - 0.5) * 1.2 + (d3.xy - 0.5) * 1.1 * near + (d4.xy - 0.5) * 0.9 * close;
   let gx = dpdx(wp.xz) * 3.4; let gy = dpdy(wp.xz) * 3.4; let hgt = wp.y; let slope = 1.0 - n.y; let big = textureSampleLevel(tNo, sR, vec3f(wp.xz * 0.11, 0.2), 0.0); let mid = textureSampleLevel(tNo, sR, vec3f(wp.xz * 0.5, 0.6), 0.0);
   // cover types
   var alb = mix(vec3f(0.060, 0.053, 0.050), vec3f(0.150, 0.122, 0.102), sat(d1.z * 0.8 + d2.z * 0.4 - 0.2));
   alb = mix(alb, vec3f(0.19, 0.085, 0.048) * (0.6 + d2.z * 0.7), smoothstep(1.35, 2.1, hgt + (big.z - 0.5) * 1.0) * 0.62 * smoothstep(0.3, 0.7, mid.x));
   alb = mix(alb, vec3f(0.24, 0.21, 0.17) * (0.6 + 0.6 * d1.z), smoothstep(0.18, 0.05, slope) * smoothstep(0.62, 0.4, hgt) * 0.4);
   let scorch = B.x; let fresh = smoothstep(0.25, 0.75, aw + (d2.z - 0.5) * 0.5 * step(0.01, aw));
+  let pave = smoothstep(0.35, 0.7, tm.b + (d4.z - 0.5) * 0.35 * close) * (1.0 - fresh);
   let vegH = 0.92 + (big.w - 0.5) * 1.5 + (mid.z - 0.5) * 0.5;
-  let veg = smoothstep(vegH, vegH - 0.38, hgt) * smoothstep(0.50, 0.26, slope + (d1.z - 0.5) * 0.22) * smoothstep(0.018, 0.05, hgt) * (1.0 - scorch) * (1.0 - fresh);
+  let veg = smoothstep(vegH, vegH - 0.38, hgt) * smoothstep(0.50, 0.26, slope + (d1.z - 0.5) * 0.22) * smoothstep(0.010, 0.03, hgt) * (1.0 - scorch) * (1.0 - fresh) * (1.0 - pave);
   let tree = textureSample(tNo, sR, vec3f(wp.xz * 2.1, 0.5)); let tr2 = textureSample(tNo, sR, vec3f(wp.zx * 5.7, 0.1));
   let forest = smoothstep(0.38, 0.62, mid.w + (big.x - 0.4) * 0.7) ;
   let vcol = mix(vec3f(0.105, 0.115, 0.042) * (0.6 + d1.z * 0.6), vec3f(0.024, 0.046, 0.017) * (0.35 + 1.5 * tr2.x), forest);
@@ -131,16 +149,23 @@ fn det(p: vec2f, s: f32) -> vec4f { return textureSample(tDt, sA, p * s); }
   let snow = smoothstep(1.62, 2.0, hgt + (d1.z - 0.5) * 0.35 + (big.z - 0.5) * 0.7 + n.y * 0.32 - 0.24) * smoothstep(0.62, 0.36, slope) * (1.0 - scorch) * (1.0 - fresh) * smoothstep(0.38, 0.62, length(wp.xz));
   alb = mix(alb, vec3f(0.80, 0.84, 0.90), snow); dn *= 1.0 - snow * 0.6;
   alb = mix(alb, alb * vec3f(0.30, 0.27, 0.26), scorch * 0.85);
+  alb = mix(alb, vec3f(0.20, 0.175, 0.145) * (0.62 + 0.55 * d4.z + 0.35 * d3.z), pave * mix(0.42, 0.92, smoothstep(3.0, 0.8, dist))); dn *= 1.0 - pave * 0.75; alb *= 1.0 - close * 0.30 * (1.0 - d4.z) * (1.0 - pave);
   // black pahoehoe laid down by this eruption
   let rope = textureSampleLevel(tDt, sR, wp.xz * 1.4, 0.0); alb = mix(alb, vec3f(0.020, 0.019, 0.021) * (0.7 + rope.z), fresh); dn = mix(dn, (rope.xy - 0.5) * 2.4 + (d3.xy - 0.5) * near, fresh);
   // ash slides off steep rock and drifts pale and smooth into the hollows
   let steep = smoothstep(0.74, 0.46, gn0.y); let holl = sat(N0.z * 1.2); let ash = sat(B.y * (0.5 + n.y * 0.9) + (d1.z - 0.5) * 0.25 * B.y) * (1.0 - 0.82 * steep) * (1.0 - sat(L0.x * 400.0)); alb = mix(alb, vec3f(0.155, 0.148, 0.142) * (0.80 + 0.3 * d1.z + 0.35 * holl), ash * 0.92); dn *= 1.0 - ash * 0.5;
-  let wet = smoothstep(0.03, 0.004, hgt); alb = mix(alb, vec3f(0.045, 0.042, 0.042), wet * 0.8);
-  // rain-soaked ground
-  let soak = max(wet, U.mouse.w * 0.7);
+  // black sand where the sea has been breaking up new lava, pale sand on the old beaches
+  let sand = smoothstep(0.0105, 0.0055, hgt + (d1.z - 0.5) * 0.006 + (d3.z - 0.5) * 0.002) * smoothstep(0.35, 0.12, slope); let blk = smoothstep(0.24, 0.38, aw) * (1.0 - smoothstep(0.62, 0.9, aw)); alb = mix(alb, mix(vec3f(0.21, 0.185, 0.145), vec3f(0.024, 0.023, 0.025), blk) * (0.8 + 0.4 * d3.z), sand * max(blk, (1.0 - scorch) * (1.0 - fresh)) * (1.0 - pave) * 0.9); dn *= 1.0 - sand * 0.7;
+  let wet = smoothstep(0.0075, 0.002, hgt); alb = mix(alb, alb * 0.42, wet * 0.8);
+  // rain-soaked ground, and mud running over it: creased along the flow, glossy, thinning to a film at the edges
+  let ms = length(mud.zw); let md = mud.zw / max(ms, 1e-4); let mt = U.cam.w * 0.8; let m0 = fract(mt); let m1 = fract(mt + 0.5); let mv = md * min(ms * 0.5, 0.10); let mq = wp.xz * 5.0;
+  let ma = mix(textureSampleLevel(tDt, sA, mq - mv * (m0 - 0.5) * 6.0, 1.0), textureSampleLevel(tDt, sA, mq + 0.4 - mv * (m1 - 0.5) * 6.0, 1.0), abs(1.0 - 2.0 * m0)); let mcov = smoothstep(0.00025, 0.0013, mud.x + (d2.z - 0.5) * 0.0004) * (1.0 - smoothstep(0.0, 0.0005, L0.x)); let load = sat(mud.y / max(mud.x, 1e-6) * 1.6);
+  alb = mix(alb, mix(vec3f(0.105, 0.080, 0.056), vec3f(0.185, 0.138, 0.092), load) * (0.55 + 0.9 * ma.z), mcov * 0.96); dn = mix(dn, (ma.xy - 0.5) * (0.5 + 2.2 * smoothstep(0.02, 0.3, ms)), mcov);
+  let soak = max(max(wet, U.mouse.w * 0.7), mcov * 0.95); alb *= 1.0 - 0.32 * U.mouse.w * (1.0 - mcov) * (1.0 - snow);
   n = normalize(n + vec3f(dn.x, 0.0, dn.y) * 0.85);
   let sh = textureSampleLevel(tSh, sL, uv, 0.0); let ps = plumeShade(wp); let ndl = sat(dot(n, U.sun.xyz));
-  let shd = smoothstep(0.0, 1.0, sh.x) * ps.x; let ao = sh.y * (0.55 + 0.45 * sat(d1.z * 1.4)) * sat(1.0 - max(N0.z, 0.0) * 0.4) * (0.72 + 0.56 * d2.z);
+  var ts = vec2f(1.0); if (tm.a > 0.0 && dist < 3.0) { ts = mix(vec2f(1.0), townShade(wp.xz, max(wp.y - h00 - 0.012, 0.0)), (1.0 - scorch) * smoothstep(0.014, 0.010, wp.y - h00) * smoothstep(3.0, 2.2, dist)); }
+  let shd = smoothstep(0.0, 1.0, sh.x) * ps.x * ts.x; let ao = ts.y * sh.y * (0.55 + 0.45 * sat(d1.z * 1.4)) * sat(1.0 - max(N0.z, 0.0) * 0.4) * (0.72 + 0.56 * d2.z);
   let sunl = U.sunc.rgb * ndl * shd;
   // shade is lit by the part of the sky each face looks at, so gullies still read out of the sun
   var c = alb * (sunl + (U.amb.rgb * (0.45 + 0.35 * n.y) + skyL(vec3f(n.x, 0.25, n.z)) * (1.0 - 0.5 * n.y) * 0.30) * ao * ps.y);
@@ -152,7 +177,9 @@ fn det(p: vec2f, s: f32) -> vec4f { return textureSample(tDt, sA, p * s); }
   let cv = U.vent.xyz + vec3f(0.0, 0.45, 0.0) - wp; let cd = dot(cv, cv); let cg = vec3f(1.0, 0.33, 0.07) * craterGlow() * sat(dot(n, cv / sqrt(cd))) / (0.35 + cd) * ps.y;
   c += (alb * 1.6 + 0.012) * (gl * 0.95 + cg * 1.7);
   let bv = U.bolt.xyz - wp; let bd = dot(bv, bv); c += alb * vec3f(0.62, 0.72, 1.0) * U.bolt.w * (0.25 + sat(dot(n, bv / sqrt(bd)))) / (1.0 + bd) * 0.45;
-
+  c += (alb + 0.01 * soak) * vec3f(1.0, 0.60, 0.25) * tm.g * tm.g * 1.5 * lampsOn() * (1.0 - scorch);
+  // where the shore used to be, drawn as a surveyor's line across ground that is new
+  if (U.town.w > 0.0) { let bur = smoothstep(0.0015, 0.004, wp.y - h00) * smoothstep(0.10, 0.03, wp.y) * step(0.0, wp.y); c = mix(c, vec3f(0.75, 0.90, 0.95) * 0.55 / U.sund.w, bur * (1.0 - smoothstep(0.7, 1.9, abs(h00) / max(hfw, 1e-6))) * U.town.w * smoothstep(14.0, 8.0, dist)); }
   // ---- molten lava ----
   let cov = smoothstep(0.0004, 0.0024, L0.x + (d2.z - 0.5) * 0.0006);
   if (cov > 0.001) {
@@ -194,7 +221,7 @@ struct OV { @builtin(position) pos: vec4f, @location(0) wp: vec3f };
   let wp = i.wp; let V0 = U.cam.xyz - wp; let dist = length(V0); let V = V0 / dist; let uv = huv(wp.xz); let inside = all(abs(wp.xz) < vec2f(L * 0.495));
   let bed = select(-1.2, textureSampleLevel(tN, sL, uv, 0.0).w, inside); let depth = max(-bed, 0.0);
   let ro2 = mat2x2f(0.819, 0.574, -0.574, 0.819); let w1 = textureSample(tOc, sA, wp.xz * 1.55); let w2 = textureSample(tOc, sA, (ro2 * wp.xz) * 0.62 + 0.3); let w3 = textureSample(tOc, sA, wp.xz * 7.3 + 0.7);
-  let gust = textureSample(tNo, sR, vec3f(wp.xz * 0.055 + U.wind.xy * U.cam.w * 0.002, 0.8)); let ws = vec3f(0.085, 0.060, 0.06 * smoothstep(4.0, 0.5, dist));
+  let gust = textureSample(tNo, sR, vec3f(wp.xz * 0.055 + U.shock.zw * 0.002, 0.8)); let ws = vec3f(0.085, 0.060, 0.06 * smoothstep(4.0, 0.5, dist));
   let calm = smoothstep(0.0, 0.12, depth); let sk = (0.35 + 0.65 * calm) * (0.7 + length(U.wind.xy) * 0.7) * (0.70 + 0.65 * smoothstep(0.25, 0.75, gust.z)); var sl = (w1.xy * ws.x + (w2.xy * ro2) * ws.y + w3.xy * ws.z) * sk;
   // slope lost to filtering comes back as roughness: a wide glow far out instead of a mirror
   let lost = dot(ws * ws, max(vec3f(w1.a - dot(w1.xy, w1.xy), w2.a - dot(w2.xy, w2.xy), w3.a - dot(w3.xy, w3.xy)), vec3f(0.0))) * sk * sk;
@@ -233,51 +260,151 @@ struct OV { @builtin(position) pos: vec4f, @location(0) wp: vec3f };
   let ex = exp(-depth * vec3f(26.0, 9.0, 6.5)); let sunin = U.sunc.rgb * sat(U.sun.y + 0.12) * ps.x * sh + U.amb.rgb * ps.y;
   var body = (vec3f(0.004, 0.022, 0.034) * (1.0 - ex) + vec3f(0.075, 0.095, 0.075) * ex) * sunin;
   body += glowAt(wp.xz, 0.0) * vec3f(0.35, 0.16, 0.06) * 0.7;
+  // mud carried out by the rivers stains the water
+  if (inside) { let mw = textureSampleLevel(tW, sL, uv, 0.0); let mk = textureSampleLevel(tNo, sR, vec3f(wp.xz * 0.8 - mw.zw * 0.3, U.cam.w * 0.02), 0.0); body = mix(body, vec3f(0.095, 0.078, 0.060) * sunin, smoothstep(0.00002, 0.0016, mw.x * (0.35 + 1.3 * mk.w)) * 0.85); }
   // surf, boiling entry
   let sf = textureSample(tNo, sR, vec3f(wp.xz * 1.9, U.cam.w * 0.05)); let lap = sin(depth * 210.0 - U.cam.w * 1.7 + sf.w * 7.0) * 0.5 + 0.5;
   foam += smoothstep(0.034, 0.002, depth + (sf.x - 0.4) * 0.02) * (0.35 + 0.65 * lap) * step(0.0001, depth); let boil = select(0.0, textureSampleLevel(tG, sL, uv, 2.0).a, inside); foam += smoothstep(0.02, 0.3, boil) * smoothstep(0.35, 0.6, sf.x);
+  // rain rings, and the slap of a steam blast
+  if (U.mouse.w > 0.02 && dist < 0.5) { let rq = wp.xz * 900.0; let rc2 = vec2i(floor(rq)); let rh = h3(vec3u(bitcast<vec2u>(rc2 + 32768), u32(U.cam.w * 3.0 + h2i(rc2, 3u).x * 3.0))); let ra = fract(U.cam.w * 3.0 + h2i(rc2, 3u).x * 3.0); let rd2 = length(fract(rq) - 0.3 - rh.xy * 0.4); foam += step(rh.z, U.mouse.w * 0.9) * smoothstep(0.07, 0.0, abs(rd2 - ra * 0.3)) * (1.0 - ra) * 0.30 * smoothstep(0.35, 0.08, dist); }
+  if (U.lit.z > 0.0) { let le = length(wp.xz - U.lit.xy); foam += exp(-le * le * 55.0) * U.lit.z * smoothstep(0.35, 0.65, sf.x) * 1.2; }
   foam += smoothstep(0.62, 0.9, (w1.z * 0.4 + w2.z * 0.3 + w3.z * 0.6) * 2.0 + sf.z * 0.4) * 0.30 * length(U.wind.xy);
   var c = mix(body, rc, F) + spec; c = mix(c, vec3f(0.72, 0.76, 0.78) * (sunin * 0.8 + glowAt(wp.xz, 0.0) * 0.6), sat(foam) * 0.8);
   let bv = U.bolt.xyz - wp; c += vec3f(0.62, 0.72, 1.0) * U.bolt.w * (0.004 + F * 0.03) / (1.0 + dot(bv, bv) * 0.4);
   return vec4f(aerial(c, wp), 1.0);
 }`;
 
-export const HOUSEDRAW = LIT + /* wgsl */`
+export const HOUSEDRAW = LIT + TOWNL + /* wgsl */`
 struct House { a: vec4f, b: vec4f };
-struct HV { @builtin(position) pos: vec4f, @location(0) wp: vec3f, @location(1) n: vec3f, @location(2) q: vec4f, @location(3) st: vec4f };
+struct HV { @builtin(position) pos: vec4f, @location(0) wp: vec3f, @location(1) n: vec3f, @location(2) q: vec4f, @location(3) st: vec4f, @location(4) m: vec4f };
 @vertex fn vs(@builtin(vertex_index) i: u32, @builtin(instance_index) k: u32) -> HV {
   // box walls (24) + gable roof (18)
-  let h = hs[k]; let c = i / 6u; let e = i % 6u; let s = h.a.w; let hw = vec3f(s, s * (0.55 + 0.5 * fract(h.b.z * 7.3)), s * (1.1 + 0.7 * fract(h.b.z * 3.1)));
+  let h = hs[k]; let c = i / 6u; let e = i % 6u; let s = h.a.w; let hw = vec3f(s, s * (0.75 + 0.75 * fract(h.b.z * 7.3)), s * (1.0 + 0.5 * fract(h.b.z * 3.1)));
   let qx = select(-1.0, 1.0, e == 1u || e == 2u || e == 4u); let qy = select(0.0, 1.0, e == 2u || e == 4u || e == 5u);
   var p = vec3f(0.0); var n = vec3f(0.0); var uv = vec2f(qx, qy); var roof = 0.0;
   if (c < 4u) { let sg = select(-1.0, 1.0, (c & 1u) == 1u); if (c < 2u) { p = vec3f(qx * hw.x, qy * hw.y, sg * hw.z); n = vec3f(0.0, 0.0, sg); } else { p = vec3f(sg * hw.x, qy * hw.y, qx * hw.z); n = vec3f(sg, 0.0, 0.0); uv.x *= hw.z / hw.x; } }
   else if (c < 6u) { let sg = select(-1.0, 1.0, c == 5u); p = vec3f(sg * mix(hw.x * 1.12, 0.0, qy), hw.y + qy * s * 0.62, qx * hw.z * 1.06); n = normalize(vec3f(sg * 0.62, 1.0, 0.0)); roof = 1.0; }
   else { let sg = select(-1.0, 1.0, e >= 3u); let j = e % 3u; p = vec3f(select(select(-hw.x, hw.x, j == 1u), 0.0, j == 2u), hw.y + select(0.0, s * 0.62, j == 2u), sg * hw.z); n = vec3f(0.0, 0.0, sg); uv = vec2f(9.0); }
-  let ruin = smoothstep(0.35, 0.0, h.b.x); p.y *= 1.0 - ruin * 0.72; let cr = cos(h.a.z); let sr = sin(h.a.z);
-  let gy = min(textureSampleLevel(tN, sL, huv(h.a.xy), 0.0).w, h.b.w + 0.01); var o: HV;
-  o.wp = vec3f(h.a.x + p.x * cr - p.z * sr, gy - 0.004 + p.y, h.a.y + p.x * sr + p.z * cr); o.n = vec3f(n.x * cr - n.z * sr, n.y, n.x * sr + n.z * cr);
-  o.pos = U.vp * vec4f(o.wp, 1.0); o.q = vec4f(uv, roof, h.b.z); o.st = vec4f(h.b.x, h.b.y, 0.0, 0.0); return o;
+  // metres along the wall and up it, for detail seen from the street
+  let along = select(p.z, p.x, abs(n.z) > 0.5) * 1000.0; let ruin = smoothstep(0.35, 0.0, h.b.x); p.y *= 1.0 - ruin * 0.40; let up = p.y * 1000.0; if (c < 4u && qy < 0.5) { p.y = -0.014; }
+  let cr = cos(h.a.z); let sr = sin(h.a.z);
+  // the ground floor sits level with the highest corner, the walls run down to meet the slope
+  var gy = -1.0; for (var j = 0; j < 4; j++) { let q = vec2f(select(-hw.x, hw.x, (j & 1) == 1), select(-hw.z, hw.z, j > 1)); gy = max(gy, textureSampleLevel(tN, sL, huv(h.a.xy + vec2f(q.x * cr - q.y * sr, q.x * sr + q.y * cr)), 0.0).w); } gy = min(gy, h.b.w + 0.012); var o: HV;
+  o.wp = vec3f(h.a.x + p.x * cr - p.z * sr, gy - 0.0003 + p.y, h.a.y + p.x * sr + p.z * cr); o.n = vec3f(n.x * cr - n.z * sr, n.y, n.x * sr + n.z * cr);
+  o.pos = U.vp * vec4f(o.wp, 1.0); o.q = vec4f(uv, roof, h.b.z); o.st = vec4f(h.b.x, h.b.y, textureSampleLevel(tB, sL, huv(h.a.xy), 0.0).y, hw.y * 1000.0 * (1.0 - ruin * 0.40)); o.m = vec4f(along, select(up, -14.0, c < 4u && qy < 0.5), select(hw.z, hw.x, abs(n.z) > 0.5) * 1000.0, gy); return o;
 }
 @fragment fn fs(i: HV) -> @location(0) vec4f {
   let r = i.q.w; let wall = mix(vec3f(0.62, 0.56, 0.47), vec3f(0.40, 0.33, 0.28), fract(r * 5.7)) * mix(vec3f(1.0), vec3f(0.8, 0.95, 1.05), step(0.7, fract(r * 9.1))); let rf = mix(vec3f(0.30, 0.09, 0.05), vec3f(0.12, 0.13, 0.15), step(0.6, fract(r * 13.7)));
   var alb = mix(wall, rf, i.q.z) * 0.8; let dead = smoothstep(0.6, 0.0, i.st.x); alb = mix(alb, vec3f(0.018), dead); let n = normalize(i.n); let ps = plumeShade(i.wp);
-  let sh = textureSampleLevel(tSh, sL, huv(i.wp.xz), 0.0).x;
-  var c = alb * (U.sunc.rgb * sat(dot(n, U.sun.xyz)) * sh * ps.x + U.amb.rgb * (0.6 + 0.4 * n.y) * ps.y + glowAt(i.wp.xz, 0.0) * 1.4);
+  // from the street: plaster, storeys of shuttered windows, a door, tiles, ash on the roof
+  let dist = length(U.cam.xyz - i.wp); let nk = smoothstep(1.5, 0.7, dist) * (1.0 - dead); let px = fwidth(i.m.x) + 1e-4; let py = fwidth(i.m.y) + 1e-4; let pl = textureSampleLevel(tNo, sR, i.wp * 23.0, 0.0); let pf = textureSampleLevel(tNo, sR, i.wp * 170.0 + 0.3, 0.0); var lit2 = 0.0; var lit3 = 0.0;
+  // a wrecked house keeps jagged walls and a few charred roof slabs
+  if (dead > 0.8 && dist < 1.6) { let jag = pf.x * 0.18 + 0.85 * smoothstep(0.32, 0.68, textureSampleLevel(tNo, sR, vec3f(i.m.x * 0.03 + r * 7.0, r * 3.0, 0.5), 0.0).y); if (i.q.z > 0.5) { if (jag > 0.25 + 0.3 * r) { discard; } } else if (i.m.y > i.st.w * (0.30 + 0.85 * jag) || i.q.x > 5.0) { discard; } }
+  if (i.q.z < 0.5) {
+    alb *= mix(1.0, 0.72 + 0.35 * pl.z + 0.22 * pf.x, nk); alb *= 1.0 - nk * 0.35 * smoothstep(0.9, 0.0, i.m.y + pl.w * 0.8);
+    let nw = max(floor(i.m.z * 2.0 / 3.3), 1.0); let sp = i.m.z * 2.0 / nw; let wx = i.m.x + i.m.z; let ci = floor(wx / sp); let fl = floor(max(i.m.y, 0.0) / 3.05); let w0 = vec2f((fract(wx / sp) - 0.5) * sp, i.m.y - fl * 3.05 - 1.65);
+    let side = floor(dot(i.n.xz, vec2f(3.1, 7.7)) + 20.0); let id = h3(vec3u(u32(ci + 60.0), u32(fl), u32(r * 9973.0 + side))); let fits = step((fl + 1.0) * 3.05, i.st.w + 0.35) * step(0.0, i.m.y); let door = step(fl, 0.5) * step(abs(ci - floor(nw * 0.5)), 0.1); let hh = mix(0.68, 1.12, door); let cy = mix(0.0, -0.50, door); let hx = mix(0.44, 0.55, door); let e = abs(w0 - vec2f(0.0, cy)) - vec2f(hx, hh);
+    let g1 = smoothstep(px, -px, e.x) * smoothstep(py, -py, e.y) * fits; let fr = smoothstep(px, -px, e.x - 0.12) * smoothstep(py, -py, e.y - 0.12) * fits; let shut = smoothstep(px, -px, abs(abs(w0.x) - hx - 0.40) - 0.27) * smoothstep(py, -py, e.y - 0.03) * fits * (1.0 - door) * step(0.3, fract(r * 17.0));
+    let sc = mix(vec3f(0.05, 0.13, 0.14), mix(vec3f(0.17, 0.05, 0.03), vec3f(0.06, 0.11, 0.05), step(0.5, fract(r * 23.0))), step(0.4, fract(r * 19.0))); alb = mix(alb, sc * (0.7 + 0.5 * step(0.5, fract(w0.y * 7.0))), shut * nk); alb = mix(alb, vec3f(0.50, 0.47, 0.41), fr * nk); let mull = max(smoothstep(px + 0.03, 0.03, abs(w0.x)), smoothstep(py + 0.03, 0.03, abs(w0.y - cy))) * (1.0 - door); let glass = g1 * (1.0 - mull); alb = mix(alb, mix(vec3f(0.018, 0.022, 0.026), sc * 0.9, door), glass * nk);
+    lit3 = g1; lit2 = glass * (1.0 - door) * step(0.46, id.x) * (0.45 + id.y);
+  } else { let tl = 0.72 + 0.4 * smoothstep(0.15, 0.6, abs(fract(i.m.x * 2.6) - 0.5) * 2.0) + 0.30 * (pf.x - 0.5) + 0.35 * (pl.z - 0.5); alb *= mix(1.0, tl, nk * smoothstep(0.35, 0.12, px)); }
+  alb = mix(alb, vec3f(0.17, 0.162, 0.155), sat(i.st.z * 1.5 - 0.15 + (pl.z - 0.5) * 0.6) * i.q.z * 0.9 * (1.0 - dead));
+  var tsh = vec2f(1.0); if (dist < 1.6) { tsh = townShade(i.wp.xz + n.xz * 0.0022, max(i.wp.y - i.m.w, 0.0) + i.q.z * 0.0022); tsh = mix(vec2f(1.0), tsh, (1.0 - dead) * smoothstep(1.6, 1.0, dist)); }
+  let sh = textureSampleLevel(tSh, sL, huv(i.wp.xz), 0.0).x * tsh.x; let tm = townMap(i.wp.xz + n.xz * 0.003);
+  var c = alb * (U.sunc.rgb * sat(dot(n, U.sun.xyz)) * sh * ps.x + U.amb.rgb * (0.6 + 0.4 * n.y) * ps.y * tsh.y + glowAt(i.wp.xz, 0.0) * 1.4 + vec3f(1.0, 0.60, 0.25) * tm.g * 0.85 * lampsOn() * exp(-max(i.wp.y - i.m.w - 0.004, 0.0) * 240.0) * (1.0 - i.q.z));
+  // the crater lights the walls that face it
+  let cv = U.vent.xyz + vec3f(0.0, 0.45, 0.0) - i.wp; let cd = dot(cv, cv); c += alb * 1.7 * vec3f(1.0, 0.33, 0.07) * craterGlow() * sat(dot(n, cv / sqrt(cd))) / (0.35 + cd) * ps.y; let bv = U.bolt.xyz - i.wp; let bd = dot(bv, bv); c += alb * vec3f(0.62, 0.72, 1.0) * U.bolt.w * (0.25 + sat(dot(n, bv / sqrt(bd)))) / (1.0 + bd) * 0.45;
   let g = fract(vec2f(i.q.x * 1.5 + 0.5, i.q.y * 1.6 + 0.1)); let win = step(0.28, g.x) * step(g.x, 0.72) * step(0.3, g.y) * step(g.y, 0.8) * (1.0 - i.q.z) * step(i.q.x, 5.0);
-  let dark = sat(1.0 - dot(U.sunc.rgb, vec3f(0.3)) * ps.x * 0.9); c += vec3f(1.0, 0.56, 0.20) * win * step(0.25, fract(r * 31.0)) * (1.0 - dead) * dark * 4.5;
-  let fl = textureSampleLevel(tNo, sR, i.wp * vec3f(9.0, 5.0, 9.0) - vec3f(0.0, U.cam.w * 1.4, 0.0), 0.0); c += bb(0.35 + 0.75 * fl.z) * i.st.y * smoothstep(0.35, 0.6, fl.x) * 2.0;
+  let dark = sat(1.0 - dot(U.sunc.rgb, vec3f(0.3)) * ps.x * 0.9); c += vec3f(1.0, 0.56, 0.20) * win * step(0.25, fract(r * 31.0)) * (1.0 - dead) * dark * 4.5 * smoothstep(0.7, 1.5, dist); c += vec3f(1.0, 0.56, 0.20) * lit2 * dark * 1.9 * nk;
+  let fl = textureSampleLevel(tNo, sR, i.wp * vec3f(9.0, 5.0, 9.0) - vec3f(0.0, U.cam.w * 1.4, 0.0), 0.0); let fw = mix(1.0, lit3 * 2.4 + i.q.z * smoothstep(0.62, 0.80, pl.w + fl.y * 0.30) * 1.4 + smoothstep(i.st.w * 0.72, i.st.w, i.m.y) * (1.0 - i.q.z) * 0.35 + 0.05, smoothstep(1.5, 0.7, dist)); c += bb(0.35 + 0.75 * fl.z) * i.st.y * smoothstep(0.30, 0.6, fl.x) * 2.0 * fw;
   return vec4f(aerial(c, i.wp), 1.0);
 }`;
+
+// ===================== pier, lamps, lighthouse, boats, trees: small meshes built in town.js =====================
+const PROPC = LIT + /* wgsl */`
+struct Vx { p: vec4f, n: vec4f, c: vec4f, a: vec4f };
+// where boat i is: xz, heading cos and sin. They leave in turn, clear the pier, then spread out
+fn sail(m: vec4f, q: vec4f, back: f32) -> vec4f {
+  let t = max(U.town.x - q.x, 0.0); let s = max(0.019 * t * t / (t + 5.0) - back, 0.0); let O = normalize(TOWNC); let S = vec2f(-O.y, O.x); let turn = smoothstep(0.0, 0.10, s); let h0 = vec2f(cos(m.z), sin(m.z)); let g = s * s / (s + 0.7);
+  let d = normalize(O * 1.0 + S * q.y * 0.9 * (1.0 - 0.49 / ((s + 0.7) * (s + 0.7)))); return vec4f(m.xy + (O * s + S * q.y * 0.9 * g), normalize(mix(h0, d, turn) + 1e-5));
+}
+fn swell(xz: vec2f) -> f32 { let r = length(xz - U.vent.xz) - U.coll.z; return sin(U.cam.w * 1.1 + dot(xz, vec2f(61.0, 47.0))) * 0.00022 * (1.0 + length(U.wind.xy) + U.town.z * 2.0) + exp(-r * r * 30.0) * U.coll.w * 0.0008; }
+`;
+export const PROPDRAW = PROPC + TOWNL + /* wgsl */`
+override KIND: u32 = 0u;
+struct PV { @builtin(position) pos: vec4f, @location(0) wp: vec3f, @location(1) n: vec3f, @location(2) c: vec4f, @location(3) q: vec4f };
+@vertex fn vs(@builtin(vertex_index) i: u32, @builtin(instance_index) k: u32) -> PV {
+  let v = msh[i]; var o: PV; o.pos = vec4f(0.0, 0.0, -1.0, 1.0); var p = v.p.xyz; var n = v.n.xyz; var c = v.c; var up = p.y; var ash = 0.0; var sd = 0.0; var glow = v.n.w;
+  if (KIND == 0u) {
+    if (v.p.w > 0.5) { let g = textureSampleLevel(tN, sL, huv(v.a.xy), 0.0).w; if (g < 0.002) { return o; } p.y += g; let B = textureSampleLevel(tB, sL, huv(v.a.xy), 0.0); ash = B.y; let sc = smoothstep(0.25, 0.6, B.x); c = vec4f(mix(c.rgb, vec3f(0.018), sc), c.w); glow *= 1.0 - sc; }
+  } else if (KIND == 1u) {
+    let m = inst[k * 2u]; let q = inst[k * 2u + 1u]; let w = sail(m, q, 0.0); let s = sin(U.cam.w * 1.3 + q.w) * 0.05; let pt = cos(U.cam.w * 0.9 + q.w) * 0.025; if (distance(w.xy, TOWNC) > 11.0) { return o; }
+    var l = p * q.z * 1.25; l = vec3f(l.x, l.y + l.x * pt + l.z * s, l.z - l.y * s); let ta = PI * (0.5 - 0.5 * U.lit.w) * smoothstep(q.x + 10.0, q.x + 17.0, U.town.x); let dir = vec2f(w.z * cos(ta) - w.w * sin(ta), w.z * sin(ta) + w.w * cos(ta)); p = vec3f(w.x + l.x * dir.x - l.z * dir.y, l.y + swell(w.xy), w.y + l.x * dir.y + l.z * dir.x); n = vec3f(n.x * dir.x - n.z * dir.y, n.y, n.x * dir.y + n.z * dir.x); sd = m.w;
+    if (c.x > 0.99 && c.z > 0.99) { c = vec4f(select(select(vec3f(0.55, 0.53, 0.48), vec3f(0.06, 0.13, 0.24), sd > 0.35), vec3f(0.36, 0.05, 0.03), sd > 0.7), 0.0); }
+  } else {
+    let m = inst[k * 2u]; let q = inst[k * 2u + 1u]; let uv = huv(m.xy); let g = textureSampleLevel(tN, sL, uv, 0.0); let L0 = textureSampleLevel(tL, sL, uv, 0.0); let B = textureSampleLevel(tB, sL, uv, 0.0); if (g.w < 0.010 || length(g.xy) > 0.62 || L0.x > 0.0015) { return o; }
+    let burnt = smoothstep(0.25, 0.6, B.x); let tall = step(0.62, q.x); let H = m.w * (1.0 + tall * 0.75); let sway = sin(U.cam.w * 1.6 + q.y * 40.0) * 0.010 * (length(U.wind.xy) + U.town.z * 2.0);
+    if (c.w > 0.5) { let r = H * mix(0.40, 0.15, tall) * (1.0 - burnt * 0.8); let nz = gn(vec2f(p.x * 2.1 + p.y * 1.7, p.z * 2.1 - p.y * 1.3) + q.xy * 50.0) * 0.55 + gn(vec2f(p.x * 5.0 - p.y * 4.0, p.z * 5.0 + p.y * 3.0) + q.yx * 50.0) * 0.30; p *= 1.0 + nz; n = normalize(n + 0.001); p = vec3f(p.x * r, p.y * H * mix(0.28, 0.44, tall) + H * mix(0.70, 0.56, tall), p.z * r); up = p.y; c = vec4f(c.rgb * mix(vec3f(1.1, 1.0, 0.8), vec3f(0.55, 0.72, 0.62), tall) * (0.65 + 0.7 * q.y), 1.0); }
+    else { p = vec3f(p.x * H * 0.35, p.y * H * 0.62 - 0.0012 * (1.0 - p.y), p.z * H * 0.35); up = p.y; }
+    c = vec4f(mix(c.rgb, vec3f(0.012), burnt), c.w); p.x += sway * up; let cr = cos(m.z); let sr = sin(m.z); p = vec3f(m.x + p.x * cr - p.z * sr, g.w + p.y, m.y + p.x * sr + p.z * cr); n = vec3f(n.x * cr - n.z * sr, n.y, n.x * sr + n.z * cr); ash = B.y;
+  }
+  o.wp = p; o.n = n; o.c = c; o.q = vec4f(glow, up, ash, sd); o.pos = U.vp * vec4f(p, 1.0); return o;
+}
+@fragment fn fs(i: PV) -> @location(0) vec4f {
+  let gf = max(length(fwidth(i.wp.xz)), 1e-6) * 1000.0;
+  var n = normalize(i.n); let V = normalize(U.cam.xyz - i.wp); if (dot(n, V) < 0.0 && i.c.w < 0.5) { n = -n; } let ps = plumeShade(i.wp); let mt = i.c.w; var alb = i.c.rgb; let dist = length(U.cam.xyz - i.wp); let nz = textureSampleLevel(tNo, sR, i.wp * 90.0, 0.0); let nf = textureSampleLevel(tNo, sR, i.wp * 260.0 + 0.4, 0.0); let nk = smoothstep(0.6, 0.15, dist);
+  if (mt > 0.5 && mt < 1.5) { n = normalize(n + (nf.xyz - 0.5) * 1.3 * nk + (nz.xyz - 0.5) * 0.8); alb *= 0.45 + 1.0 * nz.x + 0.5 * (nf.y - 0.4) * nk; }
+  else if (mt > 3.5 && mt < 4.5) { let O = normalize(TOWNC); let j = vec2f(dot(i.wp.xz, O), dot(i.wp.xz, vec2f(-O.y, O.x))); let bq = select(vec2f((abs(j.x) + abs(j.y)) * 700.0, i.wp.y * 1500.0), j * vec2f(620.0, 1100.0), n.y > 0.5); let bc = floor(bq.y); let bx = bq.x + 0.5 * (bc - 2.0 * floor(bc * 0.5)); let gd = min(min(fract(bx), 1.0 - fract(bx)) / 620.0, min(fract(bq.y), 1.0 - fract(bq.y)) / 1100.0) * 1000.0; let tone = h2i(vec2i(floor(vec2f(bx, bc))) + 4096, 5u).x;
+    alb *= (0.60 + 0.42 * nz.z + 0.35 * nf.x + 0.22 * tone) * (1.0 - 0.55 * nk * smoothstep(0.035 + gf, 0.01, gd) * smoothstep(0.35, 0.05, gf)); alb *= 1.0 - 0.6 * smoothstep(0.0016, 0.0002, i.wp.y); }
+  alb = mix(alb, vec3f(0.165, 0.158, 0.150), sat(i.q.z * 1.4 - 0.1) * smoothstep(0.1, 0.7, n.y) * 0.85);
+  let inside = all(abs(i.wp.xz) < vec2f(L * 0.49)); let sh = select(1.0, textureSampleLevel(tSh, sL, huv(i.wp.xz), 0.0).x, inside); let ts = select(vec2f(1.0), townShade(i.wp.xz, max(i.q.y, 0.0)), dist < 1.2); let tm = townMap(i.wp.xz);
+  let wrap = select(0.0, 0.35, mt > 0.5 && mt < 1.5); var c = alb * (U.sunc.rgb * sat((dot(n, U.sun.xyz) + wrap) / (1.0 + wrap)) * sh * ps.x * ts.x + U.amb.rgb * (0.55 + 0.45 * n.y) * ps.y + glowAt(i.wp.xz, 0.0) * 1.2 + vec3f(1.0, 0.60, 0.25) * tm.g * lampsOn() * 0.7 * exp(-max(i.q.y - 0.004, 0.0) * 260.0));
+  let cv = U.vent.xyz + vec3f(0.0, 0.45, 0.0) - i.wp; let cd = dot(cv, cv); c += alb * 1.7 * vec3f(1.0, 0.33, 0.07) * craterGlow() * sat(dot(n, cv / sqrt(cd)) + 0.15) / (0.35 + cd) * ps.y; let bv = U.bolt.xyz - i.wp; let bd = dot(bv, bv); c += alb * vec3f(0.62, 0.72, 1.0) * U.bolt.w * 0.6 / (1.0 + bd);
+  if (mt > 1.5 && mt < 2.5) { c = mix(c, i.c.rgb * i.q.x * 6.0, lampsOn()) ; }
+  if (mt > 4.5) { let gl = c * 0.008 + skyL(reflect(-V, n)) * 0.03; c = mix(select(gl, c, i.q.x > 1.0), i.c.rgb * i.q.x * 1.1, lampsOn() * step(0.15, i.q.w)); }
+  // the lantern turns; it flares when it points at you
+  if (mt > 2.5 && mt < 3.5) { let a = atan2(U.cam.z - i.wp.z, U.cam.x - i.wp.x); let b = cos(a - U.cam.w * 1.1); c = i.c.rgb * (0.5 + lampsOn() * (2.5 + 60.0 * pow(sat(b), 90.0))); }
+  return vec4f(aerial(c, i.wp), 1.0);
+}`;
+export const WAKE = PROPC + /* wgsl */`
+struct WV { @builtin(position) pos: vec4f, @location(0) wp: vec3f, @location(1) q: vec3f };
+@vertex fn vs(@builtin(vertex_index) i: u32, @builtin(instance_index) k: u32) -> WV {
+  var o: WV; o.pos = vec4f(0.0, 0.0, -1.0, 1.0); let m = inst[k * 2u]; let q = inst[k * 2u + 1u]; let t = U.town.x - q.x; if (t <= 0.3) { return o; } let e = i % 6u; let f = (f32(i / 6u) + select(0.0, 1.0, e == 1u || e == 2u || e == 4u)) / 14.0; let sd = select(-1.0, 1.0, e == 2u || e == 4u || e == 5u);
+  let sp = min(t / 8.0, 1.0); let bk = (f * 0.34 * sp - 0.006) * select(1.0, -1.0, U.lit.w < 0.0); let w = sail(m, q, bk); if (distance(w.xy, TOWNC) > 11.0) { return o; } let wd = (0.0022 + f * 0.020) * q.z; let p = w.xy + vec2f(-w.w, w.z) * sd * wd; o.wp = vec3f(p.x, 0.0004 + swell(w.xy) * 0.5, p.y); o.q = vec3f(sd, f, sp * abs(U.lit.w)); o.pos = U.vp * vec4f(o.wp, 1.0); return o;
+}
+@fragment fn fs(i: WV) -> @location(0) vec4f {
+  let n = textureSampleLevel(tNo, sR, vec3f(i.wp.xz * 34.0, U.cam.w * 0.05), 0.0); let e = abs(i.q.x); let arm = smoothstep(0.55, 0.88, e) * smoothstep(1.0, 0.92, e); let mid = smoothstep(0.55, 0.0, e) * smoothstep(0.35, 0.0, i.q.y);
+  let a = sat((arm * 0.7 + mid) * smoothstep(0.25, 0.7, n.x + (1.0 - i.q.y) * 0.25)) * smoothstep(1.0, 0.35, i.q.y) * i.q.z * 0.75; let ps = plumeShade(i.wp); return vec4f(aerial(vec3f(0.70, 0.75, 0.78) * (U.sunc.rgb * sat(U.sun.y + 0.1) * ps.x + U.amb.rgb * ps.y) * 0.8, i.wp), a);
+}`;
+
+// ash and rain falling past the lens: closed-form drops in a box that travels with the camera
+export const FALL = /* wgsl */`
+struct FP { @builtin(position) pos: vec4f, @location(0) uv: vec2f, @location(1) c: vec4f };
+@vertex fn vs(@builtin(vertex_index) i: u32, @builtin(instance_index) k: u32) -> FP {
+  var o: FP; o.pos = vec4f(0.0, 0.0, -1.0, 1.0); let h = h3(vec3u(k, 3u, 71u)); let r = h3(vec3u(k, 9u, 23u)); let rain = (k & 1u) == 0u; var B = 0.055; if (rain) { B = 0.045; }
+  var dens = U.mouse.w; if (!rain) { let g = g3(U.cam.xyz + vec3f(0.0, 0.08, 0.0)); if (any(g < vec3f(0.0)) || any(g > vec3f(1.0))) { return o; } let lv = textureSampleLevel(tLV, sL, g, 0.0); dens = sat(lv.y * 0.55 - 0.02) * (1.0 - U.mouse.w * 0.8); } if (r.x >= dens) { return o; }
+  let t = U.cam.w; let q = h * B; var v = vec3f(U.wind.x * 0.010, -0.115 - 0.03 * r.y, U.wind.y * 0.010); if (!rain) { v = vec3f(U.wind.x * 0.006, -0.0038 - 0.0045 * r.y, U.wind.y * 0.006); }
+  var p = q + vec3f(U.shock.z, 0.0, U.shock.w) * select(0.006, 0.010, rain) + vec3f(0.0, v.y * t, 0.0); if (!rain) { p += vec3f(sin(t * (0.6 + r.y) + h.x * 40.0), 0.0, cos(t * (0.5 + r.z) + h.z * 40.0)) * 0.0011; } p = U.cam.xyz + (fract((p - U.cam.xyz) / B) - 0.5) * B;
+  let gh = textureSampleLevel(tN, sL, huv(p.xz), 0.0).w; if (p.y < max(gh, 0.0)) { return o; } let h0 = U.vp * vec4f(p, 1.0); if (h0.w < 0.0012) { return o; } let asp = U.res.xy * 0.5; let s0 = h0.xy / h0.w * asp; let px = U.res.y * 0.5 * length(vec3f(U.vp[0][1], U.vp[1][1], U.vp[2][1])) / h0.w;
+  let e = vec2f(select(-1.0, 1.0, i == 1u || i == 2u || i == 4u), select(-1.0, 1.0, i == 2u || i == 4u || i == 5u)); var d = vec2f(1.0, 0.0); var hl = 0.0; var w = 0.0000022;
+  if (rain) { let h1 = U.vp * vec4f(p - v * 0.0085, 1.0); if (h1.w < 0.0012) { return o; } let s1 = h1.xy / h1.w * asp; let dd = s0 - s1; hl = min(length(dd) * 0.5, U.res.y * 0.10); d = normalize(dd + 1e-4); } else { w = mix(0.0000060, 0.0000180, r.z * r.z); }
+  let wp = max(w * px, 0.8); let cv = min(w * px / wp, 1.0); let s = s0 + d * e.x * (hl + wp) + vec2f(-d.y, d.x) * e.y * wp; let fade = smoothstep(0.5, 0.36, length(p - U.cam.xyz) / B) * smoothstep(0.0012, 0.004, h0.w);
+  let bl = vec3f(0.55, 0.65, 1.0) * U.bolt.w * 0.03; var c = (U.amb.rgb * 0.8 + U.sunc.rgb * 0.10 + bl) * vec3f(0.92, 0.97, 1.05); var a = 0.55 * cv * fade; if (!rain) { c = vec3f(0.34, 0.32, 0.31) * (U.amb.rgb * 1.0 + U.sunc.rgb * 0.25 + bl + vec3f(1.0, 0.4, 0.12) * craterGlow2() * 0.05); a = 1.6 * cv * fade; if (r.y > 0.985) { c = bb(0.62) * 1.5; } }
+  o.pos = vec4f(s / asp, h0.z / h0.w, 1.0); o.uv = e; o.c = vec4f(c * a, a); return o;
+}
+fn craterGlow2() -> f32 { return U.er.x * 0.35 + U.pr.x * 0.012; }
+@fragment fn fs(i: FP) -> @location(0) vec4f { let k = max(0.0, 1.0 - dot(i.uv, i.uv)); return i.c * k; }`;
 
 // ===================== volumetrics: ash, steam, surge =====================
 export const VOLUME = FULLVS + LIT + /* wgsl */`
 override STEPS: i32 = 110; override TAPS: i32 = 2;
 struct VO { @location(0) c: vec4f, @location(1) d: vec4f };
-fn nz(p: vec3f, lod: vec2f) -> f32 { let a = textureSampleLevel(tNo, sR, p * 0.42, 0.0); let b = textureSampleLevel(tNo, sR, p * 1.35 + 0.37, 0.0); let c = textureSampleLevel(tNo, sR, p * 3.3 + 0.11, 0.0); return a.x * 0.46 + mix(0.5, b.y, lod.x) * 0.36 + mix(0.5, c.y, lod.y) * 0.18; }
+fn nz(p: vec3f, lod: vec2f) -> f32 { let a = textureSampleLevel(tNo, sR, p * 0.42, 0.0); var b = 0.5; if (lod.x > 0.02) { b = mix(0.5, textureSampleLevel(tNo, sR, p * 1.35 + 0.37, 0.0).y, lod.x); } var c = 0.5; if (lod.y > 0.02) { c = mix(0.5, textureSampleLevel(tNo, sR, p * 3.3 + 0.11, 0.0).y, lod.y); } return a.x * 0.46 + b * 0.36 + c * 0.18; }
 // density with flow-advected billow detail. x total, y steam share
-fn dens(p: vec3f, g: vec3f, q: vec4f, lod: vec2f) -> vec3f {
-  let raw = q.x + q.z * 0.6; if (raw < 0.004) { return vec3f(0.0); }
-  let v = textureSampleLevel(tV, sL, g, 0.0).xyz; let T = 0.85; let t = U.cam.w / T; let a = fract(t); let b = fract(t + 0.5); let w = abs(1.0 - 2.0 * a);
+fn dens(p: vec3f, g: vec3f, q: vec4f, lod: vec2f, v: vec3f) -> vec3f {
+  // ash this thin never survives the billow erosion below, so skip the noise
+  let raw = q.x + q.z * 0.6; if (raw < 0.004 || (raw < 0.08 && q.z * 0.6 < raw * 0.03)) { return vec3f(0.0); }
+  let T = 0.85; let t = U.cam.w / T; let a = fract(t); let b = fract(t + 0.5); let w = abs(1.0 - 2.0 * a);
   let n = mix(nz(p - v * (a - 0.5) * T, lod), nz(p - v * (b - 0.5) * T + 0.21, lod), w);
   let e = (1.0 - n) * 1.45; let ed = 0.5 - length(g.xz - 0.5); let k = (1.0 - exp(-raw * 2.0)) * smoothstep(0.0, 0.09, ed + (n - 0.5) * 0.10); var d = sat((k - e * (1.0 - k * 0.12)) / (1.0 - e * 0.66 + 0.02));
   // thin gas is too faint to erode into billows, so it keeps its own soft wisps
@@ -297,10 +424,10 @@ fn boxhit(o: vec3f, d: vec3f) -> vec2f { let i = 1.0 / d; let a = (vec3f(-BX * 0
     if (t >= t1 || T < 0.012) { break; }
     let p = o + r * t; let g = g3(p); let lv = textureSampleLevel(tLV, sL, g, 0.0);
     if (lv.w < 0.006) { t += 0.15 + t * 0.004; continue; }
-    let q = textureSampleLevel(tD, sL, g, 0.0); let lod = vec2f(smoothstep(34.0, 10.0, t), pow(smoothstep(20.0, 5.0, t), 2.0)); let de = dens(p, g, q, lod); let st = fine * (0.75 + t * 0.045);
+    let q = textureSampleLevel(tD, sL, g, 0.0); let lod = vec2f(smoothstep(34.0, 10.0, t), pow(smoothstep(20.0, 5.0, t), 2.0)); let v = textureSampleLevel(tV, sL, g, 0.0).xyz; let de = dens(p, g, q, lod, v); let st = fine * (0.75 + t * 0.045) * (1.0 + 0.5 * (1.0 - T));
     if (de.x > 0.002) {
       let sg = mix(30.0, 6.5, de.y); let tau = de.x * sg * st; let a = 1.0 - exp(-tau);
-      var self1 = 0.0; if (T > 0.08) { for (var k = 1; k <= TAPS; k++) { let e = 0.055 * f32(k * k); let pp = p + U.sun.xyz * e; let gg = g3(pp); self1 += dens(pp, gg, textureSampleLevel(tD, sL, gg, 0.0), vec2f(0.7, 0.5)).x * e * 1.2; } }
+      var self1 = 0.0; if (T > 0.08) { for (var k = 1; k <= select(TAPS, 1, T < 0.35); k++) { let e = 0.055 * f32(k * k); let pp = p + U.sun.xyz * e; let gg = g3(pp); self1 += dens(pp, gg, textureSampleLevel(tD, sL, gg, 0.0), vec2f(0.7, 0.0), v).x * e * 1.2; } }
       let sh = exp(-pow(max(p.y - 9.0, 0.0), 2.0)); let od = lv.x * 6.5 + self1 * 15.0;
       let alb = mix(vec3f(0.33, 0.30, 0.285), vec3f(0.93, 0.94, 0.95), de.y);
       // three octaves of scattering: crisp rim, soft body, deep bounce

@@ -10,11 +10,23 @@ Browsers without WebGPU are offered `classic.html`, the September 2026 photograp
 - **Lava:** viscous flow over that height field with yield strength and temperature. It cools, solidifies and raises the ground, so later flows take new routes. Entering the sea it quenches and makes steam.
 - **Air:** a 3D fluid grid (up to 188×136×188) with MacCormack transport, buoyancy, stratification, wind and a pressure solve. Big columns run out of lift near 8 km, and an added outward push there spreads them into umbrella clouds.
 - **Pyroclastic surges:** a depth-averaged density current that runs downhill, crosses water and feeds ash into the 3D grid above it.
-- **Also:** ballistic particles that land as lava, branching lightning that lights the cloud, a blast shell, caldera collapse with slumping walls and a tsunami ring, ash fall, 236 homes that burn.
+- **Also:** ballistic particles that land as lava, branching lightning that lights the cloud, a blast shell, caldera collapse with slumping walls and a tsunami ring, ash fall, 417 homes that burn.
+- **Rain and mud:** a storm washes fresh ash off the slopes. The slurry is a second shallow flow (virtual pipes on a 512² grid) that follows the valleys, buries homes, sets as new ground and stains the sea.
+- **Lava at the shore:** the busiest entry point is found on the GPU, then steam blasts go off there. Shattered lava washes along the coast as black sand. Settings can draw the old shoreline over the new one.
+
+## In the town
+
+`T` or the Town button stands you on the pier, in a street or up the church tower. Drag looks round, the arrow keys or WASD walk. Windows and lamps come on at dusk, ash falls near the lens, and the boats put to sea when a big eruption starts. `src/town.js` builds the streets, boats, trees and lamp map in JavaScript.
+
+## Defend the town
+
+Five set scenarios (`LEVELS` in `src/main.js`), scored on homes still standing: one star at 35%, two at 60%, three at 85%. Best scores stay in this browser's local storage. The low setting simulates lava on a grid half as fine, where it runs further, so it cools sooner there to keep the levels comparable.
 
 ## Extinction
 
 The seventh eruption outgrows the island. After seven seconds the view cuts to orbit, where a second simulation runs on the whole planet (`src/planet.wgsl.js`): a ragged blast front, crust heat that takes minutes to cool, ash carried by jet streams, wildfires lit by falling debris, a tsunami ring and city lights going out. The state lives in an equirectangular texture; continents, climate, cities and weather are baked once on the GPU. The ash and the column are ray-marched. The readings ("surface lost" and so on) are area-weighted sums of that state, not scripted numbers. Erupt replays it; any other style, or Restore, returns to the island. The self-running story never triggers it.
+
+Once the blast has gone round, a time slider runs from nine hours to a million years on a log scale: ash veil, freeze, thaw, seas refilling, green returning. The aged planet is computed from the final blast state and the slider alone (`AFTER` in `src/planet.wgsl.js`), so it can be dragged both ways.
 
 Rates and scales are tuned for spectacle. This is not a hazard model.
 
@@ -24,4 +36,4 @@ Physically based sky table, ray-marched ash with a lighting volume, water reflec
 
 ## Files
 
-`src/engine.js` GPU resources and frame graph, `src/sim.wgsl.js` simulation, `src/render.wgsl.js` rendering, `src/planet.wgsl.js` the planet view, `src/main.js` eruption director, camera, tools, defend mode and interface, `src/audio.js` sound. `?qa` exposes `window.__v`; `?qa&manual` stops the clock so tests can step it.
+`src/engine.js` GPU resources and frame graph, `src/sim.wgsl.js` simulation, `src/render.wgsl.js` rendering, `src/planet.wgsl.js` the planet view, `src/town.js` town geometry, `src/main.js` eruption director, camera, tools, defend mode and interface, `src/audio.js` sound. `?qa` exposes `window.__v`; `?qa&manual` stops the clock so tests can step it.
