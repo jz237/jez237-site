@@ -100,6 +100,31 @@
     }
   },
   {
+    "id": "2026-12-27-random-image-style-anamorphic-street-art-the-pavement-opens",
+    "title": "Anamorphic Street Art: The Pavement Opens",
+    "tests": "; archive_slot=2026-12-27T16:20; concept=commuters-discover-subterranean-river-pavement; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a finished, richly detailed photograph of a monumental site-specific anamorphic street painting on a real flat city plaza. From a low, precisely chosen viewpoint, the painted pavement appears to split open into a deep subterranean river, its luminous turquoise current curling around ochre stone shelves far below. A narrow painted stepping stone seems to project toward the viewer; two real commuters pause at the edge, one holding a folded red umbrella, giving the illusion a human scale. The visual trick must read as pavement art rather than a real broken street: let the elongated distorted far edge of the painting and uninterrupted concrete seams reveal how the perspective resolves at this single viewpoint. Visible hand-applied chalk and mineral pigment, scuffed marks, and the grain of paving stones; convincing painted light and shadow within the illusion contrasted with soft overcast real daylight. Asymmetrical composition, warm gray city pavement, vivid teal and amber underworld, restrained crimson accent. A playful impossible-camera discovery, not a diagram, collage, text panel, watermark, or logo.",
+    "image": "images/2026-12-27-random-image-style-anamorphic-street-art-the-pavement-opens.jpg",
+    "thumb": "thumbs/2026-12-27-random-image-style-anamorphic-street-art-the-pavement-opens.webp",
+    "color": "#737267",
+    "date": "2026-12-27",
+    "batch": "Daily Prompt",
+    "slot": "random-image-style",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1536x1024",
+    "dedup": {
+      "conceptKey": "commuters-discover-subterranean-river-pavement",
+      "imageSha256": "8c8ebe6f77392c42537abd0d425ded4e8970da880783118e0128faa37f93ef2e",
+      "imageDHash": "98989aa9a2941c2c",
+      "styleFamily": "anamorphic-pavement-art"
+    },
+    "randomRenderingStyle": {
+      "medium": "anamorphic-pavement-art",
+      "description": "Site-specific anamorphic pavement painting: a stretched hand-painted image on flat concrete resolves into a convincing three-dimensional illusion from one carefully chosen viewpoint, with visible chalk and pigment texture and real pavement seams.",
+      "template": ""
+    }
+  },
+  {
     "id": "2026-12-26-ghost-sign-ghost-sign-prairie-lantern-dairy-regina",
     "title": "Ghost Sign: Prairie Lantern Dairy, Regina",
     "tests": "; archive_slot=2026-12-26T00:08; concept=prairie-lantern-dairy-regina-snowbound-barn-restoration; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: Prairie Lantern Dairy, Regina",
