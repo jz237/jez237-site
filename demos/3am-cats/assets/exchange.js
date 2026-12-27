@@ -1,9 +1,10 @@
 import * as T from './three.module.min.js';
+import {moving,mobileGLSL} from './relight.js';
 import {swatch} from './surfaces.js';
-export const radiation={cloud:{value:null},carpet:{value:null},transfer:{value:1}};
+export const radiation={...moving,cloud:{value:null},carpet:{value:null},transfer:{value:1}};
 export async function loadBounce(){
   if(radiation.cloud.value)return;
-  const r=await fetch(new URL('bounce.bin?v=17573aa51539',import.meta.url));
+  const r=await fetch(new URL('bounce.bin?v=78bfcc039647',import.meta.url));
   if(!r.ok)throw Error('Missing light probes');
   const raw=new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
   if(raw.length!==80*80*72*4)throw Error('Invalid light probes');
@@ -14,6 +15,7 @@ export async function loadBounce(){
 }
 export function linkRug(){radiation.carpet.value=swatch('rug')}
 export const exchangeGLSL=`
+${mobileGLSL}
 uniform highp sampler3D cloud;
 uniform sampler2D carpet;
 uniform float transfer;
@@ -31,7 +33,10 @@ vec4 indirectAt(vec3 p,vec3 n,float hearthLevel){
     ((a.rgb-.502)*n.x+(b.rgb-.502)*n.y+(c.rgb-.502)*n.z)*.578;
   vec3 glow=vec3(a.a,b.a,c.a);
   shading=max(vec3(.008),shading)+glow*glow*(hearthLevel-.58);
-  return vec4(shading*transfer,mix(1.,ambient.a,transfer));
+  vec4 shift=secondBounce(p,n);
+  shading=shading*(1.-.42*shift.a)+shift.rgb*.32;
+  shading+=vec3(.183,.151,.104)*headlights(p,n);
+  return vec4(shading*transfer,mix(1.,ambient.a*(1.-.39*shift.a),transfer));
 }
 vec3 dyedWool(vec3 p,vec3 N){
   bool east=p.z>0.;

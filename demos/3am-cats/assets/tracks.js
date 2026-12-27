@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js';
-import {PI,step,sin,cos} from './shapes.js';
+import {PI,step} from './shapes.js';
 
 // A single shallow rill reaches the cat. Use the same moving shoreline
 // for both contact and shading; a paw over dry boards cannot get wet.
@@ -120,48 +120,4 @@ export function footprints(bits,water){
     if(j){damp.needsUpdate=true;prints.instanceMatrix.needsUpdate=true}
   }
   return {clear,stepOn};
-}
-
-// Drops thrown clear of the sheet. The beads flatten on impact, then
-// wick into the grain; there is no texture animation outside the spill.
-export function spray(bits){
-  const seed=i=>(.5+.5*sin(195.451*i+24.335*cos(i*51.63)));
-  const beads=Array.from({length:76},(_,i)=>{
-    const a=i*2.3999632,s=(.22+.55*seed(i))*(.61+.44*seed(i+613));
-    const h=.014+.201*seed(i+331),duration=Math.sqrt(8*h/9.81);
-    return {x:cos(a)*s,z:sin(a)*s*.601,r:.0015+.0042*seed(i+523),h,duration,delay:seed(i+97)*.088};
-  });
-  const drops=new T.InstancedMesh(new T.SphereGeometry(1,9,6),new T.ShaderMaterial({
-    vertexShader:`varying vec3 N,at;void main(){
-      N=normal;
-      at=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;
-      gl_Position=projectionMatrix*viewMatrix*vec4(at,1.);
-    }`,
-    fragmentShader:`varying vec3 N,at;void main(){
-      vec3 n=normalize(N),e=normalize(cameraPosition-at);
-      float rim=pow(1.-clamp(dot(n,e),0.,1.),1.7);
-      vec3 ray=reflect(-e,n);
-      float blue=pow(max(0.,dot(ray,normalize(vec3(3.7,1.83,3.11)-at))),7.);
-      float fire=pow(max(0.,dot(ray,normalize(vec3(2.65,.45,-2.41)-at))),6.);
-      vec3 col=vec3(.227,.396,.521)+vec3(.811,.894,1.)*(rim+blue)+vec3(1.,.487,.169)*fire;
-      gl_FragColor=vec4(col,min(1.,.233+.653*rim+.472*(blue+fire)));
-    }`,transparent:true,depthWrite:false}),beads.length);
-  drops.frustumCulled=false;drops.name='Beads';drops.renderOrder=6;
-  bits.add(drops);
-  const target=new T.Object3D();
-  return (t,quiet)=>{
-    drops.visible=!quiet&&t<1.895;
-    if(!drops.visible)return;
-    let j=0;
-    for(const b of beads){
-      const u=Math.min(1,(t-b.delay)/b.duration);
-      if(u<=0)continue;
-      const r=b.r*(1-step(b.duration+.25,b.duration+1.39,t-b.delay));
-      if(r<.0001)continue;
-      const s=u===1?1.94:1;
-      target.position.set(u*b.x,r/(s*s)+b.h*4*u*(1-u),u*b.z);
-      target.scale.set(r*s,r/(s*s),r*s);target.updateMatrix();drops.setMatrixAt(j++,target.matrix);
-    }
-    drops.count=j;drops.instanceMatrix.needsUpdate=true;
-  };
 }

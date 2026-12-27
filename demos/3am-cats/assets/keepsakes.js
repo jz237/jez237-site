@@ -1,23 +1,29 @@
 import * as T from './three.module.min.js';
+import {reflectionFields,polishGLSL} from './polish.js';
+import {gust as squall} from './squall.js';
 import {model,mesh,gradient,cos,sin,PI,group,shadow} from './shapes.js';
 
 export function winter(scene){
   // Snow occupies space between the sashes and the painted skyline.
   const sash=[[.38,1.791,-5.6,0],[3.8,1.875,3.11,-PI/2],[-8.2,1.96,-2.99,PI/2]];
   const flakes=sash.map(([x,y,z,a])=>{
-    const n=356,panes=new T.BufferGeometry();
+    const n=957,panes=new T.BufferGeometry();
     const p=new Float32Array(n*3);
     panes.setAttribute('position',new T.BufferAttribute(p,3));
-    panes.boundingSphere=new T.Sphere(new T.Vector3(0,0,-.8),3.55);
+    panes.boundingSphere=new T.Sphere(new T.Vector3(0,0,-3.44),8.54);
     const dust=new T.Points(panes,new T.PointsMaterial({map:gradient(),size:.022,
       transparent:true,color:'#c4ecfd',opacity:.74,depthWrite:false,blending:T.AdditiveBlending}));
     dust.position.set(x,y,z);dust.rotation.y=a;scene.add(dust);
-    for(let i=0;i<n;i++)p[i*3+2]=-.096-1.446*((i*.324847)%1);
+    dust.name='Snowfall '+x;
+    for(let i=0;i<n;i++)p[i*3+2]=-.096-(i<356?1.446:7.84)*((i*.324847)%1);
     return t=>{
-      const u=.14*sin(t*.639+z);
+      const u=.14*sin(t*.639+z)+.296*squall(t);
       for(let i=0;i<n;i++){
-        p[i*3]=((i*.893621+t*.026)%1-.5)*5.33+.11*sin(i*131.+t*.931)+u;
-        p[i*3+1]=2.05-((i*.6827+t*(.069+.0094*(i%7)))%1)*4.1;
+        const d=-p[i*3+2],w=4.571+1.39*d,h=4.22+.877*d;
+        const y=h*.665-((i*.6827+(t+.493*sin(.397*t))*(.297+.047*(i%7))/h)%1)*h;
+        const gust=.312*sin(.73*t+.931*d+.584*y)+.071*cos(1.731*d-2.713*t+i);
+        p[i*3]=((i*.893621+t*(.073+.014*(i%3))/w)%1-.5)*w+.071*sin(i*131.+t*.931)+u+gust;
+        p[i*3+1]=y+.036*sin(1.931*t+16.64*i+d);
       }
       panes.attributes.position.needsUpdate=true;
     };
@@ -43,7 +49,7 @@ function enamel(scene){
     }
     let start=pos.length/3;
     for(let j=0;j<=24;j++)for(let k=0;k<2;k++){
-      let theta=(j/24-.5)*1.359,r=.1217-.0071*k;
+      let theta=(j/24-.5)*1.359,r=.12192-.0071*k;
       pos.push(-4.18-.292*i-sin(theta)*r,.012+k*.0355,-.362-cos(theta)*r);
       uv.push(j/24,1-(i+1-k)/3);
       let m=start+j*2;
@@ -55,7 +61,7 @@ function enamel(scene){
   g.setAttribute('position',new T.Float32BufferAttribute(pos,3));
   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
   g.setIndex(idx);
-  mesh(scene,g,new T.MeshBasicMaterial({map,transparent:true,color:0xb39c8f,depthWrite:false}));
+  mesh(scene,g,new T.MeshBasicMaterial({map,transparent:true,color:0xa58e75,depthWrite:false}));
 }
 export function supper(scene,clock){
   enamel(scene);
@@ -64,33 +70,87 @@ export function supper(scene,clock){
     const holder=group(scene,-4.18-.292*j,0,-.362);
     const shade=shadow(holder,.489,.54);shade.position.y=.006;
   }
-  model(scene,({add,ball})=>{
-    const crumb=new T.DodecahedronGeometry(1,0);
-    const crust=['#ac662c','#995930','#cea16a','#723d27','#87421e'];
-    function bit(x,y,z,r=1){
-      add(crumb,crust[Math.floor(random()*5)],x,y,z,.0113*r,.0077*r,.0109*r,[random()*.72,random()*6,.22]);
+  const crumbs=group(scene);
+  // Rounded triangular biscuits, slightly cupped in the middle. Use a
+  // separate receiver mesh for the tiny contact shadows rather than 11 draws.
+  const marks=[];
+  model(crumbs,({add})=>{
+    const crust=['#8a4f29','#835032','#b88643','#754127','#854727'];
+    const skins=[];
+    for(let j=0;j<5;j++){
+      const g=new T.SphereGeometry(1,15,9),p=g.attributes.position;
+      for(let i=0;i<p.count;i++){
+        const x=p.getX(i),z=p.getZ(i),q=p.getY(i);
+        const a=Math.atan2(x,z),r=Math.hypot(x,z);
+        const bulge=1+.127*cos(3*a+j)+.047*sin(j*42-a*5);
+        const f=bulge*Math.pow(Math.max(r,.001),-.27);
+        p.setXYZ(i,x*f,Math.sign(q)*(Math.pow(Math.abs(q),.672)-.172*Math.pow(q,8))+.05*sin(i*37.),z*f);
+      }
+      g.computeVertexNormals();skins.push(g);
     }
-    for(let i=0;i<71;i++){
-      let u=i*2.399963,r=.00928*Math.sqrt(i);
-      bit(-4.764+r*cos(u),.073-r*.255+random()*.006,-.362+r*sin(u));
+    const shade=new T.Color(),paint=new T.Color();
+    function piece(x,y,z,r=1,loose=false){
+      const k=Math.floor(random()*5);
+      const h=r*(.0049+.0012*random());
+      const geometry=skins[k];
+      const angular=loose?.102*random():random()*.717;
+      const height=loose?h*.92:y;
+      shade.set(crust[k]);
+      add(geometry,crust[k],x,height,z,r*.0094,h,r*.0074,[angular,random()*6,loose?.061:.21],
+        (v,src,i)=>paint.copy(shade).multiplyScalar((.38+.72*Math.max(.02,Math.min(1,.48+(v.y-height)/h*.56)))*(.82+.357*random())));
+      if(loose)marks.push([x,z,.0191*r]);
     }
-    for(let i=0;i<11;i++)bit(-4.17-.039*i-.041*random(),.0096,-.488-.076*random(),i%3?.779:1);
-    for(let i=0;i<7;i++)bit(-4.492+.062*random(),.029,-.305-.089*random());
+    for(let i=0;i<103;i++){
+      let u=i*2.399963,r=.00796*Math.sqrt(i);
+      piece(-4.764+r*cos(u),.074-r*.255+random()*.006,-.362+r*sin(u));
+    }
+    for(let i=0;i<14;i++){
+      const x=-4.163-.034*i-.036*random(),z=-.504-.069*random();
+      piece(x,0,z,i%3?.76:1,true);
+      if(i%3===0)piece(x+.015,0,z-.004,.29,true);
+    }
+    for(let i=0;i<5;i++)piece(-4.492+.062*random(),.023,-.305-.089*random());
   });
-  const water=mesh(scene,new T.CircleGeometry(.086,36),new T.ShaderMaterial({
-    uniforms:{clock},
-    vertexShader:`varying vec2 q;void main(){q=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader:`
-      varying vec2 q;
-      uniform float clock;
+  const geom=new T.BufferGeometry(),p=[],idx=[],uv=[];
+  for(const [x,z,r] of marks){
+    const k=p.length/3;
+    for(let i=0;i<4;i++){
+      const a=i%2,b=i>>1;
+      p.push(x+r*(2*a-1),.00066,z+r*(2*b-1));
+      uv.push(a,b);
+    }
+    idx.push(k,k+2,k+1,k+1,k+2,k+3);
+  }
+  geom.setIndex(idx);
+  geom.setAttribute('position',new T.Float32BufferAttribute(p,3));
+  geom.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+  mesh(crumbs,geom,new T.MeshBasicMaterial({map:gradient(),color:'#150e16',transparent:true,opacity:.86,depthWrite:false}));
+  const surface=new T.CircleGeometry(.091,74);
+  const water=mesh(scene,surface,new T.ShaderMaterial({
+    uniforms:{clock,...reflectionFields},
+    vertexShader:`
+      varying vec2 q;varying vec3 location;
       void main(){
-        vec2 p=q;
+        q=uv*2.-1.;
+        location=(modelMatrix*vec4(position,1.)).xyz;
+        gl_Position=projectionMatrix*viewMatrix*vec4(location,1.);
+      }`,
+    fragmentShader:`
+      uniform float clock,embers,exposure;
+      varying vec2 q;varying vec3 location;
+      ${polishGLSL}
+      void main(){
         float w=length(q);
-        p.x+=.036*sin(w*24.-clock*2.8);
-        p.y+=.019*sin(w*35.-clock*2.);
-        float line=step(.066,abs(p.x))*step(.04,abs(p.y))*step(abs(p.y),.645)*step(abs(p.x),.537);
-        vec3 color=vec3(.064,.106,.179)+vec3(.32,.506,.64)*line*(.76-.242*w);
-        color+=vec3(.268,.219,.107)*smoothstep(.84,.965,w);
+        float radial=cos(w*14.-clock*3.1)*.0043+.0039*cos(19.*w+clock*2.56);
+        vec2 d=q*(radial-.149*smoothstep(.901,.998,w));
+        d.y+=.0026*sin(clock*2.47+q.x*4.);
+        vec3 n=normalize(vec3(d.x,1.,-d.y));
+        vec3 v=normalize(cameraPosition-location);
+        vec3 image=environmentAt(location,reflect(-v,n),.874,false);
+        float edge=pow(1.-clamp(dot(v,n),0.,1.),4.);
+        vec3 deep=vec3(.124,.084,.065)*(.64+.36*w);
+        vec3 color=mix(deep,image,.31+.653*edge);
+        color+=vec3(.13,.128,.104)*smoothstep(.928,.984,w);
         gl_FragColor=vec4(color,1.);
       }
     `

@@ -5,21 +5,40 @@ const span=(t,a,b,c,d)=>step(a,b,t)*(1-step(c,d,t));
 // One tongue, curled up over the nose or down onto a raised forepaw.
 // Its tip changes curvature during a stroke; the root stays at the lips.
 function papillae(head){
-  const g=new T.PlaneGeometry(1,1,8,13),p=g.attributes.position;
-  const tissue=new T.MeshPhongMaterial({color:0xb66270,side:T.DoubleSide,specular:0x8e5a66,shininess:42});
-  const m=mesh(head,g,tissue,0,-.041,.089);
+  const g=new T.PlaneGeometry(1,1,8,13),count=g.attributes.position.count;
+  const p=new T.Float32BufferAttribute(count*6,3),tex=new T.Float32BufferAttribute(count*6,3);
+  const ix=Array.from(g.index.array);
+  g.setAttribute('position',p);g.setAttribute('color',tex);g.deleteAttribute('normal');
+  const dye=new T.Color();
+  for(let i=0,n=ix.length;i<n;i+=3)ix.push(ix[i+2]+count,ix[i+1]+count,ix[i]+count);
+  const close=(a,b)=>ix.push(a,b,a+count,b,b+count,a+count);
+  for(let i=0;i<13;i++){close(9*i,9*i+9);close(9*i+17,9*i+8)}
+  for(let i=0;i<8;i++)close(117+i,118+i);
+  g.setIndex(ix);
+  for(let i=0;i<count;i++){
+    const f=Math.floor(i/9)/13,u=i%9/4-1;
+    dye.set('#b16670').multiplyScalar((.49+.54*f)*(.842+.131*u*u-.116*Math.exp(-36*u*u)));
+    tex.setXYZ(i,dye.r,dye.g,dye.b);
+    dye.multiplyScalar(.62);tex.setXYZ(i+count,dye.r,dye.g,dye.b);
+  }
+  const tissue=new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide,specular:0x603f4b,shininess:53});
+  const m=mesh(head,g,tissue,0,-.0393,.0762);
   m.name='Tongue';m.frustumCulled=false;m.visible=false;
   return (lick,groom)=>{
     const amount=Math.max(lick,groom);
     m.visible=amount>.032;
     if(!m.visible)return;
-    for(let i=0;i<p.count;i++){
+    for(let i=0;i<count;i++){
       let u=(i%9)/4-1,v=Math.floor(i/9)/13;
-      let width=(.0056+.0024*sin(v*2.7))*Math.sqrt(1-Math.pow(v,9));
+      let width=(.0052+.0023*sin(v*2.47))*Math.sqrt(1-Math.pow(v,7));
       const curl=lick>groom;
-      const z=amount*(curl?.0194:.018)*(1-Math.pow(1-v,2.68));
-      const y=amount*(curl?.0235*v*v-.0031*sin(v*4.7):-.017*v*v)+.00073*u*u;
-      p.setXYZ(i,width*u+v*v*(curl?-.003:.0018),y,z-.00066*Math.exp(-u*u*26));
+      const z=amount*(curl?.0176:.0167)*(1-Math.pow(1-v,2.68));
+      const y=amount*(curl?.0235*v*v-.0031*sin(v*4.7):-.0198*v*v)+.00073*u*u;
+      const x=width*u+v*v*(curl?-.003:.0018);
+      const thickness=.00186*(1.-u*u*.7)*(1.-.71*v*v);
+      const top=z-.00046*Math.exp(-u*u*26)*(1.-v*.67)+.00054*sin(4.7*v)*u;
+      p.setXYZ(i,x,y,top);
+      p.setXYZ(i+count,x,y-thickness*(1.-.88*v),top-thickness*v);
     }
     p.needsUpdate=true;g.computeVertexNormals();
   };
@@ -93,17 +112,18 @@ export function instinct(id,root,hip,head,legs,ears,blink,tail,reduced){
       blink.scale.y*=1-.77*wipe-.213*stroke;
       // Solve in the shared hip frame. The contact follows the moving
       // nose, even when the ears cue a small head turn half-way through.
-      reach.set(.0037+.066*wipe,-.067-.007*stroke+.071*wipe,.106-.05*wipe);
+      reach.set(.0037+.066*wipe,-.0665-.006*stroke+.071*wipe,.0925-.04*wipe);
       reach.multiply(head.scale).applyQuaternion(head.quaternion).add(head.position);
       const a=1.42158+Math.asin(clamp((reach.y-paw.position.y)/.15472,-.85,.85));
-      paw.rotation.x=mix(paw.rotation.x,-a,groom);
-      paw.position.x=mix(paw.position.x,reach.x,groom);
-      paw.position.z=mix(paw.position.z,reach.z-.153*sin(a)-.023*cos(a),groom);
+      const arrive=step(.0,.919,groom);
+      paw.rotation.x=mix(paw.rotation.x,-a,arrive);
+      paw.position.x=mix(paw.position.x,reach.x,arrive);
+      paw.position.z=mix(paw.position.z,reach.z-.153*sin(a)-.023*cos(a),arrive);
     }
     tongue(shy,stroke);
     head.rotation.z-=.101*pause;head.position.z-=.012*pause;
     blink.scale.y*=1-.235*shy-.36*stretch;
     root.userData.mood={stretch,lick:shy,groom,stroke,pause,alert,look,ears:[e0,e1],listening:time<1.33?aim?.id:null};
   }
-  return {idle,crouch,reset};
+  return {idle,crouch,reset,tongue};
 }

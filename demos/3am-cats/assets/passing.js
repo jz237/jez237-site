@@ -106,7 +106,7 @@ function kernels(geo){
 
 const vectors=n=>({value:Array.from({length:n},()=>new T.Vector4())});
 export function passage(rugs){
-  const crossing=vectors(3),clothOffset=vectors(2),swirl=vectors(3),push=vectors(4);
+  const crossing=vectors(3),clothOffset=vectors(2),swirl=vectors(3),push=vectors(4),passers=vectors(3);
   const velocity=[vec(),vec()],feet=[0,1,2].map(()=>({p:vec(),live:false,phase:0}));
   const taps=[],contact=Array.from({length:12},()=>({}));
   const pending=Array.from({length:4},()=>({speed:0,bow:0}));
@@ -114,7 +114,7 @@ export function passage(rugs){
   function reset(){
     for(let f of feet){f.live=false;f.phase=0}
     for(let t of pending)t.speed=t.bow=0;
-    for(let f of [crossing,clothOffset,swirl,push])for(let p of f.value)p.setScalar(0);
+    for(let f of [crossing,clothOffset,swirl,push,passers])for(let p of f.value)p.setScalar(0);
     for(let v of velocity)v.setScalar(0);
     oats?.move(0,[],true);
   }
@@ -127,6 +127,13 @@ export function passage(rugs){
       const track=feet[i],lead=c.root.name===player?.id;
       const pos=lead?player.feet:c.root.position,curtain=swirl.value[i];
       const touch=lead?player.ground:c.root.visible&&c.shade.visible&&pos.y<.061;
+      const wrap=passers.value[i];
+      const strength=touch&&!quiet?1:0;
+      if(strength){
+        if(Math.hypot(wrap.x-pos.x,wrap.y-pos.z)>.4)wrap.w=0;
+        wrap.set(pos.x,pos.z,lead?PI-pos.yaw:c.root.rotation.y,wrap.w);
+      }
+      wrap.w=quiet?0:damp(wrap.w,strength,strength?27:11,dt);
       const trail=crossing.value[i];
       trail.z+=dt*3.1;trail.w*=Math.exp(-dt*4.82);
       if(!touch){track.live=false;curtain.z*=.84;curtain.w*=.84;continue}
@@ -192,7 +199,7 @@ export function passage(rugs){
       slip.y=clamp(slip.y+dt*v.z,-.036,.036);
     }
   }
-  return {fields:{crossing,clothOffset,swirl,push},reset,advance,bind,get oats(){return oats}};
+  return {fields:{crossing,clothOffset,swirl,push,passers},reset,advance,bind,get oats(){return oats}};
 }
 
 // Remove only the rigid rug backing and the old rectangular fringe from

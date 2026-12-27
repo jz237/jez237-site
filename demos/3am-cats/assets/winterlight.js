@@ -1,5 +1,6 @@
 import * as T from './three.module.min.js';
 import {vec,mesh,cos,sin,PI} from './shapes.js';
+import {windGLSL} from './squall.js';
 import {sensitivity} from './optics.js';
 
 // The projection matches the three actual sash openings and the winter
@@ -44,6 +45,7 @@ function silhouettes(){
   boughs.value=t;
 }
 export const moonMath=`
+${windGLSL}
 uniform sampler2D bareTree;
 float windowIndex(vec3 p){return p.x< -3.8?2.:p.z>0.?1.:0.;}
 vec3 apertureAt(vec3 p,float zone){
@@ -59,7 +61,7 @@ vec3 apertureAt(vec3 p,float zone){
 }
 vec2 sway(vec2 uv,float t,float zone){
   float tips=.21+.79*smoothstep(.01,.87,uv.y);
-  float gust=sin(t*.86+zone*2.7)+.45*sin(t*1.91+3.*uv.y);
+  float gust=1.64*crosswind(t-.197*zone)+.48*sin(t*.86+zone*2.7)+.31*sin(t*1.91+3.*uv.y);
   return tips*vec2(.016*gust+.0038*sin(t*3.14+uv.x*8.+uv.y*13.),.004*sin(uv.x*7.+t*1.47+zone));
 }
 float tree(vec2 uv,float t,float zone,float blur){
@@ -124,7 +126,7 @@ export function winterWindows(scene,clock){
         uniform float clock,zone;varying vec2 q;
         void main(){
           float alpha=tree(q,clock,zone,.43);
-          gl_FragColor=vec4(mix(vec3(.042,.069,.114),vec3(.098,.163,.246),q.y),alpha*.795);
+          gl_FragColor=vec4(mix(vec3(.042,.069,.114),vec3(.098,.163,.246),q.y),alpha*.581);
         }`
     });
     const m=mesh(scene,new T.PlaneGeometry(w*2,h*2),mat,x-.606*sin(rot),y,z-.606*cos(rot));

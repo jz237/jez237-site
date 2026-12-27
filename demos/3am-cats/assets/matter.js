@@ -47,10 +47,10 @@ export function boards(wood){
   return top;
 }
 
-// A soft ellipsoid for the upholstered seat, with finer geometry on its
-// upper half. Retain the authored piping, buttons, fabric and light map.
+// The tailored cushion is already sampled in the room model. Use those
+// exact triangles both for contact and for vertex illumination.
 export function upholster(geo,lux){
-  const a=geo.attributes,p=a.position,idx=geo.index.array;
+  const a=geo.attributes,p=a.position;
   // Curved pieces use individually packed light samples. Interpolate the
   // light, never the atlas address: neighbouring vertices need not share a row.
   const light=new Float32Array(p.count*3),{data,width}=lux.image;
@@ -60,44 +60,6 @@ export function upholster(geo,lux){
     for(let k=0;k<3;k++)light[3*i+k]=data[4*(x+width*y)+k]/255;
   }
   geo.setAttribute('ambient',new T.BufferAttribute(light,3));
-  const out=[],pairs=[],shared=new Map();
-  function half(i,j){
-    const key=Math.min(i,j)*65536+Math.max(i,j);
-    if(shared.has(key))return shared.get(key);
-    const n=p.count+pairs.length;pairs.push([i,j]);shared.set(key,n);return n;
-  }
-  function split(i,j,k,depth){
-    if(!depth){out.push(i,j,k);return}
-    const b=half(i,j),c=half(j,k),d=half(k,i);
-    split(i,b,d,depth-1);split(b,j,c,depth-1);split(d,c,k,depth-1);split(b,c,d,depth-1);
-  }
-  for(let f=0;f<idx.length;f+=3){
-    const i=idx[f],j=idx[f+1],k=idx[f+2],y=p.getY(i);
-    const seat=y>.352&&y<.56&&Math.abs(p.getX(i)-2.846)<.55&&Math.abs(p.getZ(i)+4.567)<.55;
-    split(i,j,k,seat?2:0);
-  }
-  for(const [key,src]of Object.entries(a)){
-    const w=src.itemSize,raw=new Float32Array((p.count+pairs.length)*w);
-    const scale=src.normalized?(key==='normal'?1/127:1/255):1;
-    for(let i=0;i<src.array.length;i++)raw[i]=src.array[i]*scale;
-    for(let t=0;t<pairs.length;t++){
-      const [i,j]=pairs[t];
-      for(let c=0;c<w;c++)raw[(p.count+t)*w+c]=(raw[i*w+c]+raw[j*w+c])*.5;
-    }
-    geo.setAttribute(key,new T.BufferAttribute(raw,w));
-  }
-  const fine=geo.attributes.position;
-  const c=cos(.84),s=sin(.84);
-  for(let i=0;i<fine.count;i++){
-    const x=fine.getX(i)-2.846,z=fine.getZ(i)+4.567,y=fine.getY(i);
-    const X=x*c+z*s,Z=z*c-x*s-.066;
-    const top=.39+.143*Math.sqrt(Math.max(0,1-(X/.435)**2-(Z/.465)**2));
-    if(y>.419&&y<.539&&Math.abs(top-y)<.0087){
-      fine.setY(i,top);
-      geo.attributes.uv.setXY(i,X*1.68,Z*1.68);
-    }
-  }
-  geo.setIndex(out);
 }
 export const rugs=[[-.074,-2.647,3.59,3.105,-.052],[.757,3.91,2.678,1.51,.12]];
 export function pileHeight(x,z){

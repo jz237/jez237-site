@@ -74,6 +74,19 @@ export function controls(canvas,actions){
     leap:actions.jump,trace:actions.follow,notes:actions.guide,close:actions.guide,return:actions.guide,home:actions.home,
     reveal:actions.story,skip:actions.skip,again:actions.again,'truth-close':actions.back,new:actions.restart
   }))$(id).onclick=()=>{fn();if(document.activeElement===$(id)&&!$(id).matches(':focus-visible'))$(id).blur()};
+  const pick=$('meet'),photo=$('first-photo'),portrait=$('tortie');
+  // Either view can launch the game. A missing JPEG must not leave a
+  // blank opening or trap the player waiting for a remote image.
+  function picture(shown){
+    $('start').classList.toggle('live',!shown);
+    pick.querySelector('span').textContent=shown?'See all three':'Back to photo';
+    pick.setAttribute('aria-expanded',String(shown));
+    photo.setAttribute('aria-hidden',String(!shown));
+  }
+  const missing=()=>{picture(false);pick.hidden=true};
+  portrait.addEventListener('error',missing,{once:true});
+  if(portrait.complete&&!portrait.naturalWidth)missing();
+  pick.onclick=()=>picture($('start').classList.contains('live'));
   $('start').onclick=e=>{if(!e.target.closest('button')&&!$('wake').disabled)actions.wake()};
   $('guide').onclick=e=>{if(e.target===$('guide'))actions.guide()};
   window.addEventListener('keydown',e=>{

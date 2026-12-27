@@ -1,4 +1,5 @@
 import * as T from './three.module.min.js';
+import {copySight} from './lens.js';
 import {vec,sin,cos,mesh,model,PI} from './shapes.js';
 import {glowLevel,sensitivity} from './optics.js';
 
@@ -181,6 +182,6 @@ export function convection(scene,clock){
     origin.set(Math.round((focus.x+1)*.5*size.x-w*.5),Math.round((focus.y+1)*.5*size.y-h*.5));
     origin.x=T.MathUtils.clamp(origin.x,0,size.x-w);
     origin.y=T.MathUtils.clamp(origin.y,0,size.y-h);
-    renderer.copyFramebufferToTexture(frame,origin);
+    copySight(renderer,frame,origin);
   };
 }

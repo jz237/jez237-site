@@ -70,27 +70,27 @@
     "id": "051",
     "title": "3 A.M., According to Cats",
     "category": "Three.js · First-person mystery",
-    "summary": "Something is moving inside the walls. Follow it through a sleeping house as Luca, Cosmo and Taco, then find out what woke the human.",
-    "description": "Luca hears a scratch between clock ticks. Cosmo feels the air shift. Taco picks up a stranger’s scent in the kitchen. Each cat knows one part of the story.",
+    "summary": "A scratch in the walls wakes three cats. Join Luca, Cosmo and Taco on their rounds, or catch them in the act on four night-vision cameras.",
+    "description": "Taco blinks awake on her red cat tree. Luca hears a scratch between clock ticks. Cosmo feels a draft. What’s moving through the house, and what will the human remember in the morning?",
     "url": "3am-cats/",
     "image": "assets/3am-cats.jpg",
-    "imageAlt": "Black cats Luca and Cosmo stand on the rug as tortoiseshell Taco lifts a paw. Cosmo’s white spot shows just under her chin, above her green collar.",
+    "imageAlt": "Luca and tortoiseshell Taco flank Cosmo on the parlor rug. A small white spot shows above Cosmo’s green collar.",
     "imageWidth": 1680,
     "imageHeight": 1050,
     "source": "https://github.com/jz237/jez237-site/tree/main/demos/3am-cats",
     "features": [
-      "Watch sounds ripple, feel drafts with whiskers and follow fading scent trails.",
-      "Jump onto eight perches or open the field guide to watch each cat’s habits.",
-      "Watch ears turn toward a sound, brush past curtains and scatter oats underfoot.",
-      "Look back from the parlor window to catch the moonlight in a cat’s eyes.",
-      "Bat the yarn and see what the human remembers from the pillow."
+      "Watch a real photograph of Taco come to life, then step into her paws.",
+      "Listen as Luca, feel the air as Cosmo and follow a scent as Taco.",
+      "Try ten perches, tip a stack of books or scatter the toys. The mess stays until a new night.",
+      "Follow a cat across four Night watch feeds or explore with a free camera.",
+      "Find all three clues, then replay the commotion from the pillow or the bedside."
     ],
     "facts": [
       "WebGL 2",
       "Three rooms",
       "Spatial sound"
     ],
-    "note": "Headphones recommended. Drag to look. Use WASD or the thumb pad to walk, or tap the floor. Switch cats with 1–3 or their names. Tap a glimmer to follow it, then Listen, Feel or Sniff up close.",
+    "note": "Drag to look. Walk with WASD, the thumb pad or a tap on the floor. Switch cats with 1–3 or their names. Tap a glimmer, then Listen, Feel or Sniff. Open the camera menu for After hours.",
     "topics": [
       "nature",
       "simulations"

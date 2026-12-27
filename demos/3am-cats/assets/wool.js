@@ -4,7 +4,7 @@ import {knocks} from './sound.js';
 export function wool(scene,props,walk,lowMotion){
   const anchor=props.anchors.wool;
   const root=group(scene),roll=group(root),shade=shadow(root,.338,.356);
-  shade.position.y=.0155;
+  root.name='Scarlet wool';shade.position.y=.0155;
   model(roll,({add,ball})=>{
     ball('#82202a',0,0,0,.071,.071,.071);
     const hank=new T.TorusGeometry(.072,.0036,5,42);

@@ -4,12 +4,46 @@ import {capture,lensFields} from './water.js';
 import {polishGLSL} from './polish.js';
 
 const UP=vec(0,1,0),Y=.076,G=9.81,R=.045,TAU=PI*2;
-const impact=new T.Quaternion().setFromEuler(new T.Euler(-1.728,1.67,3.037));
-export function clearFloor(rotation){
-  const axis=vec(0,1,0).applyEuler(rotation),side=Math.hypot(axis.x,axis.z);
-  return Math.max(Y*axis.y+.041*side,.05*side-.075*axis.y);
+// Use the same axis, travel and final transform for the intact tumbler
+// and every fragment. The .151 m wall carries a rounded, .04 m heel.
+export const fallLine=vec(-.461,0,-.338);
+const run=fallLine.length(),rollAxis=vec(fallLine.z,0,-fallLine.x).normalize();
+const turn=1.329,flight=.298,reach=.1035;
+const impact=new T.Quaternion().setFromAxisAngle(rollAxis,turn);
+const landingY=Y*cos(turn)+.04*sin(turn);
+function glide(a,b,v,w,u){
+  return a+u*(v+u*(3*(b-a)-2*v-w+u*(2*(a-b)+v+w)));
 }
-const landingY=clearFloor(new T.Euler(-1.728,1.67,3.037));
+// While the heel is sliding off the cork the 2 mm brass wire is its
+// support. Measure the sloped bottom at the ring, not the cylinder axis.
+function support(theta,s){
+  const c=cos(theta),b=sin(theta);
+  const heel=s-Y*b,arm=Math.min(.038,(.044-heel)/c);
+  // The centre of the punt is recessed by 1.5 mm. For a shallow
+  // tilt the surrounding foot can touch the wire first, off axis.
+  const inside=Math.max(0,.035**2-arm*arm)/Math.max(.003,2*heel*c);
+  const relief=Math.min(.0015/c,inside*b)*(1-step(.022,.031,Math.abs(arm)));
+  return Y*c+arm*b+.003*step(.0012,.004,s)+.002*(1/c-1)-relief;
+}
+export function tumble(root,origin,at,t,end){
+  const edge=end-flight,delay=edge-at;
+  const time=t-at,u=clamp(time/delay),air=clamp(t-edge,0,flight);
+  // The toes push, release, and leave the glass turning over the rim.
+  // Match both linear and angular speed on either side of takeoff.
+  const omega=turn/(flight+.5*delay),tilt=.5*delay*omega;
+  const theta=tilt*u*u+omega*air,speed=(run-reach)/flight;
+  const press=.057,tip=delay-.055;
+  let s;
+  if(time<press)s=glide(0,.0386,.991*press,.345*press,clamp(time/press));
+  else if(time<tip)s=glide(.0386,.0635,.345*(tip-press),.142*(tip-press),(time-press)/(tip-press));
+  else s=glide(.0635,reach,.142*.055,speed*.055,clamp((t-edge+.055)/.055))+speed*air;
+  const y0=origin[1]+support(tilt,reach);
+  const launch=(landingY-y0+.5*G*flight*flight)/flight;
+  root.position.fromArray(origin).addScaledVector(fallLine,s/run);
+  root.position.y=air===0?origin[1]+support(theta,s):y0+air*(launch-.5*G*air);
+  root.quaternion.setFromAxisAngle(rollAxis,theta);
+  return clamp(s/.067);
+}
 
 // Clip Voronoi cells in unrolled glass. Neighbours wrap around the
 // cylinder, so there is no straight cleavage line at the texture seam.
@@ -101,24 +135,32 @@ const fs=`
   void main(){
     vec3 n=normalize(N),v=normalize(cameraPosition-at);
     if(dot(n,v)<0.)n=-n;
-    float edge=1.-smoothstep(.018,.088+fwidth(lip),lip);
+    float cut=1.-step(-.1,lip);
+    float edge=1.-smoothstep(.006,.047+min(.119,.54*fwidth(lip)),lip);
     vec3 ray=reflect(-v,n);
-    float grazing=pow(max(0.,1.-dot(n,v)),2.37);
+    float grazing=pow(max(0.,1.-dot(n,v)),4.4);
     vec3 sky=environmentAt(at,ray,.74,true);
-    float spark=pow(max(.0,dot(ray,normalize(vec3(3.7,1.83,3.11)-at))),11.);
-    float lamp=pow(max(.0,dot(ray,normalize(vec3(-3.14,1.22,1.55)-at))),37.);
-    vec3 base=mix(sky,vec3(.38,.58,.677),.157+.298*edge);
-    vec3 glint=vec3(.39,.661,1.)*spark+vec3(1.,.731,.38)*lamp;
-    base+=glint*(1.04+edge)+vec3(.112,.17,.203)*(grazing+edge*.71);
+    float window=max(.0,dot(ray,normalize(vec3(3.7,1.83,3.11)-at)));
+    float stove=max(.0,dot(ray,normalize(vec3(3.08,.52,-2.55)-at)));
+    float lamp=max(.0,dot(ray,normalize(vec3(-3.14,1.22,1.55)-at)));
+    vec3 ice=vec3(.62,.812,1.)*(1.47*pow(window,64.)+.39*pow(window,9.));
+    vec3 amber=vec3(1.,.59,.247)*(1.8*pow(lamp,138.)+embers*1.37*pow(stove,117.));
+    vec3 base=sky+(ice+amber)*(1.34+.61*edge);
+    base+=vec3(.102,.139,.16)*(smoothstep(-.18,.86,ray.y)+.36*edge);
+    // Pale total internal return from the bevel, strongest where
+    // the plane of the fresh cut turns away from the viewer.
+    float bloom=.32+.42*abs(n.y)+.61*pow(1.-abs(n.z),2.);
+    base+=vec3(.126,.207,.259)*cut*bloom+vec3(.017,.043,.055)*edge;
     // Sample the lit boards, the wet seam and the fire's reflection
     // through each moving facet. Outside the crop, fade to the probe.
     vec3 through=refract(-v,n,.659);
-    vec2 shift=(mat3(viewMatrix)*(through+v)).xy*radius*(.009+.017*edge);
+    vec2 shift=(mat3(viewMatrix)*(through+v)).xy*radius*(.005+.006*edge+.019*cut);
     vec2 p=(gl_FragCoord.xy-corner+shift)/span;
     float crop=1.-smoothstep(.472,.5,max(abs(p.x-.5),abs(p.y-.5)));
-    vec3 bent=texture2D(room,clamp(p,.002,.998)).rgb*vec3(.918,1.016,1.082);
-    float opacity=.306+.329*edge+.213*grazing;
-    gl_FragColor=vec4(mix(base,bent,(1.-opacity)*crop),mix(opacity,.853,crop));
+    vec3 bent=texture2D(room,clamp(p,.002,.998)).rgb*vec3(.927,.987,1.012);
+    float fr=clamp(.117+.117*edge+.253*cut+.796*grazing,0.,1.);
+    vec3 energy=sqrt(mix(bent*bent,base*base,fr));
+    gl_FragColor=vec4(mix(base,energy,crop),mix(fr,.884,crop));
   }`;
 
 // Build both curved faces and the cut edge of every cell. Transform one
@@ -128,13 +170,23 @@ export function breakGlass(bits){
   const rand=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
   const positions=[],normals=[],edges=[],shards=[];
   const a=vec(),b=vec(),n=vec(),point=vec();
-  function tri(p,q,r,e=0){
+  function tri(p,q,r,e=-1,centre=null){
     n.crossVectors(a.subVectors(q,p),b.subVectors(r,p));
     if(n.lengthSq()<1.e-19)return;
     n.normalize();
     positions.push(...p.toArray(),...q.toArray(),...r.toArray());
-    for(let k=0;k<3;k++)normals.push(n.x,n.y,n.z);
-    edges.push(e,0,0);
+    // A wall fragment still has the taper and curvature of the
+    // tumbler. Only a fresh cut or a flat piece of the base is planar.
+    for(const v of [p,q,r]){
+      if(!centre)normals.push(n.x,n.y,n.z);
+      else{
+        const x=v.x+centre.x,z=v.z+centre.z;
+        point.set(x,-.066225166*Math.hypot(x,z),z).normalize();
+        if(point.dot(n)<0)point.negate();
+        normals.push(point.x,point.y,point.z);
+      }
+    }
+    edges.push(e,e<0?-1:0,e<0?-1:0);
   }
   let end=0;
   for(const {mid,project,axis,rim,heavy,small} of fractures(rand)){
@@ -146,7 +198,8 @@ export function breakGlass(bits){
     for(let i=0;i<rim.length;i++){
       const u=rim[i],v=rim[(i+1)%rim.length];
       const A=local(u,false),B=local(v,false),C=local(v,true),D=local(u,true);
-      tri(p,A,B,1);tri(q,C,D,1);tri(A,D,C);tri(C,B,A);
+      const curve=heavy||small?null:center;
+      tri(p,A,B,1,curve);tri(q,C,D,1,curve);tri(A,D,C);tri(C,B,A);
       size=Math.max(size,A.length(),D.length());
     }
     const limit=edges.length,rot=new T.Quaternion().setFromAxisAngle(UP,rand()*TAU);
@@ -181,9 +234,10 @@ export function breakGlass(bits){
   pane.frustumCulled=false;pane.renderOrder=5;pane.name='Broken tumbler';
   const shadow=new T.InstancedMesh(new T.PlaneGeometry(2,2),
     new T.ShaderMaterial({transparent:true,depthWrite:false,
-    vertexShader:`varying vec2 q;void main(){q=uv*2.-1.;
+    vertexShader:`varying vec2 q;varying float nearBoard;
+      void main(){q=uv*2.-1.;nearBoard=instanceMatrix[2].y;
       gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}`,
-    fragmentShader:`varying vec2 q;void main(){float d=dot(q,q);gl_FragColor=vec4(.011,.012,.019,.52*max(0.,1.-d));}`}),
+    fragmentShader:`varying vec2 q;varying float nearBoard;void main(){float d=dot(q,q);gl_FragColor=vec4(.011,.012,.019,.39*nearBoard*max(0.,1.-d));}`}),
     shards.filter(s=>!s.small).length);
   shadow.name='On the boards';shadow.frustumCulled=false;shadow.renderOrder=4;
   bits.add(shadow);
@@ -222,7 +276,8 @@ export function breakGlass(bits){
       spread=Math.max(spread,Math.hypot(origin.x,origin.z));
       if(!s.small){
         mark.position.set(origin.x,.00023,origin.z);
-        mark.scale.setScalar(s.size*(1-step(.002,.107,lift)));
+        const width=s.size*(1.04+1.21*step(.0,.09,lift));
+        mark.scale.set(width,.816*width,.997-.997*step(.0,.093,lift));
         mark.updateMatrix();shadow.setMatrixAt(j++,mark.matrix);
       }
     }

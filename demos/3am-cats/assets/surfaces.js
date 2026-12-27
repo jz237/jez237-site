@@ -1,7 +1,7 @@
 import * as T from './three.module.min.js';
 const stock=new Map();
 export async function loadPrints(){
-  const response=await fetch(new URL('prints.bin',import.meta.url));
+  const response=await fetch(new URL('prints.bin?v=4b3aa84c5c6a',import.meta.url));
   if(!response.ok)throw Error('Missing printed surfaces');
   const bytes=new Uint8Array(await response.arrayBuffer()), end=bytes.indexOf(10);
   const header=JSON.parse(new TextDecoder().decode(bytes.subarray(0,end)));

@@ -3,7 +3,7 @@ import {sin,cos,vec} from './shapes.js';
 
 // The room already contains baked shadows. Only animate what can move.
 // Render the actual posed surfaces, omitting the individual guard hairs.
-function silhouettes(cast){
+function silhouettes(cast,fields){
   const scene=new T.Scene(),actors=[];
   const plain=new T.MeshBasicMaterial({side:T.DoubleSide,colorWrite:false});
   for(const {root,tail} of Object.values(cast)){
@@ -15,9 +15,12 @@ function silhouettes(cast){
       if(!skin&&o.parent!==tail&&o.parent.name!=='Pinna')return;
       let geo=o.geometry,material=plain;
       if(skin){
+        // Share the live light projections with the hair shader. The
+        // depth proxy only consumes vertex uniforms, never its own map.
+        Object.assign(o.material.uniforms,fields);
         const src=geo;
         geo=new T.BufferGeometry();
-        for(const k of ['position','normal','fibre','color'])geo.setAttribute(k,src.attributes[k]);
+        for(const k of ['position','normal','fibre','shaft','skyFactor','color'])geo.setAttribute(k,src.attributes[k]);
         geo.setIndex(src.index);geo.setDrawRange(0,skin);
         material=new T.ShaderMaterial({
           vertexColors:true,side:T.DoubleSide,colorWrite:false,
@@ -40,6 +43,7 @@ function silhouettes(cast){
       count++;
       root.updateWorldMatrix(true,true);
       for(const [copy,original] of parts){
+        copy.visible=original.visible;
         copy.matrix.copy(original.matrixWorld);copy.matrixWorldNeedsUpdate=true;
       }
     }
@@ -60,7 +64,7 @@ export function shadeFields(){
   };
 }
 export function shadows(renderer,cast,fields,small){
-  const {scene,prepare}=silhouettes(cast);
+  const {scene,prepare}=silhouettes(cast,fields);
   function pass(camera,n,matrix,map){
     const depthTexture=new T.DepthTexture(n,n,T.UnsignedIntType);
     depthTexture.compareFunction=T.LessEqualCompare;

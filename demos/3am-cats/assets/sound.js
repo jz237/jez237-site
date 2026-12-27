@@ -1,4 +1,5 @@
 import {clamp,sin,cos} from './shapes.js';
+import {soundField} from './pads.js';
 const names='amb clock door glass mew mouse purr scent thump1 thump2 thump3 whisker'.split(' ');
 export const knocks=[2.05,4.51,6.91,7.67];
 // The same pair, a gap, then a second pair in every witness's account.
@@ -7,7 +8,7 @@ const hits=['thump1','thump2','thump3','glass'];
 // Decoded leading quiet, measured on the original effects; retain a short pre-attack.
 const onset=[0,.31,.4,.51];
 export function soundscape(){
-  let context,master,meter,gate,bank={},sources=new Set(),loops=[],history=[],quiet=false,asleep=false;
+  let field,context,master,meter,gate,bank={},sources=new Set(),loops=[],history=[],quiet=false,asleep=false;
   let heard=false,needsStart=true,decode=null,status='off',failures=[];
   let nextShift=13.87,season=0;
   const timber=[[1.71,-1.32],[-6.71,-1.84],[-2.64,2.87],[2.05,-4.66]];
@@ -73,6 +74,7 @@ export function soundscape(){
         }catch{failures.push(id)}
       })).then(()=>{
         status=failures.length?'partial':'ready';
+        if(context.createPanner)field=soundField(context,gate,barriers);
         if(!asleep)roomTone();
       });
     }
@@ -85,7 +87,7 @@ export function soundscape(){
     src.buffer=bank[id];src.loop=loop;
     st.pan.value=clamp(pan,-1,1);gain.gain.value=vol;
     src.connect(gain);gain.connect(st);
-    const air=room&&(loop&&id!=='amb'||id==='door')?context.createBiquadFilter():null;
+    const air=room&&(loop&&id!=='amb'||id==='door'||id==='purr')?context.createBiquadFilter():null;
     if(air){
       air.type='lowpass';air.frequency.value=16500;air.Q.value=-.7;
       st.connect(air);air.connect(gate);
@@ -217,8 +219,29 @@ export function soundscape(){
     at(loops[2],-1.243,-5.478,reading?.035:cat==='luca'?(focus?.99:.694):.155,.263);
     at(loops[3],2.234,.193,reading?.1:cat==='cosmo'?(focus?1.93:1.37):.19,.718);
   }
+  function purr(id,place,listener){
+    if(!field||asleep)return;
+    const v=play('purr',0,0,0,.563);
+    if(!v)return;
+    v.src.playbackRate.value=id==='cosmo'?.922:id==='luca'?1.054:.987;
+    v.friend=id;
+    follow(v,place,listener);
+  }
+  function follow(v,place,p){
+    const x=place.x,z=place.z;
+    const dx=x-p.x,dz=z-p.z,d=Math.hypot(dx,dz);
+    const wall=barriers(p.x,p.z,x,z);
+    const side=(dx*cos(p.yaw)+dz*sin(p.yaw))/(.103+d);
+    v.loc=[x,z];cloth(v,wall,d);
+    fade(v,.259/(1+1.614*d*d+3.93*wall),side);
+  }
+  function motion(p,cat,dt,time,jumping,cast,reading=false){
+    if(!field||asleep||context.state!=='running')return;
+    field.tick(p,cat,dt,time,jumping,cast,reading);
+    for(const v of sources)if(v.friend)follow(v,v.friend===cat?p:cast[v.friend].root.position,p);
+  }
   function story(){
-    asleep=true;
+    asleep=true;field?.reset();
     if(!context)return;
     const now=context.currentTime;
     gate.gain.setTargetAtTime(0,now,.22);
@@ -252,8 +275,8 @@ export function soundscape(){
     if(meter)meter.getFloatTimeDomainData(sample);
     let sum=0;for(let a of sample)sum+=a*a;
     return {status,missing:[...failures],clock:context?.currentTime||0,decoded:Object.keys(bank).length,
-      voices:sources.size,muted:quiet,output:Math.sqrt(sum/sample.length),state:context?.state,history:history.slice(-16)};
+      foley:field?.evidence,voices:sources.size,muted:quiet,output:Math.sqrt(sum/sample.length),state:context?.state,history:history.slice(-16)};
   }
-  return {wake,play,listen,attend,signature,silenceSteps,energy,story,human,home,hush,visibility,report,get muted(){return quiet;},get interrupted(){return heard&&(context.state==='suspended'||context.state==='interrupted')},
+  return {wake,play,purr,motion,listen,attend,signature,silenceSteps,energy,story,human,home,hush,visibility,report,get muted(){return quiet;},get interrupted(){return heard&&(context.state==='suspended'||context.state==='interrupted')},
     get now(){return context?.state==='running'?context.currentTime:null}};
 }

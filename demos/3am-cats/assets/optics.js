@@ -1,6 +1,7 @@
 import {vec,clamp,damp,sin,cos,step} from './shapes.js';
 // Shared by the room, eyes and coats. These are display responses, not
 // changes to the story clock or the level of the recorded fireplace.
+export const rodWeight={value:0};
 export const glowLevel={value:.9},sensitivity={value:1};
 export function fireAt(t){
   return .92+.121*Math.sin(3.145*t)+.056*Math.sin(6.47*t+1.24)+.033*Math.cos(10.11*t-.86);
@@ -48,7 +49,7 @@ export function atmosphere(house,reduced){
   let vx=0,vy=0,field=1;
   return (cam,t,dt,puff,asleep=false)=>{
     if(reduced){
-      glowLevel.value=.92;sensitivity.value=1;wind.set(0,0);return;
+      glowLevel.value=.92;sensitivity.value=1;rodWeight.value=0;wind.set(0,0);return;
     }
     glowLevel.value=fireAt(t);
     const east=.12+.14*sin(t*.844+.73*sin(1.15*t))+.073*sin(t*2.341)+puff*1.34;
@@ -59,7 +60,7 @@ export function atmosphere(house,reduced){
       vy+=((east-wind.y)*98.-vy*11.6)*h;
       wind.x+=h*vx;wind.y+=h*vy;
     }
-    if(asleep){sensitivity.value=field=1;return}
+    if(asleep){sensitivity.value=field=1;rodWeight.value=0;return}
     const eye=cam.position,{x,z}=eye;
     cam.getWorldDirection(view);
     function source(X,Y,Z,power,radius){
@@ -75,6 +76,8 @@ export function atmosphere(house,reduced){
     // Adapt in log light, not display RGB. First filter the meter to keep
     // quick head turns and individual flame tongues from pumping the scene.
     field=damp(field,clamp(1.337-.751*brightness,.784,1.328),5.9,dt);
+    const rods=step(.79,1.213,field);
+    rodWeight.value=damp(rodWeight.value,rods,rodWeight.value<rods?.485:2.13,dt);
     const current=sensitivity.value,rate=field>current?.655:2.14;
     sensitivity.value=Math.exp(damp(Math.log(current),Math.log(field),rate,dt));
   };

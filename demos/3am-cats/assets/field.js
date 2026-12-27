@@ -1,3 +1,4 @@
+import {onFilm} from './sensor.js';
 import {breeds,roomAt} from './walk.js';
 import {vec,clamp,sin,cos,step} from './shapes.js';
 import {scents} from './senses.js';
@@ -70,7 +71,7 @@ export function field(night,audio,walk,props,memory,observe,watch){
   function labelTrail(cam,ob,show){
     const {el,pos}=ob;
     if(!show){el.hidden=true;return}
-    cursor.fromArray(pos).project(cam);
+    onFilm(cursor.fromArray(pos).project(cam));
     const w=innerWidth,h=innerHeight,wide=w>h;
     if(cursor.z>1||cursor.z< -1||Math.abs(cursor.x)>.94||Math.abs(cursor.y)>.925){el.hidden=true;return}
     const x=clamp(w*(1+cursor.x)/2,80,w-80),base=h*(1-cursor.y)/2;
@@ -121,14 +122,14 @@ export function field(night,audio,walk,props,memory,observe,watch){
   }
   function sound(){
     let ic=icon(audio.muted?'quiet':'sound');
-    for(let id of ['mute','film-mute']){
+    for(let id of ['mute','film-mute','sound-view']){
       $(id).innerHTML=ic;$(id).setAttribute('aria-label',audio.muted?'Turn on sound':'Mute sound');
     }
     $('first-sound').children[0].innerHTML=ic;
     $('first-sound').children[1].textContent=audio.muted?'Sound off · Turn on':'Sound on · Headphones recommended';
   }
   function project(cam,point,el,limit=0){
-    cursor.fromArray(point).project(cam);
+    onFilm(cursor.fromArray(point).project(cam));
     const w=innerWidth,h=innerHeight;
     let x=w*(.5+.5*cursor.x),y=h*(.5-.5*cursor.y);
     if(cursor.z>1||cursor.z< -1||x<10||x>w-10||y<0||y>h-8){el.hidden=true;return false}
@@ -148,7 +149,8 @@ export function field(night,audio,walk,props,memory,observe,watch){
     set($('room'),room);
     let available=walk.available();
     $('leap').hidden=!available;
-    if(available)set($('where'),available.id==='Jump down'?available.id:'Jump · '+available.id);
+    if(available)set($('where'),available.occupant?'Switch · '+breeds[available.occupant].name:
+      available.id==='Jump down'?available.id:'Jump · '+available.id);
     set($('verb'),busy?['Hush','Still','Breathe'][ids.indexOf(id)]:b.act);
     $('focus').classList.toggle('reading',busy);
     if(busy)$('focus').style.setProperty('--read',Math.round(reading*360)+'deg');
@@ -162,7 +164,7 @@ export function field(night,audio,walk,props,memory,observe,watch){
     if(!trace.hidden)tagRoom.push([parseFloat(trace.style.left),parseFloat(trace.style.top),119,48]);
     for(let [i,{button,el}]of extras.entries()){
       const other=leads[id][i],source=other.p;
-      cursor.fromArray(source).project(camera);
+      onFilm(cursor.fromArray(source).project(camera));
       let x=(1+cursor.x)*innerWidth*.5,y=(1-cursor.y)*innerHeight*.5;
       const ok=assist&&!busy&&!walk.goal&&!p.ledge&&room===b.slot&&!near&&cursor.z>0&&cursor.z<1&&x>48&&x<innerWidth-48&&y>(innerHeight>innerWidth?151:89)&&y<innerHeight-(innerHeight>innerWidth?215:110)&&!tagRoom.some(([u,v])=>Math.hypot(x-u,y-v)<98);
       button.hidden=!ok;

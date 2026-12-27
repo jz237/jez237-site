@@ -1,4 +1,8 @@
 // A night belongs to all three witnesses. Discoveries survive a change of eyes.
+import {director} from './after-hours.js';
+import {mischief} from './mischief.js';
+import {arrival} from './wake.js';
+import {rayAt,onFilm} from './sensor.js';
 export const witnesses = Object.freeze(['luca','cosmo','taco']);
 export function newNight(){
   let cat='luca', phase='asleep', elapsed=0;
@@ -76,15 +80,18 @@ async function play(){
   const lightTheWay=()=>{senseUntil=guideUntil=night.time+10.4;searchAt=night.time+2.9};
   const animate=inhabit(scene,props,reduced,house.time),effects=senses(scene,props.anchors,audio);
   const cast=Object.fromEntries(witnesses.map((id,i)=>[id,cat(scene,id,1.899*i,props,reduced)]));
+  scene.userData.otherEyes=Object.values(cast);
   const small=matchMedia('(pointer:coarse)').matches;
   const project=shadows(render,cast,house.illumination,small),weather=atmosphere(house,reduced);
-  const reflect=lookingGlass(render,scene,house,cast,small);
   const tale=finale(scene,props,cast),toy=wool(scene,props,walk,reduced);
-  const mates=household(cast,walk,night,audio,scene);let toyTip=false;
+  const mess=mischief(scene,house,walk,night,audio,reduced,ui.note);
+  const reflect=lookingGlass(render,scene,house,cast,small);
+  const mates=household(cast,walk,night,audio,scene,props.ledges);let toyTip=false;
   const anchor=()=>props.anchors[night.cat];
   const range=()=>Math.hypot(walk.p.x-anchor()[0],walk.p.z-anchor()[2]);
   const close=()=>range()<breeds[night.cat].range&&roomAt(walk.p.x,walk.p.z)===breeds[night.cat].slot&&!walk.p.ledge&&!walk.jumping;
-  const hunt=()=>night.phase==='hunt'&&!ui.open;
+  let cameras;
+  const hunt=()=>night.phase==='hunt'&&!ui.open&&!cameras?.active&&!cameras?.menu;
   const free=()=>hunt()&&!studying;
   function resize(){
     cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();
@@ -96,7 +103,7 @@ async function play(){
     if(Math.abs(value-cam.fov)>.015){cam.fov=value;cam.updateProjectionMatrix()}
   }
   function reset(){
-    mates.watch(null);
+    mess.cancel();mates.watch(null);
     audio.silenceSteps();beatStart=null;cue=-1;
     input.clear();walk.cancel();senseUntil=guideUntil=0;searchAt=night.time+3.75;
     other=null;observing=false;focus=0;custom=0;studying=0;dim=reduced?.09:.86;
@@ -105,9 +112,15 @@ async function play(){
     const d=info[night.cat];ui.update();senseUntil=night.time+2.5;
     ui.note(night.has(night.cat)?d.found:d.prompt,5.3);
   }
+  const openingShot=arrival(cam,cast,reduced,()=>{
+    welcome();
+    ui.note(touch?'Left pad to walk · Drag to look · Tap Listen':'WASD to walk · Drag to look · E to listen',5);
+  });
   function wake(){
     if(night.phase!=='asleep'||$('wake').disabled)return;
+    const photo=openingShot.begin();
     audio.wake();night.wake();reset();welcome();
+    if(photo){dim=0;return}
     ui.note(touch?'Left pad to walk · Drag to look · Tap Listen':'WASD to walk · Drag to look · E to listen',5);
   }
   function swap(id){
@@ -179,19 +192,20 @@ async function play(){
   const rooms=Object.values(house.roots);
   function bat(){
     if(!free())return;
-    if(!toy.bat())ui.note('Get a paw’s length from the red ball of yarn.',2);
+    if(!toy.bat()&&!mess.batNear())ui.note('Get closer to the yarn, books, oat grass or toys.',2);
   }
   function point(x,y){
     if(!free())return;
     const p=walk.p;
     if(walk.jumping)return;
-    picker.setFromCamera(pointer.set(2*x/innerWidth-1,1-2*y/innerHeight),cam);
+    picker.setFromCamera(rayAt(pointer.set(2*x/innerWidth-1,1-2*y/innerHeight)),cam);
     const surface=picker.intersectObjects(rooms,true)[0];
     if(!surface)return;
     const friend=mates.pick(picker.ray,surface.distance);
     if(friend){swap(friend);return}
     if(!p.ledge&&toy.select(picker.ray,surface.distance))return;
-    const on=projected.fromArray(anchor()).project(cam);
+    if(!p.ledge&&mess.select(picker.ray,surface.distance)){other=null;return}
+    const on=onFilm(projected.fromArray(anchor()).project(cam));
     if(!p.ledge&&on.z<1&&Math.hypot(x-(on.x+1)*innerWidth/2,y-(1-on.y)*innerHeight/2)<Math.min(innerWidth*.089,56)&&roomAt(p.x,p.z)===breeds[night.cat].slot){follow();return}
     const q=surface.point;
     if(q.y>.056||picker.ray.direction.y>=0){
@@ -201,7 +215,10 @@ async function play(){
     walk.travel(q.x,q.z);
   }
   function jump(){
-    if(free()&&walk.leap()){
+    if(!free())return;
+    const perch=walk.available();
+    if(perch?.occupant){swap(perch.occupant);return}
+    if(walk.leap()){
       audio.play('purr',.286,.01,0,1.51);custom=0;senseUntil=0;
       ui.note(walk.p.ledge?walk.p.ledge+' · '+(touch?'Drag to look around':'Drag to look · Space to jump down'):'',3.2);
     }
@@ -215,13 +232,27 @@ async function play(){
     input.clear();walk.cancel();ui.toggle(!ui.open);
     pacing.reset();audio.visibility(ui.open);
   }
+  for(const el of document.querySelectorAll('[data-fuss]'))el.onclick=()=>{
+    if(ui.open)guide();
+    if(!free())return;
+    other=null;observing=false;mates.watch(null);senseUntil=0;
+    mess.go(el.dataset.fuss);
+  };
   function home(){
     if(ui.open)guide();
     if(!hunt())return;
     reset();walk.recall();welcome();
   }
+  let bedside=false;
+  const angleButton=$('bedside');
+  angleButton.onclick=()=>{
+    bedside=!bedside;
+    angleButton.setAttribute('aria-pressed',String(bedside));
+    angleButton.textContent=bedside?'Pillow view':'Bedside view';
+  };
   function story(){
     if(!free()||!night.retell())return;
+    angleButton.hidden=true;
     reset();toy.borrow();part='cats';elapsed=0;clock0=null;audio.wake();audio.story();ui.update();
   }
   function skip(){
@@ -233,15 +264,29 @@ async function play(){
     night.returnToCats();reset();toy.restore();tale.reset();ui.update();ui.note('Explore the quiet house. The night is yours.',3);
   }
   function restart(){
-    house.pass.reset();back();night.restart();memory.clear();mates.reset();toy.reset();toyTip=false;for(let id of [...witnesses,'luca']){walk.select(id);walk.recall()}
+    mess.reset();house.doze.reset();house.storm.reset();house.pass.reset();back();night.restart();memory.clear();mates.reset();toy.reset();toyTip=false;for(let id of [...witnesses,'luca']){walk.select(id);walk.recall()}
     welcome();
   }
   function escape(){
     if(ui.open)guide();else if(night.phase==='morning')back();else if(night.phase==='bed')skip();
-    else if(hunt()){walk.cancel();senseUntil=0;custom=0}
+    else if(hunt()){mess.cancel();walk.cancel();senseUntil=0;custom=0}
   }
   const input=controls(render.domElement,{free,hunting:hunt,look:walk.look,point,bat,swap,sense,jump,follow,guide,home,wake,mute,resume:audio.wake,story,again:()=>{back();story()},back,restart,skip,escape,
     zoom:n=>{custom=n?clamp(custom+n*6,-9,36):0}});
+  let savedFov=65;
+  cameras=director({scene,cast,walk,cam,render,props,night,reduced,audio,ui,input,mute,
+    enabled:()=>night.phase==='hunt'&&!ui.open&&!studying&&!openingShot.active,
+    enter(){
+      input.clear();mess.cancel();memory.paws.visible=false;effects(cam,now,null);
+      audio.silenceSteps();pacing.reset();savedFov=cam.fov;
+      dim=0;cue=-1;
+    },
+    leave(){
+      input.clear();audio.silenceSteps();pacing.reset();frames=[];cam.fov=savedFov;
+      for(const c of Object.values(cast))c.shade.visible=true;
+      welcome();dim=reduced?0:.39;
+    }
+  });
   function cameraHunt(dt){
     const id=night.cat,p=walk.p,wasMoving=!!walk.goal;
     night.advance(dt);
@@ -275,7 +320,7 @@ async function play(){
     let aim=(cam.aspect<.92?79:65)-custom-(input.zoom?21:0)-(studying&&!reduced?14:0);
     fov(damp(cam.fov,Math.max(34,aim),7,dt));
     cam.updateMatrixWorld();
-    mates.tick(dt,now,cam);toy.tick(dt);
+    mates.tick(dt,now,cam);toy.tick(dt);mess.tick(dt,input.walking()||!!studying||!!other,cast,false);
     if(!toyTip&&toy.range()<.717&&!walk.goal&&!studying&&!walk.jumping){
       toyTip=true;ui.note(touch?'Tap the red yarn to bat it.':'Click the yarn or press B to bat it.',3.19);
     }
@@ -288,19 +333,26 @@ async function play(){
   }
   function title(dt){
     const slim=cam.aspect<=1;
-    fov(slim?clamp(87-(cam.aspect-.46)*47,61,94):58);
-    const shift=reduced?0:sin(now*.16)*.028;
-    const u=slim?.133:-.66;
-    cam.position.set(u+shift,slim?.398:.364,slim?-.41:-.59);
-    cam.lookAt(u,slim?.828:.699,-4.56);
-    const span=Math.tan(cam.fov*PI/360)*cam.aspect;
-    const depth=slim?Math.max(1.694,.758/span):Math.max(1.652,1.409/span);
+    const half=slim?clamp(.372/cam.aspect,.468,1.046):clamp(.566/cam.aspect,.286,.399);
+    fov(360*Math.atan(half)/PI);
+    const shift=reduced?0:sin(now*.163)*.023;
+    const u=slim?-.132:-.124;
+    cam.position.set(u+shift,slim?.267:.227,slim?-.568:-.651);
+    cam.lookAt(u,slim?.674:.478,-4.56);
+    const span=half*cam.aspect;
+    const depth=slim?Math.max(1.24,.464/span):Math.max(1.236,.788/span);
     for(let i=0;i<3;i++){
-      const m=cast[witnesses[i]],d=depth+[0,.157,.045][i],z=cam.position.z-d;
-      const x=u+(slim?(i-1)*.373:Math.min(span,1.38)*d*[.139,.413,.689][i]);
-      m.root.position.set(x,.013,z);m.root.rotation.y=Math.atan2(cam.position.x-x,cam.position.z-z)+[.119,-.042,.078][i];
-      m.pose(now,0,-.058);
-      m.idle(dt,now,null,now>3.38);
+      const m=cast[witnesses[i]];
+      const d=depth+[.018,.163,.052][i],z=cam.position.z-d;
+      const side=(slim?[-.598,0,.602]:[.107,.412,.702])[i]*span;
+      const turn=(slim?[.135,-.209,-.026]:[.424,-.248,-.254])[i];
+      const angle=-Math.atan(side)+turn;
+      const lead=i===1?.108:.204;
+      const x=u+side*(d-lead*cos(angle))-lead*sin(angle);
+      m.root.position.set(x,.013,z);m.root.rotation.y=angle;
+      m.pose(reduced?0:now,0,-.058);
+      m.idle(dt,now,null,i!==1&&now>3.38);
+      m.opening(now,turn);
     }
     memory.paws.visible=false;effects(cam,now,null);
   }
@@ -309,22 +361,42 @@ async function play(){
     if(part==='cats'){
       elapsed+=dt;
       if(elapsed>=truthTime){
-        part='human';elapsed=0;clock0=audio.now;audio.human();
+        part='human';elapsed=0;clock0=audio.now;audio.human();angleButton.hidden=false;
       }else{
         const s=tale.reveal(cam,elapsed,cam.aspect,reduced);fov(s.fov);ui.film(s);return;
       }
     }
     if(part==='human'){
       elapsed=clock0!==null&&audio.now!==null?Math.max(elapsed,audio.now-clock0):elapsed+dt;
-      const s=tale.replay(cam,elapsed,cam.aspect,reduced,toy.replay(elapsed));fov(s.fov);ui.film(s);
+      const s=tale.replay(cam,elapsed,cam.aspect,reduced,toy.replay(elapsed));
+      if(bedside){
+        // Begin near the pillow, then pull back as Taco climbs onto the table.
+        const a=cam.aspect<1;
+        const dolly=reduced?.48:step(4.74,7.19,elapsed);
+        cam.position.set(-.42+1.16*dolly,1.843+.29*dolly,1.873+1.931*dolly);
+        cam.lookAt(-2.382+1.18*dolly,.915-.399*dolly,2.979-.789*dolly);
+        s.title='Across the room';s.lid=step(10.689,11.614,elapsed);
+        s.fov=a?Math.min(99,54/cam.aspect):42+8*dolly;
+      }
+      fov(s.fov);ui.film(s);
       if(elapsed>=humanTime)skip();
     }
   }
-  const HUD=$('fade');
+  const HUD=$('fade'),opening=$('start');
+  let primed=false,blendUntil=0;
   function frame(ts){
     const stepMs=last?ts-last:0;
     last=ts;
-    if(document.hidden||lost||freeze||ui.open)return;
+    if(document.hidden||lost||freeze||ui.open||cameras.menu)return;
+    // Draw the warm-up once. The full-bleed photo is opaque; after the
+    // reverse fade, don't run the hidden rig, shadows or screen passes.
+    if(primed&&night.phase==='asleep'){
+      if(opening.classList.contains('live')||document.body.classList.contains('clean')){
+        blendUntil=ts+(reduced?0:620);
+      }else if(ts>=blendUntil){
+        last=0;return;
+      }
+    }
     const interrupted=night.phase==='bed'&&audio.interrupted;
     const resume=$('resume-sound');
     if(resume.hidden===interrupted)resume.hidden=!interrupted;
@@ -337,7 +409,13 @@ async function play(){
     const scale=pacing.next(stepMs);
     if(scale!==factors){factors=scale;resize();frames=[]}
     if(night.phase==='asleep')title(dt);
-    else if(night.phase==='hunt')cameraHunt(dt);
+    else if(night.phase==='hunt'){
+      if(cameras.active){
+        cameras.tick(dt,now);mess.tick(dt,false,cast,true);
+      }else if(openingShot.active&&openingShot.frame(dt)){
+        night.advance(dt);effects(cam,now,null);memory.paws.visible=false;audio.listen(walk.p,night.cat,false,false);
+      }else cameraHunt(dt);
+    }
     else if(night.phase==='bed')cinema(dt);
     else return;
     dim=Math.max(0,dim-dt*3.18);HUD.style.opacity=dim;
@@ -345,7 +423,10 @@ async function play(){
     weather(cam,now,dt,night.phase==='hunt'&&night.cat==='cosmo'&&cue>=0?beat(cue):0,night.phase==='asleep');
     animate(now);
     house.bed.clear(dt);
-    const film=part==='human',explore=night.phase==='hunt';
+    const film=part==='human',explore=night.phase==='hunt'&&!openingShot.active&&!cameras.active;
+    if(night.phase!=='asleep')house.storm.update(dt,reduced);
+    house.doze.update(dt,now,reduced,film?elapsed:-1,explore&&!walk.jumping&&Object.values(walk.feet).some(p=>p.ledge==='Patchwork bed'));
+    if(film&&bedside)house.doze.person.visible=true;
     if(night.phase==='asleep')house.bed.forget();
     if(explore&&!walk.jumping){
       const p=walk.p;
@@ -364,18 +445,22 @@ async function play(){
       }
       cat.plant(house.bed,compression(contact),onBed);cat.light(dt,cam);
     }
+    if(explore)audio.motion(walk.p,night.cat,dt,now,walk.jumping,cast,studying>0);
+    if(cameras.active)audio.motion(cameras.listener,'observer',dt,now,false,cast,false);
     if(film)tale.glass.track(elapsed,cast.luca);
     house.bed.settle();
     const player=explore?{id:night.cat,feet:walk.p,ground:!walk.jumping&&!walk.p.ledge}:null;
     house.pass.advance(dt,cast,player,reduced);
     project(cam.position,house.time.value);reflect(cam,now);
-    render.render(scene,cam);
+    scene.userData.view=cameras.active?(scene.userData.infrared?'monitor':'detail'):openingShot.active?'detail':night.phase==='bed'?part:night.phase;
+    scene.userData.frameTime=dt;
+    render.render(scene,cam);if(cameras.active)cameras.after();
   }
   function state(){
     return {
-      phase:night.phase,guide:ui.open,cat:night.cat,time:night.time,room:roomAt(walk.p.x,walk.p.z),habits:mates.state(),
-      pos:{...walk.p},close:close(),range:range(),goal:walk.goal,clues:night.clues,complete:night.complete,
-      focus,studying,cue,wool:toy.state,printing:memory.prints.length,leads:memory.history,perch:walk.available()?.id,part,elapsed,details:house.pieces,
+      phase:night.phase,views:cameras.state(),mischief:mess.state(),arrival:openingShot.state(),sleeper:house.doze.state(),winter:house.storm.state(),guide:ui.open,cat:night.cat,time:night.time,room:roomAt(walk.p.x,walk.p.z),habits:mates.state(),
+      pos:{...walk.p},close:close(),range:range(),goal:walk.goal??null,clues:night.clues,complete:night.complete,
+      focus,studying,cue,wool:toy.state,printing:memory.prints.length,leads:memory.history,perch:walk.available()?.id,part,bedside,elapsed,details:house.pieces,
       camera:[...cam.position.toArray(),cam.fov],draws:render.info.render.calls,triangles:render.info.render.triangles,
       screen:[render.domElement.width,render.domElement.height],factor:factors,display:pacing.cadence,fps:frames.length?1e3*frames.length/frames.reduce((a,b)=>a+b,0):0,
       audio:audio.report(),intensity:['clock','mouse','whisker'].map(id=>audio.energy(id)),lost,glass:tale.glass.root.visible,broken:tale.glass.bits.visible,contact:tale.glass.touch,
@@ -383,17 +468,17 @@ async function play(){
     };
   }
   window.addEventListener('resize',()=>{pacing.reset();resize()});
-  document.addEventListener('visibilitychange',()=>{last=0;input.clear();audio.visibility(document.hidden||ui.open||lost)});
+  document.addEventListener('visibilitychange',()=>{last=0;input.clear();audio.visibility(document.hidden||ui.open||lost||cameras.menu)});
   render.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;audio.visibility(true);input.clear()});
-  render.domElement.addEventListener('webglcontextrestored',()=>{last=0;lost=false;audio.visibility(document.hidden||ui.open);resize()});
-  resize();frame(performance.now());
+  render.domElement.addEventListener('webglcontextrestored',()=>{last=0;lost=false;audio.visibility(document.hidden||ui.open||cameras.menu);resize()});
+  resize();frame(performance.now());primed=true;
   // The clock, sound and cats remain at their opening poses until the
   // hidden materials for other rooms and the replay have compiled.
   await reflect.prepare();
   await render.compileAsync(scene,cam);
   last=0;
   window.__cats={ready:true,state,setUI:on=>document.body.classList.toggle('clean',!on)};
-  $('wake-label').textContent='Wake the cats';$('wake').disabled=false;
+  $('wake-label').textContent='Wake the cats';$('wake').disabled=false;$('meet').disabled=false;
   render.setAnimationLoop(frame);
 }
 if(typeof document!=='undefined')play().catch(failure);

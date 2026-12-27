@@ -25,8 +25,8 @@ void fineSurface(inout vec3 colour,inout vec3 n,vec3 p,vec3 view,float dist){
     s.y+=.022*v+.00194*u+.054*swirl;
     float grain=grit(s*vec2(10.,289.))-.5;
     float lines=grit(s*vec2(35.,947.))-.5;
-    colour*=1.+detail*(.086*(v-.5)+.278*grain+.132*lines-.62*swirl);
-    h=.00064*grain+.000146*lines+.00069*v;
+    colour*=1.+detail*(.057*(v-.5)+.082*grain+.055*lines-.43*swirl);
+    h=.000082*grain+.000047*lines+.00018*v;
     // Chips are concentrated at kick height and hardware, not sprayed
     // uniformly over an entire facade.
     #ifdef coated

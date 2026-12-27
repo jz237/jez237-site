@@ -1,6 +1,12 @@
 import * as T from './three.module.min.js';
 import {reflectionFields,polishGLSL,printGLSL} from './polish.js';
 import {mesh,vec,PI} from './shapes.js';
+import {floorCamera} from './resin.js';
+import {nap} from './coat.js';
+import {transport} from './relight.js';
+import {radiation} from './exchange.js';
+import {condensation} from './squall.js';
+import {cameraLens} from './lens.js';
 
 const paneVS=`
 varying vec2 st;
@@ -18,6 +24,27 @@ varying vec2 st;
 varying vec3 at,n;
 ${polishGLSL}
 ${printGLSL}
+${condensation}
+uniform sampler2D speck;
+float fogSample(vec2 q){return texture2D(speck,q/128.).r;}
+vec3 dew(vec2 mm,float shade){
+  // The seed chooses a bead centre inside each millimetre cell. A soft
+  // edge follows the projected pixel width instead of flickering.
+  vec2 grid=mm*vec2(.039,.028);
+  vec2 cell=floor(grid),f=fract(grid)-.5;
+  vec2 centre=vec2(textureLod(speck,(cell+.5)/128.,0.).r,textureLod(speck,(cell.yx+38.5)/128.,0.).r);
+  float seed=textureLod(speck,(cell+65.5)/128.,0.).r;
+  f-=(centre-.5)*.72;f*=vec2(1.,1.22);
+  float r=.031+.084*seed*seed;
+  float aa=max(.014,.65*length(fwidth(grid)));
+  float radial=length(f);
+  float visible=smoothstep(.89-.54*shade,.924-.37*shade,seed)*(1.-smoothstep(.066,.254,aa));
+  float mask=1.-smoothstep(r*.18,r+aa,radial);
+  float rim=1.-smoothstep(.12*r,.44*r+aa,abs(radial-r));
+  float glint=1.-smoothstep(.001,.47*r+aa,length(f-vec2(.36,-.41)*r));
+  float tail=exp(-1961.*f.x*f.x)*smoothstep(0.,.146,f.y)*(1.-smoothstep(.062,.346,f.y));
+  return vec3(mask,glint,rim+.38*tail)*visible;
+}
 void main(){
   vec2 cm=st*span;
   vec3 view=normalize(cameraPosition-at);
@@ -29,10 +56,26 @@ void main(){
   vec3 image=mix(fallback,texture2D(silver,uv).rgb,live);
   float touch=printAt(cm-vec2(.889,.362),.34)+.85*printAt(cm-vec2(.872,.343),.493);
   vec2 rim=min(st,1.-st)*span;
-  float frost=1.-smoothstep(0.,.132,min(rim.x,rim.y)+.009*ripple.x);
+  vec2 panes=vec2(span.x>2.4?6.:4.,4.);
+  vec2 atEdge=(.5-abs(fract(st*panes)-.5))*span/panes;
+  float dist=min(atEdge.x,atEdge.y);
+  float vapour=.47*fogSample(cm*18.6)+.31*fogSample(cm*61.3)+.22*fogSample(cm*165.1);
+  float cold=1.-smoothstep(.0,.152,min(rim.x,rim.y)+.013*ripple.x);
+  float mist=(1.-smoothstep(.012,.067,dist+.063*(vapour-.521)))*(.55+.45*vapour);
+  float frost=clamp(.556*cold+mist*.786,0.,1.);
+  vec4 bead=runners(cm,panes,span);
+  frost=clamp(frost+.174*frostAge,0.,1.)*(1.-.847*bead.x);
+  vec3 film=dew(cm*1000.,frost);
+  film*=1.-.831*bead.x;
+  image=mix(image,texture2D(silver,clamp(uv+.018*vec2(bead.w,.5*bead.y),vec2(.001),vec2(.999))).rgb,live*bead.y);
+  film.y+=bead.z*.769;film.z+=.51*bead.y;film.x+=.4*bead.y;
+  float frostLine=smoothstep(.563,.769,vapour)*(1.-smoothstep(.009,.048,dist));
   vec3 tint=vec3(.601,.782,.89);
-  vec3 colour=mix(image,tint,.104+.264*frost+.19*touch);
-  gl_FragColor=vec4(colour,.157+.265*edge+.184*touch+.07*frost);
+  vec3 colour=mix(image,tint,.051+.246*frost+.19*touch+.261*frostLine);
+  colour+=vec3(.692,.861,1.)*film.y+.019*film.x;
+  colour*=1.-.41*film.z;
+  float a=.123+.303*edge+.186*touch+.153*frost+.22*frostLine;
+  gl_FragColor=vec4(colour,min(.811,a+.21*film.x+.17*film.z+.38*film.y));
 }`;
 export function glass(scene){
   const panes=[];
@@ -41,7 +84,7 @@ export function glass(scene){
     ['bed',3.828,1.875,3.11,2.24,1.99,-PI/2],
     ['scullery',-8.228,1.96,-2.99,1.88,1.54,PI/2]
   ]){
-    const u={...reflectionFields,span:{value:new T.Vector2(w,h)},silver:{value:null},live:{value:0}};
+    const u={...reflectionFields,speck:{value:nap},span:{value:new T.Vector2(w,h)},silver:{value:null},live:{value:0}};
     const m=mesh(scene,new T.PlaneGeometry(w,h),new T.ShaderMaterial({vertexShader:paneVS,fragmentShader:paneFS,
       uniforms:u,transparent:true,depthWrite:false}),x,y,z);
     m.rotation.y=angle;m.updateMatrixWorld();m.renderOrder=-3;m.name=zone+' glass';
@@ -65,25 +108,49 @@ export function lookingGlass(renderer,scene,house,cast,small){
     }
     clone.add(room);rooms.set(p.zone,room);
   }
-  for(const {root} of Object.values(cast)){
+  function addActor(root){
     const parts=[],group=new T.Group();
     root.traverse(o=>{
       if(!o.isMesh||o.material.transparent)return;
-      const copy=new T.Mesh(o.geometry,o.material);
+      const copy=o.isInstancedMesh?new T.InstancedMesh(o.geometry,o.material,o.count):new T.Mesh(o.geometry,o.material);
+      if(o.isInstancedMesh){
+        copy.instanceMatrix=o.instanceMatrix;copy.instanceColor=o.instanceColor;copy.frustumCulled=false;
+      }
       copy.matrixAutoUpdate=false;
       parts.push([copy,o]);group.add(copy);
     });
     actors.push({group,root,parts});clone.add(group);
   }
+  for(const {root} of Object.values(cast))addActor(root);
+  let mouse;
   for(const obj of scene.children){
-    if(obj.isLight||obj.name==='Flame')clone.add(obj.clone(false));
+    if(obj.userData.reflect||obj.name==='Clock hands'||obj.name==='Clock bob')addActor(obj);
+    if(obj.isLight||obj.name==='Flame'||obj.name==='Cold clearings'||obj.name.startsWith('Rowhouses · '))clone.add(obj.clone(false));
   }
+  function updateActors(){
+      for(const {root,group,parts} of actors){
+        group.visible=root.visible;
+        if(!group.visible)continue;
+        root.updateWorldMatrix(true,true);
+        for(const [copy,source] of parts){
+          copy.visible=source.visible;
+          for(let p=source.parent;p&&p!==root&&copy.visible;p=p.parent)copy.visible=p.visible;
+          if(!copy.visible)continue;
+          if(source.isInstancedMesh)copy.count=source.count;
+          copy.matrix.copy(source.matrixWorld);copy.matrixWorldNeedsUpdate=true;
+        }
+      }
+  }
+  const floor=floorCamera(renderer,clone,rooms,updateActors,house,small);
   let last=-1,prior=null;
   renderer.domElement.addEventListener('webglcontextrestored',()=>{prior=null;last=-1});
+  const exchange=transport(scene,house,cast,radiation.cloud.value);
   const reflect=(cam,t)=>{
-    cam.updateMatrixWorld();
+    cam.updateMatrixWorld();exchange();
     frustum.setFromProjectionMatrix(combined.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
     const eye=cam.position,zone=eye.x< -3.8?'scullery':eye.z>0?'bed':'parlour';
+    if(!mouse){mouse=scene.getObjectByName('House mouse');if(mouse)addActor(mouse)}
+    floor(cam,t,zone);
     const current=house.panes.find(q=>q.zone===zone);
     for(const pane of house.panes)pane.u.live.value=0;
     if(!current||!frustum.intersectsObject(current.m)){prior=null;return}
@@ -101,15 +168,7 @@ export function lookingGlass(renderer,scene,house,cast,small){
       aperture.projectionMatrixInverse.copy(aperture.projectionMatrix).invert();
       aperture.near=near;aperture.far=near+15;
       for(const [k,room]of rooms)room.visible=zone===k;
-      for(const {root,group,parts} of actors){
-        group.visible=root.visible;
-        if(!group.visible)continue;
-        root.updateWorldMatrix(true,true);
-        for(const [copy,source] of parts){
-          copy.visible=source.visible;
-          copy.matrix.copy(source.matrixWorld);copy.matrixWorldNeedsUpdate=true;
-        }
-      }
+      updateActors();
       const prev=renderer.getRenderTarget();
       renderer.setRenderTarget(target);renderer.render(clone,aperture);renderer.setRenderTarget(prev);
       last=t;prior=current;
@@ -123,5 +182,6 @@ export function lookingGlass(renderer,scene,house,cast,small){
     try{renderer.setRenderTarget(target);return renderer.compileAsync(clone,aperture)}
     finally{renderer.setRenderTarget(before)}
   };
+  cameraLens(renderer,scene,cast,small);
   return reflect;
 }

@@ -70,17 +70,68 @@ export function walker(props,lessMotion){
     let best=1.65,result=null;
     for(let l of props.ledges){
       let [x,y,z]=l.p,d=Math.hypot(x-p.x,z-p.z);
+      if(l.front&&(p.x-x<l.front||Math.abs(p.z-z)>.74))continue;
       if(roomAt(x,z)!==roomAt(p.x,p.z)||d>best||Math.abs(wrap(bearing(x-p.x,z-p.z)-p.yaw))>1.5)continue;
       best=d;result=l;
     }
+    // A marker is one physical landing, not a stack of invisible cats.
+    // Let the UI offer to switch to the occupant without changing either
+    // viewpoint's saved take-off point.
+    if(result)for(const id in feet)if(id!==mode&&feet[id].ledge===result.id)return {...result,occupant:id};
     return result;
   }
+  function landing(spot,from){
+    // A visiting cat can now be right on the original jump footprint.
+    // If the two chests would overlap, choose an adjacent open patch in
+    // the room instead. Never change the other cat's saved position.
+    const nearby=[];
+    for(const id in feet)if(id!==mode&&!feet[id].ledge)nearby.push(feet[id]);
+    if(!nearby.some(b=>distance(b,spot)<.177))return spot;
+    const heading=bearing(spot.x-from.x,spot.z-from.z);
+    const range=distance(spot,from);
+    let best=null,cost=Infinity;
+    for(const radius of [.48,.576,.712]){
+      for(let i=0;i<24;i++){
+        const a=heading+i*PI/12;
+        const x=spot.x+radius*sin(a),z=spot.z-radius*cos(a);
+        if(roomAt(x,z)!==roomAt(spot.x,spot.z)||!clear(x,z,.046))continue;
+        if(nearby.some(b=>Math.hypot(x-b.x,z-b.z)<.472))continue;
+        const stretch=Math.hypot(x-from.x,z-from.z);
+        if(stretch>1.84||stretch<.51)continue;
+        // Keep a clear approach over the last half of the descent.
+        let safe=true;
+        for(let k=1;k<=5;k++){
+          const u=.2*k;
+          if(!clear(mix(spot.x,x,u),mix(spot.z,z,u))){safe=false;break}
+        }
+        if(!safe)continue;
+        const score=radius+.73*Math.abs(stretch-range)+.114*Math.abs(cos(a-heading));
+        if(score<cost){cost=score;best={...spot,x,z}}
+      }
+      if(best)break;
+    }
+    // The original approach can end in a narrow corner. In that case
+    // jump off another open edge instead of landing on the visitor or
+    // moving through the furniture on the floor.
+    if(!best)for(const radius of [.86,1.09,1.39,1.59]){
+      for(let i=0;i<32;i++){
+        const a=heading+i*PI/16;
+        const x=from.x+radius*sin(a),z=from.z-radius*cos(a);
+        if(roomAt(x,z)!==roomAt(spot.x,spot.z)||!clear(x,z,.08))continue;
+        if(!clear(x-.13*sin(a),z+.13*cos(a),.018))continue;
+        if(nearby.some(b=>Math.hypot(x-b.x,z-b.z)<.48))continue;
+        const score=Math.hypot(x-spot.x,z-spot.z)+.21*radius;
+        if(score<cost){best={...spot,x,z};cost=score}
+      }
+    }
+    return best||spot;
+  }
   function leap(){
-    let dest=available();if(!dest)return false;cancel();
+    let dest=available();if(!dest||dest.occupant)return false;cancel();
     const {x,z,floor,yaw,pitch}=p;
     let origin={x,z,floor,yaw,pitch};
     if(p.ledge){
-      jump={origin,dest:p.back,t:0};p.ledge=null;p.back=null;
+      jump={origin,dest:landing(p.back,origin),t:0};p.ledge=null;p.back=null;
     }else{
       p.ledge=dest.id;p.back=origin;
       const yaw=dest.id==='Window ledge'?2.774:dest.id==='East window'?-1.895:dest.yaw;
@@ -98,9 +149,10 @@ export function walker(props,lessMotion){
       const up=o.floor<q.floor,e=up?launch:1-launch;
       const travel=step(.188,1,e),height=Math.abs(q.floor-o.floor);
       for(let k of ['x','z'])p[k]=mix(o[k],q[k],up?travel:1-travel);
-      p.pitch=mix(o.pitch,q.pitch,u);
+      p.pitch=mix(o.pitch,q.pitch,u)+(lessMotion?0:.052*sin(PI*launch)*sin(PI*(launch-.32)*2));
       p.yaw=o.yaw+wrap(q.yaw-o.yaw)*u;
-      p.floor=Math.max(q.floor,o.floor)-height*(1-e)**3+sin(PI*e)*(lessMotion?.028:.241+height*.104);
+      const tower=Math.max(q.floor,o.floor)===.625;
+      p.floor=Math.max(q.floor,o.floor)-height*(1-e)**3+sin(PI*e)*(lessMotion?.028:tower?.119:.241+height*.104);
       p.speed=0;
       if(jump.t>=1){jump=null;landed=0}return;
     }
@@ -141,10 +193,12 @@ export function walker(props,lessMotion){
     let moved=Math.hypot(x-p.x,z-p.z);
     if(route.length&&moved<.00032){age+=dt;if(age>.24)cancel()}else age=0;
     p.speed=damp(p.speed,clamp(moved/Math.max(dt,.001)*.59),14,dt);
+    // A cat at rest has no residual stride or camera bob.
+    if(!moved&&p.speed<.000001)p.speed=0;
     sway+=moved*10.2;
   }
   return {feet,move,look,travel,leap,available,select,recall,faceAt,cancel,clear,
-    pathFor:(b,x,z)=>plan(b,x,z,clear),
+    pathFor:(b,x,z,avoid)=>plan(b,x,z,avoid?((x,z,r)=>clear(x,z,r)&&avoid(x,z)):clear),
     canSee(from,x,y,z){
       const steps=Math.ceil(Math.hypot(x-from.x,z-from.z)/.06);
       for(let i=1;i<steps;i++){
@@ -154,6 +208,7 @@ export function walker(props,lessMotion){
       return true;
     },
     get p(){return p},get jumping(){return !!jump},get goal(){return route.at(-1)},
+    get approach(){return jump&&jump.origin.floor>jump.dest.floor?jump.dest:null},
     get landing(){return compression(landed)},
-    get bob(){return lessMotion?0:p.speed*sin(sway)*.009-compression(landed)*.019-(jump&&jump.t<.171?.037*sin(PI*jump.t/.171)**2:0)}};
+    get bob(){return lessMotion?0:p.speed*(sin(sway)*.0067+.0023*sin(2*sway-.51))-compression(landed)*.019-(jump&&jump.t<.171?.037*sin(PI*jump.t/.171)**2:0)}};
 }

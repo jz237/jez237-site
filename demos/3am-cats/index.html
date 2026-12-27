@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#050508">
 <title>3 A.M., According to Cats</title>
-<link rel="stylesheet" href="./assets/night.css">
+<link rel="stylesheet" href="./assets/night.css?v=5c46876c157c">
 <meta name="description" content="At three in the morning, be Luca, Cosmo and Taco. Listen through plaster, feel a draft and track a fading scent through an old house.">
 <link rel="icon" href="./assets/paw.svg">
 </head>
@@ -15,7 +15,7 @@
 <div id="grain"></div>
 <div id="hud" class="play">
  <div id="title"><span id="clock" aria-label="Time">03:00</span> <span id="room">Parlor</span></div>
- <div class="switches"><button id="mute" class="tool" aria-label="Mute sound" title="Toggle sound (M)" data-icon="sound"></button><button id="notes" class="tool" aria-label="Field guide and controls" title="Field guide (H)" data-icon="book"></button></div>
+ <div class="switches"><button id="views" class="tool" aria-label="After hours · cameras and cat moments" title="After hours · cameras and cat moments"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h6l2.5-3h7L22 9h6v17H4z"/><circle cx="16" cy="17" r="5.5"/><path d="M23 13h2"/></svg></button><button id="mute" class="tool" aria-label="Mute sound" title="Toggle sound (M)" data-icon="sound"></button><button id="notes" class="tool" aria-label="Field guide and controls" title="Field guide (H)" data-icon="book"></button></div>
 </div>
 <button id="normal-view" class="play tool" aria-label="Reset zoom" hidden>1×</button>
 <div id="wisps" aria-hidden="true"><svg class="left" viewBox="0 0 200 150"></svg><svg class="right" viewBox="0 0 200 150"></svg></div>
@@ -36,13 +36,60 @@
  <button id="leap" class="tool" hidden><span data-icon="paw"></span><span id="where"></span></button>
  <button id="focus"><span id="sense-icon"></span><span id="verb">Listen</span></button>
 </div>
+<dialog id="booth" aria-labelledby="booth-title">
+ <form method="dialog"><button id="shut" aria-label="Close cameras" value="close" class="tool" data-icon="close" autofocus></button></form>
+ <span class="kicker">03:00 · Off the clock</span>
+ <h2 id="booth-title">After <em>hours.</em></h2>
+ <p class="deck">Leave the mystery where you found it. Watch the house on its own time.</p>
+ <div class="lookouts">
+   <button data-lens="bank"><svg viewBox="0 0 32 32" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="1.8"><rect x="2" y="5" width="28" height="22" rx="4"/><path d="M16 5v22M2 16h28"/></svg><span>Night watch<small>4 security cameras · C</small></span></button>
+   <button data-lens="float"><svg viewBox="0 0 32 32" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linejoin="round"><rect x="2" y="7" width="19" height="18" rx="4"/><path d="M21 12l9-5v18l-9-5"/></svg><span>Free camera<small>Roam or hide the UI · V</small></span></button>
+ </div>
+ <h3>Favorite places</h3>
+ <div class="vignettes">
+   <button data-lens="luca">Luca<small>Toy guard</small></button>
+   <button data-lens="cosmo">Cosmo<small>The throne</small></button>
+   <button data-lens="taco">Taco<small>Cat tree</small></button>
+ </div>
+ <h3>On the rug</h3>
+ <div class="vignettes company">
+   <button data-lens="greet">Nose to nose</button><button data-lens="brush">Cheek rub</button>
+   <button data-lens="spar">Play fight</button><button data-lens="wash">Bath time</button>
+ </div>
+ <p class="small-print">Changing cameras won't reveal any clues. Return to your cat to keep exploring.</p>
+</dialog>
+<section id="director" aria-label="After hours" hidden>
+  <div id="bank" hidden></div>
+  <div id="finder" hidden><span id="cam-tag"></span><time></time></div>
+  <div id="shoot">
+    <div class="rim">
+      <button id="choose-view">Cameras</button>
+      <span id="shot-name"></span>
+      <button id="back-cat">Return to cat</button>
+    </div>
+    <div id="tips"></div>
+    <div id="mode-tools">
+      <button id="overview">All four</button><button id="cut">Free camera</button>
+      <button id="reprise">Replay</button><button id="fade-ui">Hide UI</button>
+      <button id="sound-view" title="Sound (M)" aria-label="Mute sound" data-icon="sound"></button>
+    </div>
+    <div id="crane">
+      <div id="steer" aria-label="Move camera"><i></i></div>
+      <div id="levels"><button id="upcam" aria-label="Raise camera">↑</button><button id="downcam" aria-label="Lower camera">↓</button></div>
+    </div>
+    <div id="readout" aria-label="The cats’ current rooms"></div>
+  </div>
+</section>
 <div id="fade"></div>
+<div id="overture" hidden aria-hidden="true"></div>
+<button id="skip-in" hidden>Skip intro <span aria-hidden="true">→</span></button>
 <div id="cinema" hidden>
  <div id="blackout"></div>
  <span class="kicker" id="point"></span>
  <p id="subtitle" aria-live="polite"></p>
  <button id="film-mute" class="tool" aria-label="Mute sound" data-icon="sound"></button>
  <button id="resume-sound" class="pill" hidden>Resume the night</button>
+ <button id="bedside" aria-pressed="false" hidden>Bedside view</button>
  <button id="skip">Skip</button>
 </div>
 <section id="truth" role="dialog" aria-label="Night report" hidden>
@@ -62,13 +109,24 @@
   <div id="guide-scroll" tabindex="0">
   <h2>Three ways to <em>know.</em></h2>
   <p id="instructions"></p>
+  <p id="camera-note">Use the camera icon to watch all three cats. Try C for Night watch, V for a free camera, or H to hide the camera controls. Esc returns to play.</p>
   <div id="journal"></div>
+  <section class="little-trouble" aria-label="Mischief">
+    <h3>A little mischief</h3>
+    <p>Choose a spot to walk over and make trouble. You can also tap an object or press B nearby. The mess lasts until New Night.</p>
+    <div><button data-fuss="books">Topple books</button><button data-fuss="plant">Tip oat grass</button><button data-fuss="toys">Scatter toys</button><button data-fuss="claws">Scratch oak</button></div>
+  </section>
   <p class="aside">Every cat has all three senses. The colors, shapes and ages are our way of showing what they might notice, not what cats literally see.</p>
+  <p class="aside">That’s Taco on the cat tree. The three moving cats were fitted to Jez’s <a href="https://jez237.com/photos/cats/" target="_blank" rel="noopener noreferrer">Cat Corner photographs</a>. Earlier anatomical study: <a href="https://commons.wikimedia.org/wiki/File:Tortie_glam_(4164328423).jpg" target="_blank" rel="noopener noreferrer">“Tortie glam”</a> by ankakay (2009), <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener noreferrer">CC BY 2.0</a>.</p>
   </div>
   <div class="links"><button id="home">Back to my room</button><button id="return">Keep exploring</button></div>
  </article>
 </section>
 <section id="start" aria-label="3 A.M., According to Cats">
+ <div id="first-photo">
+  <img id="tortie" src="./assets/tortie.jpg?v=176573e22bb5" fetchpriority="high" width="709" height="1024" draggable="false" alt="Taco tucked up on the cat tree with her cream and grey paws side by side.">
+  <div class="caption">Taco <span>·</span> Jez237</div>
+ </div>
  <div class="front">
   <div class="engraving"><span></span><svg viewBox="0 0 80 52"><path d="M46 3A22 22 0 1 0 62 35A24 24 0 0 1 46 3Z" fill="currentColor"/><path d="M60 3l2 8 7 2-7 2-2 7-2-7-7-2 7-2zM14 7v8M10 11h8M69 25h8M73 21v8" stroke="currentColor" fill="none"/></svg><span></span></div>
   <h1>3 A.M.<span class="sr">, </span><em>According to Cats</em></h1>
@@ -76,53 +134,89 @@
   <button class="pill" id="wake" disabled><span data-icon="paw"></span><span id="wake-label">Waking the house…</span></button>
   <button class="sound-note" id="first-sound"><span data-icon="sound"></span><span>Sound on · Headphones recommended</span></button>
  </div>
+ <button id="meet" disabled aria-controls="first-photo" aria-expanded="true"><span>See all three</span><svg viewBox="0 0 22 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M1 8h19m-6-6 6 6-6 6"/></svg></button>
 </section>
 <div id="error" role="alert" hidden><p></p><button id="reload" class="pill">Reload</button></div>
 <script type="importmap">
 {
   "imports": {
-    "./assets/cats.js": "./assets/cats.js?v=6b3a17e810d2",
-    "./assets/cinders.js": "./assets/cinders.js?v=68c48e564111",
-    "./assets/coat.js": "./assets/coat.js?v=be82a948862a",
-    "./assets/company.js": "./assets/company.js?v=4c2a199bff9e",
+    "./assets/after-hours.js": "./assets/after-hours.js?v=9b0235ff79ff",
+    "./assets/attention.js": "./assets/attention.js?v=8c1472a16b97",
+    "./assets/brush.js": "./assets/brush.js?v=2788b5331bda",
+    "./assets/cats.js": "./assets/cats.js?v=d20653a5df60",
+    "./assets/cinders.js": "./assets/cinders.js?v=01c397766bc5",
+    "./assets/coat.js": "./assets/coat.js?v=80cc6e740e2c",
+    "./assets/company-time.js": "./assets/company-time.js?v=af55029f53c7",
+    "./assets/company.js": "./assets/company.js?v=11584013fcce",
     "./assets/embers.js": "./assets/embers.js?v=24c6d9762f6b",
-    "./assets/exchange.js": "./assets/exchange.js?v=0efb21fab3a3",
-    "./assets/features.js": "./assets/features.js?v=7a694513e3af",
-    "./assets/feelers.js": "./assets/feelers.js?v=c2081aeb6ee4",
-    "./assets/field.js": "./assets/field.js?v=982d319b674d",
-    "./assets/finish.js": "./assets/finish.js?v=5107046796a0",
-    "./assets/fracture.js": "./assets/fracture.js?v=f8433617266e",
-    "./assets/glazing.js": "./assets/glazing.js?v=b42b8d13b0ef",
+    "./assets/exchange.js": "./assets/exchange.js?v=47625f51adb3",
+    "./assets/features.js": "./assets/features.js?v=2f4e48b9dd37",
+    "./assets/feelers.js": "./assets/feelers.js?v=fa89a4f6123a",
+    "./assets/field.js": "./assets/field.js?v=2cc9893dea3c",
+    "./assets/finish.js": "./assets/finish.js?v=1fa2aec9f83d",
+    "./assets/fracture.js": "./assets/fracture.js?v=6e4de3cf5675",
+    "./assets/glazing.js": "./assets/glazing.js?v=9accc037c8e4",
+    "./assets/groom.js": "./assets/groom.js?v=081307ce19cc",
     "./assets/habits.js": "./assets/habits.js?v=4955634df907",
-    "./assets/house.js": "./assets/house.js?v=d499cba6007a",
-    "./assets/input.js": "./assets/input.js?v=2f1f59b3ea46",
-    "./assets/instinct.js": "./assets/instinct.js?v=2931ad2644e6",
-    "./assets/keepsakes.js": "./assets/keepsakes.js?v=fb458bcfd9cf",
-    "./assets/matter.js": "./assets/matter.js?v=c34278ab7720",
-    "./assets/night.js": "./assets/night.js?v=c87ed4bdcd53",
-    "./assets/optics.js": "./assets/optics.js?v=b435eaa8ea84",
+    "./assets/homestead.js": "./assets/homestead.js?v=e539d8be393c",
+    "./assets/horology.js": "./assets/horology.js?v=87f1d827f6ce",
+    "./assets/house.js": "./assets/house.js?v=0ac6069458ca",
+    "./assets/impact.js": "./assets/impact.js?v=a38546ea5013",
+    "./assets/input.js": "./assets/input.js?v=76c383086c9e",
+    "./assets/instinct.js": "./assets/instinct.js?v=8ae0821bf438",
+    "./assets/keepsakes.js": "./assets/keepsakes.js?v=20162845c3b9",
+    "./assets/late.js": "./assets/late.js?v=075bda60da61",
+    "./assets/lens.js": "./assets/lens.js?v=351421fffbc0",
+    "./assets/likeness.js": "./assets/likeness.js?v=469d668ff68f",
+    "./assets/limbs.js": "./assets/limbs.js?v=e89452d9e5ae",
+    "./assets/locomotion.js": "./assets/locomotion.js?v=54a04d439083",
+    "./assets/matter.js": "./assets/matter.js?v=5e0655fd7bb6",
+    "./assets/mischief.js": "./assets/mischief.js?v=3db96e22ef5b",
+    "./assets/night.js": "./assets/night.js?v=0a72dcc15032",
+    "./assets/optics.js": "./assets/optics.js?v=beaad13a9c07",
+    "./assets/outlines.js": "./assets/outlines.js?v=01e1fe3c7e97",
+    "./assets/outside.js": "./assets/outside.js?v=b64a7bb5b4ba",
     "./assets/pace.js": "./assets/pace.js?v=f64008932f15",
-    "./assets/passing.js": "./assets/passing.js?v=77c303f67f36",
-    "./assets/pelt.js": "./assets/pelt.js?v=587b116bdaaa",
-    "./assets/polish.js": "./assets/polish.js?v=aa857136175f",
-    "./assets/saddlery.js": "./assets/saddlery.js?v=ba0274716443",
+    "./assets/pads.js": "./assets/pads.js?v=a8e53264775a",
+    "./assets/paper.js": "./assets/paper.js?v=cc8527b962f1",
+    "./assets/passing.js": "./assets/passing.js?v=449e3e7ea3d7",
+    "./assets/pelage.js": "./assets/pelage.js?v=e61e317c015f",
+    "./assets/pelt.js": "./assets/pelt.js?v=e887c78743d0",
+    "./assets/polish.js": "./assets/polish.js?v=53add425faa4",
+    "./assets/register.js": "./assets/register.js?v=d8285129ad10",
+    "./assets/relight.js": "./assets/relight.js?v=59b83d4d6168",
+    "./assets/resin.js": "./assets/resin.js?v=58681e1be6ca",
+    "./assets/roving.js": "./assets/roving.js?v=d01a8bc5bad6",
+    "./assets/saddlery.js": "./assets/saddlery.js?v=4b3331c4fb5d",
+    "./assets/samples.js": "./assets/samples.js?v=38088bdf6ab6",
+    "./assets/scurry.js": "./assets/scurry.js?v=36b764f3e9d4",
     "./assets/senses.js": "./assets/senses.js?v=4be20a0c2eb7",
-    "./assets/shadows.js": "./assets/shadows.js?v=c3a1a257fd82",
+    "./assets/sensor.js": "./assets/sensor.js?v=58fd251ff398",
+    "./assets/shadows.js": "./assets/shadows.js?v=4c5e64a7577c",
     "./assets/shapes.js": "./assets/shapes.js?v=4b9de8257024",
-    "./assets/skins.js": "./assets/skins.js?v=d91cc9e90d8f",
-    "./assets/sound.js": "./assets/sound.js?v=97477edb73f4",
-    "./assets/story.js": "./assets/story.js?v=6ca942e838c3",
-    "./assets/surfaces.js": "./assets/surfaces.js?v=97207d6f8b17",
+    "./assets/skins.js": "./assets/skins.js?v=18c7e4b026af",
+    "./assets/sleeper.js": "./assets/sleeper.js?v=5aa6396b0e1d",
+    "./assets/sound.js": "./assets/sound.js?v=34320013e021",
+    "./assets/squall.js": "./assets/squall.js?v=692237a78b0d",
+    "./assets/story.js": "./assets/story.js?v=9c0d60322ea3",
+    "./assets/surfaces.js": "./assets/surfaces.js?v=23c2a2937c2b",
+    "./assets/survey.js": "./assets/survey.js?v=2622cce45cc6",
+    "./assets/tailor.js": "./assets/tailor.js?v=c525542bb3e2",
     "./assets/traces.js": "./assets/traces.js?v=d47f61916471",
-    "./assets/tracks.js": "./assets/tracks.js?v=f697e3dd87b4",
-    "./assets/walk.js": "./assets/walk.js?v=2d7ebee01b4b",
-    "./assets/water.js": "./assets/water.js?v=bd7ab76051de",
-    "./assets/weight.js": "./assets/weight.js?v=8c3fc244c485",
-    "./assets/winterlight.js": "./assets/winterlight.js?v=f519060268f3",
-    "./assets/wool.js": "./assets/wool.js?v=db289f9dca2b"
+    "./assets/tracks.js": "./assets/tracks.js?v=009cc36eaa4b",
+    "./assets/tumble.js": "./assets/tumble.js?v=86444e2e81a6",
+    "./assets/wake.js": "./assets/wake.js?v=ea1c334a35e8",
+    "./assets/walk.js": "./assets/walk.js?v=7082508f71fd",
+    "./assets/water.js": "./assets/water.js?v=5ac155c14d0c",
+    "./assets/weight.js": "./assets/weight.js?v=d77e51e5654a",
+    "./assets/winterlight.js": "./assets/winterlight.js?v=0c9317ddb1d8",
+    "./assets/wool.js": "./assets/wool.js?v=1fcc9c9b6301",
+    "./assets/workshop.js": "./assets/workshop.js?v=44822fb06cbc",
+    "./assets/three.core.min.js": "./assets/three.core.min.js?engine=61ba0df005b0",
+    "./assets/three.module.min.js": "./assets/three.module.min.js?engine=e2b5ee6bccd3"
   }
 }
 </script>
-<script type="module" src="./assets/main.js?v=d94c89617452"></script>
+<script type="module" src="./assets/main.js?v=c351d7407a74"></script>
 </body>
 </html>
