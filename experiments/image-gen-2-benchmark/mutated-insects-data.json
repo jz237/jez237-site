@@ -1,5 +1,19 @@
 [
  {
+  "id": "2026-12-26-mutated-insects-cellular-splithock-flea-poppy-capsule",
+  "title": "Splithock Flea",
+  "description": "A fictional mutant with forked jumping legs, three feeding beaks, and a huge translucent sac bulging through its back; the inset shows braided cells with crescent-shaped nuclei.",
+  "prompt": "Make a vertical photorealistic macro wildlife photograph of ONE wholly fictional living mutant flea (Siphonaptera), startling and unmistakably malformed on first glance. The animal is wingless and laterally compressed, with the arched silhouette, overlapping charcoal-violet chitin plates and bristle combs of a flea. Three severe structural mutations dominate the silhouette, all clearly visible in the same frame: (1) the massive rear jumping legs each split into two complete jointed shins below a widened thigh, each branch ending independently in a hooked foot; the nearest fork is splayed against the substrate so that both feet and the point where they diverge are unmistakable; (2) three rigid downward-pointing insect feeding beaks flare apart like a three-pronged rake from the underside of a single wedge-shaped, entirely nonhuman flea head, each emerging from a separate fleshy socket; (3) a single enormous lopsided translucent yellow-green organ bulges out from between parted plates on the upper abdomen, rising almost as high as the head, with tangled dark internal ducts visible through a continuous intact membrane. Make the change in silhouette drastic, not a color morph. All structures grew as part of the same animal: chitin plates curl continuously into the membrane at the sac's base, and pulling tendons and one continuous outer cuticle follow each fork in the jumping legs. Scary, palpably alive, no blood or open wound. Capture the entire animal from a low side-on three-quarter angle as it scrambles over the toothed lip of a bone-dry poppy seed capsule on an exposed alpine slope, with one split rear foot finding purchase in a ridge. Use raking late-afternoon sidelight and a softly blurred tawny field behind it. Extreme macro optics with enough depth of field to resolve the head, leg forks and dorsal sac; capsule fibers and a few clinging grains of pollen establish tiny scale. Keep all appendage tips inside the frame; the whole flea is the dominant subject. Set one small circular microscope-style inset in the otherwise empty bottom-right corner, with a crisp dark rim and no connecting lines. It shows the fictional altered cells of this same flea: long twisted cell bodies fused in braids, scalloped shared membranes and multiple large indigo crescent-shaped nuclei within single fused cell bodies, with olive pigment pooled at the folds. Make the cells visibly aberrant and optically convincing as transmitted-light microscopy, clearly distinct from the macro photo. No other animal, no lettering, labels, scale bars, or watermark.",
+  "image": "images/mutated-insects/2026-12-26-splithock-flea-0053f667.jpg",
+  "thumb": "images/mutated-insects/thumbs/2026-12-26-splithock-flea-0053f667.jpg",
+  "date": "2026-12-26",
+  "slot": "2026-12-26T19:30",
+  "size": "1024x1536",
+  "model": "openai/gpt-image-2.6-sunburst",
+  "source": "Discord #mutated-insects",
+  "discordMessageId": "1586542288652341268"
+ },
+ {
   "id": "2026-12-25-mutated-insects-cellular-spillwing-mayfly-stacked-thorax-aspen-snowmelt",
   "title": "Spillwing Mayfly",
   "description": "A fictional mutant with a doubled thorax, three wings sprouting from one flank of its abdomen, and a row of eyes along the other; the inset shows swollen cells with ring-shaped clusters of nuclei.",
