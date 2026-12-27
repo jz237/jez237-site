@@ -52,6 +52,6 @@ export class Sound {
   }
   update(s) {
     if (!this.ac || !this.roar) return; const t = this.ac.currentTime, near = Math.min(1.4, 6 / (s.dist + 1.5)), set = (p, v) => p.setTargetAtTime(clamp(v, 0, 4), t, 0.25);
-    set(this.roar.g.gain, s.paused ? 0 : (0.05 + s.power * 0.5) * near); set(this.jet.g.gain, s.paused ? 0 : s.fountain * 0.11 * near); set(this.sea.g.gain, s.paused || s.dry ? 0 : (0.045 + 0.03 * Math.sin(t * 0.6)) * (s.shore ? 2.2 : 1)); set(this.rain.g.gain, s.paused ? 0 : s.rain * (s.shore ? 0.09 : 0.05)); if (this.rum) set(this.rum.gain, s.paused ? 0 : s.tremor * 0.75 * near);
+    set(this.roar.g.gain, s.paused ? 0 : (0.05 + s.power * 0.5) * near); set(this.jet.g.gain, s.paused ? 0 : s.fountain * 0.11 * near); set(this.sea.g.gain, s.paused || s.dry ? 0 : (0.045 + 0.03 * Math.sin(t * 0.6)) * (s.shore ? 2.2 : 1) * (1 + 3 * Math.min(1.4, s.swell || 0))); set(this.rain.g.gain, s.paused ? 0 : s.rain * (s.shore ? 0.09 : 0.05)); if (this.rum) set(this.rum.gain, s.paused ? 0 : s.tremor * 0.75 * near);
   }
 }

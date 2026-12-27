@@ -10,7 +10,7 @@ Browsers without WebGPU are offered `classic.html`, the September 2026 photograp
 - **Lava:** viscous flow over that height field with yield strength and temperature. It cools, solidifies and raises the ground, so later flows take new routes. Entering the sea it quenches and makes steam.
 - **Air:** a 3D fluid grid (up to 188×136×188) with MacCormack transport, buoyancy, stratification, wind and a pressure solve. Big columns run out of lift near 8 km, and an added outward push there spreads them into umbrella clouds.
 - **Pyroclastic surges:** a depth-averaged density current that runs downhill, crosses water and feeds ash into the 3D grid above it.
-- **Also:** ballistic particles that land as lava, branching lightning that lights the cloud, a blast shell, caldera collapse with slumping walls and a tsunami ring, ash fall, 417 homes that burn.
+- **Also:** ballistic particles that land as lava, branching lightning that lights the cloud, a blast shell, caldera collapse with slumping walls, ash fall, 417 homes that burn.
 - **Rain and mud:** a storm washes fresh ash off the slopes. The slurry is a second shallow flow (virtual pipes on a 512² grid) that follows the valleys, buries homes, sets as new ground and stains the sea.
 - **Lava at the shore:** the busiest entry point is found on the GPU, then steam blasts go off there. Shattered lava washes along the coast as black sand. Settings can draw the old shoreline over the new one.
 
@@ -21,6 +21,10 @@ Browsers without WebGPU are offered `classic.html`, the September 2026 photograp
 ## Defend the town
 
 Five set scenarios (`LEVELS` in `src/main.js`), scored on homes still standing: one star at 35%, two at 60%, three at 85%. Best scores stay in this browser's local storage. The low setting simulates lava on a grid half as fine, where it runs further, so it cools sooner there to keep the levels comparable.
+
+## The sea
+
+While the sea is disturbed, a shallow-water simulation (`SEA` in `src/sim.wgsl.js`, 26 km across) moves its surface over the real sea floor. Blasts under water, avalanches that run into the sea and the caldera collapse push it. While the new island is being born the sea bed heaves as well, so that great swells keep rolling out between the blasts. Waves slow down and pile up in the shallows, break, run up the shore, flood the harbour and lift the boats, and the camera rides over them. The depth is capped at 340 m, or waves would stretch until you could not see them. The simulation stops about a minute after the last push.
 
 ## The pressure wave
 

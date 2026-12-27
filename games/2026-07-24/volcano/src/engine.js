@@ -6,10 +6,10 @@ import * as P from './planet.wgsl.js';
 import * as K from './town.js';
 
 export const TIERS = {
-  low:   { N: 512,  grid: 512,  step: 1, air: [64, 48, 64],    surge: 256, jac: 10, pts: 14000, vol: 0.50, steps: 64,  taps: 1, res: 0.78, maxPx: 1.0e6, sub: 2, pmap: 1024, psim: 512, psteps: 44, ptaps: 1, debris: 1200, trees: 130, fall: 1600 },
-  med:   { N: 1024, grid: 512,  step: 2, air: [96, 68, 96],    surge: 256, jac: 14, pts: 36000, vol: 0.45, steps: 84,  taps: 1, res: 0.80, maxPx: 1.6e6, sub: 3, pmap: 2048, psim: 512, psteps: 60, ptaps: 1, debris: 2200, trees: 220, fall: 2600 },
-  high:  { N: 1024, grid: 1024, step: 1, air: [140, 100, 140], surge: 512, jac: 20, pts: 90000, vol: 0.50, steps: 112, taps: 2, res: 1.0,  maxPx: 2.8e6, sub: 4, pmap: 2048, psim: 1024, psteps: 84, ptaps: 2, debris: 4000, trees: 420, fall: 4200 },
-  ultra: { N: 1024, grid: 1024, step: 1, air: [188, 136, 188], surge: 512, jac: 22, pts: 160000, vol: 0.62, steps: 150, taps: 2, res: 1.0, maxPx: 5.2e6, sub: 4, pmap: 4096, psim: 1024, psteps: 120, ptaps: 3, debris: 6500, trees: 560, fall: 6000 },
+  low:   { N: 512,  grid: 512,  step: 1, air: [64, 48, 64],    surge: 256, jac: 10, pts: 14000, vol: 0.50, steps: 64,  taps: 1, res: 0.78, maxPx: 1.0e6, sub: 2, pmap: 1024, psim: 512, psteps: 44, ptaps: 1, debris: 1200, trees: 130, fall: 1600, sea: 320, sa: 256, sr: 160 },
+  med:   { N: 1024, grid: 512,  step: 2, air: [96, 68, 96],    surge: 256, jac: 14, pts: 36000, vol: 0.45, steps: 84,  taps: 1, res: 0.80, maxPx: 1.6e6, sub: 3, pmap: 2048, psim: 512, psteps: 60, ptaps: 1, debris: 2200, trees: 220, fall: 2600, sea: 448, sa: 384, sr: 240 },
+  high:  { N: 1024, grid: 1024, step: 1, air: [140, 100, 140], surge: 512, jac: 20, pts: 90000, vol: 0.50, steps: 112, taps: 2, res: 1.0,  maxPx: 2.8e6, sub: 4, pmap: 2048, psim: 1024, psteps: 84, ptaps: 2, debris: 4000, trees: 420, fall: 4200, sea: 640, sa: 512, sr: 320 },
+  ultra: { N: 1024, grid: 1024, step: 1, air: [188, 136, 188], surge: 512, jac: 22, pts: 160000, vol: 0.62, steps: 150, taps: 2, res: 1.0, maxPx: 5.2e6, sub: 4, pmap: 4096, psim: 1024, psteps: 120, ptaps: 3, debris: 6500, trees: 560, fall: 6000, sea: 640, sa: 640, sr: 400 },
 };
 const HDR = 'rgba16float';
 const att = (view, load = 'clear') => ({ view, loadOp: load, storeOp: 'store', clearValue: [0, 0, 0, 0] });
@@ -35,7 +35,7 @@ export class Engine {
 
   async _init(tier, progress) {
     const g = this.g, d = this.device;
-    this.u = new Float32Array(268); this.ub = g.buf('uni', 1072, B().UNIFORM | B().COPY_DST);
+    this.u = new Float32Array(276); this.ub = g.buf('uni', 1104, B().UNIFORM | B().COPY_DST);
     this.sL = d.createSampler({ magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear' });
     this.sR = d.createSampler({ magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear', addressModeU: 'repeat', addressModeV: 'repeat', addressModeW: 'repeat' });
     this.sA = d.createSampler({ magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear', addressModeU: 'repeat', addressModeV: 'repeat', maxAnisotropy: 8 });
@@ -59,10 +59,10 @@ export class Engine {
     const c = {}; this.c = c; const r = {}; this.r = r;
     const F = 'rgba16float', C = (k, b, code, k2) => g.compute(k, b, code, k2).then(f => { c[k] = f; });
     const U = 'u', SURF = { U, tA: 't2', tN: 't2', tL: 't2', tB: 't2', tSh: 't2', tG: 't2', tLV: 't3', tSky: 't2', tNo: 't3', tDt: 't2', tW: 't2', tTw: 't2', tO: 't2', sL: 's', sR: 's', sA: 's', pick: 'ro:vec4f' };
-    const pickN = (...n) => Object.fromEntries(n.map(k => [k, SURF[k] || { tD: 't3', tV: 't3', tOc: 't2', tZ: 'td' }[k]]));
+    const pickN = (...n) => Object.fromEntries(n.map(k => [k, SURF[k] || { tD: 't3', tV: 't3', tOc: 't2', tZ: 'td', tE: 't2' }[k]]));
     const opaque = { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'greater' };
     const add = [{ format: HDR, blend: { color: { srcFactor: 'one', dstFactor: 'one' }, alpha: { srcFactor: 'one', dstFactor: 'one' } } }];
-    const PROP = { ...pickN('U', 'tN', 'tL', 'tB', 'tSh', 'tG', 'tLV', 'tSky', 'tNo', 'tTw', 'sL', 'sR'), msh: 'ro:array<Vx>', inst: 'ro:array<vec4f>' };
+    const PROP = { ...pickN('U', 'tN', 'tL', 'tB', 'tSh', 'tG', 'tLV', 'tSky', 'tNo', 'tTw', 'sL', 'sR'), tE: 't2', msh: 'ro:array<Vx>', inst: 'ro:array<vec4f>' };
     const Rn = (k, b, code, o) => g.render(k, b, code, o).then(f => { r[k] = f; });
     this._sky = o => ({ targets: [{ format: HDR }], depth: { format: 'depth32float', depthWriteEnabled: false, depthCompare: 'always' }, constants: o }); this._terr = o => ({ targets: [{ format: HDR }], depth: opaque, vconst: { GRID: q.grid, STEP: q.step }, constants: { FLOW: q.taps > 1 ? 3 : 1, ...o } }); this._surf = SURF; this._pickN = pickN; this._opaque = opaque;
     const jobs = [
@@ -76,6 +76,8 @@ export class Engine {
       C('mip', { src: 't2', dst: 'w2:' + F }, S.MIP()),
       C('shadow', { U, tN: 't2', sL: 's', oS: 'w2:' + F }, S.SHADOW),
       C('surge', { U, tS: 't2', tN: 't2', sL: 's', oS: 'w2:' + F }, S.SURGE),
+      C('sea', { U, tE: 't2', tN: 't2', tS: 't2', sL: 's', oE: 'w2:rgba32float', oV: 'w2:' + F, ws: 'rw:array<atomic<u32>>' }, S.SEA),
+      C('seaEye', { U, tE: 't2', tN: 't2', sL: 's', ws: 'rw:array<atomic<u32>>' }, S.SEAEYE([K.SPOTS.pier.at, K.SPOTS.street.at])),
       C('curl', { tV: 't3', o3: 'w3:' + F }, S.CURL),
       C('airV', { U, tV: 't3', tD: 't3', tC: 't3', tN: 't2', tS: 't2', tNo: 't3', sL: 's', sR: 's', o3: 'w3:' + F }, S.AIR_VEL),
       C('airDiv', { U, tV: 't3', tN: 't2', sL: 's', o3: 'w3:' + F }, S.AIR_DIV),
@@ -85,7 +87,7 @@ export class Engine {
       C('dyeB', { U, tV: 't3', tD: 't3', tF: 't3', tN: 't2', tS: 't2', tG: 't2', tNo: 't3', sL: 's', sR: 's', o3: 'w3:' + F }, S.DYE_B),
       C('lightvol', { U, tD: 't3', sL: 's', o3: 'w3:' + F }, S.LIGHTVOL),
       C('parts', { U, tV: 't3', tN: 't2', sL: 's', pts: 'rw:array<Pt>', acc: 'rw:array<atomic<u32>>' }, S.PARTICLES),
-      C('town', { U, tN: 't2', tL: 't2', tS: 't2', tW: 't2', sL: 's', hs: 'rw:array<House>' }, S.TOWN),
+      C('town', { U, tN: 't2', tL: 't2', tS: 't2', tW: 't2', tE: 't2', sL: 's', hs: 'rw:array<House>' }, S.TOWN),
       C('pick', { U, tZ: 'td', pick: 'rw:vec4f' }, S.PICK),
       C('stats', { U, tA: 't2', tN: 't2', tL: 't2', tS: 't2', tW: 't2', tLV: 't3', sL: 's', hs: 'ro:array<House>', st: 'rw:array<atomic<u32>>' }, S.STATS),
       C('sky', { U, o2: 'w2:' + F }, R.SKY),
@@ -95,11 +97,11 @@ export class Engine {
       C('up', { src: 't2', low: 't2', sL: 's', dst: 'w2:' + F }, R.BLOOM_UP),
       Rn('skyd', pickN('U', 'tSky', 'tNo', 'sR'), R.SKYDRAW, this._sky()),
       Rn('terr', SURF, R.TERRAINDRAW, this._terr()),
-      Rn('sea', pickN('U', 'tN', 'tSh', 'tG', 'tLV', 'tSky', 'tNo', 'tD', 'tOc', 'tW', 'sL', 'sR', 'sA'), R.OCEANDRAW, { targets: [{ format: HDR }], depth: opaque }),
+      Rn('sea', pickN('U', 'tN', 'tSh', 'tG', 'tLV', 'tSky', 'tNo', 'tD', 'tOc', 'tW', 'tE', 'sL', 'sR', 'sA'), R.OCEANDRAW, { targets: [{ format: HDR }], depth: opaque, vconst: { SA: q.sa, SR: q.sr } }),
       Rn('prop', PROP, R.PROPDRAW, { targets: [{ format: HDR }], depth: opaque, vconst: { KIND: 0 } }),
       Rn('boats', PROP, R.PROPDRAW, { targets: [{ format: HDR }], depth: opaque, vconst: { KIND: 1 } }),
       Rn('trees', PROP, R.PROPDRAW, { targets: [{ format: HDR }], depth: opaque, vconst: { KIND: 2 } }),
-      Rn('wake', { tG: '?t2', ...pickN('U', 'tLV', 'tSky', 'tNo', 'sL', 'sR'), inst: 'ro:array<vec4f>' }, R.WAKE, { targets: [{ format: HDR, blend: { color: { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha' }, alpha: { srcFactor: 'zero', dstFactor: 'one' } } }], depth: { format: 'depth32float', depthWriteEnabled: false, depthCompare: 'greater' } }),
+      Rn('wake', { tG: '?t2', ...pickN('U', 'tLV', 'tSky', 'tNo', 'tE', 'sL', 'sR'), inst: 'ro:array<vec4f>' }, R.WAKE, { targets: [{ format: HDR, blend: { color: { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha' }, alpha: { srcFactor: 'zero', dstFactor: 'one' } } }], depth: { format: 'depth32float', depthWriteEnabled: false, depthCompare: 'greater' } }),
       Rn('fall', pickN('U', 'tN', 'tLV', 'sL'), R.FALL, { targets: add, depth: { format: 'depth32float', depthWriteEnabled: false, depthCompare: 'greater' } }),
       Rn('house', { ...pickN('U', 'tN', 'tSh', 'tG', 'tLV', 'tSky', 'tNo', 'tB', 'tTw', 'sL', 'sR'), hs: 'ro:array<House>' }, R.HOUSEDRAW, { targets: [{ format: HDR }], depth: opaque }),
       Rn('vol', pickN('U', 'tZ', 'tN', 'tG', 'tLV', 'tSky', 'tNo', 'tD', 'tV', 'sL', 'sR'), R.VOLUME, { targets: [{ format: HDR }, { format: HDR }], constants: { STEPS: q.steps, TAPS: q.taps } }),
@@ -122,6 +124,7 @@ export class Engine {
     this.ib = g.buf('ib', idx.byteLength, B().INDEX | B().COPY_DST); d.queue.writeBuffer(this.ib, 0, idx); this.ibN = idx.length;
     this.skyT = g.tex('sky', [256, 128], F); this.oc = g.tex('ocean', [256, 256], F, { mips: 8 });
     this.pickB = g.buf('pick', 16, B().STORAGE | B().COPY_SRC); this.pickR = g.buf('pickR', 16, B().MAP_READ | B().COPY_DST);
+    this.wsB = g.buf('ws', 16, B().STORAGE | B().COPY_SRC | B().COPY_DST); this.wsR = g.buf('wsR', 16, B().MAP_READ | B().COPY_DST); this.swell = [0, 0]; this.cut = 0; // highest wave, and how high the water stands round the camera (-1: not known yet), on the pier, in the street
     this.statB = g.buf('stat', 16448, B().STORAGE | B().COPY_SRC | B().COPY_DST); this.statR = g.buf('statR', 16448, B().MAP_READ | B().COPY_DST);
     this.segB = g.buf('seg', 32 * 512, B().STORAGE | B().COPY_DST); this.segN = 0;
     // the town: houses, meshes and its map never change, only what happens to them
@@ -172,17 +175,17 @@ export class Engine {
     const again = !!this.w, w = this.w ||= {
       A: two('A', [q.N, q.N], 'rgba32float'), B: two('B', [q.N, q.N], F), K: g.tex('K', [q.N, q.N], 'r32float'),
       W: g.tex('W', [q.N / 2, q.N / 2], F), Mu: two('Mu', [q.N / 2, q.N / 2], 'rgba32float'), Fl: two('Fl', [q.N / 2, q.N / 2], 'rgba32float'), O: g.tex('O', [q.N, q.N], 'r32float'), N: g.tex('N', [q.N, q.N], F), L: g.tex('L', [q.N, q.N], F), Sh: g.tex('Sh', [q.N / 2, q.N / 2], F), G: g.tex('G', [256, 256], F, { mips: 8 }),
-      S: two('S', [q.surge, q.surge], F), V: two('V', q.air, F, { dim: '3d' }), D: two('D', q.air, F, { dim: '3d' }), Tm: g.tex('Tm', q.air, F, { dim: '3d' }), Cu: g.tex('Cu', q.air, F, { dim: '3d' }),
+      S: two('S', [q.surge, q.surge], F), E: two('E', [q.sea, q.sea], 'rgba32float'), Ev: g.tex('Ev', [q.sea, q.sea], F), V: two('V', q.air, F, { dim: '3d' }), D: two('D', q.air, F, { dim: '3d' }), Tm: g.tex('Tm', q.air, F, { dim: '3d' }), Cu: g.tex('Cu', q.air, F, { dim: '3d' }),
       Dv: g.tex('Dv', q.air, F, { dim: '3d' }), P: two('P', q.air, 'r32float', { dim: '3d' }), LV: g.tex('LV', q.air.map(x => x >> 1), F, { dim: '3d' }),
       pts: g.buf('pts', q.pts * 32, B().STORAGE | B().COPY_DST), acc: g.buf('acc', q.N * q.N * 4, B().STORAGE | B().COPY_DST), hs: null,
     };
-    this.ix = { A: 0, S: 0, V: 0, D: 0, P: 0, M: 0 };
+    this.ix = { A: 0, S: 0, E: 0, V: 0, D: 0, P: 0, M: 0 };
     this.houses = this.homes.length / 8; w.hs ||= g.buf('hs', this.homes.byteLength, B().STORAGE | B().COPY_DST); this.device.queue.writeBuffer(w.hs, 0, this.homes);
     const en = this.device.createCommandEncoder(); if (again) { en.clearBuffer(w.pts); en.clearBuffer(w.acc); } const p = en.beginComputePass();
     // a second world reuses the first one's memory: making 420 MB again would freeze the picture
     if (again) for (const [k, v] of Object.entries(w)) for (const x of [v].flat()) if (x.tex && k !== 'G') { const d3 = x.tex.dimension === '3d', e = d3 ? 4 : 8; this.c['z' + x.tex.dimension + x.tex.format](p, { o: x }, Math.ceil(x.size[0] / e), Math.ceil(x.size[1] / e), d3 ? Math.ceil(x.size[2] / e) : 1); }
     this.kit[wid].terrain(p, { oA: w.A[0], oB: w.B[0], oO: w.O }, q.N / 8, q.N / 8); p.end(); this.device.queue.submit([en.finish()]);
-    this.frame = 0; this.histReset = 1; this.stats = null; const world = this.world = (this.world || 0) + 1;
+    this.frame = 0; this.histReset = 1; this.stats = null; this.swell = [0, 0]; const world = this.world = (this.world || 0) + 1;
     // the ground under the town, read back once so that someone can stand on it
     const n = Math.ceil(K.MAPW * 1.3 / 16 * q.N), pitch = Math.ceil(n * 4 / 256) * 256, at = v => Math.max(0, Math.min(q.N - n, Math.round((v / 16 + 0.5) * q.N - n / 2))), x0 = at(TOWN[0]), z0 = at(TOWN[1]), b = g.buf('ground', pitch * n, B().COPY_DST | B().MAP_READ), e2 = this.device.createCommandEncoder();
     e2.copyTextureToBuffer({ texture: w.O.tex, origin: [x0, z0] }, { buffer: b, bytesPerRow: pitch }, [n, n]); this.device.queue.submit([e2.finish()]);
@@ -219,9 +222,9 @@ export class Engine {
     u.set([t.w, t.h, 1 / t.w, 1 / t.h], 56); u.set([...s.key, s.skyI], 60); u.set([...s.keyCol, s.night], 64); u.set([...s.sun, s.exposure], 68); u.set([...s.amb, s.haze], 72);
     u.set([s.wind[0], s.wind[1], simulate ? dt : 0, f], 76); u.set(s.vent, 80); u.set(s.er, 84); u.set([jx, jy, 0, 0], 88); u.set(s.bolt, 92); u.set([...s.shock, ...(s.drift || [0, 0])], 96); u.set(s.surge, 100); u.set(s.coll, 104);
     u.set(s.brush, 108); u.set([...s.mouse, q.sub, s.rain], 112); u.set(s.pr, 116); u.set(s.misc, 120);
-    for (let i = 0; i < 8; i++) u.set(s.vents[i] || [0, 0, 0, 1], 124 + i * 4); for (let i = 0; i < 16; i++) u.set(s.bombs[i] || [0, 0, 0, 0], 156 + i * 4); u.set(s.planet || [s.flash || 0, 0, 0, 0, ...VENT, 0, 0, 0, 0, 0], 220); u.set(s.after || [0, 0, 0, 0], 232); u.set(s.town || [0, 0, 0, 0], 236); u.set([...(s.probe || [0, 0]), 0, s.mud ? 1 : 0], 240); u.set(s.lit || [0, 0, 0, 1], 244); u.set(s.wld || [0, 1, 1, 0], 248); u.set(s.bld || [0, 0, 0, 0], 252); u.set(s.iop || [0, 0, 0, 0], 256); u.set(s.io2 || [0, 0, 0, 0], 260); u.set(s.wav || [0, 0, 0, 0], 264);
+    for (let i = 0; i < 8; i++) u.set(s.vents[i] || [0, 0, 0, 1], 124 + i * 4); for (let i = 0; i < 16; i++) u.set(s.bombs[i] || [0, 0, 0, 0], 156 + i * 4); u.set(s.planet || [s.flash || 0, 0, 0, 0, ...VENT, 0, 0, 0, 0, 0], 220); u.set(s.after || [0, 0, 0, 0], 232); u.set(s.town || [0, 0, 0, 0], 236); u.set([...(s.probe || [0, 0]), 0, s.mud ? 1 : 0], 240); u.set(s.lit || [0, 0, 0, 1], 244); u.set(s.wld || [0, 1, 1, 0], 248); u.set(s.bld || [0, 0, 0, 0], 252); u.set(s.iop || [0, 0, 0, 0], 256); u.set(s.io2 || [0, 0, 0, 0], 260); u.set(s.wav || [0, 0, 0, 0], 264); u.set(s.sea || [0, 0, 0, 1], 268); u.set(s.se2 || [0, 0, 0, 1], 272); const nsea = s.sea?.[0] && simulate && dt > 0 ? Math.ceil(dt / 0.0175) : 0; u[269] = nsea ? dt / nsea : 0;
     d.queue.writeBuffer(this.ub, 0, u);
-    const U = this.ub, { sL, sR, sA } = this, tNo = this.noise; const en = d.createCommandEncoder(); if (s.planet && this.pt.on) return this._renderPlanet(en, simulate && !s.after?.[0]); let p = en.beginComputePass(); const n8 = q.N / 8, [ax, ay, az] = q.air.map(x => Math.ceil(x / 4));
+    const U = this.ub, { sL, sR, sA } = this, tNo = this.noise; const en = d.createCommandEncoder(); if (s.planet && this.pt.on) return this._renderPlanet(en, simulate && !s.after?.[0]); if (nsea) en.clearBuffer(this.wsB); let p = en.beginComputePass(); const n8 = q.N / 8, [ax, ay, az] = q.air.map(x => Math.ceil(x / 4));
     const kit = this.kit[this.wid], land = this.wid > 1, vac = this.wid === 2; kit.sky(p, { U, o2: this.skyT }, 32, 16); if (!land) c.ocean(p, { U, o2: this.oc.mip[0] }, 32, 32); if (!land) for (let i = 1; i < 8; i++) { const m = Math.max(1, 256 >> i + 3); c.mip(p, { src: this.oc.mip[i - 1], dst: this.oc.mip[i] }, m, m); }
     if (f > 0) c.pick(p, { U, tZ: t.z, pick: this.pickB }, 1);
     const derive = () => { c.derive(p, { tA: w.A[ix.A], tB: w.B[ix.A], oN: w.N, oL: w.L }, n8, n8); c.glow(p, { tL: w.L, tN: w.N, oG: w.G.mip[0] }, 32, 32); for (let i = 1; i < 8; i++) { const m = Math.max(1, 256 >> i + 3); c.mip(p, { src: w.G.mip[i - 1], dst: w.G.mip[i] }, m, m); } };
@@ -230,6 +233,7 @@ export class Engine {
       for (let i = 0; i < q.sub; i++) { c.lavaK(p, { U, tA: w.A[ix.A], oK: w.K }, n8, n8); c.lava(p, { U, tA: w.A[ix.A], tB: w.B[ix.A], tK: w.K, tS: w.S[ix.S], tLV: w.LV, tN: w.N, tW: w.W, sL, acc: w.acc, pick: this.pickB, oA: w.A[1 - ix.A], oB: w.B[1 - ix.A] }, n8, n8); ix.A ^= 1; }
       derive();
       if (s.mud && !land) { c.mudF(p, { U, tM: w.Mu[ix.M], tF: w.Fl[ix.M], tA: w.A[ix.A], oF: w.Fl[1 - ix.M] }, n8 / 2, n8 / 2); c.mudS(p, { U, tM: w.Mu[ix.M], tF: w.Fl[1 - ix.M], tN: w.N, tB: w.B[ix.A], sL, oM: w.Mu[1 - ix.M], oW: w.W }, n8 / 2, n8 / 2); ix.M ^= 1; }
+      for (let i = 0; i < nsea && !land; i++) { c.sea(p, { U, tE: w.E[ix.E], tN: w.N, tS: w.S[ix.S], sL, oE: w.E[1 - ix.E], oV: w.Ev, ws: this.wsB }, Math.ceil(q.sea / 8), Math.ceil(q.sea / 8)); ix.E ^= 1; }
       // no air on Io: nothing to simulate but the lava and what it throws
       if (!vac) { c.surge(p, { U, tS: w.S[ix.S], tN: w.N, sL, oS: w.S[1 - ix.S] }, q.surge / 8, q.surge / 8); ix.S ^= 1;
       c.curl(p, { tV: w.V[ix.V], o3: w.Cu }, ax, ay, az);
@@ -240,26 +244,29 @@ export class Engine {
       c.dyeA(p, { U, tV: w.V[ix.V], tD: w.D[ix.D], sL, o3: w.Tm }, ax, ay, az);
       c.dyeB(p, { U, tV: w.V[ix.V], tD: w.D[ix.D], tF: w.Tm, tN: w.N, tS: w.S[ix.S], tG: w.G, tNo, sL, sR, o3: w.D[1 - ix.D] }, ax, ay, az); ix.D ^= 1; }
       c.parts(p, { U, tV: w.V[ix.V], tN: w.N, sL, pts: w.pts, acc: w.acc }, Math.ceil(q.pts / 64));
-      if (!this.wid) c.town(p, { U, tN: w.N, tL: w.L, tS: w.S[ix.S], tW: w.W, sL, hs: w.hs }, Math.ceil(this.houses / 64));
+      if (!this.wid) c.town(p, { U, tN: w.N, tL: w.L, tS: w.S[ix.S], tW: w.W, tE: w.Ev, sL, hs: w.hs }, Math.ceil(this.houses / 64));
     }
+    const big = s.sea?.[0] && !land; if (big) c.seaEye(p, { U, tE: w.Ev, tN: w.N, sL, ws: this.wsB }, 1);
     c.shadow(p, { U, tN: w.N, sL, oS: w.Sh }, n8 / 2, n8 / 2);
     if (!vac && (f < 4 || s.headless || f & 1)) c.lightvol(p, { U, tD: w.D[ix.D], sL, o3: w.LV }, Math.ceil(ax / 2), Math.ceil(ay / 2), Math.ceil(az / 2)); p.end(); // smooth and slow, so every other frame will do
     if (s.headless) { d.queue.submit([en.finish()]); this.frame++; return; }
 
-    const surf = { U, tA: w.A[ix.A], tB: w.B[ix.A], tN: w.N, tL: w.L, tSh: w.Sh, tG: w.G, tLV: w.LV, tSky: this.skyT, tNo, tDt: this.detail, sL, sR, sA, pick: this.pickB, tD: w.D[ix.D], tV: w.V[ix.V], tOc: this.oc, tZ: t.z, hs: w.hs, tW: w.W, tTw: this.town.map, tO: w.O }; const tn = this.town, near = Math.hypot(s.eye[0] - TOWN[0], s.eye[1], s.eye[2] - TOWN[1]);
+    const surf = { U, tA: w.A[ix.A], tB: w.B[ix.A], tN: w.N, tL: w.L, tSh: w.Sh, tG: w.G, tLV: w.LV, tSky: this.skyT, tNo, tDt: this.detail, sL, sR, sA, pick: this.pickB, tD: w.D[ix.D], tV: w.V[ix.V], tOc: this.oc, tZ: t.z, hs: w.hs, tW: w.W, tTw: this.town.map, tO: w.O, tE: w.Ev }; const tn = this.town, near = Math.hypot(s.eye[0] - TOWN[0], s.eye[1], s.eye[2] - TOWN[1]);
     let rp = en.beginRenderPass({ colorAttachments: [att(t.col)], depthStencilAttachment: { view: t.z, depthClearValue: 0, depthLoadOp: 'clear', depthStoreOp: 'store' } });
     kit.skyd(rp, surf); kit.terr(rp, surf, x => { x.setIndexBuffer(this.ib, 'uint32'); x.drawIndexed(this.ibN); }); if (land) kit.far(rp, surf, x => x.draw(kit.seg * 4 * 56 * 6)); if (!this.wid) r.house(rp, surf, x => x.draw(48, this.houses));
     if (near < 9 && !this.wid) { r.prop(rp, { ...surf, msh: tn.mesh, inst: tn.boats }, x => x.draw(tn.n)); if (near < 5) r.trees(rp, { ...surf, msh: tn.tree, inst: tn.trees }, x => x.draw(tn.nt, tn.kt)); r.boats(rp, { ...surf, msh: tn.boat, inst: tn.boats }, x => x.draw(tn.nb, tn.kb)); }
-    if (!land) r.sea(rp, surf, x => x.draw(96 * 14 * 6)); if (near < 9 && !this.wid && s.town?.[0] > 0) r.wake(rp, { ...surf, inst: tn.boats }, x => x.draw(84, tn.kb)); rp.end();
+    if (!land) r.sea(rp, surf, x => x.draw(s.sea?.[0] ? q.sa * (q.sr + 12) * 6 : 96 * 14 * 6)); if (near < 9 && !this.wid && s.town?.[0] > 0) r.wake(rp, { ...surf, inst: tn.boats }, x => x.draw(84, tn.kb)); rp.end();
     rp = en.beginRenderPass({ colorAttachments: [att(t.v0), att(t.vd)] }); (kit.vol || r.vol)(rp, surf); rp.end();
     const hv = f & 1; rp = en.beginRenderPass({ colorAttachments: [att(t.vh[hv])] }); r.voltaa(rp, { U, tC: t.v0, tDm: t.vd, tHi: t.vh[1 - hv], sL }); rp.end(); const vol = t.vh[hv];
     rp = en.beginRenderPass({ colorAttachments: [att(t.comp)] }); r.comp(rp, { U, tZ: t.z, tS0: t.col, tVo: vol, tVd: t.vd, tNo, sL, sR }); rp.end();
     this._post(en, hv, x => { r.spark(x, { U, pts: w.pts, tVo: vol, tDm: t.vd, sL }, y => y.draw(6, q.pts)); if (s.fall) r.fall(x, { U, tN: w.N, tLV: w.LV, sL }, y => y.draw(6, q.fall)); if (s.bolt[3] > 0.01 && this.segN) r.bolts(x, { U, seg: this.segB, tVo: vol, tDm: t.vd, sL }, y => y.draw(6, this.segN)); });
 
     let rd = false; if (f % 24 === 8 && this.statR.mapState === 'unmapped' && !this.reading) { rd = this.reading = true; this.probed = s.probe || [0, 0]; en.clearBuffer(this.statB); const sp = en.beginComputePass(); c.stats(sp, { U, tA: w.A[ix.A], tN: w.N, tL: w.L, tS: w.S[ix.S], tW: w.W, tLV: w.LV, sL, hs: w.hs, st: this.statB }, n8, n8); sp.end(); en.copyBufferToBuffer(this.statB, 0, this.statR, 0, 16448); }
+    const wr = big && this.wsR.mapState === 'unmapped'; if (wr) en.copyBufferToBuffer(this.wsB, 0, this.wsR, 0, 16); if (!s.sea?.[0]) this.swell = [0, 0];
     const pk = this.wantPick && this.pickR.mapState === 'unmapped'; if (pk) en.copyBufferToBuffer(this.pickB, 0, this.pickR, 0, 16);
     d.queue.submit([en.finish()]);
-    const world = this.world; if (rd) this.statR.mapAsync(GPUMapMode.READ).then(() => { const a = new Uint32Array(this.statR.getMappedRange().slice(0)); this.statR.unmap(); this.reading = false; if (world !== this.world) return; const ce = L => L * L; const cell = ce(16 / q.N);
+    const world = this.world, cut = this.cut; if (wr) this.wsR.mapAsync(GPUMapMode.READ).then(() => { const a = new Uint32Array(this.wsR.getMappedRange()), v = [a[0] / 1e5, a[1] / 1e5, a[2] / 1e5, a[3] / 1e5]; this.wsR.unmap(); if (world === this.world && cut === this.cut) this.swell = v; }, () => {});
+    if (rd) this.statR.mapAsync(GPUMapMode.READ).then(() => { const a = new Uint32Array(this.statR.getMappedRange().slice(0)); this.statR.unmap(); this.reading = false; if (world !== this.world) return; const ce = L => L * L; const cell = ce(16 / q.N);
       this.stats = { lava: a[0] / 16384 * cell, hotArea: a[1] * cell, land: a[2] * cell, top: a[3] / 10000, homes: a[4], fires: a[5], rock: a[15] * cell, h: a.subarray(16),
         entry: a[13] ? [((a[12] & 0xfffff) % q.N + 0.5) / q.N * 16 - 8, (((a[12] & 0xfffff) / q.N | 0) + 0.5) / q.N * 16 - 8, a[13] * (1024 / q.N) ** 2] : null, mud: a[14] / 1e5 * cell * 4, mudArea: a[11] * cell * 4,
         at: { x: this.probed[0], z: this.probed[1], ground: a[6] / 1e6 - 1, surge: a[7] / 1e6, lava: a[8] / 1e4, mud: a[9] / 1e6, ash: a[10] / 1e4 } }; }, () => { this.reading = false; });

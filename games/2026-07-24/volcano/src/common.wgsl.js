@@ -16,7 +16,7 @@ struct Uni {
   bolt: vec4f,   // xyz, intensity
   shock: vec4f,   // blast shell radius, strength; zw how far the wind has carried things, km
   surge: vec4f,  // rate, radius, heat, dirangle
-  coll: vec4f,   // collapse rate, collapse radius, tsunami radius, tsunami strength
+  coll: vec4f,   // collapse rate, collapse radius, -, -
   brush: vec4f,  // mode, radius, strength, visible
   mouse: vec4f,  // uv.xy, substeps, rain
   pr: vec4f,     // fountain, bomb, ember rates, launch speed
@@ -32,11 +32,15 @@ struct Uni {
   bld: vec4f,    // tephra piling up: rate km/s, radius of the ring it lands in, sea water in the vent 0..1 | windows broken 0..1
   iop: vec4f,    // Io's plume: height, strength, the moment it changed, the height before that
   io2: vec4f,    // strength before, time and strength of the last blast, -
-  wav: vec4f,    // pressure wave over sea and ground: how far out, strength
+  wav: vec4f,    // pressure wave over sea and ground: how far out, strength, shore | how rough the sea is
+  sea: vec4f,    // big waves: running, seconds per step, push km/s2, radius of the ring that pushes
+  se2: vec4f,    // which way the push leans x, z, how fast waves die, width of the ring
 };
 const PI = 3.14159265;
-const L = 16.0; const BX = 14.0; const BY = 10.0;
+const L = 16.0; const SL = 26.0; const BX = 14.0; const BY = 10.0;
 fn huv(p: vec2f) -> vec2f { return p / L + 0.5; }
+fn suv(p: vec2f) -> vec2f { return p / SL + 0.5; }
+fn seaIn(p: vec2f) -> f32 { return 1.0 - smoothstep(0.86, 0.985, length(p) / (SL * 0.5)); } // big waves fade out before the edge of what is simulated
 const TOWNC = vec2f(2.45, 3.75); const TOWNW = 1.6; const TOWNH = 0.024;
 fn g3(p: vec3f) -> vec3f { return vec3f(p.x / BX + 0.5, p.y / BY, p.z / BX + 0.5); }
 fn sat(x: f32) -> f32 { return clamp(x, 0.0, 1.0); }

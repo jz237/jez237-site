@@ -20,7 +20,7 @@ const st = {
   shock: [0, 0], coll: [0, 0.6, 0, 0], surge: 0, surgeDir: 1, kick: 0, burst: 0, bolt: [0, 3, 0, 0], boltT: 0, fissures: [], bombs: [], shake: 0, tremor: 0.1,
   tool: 'orbit', brushR: 0.24, story: true, cinema: !reduced, script: null, defend: null, visc: 1, cool: 1, homes0: 0, next: 0, exposure: 1, clear: 0, calm: 99, since: 0, vent: [0, 2.0, 0], doom: null, globe: null, flash: 0,
   town: null, evac: 0, evacDir: 1, turn: 1, wet: 0, storm: 0, mudT: 0, lit: [0, 0, 0], litT: 1, blanket: 0, coast: false, surgeT: 99, adapt: 0, warm: 0,
-  waves: [], wav: [0, 0], broken: 0, birth: null, bld: [0, 0, 0], grow: 0, set: 0, plume: null, pulse: [-1e4, 0], fall: 0, trip: false,
+  waves: [], wav: [0, 0], broken: 0, birth: null, bld: [0, 0, 0], grow: 0, set: 0, plume: null, pulse: [-1e4, 0], fall: 0, trip: false, push: [0, 0, 0], seaT: 0, seaR: [0.2, 0.3], rough: 0, high: 0, ride: 0, heave: [0, 0],
 };
 const cam = { az: 1.95, el: 0.10, dist: 10.5, tx: 0, ty: 1.55, tz: 0, fov: 0.62, g: null }; cam.g = { ...cam };
 const mouse = { x: 0.5, y: 0.5, down: false, sculpt: false, over: false }, ptr = new Map();
@@ -35,7 +35,7 @@ function blast(k = 1) {
   if (!W().air) { st.shake = Math.max(st.shake, 0.5 * k); st.pulse = [st.time, 2.4 * k]; snd.play('blast', 1.1 * k, 0.6, Math.min(d, 8)); return; }
   // the ground shakes at once; the air takes its time, and you can watch it come
   st.shock = [0.12, Math.min(1.5, 0.75 * k)]; st.shake = Math.max(st.shake, 0.35 * k); { const last = st.waves[st.waves.length - 1]; if (last && last.r < 0.6) last.k = Math.max(last.k, k); else st.waves.push({ r: 0.12, k, hit: false, boom: 0, town: false }); } /* blasts almost together share one wave, so none is lost on the way */ snd.play('rumble', 0.35 * k, 0.8, Math.min(d, 9), st.vent, 0.1);
-  for (let i = 0; i < Math.round(5 + 6 * k); i++) launchBomb(k);
+  if (st.world === 'birth') splash(0.75 * k); for (let i = 0; i < Math.round(5 + 6 * k); i++) launchBomb(k);
 }
 // every wave runs out over the sea. When it reaches you: a jolt, the windows, and right behind it the sound
 function waveStep(dt) {
@@ -56,8 +56,18 @@ function launchBomb(k) {
   if (st.bombs.length >= 16) st.bombs.shift(); const a = rnd(0, 6.283), sp = rnd(0.75, 1.45) * (0.75 + 0.3 * k), out = rnd(0.15, 0.62);
   st.bombs.push({ p: [st.vent[0], st.vent[1] + 0.1, st.vent[2]], v: [Math.cos(a) * sp * out, sp, Math.sin(a) * sp * out], t: 0 });
 }
+// a shove that sets the sea going. k: how hard, km/s. lean: the side that gets most of it
+const HEAVE = 0.19;
+function splash(k, lean = null) { if (W().id > 1) return; st.seaT = 70; st.push = [Math.max(st.push[0], k), ...(lean === null ? [0, 0] : [Math.cos(lean) * 0.95, Math.sin(lean) * 0.95])]; }
+function seaStep(dt) {
+  if (st.seaT <= 0) { st.rough *= Math.exp(-dt * 0.4); return; } st.seaT -= dt; st.push[0] *= Math.exp(-dt * 6); if (st.push[0] < 0.002) st.push[0] = 0;
+  // while the island is born the sea bed never keeps still: between the blasts it heaves up and down, and one great swell after another rolls out
+  const bt = st.birth?.t ?? 0, hv = st.heave; hv[0] += dt * (1.50 + 0.18 * Math.sin(st.time * 0.31)); hv[1] = HEAVE * smooth(20, 27, bt) * (1 - smooth(98, 110, bt)) * Math.sin(hv[0]) * (1 + 0.35 * Math.sin(hv[0] * 0.29));
+  // the push starts where the water does: over the vent at first, round the shore once there is land
+  const land = eng.stats?.land || 0, r = home0() ? 4.4 : Math.sqrt(land / Math.PI); st.seaR = home0() ? [5.3, 0.55] : [Math.max(0.42, r + 0.22), 0.38]; const h = eng.swell; st.rough += (Math.min(1, h[0] * 9) - st.rough) * (1 - Math.exp(-dt * 0.6)); st.high = Math.max(h[0], st.high * Math.exp(-dt * 0.25));
+}
 // someone standing in the town gets the avalanche that comes their way
-function collapseColumn(k = 1) { st.surge = Math.max(st.surge, k); st.surgeDir = st.town ? TOWNDIR + rnd(-0.12, 0.12) : rnd(0, 6.283); if (st.surgeT > 25) st.surgeT = 0; snd.play('surge', 0.9, 0.8, dist()); }
+function collapseColumn(k = 1) { st.surge = Math.max(st.surge, k); st.surgeDir = st.town ? TOWNDIR + rnd(-0.12, 0.12) : rnd(0, 6.283); if (st.surgeT > 25) st.surgeT = 0; if (W().id < 2) st.seaT = Math.max(st.seaT, 60); snd.play('surge', 0.9, 0.8, dist()); }
 // lava reaching the sea goes off like a kettle
 function seaBlast() { const e = eng.stats?.entry; if (!e) { st.litT = 0.6; return; } const k = rnd(0.55, 1) * Math.min(1, 0.35 + e[2] / 240); st.lit = [e[0], e[1], k]; st.litT = rnd(1.4, 4); const d = Math.hypot(...sub(st.town ? [st.town.x, 0, st.town.z] : eye(), [e[0], 0, e[1]])); snd.hiss(k, d, [e[0], 0, e[1]]); if (k > 0.7) snd.play('blast', 0.30 * k, 1.7, d, [e[0], 0, e[1]]); }
 function lightning(storm = false) {
@@ -118,8 +128,8 @@ function step(dt) {
   }
   if (st.script) { const s = st.script; s.t += dt; st.coll[0] = 0;
     if (s.t < 5) { st.tremor = 0.4 + Math.max(0, s.t) * 0.2; st.shake = Math.max(st.shake, s.t * 0.05); }
-    else if (!s.hit) { s.hit = true; blast(2.3); collapseColumn(1.25); st.coll[1] = 0.55; st.coll[2] = 3.5; st.coll[3] = 1; }
-    if (s.hit && s.t < 20) { st.coll[0] = 0.20; st.coll[1] = mix(0.55, 1.18, smooth(5, 17, s.t)); st.shake = Math.max(st.shake, 0.22); if (s.t > 10 && !s.b) { s.b = 1; blast(1.5); collapseColumn(0.5); } }
+    else if (!s.hit) { s.hit = true; blast(2.3); collapseColumn(1.25); st.coll[1] = 0.55; splash(0.75); toast('The sea is pulled in, and thrown back out'); }
+    if (s.hit && s.t < 20) { st.coll[0] = 0.20; st.coll[1] = mix(0.55, 1.18, smooth(5, 17, s.t)); st.shake = Math.max(st.shake, 0.22); if (s.t > 10 && !s.b) { s.b = 1; blast(1.5); splash(0.4); collapseColumn(0.5); } }
     if (s.t > 42 && !st.story) setStyle('rest', false);
   } else st.coll[0] = 0;
   st.wet += (Math.max(st.rain, st.storm, st.defend?.storm || 0) - st.wet) * (1 - Math.exp(-dt * 0.7)); if (st.wet < 0.004 && !(st.rain || st.storm || st.defend?.storm)) st.wet = 0; if (st.wet > 0) st.mudT = 150; else st.mudT = Math.max(0, st.mudT - dt); st.surgeT += dt;
@@ -129,7 +139,7 @@ function step(dt) {
   if (st.birth) birthStep(dt); else if (st.grow > 0 && st.style !== 'rest') st.grow = Math.max(0, st.grow - dt / 18); /* a new eruption buries the green */ waveStep(dt); if (!W().air) st.fall = Math.min(1, st.fall + dt * 0.025 * (st.plume?.A || 0));
   if (st.doom) doomStep(dt); else st.flash *= Math.exp(-dt * 1.6);
   if (eng.stats) st.vent[1] += (clamp(eng.heightAt(0.01, 0.01), W().low, 2.6) - st.vent[1]) * Math.min(1, dt * 1.5);
-  if (st.coll[3] > 0) { st.coll[2] += dt * 0.95; st.coll[3] = Math.max(0, st.coll[3] - dt * 0.055); }
+  seaStep(dt);
   if (st.shock[1] > 0) { st.shock[0] += dt * 2.7; st.shock[1] *= Math.exp(-dt * 0.75); if (st.shock[0] > 16) st.shock[1] = 0; }
   st.since += dt; st.calm = st.style === 'rest' ? st.calm + dt : 0; st.clear += ((st.style === 'rest' ? (st.calm > 16 ? 0.08 : 0.30) : like === 'hawaii' ? 0.05 : 0.0) - st.clear) * Math.min(1, dt * 0.5); st.burst *= Math.exp(-dt * 1.5); st.kick *= Math.exp(-dt * 0.9); st.surge *= Math.exp(-dt * 0.62); if (st.surge < 0.02) st.surge = 0; st.shake *= Math.exp(-dt * 1.6); st.tremor += (T.tremor - st.tremor) * Math.min(1, dt * 1.2);
   for (const b of st.bombs) { b.t += dt; b.v[1] -= 0.42 * W().g * dt; for (let i = 0; i < 3; i++) b.p[i] += b.v[i] * dt; if (b.p[1] < Math.max(0, eng.heightAt(b.p[0], b.p[2])) && b.t > 0.5) b.t = 99; } st.bombs = st.bombs.filter(b => b.t < 9);
@@ -143,7 +153,7 @@ function doomStep(dt) {
   st.shake = Math.max(st.shake, 0.10 + d.t * 0.09); st.tremor = Math.max(st.tremor, 0.5 + d.t * 0.12);
   if (d.n < 7 && d.t > 0.6 + d.n * 0.62) { const a = d.n * 2.4 + rnd(0, 0.5), r = 0.9 + d.n * 0.42; st.fissures.push([Math.cos(a) * r, Math.sin(a) * r, 0.05, 0.07, 1]); d.n++; snd.play('rockfall', 0.8, rnd(0.6, 0.9), 3); st.burst = Math.max(st.burst, 0.5); }
   if (d.hit === 0 && d.t > 3.4) { d.hit = 1; blast(1.7); heard(2.4); collapseColumn(0.8); }
-  if (d.hit === 1 && d.t > 6) { d.hit = 2; blast(2.8); heard(1.3); collapseColumn(1.5); st.coll = [0.2, 0.6, 3.5, 1]; }
+  if (d.hit === 1 && d.t > 6) { d.hit = 2; blast(2.8); heard(1.3); collapseColumn(1.5); splash(1.0); st.coll = [0.2, 0.6, 0, 0]; }
   const f = smooth(5.9, 7.6, d.t); st.flash = f * f; if (d.t > 7.7) toOrbit();
 }
 const front = t => 1.60 * Math.min(1, (1 - Math.exp(-t / 12)) / (1 - Math.exp(-36 / 12)));
@@ -185,8 +195,8 @@ function enterTown(spot = 'pier', user = true) {
   if (st.globe || st.doom?.t > 5.2 || st.defend || !home0()) return; $('#result').hidden = true; const s = SPOTS[spot], at = s.at || eng.town.church.map((x, i) => x - OUT[i] * 0.0068), from = st.town, tall = innerHeight > innerWidth;
   // the first view of the harbour starts on the boats and comes round to the mountain
   st.town = { spot, x: at[0], z: at[1], up: s.up, y: null, look: s.look, yaw: s.look + (!from && !reduced && spot === 'pier' ? 1.25 : 0), pitch: 0.12, gy: s.look, gp: 0.2, fov: tall ? 1.22 : 0.98, gf: tall ? 1.22 : 0.98, free: false, user, at: 0 };
-  if (from) { st.town.fov = st.town.gf = from.gf; if (from.free) { st.town.free = true; st.town.gy = st.town.yaw = s.look; st.town.gp = st.town.pitch = 0.22; } } setTool('orbit'); document.body.classList.add('town'); eng.histReset = 1; if (st.evac > 0 && st.evacDir > 0) snd.siren(9, [TOWN[0], 0.05, TOWN[1]]); syncTown(); syncStory(); }
-function leaveTown() { if (!st.town) return; st.town = null; held.clear(); document.body.classList.remove('town'); eng.histReset = 1; syncTown(); syncStory(); }
+  if (from) { st.town.fov = st.town.gf = from.gf; if (from.free) { st.town.free = true; st.town.gy = st.town.yaw = s.look; st.town.gp = st.town.pitch = 0.22; } } setTool('orbit'); document.body.classList.add('town'); cutView((spot === 'pier' ? eng.swell[2] : spot === 'street' ? eng.swell[3] : 0) || 0); if (st.evac > 0 && st.evacDir > 0) snd.siren(9, [TOWN[0], 0.05, TOWN[1]]); syncTown(); syncStory(); }
+function leaveTown() { if (!st.town) return; st.town = null; held.clear(); document.body.classList.remove('town'); cutView(); syncTown(); syncStory(); }
 function syncTown() { $('#town').setAttribute('aria-pressed', !!st.town); $$('#tools [data-s]').forEach(b => b.setAttribute('aria-pressed', st.town?.spot === b.dataset.s)); $('#gl').style.cursor = 'grab'; }
 function lookFree() { const t = st.town; if (!t.free) { t.free = true; t.user = true; t.gy = t.yaw; t.gp = t.pitch; syncStory(); } return t; }
 // feet stay on dry ground or on the pier, and out of the houses
@@ -195,13 +205,18 @@ function walk(t, dx, dz) {
   const C = eng.town.church, cx = x - C[0], cz = z - C[1], cd = Math.hypot(cx, cz); if (cd < 0.0064) { x = C[0] + cx / (cd || 1) * 0.0064; z = C[1] + cz / (cd || 1) * 0.0064; }
   if (Math.hypot(x - TOWN[0], z - TOWN[1]) > 0.98 || (pierAt(x, z) === null && eng.groundAt(x, z) < 0.0006)) return false; t.x = x; t.z = z; t.up = 0; t.spot = ''; return true;
 }
+// how high the water stands round the camera. After a cut in the open it is known two frames later
+function waterHere(dt, up, down) { const w = eng.swell[1]; if (w < 0) st.ride = -1; else st.ride = st.ride < 0 ? w : st.ride + (w - st.ride) * (1 - Math.exp(-dt * (w > st.ride ? up : down))); return Math.max(0, st.ride); }
+function cutView(w = -1) { const s = eng.swell; eng.histReset = 1; eng.cut++; eng.swell = [s[0], w, s[2], s[3]]; st.ride = w; }
 function townCamera(dt) {
   const t = st.town, at = eng.stats?.at, k = 1 - Math.exp(-dt * 10); t.at += dt;
   if (held.size && dt > 0) { const f = (held.has('ArrowUp') || held.has('KeyW') ? 1 : 0) - (held.has('ArrowDown') || held.has('KeyS') ? 1 : 0), r = (held.has('KeyD') ? 1 : 0) - (held.has('KeyA') ? 1 : 0), y = (held.has('ArrowRight') ? 1 : 0) - (held.has('ArrowLeft') ? 1 : 0), v = 0.009 * dt * (held.has('Shift') ? 3 : 1); t.gy += y * dt * 1.3; if (f || r) { const c = Math.cos(t.yaw), s = Math.sin(t.yaw); if (t.up) syncTown(); walk(t, (c * f - s * r) * v, 0) ; walk(t, 0, (s * f + c * r) * v); if (t.spot === '') syncTown(); } }
   // left alone, the view follows the column and drops when an avalanche is on its way
   if (!t.free) { const pan = t.at < 7 && !t.user ? 1 : 0, big = { plinian: 0.38, caldera: 0.40, doom: 0.40, vulcan: 0.30 }[st.style] ?? 0.22, sur = st.surgeT > 1.5 && st.surgeT < 26; t.gy = t.look + (reduced ? 0 : Math.sin(t.at * 0.11) * 0.07); t.gp = (sur ? 0.17 : big) + (reduced ? 0 : Math.sin(t.at * 0.17) * 0.012); const e = 1 - Math.exp(-dt * (t.at < 7 ? 0.75 : 0.9)); t.yaw += (t.gy - t.yaw) * e * (t.at < 1.2 ? 0.15 : 1); t.pitch += (t.gp - t.pitch) * e; }
   else { t.yaw += (t.gy - t.yaw) * k; t.pitch += (t.gp - t.pitch) * k; } t.gp = clamp(t.gp, -0.7, 1.35); t.gf = clamp(t.gf, 0.22, 1.35); t.fov += (t.gf - t.fov) * k;
-  const deck = pierAt(t.x, t.z); let g = eng.groundAt(t.x, t.z); if (deck !== null) g = Math.max(g, deck); else { if (at && Math.hypot(at.x - t.x, at.z - t.z) < 0.03 && eng.ground) g += Math.max(0, at.ground - eng.groundAt(at.x, at.z)) + at.mud; } g = Math.max(g, 0.0004) + STANDING + t.up; if (t.y === null || !dt) t.y = t.y ?? g; t.y += (g - t.y) * k;
+  const deck = pierAt(t.x, t.z); let g = eng.groundAt(t.x, t.z); if (deck !== null) g = Math.max(g, deck); else { if (at && Math.hypot(at.x - t.x, at.z - t.z) < 0.03 && eng.ground) g += Math.max(0, at.ground - eng.groundAt(at.x, at.z)) + at.mud; } const feet = g = Math.max(g, 0.0004); g += STANDING + t.up; if (t.y === null || !dt) t.y = t.y ?? g; t.y += (g - t.y) * k;
+  // a tsunami takes you with it, head above water
+  const w = waterHere(dt, 22, 5), deep = w - feet; if (deep > 0) t.y = Math.max(t.y, w + (0.004 + deep * 0.12) * smooth(0, 0.006, deep));
   const e = [t.x, t.y, t.z], c = Math.cos(t.pitch), d = [Math.cos(t.yaw) * c, Math.sin(t.pitch), Math.sin(t.yaw) * c]; if (st.shake > 0.004 && !reduced) for (let i = 0; i < 3; i++) d[i] += (Math.sin(st.time * 31 + i * 2.1) * 0.6 + Math.sin(st.time * 53 + i * 4.8) * 0.4) * Math.min(st.shake, 1.2) * 0.010;
   return { e, t: e.map((x, i) => x + d[i]) };
 }
@@ -213,7 +228,7 @@ function evacuate(dt) {
 }
 function camera(dt) {
   const g = cam.g, k = 1 - Math.exp(-dt * (st.cinema ? 2 : 9)); g.el = clamp(g.el, -0.32, 1.45); g.dist = clamp(g.dist, 0.7, W().far); for (const n of ['az', 'el', 'dist', 'tx', 'ty', 'tz']) cam[n] += (g[n] - cam[n]) * k;
-  let e = eye(); const floor = Math.max(0, eng.heightAt(e[0], e[2])) + 0.10 + (st.world === 'io' ? 9 * smooth(38, 80, Math.hypot(e[0], e[2])) : 0); if (e[1] < floor) e[1] = floor; const t = [cam.tx, cam.ty, cam.tz];
+  let e = eye(); const floor = Math.max(waterHere(dt, 7, 7), eng.heightAt(e[0], e[2])) + (W().id === 1 ? 0.06 : 0.10) + (st.world === 'io' ? 9 * smooth(38, 80, Math.hypot(e[0], e[2])) : 0); if (e[1] < floor) e[1] = floor; /* low over the water, the view lifts over the waves */ const t = [cam.tx, cam.ty, cam.tz];
   if (st.shake > 0.004 && !reduced) { const a = st.shake * 0.011 * Math.min(cam.dist, 9), w = st.time; const n = (s) => Math.sin(w * 31 + s) * 0.6 + Math.sin(w * 53 + s * 2.3) * 0.4; for (let i = 0; i < 3; i++) { t[i] += n(i * 2.1) * a; } }
   return { e, t };
 }
@@ -237,7 +252,7 @@ function scene(dt) {
   const strength = { raise: 0.34, dig: 0.34, lava: 0.42, cool: 1.0 }[st.tool] || 0;
   const dry = 1 - st.bld[2], G = st.plume, tail = G ? 2 * Math.sqrt(2 * G.H0 / (0.42 * W().g * RUSH)) + 4 : 0;
   return { flash: reduced ? st.flash * 0.5 : st.flash, eye: c.e, target: c.t, up: [0, 1, 0], fov: T ? T.fov : cam.fov, near: T ? 0.0009 : 0.02, fall: !!T, time: t, haze: 0.0062 + st.wet * 0.028, ...k,
-    wld: [W().id, W().g, W().air, W().id === 1 ? st.grow : st.fall], bld: [...st.bld, st.broken], wav: [...st.wav, W().shore ?? 1e3, 0], iop: G ? [G.H, G.A, G.t, G.H0] : null, io2: G ? [t - G.t < tail ? G.A0 : 0, ...st.pulse, G.t0 ?? -1e4] : null,
+    wld: [W().id, W().g, W().air, W().id === 1 ? st.grow : st.fall], bld: [...st.bld, st.broken], wav: [...st.wav, W().shore ?? 1e3, st.rough], sea: [st.seaT > 0 ? 1 : 0, 0, (st.push[0] + st.heave[1]) * 6, st.seaR[0]], se2: [st.push[1], st.push[2], 0.020 + 1.6 * smooth(9, 2, st.seaT), st.seaR[1]], iop: G ? [G.H, G.A, G.t, G.H0] : null, io2: G ? [t - G.t < tail ? G.A0 : 0, ...st.pulse, G.t0 ?? -1e4] : null,
     town: [st.evac, T ? 1 : 0, st.wet, st.coast ? 1 : 0], probe: T ? [T.x, T.z] : [TOWN[0], TOWN[1]], lit: [...st.lit, st.turn], mud: st.mudT > 0, wind: st.wind, drift: st.drift, vent: [...st.vent, p.r * (1 + b * 0.35)],
     er: [p.up + b * 2.6, p.ash + b * 0.85, p.heat + b * 0.9, p.burst + b * 5.5], bolt: st.bolt, shock: st.shock, surge: [s * 2.4, 0.46, 1.0, st.surgeDir], coll: st.coll,
     brush: [TOOLS[st.tool], st.brushR, active ? strength : 0, sculpt && mouse.over ? 1 : 0], mouse: [mouse.x, mouse.y], rain: st.wet,
@@ -279,7 +294,7 @@ function defendStep(dt) {
 function endDefend() { if (st.defend) { st.defend = null; st.fissures = []; st.blanket = 0; setTool('orbit'); setStyle('rest', false); } $('#mission').hidden = true; document.body.classList.remove('mission'); }
 
 function reset(keepStory) { const far = !!st.globe; if (st.town && !st.town.user) leaveTown(); $('#result').hidden = true;
-  toIsland(); rock0 = null; eng.resetWorld(W().id); const born = st.world === 'birth'; Object.assign(st, { waves: [], wav: [0, 0], broken: 0, bld: [0, 0, 0], grow: 0, set: 0, fall: 0, pulse: [-1e4, 0], birth: born ? { t: 0, s: -1, out: 0, jet: 0 } : null, plume: styles().rest.H ? { H: styles().rest.H, A: styles().rest.A, t: st.time - 60, H0: 1, A0: 0 } : null, doom: null, calm: 99, clear: 0.08, since: 0, shock: [0, 0], coll: [0, 0.6, 0, 0], surge: 0, burst: 0, fissures: [], bombs: [], script: null, vent: [0, W().vent, 0], homes0: 0, next: 3, bolt: [0, 3, 0, 0], boltT: 0, evac: 0, evacDir: 1, turn: 1, wet: 0, storm: 0, mudT: 0, lit: [0, 0, 0], litT: 1, blanket: 0, surgeT: 99 }); eng.closePlanet(); if (st.town) st.town.y = null; st.p = { ...(born ? BIRTH[0].p : styles().rest) }; st.style = 'rest'; if (born && st.hourAuto) st.hour = BIRTH[0].shot.hour; syncBirth();
+  toIsland(); rock0 = null; eng.resetWorld(W().id); const born = st.world === 'birth'; Object.assign(st, { waves: [], wav: [0, 0], broken: 0, push: [0, 0, 0], seaT: 0, rough: 0, high: 0, ride: 0, heave: [0, 0], bld: [0, 0, 0], grow: 0, set: 0, fall: 0, pulse: [-1e4, 0], birth: born ? { t: 0, s: -1, out: 0, jet: 0 } : null, plume: styles().rest.H ? { H: styles().rest.H, A: styles().rest.A, t: st.time - 60, H0: 1, A0: 0 } : null, doom: null, calm: 99, clear: 0.08, since: 0, shock: [0, 0], coll: [0, 0.6, 0, 0], surge: 0, burst: 0, fissures: [], bombs: [], script: null, vent: [0, W().vent, 0], homes0: 0, next: 3, bolt: [0, 3, 0, 0], boltT: 0, evac: 0, evacDir: 1, turn: 1, wet: 0, storm: 0, mudT: 0, lit: [0, 0, 0], litT: 1, blanket: 0, surgeT: 99 }); eng.closePlanet(); if (st.town) st.town.y = null; st.p = { ...(born ? BIRTH[0].p : styles().rest) }; st.style = 'rest'; if (born && st.hourAuto) st.hour = BIRTH[0].shot.hour; syncBirth();
   if (keepStory) { si = 0; sT = 0; st.story = true; st.hour = 16.7; } $$('#scale button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === 'rest')); $('#note').textContent = born ? BIRTH[0].note : W().notes.rest; st.warm = far || st.trip ? 90 : 0; if (!st.warm) prewarm(90);
 }
 function prewarm(n) { for (let i = 0; i < n; i++) { st.time += 1 / 40; const s = scene(0); s.headless = true; eng.render(s, 1 / 40, true); } }
@@ -290,10 +305,12 @@ function birthStep(dt) {
   const b = st.birth; b.t += dt; const up = eng.stats?.top > 0.003; if (up && !b.out && b.t > 16) { b.t = Math.max(b.t, 48); b.out = b.t; blast(1.2); toast('Land. A new island breaks the surface'); }
   // no island yet: hold here until there is one, so the words always match the picture
   if (!b.out && b.t > 47.9) b.t = 47.9; const t = b.t; let s = 0; while (s + 1 < BIRTH.length && t >= BIRTH[s + 1].t) s++;
-  if (s !== b.s) { b.s = s; $('#note').textContent = BIRTH[s].note; if (s === 1) { jets(7, 1.0); st.burst = 0.8; snd.play('blast', 0.7, 1.3, dist()); st.shake = 0.5; } if (s === 3) { const r = 0.60; st.fissures = [0.7, 2.6, 4.9].map(a => [Math.cos(a) * r, Math.sin(a) * r, 0.030, 0.035, 0]); st.burst = 0.6; } if (s === 4) st.fissures = []; if (s === 5) toast('Fifty years later'); syncBirth(); }
+  if (s !== b.s) { b.s = s; $('#note').textContent = BIRTH[s].note; if (s === 1) { jets(7, 1.0); splash(0.95); st.burst = 0.8; snd.play('blast', 0.7, 1.3, dist()); st.shake = 0.5; } if (s === 3) { const r = 0.60; st.fissures = [0.7, 2.6, 4.9].map(a => [Math.cos(a) * r, Math.sin(a) * r, 0.030, 0.035, 0]); st.burst = 0.6; } if (s === 4) st.fissures = []; if (s === 5) toast('Fifty years later'); syncBirth(); }
   st.bld = [t < 9 || t > 116 ? 0 : (t < 48 ? 0.0066 : 0.0135) * (1 - 0.75 * smooth(70, 114, t)) * smooth(9, 18, t), mix(0.20, 0.64, smooth(12, 104, t)), smooth(1, 14, t) * (1 - smooth(108, 124, t))];
-  b.jet -= dt; if (s >= 1 && s <= 2 && b.jet <= 0) { const k = s === 1 ? 0.95 : 1.15; jets(3 + (Math.random() * 5 | 0), k * rnd(0.75, 1.15)); st.burst = Math.max(st.burst, rnd(0.3, 0.7)); st.shake = Math.max(st.shake, 0.18); snd.play('blast', 0.42, rnd(1.2, 1.6), dist()); snd.hiss(0.6, dist()); b.jet = rnd(0.9, 2.6) * (t > 96 ? 1.6 : 1); if (t > 54 && t < 100 && Math.random() < 0.07) collapseColumn(rnd(0.2, 0.35)); }
-  if (s === 0 && t > 6 && Math.random() < dt * 0.5) { st.lit = [rnd(-0.15, 0.15), rnd(-0.15, 0.15), 0.25 + 0.03 * t]; snd.hiss(0.4, dist()); }
+  b.jet -= dt; if (s >= 1 && s <= 2 && b.jet <= 0) { const k = s === 1 ? 0.95 : 1.15; const j = rnd(0.75, 1.15); jets(3 + (Math.random() * 5 | 0), k * j); splash(0.60 * j * j); st.burst = Math.max(st.burst, rnd(0.3, 0.7)); st.shake = Math.max(st.shake, 0.18); snd.play('blast', 0.42, rnd(1.2, 1.6), dist()); snd.hiss(0.6, dist()); b.jet = rnd(0.9, 2.6) * (t > 96 ? 1.6 : 1); if (t > 54 && t < 100 && Math.random() < 0.07) collapseColumn(rnd(0.2, 0.35)); }
+  // once, a whole flank goes: the avalanche runs out over the sea on the side you are watching from
+  if (t > 74 && !b.slide) { b.slide = true; const a = cam.az + 0.75; collapseColumn(0.75); st.surgeDir = a; splash(0.75, a); st.shake = Math.max(st.shake, 0.7); snd.play('rockfall', 1, 0.7, 4); toast('An avalanche hits the sea'); }
+  if (s === 0 && t > 6 && Math.random() < dt * 0.5) { st.lit = [rnd(-0.15, 0.15), rnd(-0.15, 0.15), 0.25 + 0.03 * t]; snd.hiss(0.4, dist()); splash(0.08 + 0.010 * t); }
   st.set = smooth(166, 170, t); if (s >= 4) { st.litT = 2; st.lit[2] = 0; } st.grow = smooth(180, 194, t); if (s === 5 && st.hourAuto) { b.h0 ??= st.hour; st.hour = mix(b.h0, reduced ? 33.4 : 129.4, smooth(182, 201, t)); } /* four days flicker past, and it ends on a bright morning */
   $('#b-bar').style.transform = `scaleX(${Math.min(1, t / BORN)})`; if (t >= BORN) { endBirth(); toast('The island is yours. Wake it again, or reshape it'); }
 }
@@ -321,7 +338,7 @@ function farRows() { if (home0()) return; const r = W().rows || ['Height', 'Molt
 let rock0 = null; // the lake that was there before you came is not new rock
 function farHud(s) {
   const id = st.world, top = s.top + (W().base || 0), n = x => Math.round(x).toLocaleString('en-US'); $('#w2').textContent = (s.lava * 1000).toFixed(1) + ' M m³';
-  if (id === 'birth') { const h = s.top > 0.0005 ? s.top : Math.min(0, eng.heightAt(0.01, 0.01)); $('#w1').textContent = h >= 0 ? n(h * 1000) + ' m' : n(-h * 1000) + ' m deep'; $('#w3').textContent = n(s.land * 100) + ' ha'; const b = st.birth, a = b?.out ? b.t - b.out : -1; $('#w4').textContent = !b || b.s === 5 ? '50 years' : a < 0 ? 'Not born' : `${a / 60 | 0} min ${String(Math.floor(a % 60)).padStart(2, '0')} s`; return; }
+  if (id === 'birth') { const h = s.top > 0.0005 ? s.top : Math.min(0, eng.heightAt(0.01, 0.01)); $('#w1').textContent = h >= 0 ? n(h * 1000) + ' m' : n(-h * 1000) + ' m deep'; $('#w3').textContent = n(s.land * 100) + ' ha'; const b = st.birth, wv = b && b.s < 3; $('#w2-t').textContent = wv ? 'Highest wave' : 'Molten lava'; if (wv) $('#w2').textContent = n(st.high * 1000) + ' m'; const a = b?.out ? b.t - b.out : -1; $('#w4').textContent = !b || b.s === 5 ? '50 years' : a < 0 ? 'Not born' : `${a / 60 | 0} min ${String(Math.floor(a % 60)).padStart(2, '0')} s`; return; }
   const G = st.plume, g = 0.42 * W().g * RUSH; $('#w1').textContent = G ? n(Math.min(G.H, Math.max(0, Math.sqrt(2 * g * G.H) * Math.min(st.time - G.t, Math.sqrt(2 * G.H / g)) - g / 2 * Math.min(st.time - G.t, Math.sqrt(2 * G.H / g)) ** 2))) + ' km' : n(top * 1000) + ' m'; $('#w3').textContent = Math.max(0, s.rock - (rock0 ??= s.rock)).toFixed(2) + ' km²';
 }
 
@@ -401,7 +418,7 @@ function tick(real) {
   // back from orbit, the island's head start is spread over the fading flash
   if (st.warm > 0 && !st.globe) { prewarm(2); st.warm -= 2; if (st.warm <= 0 && st.trip) arrive(); }
   const dt = st.paused ? 0 : real * st.speed; if (dt) { if (st.globe) globeStep(dt); else { story(dt); step(dt); } } else if (!st.globe && !(st.doom && st.doom.t > 5.9)) st.flash *= Math.exp(-real * 1.6); { const s = scene(real); eng.render(s, dt, dt > 0); snd.hear(s.eye, s.target, st.globe ? [0, 0, 0] : st.vent); } hud(real);
-  snd.update({ dist: dist(), power: st.globe ? 1.2 * (1 - smooth(14, 45, st.globe.t)) + 0.05 : clamp(st.p.up / 4.6 + st.burst * 0.35, 0, 1.2), fountain: st.globe ? 0 : st.p.f, rain: st.globe ? 0 : st.wet, shore: !!st.town, dry: W().id > 1, tremor: Math.min(1.2, st.tremor), paused: st.paused });
+  snd.update({ dist: dist(), power: st.globe ? 1.2 * (1 - smooth(14, 45, st.globe.t)) + 0.05 : clamp(st.p.up / 4.6 + st.burst * 0.35, 0, 1.2), fountain: st.globe ? 0 : st.p.f, rain: st.globe ? 0 : st.wet, swell: st.globe ? 0 : st.rough + 14 * Math.max(0, eng.swell[1]), shore: !!st.town, dry: W().id > 1, tremor: Math.min(1.2, st.tremor), paused: st.paused });
 }
 function classic(why) { console.warn('[volcano]', why); snd.ac?.suspend(); document.body.classList.remove('live', 'bare'); $('#boot').classList.remove('gone'); $('#boot').classList.add('fail'); $('#boot-msg').textContent = why === 'nogpu' ? 'The new eruption runs on WebGPU, which this browser does not offer yet. The earlier version still runs here.' : 'The graphics device stopped responding. Reload to try again, or open the earlier version.'; $('#go').hidden = true; $('#old').hidden = false; }
 

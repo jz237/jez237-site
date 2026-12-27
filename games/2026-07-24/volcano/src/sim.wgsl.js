@@ -357,6 +357,74 @@ fn H(uv: vec2f) -> f32 { return max(textureSampleLevel(tN, sL, uv, 0.0).w, 0.0);
   textureStore(oS, id.xy, vec4f(min(q, 0.6) * edge, max(0.0, s.y - dt * 0.03), v));
 }`;
 
+// ===================== the sea: shallow water over the real sea floor. A blast shoves it outward, a hole opens and falls shut, and rings run out,
+// slow down and pile up in the shallows, break, wash up the shore and drain back =====================
+// state: height of the surface, flow through the right and the upper side of the cell, foam. Dry ground above the sea holds 0
+export const SEA = /* wgsl */`
+const G = 0.42; const WET = 0.0004;
+fn n1() -> i32 { return i32(textureDimensions(tE).x); }
+fn at(c: vec2f) -> vec2f { return (c / f32(n1()) - 0.5) * SL; }
+fn cl(c: vec2i) -> vec2i { return clamp(c, vec2i(0), vec2i(n1() - 1)); }
+// the floor is taken no deeper than this: over the true depth waves stretch until you cannot see them
+const DEEP = -0.34;
+fn bed(c: vec2i) -> f32 { let p = at(vec2f(c) + 0.5); let m = max(abs(p.x), abs(p.y)); if (m > L * 0.49) { return DEEP; } return max(DEEP, mix(textureSampleLevel(tN, sL, huv(p), 0.0).w, DEEP, smoothstep(L * 0.44, L * 0.49, m))); }
+// how hard the ring pushes here: never the same all the way round
+fn ring(p: vec2f) -> f32 { let q = p - U.vent.xz; let r = length(q); let d = q / max(r, 1e-4); let x = (r - U.sea.w) / U.se2.w; return U.sea.z * exp(-x * x) * max(0.0, 1.0 + dot(d, U.se2.xy)) * max(0.35, 1.0 + 0.85 * gn(d * 1.7 + vec2f(11.0, U.se2.w * 90.0))); }
+// the new flow through the side between cells a and b. Both cells work out the same number, so no water is lost
+fn side(u0: f32, a: vec2f, b: vec2f, p: vec2f, ax: vec2f) -> vec2f {
+  let ha = max(a.x - a.y, 0.0); let hb = max(b.x - b.y, 0.0); let sa = max(a.x, a.y); let sb = max(b.x, b.y); let dt = U.sea.y; let dx = SL / f32(n1());
+  if ((ha < WET && hb < WET) || (ha < WET && sa >= sb) || (hb < WET && sb >= sa)) { return vec2f(0.0); }
+  var u = u0 - G * dt * clamp((sb - sa) / dx, -1.2, 1.2); let hm = max(ha, hb);
+  if (min(ha, hb) > 0.004) {
+    u += dot(normalize(p - U.vent.xz + 1e-5), ax) * ring(p) * 0.45 * dt;
+    // an avalanche of hot ash that runs into the sea drives it along
+    let s = textureSampleLevel(tS, sL, huv(p), 0.0); let k = smoothstep(0.004, 0.05, s.x) * select(0.0, 1.0, max(abs(p.x), abs(p.y)) < L * 0.47); u += (clamp(dot(s.zw, ax), -0.8, 0.8) - u) * min(1.0, k * dt * 1.6);
+  }
+  u *= exp(-dt * (U.se2.z + 0.0006 / (hm + 0.002))); u = clamp(u, -1.1, 1.1); return vec2f(u, u * select(hb, ha, u > 0.0));
+}
+@compute @workgroup_size(8, 8) fn main(@builtin(global_invocation_id) id: vec3u) {
+  let c = vec2i(id.xy); let X = vec2i(1, 0); let Y = vec2i(0, 1); let dt = U.sea.y; let dx = SL / f32(n1()); let p = at(vec2f(c) + 0.5);
+  let s = textureLoad(tE, c, 0); let l = textureLoad(tE, cl(c - X), 0); let r = textureLoad(tE, cl(c + X), 0); let d = textureLoad(tE, cl(c - Y), 0); let t = textureLoad(tE, cl(c + Y), 0);
+  let b = bed(c); let S = vec2f(s.x, b); let L1 = vec2f(l.x, bed(c - X)); let R1 = vec2f(r.x, bed(c + X)); let D1 = vec2f(d.x, bed(c - Y)); let T1 = vec2f(t.x, bed(c + Y)); let o = vec2f(c) + 0.5;
+  let fr = side(s.y, S, R1, at(o + vec2f(0.5, 0.0)), vec2f(1.0, 0.0)); let fl = side(l.y, L1, S, at(o - vec2f(0.5, 0.0)), vec2f(1.0, 0.0));
+  let ft = side(s.z, S, T1, at(o + vec2f(0.0, 0.5)), vec2f(0.0, 1.0)); let fd = side(d.z, D1, S, at(o - vec2f(0.0, 0.5)), vec2f(0.0, 1.0));
+  let h0 = max(s.x - b, 0.0); var h = max(h0 + dt / dx * (fl.y - fr.y + fd.y - ft.y), 0.0); var e = b + h; let vel = vec2f(fr.x + fl.x, ft.x + fd.x) * 0.5;
+  // slopes, from the neighbours that hold water
+  let wl = select(e, l.x, l.x - L1.y > WET); let wr = select(e, r.x, r.x - R1.y > WET); let wd = select(e, d.x, d.x - D1.y > WET); let wt = select(e, t.x, t.x - T1.y > WET);
+  var g = vec2f(wr - wl, wt - wd) / (2.0 * dx); let st = length(g);
+  if (h > WET) { e += ((wl + wr + wd + wt) * 0.25 - e) * min(0.2, dt * (0.35 + 9.0 * smoothstep(0.20, 0.50, st) + 9.0 * smoothstep(0.12, 0.26, e)));
+    // nothing stands taller than this for long: it topples and spreads
+    e -= max(e - max(b, 0.0) - 0.17, 0.0) * min(0.5, dt * 5.0); }
+  // gas swelling under the water lifts it. Off Port Ember only well out at sea, so that the harbour empties first
+  if (b < -0.01) { e += ring(p) * 0.24 * dt * select(1.0, smoothstep(U.sea.w - 0.25, U.sea.w + 0.15, length(p)), U.wld.x < 0.5); }
+  let ed = length(p) / (SL * 0.5); let sp = smoothstep(0.80, 0.99, ed);
+  if (b < 0.0) { e *= exp(-dt * (U.se2.z * 0.6 + sp * 4.0)); } else { e = b + (e - b) * exp(-dt * 0.25); }
+  e = clamp(e, b, 0.6); h = e - b; let wet = h > WET; let keep = 1.0 - min(1.0, sp * dt * 4.0);
+  // it breaks where the front is steep or the water runs thin and fast
+  let front = smoothstep(0.0, 0.06, dot(vel, -g)); let brk = max(smoothstep(0.13, 0.30, st) * smoothstep(0.010, 0.035, e) * front, smoothstep(0.06, 0.01, h) * smoothstep(0.03, 0.12, length(vel)));
+  var fo = select(0.0, max(s.w * exp(-dt * 0.55), min(1.0, s.w + brk * dt * 9.0) * step(0.01, brk)), wet);
+  let top = select(select(b, 0.0, b > 0.0), e, wet); textureStore(oE, c, vec4f(top, fr.x * keep, ft.x * keep, fo));
+  // a dry cell shows the level of the water beside it, or the shoreline would move the moment the waves start
+  let by = vec4f(select(vec2f(0.0), vec2f(1.0), vec2f(l.x - L1.y, r.x - R1.y) > vec2f(WET)), select(vec2f(0.0), vec2f(1.0), vec2f(d.x - D1.y, t.x - T1.y) > vec2f(WET))); let nb = by.x + by.y + by.z + by.w;
+  let dry = select(top - 0.006, min(dot(by, vec4f(wl, wr, wd, wt)) / max(nb, 1.0), b + 0.0003), nb > 0.0); textureStore(oV, c, vec4f(select(dry, e, wet), fo, g * select(0.0, 1.0, wet)));
+  if (wet && b < 0.0) { atomicMax(&ws[0], u32(max(e, 0.0) * 1e5)); } // the highest wave
+}`;
+// how high the water stands above sea level: round the camera, and at the places in the town where you can go and stand
+// (so that it is known before you get there). Runs every frame, so that it is right while paused too
+export const SEAEYE = spots => /* wgsl */`
+fn stands(at: vec2f, R: f32) -> u32 {
+  var m = 0.0;
+  for (var j = -3; j <= 3; j++) { for (var i = -3; i <= 3; i++) {
+    let p = at + vec2f(f32(i), f32(j)) / 3.0 * R; if (length(p) > SL * 0.49) { continue; }
+    let e = textureSampleLevel(tE, sL, suv(p), 0.0).x * seaIn(p); let b = select(-1.0, textureSampleLevel(tN, sL, huv(p), 0.0).w, max(abs(p.x), abs(p.y)) < L * 0.49); if (e - b > 0.0005) { m = max(m, e); }
+  } }
+  return u32(m * 1e5);
+}
+@compute @workgroup_size(1) fn main() {
+  atomicStore(&ws[1], stands(U.cam.xz, select(0.15, 0.025, U.town.y > 0.5)));
+  ${spots.map((s, i) => `atomicStore(&ws[${i + 2}], stands(vec2f(${s[0].toFixed(5)}, ${s[1].toFixed(5)}), 0.025));`).join(' ')}
+}`;
+
 // ===================== 3D air: velocity (xyz) + ash / heat / steam / incandescence =====================
 const AIR = /* wgsl */`
 fn dimsf() -> vec3f { return vec3f(textureDimensions(tV)); }
@@ -575,6 +643,7 @@ struct House { a: vec4f, b: vec4f }; // x z rot size | health burn seed height
   if ((hot + sg > 0.02 || h.b.y > 0.01) && h.b.x < 0.85 && h.b.x > 0.0) { h.b.y = min(1.0, h.b.y + dt * 0.8); h.b.x -= dt * 0.12 * h.b.y; }
   if (h.b.x <= 0.0) { h.b.x = 0.0; h.b.y = max(0.0, h.b.y - dt * 0.09); }
   if (n.w < 0.0025 && h.b.x > 0.0) { h.b.x -= dt * 0.5; }
+  if (U.sea.x > 0.0) { let w = textureSampleLevel(tE, sL, suv(h.a.xy), 0.0).x - n.w; let k = smoothstep(0.003, 0.012, w); h.b.x -= dt * k * 0.9; h.b.y = max(0.0, h.b.y - dt * k * 2.0); } // a wave over the quay
   if (U.wind.w < 3.0) { h.b.w = n.w; if (n.w < 0.0055 || length(n.xy) > 0.45) { h.a.w = 0.0; h.b.x = 0.0; h.b.y = 0.0; } }
   hs[id.x] = h;
 }`;

@@ -220,8 +220,15 @@ fn det(p: vec2f, s: f32) -> vec4f { return textureSample(tDt, sA, p * s); }
 }`;
 
 export const OCEANDRAW = LIT + /* wgsl */`
+override SA: u32 = 384; override SR: u32 = 240;
 struct OV { @builtin(position) pos: vec4f, @location(0) wp: vec3f };
 @vertex fn vs(@builtin(vertex_index) i: u32) -> OV {
+  // while big waves run: fine rings as far as the water is simulated, then coarse ones to the horizon
+  if (U.sea.x > 0.0) {
+    let q = i / 6u; let k = i % 6u; let a = q % SA + select(0u, 1u, k == 1u || k == 2u || k == 4u); let r = q / SA + select(0u, 1u, k == 2u || k == 4u || k == 5u); let an = f32(a % SA) / f32(SA) * 2.0 * PI; let R = SL * 0.5;
+    let rr = select(R * exp(f32(r - min(r, SR)) * 0.27), R * pow(f32(r) / f32(SR), 1.25), r <= SR); let p = vec2f(cos(an), sin(an)) * rr;
+    var o: OV; o.wp = vec3f(p.x, select(0.0, textureSampleLevel(tE, sL, suv(p), 0.0).x * seaIn(p), r < SR), p.y); o.pos = U.vp * vec4f(o.wp, 1.0); return o;
+  }
   // polar disc: dense near the island, reaching the horizon
   let q = i / 6u; let k = i % 6u; let a = q % 96u; let r = q / 96u; let ox = select(0u, 1u, k == 1u || k == 2u || k == 4u); let oy = select(0u, 1u, k == 2u || k == 4u || k == 5u);
   let an = f32(a + ox) / 96.0 * 2.0 * PI; let rr = 0.0 + 26.0 * (exp(f32(r + oy) * 0.33) - 1.0);
@@ -229,20 +236,21 @@ struct OV { @builtin(position) pos: vec4f, @location(0) wp: vec3f };
 }
 @fragment fn fs(i: OV) -> @location(0) vec4f {
   let wp = i.wp; let V0 = U.cam.xyz - wp; let dist = length(V0); let V = V0 / dist; let uv = huv(wp.xz); let inside = all(abs(wp.xz) < vec2f(L * 0.495));
-  let bed = select(-1.2, textureSampleLevel(tN, sL, uv, 0.0).w, inside); let depth = max(-bed, 0.0);
+  let bed = select(-1.2, textureSampleLevel(tN, sL, uv, 0.0).w, inside); var wa = vec4f(0.0); if (U.sea.x > 0.0) { wa = textureSampleLevel(tE, sL, suv(wp.xz), 0.0) * seaIn(wp.xz); } let depth = max(wa.x - bed, 0.0);
   let ro2 = mat2x2f(0.819, 0.574, -0.574, 0.819); let w1 = textureSample(tOc, sA, wp.xz * 1.55); let w2 = textureSample(tOc, sA, (ro2 * wp.xz) * 0.62 + 0.3); let w3 = textureSample(tOc, sA, wp.xz * 7.3 + 0.7);
   let gust = textureSample(tNo, sR, vec3f(wp.xz * 0.055 + U.shock.zw * 0.002, 0.8)); let ws = vec3f(0.085, 0.060, 0.06 * smoothstep(4.0, 0.5, dist));
-  let calm = smoothstep(0.0, 0.12, depth); let sk = (0.35 + 0.65 * calm) * (0.7 + length(U.wind.xy) * 0.7) * (0.70 + 0.65 * smoothstep(0.25, 0.75, gust.z)); var sl = (w1.xy * ws.x + (w2.xy * ro2) * ws.y + w3.xy * ws.z) * sk;
+  let calm = smoothstep(0.0, 0.12, depth); let sk = (0.35 + 0.65 * calm) * (0.7 + length(U.wind.xy) * 0.7 + 0.45 * U.wav.w) * (0.70 + 0.65 * smoothstep(0.25, 0.75, gust.z)); var sl = (w1.xy * ws.x + (w2.xy * ro2) * ws.y + w3.xy * ws.z) * sk;
   // slope lost to filtering comes back as roughness: a wide glow far out instead of a mirror
   let lost = dot(ws * ws, max(vec3f(w1.a - dot(w1.xy, w1.xy), w2.a - dot(w2.xy, w2.xy), w3.a - dot(w3.xy, w3.xy)), vec3f(0.0))) * sk * sk;
-  // collapse tsunami + blast ring racing over the water
+  // blast ring racing over the water
   let rad = length(wp.xz - U.vent.xz); var foam = 0.0; var sk2 = 0.0;
-  if (U.coll.w > 0.0) { let x = (rad - U.coll.z) / 0.16; let g = exp(-x * x) * U.coll.w; sl += normalize(wp.xz) * x * g * 0.55; let fn1 = textureSampleLevel(tNo, sR, vec3f(wp.xz * 0.9, U.cam.w * 0.04), 0.0); foam += g * smoothstep(0.25, 0.7, fn1.x * 0.6 + fn1.z * 0.4) * 0.8; }
   if (U.shock.y > 0.0) { let x = (rad - U.shock.x) / 0.10; sl += normalize(wp.xz) * exp(-x * x) * U.shock.y * 0.16; }
   // the front crosses the water as a crisp line, and the wind behind it tears the surface white
   let wv = waveAt(wp.xz); if (U.wav.y > 0.004) { let x = (U.wav.x - rad) / 0.045; sl += normalize(wp.xz) * (x * exp(-x * x) * 0.42 * min(U.wav.y, 1.3) + 0.05 * wv.x); let fw = textureSampleLevel(tNo, sR, vec3f(wp.xz * 2.7, U.cam.w * 0.3), 0.0); foam += wv.y * 0.55 + min(wv.x, 1.0) * smoothstep(0.42, 0.66, fw.x * 0.5 + textureSampleLevel(tNo, sR, vec3f(wp.zx * 8.3 + fw.zw * 0.4, 0.4), 0.0).y * 0.5) * 0.7; sk2 += wv.x * 0.6; }
   // a vent under the sea: the water domes, boils, and turns pale green with ash
   let bw = U.bld.z * exp(-rad * rad / (0.30 + U.bld.y * U.bld.y * 1.3)); if (bw > 0.003) { let bn = textureSampleLevel(tNo, sR, vec3f(wp.xz * 1.6, U.cam.w * 0.16), 0.0); let b2 = textureSampleLevel(tNo, sR, vec3f(wp.xz * 5.1 + bn.zw * 0.3, U.cam.w * 0.30), 0.0); sl += (vec2f(bn.z, bn.w) - 0.5 + (b2.zw - 0.5) * 0.7) * bw * 0.85; foam += smoothstep(0.62, 0.95, bn.x * 0.55 + b2.x * 0.30 + bw * 0.55) * 0.9; }
+  // the big waves: their own slope, streaks down the front, and foam that breaks up into lace as it ages
+  if (U.sea.x > 0.0) { sl += wa.zw; let fa = textureSampleLevel(tNo, sR, vec3f(wp.xz * 1.3, U.cam.w * 0.05), 0.0); let fb = textureSampleLevel(tNo, sR, vec3f(wp.xz * 5.7 + (fa.zw - 0.5) * 0.5, U.cam.w * 0.09), 0.0); let lace = fa.x * 0.45 + fb.x * 0.40 + fb.y * 0.15; foam += smoothstep(0.80 - wa.y * 0.62, 1.00 - wa.y * 0.50, lace) * smoothstep(0.02, 0.25, wa.y) * (0.45 + 0.75 * wa.y); }
   var n = normalize(vec3f(-sl.x, 1.0, -sl.y)); let ndv = clamp(dot(n, V), 0.02, 1.0); n = normalize(n + V * 0.12 * smoothstep(0.14, 0.0, dot(n, V)));
   let F = 0.02 + 0.98 * pow(1.0 - ndv, 5.0) / (1.0 + 1.1 * smoothstep(0.25, 0.0, ndv)); var R = reflect(-V, n); R.y = abs(R.y) + 0.05 + 0.05 * smoothstep(2.0, 30.0, dist); R = normalize(R);
   let ps = plumeShade(wp); let sh = select(1.0, textureSampleLevel(tSh, sL, uv, 0.0).x, inside);
@@ -273,6 +281,8 @@ struct OV { @builtin(position) pos: vec4f, @location(0) wp: vec3f };
   let spec = glit * min(D, 60.0) * F * 0.35;
   let ex = exp(-depth * vec3f(26.0, 9.0, 6.5)); let sunin = U.sunc.rgb * sat(U.sun.y + 0.12) * ps.x * sh + U.amb.rgb * ps.y;
   var body = (vec3f(0.004, 0.022, 0.034) * (1.0 - ex) + vec3f(0.075, 0.095, 0.075) * ex) * sunin;
+  // a tall wave shows its shape: the side away from the sun is dark, and where the crest is thin the light comes through green
+  if (U.sea.x > 0.0) { let nb = normalize(vec3f(-wa.z, 1.0, -wa.w)); body *= clamp(1.0 + (dot(nb, U.sun.xyz) - U.sun.y) * 1.6 / (0.25 + max(U.sun.y, 0.0)), 0.25, 2.2); let thin = smoothstep(0.015, 0.09, wa.x) * smoothstep(0.05, 0.40, length(wa.zw)); body += vec3f(0.015, 0.105, 0.085) * thin * (U.sunc.rgb * sh * ps.x * (0.25 + 0.9 * pow(sat(dot(-V, U.sun.xyz)), 3.0)) + U.amb.rgb * 0.5); if (bed > -0.002) { body = mix(body, vec3f(0.085, 0.075, 0.058) * sunin, 0.7); } }
   body += glowAt(wp.xz, 0.0) * vec3f(0.35, 0.16, 0.06) * 0.7;
   // mud carried out by the rivers stains the water
   if (inside) { let mw = textureSampleLevel(tW, sL, uv, 0.0); let mk = textureSampleLevel(tNo, sR, vec3f(wp.xz * 0.8 - mw.zw * 0.3, U.cam.w * 0.02), 0.0); body = mix(body, vec3f(0.095, 0.078, 0.060) * sunin, smoothstep(0.00002, 0.0016, mw.x * (0.35 + 1.3 * mk.w)) * 0.85); }
@@ -280,7 +290,7 @@ struct OV { @builtin(position) pos: vec4f, @location(0) wp: vec3f };
   if (U.bld.y > 0.0) { let q = wp.xz - U.vent.xz; let cu = normalize(vec2f(0.8, 0.6)); let al = dot(q, cu); let ac = dot(q, vec2f(-cu.y, cu.x)); let sn = textureSampleLevel(tNo, sR, vec3f(wp.xz * 0.35 - cu * U.cam.w * 0.012, 0.3), 0.0); let le = max(al, -al * 2.4); let rr = 0.55 + 1.3 * U.bld.y; let k = exp(-sqr(length(vec2f(le * 0.42, ac * (1.0 - 0.10 * clamp(al, 0.0, 5.0)))) / rr + (sn.w - 0.5) * 1.3)); body = mix(body, mix(vec3f(0.075, 0.185, 0.150), vec3f(0.150, 0.165, 0.110), smoothstep(0.35, 0.95, k)) * sunin, sat(k * 1.1) * 0.85 * U.wld.z * max(U.bld.z, 0.35) * (1.0 - U.wld.w)); }
   // surf, boiling entry
   let sf = textureSample(tNo, sR, vec3f(wp.xz * 1.9, U.cam.w * 0.05)); let lap = sin(depth * 210.0 - U.cam.w * 1.7 + sf.w * 7.0) * 0.5 + 0.5;
-  foam += smoothstep(0.034, 0.002, depth + (sf.x - 0.4) * 0.02) * (0.35 + 0.65 * lap) * step(0.0001, depth); let boil = select(0.0, textureSampleLevel(tG, sL, uv, 2.0).a, inside); foam += smoothstep(0.02, 0.3, boil) * smoothstep(0.35, 0.6, sf.x);
+  foam += smoothstep(0.034, 0.002, depth + (sf.x - 0.4) * 0.02) * (0.35 + 0.65 * lap) * step(0.0001, depth) * select(1.0, 0.45, bed > 0.0); let boil = select(0.0, textureSampleLevel(tG, sL, uv, 2.0).a, inside); foam += smoothstep(0.02, 0.3, boil) * smoothstep(0.35, 0.6, sf.x);
   // rain rings, and the slap of a steam blast
   if (U.mouse.w > 0.02 && dist < 0.5) { let rq = wp.xz * 900.0; let rc2 = vec2i(floor(rq)); let rh = h3(vec3u(bitcast<vec2u>(rc2 + 32768), u32(U.cam.w * 3.0 + h2i(rc2, 3u).x * 3.0))); let ra = fract(U.cam.w * 3.0 + h2i(rc2, 3u).x * 3.0); let rd2 = length(fract(rq) - 0.3 - rh.xy * 0.4); foam += step(rh.z, U.mouse.w * 0.9) * smoothstep(0.07, 0.0, abs(rd2 - ra * 0.3)) * (1.0 - ra) * 0.30 * smoothstep(0.35, 0.08, dist); }
   if (U.lit.z > 0.0) { let le = length(wp.xz - U.lit.xy); foam += exp(-le * le * 55.0) * U.lit.z * smoothstep(0.35, 0.65, sf.x) * 1.2; }
@@ -345,7 +355,8 @@ fn sail(m: vec4f, q: vec4f, back: f32) -> vec4f {
   let t = max(U.town.x - q.x, 0.0); let s = max(0.019 * t * t / (t + 5.0) - back, 0.0); let O = normalize(TOWNC); let S = vec2f(-O.y, O.x); let turn = smoothstep(0.0, 0.10, s); let h0 = vec2f(cos(m.z), sin(m.z)); let g = s * s / (s + 0.7);
   let d = normalize(O * 1.0 + S * q.y * 0.9 * (1.0 - 0.49 / ((s + 0.7) * (s + 0.7)))); return vec4f(m.xy + (O * s + S * q.y * 0.9 * g), normalize(mix(h0, d, turn) + 1e-5));
 }
-fn swell(xz: vec2f) -> f32 { let r = length(xz - U.vent.xz) - U.coll.z; return sin(U.cam.w * 1.1 + dot(xz, vec2f(61.0, 47.0))) * 0.00022 * (1.0 + length(U.wind.xy) + U.town.z * 2.0) + exp(-r * r * 30.0) * U.coll.w * 0.0008; }
+fn swell(xz: vec2f) -> f32 { return sin(U.cam.w * 1.1 + dot(xz, vec2f(61.0, 47.0))) * 0.00022 * (1.0 + length(U.wind.xy) + U.town.z * 2.0); }
+fn bigSea(xz: vec2f) -> f32 { return select(0.0, textureSampleLevel(tE, sL, suv(xz), 0.0).x * seaIn(xz), U.sea.x > 0.0); }
 `;
 export const PROPDRAW = PROPC + TOWNL + /* wgsl */`
 override KIND: u32 = 0u;
@@ -356,7 +367,9 @@ struct PV { @builtin(position) pos: vec4f, @location(0) wp: vec3f, @location(1) 
     if (v.p.w > 0.5) { let g = textureSampleLevel(tN, sL, huv(v.a.xy), 0.0).w; if (g < 0.002) { return o; } p.y += g; let B = textureSampleLevel(tB, sL, huv(v.a.xy), 0.0); ash = B.y; let sc = smoothstep(0.25, 0.6, B.x); c = vec4f(mix(c.rgb, vec3f(0.018), sc), c.w); glow *= 1.0 - sc; }
   } else if (KIND == 1u) {
     let m = inst[k * 2u]; let q = inst[k * 2u + 1u]; let w = sail(m, q, 0.0); let s = sin(U.cam.w * 1.3 + q.w) * 0.05 + waveAt(w.xy).x * sin((U.wav.x - length(w.xy - U.vent.xz)) * 9.0) * 0.45; let pt = cos(U.cam.w * 0.9 + q.w) * 0.025; if (distance(w.xy, TOWNC) > 11.0) { return o; }
-    var l = p * q.z * 1.25; l = vec3f(l.x, l.y + l.x * pt + l.z * s, l.z - l.y * s); let ta = PI * (0.5 - 0.5 * U.lit.w) * smoothstep(q.x + 10.0, q.x + 17.0, U.town.x); let dir = vec2f(w.z * cos(ta) - w.w * sin(ta), w.z * sin(ta) + w.w * cos(ta)); p = vec3f(w.x + l.x * dir.x - l.z * dir.y, l.y + swell(w.xy), w.y + l.x * dir.y + l.z * dir.x); n = vec3f(n.x * dir.x - n.z * dir.y, n.y, n.x * dir.y + n.z * dir.x); sd = m.w;
+    // when the sea draws back, the boats sit on the harbour floor
+    var float = swell(w.xy); if (U.sea.x > 0.0) { float = max(float + bigSea(w.xy), textureSampleLevel(tN, sL, huv(w.xy), 0.0).w + 0.0009 * q.z * 1.25); }
+    var l = p * q.z * 1.25; l = vec3f(l.x, l.y + l.x * pt + l.z * s, l.z - l.y * s); let ta = PI * (0.5 - 0.5 * U.lit.w) * smoothstep(q.x + 10.0, q.x + 17.0, U.town.x); let dir = vec2f(w.z * cos(ta) - w.w * sin(ta), w.z * sin(ta) + w.w * cos(ta)); p = vec3f(w.x + l.x * dir.x - l.z * dir.y, l.y + float, w.y + l.x * dir.y + l.z * dir.x); n = vec3f(n.x * dir.x - n.z * dir.y, n.y, n.x * dir.y + n.z * dir.x); sd = m.w;
     if (c.x > 0.99 && c.z > 0.99) { c = vec4f(select(select(vec3f(0.55, 0.53, 0.48), vec3f(0.06, 0.13, 0.24), sd > 0.35), vec3f(0.36, 0.05, 0.03), sd > 0.7), 0.0); }
   } else {
     let m = inst[k * 2u]; let q = inst[k * 2u + 1u]; let uv = huv(m.xy); let g = textureSampleLevel(tN, sL, uv, 0.0); let L0 = textureSampleLevel(tL, sL, uv, 0.0); let B = textureSampleLevel(tB, sL, uv, 0.0); if (g.w < 0.010 || length(g.xy) > 0.62 || L0.x > 0.0015) { return o; }
@@ -387,7 +400,7 @@ export const WAKE = PROPC + /* wgsl */`
 struct WV { @builtin(position) pos: vec4f, @location(0) wp: vec3f, @location(1) q: vec3f };
 @vertex fn vs(@builtin(vertex_index) i: u32, @builtin(instance_index) k: u32) -> WV {
   var o: WV; o.pos = vec4f(0.0, 0.0, -1.0, 1.0); let m = inst[k * 2u]; let q = inst[k * 2u + 1u]; let t = U.town.x - q.x; if (t <= 0.3) { return o; } let e = i % 6u; let f = (f32(i / 6u) + select(0.0, 1.0, e == 1u || e == 2u || e == 4u)) / 14.0; let sd = select(-1.0, 1.0, e == 2u || e == 4u || e == 5u);
-  let sp = min(t / 8.0, 1.0); let bk = (f * 0.34 * sp - 0.006) * select(1.0, -1.0, U.lit.w < 0.0); let w = sail(m, q, bk); if (distance(w.xy, TOWNC) > 11.0) { return o; } let wd = (0.0022 + f * 0.020) * q.z; let p = w.xy + vec2f(-w.w, w.z) * sd * wd; o.wp = vec3f(p.x, 0.0004 + swell(w.xy) * 0.5, p.y); o.q = vec3f(sd, f, sp * abs(U.lit.w)); o.pos = U.vp * vec4f(o.wp, 1.0); return o;
+  let sp = min(t / 8.0, 1.0); let bk = (f * 0.34 * sp - 0.006) * select(1.0, -1.0, U.lit.w < 0.0); let w = sail(m, q, bk); if (distance(w.xy, TOWNC) > 11.0) { return o; } let wd = (0.0022 + f * 0.020) * q.z; let p = w.xy + vec2f(-w.w, w.z) * sd * wd; o.wp = vec3f(p.x, 0.0004 + swell(w.xy) * 0.5 + bigSea(p), p.y); o.q = vec3f(sd, f, sp * abs(U.lit.w)); o.pos = U.vp * vec4f(o.wp, 1.0); return o;
 }
 @fragment fn fs(i: WV) -> @location(0) vec4f {
   let n = textureSampleLevel(tNo, sR, vec3f(i.wp.xz * 34.0, U.cam.w * 0.05), 0.0); let e = abs(i.q.x); let arm = smoothstep(0.55, 0.88, e) * smoothstep(1.0, 0.92, e); let mid = smoothstep(0.55, 0.0, e) * smoothstep(0.35, 0.0, i.q.y);
@@ -498,8 +511,8 @@ fn craterG() -> f32 { return (U.er.x * 0.35 + U.pr.x * 0.012) * (1.0 - 0.93 * U.
   let offshore = smoothstep(U.wav.z - 0.3, U.wav.z + 0.5, U.wav.x); if (U.wav.y > 0.01 && offshore > 0.0) {
     let o = U.cam.xyz - vec3f(U.vent.x, 0.0, U.vent.z); let R = U.wav.x; let a = dot(r.xz, r.xz) + 1e-6; let b = dot(o.xz, r.xz); let c = dot(o.xz, o.xz) - R * R; let di = b * b - a * c;
     if (di > 0.0) { let sq = sqrt(di); for (var k = 0; k < 2; k++) { let t = (-b + sq * select(-1.0, 1.0, k == 1)) / a; if (t <= 0.02 || t > tm + 0.02) { continue; }
-      let p = U.cam.xyz + r * t; let hz = 0.10 + R * 0.030; if (p.y < 0.0 || p.y > hz * 4.0) { continue; } let q = p - vec3f(U.vent.x, 0.0, U.vent.z); let an = q.xz / R; let nn = textureSampleLevel(tNo, sR, vec3f(an * 1.9, p.y * 0.9 - R * 0.10), 0.0); let va = textureSampleLevel(tVo, sL, uv, 0.0).a; let vd = textureSampleLevel(tVd, sL, uv, 0.0).r;
-      let face = min(1.0 / max(abs(dot(normalize(q.xz), normalize(r.xz + 1e-6))), 0.16), 4.0); let den = exp(-p.y / hz * (0.7 + 1.6 * nn.x)) * smoothstep(0.16, 0.62, nn.w * 0.6 + nn.x * 0.4) * U.wav.y * 0.34 * offshore * face * mix(1.0, va, smoothstep(-0.2, 0.3, t - vd)) * smoothstep(0.02, 0.5, t);
+      let p = U.cam.xyz + r * t; let hz = 0.10 + R * 0.030; if ((p.y < 0.0 && (U.sea.x < 0.5 || t > tm)) || p.y > hz * 4.0) { continue; } /* with big waves about, the water can stand lower than usual */ let q = p - vec3f(U.vent.x, 0.0, U.vent.z); let an = q.xz / R; let nn = textureSampleLevel(tNo, sR, vec3f(an * 1.9, p.y * 0.9 - R * 0.10), 0.0); let va = textureSampleLevel(tVo, sL, uv, 0.0).a; let vd = textureSampleLevel(tVd, sL, uv, 0.0).r;
+      let face = min(1.0 / max(abs(dot(normalize(q.xz), normalize(r.xz + 1e-6))), 0.16), 4.0); let den = smoothstep(0.0, 0.7, sq / sqrt(a)) * exp(-max(p.y, 0.0) / hz * (0.7 + 1.6 * nn.x)) * smoothstep(0.16, 0.62, nn.w * 0.6 + nn.x * 0.4) * U.wav.y * 0.34 * offshore * face * mix(1.0, va, smoothstep(-0.2, 0.3, t - vd)) * smoothstep(0.02, 0.5, t);
       let al = 1.0 - exp(-den); mist = mist + (1.0 - mist.a) * al * vec4f(U.sunc.rgb * 0.24 + U.amb.rgb * 0.75 + vec3f(1.0, 0.4, 0.12) * craterG() * 0.02, 1.0); } }
   }
   // heat shimmer over the crater
