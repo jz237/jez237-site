@@ -52,16 +52,36 @@ function turned(tex){
   }
   return plate
 }
+// A common 0.31 mm module. Both pairs roll along the same line of
+// action. Back the tooth flanks off slightly for running clearance.
+export function tooth(teeth){
+  const pitch=teeth*.155,alpha=25*PI/180
+  const base=pitch*cos(alpha),tip=pitch+.274,root=pitch-.35
+  const flank=r=>{
+    const phi=Math.acos(Math.min(1,base/r))
+    return PI/(2*teeth)-.014/pitch+Math.tan(alpha)-alpha-(Math.tan(phi)-phi)
+  }
+  const to=Math.max(base,root+.067)
+  const side=[[flank(tip)-.025/tip,tip],[flank(tip-.017),tip-.017]]
+  for(let i=1;i<=7;i++){
+    const r=tip-.017+(to-tip+.017)*i/7
+    side.push([flank(r),r])
+  }
+  if(to>root+.074)side.push([flank(to)+.006/pitch,root+.067])
+  const a=side.at(-1)[0]
+  side.push([a+.017/pitch,root+.028],[a+.057/pitch,root+.003],[a+.076/pitch,root])
+  return [[0,tip],...side,[PI/teeth,root],...side.reverse().map(([angle,r])=>[TAU/teeth-angle,r])]
+}
+
 const shapes=new Map()
 function rim(teeth){
   if(shapes.has(teeth))return shapes.get(teeth)
-  // A common 0.31 mm module. The flanks meet at the pitch radius.
   const r=teeth*.155,inner=r*(teeth>16?.803:.59)
-  const p=[],tri=[],uv=[],tint=[],parts=teeth*10
+  const profile=tooth(teeth),count=profile.length
+  const p=[],tri=[],uv=[],tint=[],parts=teeth*count
   for(let k=0;k<parts;k++){
-    const sub=k%10
-    const theta=(Math.floor(k/10)+[0,.129,.202,.254,.332,.39,.61,.668,.746,.798][sub])*TAU/teeth
-    const R=r+[.294,.294,.181,.0,-.31,-.357,-.357,-.31,.0,.181][sub]
+    const [offset,R]=profile[k%count]
+    const theta=Math.floor(k/count)*TAU/teeth+offset
     const x=cos(theta),y=sin(theta)
     const rows=[[inner,-.147,.36],[R-.038,-.147,.49],[R,-.11,.76],[R,.11,.82],
       [R-.043,.16,1.17],[R-.068,.173,1],[inner+.055,.173,.984],[inner,.128,.847],[inner,-.147,.49]]
@@ -80,13 +100,16 @@ const wheel=(root,m,x,y,z,n,c,N)=>{
   b.add(rim(n),'turned',c,0,0,0)
   for(let j=0;j<N;j++){
     const a=TAU*j/N
-    const span=n<16?.94:.86
-    b.add('tile','turned',c,.458*r*cos(a),.458*r*sin(a),.03,r*span,Math.max(.245,r*.079),.228,0,0,a)
+    const span=(n<16?.671:.849)*r
+    b.add('tile','turned',c,.5*span*cos(a),.5*span*sin(a),.03,span,Math.max(.245,r*.079),.228,0,0,a)
   }
   const hub=Math.max(.53,.199*r)
   b.add('pipe_48','turned',c,0,0,.014,2*hub,.34,2*hub,PI/2)
   b.add('crown_48_0.04_6','turned',cream,0,0,.174,1.54*hub,1.54*hub,.748)
-  b.add('crown_96_0.007_5','turned',cream,0,0,.17,r*1.67,r*1.67,2)
+  // Keep the decorative line inside the root circle, including
+  // the smaller eleven-tooth pinion.
+  const line=n<16?r*1.384:r*1.666
+  b.add('crown_128_0.007_7','turned',cream,0,0,.17,line,line,2)
   b.flush(g,true)
   return g
 }

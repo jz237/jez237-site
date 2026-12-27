@@ -9,6 +9,39 @@ const sea='#165975',dusk='#0b273b',wake='#51a092',ivory='#fff0c1'
 // Rolled brass has long scratches and shorter, deeper pits. The positions
 // of both are fixed in the workpiece. With the lens down at the level of
 // the stamp they catch a moving edge of the sky independently of the ink.
+const engraved=`
+        // The stock is a scan, with a darker rim outside the useful metal.
+        // Fold its interior back at the edge. The tool marks and flakes
+        // live in millimetres even when this relief fills a 4K screen.
+        vec2 rolled=uvMetal*vec2(.033,.081)+vec2(.49,.557);
+        vec2 sheet=.046+.908*(1.-abs(fract(rolled*.5)*2.-1.));
+        float burnish=texture2D(lathed,sheet).r;
+        float track=uvMetal.y*22.13+.24*sin(2.58*uvMetal.x+.26*uvMetal.y)+.419*burnish;
+        float fade=1.-smoothstep(.24,.48,fwidth(track));
+        float score=sin(6.283185*track)*fade;
+        vec2 wire=uvMetal*.076+.361;
+        vec3 damage=texture2D(wear,wire).rgb;
+        vec3 patina=texture2D(seaAir,uvMetal*.043+.286).rgb;
+        float pit=smoothstep(.026,.41,patina.r);
+        float scratch=smoothstep(.073,.51,damage.r);
+        float tooth=clamp((burnish-.416)*1.42,-.33,.78);
+        diffuseColor.rgb*=clamp(.914+.497*tooth+.053*score-.221*pit+.272*scratch,.46,1.24);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.125,.197,.119),.29*pit*pit);
+        // Centred samples of the brushed finish give a continuous slope.
+        // Differencing 8-bit heights in adjacent screen pixels had a
+        // visible 2 x 2 staircase when the camera was this close.
+        float brush=texture2D(lathed,sheet+vec2(0.,.00113)).r-texture2D(lathed,sheet-vec2(0.,.00113)).r;
+        float cut=texture2D(wear,wire+vec2(.00098,0.)).r-texture2D(wear,wire-vec2(.00098,0.)).r;
+        float oxid=texture2D(seaAir,uvMetal*.043+.2874).r-texture2D(seaAir,uvMetal*.043+.2846).r;
+        vec2 slope=vec2(.243*cut,.721*brush+.033*fade*cos(6.283185*track))-.227*oxid;
+        slope=clamp(slope,vec2(-.227),vec2(.227));
+`
+const profileNormal=`
+        vec3 h=-dFdx(vViewPosition)*1000.,v=-dFdy(vViewPosition)*1000.;
+        vec3 dh=cross(v,normal),dv=cross(normal,h);
+        float jacobian=dot(h,dh);
+        vec3 relief=dh*dot(slope,dFdx(uvMetal))+dv*dot(slope,dFdy(uvMetal));
+        normal=normalize(normal-relief*sign(jacobian)/max(abs(jacobian),1.e-10));`
 function worn(m,tex,mm){
   m.envMapIntensity=.57
   m.customProgramCacheKey=()=>mm?'engraver':'plaque'
@@ -23,6 +56,7 @@ function worn(m,tex,mm){
       .replace('#include <color_fragment>',`
         #include <color_fragment>
         vec2 uvMetal=(mat2(.911,-.239,.239,.911)*strike.xy+vec2(.27,.14)*strike.z);
+        ${mm?engraved:`
         vec3 surface=texture2D(lathed,uvMetal*vec2(.027,.146)+.071).rgb;
         vec3 temper=texture2D(seaAir,uvMetal*.051+.612).rgb;
         vec3 scratches=texture2D(wear,uvMetal*.029+.541).rgb;
@@ -31,17 +65,18 @@ function worn(m,tex,mm){
         float scratch=smoothstep(.48,.96,scratches.r);
         diffuseColor.rgb*=clamp(.891+.453*tooth-.241*pit+.24*scratch+.174*scratches.g,.41,1.23);
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.093,.153,.093),.24*pit*pit);
-        float depth=.024*tooth+.079*scratch-.06*pit;`)
+        float depth=.024*tooth+.079*scratch-.06*pit;`}`)
       .replace('#include <roughnessmap_fragment>',`
         #include <roughnessmap_fragment>
         roughnessFactor=clamp(roughnessFactor+.141*pit-.068*tooth-.095*scratch,.195,.72);`)
       .replace('#include <normal_fragment_maps>',`
         #include <normal_fragment_maps>
+        ${mm?profileNormal:`
         vec3 h=-dFdx(vViewPosition)*1000.,v=-dFdy(vViewPosition)*1000.;
         vec3 dh=cross(v,normal),dv=cross(normal,h);
         float jacobian=dot(h,dh);
         vec3 slope=(dh*dFdx(depth)+dv*dFdy(depth))*sign(jacobian);
-        normal=normalize(normal-.67*slope/max(1.e-10,max(abs(jacobian),3.91*length(slope))));`)
+        normal=normalize(normal-.67*slope/max(1.e-10,max(abs(jacobian),3.91*length(slope))));`}`)
       .replace('#include <opaque_fragment>',`
         // Restrict the broad reflection under the lamp without clipping
         // the smaller specular marks on the cut edge of the relief.

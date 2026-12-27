@@ -40,7 +40,7 @@ export function pollinator(w,parent,point){
   const eye=compound(w)
   const b=new Bake({silk,shell,eye}),fur=nap(w,observer),r=seedRandom(11702)
   const black='#201a17'
-  const legs=(v,end,width=.32,tone=black)=>b.beam('shell',tone,v,end,width,'pipe_7')
+  const legs=(v,end,width=.32,tone=black)=>b.beam('shell',tone,v,end,width,'pipe_26')
   function jointed(start,end,r0,r1,coat=75,shade='#302119'){
     const along=t=>start.map((a,i)=>a+(end[i]-a)*t)
     // Broad tibia, rounded hinge and a thinner tarsal joint.
@@ -54,10 +54,10 @@ export function pollinator(w,parent,point){
       const cuff=.089*Math.exp(-(((t-.922)/.036)**2))
       outline.push([shape(t)*(1-cuff),length*t])
     }
-    const section=lathe(outline,w.detail.mobile?12:19)
+    const section=lathe(outline,w.detail.mobile?16:31)
     b.add(section,'shell',shade,...start,.972,1,1,rot)
     section.dispose()
-    b.add('orb_20_14','shell',shade,...end,r1*2.19,r1*2.21,r1*2.18)
+    b.add('orb_38_25','shell',shade,...end,r1*2.19,r1*2.21,r1*2.18)
     const u=new T.Vector3(0,0,1).cross(dir).normalize(),v=dir.clone().cross(u)
     for(let i=0;i<coat*1.82;i++){
       const q=r(),a=2*PI*r(),n=u.clone().multiplyScalar(sin(a)).addScaledVector(v,cos(a))
@@ -68,7 +68,7 @@ export function pollinator(w,parent,point){
     }
   }
   // Head, thorax and segmented abdomen.
-  b.add('orb_28_16','silk',black,.12,0,0,4.6,4.7,4.6)
+  b.add('orb_97_68','shell',black,.12,0,0,4.6,4.7,4.6)
   b.add('orb_32_22','silk','#382517',4.13,.39,0,6.41,6.56,6.71)
   b.add('orb_36_24','silk','#181310',10.61,-.21,0,9.53,6.073,6.227)
   for(let i=0;i<7;i++){
@@ -83,13 +83,34 @@ export function pollinator(w,parent,point){
     const elbow=[-2.62,2.06,1.627*s]
     jointed([-.88,.9,s*.69],elbow,.143,.104,42)
     const antenna=t=>[-2.62-2.28*t,2.06-.41*t-.412*t*t+.178*sin(PI*t),s*(1.627+1.19*t+.136*sin(PI*t))]
-    for(let i=0;i<11;i++){
-      const t=i/11,girth=.097+.041*t*t
-      const tip=antenna(t+.0882)
-      legs(antenna(t),tip,2.*girth,'#30201a')
-      b.add('orb_12_8','shell','#573723',...tip,girth*2.057,girth*2.02,girth*1.96)
+    // Sweep one continuous surface over all eleven sections. Each has
+    // a collar and a recessed dark band where the next one hinges.
+    const rings=11*12,n=36,P=[],I=[],C=[]
+    for(let i=0;i<=rings;i++){
+      const t=i/rings,f=(i%12)/12
+      const dir=new T.Vector3(...antenna(t+.001)).sub(new T.Vector3(...antenna(t-.001))).normalize()
+      const a=new T.Vector3(0,1,0).cross(dir).normalize()
+      const c=dir.clone().cross(a)
+      const p=new T.Vector3(...antenna(t))
+      const groove=Math.exp(-(Math.min(f,1-f)**2)*124.)
+      const cuff=Math.exp(-((f-.786)**2)*103.)
+      const girth=(.097+.041*t*t)*(1.-.178*groove+.051*cuff)
+      for(let j=0;j<n;j++){
+        const angle=j*PI*2/n
+        const pt=p.clone().addScaledVector(a,girth*cos(angle)).addScaledVector(c,girth*sin(angle))
+        P.push(pt.x,pt.y,pt.z)
+        const value=.911-.67*groove+.88*cuff
+        C.push(value+.39*cuff,value,value-.132*cuff)
+        if(i){
+          const m=i*n+j,k=i*n+(j+1)%n
+          I.push(m-n,k-n,m,k-n,k,m)
+        }
+      }
     }
-    b.add('orb_16_10','shell',black,...antenna(1),.393,.302,.297,0,s*.56,.43)
+    const segments=dataGeo(P,null,null,C,I)
+    b.add(segments,'shell','#3e291f',0,0,0)
+    segments.dispose()
+    b.add('orb_36_24','shell',black,...antenna(1),.393,.302,.297,0,s*.56,.43)
     for(let j=0;j<3;j++){
       const x=2.401+1.9*j
       const knee=[x+2.52*j-2.71,-1.39+.43*j,s*3.56-.471]

@@ -83,6 +83,26 @@ export const bronze=`
    diffuseColor.rgb*=1.-.33*inspection*ringWear*(1.-smoothstep(.0,.0024,abs(r-.0933)));
    wearRoughness-=inspection*roundStock*(.06+.085*facets);
    wearRoughness+=inspection*(clamp(-cuts,-.076,.19)+nicks*.31+corrosion*.083-.061);
+   if(threadUv.y < -1.99){
+     // Concentric scoring from the mandrel, with small grains of
+     // tarnish. Angular coordinates wrap smoothly around the hole.
+     float lat=-2.-threadUv.y;
+     float az=6.2831853*threadUv.x;
+     vec2 roundUV=vec2(cos(az),sin(az))*(.281+.17*lat);
+     float rub=texture2D(engraving,vec2(.5+.26*sin(az),.155+.598*lat)).r;
+     float pit=textureLod(deposit,roundUV*1.86+.3,.62).r;
+     float film=texture2D(panel,roundUV*.63+.51).g;
+     float track=lat*88.+.063*sin(12.*az)+.018*sin(41.*az)+.154*rub;
+     float tool=sin(6.2831853*track)*falloff(track*2.);
+     float polish=exp(-abs(lat-.68)*9.);
+     float speck=clamp(pit*3.4,0.,.79);
+     // At this scale the original large-area relief swamps the roll.
+     // Keep its slow colour changes and replace the coarse normal.
+     height=.11*tool+.24*(rub-.42)-.23*speck+.155*film;
+     gain=.00000591;
+     wearRoughness=clamp(.004+.086*film+.097*speck-.144*polish+.022*tool,-.145,.19);
+     diffuseColor.rgb*=clamp(1.041+.066*tool+.21*film-.426*speck+.427*(rub-.397)+.084*polish,.57,1.28);
+   }
  }
 `
 export const paint=`

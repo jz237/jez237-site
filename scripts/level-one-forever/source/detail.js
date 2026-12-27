@@ -41,12 +41,15 @@ export class Detail {
   update(v,quality,scale){
     // On the crossing a buckle or air valve projects to a few pixels.
     // Keep the sea continuous, and restore all hardware before the lens
-    // reaches the keeper. High always retains the full geometry.
-    const reduced=!v.fixed&&v.zoom<1.61&&quality!=='fine'
+    // reaches the keeper. Keep the extra lens subdivisions for the
+    // inspection camera. High retains the original full running mesh.
+    const walking=!v.fixed&&v.zoom<1.61
+    const reduced=walking&&quality!=='fine'
     const oceanLow=reduced&&(quality==='light'||this.mobile||scale<.75)
-    if(this.reduced===reduced&&this.oceanLow===oceanLow)return
+    if(this.reduced===reduced&&this.oceanLow===oceanLow&&this.walking===walking)return
+    this.walking=walking
     this.reduced=reduced;this.oceanLow=oceanLow
-    for(const {object,fine,coarse,ocean} of this.variants)object.geometry=(ocean?oceanLow:reduced)?coarse:fine
+    for(const {object,fine,coarse,ocean} of this.variants)object.geometry=(ocean?oceanLow:reduced)?coarse:walking&&fine.travel?fine.travel:fine
     for(const item of this.hide)item.visible=!reduced
   }
   coast(scene){

@@ -13,8 +13,11 @@ export function prime(d,stage,rt){
   })
   r.shadowMap.autoUpdate=false
   r.setRenderTarget(scratch)
-  r.render(s,stage.camera)
   const detail=stage.detail
+  // Load the macro index as well as the two running indices. The
+  // first zoom should not have to upload a new mesh.
+  detail.update({zoom:8,fixed:true},'fine',1)
+  r.render(s,stage.camera)
   if(detail.variants.length){
     // Preload the lighter water grid as well as both grades of hardware.
     // The default desktop combination uses the fine grid and light fittings.

@@ -17,17 +17,46 @@ export function floss(pile,at,radius,amount,palette,random,loose=.37,span=1){
     line.fromArray(at(from+.0003)).sub(base.fromArray(at(from))).normalize()
     normal.set(0,1,0)
     if(abs(line.y)>.73)normal.set(0,0,1)
-    const up=normal.clone()
+    // Carry the same cross section along each free fibre. A fixed
+    // reference direction can flip as the curl doubles back on itself.
     const point=u=>{
       const t=Math.min(.99967,from+length*u),phase=spin+u*wiggle+.129*sin(8.*u+spin)
       base.fromArray(at(t))
       line.fromArray(at(t+.0003)).sub(base).normalize()
-      binormal.crossVectors(line,up).normalize()
+      binormal.crossVectors(line,normal).normalize()
       normal.crossVectors(binormal,line)
       const r=a+raise*sin(PI*u*(end?.46:1))
       return p.copy(base).addScaledVector(normal,cos(phase)*r).addScaledVector(binormal,sin(phase)*r).toArray()
     }
-    pile.sew(span>.5?13:10,point,.000012+random()*.000022,palette[Math.floor(random()*palette.length)],.046,3)
+    // Yarn.sew takes centre and half-step tangent samples. Visit them
+    // once, in increasing order, so the transported frame never rewinds.
+    const n=span>.5?(amount>12?21:12):amount>16?17:10
+    const trace=[]
+    for(let i=0;i<=2*n;i++)trace.push(point(i/(2*n)))
+    // A free tip springs back across an inside bend instead of
+    // following every corner of the much thicker strand underneath.
+    for(let pass=0;pass<3;pass++)for(let axis=0;axis<3;axis++){
+      let before=trace[0][axis]
+      for(let i=1;i<trace.length-1;i++){
+        const cur=trace[i][axis]
+        trace[i][axis]=.235*(before+trace[i+1][axis])+.53*cur
+        before=cur
+      }
+    }
+    if(end){
+      const m=Math.floor(n*.83),tip=trace[m],last=trace[2*n]
+      const d=V(...tip).sub(V(...trace[m-4])).normalize()
+      const reach=Math.min(radius*2.35,V(...tip).distanceTo(V(...last)))
+      for(let i=m+1;i<=2*n;i++){
+        const q=(i-m)/(2*n-m)
+        const curl=radius*(.24+.58*wiggle)*q*q
+        for(let k=0;k<3;k++){
+          const f=tip[k]+d.getComponent(k)*reach*q+normal.getComponent(k)*curl
+          trace[i][k]+=(f-trace[i][k])*smooth(q*1.87)
+        }
+      }
+    }
+    pile.sew(n,u=>trace[Math.round(u*2*n)],.0000084+random()*.0000138,palette[Math.floor(random()*palette.length)],.042,3)
   }
 }
 
@@ -56,7 +85,8 @@ export function mend(stage,body,sample,Yarn,course){
       return V(...sample(u,v,lift))
     })
     const loop=new T.CatmullRomCurve3(stitches),quality=reach<=3&&!stage.detail.mobile
-    const n=quality?62:32,cord=[[],[],[]]
+    const centre=quality&&reach<=2
+    const n=centre?102:quality?62:32,cord=[[],[],[]]
     const at=q=>loop.getPoint(Math.max(.0,Math.min(1,q))).toArray()
     const turns=1.847+rand()*.613
     const width=(.000706+.000091*rand())*(gold?1.04:1.)
@@ -70,7 +100,7 @@ export function mend(stage,body,sample,Yarn,course){
     for(const points of cord){
       const path=new T.CatmullRomCurve3(points),color=palette[Math.floor(rand()*palette.length)]
       const pick=f=>path.getPoint(Math.max(.0,Math.min(1,f))).toArray()
-      thread.sew(n,pick,width*1.121,color,.959,quality?11:6)
+      thread.sew(n,pick,width*1.121,color,.959,centre?17:quality?11:6)
       if(reach<5)floss(pile,pick,width*1.136,quality?26:5,gold?palette:[...palette,'#ff9b75','#efa577','#f26c42'],rand,.66,.82)
     }
   }

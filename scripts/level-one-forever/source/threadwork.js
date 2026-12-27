@@ -91,20 +91,23 @@ export class Yarn{
     this.uv=plied?[]:null
     this.rand=seedRandom(75351)
     this.idx=[];this.P=[];this.N=[];this.tint=[]
+    this.courses=[];this.radius=0
   }
   sew(n,at,width,ink,ends=.41,sides=4,pinched=false){
     const c=C(ink),old=V()
     const stride=this.uv?sides+1:sides
+    this.courses.push(this.P.length/3,n,sides,stride)
+    this.radius=Math.max(width,this.radius)
     let length=this.rand()*2
     if(this.uv)c.multiplyScalar(.83+.29*this.rand())
     course(n,at,(t,p,u,v,i)=>{
-      const waviness=this.uv?.972+.028*cos(length*78.)+.017*sin(length*31.):1
+      const waviness=this.uv?.991+.012*cos(length*36.)+.009*sin(length*17.):1
       const grip=pinched?smooth((Math.min(t,1-t)-.027)/.074):1
       const r=width*waviness*(pinched?.548+.452*grip:ends+(1-ends)*Math.min(1,5*t,5*(1-t)))
       const begin=this.P.length/3
       if(this.uv&&i)length+=old.distanceTo(p)/(width*tau)
       old.copy(p)
-      const shade=this.uv?(.92+.12*this.rand())*(.64+.36*Math.min(1,6*t,6*(1-t))):1
+      const shade=this.uv?(.948+.071*this.rand())*(.64+.36*Math.min(1,6*t,6*(1-t))):1
       for(let j=0;j<stride;j++){
         const a=tau*j/sides,x=cos(a),y=sin(a)
         const nx=u.x*x+v.x*y,ny=u.y*x+v.y*y,nz=u.z*x+v.z*y
@@ -140,7 +143,7 @@ export class Yarn{
         const a=Math.min(1,t)*n,k=Math.min(n-1,Math.floor(a)),f=a-k
         return path[k].map((p,d)=>p+(path[k+1][d]-p)*f)
       }
-      this.sew(n,strand,width*.928,['#c79352','#e2b974','#d9a762'][i],near?.694:.45,near?17:9,near)
+      this.sew(n,strand,width*.928,['#c79352','#e2b974','#d9a762'][i],near?.694:.45,near?26:9,near)
       if(!this.loose)this.loose=new Yarn()
       floss(this.loose,strand,width,near?47:13,['#ecbf80','#c09262','#f7d097','#81542c'],this.rand,.44,.217)
     }
@@ -149,9 +152,35 @@ export class Yarn{
     if(this.loose)this.loose.attach(w,parent,.82,subject,.42)
     const mat=new T.MeshStandardMaterial({vertexColors:true,roughness,metalness:.005})
     if(this.uv)threadFinish(mat,w.tex)
-    const o=mesh(parent,dataGeo(this.P,this.N,this.uv,this.tint,this.idx),mat)
+    const whole=this.idx.length
+    // One upload. The travelling lens can cross a long run of wool
+    // before an individual twist is visible. Join the very same strands
+    // with a lighter index, preserving their ends, dyes and UV seams.
+    if(whole>120000){
+      for(let k=0;k<this.courses.length;k+=4){
+        const start=this.courses[k],n=this.courses[k+1],sides=this.courses[k+2],stride=this.courses[k+3]
+        const along=this.uv?(n>=8?2:1):(n>=15?3:n>=6?2:1)
+        const around=sides>=7?2:1
+        for(let i=0;i<n;i+=along){
+          const a=start+stride*i,b=start+stride*Math.min(n,i+along)
+          for(let j=0;j<sides;j+=around){
+            const next=Math.min(sides,j+around)%stride
+            this.idx.push(a+j,a+next,b+j,a+next,b+next,b+j)
+          }
+        }
+      }
+    }
+    const travel=this.idx.length-whole,fineHeight=Math.max(.081,216*this.radius)
+    const shape=dataGeo(this.P,this.N,this.uv,this.tint,this.idx)
+    shape.setDrawRange(0,whole)
+    const o=mesh(parent,shape,mat)
     o.castShadow=false
-    w.dynamic.push((s,v)=>{o.visible=v.fixed&&v.height<range&&v.zoom>2.77&&s.era>3&&(!s.rise||v.subject===subject)})
+    w.dynamic.push((s,v)=>{
+      o.visible=v.fixed&&v.height<range&&v.zoom>2.77&&s.era>3&&(!s.rise||v.subject===subject)
+      if(!o.visible||!travel)return
+      if(!v.settled&&!v.compare&&!v.lighting&&v.height>fineHeight)shape.setDrawRange(whole,travel)
+      else shape.setDrawRange(0,whole)
+    })
     return o
   }
 }
@@ -223,23 +252,31 @@ export function rose(w,arm,side){
   for(let i=0;i<15;i++){
     const a=i*tau/15
     const turn=t=>polar(a+.41*t,.00074+.00516*t,.00448+.00192*sin(PI*t))
-    y.sew(14,turn,.000741,i%3?'#d96b27':'#fcad53',.34,8)
+    y.sew(25,turn,.000741,i%3?'#d96b27':'#fcad53',.34,12)
     floss(lint,turn,.00079,15,['#ee8328','#aa541a','#edb757','#f3aa68'],r)
   }
   for(let k=0;k<2;k++)for(let ply=0;ply<2;ply++){
     const edge=t=>polar(t*tau,.00613+k*.00109+.00029*sin(t*tau*23+ply*PI),
       .00547+.000246*cos(50.27*t)+.000317*cos(t*tau*23+ply*PI))
-    y.sew(232,edge,.000412,k?(ply?'#ffcf60':'#d9a042'):(ply?'#ae562a':'#783816'),1,8)
+    y.sew(288,edge,.000412,k?(ply?'#ffcf60':'#d9a042'):(ply?'#ae562a':'#783816'),1,8)
     floss(lint,edge,.000364,32,['#ffd781','#d06c2e','#c18549'],r)
   }
-  // A yellow French knot closes the centre. The ends pierce the backing
-  // below the bullion stitch instead of terminating in free space.
-  for(let q=0;q<2;q++){
-    const tie=t=>polar(t*tau*3.19+q*PI,.00012+.00123*sin(PI*t),
-      .0041+.00328*Math.pow(Math.max(0,sin(PI*t)),.56)+.00018*sin(52.*t))
-    y.sew(108,tie,.000419,q?'#ffca75':'#ffae32',.83,8)
-    floss(lint,tie,.000437,29,['#ffe68b','#e68e3a','#d2772d'],r)
+  // A single silk thread winds round a raised core. Sink both ends
+  // of the wrap and the core into the backing between the anchor stitches.
+  const knot=(along,across,h)=>[
+    along*.89443+across*.44721,-.074-along*.44721+across*.89443,side*(.128+h)]
+  const crown=t=>.00408+.00239*(1.-(2.*t-1.)**6)
+  const core=t=>knot((t-.5)*.00455,.00006*sin(t*5.),crown(t))
+  y.sew(46,core,.000521,'#da822b',.74,17)
+  const wrap=t=>{
+    const a=PI+tau*3*(t+.008*sin(2.*PI*t))
+    const x=(t-.5)*.00253+.00007*sin(1.98*a)
+    const taper=1.-.183*(2.*t-1.)**4
+    const settle=.00134*(2.*t-1.)**8
+    return knot(x,.000833*taper*sin(a)+.00009*sin(t*7.),crown(x/.00455+.5)+.000886*taper*cos(a)-settle)
   }
+  y.sew(204,wrap,.000399,'#ffce71',.34,21)
+  floss(lint,wrap,.000407,26,['#ffedae','#ec9838','#fccc66'],r,.61,.28)
   y.attach(w,arm,.69).castShadow=true
   lint.attach(w,arm,.86,1,.327)
 }

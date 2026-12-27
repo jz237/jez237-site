@@ -152,13 +152,34 @@ export function coatKit(w,body,bag){
 }
 // Rolled brass with a back washer, flared lip and a blackened throat.
 // The ferrule follows both the curve of the instep and the lateral taper.
-const ferrule=lathe([
+const rolledLip=[
   [.0079,-.0042],[.00849,-.00316],[.00868,-.0013],[.00857,-.00043],
   [.00831,.00014],[.00787,.00068],[.00768,.000752],[.00748,.00061],
   [.00728,.000794],[.00694,.00114],[.00642,.001345],[.00608,.00118],
   [.00576,.00076],[.00555,.00019],[.00553,-.0016],[.00556,-.0039]
-],88)
-const washer=lathe([[.0083,-.00295],[.00949,-.0025],[.00978,-.00185],[.00937,-.00128],[.0085,-.000916],[.0082,-.0019]],76)
+]
+// Keep the pressed profile round across a sensor-sized field of view.
+// The walking mesh gets a reduced index with just the original section.
+function rollLip(section,sides){
+  const edge=new T.CatmullRomCurve3(section.map(([x,y])=>V(x,y,0)))
+  const rows=sides*2,cols=3*(section.length-1)
+  const lip=lathe(edge.getPoints(cols).map(v=>[v.x,v.y]),rows)
+  const uv=lip.attributes.uv
+  // Reserve a separate strip in the alloy material for the rolled face.
+  for(let j=0;j<uv.count;j++)uv.setY(j,-2-uv.getY(j))
+  // The mass of a moving boot projects to a few pixels. Share
+  // positions with the original ring and keep its walking triangle count.
+  const stride=cols+1,walk=[]
+  for(let i=0;i<rows;i+=2)for(let j=0;j<cols;j+=3){
+    const n=i*stride+j,b=n+2*stride
+    walk.push(n,b,n+3,b+3,n+3,b)
+  }
+  lip.userData.walk=walk
+  lip.userData.grid=[cols,rows,3,8,true]
+  return lip
+}
+const ferrule=rollLip(rolledLip,88)
+const washer=rollLip([[.0083,-.00295],[.00949,-.0025],[.00978,-.00185],[.00937,-.00128],[.0085,-.000916],[.0082,-.0019]],76)
 function eyelet(b,t,z,point){
   const n=V(cos(1.039*t),sin(1.039*t),z*9.82).normalize() // axis of the throat
   const q=new T.Quaternion().setFromUnitVectors(up,n)

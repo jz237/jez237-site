@@ -79,6 +79,7 @@ export class Bake{
     const from=idx.length
     if(g.index)for(let j=0;j<g.index.count;j++)idx.push(offset+g.index.getX(j))
     else for(let j=0;j<P.count;j++)idx.push(offset+j)
+    if(g.userData.walk)(obj.travel??=[]).push([from,idx.length,offset,g.userData.walk])
     if(idx.length-from>=144){
       const outlineIndices=(geo==='tile'||geo==='cap')?outline(g,shape('cube')):g.underwater
       if(outlineIndices)(obj.spans??=[]).push([from,idx.length,offset,outlineIndices])
@@ -101,6 +102,7 @@ export class Bake{
   flush(parent,cast=true){
     for(const [key,obj] of this.parts){
       const g=dataGeo(obj.p,obj.n,obj.u,obj.c,obj.i)
+      if(obj.travel)g.travel=simplerIndex(g,obj.travel)
       if(obj.spans&&obj.i.length>=2200)g.underwaterShape=simplerIndex(g,obj.spans)
       let mat=this.m[key]||key
       const o=mesh(parent,g,mat);o.castShadow=cast&&!['lit','grass','ivy','spray','spruce','needles','sedge','poppy','pane'].includes(key);o.receiveShadow=cast
