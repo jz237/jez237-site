@@ -4,6 +4,411 @@
   "fallbackPolicy": "Use exact-day computer news when verified. If none exists, use same-week or same-month personal-computing items with confidence labels, then fall back to a wider world/business headline.",
   "issues": [
     {
+      "currentDate": "2026-12-28",
+      "historicDate": "1986-06-16",
+      "displayDate": "Week of June 16–22, 1986",
+      "edition": "Issue 203 - Weekly 1986 Computer & Culture Chronicle",
+      "sources": [
+        {
+          "title": "COMPUTE! #73 — Kennedy Approach for Commodore and Atari",
+          "url": "https://www.atarimagazines.com/compute/issue73/review_kennedy_approach.php",
+          "date": "1986-06"
+        },
+        {
+          "title": "COMPUTE! #73 — OnLine! for Amiga",
+          "url": "https://www.atarimagazines.com/compute/issue73/review_online.php",
+          "date": "1986-06"
+        },
+        {
+          "title": "COMPUTE! #73 — The Price of Telecomputing",
+          "url": "https://www.atarimagazines.com/compute/issue73/telecomputing_today.php",
+          "date": "1986-06"
+        },
+        {
+          "title": "COMPUTE! #73 — Mindwheel for Atari ST",
+          "url": "https://www.atarimagazines.com/compute/issue73/news_mind_game.php",
+          "date": "1986-06"
+        },
+        {
+          "title": "COMPUTE! #73 — The Changing Face of Printer Technology",
+          "url": "https://www.atarimagazines.com/compute/issue73/printer_technology.php",
+          "date": "1986-06"
+        },
+        {
+          "title": "COMPUTE! #73 — Atari Printer Trivia",
+          "url": "https://www.atarimagazines.com/compute/issue73/insight_atari.php",
+          "date": "1986-06"
+        },
+        {
+          "title": "COMPUTE! #73 — Commodore 64 Power Supply",
+          "url": "https://www.atarimagazines.com/compute/issue73/news_commodore_power_supply.php",
+          "date": "1986-06"
+        },
+        {
+          "title": "COMPUTE! #73 — More Games From Mindscape",
+          "url": "https://www.atarimagazines.com/compute/issue73/news_more_games.php",
+          "date": "1986-06"
+        },
+        {
+          "title": "The Numbers — Weekend Domestic Box Office",
+          "url": "https://www.the-numbers.com/box-office-chart/weekend/1986/06/20",
+          "date": "1986-06-20"
+        },
+        {
+          "title": "Los Angeles Times — Millions of Blacks Strike in S. Africa",
+          "url": "https://www.latimes.com/archives/la-xpm-1986-06-17-mn-11545-story.html",
+          "date": "1986-06-17"
+        },
+        {
+          "title": "The New York Times — All-American Basketball Star, Celtic Choice, Dies Suddenly",
+          "url": "https://www.nytimes.com/1986/06/20/obituaries/all-american-basketball-star-celtic-choice-dies-suddenly.html",
+          "date": "1986-06-20"
+        },
+        {
+          "title": "Billboard dated rock chart",
+          "url": "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-06-21/",
+          "date": "1986-06-21"
+        }
+      ],
+      "visualProfile": {
+        "tone": "Warm ivory 1986 newsprint with brick red and navy headings",
+        "motifs": [
+          "Period CRT with green air traffic radar pixels",
+          "Headset-wearing controller in a halftone photograph",
+          "Atari 520ST beside a game disk"
+        ],
+        "layout": "Dominant aviation game headline, boxed charts, compact world bulletin and dense ruled columns"
+      },
+      "layoutPlan": {
+        "leadPlacement": "Main headline above an air traffic control halftone and home computer inset",
+        "secondaryRail": "Boxed Top 5 lists, software and price columns, Soweto bulletin"
+      },
+      "sectionChrome": {
+        "primary": "brick red",
+        "secondary": "navy",
+        "texture": "Paper grain and slight ink bleed"
+      },
+      "masthead": {
+        "title": "Computer Chronicle",
+        "subtitle": "Issue 203 - Weekly 1986 Computer & Culture Chronicle",
+        "dateline": "Week of June 16–22, 1986",
+        "price": "75 cents"
+      },
+      "heroImage": {
+        "src": "media/computer-chronicle-gpt-image-2-week-1986-06-16.jpg",
+        "alt": "Computer Chronicle newspaper front page for June 16–22, 1986",
+        "caption": "Newspaper-style front page generated from structured Chronicle issue data.",
+        "confidence": "Generated visual based on verified structured issue data; webpage text and sources remain canonical"
+      },
+      "editorNote": "The biggest challenge on this week’s game shelf is getting everybody home safely.",
+      "morningLine": "Kennedy Approach fills the radar screen, Mindwheel reaches the ST, and the Amiga keeps a line open.",
+      "lead": {
+        "headline": "Kennedy Approach turns the home computer into an air-traffic control station",
+        "confidence": "same-month",
+        "sourceRefs": [
+          0
+        ],
+        "dek": "Ten minutes on duty, five cities to choose from and no room for crossed flight paths.",
+        "body": [
+          "Six flights are waiting to take off. Five more are inbound, and traffic is coming from opposite directions. That is the scene David and Robin Minnick set in their June COMPUTE! review of Kennedy Approach for Commodore and Atari computers.",
+          "The game puts the player on the ground rather than in the cockpit. Choose one of five U.S. cities and take a shift of roughly ten minutes. The job is to keep departures moving and bring arrivals in without letting one assignment get in the way of another.",
+          "The traffic grows harder to manage as the game progresses. The $34.95 price listed in the review buys a simulation in which a busy screen is not an invitation to shoot faster: it is a reason to think about which flight needs attention next."
+        ]
+      },
+      "stories": [
+        {
+          "headline": "Mindwheel comes to the Atari ST",
+          "dek": "Science-fiction interactive fiction reaches the 520ST.",
+          "body": [
+            "The June issue of COMPUTE! lists Mindwheel for the Atari 520ST at $44.95. The science-fiction adventure gives ST owners another choice on the text-game shelf.",
+            "The same notice lists versions for the IBM PC and PCjr, Apple II and Macintosh at the same price. Buyers still need to pick the edition for their machine, but the price tag stays put."
+          ],
+          "confidence": "same-month",
+          "sourceRefs": [
+            3
+          ]
+        },
+        {
+          "headline": "The Amiga keeps working while it dials out",
+          "dek": "OnLine! puts the terminal in a window of its own.",
+          "body": [
+            "Philip I. Nelson’s June review puts OnLine!, a $69.95 terminal package for the Amiga, through its paces. A modem connects over RS-232C; profiles and keyboard macros save some of the setup and typing that come with repeat calls.",
+            "The terminal can run in a separate window. Nelson also notes a wrinkle for callers downloading Amiga programs: padding from some XMODEM transfers can cause trouble with executables. The package supports HVP as another transfer option."
+          ],
+          "confidence": "same-month",
+          "sourceRefs": [
+            1
+          ]
+        },
+        {
+          "headline": "Home printers give letter quality a run for its money",
+          "dek": "Dot-matrix output is getting finer.",
+          "body": [
+            "In June’s COMPUTE!, Joan Rouleau describes newer dot-matrix models reaching as high as 300 dots per inch. She recalls a fast daisywheel advertised roughly five years earlier whose discounted price still approached $2,000.",
+            "Rouleau reports that 28 percent of home computers had a printer in 1983 and that the share was nearly twice as large in 1985. For shoppers, the comparison is no longer simply whether to buy a printer, but what kind of output they need."
+          ],
+          "confidence": "same-month",
+          "sourceRefs": [
+            4
+          ]
+        }
+      ],
+      "computerItems": [
+        {
+          "title": "Commodore 64 replacement power supply",
+          "summary": "June product notice lists short-circuit protection and $59.95 suggested retail.",
+          "sourceRefs": [
+            6
+          ],
+          "confidence": "same-month"
+        },
+        {
+          "title": "Dot-matrix printers",
+          "summary": "Some new models reach 300 dots per inch, according to June coverage.",
+          "sourceRefs": [
+            4
+          ],
+          "confidence": "same-month"
+        }
+      ],
+      "softwareList": [
+        {
+          "name": "OnLine!",
+          "detail": "Amiga serial terminal and file-transfer software.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            1
+          ]
+        },
+        {
+          "name": "Mindwheel",
+          "detail": "Science-fiction text adventure listed for the Atari 520ST.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            3
+          ]
+        }
+      ],
+      "storeShelves": [
+        {
+          "label": "Top 5 Computer Games — desk selections, not sales ranks",
+          "items": [
+            "Kennedy Approach",
+            "Mindwheel",
+            "Spell of Destruction",
+            "Infiltrator",
+            "Brian Bloodaxe"
+          ],
+          "sourceRefs": [
+            0,
+            3,
+            7
+          ]
+        },
+        {
+          "label": "Top 5 Movies — June 20–22 domestic box office",
+          "items": [
+            "The Karate Kid, Part II",
+            "Legal Eagles",
+            "Back to School",
+            "Top Gun",
+            "Ferris Bueller’s Day Off"
+          ],
+          "sourceRefs": [
+            8
+          ]
+        }
+      ],
+      "priceWatch": [
+        {
+          "item": "Kennedy Approach",
+          "price": "$34.95",
+          "note": "Magazine-listed price",
+          "confidence": "same-month",
+          "sourceRefs": [
+            0
+          ]
+        },
+        {
+          "item": "Mindwheel for the 520ST",
+          "price": "$44.95",
+          "note": "Magazine-listed price",
+          "confidence": "same-month",
+          "sourceRefs": [
+            3
+          ]
+        },
+        {
+          "item": "OnLine! for Amiga",
+          "price": "$69.95",
+          "note": "Magazine-listed price",
+          "confidence": "same-month",
+          "sourceRefs": [
+            1
+          ]
+        },
+        {
+          "item": "Commodore 64 power supply",
+          "price": "$59.95",
+          "note": "Suggested retail",
+          "confidence": "same-month",
+          "sourceRefs": [
+            6
+          ]
+        },
+        {
+          "item": "The WELL",
+          "price": "$2.00",
+          "note": "Reported hourly conferencing rate",
+          "confidence": "same-month",
+          "sourceRefs": [
+            2
+          ]
+        }
+      ],
+      "briefs": [
+        {
+          "headline": "Mindscape puts three games on one disk",
+          "summary": "Brian Bloodaxe, Revelation and QuoVadis share a $14.95 Commodore disk in the June product notice.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            7
+          ]
+        }
+      ],
+      "musicChart": [
+        {
+          "rank": 1,
+          "title": "Invisible Touch",
+          "artist": "Genesis",
+          "chart": "Billboard rock chart (currently labeled Mainstream Rock Airplay)",
+          "chartDate": "1986-06-21",
+          "sourceUrls": [
+            "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-06-21/"
+          ],
+          "confidence": "exact-date",
+          "sourceRefs": [
+            11
+          ]
+        },
+        {
+          "rank": 2,
+          "title": "Sledgehammer",
+          "artist": "Peter Gabriel",
+          "chart": "Billboard rock chart (currently labeled Mainstream Rock Airplay)",
+          "chartDate": "1986-06-21",
+          "sourceUrls": [
+            "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-06-21/"
+          ],
+          "confidence": "exact-date",
+          "sourceRefs": [
+            11
+          ]
+        },
+        {
+          "rank": 3,
+          "title": "Secret Separation",
+          "artist": "The Fixx",
+          "chart": "Billboard rock chart (currently labeled Mainstream Rock Airplay)",
+          "chartDate": "1986-06-21",
+          "sourceUrls": [
+            "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-06-21/"
+          ],
+          "confidence": "exact-date",
+          "sourceRefs": [
+            11
+          ]
+        },
+        {
+          "rank": 4,
+          "title": "Touch And Go",
+          "artist": "Emerson, Lake & Powell",
+          "chart": "Billboard rock chart (currently labeled Mainstream Rock Airplay)",
+          "chartDate": "1986-06-21",
+          "sourceUrls": [
+            "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-06-21/"
+          ],
+          "confidence": "exact-date",
+          "sourceRefs": [
+            11
+          ]
+        },
+        {
+          "rank": 5,
+          "title": "When The Heart Rules The Mind",
+          "artist": "GTR",
+          "chart": "Billboard rock chart (currently labeled Mainstream Rock Airplay)",
+          "chartDate": "1986-06-21",
+          "sourceUrls": [
+            "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-06-21/"
+          ],
+          "confidence": "exact-date",
+          "sourceRefs": [
+            11
+          ]
+        }
+      ],
+      "periodAd": {
+        "headline": "Shelf card: Mindscape for Commodore",
+        "summary": "June’s COMPUTE! product notice lists Infiltrator and Spell of Destruction at $29.95 apiece.",
+        "tagline": "Infiltrator • Spell of Destruction",
+        "sourceRefs": [
+          7
+        ]
+      },
+      "market": {
+        "headline": "More home computers are getting printers",
+        "summary": "June’s COMPUTE! says printer ownership among home computer users in 1985 was nearly twice the 28 percent reported for 1983.",
+        "confidence": "same-month",
+        "sourceRefs": [
+          4
+        ]
+      },
+      "worldAnchor": {
+        "headline": "A mass strike marks the tenth anniversary of the Soweto uprising",
+        "summary": "The Los Angeles Times reported on June 17 that millions of Black South Africans joined the June 16 stayaway; in some areas the shutdown was reported to be 90 percent effective.",
+        "confidence": "exact-date",
+        "sourceRefs": [
+          9
+        ]
+      },
+      "bbsNote": {
+        "headline": "The modem is only the down payment",
+        "summary": "Arlan R. Levitan contrasts inexpensive home micros with recurring online bills; he estimates $40–$80 a month for regular information-service use and cites the WELL at $2 per hour.",
+        "posts": [
+          {
+            "topic": "Hourly access",
+            "platform": "The WELL",
+            "text": "June coverage lists conferencing at $2 per hour."
+          },
+          {
+            "topic": "Live chat",
+            "platform": "CompuServe CB",
+            "text": "The OnLine! reviewer uses CB as an example of real-time chat where separate keyboard input is useful."
+          }
+        ],
+        "sourceRefs": [
+          2,
+          1
+        ]
+      },
+      "curiosity": {
+        "headline": "Your Atari can tell its printers apart—sometimes",
+        "summary": "Bill Wilkinson notes that selected Atari printers answer to additional numbered devices.",
+        "detail": "On an 800XL, 65XE or 130XE it is possible to connect multiple printers and direct output by number, but the column warns that all still answer to P1:, so the default address is not a reliable selector.",
+        "sourceRefs": [
+          5
+        ]
+      },
+      "accuracyLedger": {
+        "items": [
+          "Computing coverage comes from the June issue of COMPUTE!, not verified launch dates for this week.",
+          "Game picks are desk selections, not sales ranks.",
+          "Rock chart dated June 21; movie rankings cover the June 20–22 domestic weekend."
+        ]
+      }
+    },
+    {
       "currentDate": "2026-12-27",
       "historicDate": "1986-06-09",
       "displayDate": "Week of June 9–15, 1986",
