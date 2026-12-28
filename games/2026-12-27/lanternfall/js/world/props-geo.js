@@ -112,6 +112,7 @@ const S = {
   mote() { const s = new Shape(), r = rng(8); s.prism(V(0, 0, 0), V(0, 1, 0), .5, .11, .09, { rnd: rng(9), tip: .7, k: .4, sides: 5 }); s.prism(V(0, 0, 0), V(0, -1, 0), .5, .11, .09, { rnd: rng(9), tip: .7, k: .4, sides: 5 }); return s; }
 };
 for (const k of ['cluster', 'druse', 'bowl', 'icicles', 'sheet', 'spars', 'blades', 'heartglass', 'mote']) { const f = S[k]; S[k] = seed => { const s = f(seed); s.axis = true; return s; }; }
+import { shapes as deepShapes } from './deep/shapes.js'; // pieces of the deeper hollows
 export const SHAPES = S;
 const cache = new Map();
-export function shape(name, seed = 1) { const k = name + seed; if (!cache.has(k)) cache.set(k, S[name](seed).build()); return cache.get(k); }
+export function shape(name, seed = 1) { const k = name + seed; if (!cache.has(k)) cache.set(k, (S[name] || deepShapes[name] || (console.warn('no growing shape called ' + name), S.druse))(seed).build()); return cache.get(k); }

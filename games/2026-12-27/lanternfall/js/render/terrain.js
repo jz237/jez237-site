@@ -1,6 +1,7 @@
 // Rock. Twelve surface kinds are baked on the graphics card at start-up into two texture arrays, then blended by slope, noise and damage.
 // Baked channels: A = height, tint, cavity, mineral vein; B = normal xy, roughness.
 import * as THREE from '../../vendor/three.module.min.js';
+import { LOOK, DEEP_GLSL } from '../world/deep/index.js';
 import { COMMON, FULLVERT } from './glsl.js';
 export const MATS = ['strata', 'geodeskin', 'crystalcut', 'moss', 'basalt', 'ash', 'ice', 'obsidian', 'pale', 'snow', 'filigree', 'gold'];
 const BAKE = /* glsl */`${COMMON}
@@ -42,9 +43,26 @@ export function bakeMaterials(renderer, size) {
 }
 export function terrainMaterial(gfx) {
   const m = gfx.gMaterial({
-    name: 'terrain', attributes: 'in vec4 aData;', varyings: 'vec4 vDat;', vertex: 'vDat=aData;', uniformsGLSL: 'uniform sampler2DArray tMatA,tMatB; uniform vec3 uKinds,uRockA,uRockB,uRockC,uCut; uniform vec4 uCover,uScars[24]; uniform vec2 uScarT[24]; uniform int uScarN; uniform float uVein; uniform vec4 uLiquid,uLampPos,uLampDir; uniform vec3 uLampCol; uniform vec4 uTide;',
-    uniforms: { tMatA: null, tMatB: null, uKinds: new THREE.Vector3(), uRockA: new THREE.Color(), uRockB: new THREE.Color(), uRockC: new THREE.Color(), uCover: new THREE.Vector4(), uCut: new THREE.Color(), uScars: { value: Array.from({ length: 24 }, () => new THREE.Vector4()) }, uScarT: { value: Array.from({ length: 24 }, () => new THREE.Vector2()) }, uScarN: 0, uVein: 1, uLiquid: gfx.U.uLiquid, uLampPos: gfx.U.uLampPos, uLampDir: gfx.U.uLampDir, uLampCol: gfx.U.uLampCol, uTide: gfx.U.uTide },
+    name: 'terrain', attributes: 'in vec4 aData;', varyings: 'vec4 vDat;', vertex: 'vDat=aData;', uniformsGLSL: 'uniform sampler2DArray tMatA,tMatB; uniform vec3 uKinds,uRockA,uRockB,uRockC,uCut; uniform vec4 uCover,uScars[24]; uniform vec2 uScarT[24]; uniform int uScarN; uniform float uVein; uniform vec4 uLiquid,uLampPos,uLampDir; uniform vec3 uLampCol; uniform vec4 uTide; uniform sampler2D tRooms;',
+    uniforms: { tMatA: null, tMatB: null, uKinds: new THREE.Vector3(), uRockA: new THREE.Color(), uRockB: new THREE.Color(), uRockC: new THREE.Color(), uCover: new THREE.Vector4(), uCut: new THREE.Color(), uScars: { value: Array.from({ length: 24 }, () => new THREE.Vector4()) }, uScarT: { value: Array.from({ length: 24 }, () => new THREE.Vector2()) }, uScarN: 0, uVein: 1, uLiquid: gfx.U.uLiquid, uLampPos: gfx.U.uLampPos, uLampDir: gfx.U.uLampDir, uLampCol: gfx.U.uLampCol, uTide: gfx.U.uTide, tRooms: null },
     head: /* glsl */`
+#if ROOMS==1
+// Rooms with a character: every vertex knows its room (vDat.w) and how much it belongs to it (vDat.z), so a pixel only ever looks up one. From here on the old names mean the
+// blended values, which is why the rest of this shader, and every hollow's own surface, need not know about rooms.
+vec3 zKinds,zRockA,zRockB,zRockC,zCut,zGlow,zGlow2;vec4 zCover,zMore=vec4(1.,1.,1.,0.);float zVein,zBand=9.,zW=0.;
+void roomIn(vec3 p){zKinds=uKinds;zRockA=uRockA;zRockB=uRockB;zRockC=uRockC;zCut=uCut;zGlow=uGlow;zGlow2=uGlow2;zCover=uCover;zVein=uVein;float w=vDat.z;if(w<.02)return;
+ int z=int(vDat.w*255.+.5);if(w<.98)w=sat(w+(vnoise(p*.34)-.5)*2.6*w*(1.-w)*2.);w=smoothstep(.12,.88,w);zW=w;vec4 a=texelFetch(tRooms,ivec2(0,z),0),b=texelFetch(tRooms,ivec2(1,z),0),c=texelFetch(tRooms,ivec2(2,z),0),d=texelFetch(tRooms,ivec2(3,z),0),g=texelFetch(tRooms,ivec2(5,z),0),h=texelFetch(tRooms,ivec2(6,z),0);
+ zRockA=mix(uRockA,a.rgb,w);zRockB=mix(uRockB,b.rgb,w);zRockC=mix(uRockC,c.rgb,w);if(w>.5)zKinds=vec3(a.a,b.a,c.a);zCut=mix(uCut,d.rgb,w);zVein=mix(uVein,d.a,w);zCover=mix(uCover,texelFetch(tRooms,ivec2(4,z),0),w);zGlow=mix(uGlow,g.rgb,w);zGlow2=mix(uGlow2,h.rgb,w);zMore=mix(zMore,texelFetch(tRooms,ivec2(7,z),0),w);zBand=h.a;}
+#define uKinds zKinds
+#define uRockA zRockA
+#define uRockB zRockB
+#define uRockC zRockC
+#define uCut zCut
+#define uGlow zGlow
+#define uGlow2 zGlow2
+#define uCover zCover
+#define uVein zVein
+#endif
 void tri(vec3 p,vec3 n,vec3 w,float k,float sc,out vec4 A,out vec3 N,out float R){
  p*=sc; vec4 ax=texture(tMatA,vec3(p.zy,k)),ay=texture(tMatA,vec3(p.xz,k)),az=texture(tMatA,vec3(p.xy,k)); vec4 bx=texture(tMatB,vec3(p.zy,k)),by=texture(tMatB,vec3(p.xz,k)),bz=texture(tMatB,vec3(p.xy,k));
  vec3 q=w*(vec3(ax.r,ay.r,az.r)+.25); q=pow(q,vec3(2.)); q/=q.x+q.y+q.z+1e-5; A=ax*q.x+ay*q.y+az*q.z; vec2 tx=bx.xy*2.-1.,ty=by.xy*2.-1.,tz=bz.xy*2.-1.;
@@ -52,7 +70,11 @@ void tri(vec3 p,vec3 n,vec3 w,float k,float sc,out vec4 A,out vec3 N,out float R
 // Tiny mirrors set in the rock that wink as you move. Cells live in world space, so they stay put.
 float glint(vec3 p,vec3 n,vec3 V,float k,float dens){vec3 q=p*k,i=floor(q),f=fract(q)-.5;vec3 r=h33(i);if(r.x>dens)return 0.;vec3 o=(h33(i+7.7)-.5)*.6;float d=length(f-o);vec3 m=normalize(n*.9+(h33(i+3.1)-.5)*1.5);return smoothstep(.30,.0,d)*pow(sat(dot(m,V)),70.)*(.4+r.y);}`,
     surface: /* glsl */`
-vec3 n=normalize(vNrm),p=vPos; vec3 w=pow(abs(n),vec3(5.)); w/=w.x+w.y+w.z; float big=vfbm(p*.045),mid=vnoise(p*.21),open=vDat.x;
+vec3 n=normalize(vNrm),p=vPos;
+#if ROOMS==1
+roomIn(p);
+#endif
+vec3 w=pow(abs(n),vec3(5.)); w/=w.x+w.y+w.z; float big=vfbm(p*.045),mid=vnoise(p*.21),open=vDat.x;
 vec4 A,A2,M; vec3 N,N2,MN; float R,R2,MR; float grown=smoothstep(.34,.46,vDat.y)*smoothstep(.68,.56,vDat.y); float cut=smoothstep(.15,.6,vDat.y)*(1.-grown);
 tri(p,n,w,uKinds.x,.021,M,MN,MR); // the same rock at the scale of a room: great slabs and stains
 float up=smoothstep(.35,.85,n.y+(big-.5)*.8+(M.r-.5)*.4);
@@ -65,11 +87,18 @@ vec3 al=mix(uRockA,uRockB,sat(A.g*.8+(big-.42)*1.5+(M.g-.5)*.5)); float stain=sm
 #if BIOME==0
  float t=big*7.+p.y*.045+M.r*1.2; float ag=.5+.5*sin(t*6.283); ag=smoothstep(.15,.9,ag)*(.55+.45*sin(t*31.+A.r*2.)); stain=max(stain*.55,ag*smoothstep(.45,.65,vnoise(p*.026+3.)));
 #endif
+
+#if ROOMS==1
+ stain=mix(stain,smoothstep(.40,.60,.5+.5*sin((p.y+(big-.5)*9.+(M.r-.5)*1.5)*6.283/zBand)),zMore.w); // bold bands of the third rock
+#endif
 al=mix(al,uRockC*(.55+.7*A.g),stain*.8*(1.-cut)); al=mix(al,uCut*(.35+.65*A.g),cut*.85);
 float cav=mix(.40,1.,A.b); al*=cav*cav*(.45+.95*M.r)*(.62+.76*A.r)*mix(.55,1.1,smoothstep(.1,.75,open));
 s.metal=0.; s.sss=0.; s.rough=R; float glit=0.;
 // what settles on upward faces: dust, moss, ash, snow
 float cov=smoothstep(.42,.78,n.y+s.normal.y*.35+(A.r-.5)*.5+(mid-.5)*.5-.12)*uCover.w*(1.-cut); s.normal=normalize(mix(s.normal,n,cov*.55)); al=mix(al,uCover.rgb*(.7+.5*A.r),cov); s.rough=mix(s.rough,.92,cov);
+#if ROOMS==1
+ Surface sR=s; vec3 alR=al;
+#endif
 #if BIOME==0
  glit=.30+.5*m;
 #endif
@@ -87,11 +116,19 @@ float cov=smoothstep(.42,.78,n.y+s.normal.y*.35+(A.r-.5)*.5+(mid-.5)*.5-.12)*uCo
 #if BIOME==4
  float fil=smoothstep(.45,.70,A.g)*m*(1.-cut)*smoothstep(.50,.66,vnoise(p*.05+11.)+(M.r-.5)*.3)*step(9.5,uKinds.y); s.metal=max(fil,cut*.92); al=mix(al,vec3(1.,.66,.26)*(.7+.4*A.r),fil); s.rough=mix(s.rough,.22,fil); glit=.10;
 #endif
+${DEEP_GLSL}
+#if ROOMS==1
+ if(zMore.x<.99){float k=zMore.x; al=mix(alR,al,k);s.metal=mix(sR.metal,s.metal,k);s.rough=mix(sR.rough,s.rough,k);s.sss=mix(sR.sss,s.sss,k);s.emissive=mix(sR.emissive,s.emissive,k);s.normal=normalize(mix(sR.normal,s.normal,k));} glit*=zMore.y;
+#endif
 // water runs down the walls in streaks and pools in the hollows
 #if BIOME!=2
 float run0=vnoise(vec3(p.x*.55,p.y*.045,p.z*.55)+big*2.),wet=smoothstep(.56,.72,run0+(A.b-.5)*-.12)*smoothstep(.75,.2,abs(n.y))*smoothstep(.45,.62,vnoise(p*.05+9.)); wet=max(wet,smoothstep(.55,.72,vnoise(p*.07+19.))*smoothstep(.1,.6,n.y)*(1.-cov)*.9);
 #if BIOME==1
  wet=max(wet,smoothstep(5.,-1.,p.y-uLiquid.x)); float tide=smoothstep(1.6,.0,abs(p.y-uLiquid.x-1.2-A.r*1.2)); al=mix(al,uRockC*.6,tide*.6);
+#endif
+
+#if ROOMS==1
+ wet=min(1.,wet*zMore.z);
 #endif
  s.rough=mix(s.rough,.07+.10*A.r,wet*.85); s.normal=normalize(mix(s.normal,n,wet*.35)); al*=1.-.40*wet;
 #endif
@@ -110,11 +147,19 @@ if(uTide.w>0.){float td=distance(p,uTide.xyz)-uTide.w+(vnoise(p*.14+uTime*.4)-.5
 // rock that has just been blasted glows and cools
 if(uScarN>0){float heat=0.;for(int i=0;i<uScarN;i++){vec4 c=uScars[i];float a=uTime-uScarT[i].x;if(a>14.)continue;float d=distance(p,c.xyz)-c.w;heat+=uScarT[i].y*exp(-a*.42)*smoothstep(1.7,-.6,abs(d)-.4)*(.5+A.r);}
  heat*=.55+.9*vnoise(p*1.7+uTime*.15); s.emissive+=blackbody(min(heat,1.05))*1.5*(.35+A.r); s.albedo*=1.-.6*sat(heat);}
-`, defines: { BIOME: 0 }
+`, defines: { BIOME: 0, ROOMS: 0 }
   });
   m.uniforms.tMatA.value = gfx.baked.textures[0]; m.uniforms.tMatB.value = gfx.baked.textures[1]; return m;
 }
 export function setBiome(m, level) {
   const P = level.palette, u = m.uniforms; u.uKinds.value.set(...P.mats.map(k => MATS.indexOf(k))); u.uRockA.value.setRGB(...P.rockA); u.uRockB.value.setRGB(...P.rockB); u.uRockC.value.setRGB(...(P.rockC || P.rockB)); u.uCover.value.set(...(P.cover || [0, 0, 0, 0])); u.uCut.value.setRGB(...P.cut); u.uVein.value = P.vein ?? 1;
-  const b = { geode: 0, nave: 1, kiln: 2, rime: 3, heart: 4 }[level.sculpt] ?? 0; if (m.defines.BIOME !== b) { m.defines.BIOME = b; m.needsUpdate = true; }
+  const b = { geode: 0, nave: 1, kiln: 2, rime: 3, heart: 4 }[level.sculpt] ?? LOOK[level.sculpt]?.biome ?? 0, rooms = level.zones?.some(z => z.look) ? 1 : 0; if (m.defines.BIOME !== b || m.defines.ROOMS !== rooms) { m.defines.BIOME = b; m.defines.ROOMS = rooms; m.needsUpdate = true; }
+  u.tRooms.value?.dispose(); u.tRooms.value = rooms ? roomTexture(level.zones, P) : null;
+}
+// One row for each room: the palette it was given, and the hollow's own wherever it says nothing. own: how much of the hollow's special surface (agate, ice, moss...) is kept,
+// glint: sparkle, wet: running water, bands: broad stripes of the third rock, one every `band` metres
+export const lookOf = (z, P) => { const l = z.look || {}; return { rockA: P.rockA, rockB: P.rockB, rockC: P.rockC || P.rockB, cover: P.cover || [0, 0, 0, 0], cut: P.cut, glow: P.glow, glow2: P.glow2, vein: P.vein ?? 1, mats: P.mats, own: 1, glint: 1, wet: 1, bands: 0, band: 9, ...l }; };
+function roomTexture(zones, P) {
+  const d = new Float32Array(8 * 4 * zones.length); zones.forEach((z, i) => { const l = lookOf(z, P), k = l.mats.map(q => Math.max(0, MATS.indexOf(q))), o = i * 32; d.set([...l.rockA, k[0], ...l.rockB, k[1], ...l.rockC, k[2], ...l.cut, l.vein, ...l.cover, ...l.glow, 0, ...l.glow2, l.band, l.own, l.glint, l.wet, l.bands], o); });
+  const t = new THREE.DataTexture(d, 8, zones.length, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t;
 }

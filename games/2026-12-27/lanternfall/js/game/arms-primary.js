@@ -131,7 +131,7 @@ export function create(kit) {
   function loose() {
     const best = perfect(), d = clamp(bowAge / FULL), over = clamp((bowAge - 1.7) / 2), price = cost(lerp(2, 8, d)); bowAge = 0; bowT = .2; twang = 1; stat(false, 1); P.light = Math.max(0, P.light - price); if (best) P.refuel(price * .8);
     const s = { pos: v3(), dir: v3(), off: v3(), host: null, mode: 0, age: 0, run: 0, d, best, speed: lerp(130, 300, d), dmg: best ? 180 : lerp(22, 130, Math.pow(d, 1.5)), k: 1, seen: [], hit: false, carry: null, n: v3(), check: rnd() * .3, flash: 1, trail: null }; muzzle(0, -.50, 2.2, s.pos); s.dir.subVectors(AIM, s.pos).normalize(); if (over > 0) s.dir.addScaledVector(P.right, (rnd() - .5) * .05 * over).addScaledVector(P.up, (rnd() - .5) * .05 * over).normalize();
-    s.trail = G.fx.trail?.(TB, best ? .42 : .14 + .14 * d, best ? 46 : 16 + 16 * d, best ? .55 : .3); spears.push(s); snd('tidebow', { gain: .45 + .55 * d, rate: 1.25 - .25 * d }); if (best) { snd('tidebow-perfect', { gain: 1 }); G.fx.ring?.(A.copy(s.pos).addScaledVector(s.dir, 9), s.dir, TB, 2.6, .26); gfx.shock(A, 12, .03 * kit.calm(), .3); }
+    s.trail = G.fx.trail?.(TB, best ? .42 : .14 + .14 * d, best ? 46 : 16 + 16 * d, best ? .55 : .3); spears.push(s); if (best) kit.T.bow(s); snd('tidebow', { gain: .45 + .55 * d, rate: 1.25 - .25 * d }); if (best) { snd('tidebow-perfect', { gain: 1 }); G.fx.ring?.(A.copy(s.pos).addScaledVector(s.dir, 9), s.dir, TB, 2.6, .26); gfx.shock(A, 12, .03 * kit.calm(), .3); }
     P.recoil = Math.min(1, P.recoil + .25 + .5 * d); P.kick.addScaledVector(P.fwd, -.05 - .16 * d); P.vel.addScaledVector(P.fwd, -2.5 * d); spark(GLOW.star, M.set(0, -.5, 2.6), TB, .55 + .65 * d, .11, .8, true); G.fx.sparks(s.pos, s.dir, 4 + 14 * d, { color: TB, speed: 34, spread: .10, life: .3, size: .035 }); gfx.addLight(s.pos, TB, 120 * d, 20);
   }
   function drawBow() {
@@ -181,17 +181,17 @@ export function create(kit) {
   const rings = [], HC = kit.def('halo').color, PRICE = 7, RINGS = 3; let throwT = 0, side = 1, streak = 0, streakT = 0, holdK = 0, haloWas = false; const slots = [0, 0, 0];
   const halo = {
     fire(dt, ticked, first) {
-      stat(ticked); if (first && rings.length >= RINGS) { for (const r of rings) if (!r.back) { r.back = true; r.call = 1; } snd('halo', { gain: .5, rate: 1.5 }); G.fx.ring?.(muzzle(0, -.4, 3, A), P.fwd, HC, 2.4, .3); throwT = .3; return; }
-      if (throwT <= 0 && rings.length < RINGS && pay(PRICE)) { throwT = .24; hurl(); }
+      stat(ticked); if (first && rings.length + kit.T.blades.length >= RINGS) { for (const r of rings) if (!r.back) { r.back = true; r.call = 1; } snd('halo', { gain: .5, rate: 1.5 }); G.fx.ring?.(muzzle(0, -.4, 3, A), P.fwd, HC, 2.4, .3); throwT = .3; return; }
+      if (throwT <= 0 && rings.length + kit.T.blades.length < RINGS && pay(PRICE)) { throwT = .24; hurl(); }
     },
-    cancel() { },
+    release() { kit.T.letFly(); }, cancel() { },
     step(dt) {
-      lean('halo', PRICE, rings.length > 0); throwT -= dt; if (streak && (streakT -= dt) <= 0) streak = 0; holdK = damp(holdK, current('halo') && live() ? 1 : 0, 9, dt); stepRings(dt); if (holdK > .03) holster(dt);
+      lean('halo', PRICE, rings.length + kit.T.blades.length > 0); throwT -= dt; if (streak && (streakT -= dt) <= 0) streak = 0; holdK = damp(holdK, current('halo') && live() ? 1 : 0, 9, dt); stepRings(dt); if (holdK > .03) holster(dt);
     },
     clear() { for (const r of rings) r.trail?.end?.(); rings.length = 0; streak = streakT = 0; }
   };
-  function hurl() {
-    side = -side; const r = { pos: v3(), dir: v3(), n: v3(), pre: v3(), age: 0, bounce: 0, back: false, call: 0, spin: rnd() * 6, scan: 0, prey: null, blocked: 0, ghost: 0, hit: [], when: [], landed: false, flash: 1, trail: G.fx.trail?.(HC, .34, 20, .35) }; muzzle(side * .55, -.7, 2, r.pos); r.dir.subVectors(AIM, r.pos).normalize(); r.n.copy(P.up).addScaledVector(P.right, side * .55).normalize(); rings.push(r); stat(false, 1);
+  function hurl(from) {
+    side = -side; const r = { pos: v3(), dir: v3(), n: v3(), pre: v3(), age: 0, bounce: 0, back: false, call: 0, spin: rnd() * 6, scan: 0, prey: null, blocked: 0, ghost: 0, hit: [], when: [], landed: false, flash: 1, trail: G.fx.trail?.(HC, .34, 20, .35) }; if (from) r.pos.copy(from); else muzzle(side * .55, -.7, 2, r.pos); r.dir.subVectors(AIM, r.pos).normalize(); r.n.copy(P.up).addScaledVector(P.right, side * .55).normalize(); rings.push(r); stat(false, 1);
     snd('halo', { gain: .9, rate: .94 + rnd() * .12 }); P.recoil = Math.min(1, P.recoil + .3); P.kick.addScaledVector(P.right, -side * .06).addScaledVector(P.fwd, -.05); spark(GLOW.star, M.set(side * .55, -.7, 1.9), HC, .8, .1, .8, true);
   }
   // The nearest machine it has not just cut, roughly ahead
@@ -207,7 +207,7 @@ export function create(kit) {
         r.age += dt; r.spin += dt * 26; r.flash = Math.max(0, r.flash - dt * 5); if (r.age > 1.35) r.back = true; E.subVectors(P.pos, r.pos); const home = E.length(); E.divideScalar(home || 1); let speed = 66;
         if (r.back) { // coming home: round corners if it can, through the rock as pale light if it cannot
           const see = home < 6 || world.clear(r.pos, P.pos, .1); r.blocked = see ? Math.max(0, r.blocked - dt * 3) : r.blocked + dt; if (r.blocked > .45 || r.age > 4) r.ghost = 1; else if (see && world.sd(r.pos.x, r.pos.y, r.pos.z) > .6) r.ghost = 0; speed = (r.call ? 92 : 74) + P.speed * .6; steer(r.dir, E, r.ghost ? 14 : 6 + r.age * 2.4, dt);
-          if (home < 3.4 || home < 9 && r.dir.dot(E) < -.2 && r.age > 2.2) { streak = Math.min(5, streak + 1); streakT = 4.5; P.refuel(cost(PRICE) * .7); snd('halo-catch', { gain: .8, rate: pitch(NOTES[streak - 1]) }); muzzle(0, -.55, 2.4, A); spark(GLOW.star, M.set(0, -.6, 2.2), HC, 1.3, .16, .8, true); G.fx.burst(A, HC, 8, 5, { life: .4 }); P.kick.addScaledVector(r.dir, .05); throwT = Math.min(throwT, .08); gone = true; }
+          if (home < 3.4 || home < 9 && r.dir.dot(E) < -.2 && r.age > 2.2) { streak = Math.min(5, streak + 1); streakT = 4.5; if (!kit.T.keep(hurl)) P.refuel(cost(PRICE) * .7); snd('halo-catch', { gain: .8, rate: pitch(NOTES[streak - 1]) }); muzzle(0, -.55, 2.4, A); spark(GLOW.star, M.set(0, -.6, 2.2), HC, 1.3, .16, .8, true); G.fx.burst(A, HC, 8, 5, { life: .4 }); P.kick.addScaledVector(r.dir, .05); throwT = Math.min(throwT, .08); gone = true; }
         } else { if ((r.scan -= dt) <= 0) { r.scan = .09; r.prey = prey(r, 26, .72); } if (r.prey?.alive) steer(r.dir, A.subVectors(r.prey.pos, r.pos).normalize(), 2.4, dt); }
         let step = speed * dt; if (!gone) {
           let d = step, met = 0; if (!r.ghost) { const h = world.raycast(r.pos, r.dir, step, .45); if (h >= 0) { d = h; met = 1; world.normal(A.copy(r.pos).addScaledVector(r.dir, h), N); } const q = kit.props(r.pos, r.dir, d, .5, 1.5); if (q.d >= 0) { N.copy(q.n); const g = glassAt(B.copy(r.pos).addScaledVector(r.dir, q.d + .6)); if (!g || strike(g, 34, B, r.dir, 'halo') !== 'dead') { d = q.d; met = 2; } } }
@@ -224,10 +224,10 @@ export function create(kit) {
       A.subVectors(r.dir, r.pre); r.pre.copy(r.dir); if (dt > 0 && A.lengthSq() < .2) r.n.addScaledVector(A, -Math.min(1, dt * 60) * 3); r.n.addScaledVector(r.dir, -r.n.dot(r.dir)); if (r.n.lengthSq() < .01) r.n.crossVectors(r.dir, X); r.n.normalize(); const k = (r.ghost ? .4 : 1) * (1 + r.flash * .8), s = 1.12 + .05 * streak; N.copy(r.n).addScaledVector(r.dir, -.75).normalize(); /* leaning back, so that it reads as a ring from behind */ poseRing(r.pos, N, r.spin, s, k * 1.5); blur.put(r.pos, N, 1.42 * s, -r.spin, HC, k * (.9 + .12 * streak)); glow.put(GLOW.soft, r.pos, r.pos, 2.5, HC, .30 * k); gfx.addLight(r.pos, HC, (85 + 14 * streak) * k, 20, i === 0);
     }
   }
-  const poseRing = (p, n, a, s, k) => { Q2.setFromUnitVectors(S.set(0, 0, 1), n).multiply(Q.setFromAxisAngle(S, a)); mRing.put(p, Q2, s, HC, k); };
+  const poseRing = (p, n, a, s, k) => { Q2.setFromUnitVectors(S.set(0, 0, 1), n).multiply(Q.setFromAxisAngle(S, a)); mRing.put(p, Q2, s, HC, k); }; kit.haloBlade = (p, n, a, s, k) => { poseRing(p, n, a, s, k * 1.5); blur.put(p, n, 1.42 * s, -a, HC, k); }; // tempers.js draws the ones that keep watch
   // Rings still aboard wait under the sights: what you see is what you may throw. Sparks round them count the streak
   function holster(dt) {
-    for (let i = 0; i < RINGS; i++) { slots[i] = damp(slots[i], i < RINGS - rings.length ? 1 : 0, 14, dt); const f = slots[i] * holdK; if (f < .04) continue; const ck = P.chaseK || 0, x = (i === 1 ? -1 : i === 2 ? 1 : 0) * (.50 + 1.9 * ck); A.copy(P.pos).addScaledVector(P.right, x).addScaledVector(P.up, -.74 + (i ? .03 : 0) - (1 - f) * .3 + ck * (i ? 2.2 : 3)).addScaledVector(P.fwd, 2.35 - 1.6 * ck); // seen from behind they ride above the wings
+    for (let i = 0; i < RINGS; i++) { slots[i] = damp(slots[i], i < RINGS - rings.length - kit.T.blades.length ? 1 : 0, 14, dt); const f = slots[i] * holdK; if (f < .04) continue; const ck = P.chaseK || 0, x = (i === 1 ? -1 : i === 2 ? 1 : 0) * (.50 + 1.9 * ck); A.copy(P.pos).addScaledVector(P.right, x).addScaledVector(P.up, -.74 + (i ? .03 : 0) - (1 - f) * .3 + ck * (i ? 2.2 : 3)).addScaledVector(P.fwd, 2.35 - 1.6 * ck); // seen from behind they ride above the wings
       N.copy(P.up).addScaledVector(P.fwd, -.75).addScaledVector(P.right, -x * .5).normalize(); poseRing(A, N, gfx.time * (2.4 + streak * 1.6) * (i & 1 ? -1 : 1) + i, .165 * f * (1 + 2 * ck), 1.0 + streak * .25); glow.put(GLOW.soft, A, A, .34, HC, .20 * f * (1 + .3 * streak)); }
     for (let i = 0; i < streak; i++) { const a = gfx.time * 2.6 + i * TAU / 5; A.copy(P.pos).addScaledVector(P.right, Math.cos(a) * .86).addScaledVector(P.up, -.70 + Math.sin(a) * .10).addScaledVector(P.fwd, 2.35 + Math.sin(a) * .3); glow.put(GLOW.soft, A, A, .15, HC, 1.5 * holdK * Math.min(1, streakT)); }
   }
@@ -285,7 +285,7 @@ export function create(kit) {
       const b = burns[i], t = b.t; if (!t.alive) { burns.splice(i, 1); if (b.heat > 2.5 && !DECOR.test(t.kind || '')) for (const o of G.targets) if (LIVING(o) && o.pos.distanceTo(t.pos) < t.radius + o.radius + 5) { heat(o, 2.5); G.fx.beam?.(t.pos, o.pos, KC, .10, .16); } continue; }
       if (G.time - b.last > .5) b.heat -= dt * 1.7; if (b.heat <= 0) { burns.splice(i, 1); continue; } if (dt <= 0) continue; b.flick = Math.max(0, b.flick - dt * 4);
       if ((b.tick -= dt) <= 0) { b.tick += .2; b.s = -b.s; A.copy(t.pos).addScaledVector(U.set(rnd() - .5, rnd() - .5, rnd() - .5).normalize(), t.radius); if (strike(t, 1.8 * Math.min(b.heat, 10), A, seep(t, b.s, S), 'kindle', true) === 'dead') continue; if (rnd() < .5) G.fx.sparks(A, Y, 2, { color: KC, speed: 5, spread: .8, life: .8, size: .04, grav: -.1 }); }
-      if ((b.spread -= dt) <= 0) { b.spread = .4; if (b.heat > 1.5 && LIVING(t)) for (const o of G.targets) if (o !== t && LIVING(o) && o.pos.distanceTo(t.pos) < t.radius + o.radius + 2.6 && !burnOf(o)) { heat(o, 2); C.copy(t.pos).lerp(o.pos, .5); G.fx.sparks(C, A.subVectors(o.pos, t.pos).normalize(), 12, { color: KC, speed: 12, spread: .6, life: .5, size: .05 }); splat(C); } }
+      if ((b.spread -= dt) <= 0) { b.spread = .4; if (b.heat > 1.5 && LIVING(t)) for (const o of G.targets) if (o !== t && LIVING(o) && o.pos.distanceTo(t.pos) < t.radius + o.radius + 2.6 && !burnOf(o)) { heat(o, 2); C.copy(t.pos).lerp(o.pos, .5); G.fx.sparks(C, A.subVectors(o.pos, t.pos).normalize(), 12, { color: KC, speed: 12, spread: .6, life: .5, size: .05 }); splat(C); } } kit.T.wild(b, dt, heat, burnOf);
       const k = clamp(b.heat / b.brim), h = t.radius * (1.4 + .9 * k); S.subVectors(gfx.camera.position, t.pos).normalize(); A.copy(t.pos).addScaledVector(S, t.radius * .9); /* the near side, or the body would hide it */ B.copy(A); A.y -= t.radius * .35; B.y += h; for (let j = 0; j < 3; j++) { C.copy(A).addScaledVector(P.right, (j - 1) * t.radius * .55); S.set(0, h * (j === 1 ? 1.25 : .85), 0).addScaledVector(P.right, Math.sin(gfx.time * 4 + b.seed * 30 + j * 3) * t.radius * .3); if (t.vel) S.addScaledVector(t.vel, -.07); tongue.put(C, S, t.radius * (.55 + .35 * k), .45 + .8 * k, b.seed + j * .27); } gfx.addLight(B, KC, 40 + 130 * k, 14 + 6 * k);
       if (LIVING(t)) mark.put(MK.heat, t.pos, t.radius * 1.5 + .4, KC, .8, k, 0, t.radius + .5); if (b.heat >= b.brim) { b.heat = b.brim; b.fuse = b.fuse || G.time + .10 + rnd() * .10; if (G.time >= b.fuse && G.time - (spent.get(t) ?? -9) > .7) burst(b); } else b.fuse = 0;
     }

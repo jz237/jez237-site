@@ -4,6 +4,7 @@ import * as THREE from '../../vendor/three.module.min.js';
 import { clamp, damp, lerp, smooth } from '../core/noise.js';
 import * as ARMS_A from './arms-primary.js';
 import * as ARMS_B from './arms-alt.js';
+import { createTempers } from './tempers.js';
 const TAU = Math.PI * 2, rnd = Math.random, v3 = () => new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), FWD = new THREE.Vector3(0, 0, -1);
 const A = v3(), B = v3(), C = v3(), D = v3(), E = v3(), N = v3(), NP = v3(), TP = v3(), TV = v3(), AIM = v3(), M = v3(), U = v3(), W2 = v3(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), M4 = new THREE.Matrix4(), S3 = v3(), ZERO = v3();
 const col = (r, g, b) => new THREE.Color(r, g, b), WHITE = col(1, 1, 1), HOT = col(1, .82, .55), EMBER = col(1, .42, .12);
@@ -228,11 +229,11 @@ export function createWeapons(G) {
       B.copy(A).addScaledVector(D, d); rib.put(RIB.prism, A, B, b ? .5 : .36, c, k * jit, 0, b * 3.1); const L = Math.min(d, 60); for (let i = 1; i <= 2; i++) gfx.addLight(C.copy(A).addScaledVector(D, L * i / 2.6), c, 34 * k, 16);
       if (!what) break; left -= d;
       if (what === 1) {
-        N.subVectors(B, t.pos).normalize(); let res = ''; if (ticked) { res = strike(t, 15 * k, B, D, 'prism'); G.fx.sparks(B, N, 5, { color: c, speed: 14, spread: .8, life: .35, size: .05 }); } glow.put(GLOW.spot, B, B, 1.9, c, k); gfx.addLight(C.copy(B).addScaledVector(N, .8), c, 130 * k, 20);
+        N.subVectors(B, t.pos).normalize(); let res = ''; if (ticked) { res = strike(t, 15 * k, B, D, 'prism'); G.fx.sparks(B, N, 5, { color: c, speed: 14, spread: .8, life: .35, size: .05 }); } glow.put(GLOW.spot, B, B, 1.9, c, k); gfx.addLight(C.copy(B).addScaledVector(N, .8), c, 130 * k, 20); if (!b && kit.T.split(dt, ticked, t, B, N)) break;
         if (res) t._fan = res === 'armor' || res === 'absorb'; if (t._fan || t.armor || /crystal|prop|chime|mirror/.test(t.kind || '')) fan(B, N, D, k, ticked, t); break;
       }
       if (what === 3) N.copy(NP); else G.world.normal(B, N); B.addScaledVector(N, .12); const f = -D.dot(N); glow.put(GLOW.spot, B, B, 3.2, c, k * 1.2, 0, b); gfx.addLight(C.copy(B).addScaledVector(N, 1), c, 150 * k, 22);
-      if (ticked) { G.fx.sparks(B, N, 4, { color: HOT, speed: 11, spread: .9, life: .5, size: .05 }); scorch(B, .75, .3); if (rnd() < .3) hitRock(B, N, .2); } D.addScaledVector(N, 2 * f).normalize(); A.copy(B); k *= .82;
+      if (ticked) { G.fx.sparks(B, N, 4, { color: HOT, speed: 11, spread: .9, life: .5, size: .05 }); scorch(B, .75, .3); if (rnd() < .3) hitRock(B, N, .2); } if (!b && kit.T.split(dt, ticked, null, B, N)) break; D.addScaledVector(N, 2 * f).normalize(); A.copy(B); k *= .82;
     }
   }
   // White light comes apart on glass and armour
@@ -261,7 +262,7 @@ export function createWeapons(G) {
     let dmg = 13; C.copy(A); for (let i = 0; i < chain.length; i++) {
       const t = chain[i]; if (!t.alive) continue; E.subVectors(t.pos, i ? C : P.pos).normalize(); D.copy(t.pos).addScaledVector(E, -t.radius * .55); const L = C.distanceTo(D), am = .035 * L + .35, k = 1 - i * .12; for (let j = 0; j < (i ? 2 : 3); j++) rib.put(RIB.arc, i ? C : j & 1 ? A : B, D, j ? .24 : .55, c, j ? k * .7 : k * 1.15, am * (1 + j * .7), (seed * 3.1 + i * 17 + j * 5.3) % 251);
       glow.put(GLOW.spot, D, D, t.radius * .8 + 1, c, k, 0, (seed + i) % 9 / 9); if (i < 4) gfx.addLight(TP.copy(D).addScaledVector(E, -1), c, (120 + rnd() * 90) * k, 20); if (ticked) { strike(t, dmg, D, E, 'arc'); G.fx.sparks(D, E.negate(), 4, { color: c, speed: 12, spread: 1, life: .35, size: .045 }); } dmg *= .82; C.copy(D);
-    }
+    } kit.T.arc(chain, ticked, dt, muzzle(1.06, -.59, 1.45, A));
   }
   function hush() { if (loopA) { loopA.stop?.(.12); loopA = null; } beamOn = ''; W.firing = false; }
 
@@ -271,17 +272,18 @@ export function createWeapons(G) {
     if (best !== W.lockTarget) { W.lockTarget = best; W.lock = 0; if (best) G.audio.play('lock', { gain: .5 }); }
   }
   function fireDarts() {
+    const marked = kit.T.marks(); if (marked) { marked.forEach((t, i) => queue.push({ t: i * .028, i, target: t, mark: true })); G.audio.play('darts'); if (marked.length > 6) G.audio.play('darts', { rate: 1.2, gain: .7 }); P.recoil = Math.min(1, P.recoil + .5); P.kick.addScaledVector(P.fwd, -.10); return; }
     const near = []; if (W.lockTarget) for (const t of G.targets) if (t.alive && t !== W.lockTarget && !/prop|crystal|chime|lamp/.test(t.kind || '') && t.pos.distanceTo(W.lockTarget.pos) < 24) near.push(t); for (let i = 0; i < 6; i++) queue.push({ t: i * .032, i, target: W.lockTarget && (i % 2 && near.length ? near[(i >> 1) % near.length] : W.lockTarget) }); G.audio.play('darts'); P.recoil = Math.min(1, P.recoil + .5); P.kick.addScaledVector(P.fwd, -.10);
   }
   function launch(q) {
-    const d = free.dart.pop() || { pos: v3(), vel: v3(), dir: v3() }, a = (q.i + .5) / 6 * TAU, x = Math.cos(a), y = Math.sin(a) * .8; muzzle(x * 1.3, y * .7 - .35, 1.3, d.pos); d.dir.copy(P.fwd).addScaledVector(P.right, x * .85).addScaledVector(P.up, y * .85 + .1).normalize(); d.vel.copy(d.dir).multiplyScalar(34).addScaledVector(P.vel, .5); d.age = 0; d.life = 4.2; d.target = q.target; d.seed = rnd(); d.scan = 0; d.trail = G.fx.trail?.(alts[0].color, .16, 15); darts.push(d); spark(GLOW.star, d.pos, alts[0].color, 1.1, .12, .8);
+    const d = free.dart.pop() || { pos: v3(), vel: v3(), dir: v3() }, a = (q.i + .5) / 6 * TAU, x = Math.cos(a), y = Math.sin(a) * .8; muzzle(x * 1.3, y * .7 - .35, 1.3, d.pos); d.dir.copy(P.fwd).addScaledVector(P.right, x * .85).addScaledVector(P.up, y * .85 + .1).normalize(); d.vel.copy(d.dir).multiplyScalar(34).addScaledVector(P.vel, .5); d.age = 0; d.life = 4.2; d.target = q.target; d.mark = !!q.mark; d.path = null; d.look = .2; d.seed = rnd(); d.scan = 0; d.trail = G.fx.trail?.(alts[0].color, .16, 15); darts.push(d); spark(GLOW.star, d.pos, alts[0].color, 1.1, .12, .8);
   }
-  function endDart(i, boom) { const d = darts[i]; d.trail?.end?.(); d.trail = null; d.target = null; if (boom) { G.fx.explode(d.pos, { size: 2.3, color: alts[0].color, heat: .55, smoke: .2, debris: 0, light: .38, shock: false }); spark(GLOW.star, d.pos, alts[0].color, 3.4, .2, 1.3); spark(GLOW.ring, d.pos, alts[0].color, 2.8, .3, .7); G.audio.play('explode-s', { pos: d.pos, gain: .55, rate: 1.1 + rnd() * .3 }); splash(d.pos, 3.4, 19, 'dart', .6); if (G.world.sd(d.pos.x, d.pos.y, d.pos.z) < 1) scorch(d.pos, .8, .5); } darts[i] = darts[darts.length - 1]; darts.pop(); free.dart.push(d); }
+  function endDart(i, boom) { const d = darts[i]; d.trail?.end?.(); d.trail = null; d.target = null; if (boom) { G.fx.explode(d.pos, { size: 2.3, color: alts[0].color, heat: .55, smoke: .2, debris: 0, light: .38, shock: false }); spark(GLOW.star, d.pos, alts[0].color, 3.4, .2, 1.3); spark(GLOW.ring, d.pos, alts[0].color, 2.8, .3, .7); G.audio.play('explode-s', { pos: d.pos, gain: .55, rate: 1.1 + rnd() * .3 }); splash(d.pos, 3.4, d.mark ? 28 : 19, 'dart', .6); if (G.world.sd(d.pos.x, d.pos.y, d.pos.z) < 1) scorch(d.pos, .8, .5); } darts[i] = darts[darts.length - 1]; darts.pop(); free.dart.push(d); }
   function stepDarts(dt) {
     for (let i = queue.length - 1; i >= 0; i--) if ((queue[i].t -= dt) <= 0) launch(queue.splice(i, 1)[0]); let lit = 0;
     for (let i = darts.length - 1; i >= 0; i--) {
       const d = darts[i]; d.age += dt; d.life -= dt; if (d.target && !d.target.alive) d.target = null; if (!d.target && (d.scan -= dt) <= 0) { d.scan = .15; let b = 46; for (const t of G.targets) { if (!t.alive || /prop|crystal|lamp/.test(t.kind || '')) continue; A.subVectors(t.pos, d.pos); const L = A.length(); if (L < b && A.dot(d.dir) > L * .2 && G.world.clear(d.pos, t.pos, .05)) { b = L; d.target = t; } } }
-      const k = smooth(.12, .75, d.age), sp = lerp(34, 98, k); if (d.target) A.copy(d.target.pos); else A.copy(AIM).addScaledVector(P.fwd, 30); A.sub(d.pos).normalize(); const an = Math.acos(clamp(A.dot(d.dir), -1, 1)); if (an > .001) d.dir.lerp(A, Math.min(1, (d.target ? 1.5 + 10 * k : 3 * k) * dt / an)).normalize();
+      const k = smooth(.12, .75, d.age), sp = lerp(34, 98, k); if (d.target) { A.copy(d.target.pos); if (d.mark && dt > 0) kit.T.lead(d, A, dt); } else A.copy(AIM).addScaledVector(P.fwd, 30); A.sub(d.pos).normalize(); const an = Math.acos(clamp(A.dot(d.dir), -1, 1)); if (an > .001) d.dir.lerp(A, Math.min(1, (d.target ? 1.5 + 10 * k : 3 * k) * dt / an)).normalize();
       A.set(Math.sin(d.age * 11 + d.seed * 40), Math.cos(d.age * 9 + d.seed * 70), Math.sin(d.age * 8 + d.seed * 20)).multiplyScalar(dt * .9 * (1 - k * .7)); d.dir.add(A).normalize(); const s = G.world.sd(d.pos.x, d.pos.y, d.pos.z); if (s < 3 && d.age < 3) { G.world.normal(d.pos, N); const into = -d.dir.dot(N); if (into > 0 && (!d.target || d.target.pos.distanceTo(d.pos) > 6)) d.dir.addScaledVector(N, into * (1 - s / 3) * Math.min(1, dt * 14)).normalize(); }
       d.vel.copy(d.dir).multiplyScalar(sp); const step = sp * dt, t = sweep(d.pos, d.dir, step, .4); let L = hitD, boom = !!t; const r = G.world.raycast(d.pos, d.dir, L, .1); if (r >= 0) { L = r; boom = true; } if (props(d.pos, d.dir, L, .25, 1.6) >= 0) boom = true; d.pos.addScaledVector(d.dir, L); d.trail?.push?.(d.pos);
       if (boom || d.life <= 0) { endDart(i, true); continue; } Q.setFromUnitVectors(FWD, d.dir); mDart.put(d.pos, Q, 1.25, alts[0].color, 1.2); A.copy(d.pos).addScaledVector(d.dir, -2.6 - k * 2); B.copy(d.pos).addScaledVector(d.dir, -.3); glow.put(GLOW.flame, A, B, .42, alts[0].color, 1.2, 0, d.seed); glow.put(GLOW.soft, d.pos, d.pos, .9, alts[0].color, .55); if (lit < 6) { lit++; gfx.addLight(d.pos, alts[0].color, 30, 13); }
@@ -292,7 +294,7 @@ export function createWeapons(G) {
   function fireNova() { const n = { pos: v3(), vel: v3(), age: 0, spin: new THREE.Quaternion(), ax: v3().set(rnd() - .5, rnd() - .5, rnd() - .5).normalize() }; muzzle(0, -.9, 2.2, n.pos); n.vel.subVectors(AIM, n.pos).normalize().multiplyScalar(42).addScaledVector(P.vel, .4); novas.push(n); G.audio.play('nova'); P.recoil = 1; P.kick.addScaledVector(P.fwd, -.3); P.vel.addScaledVector(P.fwd, -5); P.shake(.18); spark(GLOW.star, M.set(0, -.8, 1.9), alts[1].color, .9, .14, .8, true); }
   function blowNova(n) {
     const p = n.pos, c = alts[1].color; G.world.carve(p, 9, { heat: 1, rough: .22 }); G.fx.explode(p, { size: 14, color: c, heat: 1, smoke: 1, debris: 26, carve: false, light: .6, shock: false, shake: false }); G.fx.ring?.(p, Y, c, 26, .8); gfx.shock(p, 62, .085 * calm(), .95); blooms.push({ pos: p.clone(), age: 0, life: .75, r: 21, c, k: 2.4 }); spark(GLOW.star, p, c, 17, .34, 1.8); spark(GLOW.ring, p, c, 24, .7, .8); G.audio.play('explode-l', { pos: p }); splash(p, 19, 270, 'nova', 5); wipeShots(p, 20); G.slowmo = Math.max(G.slowmo, .32);
-    const d = p.distanceTo(P.pos); P.shake(clamp(1.15 - d / 70)); if (d < 24) { A.subVectors(P.pos, p).normalize(); P.vel.addScaledVector(A, 34 * (1 - d / 24)); if (d < 11) P.hurt(24 * (1 - d / 13), p, 'nova'); }
+    const d = p.distanceTo(P.pos); P.shake(clamp(1.15 - d / 70)); if (d < 24) { A.subVectors(P.pos, p).normalize(); P.vel.addScaledVector(A, 34 * (1 - d / 24)); if (d < 11) P.hurt(24 * (1 - d / 13), p, 'nova'); } kit.T.nova(p);
   }
   function stepNovas(dt) {
     for (let i = novas.length - 1; i >= 0; i--) {
@@ -314,13 +316,13 @@ export function createWeapons(G) {
       }
       h.t += dt; const o = smooth(0, .45, h.t) * (1 - smooth(OPEN - .22, OPEN, h.t)), R = 2.5 * o * (1 + .05 * Math.sin(h.t * 23));
       if (h.t >= OPEN) { // it closes, and gives everything back at once
-        holes.splice(i, 1); G.world.carve(p, 5.5, { heat: 1, rough: .2 }); G.fx.explode(p, { size: 9.5, color: c, heat: .9, smoke: .4, debris: 14, light: 1.1, shock: false, shake: false }); G.fx.ring?.(p, h.n, c, 34, .7); gfx.shock(p, 70, .11 * calm(), .9); blooms.push({ pos: p.clone(), age: 0, life: .6, r: 16, c, k: 2.6 }); spark(GLOW.star, p, WHITE, 15, .3, 1.6); spark(GLOW.ring, p, c, 26, .6, 1); G.audio.play('singularity-pop', { pos: p }); splash(p, 14, 210, 'singularity', 4); P.shake(clamp(.8 - p.distanceTo(P.pos) / 60)); G.slowmo = Math.max(G.slowmo, .2); continue;
+        holes.splice(i, 1); G.world.carve(p, 5.5, { heat: 1, rough: .2 }); G.fx.explode(p, { size: h.out ? 5.5 : 9.5, color: c, heat: .9, smoke: .4, debris: 14, light: h.out ? .7 : 1.1, shock: false, shake: false }); G.fx.ring?.(p, h.n, c, 34, .7); gfx.shock(p, 70, .11 * calm(), .9); if (!h.out) blooms.push({ pos: p.clone(), age: 0, life: .6, r: 16, c, k: 2.6 }); spark(GLOW.star, p, WHITE, h.out ? 8 : 15, .3, 1.6); spark(GLOW.ring, p, c, 26, .6, 1); G.audio.play('singularity-pop', { pos: p }); splash(p, 14, h.out ? 130 : 210, 'singularity', 4); kit.T.hurl(h); P.shake(clamp(.8 - p.distanceTo(P.pos) / 60)); G.slowmo = Math.max(G.slowmo, .2); continue;
       }
-      if (R > .05) gfx.lens(p, R, o); disc.put(p, h.n, 10.5 * (.35 + .65 * o), h.t + 2, c, o); if (!h.sw) h.sw = G.fx.swirl?.(p, 2.5, OPEN - h.t, { axis: h.n, color: col1.setRGB(1, .62, .34) }) || 1;  glow.put(GLOW.soft, p, p, 13 * o, c, .30); gfx.addLight(p, col1.setRGB(.7, .4, 1), 130 * o, 36, true);
+      kit.T.hole(h, dt, o); if (R > .05) gfx.lens(p, R, o); disc.put(p, h.n, 10.5 * (.35 + .65 * o), h.t + 2, c, o); if (!h.sw) h.sw = G.fx.swirl?.(p, 2.5, OPEN - h.t, { axis: h.n, color: col1.setRGB(1, .62, .34) }) || 1;  glow.put(GLOW.soft, p, p, 13 * o, c, .30); gfx.addLight(p, col1.setRGB(.7, .4, 1), 130 * o, 36, true);
       for (let j = 0; j < 34; j++) { const f = (h.t * (.55 + (j % 5) * .06) + j * .618) % 1, u = q => { const rr = lerp(17, 1.5, Math.pow(q, .55)), a = j * 2.39996 + h.seed + 7 * q * q + 2.2 / (rr * .12 + .3), tilt = ((j * .37) % 1 - .5) * 1.1; W2.set(Math.cos(a) * rr, Math.sin(a * 1.3 + j) * tilt * rr * .5, Math.sin(a) * rr); return W2.applyQuaternion(Q2); }; Q2.setFromUnitVectors(Y, h.n); A.copy(p).add(u(f)); B.copy(p).add(u(Math.min(1, f + .035))); glow.put(GLOW.bolt, A, B, .16, j % 3 ? c : HOT, o * Math.min(1, f * 4) * .9); }
       const pull = (q, vel, R0, k) => { A.subVectors(p, q); const L = Math.max(A.length(), 1.2); if (L > R0) return L; A.divideScalar(L); const a = k * o * (1 - L / R0) * dt; vel.addScaledVector(A, a); C.crossVectors(h.n, A); vel.addScaledVector(C, a * .45); return L; };
       for (const t of G.targets) { if (!t.alive) continue; const L = p.distanceTo(t.pos) - t.radius; if (L < 27 && t.push) { M.set(0, 0, 0); pull(t.pos, M, 27 + t.radius, 150); t.push(M); } } h.hitT -= dt; if (h.hitT <= 0) { h.hitT = .16; for (const t of [...G.targets]) if (t.alive) { const L = p.distanceTo(t.pos) - t.radius; if (L < 7) strike(t, 7 * (1.4 - L / 7), t.pos, C.subVectors(p, t.pos).normalize(), 'singularity'); } }
-      for (let j = nShot - 1; j >= 0; j--) { const s = shots[j]; if (pull(s.pos, s.vel, 26, 420) < 2.6 * o + .4) { spark(GLOW.star, s.pos, s.color, 1.4, .15); drop(j); } } for (const k of G.pickups.list || []) if (k.vel) pull(k.pos, k.vel, 24, 70); const L = pull(P.pos, P.vel, 17, 34); if (L < 5) P.shake(dt * 2);
+      for (let j = nShot - 1; j >= 0; j--) { const s = shots[j]; if (pull(s.pos, s.vel, 26, 420) < 2.6 * o + .4) { h.ate = (h.ate || 0) + 1; spark(GLOW.star, s.pos, s.color, 1.4, .15); drop(j); } } for (const k of G.pickups.list || []) if (k.vel) pull(k.pos, k.vel, 24, 70); const L = pull(P.pos, P.vel, 17, 34); if (L < 5) P.shake(dt * 2);
     }
   }
   const col1 = col(1, 1, 1);
@@ -405,8 +407,8 @@ export function createWeapons(G) {
   function control(dt) {
     const I = G.input; let fire = false, alt = false; if (G.state !== 'play' || !P.alive || !P.control) { hush(); if (held) { held.cancel?.(); held = null; } return; }
     if (G.demo) { const b = G.bot; fire = b.fire; alt = b.alt; if (b.pick) W.select(b.pick); if (b.pickAlt) { W.select(b.pickAlt); b.pickAlt = null; } }
-    else { fire = I.held('fire'); alt = I.held('alt') && (altT <= 0) || I.pressed('alt'); for (let i = 0; i < 4; i++) { if (I.pressed('w' + (i + 1))) pair(list, i, W.primary); if (I.pressed('s' + (i + 1))) pair(alts, i, W.secondary); } if (I.pressed('next')) W.next(); if (I.pressed('nextAlt')) W.nextAlt(); if (I.wheel) W.next(Math.sign(I.wheel)); if (I.pressed('lamp')) W.toggleLamp(); if (I.pressed('drop')) W.dropLamp(); }
-    if (dt <= 0) return; findAim(); findLock(dt); if (!G.demo && I.pressed('alt') && novas.length && alts[W.secondary].id === 'nova' && novas[0].age > .2) { novas[0].pop = true; altT = Math.max(altT, .25); } else if (alt && altT <= 0) fireAlt(); // a second press sets a flying nova off
+    else { fire = I.held('fire'); alt = I.held('alt') && (altT <= 0) || I.pressed('alt'); for (let i = 0; i < 4; i++) { if (I.pressed('w' + (i + 1))) pair(list, i, W.primary); if (I.pressed('s' + (i + 1))) pair(alts, i, W.secondary); } if (I.pressed('next')) W.next(); if (I.pressed('nextAlt')) W.nextAlt(); if (I.wheel) W.next(Math.sign(I.wheel)); if (I.pressed('lamp')) W.toggleLamp(); if (I.pressed('drop')) W.dropLamp(); if (alts[W.secondary].id === 'darts' && kit.T.on('darts')) alt = kit.T.paint(dt, I.held('alt'), I.pressed('alt'), altT <= 0); }
+    if (dt <= 0) return; findAim(); findLock(dt); if (!G.demo && I.pressed('alt') && novas.length && alts[W.secondary].id === 'nova' && novas[0].age > .2) { novas[0].pop = true; altT = Math.max(altT, .25); } else if (!G.demo && I.pressed('alt') && alts[W.secondary].id === 'singularity' && holes[0]?.out && holes[0].t > .5) { holes[0].t = OPEN; altT = Math.max(altT, .4); } else if (alt && altT <= 0) fireAlt(); // a second press sets a flying nova off
     // beams drink light; when it runs low the pulse takes over until there is some again
     let w = list[W.primary]; if (w.cost && fire) { if (dry && P.light > 9) dry = false; if (!dry && !P.spend(w.cost * dt * G.mods.get('cost'))) { dry = true; G.audio.play('empty'); } if (dry) w = list[0]; } if (!fire) dry = false; W.firing = fire; if (!fire || w.id !== beamOn) { const was = beamOn; hush(); W.firing = fire; if (was === 'auger') augerD = 0; }
     const own = fire ? ext[w.id] : null; if (held && held !== own) letGo(dt);
@@ -434,12 +436,12 @@ export function createWeapons(G) {
     // the choir's shots in the air: return true to take one away
     eachShot(f) { for (let i = nShot - 1; i >= 0; i--) if (f(shots[i])) drop(i); }
   };
-  Object.assign(ext, ARMS_A.create(kit), ARMS_B.create(kit));
+  Object.assign(ext, ARMS_A.create(kit), ARMS_B.create(kit)); const temper = kit.T = G.tempers = createTempers(kit); ext.temper = { step: temper.step, clear: temper.clear }; // second natures (tempers.js)
   let lastIndex = -9, lastMode = null;
   W.load = level => {
-    clearAll(); const on = G.mode === 'campaign' ? G.run.index || 0 : (G.run.depth || 0), carry = on === lastIndex + 1 && G.mode === lastMode; lastIndex = on; lastMode = G.mode; lampColor = LAMPS[level.id] || LAMPS.geode; alts[3].color.copy(lampColor); W.threatColor = THREAT[level.id] || THREAT.geode; W.lampOn = true; lampLevel = 1; altT = 0; pulseT = 0; dry = false; carveI = 0;
+    clearAll(); const on = G.mode === 'campaign' ? G.run.index || 0 : (G.run.depth || 0), carry = on === lastIndex + 1 && G.mode === lastMode; lastIndex = on; lastMode = G.mode; lampColor = level.spec.lamp ? col(...level.spec.lamp) : LAMPS[level.id] || LAMPS.geode; alts[3].color.copy(lampColor); W.threatColor = level.spec.threat ? col(...level.spec.threat) : THREAT[level.id] || THREAT.geode; W.lampOn = true; lampLevel = 1; altT = 0; pulseT = 0; dry = false; carveI = 0;
     for (const w of [...list, ...alts]) { w.unlocked = ['pulse', 'darts', 'lamp'].includes(w.id) || G.mode === 'fathoms'; if (w.max) w.ammo = carry ? Math.max(w.ammo, w.start) : w.start; if (!w.unlocked && !carry) w.ammo = 0; } countLamps(); if (!carry) W.primary = W.secondary = 0; /* what the pilot owns is given back after this, so W.update looks for locked ones */ for (const p of pools) { p.begin(); p.warm = 4; }
   };
-  W.reset = () => { clearAll(); for (const p of pools) p.begin(); gfx.lamp.on = 1; };
+  W.reset = () => { clearAll(); kit.T.reset(); for (const p of pools) p.begin(); gfx.lamp.on = 1; };
   return W;
 }

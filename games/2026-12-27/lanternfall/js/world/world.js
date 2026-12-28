@@ -20,7 +20,7 @@ export class World {
           this.gfx.setVolume(this.field, level); res(this);
         }
       };
-      w.postMessage({ type: 'build', level: JSON.parse(JSON.stringify({ n: level.n, vox: level.vox, origin: level.origin, prims: level.prims, clear: level.clear, seed: level.seed, sculpt: level.sculpt, sculptAmp: level.sculptAmp, start: level.start, scatter: level.scatter })) });
+      w.postMessage({ type: 'build', level: JSON.parse(JSON.stringify({ n: level.n, vox: level.vox, origin: level.origin, prims: level.prims, clear: level.clear, seed: level.seed, sculpt: level.sculpt, sculptAmp: level.sculptAmp, start: level.start, scatter: level.scatter, zones: level.zones?.map(z => ({ id: z.id, i: z.i, pos: z.pos, rad: z.rad, r: z.r, boxy: z.boxy, form: z.form, between: z.between })), tunnel: level.tunnel })) });
     });
   }
   setChunk(m) {

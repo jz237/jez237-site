@@ -4,6 +4,11 @@ const ATTR = 'in vec4 aA,aB,aI;', HUE = 'mix(uGlow,uGlow2,vI.z)';
 const GLSL = /* glsl */`
 float cellEdge(vec2 p){vec2 i=floor(p),f=fract(p);float a=9.,b=9.;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 g=vec2(x,y),r=g+vec2(h12(i+g),h12(i+g+31.7))-f;float d=dot(r,r);if(d<a){b=a;a=d;}else b=min(b,d);}return sqrt(b)-sqrt(a);}
 float shards(vec3 p,vec3 n){vec3 a=abs(n);vec2 q=a.y>max(a.x,a.z)?p.xz:a.x>a.z?p.zy:p.xy;return cellEdge(q);}`;
+// Lets a material of growing things take its two glow colours from the room it stands in: aI.w is 0 for the hollow's own, or the room's number + 1
+export function roomed(gfx, m) {
+  const R = gfx.roomGlow ||= { a: { value: Array.from({ length: 14 }, () => gfx.U.uGlow.value.clone()) }, b: { value: Array.from({ length: 14 }, () => gfx.U.uGlow2.value.clone()) } }; m.uniforms.uRoomA = R.a; m.uniforms.uRoomB = R.b;
+  m.vertexShader = m.vertexShader.replace('void main(){', 'uniform vec3 uRoomA[14],uRoomB[14]; out vec3 vRoomA,vRoomB;\nvoid main(){ {int rm=int(aI.w+.5); vRoomA=uRoomA[rm]; vRoomB=uRoomB[rm];}'); m.fragmentShader = m.fragmentShader.replace('void main(){ vec3 V', 'in vec3 vRoomA,vRoomB;\n#define uGlow vRoomA\n#define uGlow2 vRoomB\nvoid main(){ vec3 V'); return m;
+}
 // Crystal, ice and volcanic glass: opaque to the renderer, but each pixel looks inside, finds the lit axis of its own crystal and the flaws in front of it.
 export function crystalMaterial(gfx, kind) {
   return gfx.gMaterial({

@@ -59,8 +59,8 @@ export class Cockpit {
     this.group.add(this.body); this.fgroup.add(this.dome); this.gg = new THREE.Group(); this.gg.add(this.glass); gfx.gScene.add(this.group); gfx.fScene.add(this.fgroup, this.gg); this.lag = V3(); this.lagV = V3(); this.sway = V3(); this.ch = { x: 0, z: 0, vx: 0, vz: 0 }; this.nd = [0, 0, 0]; this.gun = [0, 0]; this.charge = [0, 0]; this.side = 0; this.wet = 0; this.rise = 0; this.bead = V3(0, 0, -1); this.rattle = 0; this.reset(); this.show(false);
   }
   show(on) { this.group.visible = this.fgroup.visible = this.gg.visible = on; }
-  reset() { for (const c of this.g.uCrack.value) c.z = 0; this.wet = 0; this.rise = 0; this.air = AIR[this.G.level?.id] || AIR.geode; this.stars = 0; this.rattle = 0; this.gun[0] = this.gun[1] = 0; }
-  load(level) { this.reset(); this.air = AIR[level.id] || AIR.geode; const g = this.g; g.uFrost.value = this.air[1]; g.uSoot.value = this.air[2]; g.uDust.value = this.air[3]; this.u.uFrost.value = this.air[1] * .55; }
+  reset() { for (const c of this.g.uCrack.value) c.z = 0; this.wet = 0; this.rise = 0; this.air = this.G.level?.spec.air || AIR[this.G.level?.id] || AIR.geode; this.stars = 0; this.rattle = 0; this.gun[0] = this.gun[1] = 0; }
+  load(level) { this.reset(); this.air = level.spec.air || AIR[level.id] || AIR.geode; const g = this.g; g.uFrost.value = this.air[1]; g.uSoot.value = this.air[2]; g.uDust.value = this.air[3]; this.u.uFrost.value = this.air[1] * .55; }
   fire(side, k = 1) { for (let i = 0; i < 2; i++) if (side === 0 || (side < 0) === (i === 0)) { this.gun[i] = Math.min(1, this.gun[i] + k); this.charge[i] = 1; } }
   // A new star in the glass. x,y in screen halves; never over the aiming mark
   crack(x, y, size) { const c = this.g.uCrack.value, i = this.stars++ % 4, a = this.g.uAsp.value; const l = Math.hypot(x, y) || 1, m = clamp(l, .70, .96); c[i].set(x / l * m * a * .9, y / l * m * .9, .01, Math.random() * 50); c[i].grow = size; }

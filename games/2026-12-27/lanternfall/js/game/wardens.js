@@ -5,7 +5,10 @@ import { Precentor } from './warden-precentor.js';
 import { Auger } from './warden-auger.js';
 import { Organ } from './warden-organ.js';
 import { Unlit } from './warden-unlit.js';
-const KINDS = { carillon: Carillon, precentor: Precentor, auger: Auger, organ: Organ, unlit: Unlit };
+import { Escapement } from './warden-escapement.js';
+import { Gardener } from './warden-gardener.js';
+import { Tempest } from './warden-tempest.js';
+const KINDS = { escapement: Escapement, gardener: Gardener, tempest: Tempest, carillon: Carillon, precentor: Precentor, auger: Auger, organ: Organ, unlit: Unlit };
 export function createWardens(G) {
   const made = {}; let kit = null, cur = null, announced = false; const solid = (p, r, v) => { if (cur && cur.g.visible && cur.state !== 'dead' && cur.state !== 'gone') cur.solid?.(p, r, v); };
   G.events.on('warden-start', () => { announced = true; });

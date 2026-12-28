@@ -1,0 +1,19 @@
+// Every hollow has its own kind of chime, gate and well. A spec may name them (chimeBody, gateBody, wellBody); otherwise its id does, and a hollow nobody has built for gets the old brass.
+// Only what the open hollow needs is built, once; it is kept for the next time.
+import * as THREE from '../../../vendor/three.module.min.js';
+import { Batch } from '../props-batch.js'; import { chimeMaterial, filmMaterial } from './matter.js';
+import geode from './geode.js'; import nave from './nave.js'; import kiln from './kiln.js'; import rime from './rime.js'; import heart from './heart.js'; import orrery from './orrery.js'; import garden from './garden.js'; import shatter from './shatter.js';
+export const FAMILIES = { geode, nave, kiln, rime, heart, orrery, garden, shatter };
+export const bodyOf = (spec, key) => { const id = spec?.[key]; return id === 'brass' || FAMILIES[id] ? id : FAMILIES[spec?.id] ? spec.id : 'brass'; };
+const disc = () => { const g = new THREE.CircleGeometry(1, 64).rotateX(-Math.PI / 2); g.setAttribute('aM', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 4), 4)); return g; };
+const kits = new Map();
+export function kitOf(gfx, id) {
+  if (kits.has(id)) return kits.get(id); const F = FAMILIES[id], sc = gfx.gScene, memo = {}, once = (k, f) => memo[k] ||= f();
+  const trim = () => once('trim', () => chimeMaterial(gfx, { name: id, matters: F.matters, move: F.gate.move })), geo = f => f().build();
+  const K = {
+    F, id,
+    chime: () => once('chime', () => ({ body: new Batch(sc, geo(F.body), chimeMaterial(gfx, { name: id, matters: F.matters, move: F.bodyMove, body: true, gauge: F.gauge }), 3, 260), ring: new Batch(sc, geo(F.ring), trim(), 9, 260), heart: new Batch(sc, geo(F.heart), trim(), 3, 260), mote: new Batch(sc, geo(F.mote), trim(), 27, 200) })),
+    gate: () => once('gate', () => { const film = new Batch(gfx.fScene, F.gate.film ? geo(F.gate.film) : disc(), filmMaterial(gfx, { name: id, look: F.gate.look, move: F.gate.filmMove }), 2, 260); film.mesh.renderOrder = -5; return { wall: new Batch(sc, geo(F.gate.shape), trim(), 2, 260), film }; }),
+    basin: () => once('basin', () => new Batch(sc, geo(F.basin), trim(), 5, 200))
+  }; kits.set(id, K); return K;
+}

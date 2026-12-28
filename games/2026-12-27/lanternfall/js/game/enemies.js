@@ -6,7 +6,8 @@ import { ChoirArt } from './enemy-draw.js';
 import { TYPES, MINDS } from './enemy-minds.js';
 import * as KIND_B from './enemy-minds-b.js';
 import * as KIND_C from './enemy-minds-c.js';
-Object.assign(TYPES, KIND_B.TYPES, KIND_C.TYPES); Object.assign(MINDS, KIND_B.MINDS, KIND_C.MINDS); const SYSTEMS = [...KIND_B.systems, ...KIND_C.systems];
+import * as KIND_D from './enemy-minds-d.js';
+Object.assign(TYPES, KIND_B.TYPES, KIND_C.TYPES, KIND_D.TYPES); Object.assign(MINDS, KIND_B.MINDS, KIND_C.MINDS, KIND_D.MINDS); const SYSTEMS = [...KIND_B.systems, ...KIND_C.systems, ...KIND_D.systems];
 const V = new THREE.Vector3(), W = new THREE.Vector3(), N = new THREE.Vector3(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), H = new THREE.Vector3(), Q = new THREE.Quaternion(), M4 = new THREE.Matrix4(), UP = new THREE.Vector3(0, 1, 0), vec = () => new THREE.Vector3();
 const SLEEP = 140, CAP = 60, BEADS = 6, WEBS = 9, TAIL = 4, GOLD = new THREE.Color(1, .72, .3), DUST = new THREE.Color(.30, .27, .25);
 const HARD = { nova: .5, singularity: .6, auger: .35 }; // weapons that part-ignore armour

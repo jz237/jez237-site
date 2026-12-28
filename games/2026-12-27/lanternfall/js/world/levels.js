@@ -1,5 +1,7 @@
 // The hollows. Each is a hand-placed graph of chambers and tunnels; compileLevel turns it into shapes for the world worker.
+import { DEEP } from './levels-deep.js'; import { dress } from './dress/index.js';
 import { rng, clamp } from '../core/noise.js';
+import { compileZones, roomSize, roomAir, roomPrims, outside, fathomRooms } from './zones.js';
 // node: [id, x, y, z, radius | [rx,ry,rz], role]   roles: start hub chime warden exit cache well
 // edge: [a, b, tunnelRadius, bow]                  bow bends the tunnel sideways, in metres
 export const HOLLOWS = [
@@ -29,20 +31,21 @@ export const HOLLOWS = [
     nodes: [['start', 0, 78, 158, 20, 'start'], ['nar', 0, 40, 108, [28, 26, 28], 'hub'], ['ring1', -92, 10, 62, [30, 30, 30], 'hub'], ['ring2', 92, 10, 62, [30, 30, 30], 'hub'], ['a', -138, -36, -34, [32, 30, 32], 'chime'], ['b', 138, -36, -34, [32, 30, 32], 'chime'], ['c', 0, -72, 84, [36, 24, 36], 'chime'], ['w1', 0, 56, 22, 20, 'well'], ['cache', -140, 62, 110, 13, 'cache'], ['cache2', 140, 62, 110, 13, 'cache'], ['ante', 0, -20, 20, [26, 26, 24], 'hub'], ['warden', 0, -10, -84, [62, 58, 58], 'warden'], ['exit', 0, 84, -162, 20, 'exit']],
     edges: [['start', 'nar', 11, 0], ['nar', 'ring1', 10, 12], ['nar', 'ring2', 10, -12], ['ring1', 'a', 10, 10], ['ring2', 'b', 10, -10], ['ring1', 'c', 9, -12], ['ring2', 'c', 9, 12], ['nar', 'w1', 9, 0], ['w1', 'ante', 9, 0], ['ring1', 'ante', 9, 0], ['ring2', 'ante', 9, 0], ['ante', 'warden', 12, 0, 'gate'], ['warden', 'exit', 11, 10, 'exit']] }
 ];
+HOLLOWS.push(...DEEP); dress(HOLLOWS);
 const R3 = r => Array.isArray(r) ? r : [r, r, r];
 const add = (a, b, s = 1) => [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s], sub = (a, b) => add(a, b, -1), len = a => Math.hypot(...a), nrm = a => { const l = len(a) || 1; return a.map(v => v / l); };
 export function compileLevel(spec, quality = {}) {
   const r = rng(spec.seed), vox = quality.vox || 1.6, n = spec.size.map(s => Math.ceil(s / vox) + 1), origin = spec.size.map(s => -s / 2);
-  const nodes = {}, prims = [], edges = [];
+  const nodes = {}, prims = [], edges = [], rooms = spec.rooms || {}, TF = spec.tunnel?.form ? spec.tunnel : null;
   for (const [id, x, y, z, rad, role] of spec.nodes) {
-    const N = nodes[id] = { id, pos: [x, y, z], r: Math.min(...R3(rad)), rad: R3(rad), role, links: [] };
-    prims.push({ k: 'ell', c: N.pos, r: N.rad, blend: 9 });
-    if (role !== 'start' && role !== 'exit') for (let i = 0; i < (N.r > 34 ? 6 : 3); i++) { const d = r.dir(), q = r.range(.3, .5); prims.push({ k: 'ell', c: [0, 1, 2].map(a => N.pos[a] + d[a] * N.rad[a] * .72), r: N.rad.map(v => v * q), yaw: r() * 6, blend: 8 }); }
+    const size = roomSize(rooms[id], R3(rad)).map((v, a) => rooms[id] ? Math.min(v, spec.size[a] / 2 - Math.abs([x, y, z][a]) - 9) : v), N = nodes[id] = { id, pos: [x, y, z], r: Math.min(...size), rad: size, role, links: [] }, own = roomAir(rooms[id], N.pos, size); if (own) N.formed = true; // a room with a character brings its own outline and its own stone
+    if (own) prims.push(...own.map(p => ({ ...p, of: id }))); else prims.push({ k: 'ell', c: N.pos, r: N.rad, blend: 9 });
+    if (role !== 'start' && role !== 'exit') for (let i = 0; i < (N.r > 34 ? 6 : 3); i++) { const d = r.dir(), q = r.range(.3, .5), yaw = r() * 6; if (!own) prims.push({ k: 'ell', c: [0, 1, 2].map(a => N.pos[a] + d[a] * N.rad[a] * .72), r: N.rad.map(v => v * q), yaw, blend: 8 }); }
   }
   for (const [a, b, tr, bow = 0, kind] of spec.edges) {
     const A = nodes[a], B = nodes[b], d = sub(B.pos, A.pos), L = len(d), side = nrm([-d[2], (r() - .5) * L * .3, d[0]]), pts = [], K = Math.max(6, Math.ceil(L / 11));
     for (let i = 0; i <= K; i++) { const t = i / K, w = Math.sin(t * Math.PI); pts.push(add(add(A.pos, d, t), side, bow * w + (kind ? 0 : Math.sin(t * 9 + r() * .4) * 1.6 * w))); }
-    for (let i = 0; i < K; i++) prims.push({ k: 'cap', a: pts[i], b: pts[i + 1], ra: tr * (1 + .12 * Math.sin(i * 1.7)), rb: tr * (1 + .12 * Math.sin((i + 1) * 1.7)), blend: 6 });
+    const cut = TF && !kind; let run = 0; for (let i = 0; i < K; i++) { prims.push({ k: cut ? 'tub' : 'cap', a: pts[i], b: pts[i + 1], ra: tr * (1 + .12 * Math.sin(i * 1.7)), rb: tr * (1 + .12 * Math.sin((i + 1) * 1.7)), blend: 6, ...(cut ? { at: run, r: tr, blend: 2 } : {}) }); run += len(sub(pts[i + 1], pts[i])); }
     const e = { a, b, r: tr, kind: kind || 'way', pts, len: 0 }; for (let i = 1; i < pts.length; i++) e.len += len(sub(pts[i], pts[i - 1])); edges.push(e); A.links.push(e); B.links.push(e);
   }
   // Side pockets that no tunnel names get a crawlway of their own to the nearest room, clear of the warden's chamber
@@ -53,19 +56,21 @@ export function compileLevel(spec, quality = {}) {
   }
   const list = Object.values(nodes), by = role => list.filter(q => q.role === role), W = by('warden')[0];
   // Pillars, spurs and shelves inside the big rooms
-  for (const N of list) if (N.r > 21 && N.role !== 'warden') { const c = N.r > 34 ? 6 : 2; for (let i = 0; i < c; i++) { const t = r() * 6.28, q = r.range(.42, .8), x = N.pos[0] + Math.cos(t) * N.rad[0] * q, z = N.pos[2] + Math.sin(t) * N.rad[2] * q; if (list.some(o => o !== N && Math.hypot(o.pos[0] - x, o.pos[2] - z) < 12)) continue; const lean = [r.range(-9, 9), 0, r.range(-9, 9)], H = N.rad[1] * 1.15; prims.push({ solid: 1, k: 'cap', a: [x, N.pos[1] - H, z], b: [x + lean[0], N.pos[1] + H * (r() < .55 ? 1 : r.range(-.2, .4)), z + lean[2]], ra: r.range(3, 6.5), rb: r.range(1.6, 4.5), rough: 1.4 }); } }
-  for (const N of list) if (N.r > 17) { const c = Math.round(N.r * (N.role === 'warden' ? .25 : .55)); for (let i = 0; i < c; i++) { const t = r() * 6.28, q = Math.sqrt(r()) * .85, x = N.pos[0] + Math.cos(t) * N.rad[0] * q, z = N.pos[2] + Math.sin(t) * N.rad[2] * q, top = r() < .6, H = N.rad[1] * Math.sqrt(Math.max(.05, 1 - q * q)), y = N.pos[1] + (top ? H + 3 : -H - 3), l = r.range(.25, .8) * H * (top ? 1 : .7) + 5, w = r.range(1.6, 4.2); prims.push({ solid: 1, k: 'cap', a: [x, y, z], b: [x + r.range(-3, 3), y + (top ? -l : l), z + r.range(-3, 3)], ra: w, rb: .35, rough: .8, blend: 4 }); } }
-  for (const N of list) if (N.r > 26 && N.role !== 'warden') for (let i = 0; i < 2; i++) { const t = r() * 6.28, y = N.pos[1] + r.range(-.45, .55) * N.rad[1], k = r.range(.3, .7), a = [N.pos[0] + Math.cos(t) * N.rad[0] * 1.1, y, N.pos[2] + Math.sin(t) * N.rad[2] * 1.1], b = [N.pos[0] + Math.cos(t + 1 + k * 2) * N.rad[0] * 1.1, y + r.range(-14, 14), N.pos[2] + Math.sin(t + 1 + k * 2) * N.rad[2] * 1.1]; prims.push({ solid: 1, k: 'cap', a, b, ra: r.range(2.2, 4.5), rb: r.range(2.2, 4.5), rough: 1.6, blend: 6 }); }
+  for (const N of list) if (N.r > 21 && N.role !== 'warden' && !N.formed) { const c = N.r > 34 ? 6 : 2; for (let i = 0; i < c; i++) { const t = r() * 6.28, q = r.range(.42, .8), x = N.pos[0] + Math.cos(t) * N.rad[0] * q, z = N.pos[2] + Math.sin(t) * N.rad[2] * q; if (list.some(o => o !== N && Math.hypot(o.pos[0] - x, o.pos[2] - z) < 12)) continue; const lean = [r.range(-9, 9), 0, r.range(-9, 9)], H = N.rad[1] * 1.15; prims.push({ solid: 1, k: 'cap', a: [x, N.pos[1] - H, z], b: [x + lean[0], N.pos[1] + H * (r() < .55 ? 1 : r.range(-.2, .4)), z + lean[2]], ra: r.range(3, 6.5), rb: r.range(1.6, 4.5), rough: 1.4 }); } }
+  for (const N of list) if (N.r > 17 && !N.formed) { const c = Math.round(N.r * (N.role === 'warden' ? .25 : .55)); for (let i = 0; i < c; i++) { const t = r() * 6.28, q = Math.sqrt(r()) * .85, x = N.pos[0] + Math.cos(t) * N.rad[0] * q, z = N.pos[2] + Math.sin(t) * N.rad[2] * q, top = r() < .6, H = N.rad[1] * Math.sqrt(Math.max(.05, 1 - q * q)), y = N.pos[1] + (top ? H + 3 : -H - 3), l = r.range(.25, .8) * H * (top ? 1 : .7) + 5, w = r.range(1.6, 4.2); prims.push({ solid: 1, k: 'cap', a: [x, y, z], b: [x + r.range(-3, 3), y + (top ? -l : l), z + r.range(-3, 3)], ra: w, rb: .35, rough: .8, blend: 4 }); } }
+  for (const N of list) if (N.r > 26 && N.role !== 'warden' && !N.formed) for (let i = 0; i < 2; i++) { const t = r() * 6.28, y = N.pos[1] + r.range(-.45, .55) * N.rad[1], k = r.range(.3, .7), a = [N.pos[0] + Math.cos(t) * N.rad[0] * 1.1, y, N.pos[2] + Math.sin(t) * N.rad[2] * 1.1], b = [N.pos[0] + Math.cos(t + 1 + k * 2) * N.rad[0] * 1.1, y + r.range(-14, 14), N.pos[2] + Math.sin(t + 1 + k * 2) * N.rad[2] * 1.1]; prims.push({ solid: 1, k: 'cap', a, b, ra: r.range(2.2, 4.5), rb: r.range(2.2, 4.5), rough: 1.6, blend: 6 }); }
   for (const p of spec.solids || []) prims.push({ solid: 1, rough: 1, ...p });
+  const zones = compileZones(spec, nodes); if (spec.rooms) prims.push(...roomPrims(spec, nodes));
   // Keep the flight line of every tunnel open whatever the sculpting did
-  const clear = []; for (const e of edges) for (let i = 0; i < e.pts.length - 1; i++) clear.push({ k: 'cap', a: e.pts[i], b: e.pts[i + 1], ra: 4.6, rb: 4.6 });
+  const clear = []; for (const e of edges) for (let i = 0; i < e.pts.length - 1; i++) clear.push({ k: 'cap', a: e.pts[i], b: e.pts[i + 1], ra: TF && e.kind === 'way' ? 5.7 : 4.6, rb: TF && e.kind === 'way' ? 5.7 : 4.6 });
+  for (const z of zones) if (z.form) for (const e of nodes[z.id].links) for (let i = 0; i < e.pts.length - 1; i++) if (outside(z, ...e.pts[i]) < 6 || outside(z, ...e.pts[i + 1]) < 6) clear.push({ k: 'cap', a: e.pts[i], b: e.pts[i + 1], ra: z.form.lane, rb: z.form.lane });
   for (const N of list) clear.push({ k: 'ell', c: N.pos, r: [6, 6, 6] });
   // The way in, and the way home: a shaft that climbs from the first chamber toward the day
   { const p = by('start')[0].pos, top = Math.min(p[1] + 44, spec.size[1] / 2 - 12), mid = [p[0] + 2.5, (p[1] + top) / 2, p[2] - 2]; if (top > p[1] + 8) clear.push({ k: 'cap', a: p, b: mid, ra: 11, rb: 9 }, { k: 'cap', a: mid, b: [p[0] - 1, top, p[2] + 1], ra: 9, rb: 7.5 }); }
   // The gate stands where its tunnel meets the warden's chamber
   const ge = edges.find(e => e.kind === 'gate'), xe = edges.find(e => e.kind === 'exit'), stand = (e, from) => { const p = e.a === from.id ? e.pts : [...e.pts].reverse(); for (let i = 1; i < p.length; i++) if (Math.hypot(...[0, 1, 2].map(a => (p[i][a] - from.pos[a]) / from.rad[a])) > 1.12) return { pos: p[i], dir: nrm(sub(p[Math.min(i + 1, p.length - 1)], p[i - 1])), r: e.r * 1.25 }; };
   const s = by('start')[0], first = s.links[0], fp = first.a === s.id ? first.pts : [...first.pts].reverse(), ex = by('exit')[0];
-  return { spec, id: spec.id, name: spec.name, seed: spec.seed, sculpt: spec.sculpt, sculptAmp: spec.sculptAmp ?? 1.35, vox, n, origin, size: spec.size, prims, clear, scatter: spec.scatter ?? .16, palette: spec.palette, liquid: spec.liquid || null,
+  return { spec, id: spec.id, name: spec.name, seed: spec.seed, sculpt: spec.sculpt, sculptAmp: spec.sculptAmp ?? 1.35, vox, n, origin, size: spec.size, prims, clear, scatter: spec.scatter ?? .16, palette: spec.palette, liquid: spec.liquid || null, zones, tunnel: TF,
     nodes, nodeList: list, edges, start: { pos: s.pos, dir: nrm(sub(fp[2], s.pos)) }, chimes: by('chime').map((q, i) => ({ pos: q.pos, r: q.r, node: q.id, kind: spec.sites?.[i] || 'chime' })), wells: by('well').map(q => ({ pos: q.pos, r: q.r, node: q.id })), caches: by('cache').map(q => ({ pos: q.pos, r: q.r, node: q.id })),
     warden: { kind: spec.warden, pos: W.pos, rad: W.rad, r: W.r, node: W.id }, gate: stand(ge, W), exitGate: stand(xe, W), exit: { pos: ex.pos, r: ex.r, node: ex.id, path: xe.a === 'warden' ? xe.pts : [...xe.pts].reverse() }, protect: [{ x: W.pos[0], y: W.pos[1], z: W.pos[2], r: Math.max(...W.rad) + 14 }] };
 }
@@ -76,8 +81,8 @@ export function fathomSpec(seed, depth) {
   const S = at(ang, 142, 60), W = at(ang + Math.PI + r.range(-.2, .2), 110, r.range(-24, 8)), X = at(ang + Math.PI + r.range(.75, 1.0) * r.sign(), 152, 72);
   nodes.push(['start', ...S, 19, 'start'], ['fork', ...at(ang + .1, 82, 30), 24, 'hub'], ['hall', r.range(-14, 14), r.range(-14, 6), r.range(-14, 14), [r.range(30, 36), r.range(30, 40), r.range(30, 36)], 'hub']);
   [['a', ang + 1.15], ['b', ang - 1.15], ['c', ang + 1.95 * r.sign()]].forEach(([id, t], i) => nodes.push([id, ...at(t + r.range(-.12, .12), r.range(106, 128), [r.range(-50, -20), r.range(20, 50), r.range(-12, 12)][i]), r.range(26, 32), 'chime']));
-  nodes.push(['warden', ...W, [48, 44, 48], 'warden'], ['exit', ...X, 19, 'exit'], ['cache', ...at(ang + r.range(-.5, .5), 60, -66), 13, 'cache']);
+  nodes.push(['warden', ...W, [48, 44, 48], 'warden'], ['exit', ...X, 19, 'exit'], ['cache', ...at(ang + r.range(-.5, .5), 60, base.id === 'garden' ? -42 : -66), 13, 'cache']);
   edges.push(['start', 'fork', 10, 8], ['fork', 'hall', 12, r.range(-12, 12)], ['fork', 'a', 9, 14], ['fork', 'b', 9, -14], ['hall', 'a', 10, 8], ['hall', 'b', 10, -8], ['hall', 'c', 10, r.range(-14, 14)], ['hall', 'warden', 12, 0, 'gate'], ['warden', 'exit', 11, 10, 'exit']);
   const kinds = ['chime', 'siege', 'ember', 'snarl', 'mirror', 'echo', 'thief', 'pilgrim'], sites = []; while (sites.length < 3) { const k = kinds.splice(Math.floor(r() * kinds.length), 1)[0]; sites.push(k); }
-  return { ...base, sites, seed: seed ^ (depth * 7919), size, nodes, edges, name: 'Fathom ' + (depth + 1), sub: base.name, fathom: depth + 1 };
+  return { ...base, sites, seed: seed ^ (depth * 7919), size, nodes, edges, name: 'Fathom ' + (depth + 1), sub: base.name, fathom: depth + 1, solids: null, rooms: fathomRooms(base, nodes, seed + depth * 131) };
 }

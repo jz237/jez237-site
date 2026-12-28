@@ -60,7 +60,7 @@ if(k>1.5&&k<2.5&&q>1.9){ // the rose: petals of coloured ice held in lead
       if (this.pillars.length > 5) { const old = this.pillars.shift(); old.at.forEach((p, i) => i % 2 === 0 && this.seq.at(.3 + i * .16, () => { G.world.carve(p, 4.4, { heat: 0 }); G.fx.shards?.(p, 14, this.white, 14); })); } return; }
   }
   beatTick(dt) { // follow the music; keep our own time when it is silent
-    const b = this.G.gfx.U.uBeat.value; this.beatT += dt; const hit = b > .55 && this.wasBeat <= .55 && this.beatT > .3; this.wasBeat = b; if (hit || this.beatT > Math.max(.62, this.period * 1.35)) { if (hit) this.period = clamp(lerp(this.period, this.beatT, .3), .4, .75); this.beatT = 0; this.beatN++; this.pulse = Math.max(this.pulse, .5); return true; } return false;
+    const b = this.G.audio.beat || 0; this.beatT += dt; const hit = b > .55 && this.wasBeat <= .55 && this.beatT > .3; this.wasBeat = b; if (hit || this.beatT > Math.max(.62, this.period * 1.35)) { if (hit) this.period = clamp(lerp(this.period, this.beatT, .3), .4, .75); this.beatT = 0; this.beatN++; this.pulse = Math.max(this.pulse, .5); return true; } return false;
   }
   fight(dt) {
     const n = this.live().length; if (this.phase === 1 && n <= 11) { this.setPhase(2); this.queue.length = 0; this.rest = 3; this.pilT = 1.5; } if (this.phase === 2 && n <= 4) { this.setPhase(3); this.queue.length = 0; this.rest = 4; this.openTo = 1; this.arm(this.heart); const G = this.G; G.audio.play?.('shatter', { pos: this.rosePos, gain: 1.4 }); for (let i = 0; i < 7; i++) this.seq.at(.1 + i * .08, () => { A.set(Math.cos(i * 2.4) * 3.6, Math.sin(i * 2.4) * 3.6, 1).applyQuaternion(this.baseQ).add(this.rosePos); G.fx.shards?.(A, 16, i % 2 ? this.ice : this.mint, 20); }); } if (this.heart.done) return this.die();

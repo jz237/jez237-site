@@ -1,0 +1,149 @@
+// Forms: how the rock of one room (or of the passages) is sculpted. Pure functions and no three.js, because the rock worker runs them for every voxel.
+// A form is { d: default parameters, set(F, rnd) prepares lists once, f(s, x, y, z, F) }. x y z are metres from the middle of the room, turned by `turn`;
+// s is metres to the plain wall (positive in the air); the answer is the same measure for the sculpted room. F.R half sizes, F.r the smallest, F.wall(x,y,z) the plain
+// room as a function. Voxels are 1.6 to 1.9 m, so nothing thinner than about 3 m survives: think big. The worker then opens the court (the middle), the flight
+// lines and the tunnel mouths again, whatever a form did, so a form only has to look right.
+import { noise, rng, clamp, smooth, hash3 } from '../core/noise.js';
+const TAU = Math.PI * 2, abs = Math.abs, sin = Math.sin, cos = Math.cos, min = Math.min, max = Math.max, floor = Math.floor, sqrt = Math.sqrt, hyp = (a, b) => sqrt(a * a + b * b);
+const fr = v => v - floor(v), tri = v => abs(fr(v) - .5) * 2; // tri: 1 at whole numbers, 0 half way
+const smin = (a, b, k) => { const h = max(k - abs(a - b), 0) / k; return min(a, b) - h * h * k * .25; }, smax = (a, b, k) => -smin(-a, -b, k);
+// takes a solid away from the air: b is metres inside the solid
+const less = (s, b, k = 1.5) => smin(s, -b, k);
+// two neighbouring layers with a sharp step between them; b metres to the step
+const step = (a, o, b) => a >= o ? min(a, max(o, b)) : max(a, min(o, -b));
+// half height of the ellipsoid over a point of the plan; negative outside
+const dome = (F, x, z) => { const q = 1 - (x / F.R[0]) ** 2 - (z / F.R[2]) ** 2; return q > 0 ? F.R[1] * sqrt(q) : -1; };
+const along = (F, a) => a * TAU / 360;
+// n directions spread evenly over a ball
+const ball = n => Array.from({ length: n }, (_, i) => { const y = 1 - (i + .5) / n * 2, a = i * 2.399963, q = sqrt(1 - y * y); return [cos(a) * q, y, sin(a) * q]; });
+const seg = (x, y, z, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], px = x - a[0], py = y - a[1], pz = z - a[2], t = clamp((px * dx + py * dy + pz * dz) / (dx * dx + dy * dy + dz * dz + 1e-6)); seg.t = t; const qx = px - dx * t, qy = py - dy * t, qz = pz - dz * t; return sqrt(qx * qx + qy * qy + qz * qz); };
+const far = (F, x, y, z) => sqrt((x / F.R[0]) ** 2 + (y / F.R[1]) ** 2 + (z / F.R[2]) ** 2); // 0 middle, 1 wall
+const plan = (F, x, z) => hyp(x / F.R[0], z / F.R[2]);
+
+export const FORMS = {
+  // ---- architecture
+  // stone ribs every `gap` metres along the room, meeting in a keel overhead
+  ribs: { d: { gap: 13, thick: 3.6, depth: 6.5, hollow: 3 }, f(s, x, y, z, F) { const p = F.p, w = abs(fr(x / p.gap) - .5) * p.gap; return less(less(s + p.hollow * smooth(0, 4, w - p.thick * .5), min(p.thick * .5 - w, p.depth - s), 1.2), min(2 - abs(z), p.depth * .9 - s, y), 1.2); } },
+  // a grid of round pillars that flare into floor and roof
+  hall: { d: { gap: 16, thick: 2.7, flare: 4 }, f(s, x, y, z, F) { const p = F.p, g = p.gap, dx = x - (floor(x / g) + .5) * g, dz = z - (floor(z / g) + .5) * g, h = max(8, dome(F, x - dx, z - dz)), e = clamp((abs(y) - h * .45) / (h * .55)), q = max(abs(dx), abs(dz)) * .35 + hyp(dx, dz) * .65; return less(s, p.thick + p.flare * e * e * e + (abs(abs(y) - h * .42) < 1.4 ? .9 : 0) - q, 1.2); } },
+  // arches of stone standing across one another
+  arches: { d: { n: 4, thick: 3.1, span: .74 }, set(F, r) { F.L = Array.from({ length: F.p.n }, (_, i) => { const a = i * Math.PI / F.p.n + r.range(-.2, .2), off = (i % 2 ? 1 : -1) * F.r * r.range(.12, .34); return [cos(a), sin(a), off, F.r * F.p.span * r.range(.8, 1.08), F.p.thick * r.range(.85, 1.2)]; }); }, f(s, x, y, z, F) { const y0 = y + F.R[1] * .42; for (const [c, q, off, R, t] of F.L) { const u = x * c + z * q, w = -x * q + z * c - off, ry = y0 > 0 ? y0 * R / (F.R[1] * 1.16) : 0, d = hyp(hyp(u, ry) - R, w); s = less(s, t * (y0 < 0 ? 1.25 : 1) - d, 2); } return s; } },
+  // one enormous flight of steps from one side to the other, with its echo in the roof
+  stairs: { d: { tread: 8.5, rise: 6, floor: -.5, roof: .72 }, f(s, x, y, z, F) { const p = F.p, q = x / p.tread, i = floor(q), a = (i + 1 - q) * p.tread, b = (q - i) * p.tread, lo = i * p.rise + F.R[1] * p.floor, hi = i * p.rise + F.R[1] * p.roof; return min(s, y - lo, max(a, y - lo - p.rise), hi - y, max(b, hi - p.rise - y)); } },
+  // rows of gear teeth round the walls, each tier turned half a tooth
+  cogs: { d: { teeth: 14, tier: 9, depth: 6 }, f(s, x, y, z, F) { const p = F.p, th = Math.atan2(z, x) / TAU, rho = hyp(x, z), v = y / p.tier + .5, j = floor(v), row = i => { const u = fr(th * p.teeth + (i & 1) * .5), e = (.25 - abs(u - .5)) * TAU * rho / p.teeth; return step(e > 0 ? s - p.depth : s + 1.5, e > 0 ? s + 1.5 : s - p.depth, abs(e)); }, f0 = v - j; return step(row(j), row(f0 > .5 ? j + 1 : j - 1), min(f0, 1 - f0) * p.tier); } },
+  // flutes of a colossal organ: half pipes side by side, each sawn off at its own height
+  pipes: { d: { n: 22, thick: 4.4, inset: .80 }, set(F, r) { const n = F.p.n; F.L = Array.from({ length: n }, (_, i) => { const a = i / n * TAU, w = F.p.thick * r.range(.8, 1.15), k = abs(sin(i * 1.05 + F.h)); return [cos(a) * F.R[0] * F.p.inset, sin(a) * F.R[2] * F.p.inset, w, F.R[1] * (.95 * k - .55), i % 3 === 1 ? -1 : 1]; }); }, f(s, x, y, z, F) { if (plan(F, x, z) < .4) return s; for (const [a, b, w, top, up] of F.L) { const d = hyp(x - a, z - b); if (d < w + 5) s = less(s, min(w - d, top - y * up), 1); } return s; } },
+  // stacks of stone drums, fat and thin by turns, some of them fallen
+  drums: { d: { n: 7, thick: 5.5, high: 7 }, set(F, r) { F.L = Array.from({ length: F.p.n }, (_, i) => { const a = (i + r.range(-.2, .2)) / F.p.n * TAU, q = r.range(.52, .8); return [cos(a) * F.R[0] * q, sin(a) * F.R[2] * q, F.p.thick * r.range(.8, 1.2), r() < .5 ? 99 : F.R[1] * r.range(-.35, .3), r.range(0, 9), i]; }); }, f(s, x, y, z, F) { const H = F.p.high; for (const [a, b, w, top, ph, n] of F.L) { const d = hyp(x - a, z - b); if (d > w * 1.4 + 3) continue; const v = y / H + ph, j = floor(v), k = min(v - j, 1 - v + j) * H, g = i => w * (.72 + .55 * hash3(i, n, F.h)) - d; s = less(s, min(-step(-g(j), -g(v - j > .5 ? j + 1 : j - 1), k), top - y), .8); } return s; } },
+  // strips of stone passing over and under one another
+  weave: { d: { n: 16, tier: 9, depth: 5 }, f(s, x, y, z, F) { const p = F.p, u = Math.atan2(z / F.R[2], x / F.R[0]) / TAU * p.n, v = Math.asin(clamp(y / F.R[1] / max(.6, far(F, x, y, z)), -1, 1)) * F.R[1] / p.tier, a = floor(u), b = floor(v), fu = u - a - .5, fv = v - b - .5, over = (a + b) & 1, across = 1 - (2.3 * fu) ** 2, down = 1 - (2.3 * fv) ** 2, A = across > 0 ? (.45 + (over ? .55 : 0) * cos(fv * 2.6)) * sqrt(across) : 0, B = down > 0 ? (.45 + (over ? 0 : .55) * cos(fu * 2.6)) * sqrt(down) : 0; return s + p.depth * .45 - p.depth * 1.35 * max(A, B); } },
+  // plates that shut off half of every opening: a maze you can always see out of
+  labyrinth: { d: { cell: 21, thick: 3.2, shut: .36 }, f(s, x, y, z, F) { const p = F.p, c = p.cell, P = [x, y, z]; let b = -9; for (let a = 0; a < 3; a++) { const k = Math.round(P[a] / c - .5) + .5, d = abs(P[a] - k * c), i = floor(P[(a + 1) % 3] / c + .5), j = floor(P[(a + 2) % 3] / c + .5), e = min(tri(P[(a + 1) % 3] / c + .5), tri(P[(a + 2) % 3] / c + .5)); if (hash3(k * 2 + F.h, i * 3 + a * 71, j * 5 + 7) < p.shut) b = max(b, p.thick * .5 - d); else if (e < .22) b = max(b, min(p.thick * .5 + .4 - d, (.22 - e) * c * .5)); } return less(s, b, 1); } },
+  // ---- crystal and broken stone
+  // six-sided columns of every height, floor and roof
+  columns: { d: { size: 5, rise: 13 }, set(F) { F.M = new Map(); }, f(s, x, y, z, F) {
+    const S = F.p.size, q = x / S * .57735 - z / S / 3, r = z / S * .66667; let hx = Math.round(q), hz = Math.round(r); { const hy = -q - r, ry = Math.round(hy), a = abs(hx - q), b = abs(ry - hy), c = abs(hz - r); if (a > b && a > c) hx = -ry - hz; else if (c > b) hz = -hx - ry; }
+    let o = 1e3; for (let i = 0; i < 7; i++) { const a = hx + HEX[i][0], b = hz + HEX[i][1], k = a * 4096 + b; let L = F.M.get(k); if (!L) { const cx = S * 1.73205 * (a + b * .5), cz = S * 1.5 * b, h = dome(F, cx, cz), n = hash3(a, 11 + F.h, b), m = hash3(a, 29 + F.h, b); F.M.set(k, L = [cx, cz, h < 0 ? 99 : -h - 2 + F.p.rise * n * n, h < 0 ? -99 : h + 3 - F.p.rise * m * m * m]); }
+      const dx = abs(x - L[0]), dz = abs(z - L[1]), d = max(dx * .86603 + dz * .5, dz) - S * .866; o = min(o, max(d, y - L[2] < L[3] - y ? y - L[2] : L[3] - y)); }
+    return o; } },
+  // the inside of a cut gem: a few huge flat faces
+  facets: { d: { n: 12 }, set(F, r) { F.L = ball(F.p.n).map(v => { const d = v.map(q => q + r.range(-.28, .28)), l = Math.hypot(...d), n = d.map(q => q / l), R = 1 / sqrt(n.reduce((t, q, i) => t + (q / F.R[i]) ** 2, 0)); return [...n, R * r.range(.80, 1.0)]; }); }, f(s, x, y, z, F) { let o = 1e3; for (const L of F.L) o = min(o, L[3] - x * L[0] - y * L[1] - z * L[2]); return o; } },
+  // long three-sided splinters driven through the walls
+  shards: { d: { n: 20, thick: 7, reach: .85 }, set(F, r) { F.L = ball(F.p.n).map(v => { const a = v.map((q, i) => (q + r.range(-.2, .2)) * F.R[i] * 1.12), t = [r.range(-.5, .5) * F.R[0], r.range(-.4, .4) * F.R[1], r.range(-.5, .5) * F.R[2]], l = F.p.reach * r.range(.7, 1.1); return { a, b: a.map((q, i) => q + (t[i] - q) * l), w: F.p.thick * r.range(.55, 1.2), k: r() * 6.28 }; }); for (const L of F.L) { const u = L.b.map((q, i) => q - L.a[i]), l = Math.hypot(...u); L.u = u.map(q => q / l); L.l = l; const h = abs(L.u[1]) < .8 ? [0, 1, 0] : [1, 0, 0], e = [L.u[1] * h[2] - L.u[2] * h[1], L.u[2] * h[0] - L.u[0] * h[2], L.u[0] * h[1] - L.u[1] * h[0]], el = Math.hypot(...e); L.e = e.map(q => q / el); L.f = [L.u[1] * L.e[2] - L.u[2] * L.e[1], L.u[2] * L.e[0] - L.u[0] * L.e[2], L.u[0] * L.e[1] - L.u[1] * L.e[0]]; } }, f(s, x, y, z, F) { for (const { a, u, e, f, l, w, k } of F.L) { const px = x - a[0], py = y - a[1], pz = z - a[2], t = px * u[0] + py * u[1] + pz * u[2]; if (t < -6 || t > l + 3) continue; const A = px * e[0] + py * e[1] + pz * e[2], B = px * f[0] + py * f[1] + pz * f[2]; if (A * A + B * B > w * w * 9) continue; const q = max(A * cos(k) + B * sin(k), A * cos(k + 2.094) + B * sin(k + 2.094), A * cos(k + 4.189) + B * sin(k + 4.189)); s = min(s, max(q - w * (1 - max(0, t) / l) * .75, t - l)); } return s; } },
+  // square blocks crowding in from every side, as pyrite grows
+  cubes: { d: { size: 8, crowd: 9 }, set(F) { F.M = new Map(); }, f(s, x, y, z, F) {
+    if (s > F.p.crowd + F.p.size) return s; const S = F.p.size, i = floor(x / S), j = floor(y / S), k = floor(z / S), at = (a, b, c) => { const n = (a + 64) * 16384 + (b + 64) * 128 + c + 64; let v = F.M.get(n); if (v === undefined) F.M.set(n, v = F.wall((a + .5) * S, (b + .5) * S, (c + .5) * S) < hash3(a + F.h, b, c) ** 2 * F.p.crowd ? 1 : 0); return v; };
+    const me = at(i, j, k), fx = x / S - i, fy = y / S - j, fz = z / S - k; let d = S; for (const [a, b, c, q] of [[-1, 0, 0, fx], [1, 0, 0, 1 - fx], [0, -1, 0, fy], [0, 1, 0, 1 - fy], [0, 0, -1, fz], [0, 0, 1, 1 - fz]]) if (at(i + a, j + b, k + c) !== me) d = min(d, q * S); return me ? -d : d; } },
+  // blades of rock standing out from the walls toward the middle, all round
+  blades: { d: { n: 11, thick: 4.6, reach: .48, twist: 0 }, f(s, x, y, z, F) { const p = F.p, rho = plan(F, x, z), u = fr(Math.atan2(z / F.R[2], x / F.R[0]) / TAU * p.n + y * p.twist * .01), w = (.5 - abs(u - .5)) * TAU / p.n * rho * F.r, i = p.reach + .1 * sin(y * .11 + F.h); return less(s + 2, min(p.thick * .5 * clamp((rho - i) / .3 + .25, 0, 1.25) - w, (rho - i) * F.r), .8); } },
+  // tall thin walls side by side, with windows blown through them
+  canyon: { d: { gap: 18, thick: 4, wander: 6, holes: .45 }, f(s, x, y, z, F) { const p = F.p, u = x + p.wander * noise(z * .028 + F.h, y * .010, 3), g = p.gap, i = floor(u / g), w = abs(u - (i + .5) * g), h = dome(F, x, z), lim = (hash3(i, F.h, 3) - .28) * h * 1.7, t = p.thick * .5 * (1.15 - .35 * clamp(y / F.R[1] * (hash3(i, F.h, 9) < .5 ? 1 : -1))), cut = hash3(i, F.h, 9) < .5 ? lim - y : y + lim, hole = noise(z * .06 + i * 9, y * .05, F.h) - .9 + p.holes; return less(s, min(t - w, cut, -hole * 14), 1); } },
+  // a wall that has split from top to bottom, and flat stones wedged in the gap
+  chasm: { d: { wide: 17, floor: -.18, bridges: 3 }, set(F, r) { F.L = Array.from({ length: F.p.bridges }, (_, i) => [F.R[2] * ((i + .5) / F.p.bridges * 1.3 - .65 + r.range(-.08, .08)), F.R[1] * (F.p.floor - r.range(-.16, .5)), r.range(2.4, 4), r.range(-.25, .25)]); }, f(s, x, y, z, F) { const p = F.p, e = noise(z * .05, y * .03, F.h) * 6, w = p.wide * .5 + 2.5 * noise(z * .11 + 5, y * .07, F.h) - abs(x + e), lo = F.R[1] * p.floor + 2 * noise(x * .06, 4, z * .06); s = min(s, max(y - lo, w)); for (const [bz, by, t, q] of F.L) s = less(s, min(t * .6 - abs(y - by - x * q), t - abs(z - bz) + abs(x) * .08), 1); return s; } },
+  // ---- water, wind and time
+  // ledges that climb the walls like the seats of a theatre
+  terraces: { d: { tread: 5.2, rise: 5.6, from: .30, roof: 1 }, f(s, x, y, z, F) { const p = F.p, rho = plan(F, x, z) * F.r + 1.6 * sin(Math.atan2(z, x) * 5 + F.h), q = (rho - F.r * p.from) / p.tread, i = max(-1, floor(q)), b = q < -1 ? 99 : (i + 1 - q) * p.tread, lo = -F.R[1] * .82 + (i + 1) * p.rise, up = lo + p.rise; s = min(s, min(y - lo, max(b, y - up))); if (p.roof) { const hi = F.R[1] * .98 - (i + 1) * p.rise * .7; s = min(s, min(hi - y, max(b, hi - p.rise * .7 - y))); } return s; } },
+  // cells with walls between them, deep enough to hide in
+  honeycomb: { d: { n: 74, depth: 9, wall: 3 }, set(F) { F.L = ball(F.p.n); }, f(s, x, y, z, F) { if (s > 8) return s; const a = x / F.R[0], b = y / F.R[1], c = z / F.R[2], l = sqrt(a * a + b * b + c * c) || 1; let m = -2, n = -2, id = 0; for (let i = 0; i < F.L.length; i++) { const v = F.L[i], q = (v[0] * a + v[1] * b + v[2] * c) / l; if (q > m) { n = m; m = q; id = i; } else if (q > n) n = q; } const e = (Math.acos(min(1, n)) - Math.acos(min(1, m))) * .5 * (F.R[0] + F.R[1] + F.R[2]) / 3, w = F.p.wall * .5, deep = F.p.depth * (.45 + .75 * hash3(id, F.h, 5)); return max(s - 1.2, min(s + deep, (e - w) * 1.2)); } },
+  // foam: round pockets pressed together, thin edges between them
+  bubbles: { d: { n: 34, size: .40, bulge: 0 }, set(F, r) { F.L = ball(F.p.n).map(v => { const k = r.range(.84, .98); return [v[0] * F.R[0] * k + r.range(-3, 3), v[1] * F.R[1] * k + r.range(-3, 3), v[2] * F.R[2] * k + r.range(-3, 3), F.r * F.p.size * r.range(.62, 1.15)]; }); }, f(s, x, y, z, F) { let o = s - 5 - F.p.bulge; for (const L of F.L) { const dx = x - L[0], dy = y - L[1], dz = z - L[2], q = dx * dx + dy * dy + dz * dz, R = L[3]; if (q < (R + 9) * (R + 9)) o = max(o, R - sqrt(q)); } return o; } },
+  // flat stones stacked by a careless hand, every layer pushed in or out
+  slabs: { d: { tier: 5.2, slip: 11 }, f(s, x, y, z, F) { const p = F.p, v = y / p.tier + .15 * noise(x * .02, 1, z * .02), j = floor(v), a = Math.atan2(z, x), g = i => s + p.slip * ((hash3(i, F.h, 3) - .62) + .42 * sin(a * (1 + (i & 1)) + i * 2.4)), f0 = v - j; return step(g(j), g(f0 > .5 ? j + 1 : j - 1), min(f0, 1 - f0) * p.tier); } },
+  // a shelf of rock winding up the wall like the thread of a screw
+  spiral: { d: { pitch: 22, thick: 4.4, reach: .50, arms: 1 }, f(s, x, y, z, F) { const p = F.p, rho = plan(F, x, z), P = p.pitch, v = y + Math.atan2(z / F.R[2], x / F.R[0]) / TAU * P * p.arms, h = abs(v - Math.round(v / P) * P), t = p.thick * .5 * (.55 + .9 * clamp((rho - p.reach) / (1 - p.reach))); return less(s + 1.5, min(t - h, (rho - p.reach) * F.r), 1); } },
+  // hanging and standing spikes, crowded
+  stalactites: { d: { gap: 10, long: .62, up: .5, thick: 3.6 }, f(s, x, y, z, F) { const p = F.p, g = p.gap, i = Math.round(x / g), k = Math.round(z / g); let b = -9; for (let c = -1; c < 2; c++) for (let a = -1; a < 2; a++) { const h1 = hash3(i + a, F.h, k + c), h2 = hash3(i + a, F.h + 7, k + c), cx = (i + a + (h1 - .5) * .7) * g, cz = (k + c + (h2 - .5) * .7) * g, d = hyp(x - cx, z - cz); if (d > g) continue; const h = dome(F, cx, cz); if (h < 0) continue; const L = h * p.long * (.45 + 1.1 * h2) + 5, w = p.thick * (.7 + .7 * h1), t = (y - h + L) / L; if (t > -.2) b = max(b, (w * clamp(t, 0, 1.3) ** .8 - d) * .92 - (t < 0 ? -t * L : 0)); if (h1 < p.up) { const M = L * .72, q = (-h + M - y) / M; if (q > -.2) b = max(b, (w * 1.15 * clamp(q, 0, 1.3) ** .8 - d) * .92 - (q < 0 ? -q * M : 0)); } } return less(s, b, 1.5); } },
+  // nothing at all, perfectly smooth, but for one great tear in it
+  wound: { d: { side: 60, wide: 8, deep: 17, high: .85 }, set(F) { const a = along(F, F.p.side); F.L = [cos(a), sin(a)]; }, f(s, x, y, z, F) { const p = F.p, u = x * F.L[0] + z * F.L[1], v = -x * F.L[1] + z * F.L[0] + 5 * noise(y * .07, F.h, 1) + 2 * noise(y * .21, F.h, 2), q = 1 - (y / (F.R[1] * p.high)) ** 2, w = p.wide * .5 * (q > 0 ? sqrt(q) : 0), R = F.R[0] * abs(F.L[0]) + F.R[2] * abs(F.L[1]); return u < 0 ? s : max(s, min(w * (1 - max(0, u - R) / (p.deep * 1.4)) - abs(v), R + p.deep * (q > 0 ? q : 0) - u)); } },
+  // hanging cloth turned to stone
+  curtains: { d: { n: 15, depth: 7, sheets: 3 }, f(s, x, y, z, F) { const p = F.p, a = Math.atan2(z / F.R[2], x / F.R[0]), k = abs(sin(a * p.n * .5 + .55 * sin(y * .09 + a * 3) + .25 * sin(y * .21))); let o = s + p.depth * .35 - p.depth * (1 - k) ** 1.5 * 1.15; for (let i = 0; i < p.sheets; i++) { const t = i * 2.1 + F.h, c = cos(t), q = sin(t), u = x * c + z * q - F.r * (.38 + .12 * i), v = -x * q + z * c; o = less(o, min(1.9 - abs(u - 3.2 * sin(v * .30 + i)) * .75, y - F.R[1] * (-.12 + .16 * sin(v * .18 + i * 2) + .1 * i), F.r * .62 - abs(v)), 1); } return o; } },
+  // stone the wind has combed, all in one long breath
+  waves: { d: { tier: 11, depth: 5.5, sweep: 14 }, f(s, x, y, z, F) { const p = F.p, q = y + p.sweep * noise(x * .017 + F.h, y * .008, z * .017) + 5 * sin(x * .045 + z * .03), t = fr(q / p.tier), k = t < .72 ? t / .72 : (1 - t) / .28; return s + p.depth * (.55 - k * k * (3 - 2 * k)) + 1.6 * sin(q * 1.9 / p.tier * TAU * .5); } },
+  // rocks that forgot to fall: flat on top, ragged beneath
+  islands: { d: { n: 8, size: .27 }, set(F, r) { F.L = Array.from({ length: F.p.n }, (_, i) => { const a = i * 2.4 + r(), q = r.range(.45, .74); return [cos(a) * F.R[0] * q, F.R[1] * ((i + .5) / F.p.n * 1.3 - .65), sin(a) * F.R[2] * q, F.r * F.p.size * r.range(.65, 1.2), r() * 9]; }); }, f(s, x, y, z, F) { for (const [a, b, c, R, h] of F.L) { const dx = x - a, dy = y - b, dz = z - c, d = hyp(dx, dz); if (d > R * 1.5 + 3 || dy > 6 || dy < -R * 2.4) continue; const e = R * (1 + .16 * sin(Math.atan2(dz, dx) * 3 + h) + .1 * sin(Math.atan2(dz, dx) * 5 + h)), k = clamp(-dy / (R * 1.9)); s = less(s, min(e * (1 - k ** 1.25) - d + .9 * noise(x * .2, y * .2, z * .2), 1.1 - dy * .8), 1); } return s; } },
+  // roots as thick as towers, knotted through the room
+  roots: { d: { n: 13, thick: 2.7, knot: .42 }, set(F, r) { F.L = Array.from({ length: F.p.n }, (_, i) => { const a = r() * TAU, b = a + r.range(1.6, 4.4), K = 6, A = [cos(a) * F.R[0], F.R[1] * r.range(.2, 1.1), sin(a) * F.R[2]], B = [cos(b) * F.R[0], -F.R[1] * r.range(.3, 1.1), sin(b) * F.R[2]], pts = []; const j = () => r.range(-1, 1) * F.r * F.p.knot * .55; for (let k = 0; k <= K; k++) { const t = k / K, m = sin(t * Math.PI), out = 1 + m * .35; pts.push([(A[0] + (B[0] - A[0]) * t) * out + j() * m, A[1] + (B[1] - A[1]) * t + j() * m * .6, (A[2] + (B[2] - A[2]) * t) * out + j() * m]); } return { pts, w: F.p.thick * r.range(.65, 1.45) }; }); }, f(s, x, y, z, F) { if (s < -4) return s; for (const { pts, w } of F.L) for (let k = 1; k < pts.length; k++) { const A = pts[k - 1], B = pts[k], g = w + 5; if (x < min(A[0], B[0]) - g || x > max(A[0], B[0]) + g || y < min(A[1], B[1]) - g || y > max(A[1], B[1]) + g || z < min(A[2], B[2]) - g || z > max(A[2], B[2]) + g) continue; const d = seg(x, y, z, A, B), t = (k - 1 + seg.t) / (pts.length - 1); s = less(s, w * (1.35 - .7 * sin(t * Math.PI)) - d, 2.2); } return s; } },
+  // plates laid one over another like the skin of a fish
+  scales: { d: { n: 18, tier: 8, depth: 6 }, f(s, x, y, z, F) { const p = F.p, u0 = Math.atan2(z / F.R[2], x / F.R[0]) / TAU * p.n, v = Math.asin(clamp(y / F.R[1] / max(.6, far(F, x, y, z)), -1, 1)) * F.R[1] / p.tier; let o = 0; for (let j = 0; j < 2; j++) { const r = floor(v) + j + 1, u = u0 + (r & 1) * .5, cu = u - floor(u) - .5, dv = r - v, d = hyp(cu * 1.75, dv * .62); if (d < 1) { o = p.depth * (.25 + .75 * clamp(dv / 1.6)) * (d > .9 ? (1 - d) * 10 : 1); break; } } return s + p.depth * .3 - o; } },
+  // a plain floor that has been struck again and again
+  crater: { d: { n: 9, floor: -.38, size: .36 }, set(F, r) { F.L = Array.from({ length: F.p.n }, (_, i) => { const a = i * 2.4 + r() * .6, q = i ? r.range(.3, .8) : .05; return [cos(a) * F.R[0] * q, sin(a) * F.R[2] * q, F.r * F.p.size * (i ? r.range(.45, 1) : 1.25)]; }); }, f(s, x, y, z, F) { let h = F.R[1] * F.p.floor + 1.2 * noise(x * .07, 2, z * .07); for (const [a, b, R] of F.L) { const d = hyp(x - a, z - b) / R; if (d < 1.7) h += d < 1 ? R * (1.1 * d * d - .62) : R * .48 * ((1.7 - d) / .7) ** 2; } return min(s, (y - h) * .82); } },
+  // a low roof over standing waves of sand
+  dunes: { d: { gap: 21, high: 15, floor: -.34, roof: .62 }, f(s, x, y, z, F) { const p = F.p, w = x + 6 * sin(z * .055 + F.h) + 5 * noise(x * .02, F.h, z * .02), t = fr(w / p.gap), k = t < .74 ? t / .74 : (1 - t) / .26, lo = F.R[1] * p.floor + p.high * k * k * (.7 + .5 * noise(z * .03, F.h, 7)) - p.high * .3; return min(s, (y - lo) * .8, F.R[1] * p.roof - y + 2 * noise(x * .04, 9, z * .04)); } },
+  // ---- living and strange
+  // half-round shelves, as fungus grows on a trunk
+  shelves: { d: { n: 20, size: .42, thick: 2.6 }, set(F, r) { F.L = Array.from({ length: F.p.n }, (_, i) => { const a = i * 2.4 + r.range(-.3, .3), y = F.R[1] * ((i + .5) / F.p.n * 1.5 - .75), h = max(.35, sqrt(max(0, 1 - (y / F.R[1]) ** 2))); return [cos(a) * F.R[0] * h, y, sin(a) * F.R[2] * h, F.r * F.p.size * r.range(.7, 1.2)]; }); }, f(s, x, y, z, F) { for (const [a, b, c, R] of F.L) { const dy = y - b; if (dy > 5 || dy < -7) continue; const d = hyp(x - a, z - c); if (d > R + 4) continue; s = less(s, min(R - d, (F.p.thick * (1.25 - .75 * d / R)) - (dy > 0 ? dy * 1.6 : -dy * .72)), 1.4); } return s; } },
+  // a net of soft stone with holes everywhere: sponge, or bone
+  sponge: { d: { size: 33, thick: .72 }, f(s, x, y, z, F) { const k = TAU / F.p.size, a = x * k + F.h, b = y * k, c = z * k, g = sin(a) * cos(b) + sin(b) * cos(c) + sin(c) * cos(a); return min(s, (F.p.thick + g) / k * .75); } },
+  // folds one above another, as in a bellows
+  bellows: { d: { tier: 10, depth: 8, axis: 1 }, f(s, x, y, z, F) { const v = F.p.axis === 0 ? x : F.p.axis === 2 ? z : y; return s + F.p.depth * (.55 - tri(v / F.p.tier)); } },
+  // the room as a twisted star: lobes that wind upward
+  vortex: { d: { lobes: 5, depth: .52, turnEvery: 110 }, f(s, x, y, z, F) { const a = Math.atan2(z / F.R[2], x / F.R[0]) * F.p.lobes + y / F.p.turnEvery * TAU, k = .5 - .5 * cos(a); return s + 4 - F.r * F.p.depth * k ** 1.5 * smooth(.2, .6, plan(F, x, z)); } },
+  // long teeth above and below, a jaw half shut
+  teeth: { d: { n: 15, long: .72, thick: 5.4, at: .70 }, f(s, x, y, z, F) { const p = F.p, th = Math.atan2(z / F.R[2], x / F.R[0]) / TAU * p.n, i = floor(th); let b = -9; for (let j = -1; j < 2; j++) for (const up of [1, -1]) { const m = i + j, a = (m + .5 + (up > 0 ? 0 : .5)) / p.n * TAU, k = hash3(((m % p.n) + p.n) % p.n, F.h, up + 3), q = p.at - .1 * k, h = F.R[1] * sqrt(1 - q * q) + 3, L = F.R[1] * p.long * (.7 + .5 * k), t = clamp((up * y - h + L) / L, -.2, 1.2); if (t < -.15) continue; const lean = (1 - t) * 5, cx = cos(a) * (F.R[0] * q - lean), cz = sin(a) * (F.R[2] * q - lean); b = max(b, p.thick * max(0, t) ** .75 - hyp(x - cx, z - cz) - (t < 0 ? 3 : 0)); } return less(s, b, 1.2); } },
+  // plain rock with only its own shape
+  plain: { d: {}, f: s => s }
+};
+const HEX = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, -1], [-1, 1]];
+
+// ---- the outline of the room itself: which hollow solids are opened. Each gives air prims for compileLevel; rad is what the rest of the game takes the room's size to be.
+const E = (c, r, blend = 9, more) => ({ k: 'ell', c, r, blend, ...more }), at = (p, o) => p.map((v, i) => v + o[i]), C = (a, b, ra, rb = ra, blend = 7) => ({ k: 'cap', a, b, ra, rb, blend });
+export const SHAPES = {
+  plain: { rad: r => r, air: (p, r) => [E(p, r)] },
+  sphere: { rad: r => { const m = Math.cbrt(r[0] * r[1] * r[2]); return [m, m, m]; }, air: (p, r) => [E(p, r)] },
+  tall: { rad: r => [r[0] * .74, r[1] * 1.42, r[2] * .74], air: (p, r) => [E(p, r), C(at(p, [0, -r[1] * .5, 0]), at(p, [0, r[1] * .5, 0]), r[0] * .84, r[0] * .72, 9)] },
+  flat: { boxy: 1, rad: r => [r[0] * 1.24, max(14, r[1] * .52), r[2] * 1.24], air: (p, r) => [E(p, r, 9, { box: .55 })] },
+  dome: { rad: r => r, air: (p, r) => [E(p, r, 9, { cut: [0, -1, 0, r[1] * .42] })] },
+  cross: { rad: r => r, air: (p, r, R = Math.min(...r) * .47) => [E(p, r.map(v => v * .56)), C(at(p, [-r[0] + R, 0, 0]), at(p, [r[0] - R, 0, 0]), R, R, 5), C(at(p, [0, 0, -r[2] + R]), at(p, [0, 0, r[2] - R]), R, R, 5), ...(r[1] > 30 ? [C(at(p, [0, -r[1] + R, 0]), at(p, [0, r[1] - R, 0]), R * .9, R * .9, 5)] : [])] },
+  ring: { rad: r => r, air: (p, r) => { const n = 12, w = Math.min(r[0], r[2]) * .27, P = i => at(p, [cos(i / n * TAU) * (r[0] - w), 0, sin(i / n * TAU) * (r[2] - w)]), o = [E(p, [r[0] * .40, r[1] * .92, r[2] * .40], 4)]; for (let i = 0; i < n; i++) o.push(C(P(i), P(i + 1), w, w, 4)); for (let i = 0; i < 4; i++) o.push(C(p, P(i * 3 + 1), w * .72, w * .72, 4)); return o; } },
+  wedge: { boxy: 1, rad: r => r, air: (p, r) => [E(p, r.map((v, i) => v * (i === 1 ? 1.12 : 1.08)), 9, { box: .5, cut: [.0, -1, 0, r[1] * .55], cut2: [.62, .785, 0, Math.min(r[0], r[1]) * .42] })] },
+  twin: { rad: r => r, air: (p, r) => { const a = r[0] >= r[2] ? 0 : 2, o = [0, 0, 0], q = r.map((v, i) => v * (i === a ? .60 : .90)); o[a] = r[a] * .46; const b = o.map(v => -v); b[1] = -r[1] * .12; o[1] = r[1] * .12; return [E(at(p, o), q, 3), E(at(p, b), q.map(v => v * .92), 3)]; } },
+  box: { boxy: 1, rad: r => r, air: (p, r) => [E(p, r.map(v => v * .94), 9, { box: 1 })] },
+  bell: { rad: r => r, air: (p, r) => [E(at(p, [0, -r[1] * .35, 0]), [r[0], r[1] * .62, r[2]], 12), C(p, at(p, [0, r[1] * .7, 0]), Math.min(r[0], r[2]) * .55, Math.min(r[0], r[2]) * .3, 12)] }
+};
+
+// ---- the cross-section of the passages. a sideways, b upward, l metres along, r the passage's own radius: metres inside the passage. The middle 9.2 m is always bored through.
+const rect = (a, b, w, h, e) => { const x = abs(a) - w + e, y = abs(b) - h + e; return e - hyp(max(x, 0), max(y, 0)) - min(max(x, y), 0); };
+export const TUNNELS = {
+  round: { d: {}, f: (a, b, l, r) => r - hyp(a, b) },
+  slot: { d: { wide: .56, high: 1.5 }, f: (a, b, l, r, p) => rect(a + 1.6 * sin(b * .22 + l * .05), b, max(4.8, r * p.wide), r * p.high, 3.5) },
+  flat: { d: { wide: 1.6, high: .56 }, f: (a, b, l, r, p) => rect(a, b, r * p.wide, max(4.8, r * p.high), 3) },
+  tri: { d: { size: .74 }, f: (a, b, l, r, p) => { const R = max(5, r * p.size); return min(b + R * .8, R - abs(a) * .87 - b * .5); } },
+  hewn: { d: { size: .92, every: 11, beam: 2.4 }, f: (a, b, l, r, p) => { const w = max(4.9 + p.beam * .4, r * p.size), k = (.5 - abs(fr(l / p.every) - .5)) * p.every - 1.35; return min(rect(a, b, w, w, .8), max(k, rect(a, b, w - p.beam, w - p.beam, .8))); } },
+  throat: { d: { every: 7, depth: 2.6 }, f: (a, b, l, r, p) => r * .96 + p.depth * (abs(sin(l / p.every * Math.PI)) - .7) - hyp(a, b * .92) },
+  rifled: { d: { grooves: 4, depth: 1.8, turnEvery: 34 }, f: (a, b, l, r, p) => r + p.depth * cos(Math.atan2(b, a) * p.grooves + l / p.turnEvery * TAU) - hyp(a, b) },
+  twin: { d: { apart: .82, size: .66 }, f: (a, b, l, r, p) => { const R = max(5, r * p.size); return R - hyp(abs(a) - r * p.apart, b); } },
+  leaf: { d: { wide: .78, high: 1.55 }, f: (a, b, l, r, p) => { const w = max(4.9, r * p.wide), h = r * p.high, R = (h * h + w * w) / (2 * w); return R - hyp(abs(a) + R - w, b); } },
+  keyhole: { d: { wide: .52, high: 1.5 }, f: (a, b, l, r, p) => max(r * .86 - hyp(a, b - r * .3), rect(a, b + r * .5, max(4.7, r * p.wide), r * p.high * .62, 1.5)) },
+  hex: { d: { size: .94 }, f: (a, b, l, r, p) => r * p.size - max(abs(a), abs(a) * .5 + abs(b) * .866) }
+};
+export const FORM_NAMES = Object.keys(FORMS), SHAPE_NAMES = Object.keys(SHAPES), TUNNEL_NAMES = Object.keys(TUNNELS);
+
+// Makes the worker's function for one room. z is a zone from zones.js; wall(x,y,z) the plain room in the same local metres.
+export function makeForm(z, wall) {
+  const o = z.form, K = FORMS[o.name] || FORMS.plain, F = { R: z.rad, r: min(...z.rad), h: o.seed & 1023, p: { ...K.d, ...o }, wall }; K.set?.(F, rng(o.seed));
+  const t = (o.turn || 0) * TAU / 360, c = cos(t), q = sin(t), court = o.court, grain = o.grain, G = [0, 0, 0]; if (t) { F.R = [hyp(z.rad[0] * c, z.rad[2] * q), z.rad[1], hyp(z.rad[0] * q, z.rad[2] * c)]; const w = F.wall; F.wall = (x, y, k) => w(x * c - k * q, y, x * q + k * c); K.set?.(F, rng(o.seed)); }
+  // out: metres outside the room's ellipsoid, so that what lies beyond it (the tunnels) stays open
+  return (s, x, y, z0, out) => { G[0] = x * c + z0 * q; G[2] = -x * q + z0 * c; let g = K.f(s, G[0], y, G[2], F); if (grain && g < 9 && g > -9) g += grain * (noise(x * .17, y * .17, z0 * .17) + .5 * noise(x * .41, y * .41, z0 * .41)); g = max(g, min(s, out - 1.5)); const m = court - sqrt(x * x + y * y * 1.2 + z0 * z0); return m > -4 ? smax(g, min(s, m), 2.5) : g; };
+}
+export const section = (o, r) => { const K = TUNNELS[o.form] || TUNNELS.round, p = { ...K.d, ...o }; return (a, b, l) => K.f(a, b, l, r, p); };

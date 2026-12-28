@@ -8,10 +8,10 @@ void main(){vec2 px=floor(gl_FragCoord.xy),t=floor(px/uGiN.xz);vec3 c=vec3(px.x-
  float g=uGiS.x;vec3 p=uVolO+(c+.5)*uGiS;float s=sdf(p);if(s<-g*1.1){o0=vec4(0.);return;}
  vec3 sum=vec3(0.);float ws=0.;for(int a=0;a<3;a++)for(float d=-1.;d<2.;d+=2.){vec3 o=vec3(0.);o[a]=d;vec3 q=c+o;if(q[a]<0.||q[a]>=uGiN[a])continue;float v=smoothstep(-.42*g,.12*g,min(sdf(p+o*uGiS*.5),sdf(p+o*uGiS)));sum+=cell(q)*v;ws+=v;}
  vec3 L=sum/6.*uGiKeep+ (6.-ws)/6.*cell(c)*.62; // light meeting rock is part absorbed, part returned
- vec3 I=texelFetch(tStatic,ivec3(c),0).rgb;
+ vec4 I4=texelFetch(tStatic,ivec3(c),0);vec3 I=I4.rgb; // alpha: how much a room with its own glow replaces the hollow's
  for(int i=0;i<uLightN;i++){vec4 a=texelFetch(tLights,ivec2(i,0),0);vec3 d=p-a.xyz;float q=dot(d,d)/(g*g);if(q<4.)I+=texelFetch(tLights,ivec2(i,1),0).rgb*exp(-q*1.5)*.0075;}
  for(int i=0;i<6;i++){vec3 d=p-uLampHit[i].xyz;float q=dot(d,d)/(g*g);if(q<5.)I+=uLampHitC*uLampHit[i].w*exp(-q*1.2);}
- I+=uGlow*.0035*smoothstep(g,0.,abs(s))*step(.55,vnoise(p*.03+20.));
+ I+=uGlow*.0035*(1.-I4.a)*smoothstep(g,0.,abs(s))*step(.55,vnoise(p*.03+20.));
  I+=uLiqGlow*uLiquid.y*smoothstep(g*1.1,0.,abs(p.y-uLiquid.x));
  I+=waveAt(p)*.10*smoothstep(g*2.2,0.,abs(s)); vec3 r=(L+I)*smoothstep(-1.1*g,-.1*g,s); o0=vec4(min(r,vec3(60.)),1.);}`;
 
@@ -44,12 +44,13 @@ void main(){vec2 uv=vUv;float z=texture(tDepth,uv).r;vec4 a=texture(tG0,uv),b=te
  o0=vec4(min(col,vec3(200.)),1.);}`;
 
 export const VOL = COMMON + VOLUME + LIGHTS + IN + /* glsl */`
-uniform sampler2D tDepth,tG2; uniform mat4 uInvVP; uniform vec3 uEye,uFog; uniform float uFrame,uTime,uFogD,uSteps,uBeat,uBass; uniform vec4 uLiquid; uniform vec3 uLiqCol,uLiqGlow;
+uniform sampler2D tDepth,tG2; uniform mat4 uInvVP; uniform vec3 uEye,uFog; uniform float uFrame,uTime,uFogD,uSteps,uBeat,uBass; uniform vec4 uLiquid; uniform vec3 uLiqCol,uLiqGlow; uniform sampler3D tAir; uniform float uAirOn;
 void main(){float dist=texture(tG2,vUv).a;if(dist<=0.)dist=220.;vec4 h=uInvVP*vec4(vUv*2.-1.,1.,1.);vec3 rd=normalize(h.xyz/h.w-uEye);
  float mx=min(dist,170.),j=fract(ign(gl_FragCoord.xy)+uFrame*.61803);vec3 S=vec3(0.);float T=1.,t0=0.;bool under=uLiquid.z>.5&&uEye.y<uLiquid.x;
  for(float i=0.;i<uSteps;i++){float t1=mx*pow((i+1.)/uSteps,1.7),dt=t1-t0,t=t0+dt*j;vec3 p=uEye+rd*t;t0=t1;float s=sdf(p);if(s<-.6)continue;
-  float n=vnoise(p*.045+vec3(0.,-uTime*.05,uTime*.03))*.65+vnoise(p*.13+vec3(uTime*.08,0.,0.))*.35;float d=uFogD*(.25+1.7*n*n*1.6);d+=uFogD*1.3*exp(-max(s,0.)*.45)*n; if(uLiquid.z>.5){float q=p.y-uLiquid.x;d+=uFogD*(uLiquid.z>1.5?3.:2.)*exp(-max(q,0.)*.16)*step(0.,q)*n;if(q<0.&&uLiquid.z<1.5)d+=.03;}
-  vec3 L=giAt(p)*.85+uFog*.06+waveAt(p)*.35; vec3 l=uLampPos.xyz-p;float d2=dot(l,l),ld=sqrt(d2);l/=max(ld,.01);float at=falloff(d2,uLampPos.w)*lampCone(l)*(d2+1.)/(d2*.6+130.);if(at>1e-4){float sh=1.,q=1.;for(int k=0;k<4;k++){float hh=sdf(p+l*q);if(hh<0.){sh=0.;break;}q+=max(hh,1.);if(q>ld-1.)break;}float ph=.35+.9*pow(sat(dot(-l,-rd)*.5+.5),6.);L+=uLampCol*at*sh*ph*.011;}
+  float n=vnoise(p*.045+vec3(0.,-uTime*.05,uTime*.03))*.65+vnoise(p*.13+vec3(uTime*.08,0.,0.))*.35;float fd=uFogD;vec3 tint=vec3(1.),haze=uFog*.06;if(uAirOn>.5){vec4 ar=texture(tAir,(p-uVolO)/(uGiS*uGiN));ar*=ar;fd=ar.a*.05;haze=ar.rgb*.12;tint=mix(vec3(1.),ar.rgb/(max(ar.r,max(ar.g,ar.b))+1e-4),.3);} // each room has its own air, seen from outside as well
+  float d=fd*(.25+1.7*n*n*1.6);d+=fd*1.3*exp(-max(s,0.)*.45)*n; if(uLiquid.z>.5){float q=p.y-uLiquid.x;d+=uFogD*(uLiquid.z>1.5?3.:2.)*exp(-max(q,0.)*.16)*step(0.,q)*n;if(q<0.&&uLiquid.z<1.5)d+=.03;}
+  vec3 L=giAt(p)*.85*tint+haze+waveAt(p)*.35; vec3 l=uLampPos.xyz-p;float d2=dot(l,l),ld=sqrt(d2);l/=max(ld,.01);float at=falloff(d2,uLampPos.w)*lampCone(l)*(d2+1.)/(d2*.6+130.);if(at>1e-4){float sh=1.,q=1.;for(int k=0;k<4;k++){float hh=sdf(p+l*q);if(hh<0.){sh=0.;break;}q+=max(hh,1.);if(q>ld-1.)break;}float ph=.35+.9*pow(sat(dot(-l,-rd)*.5+.5),6.);L+=uLampCol*at*sh*ph*.011;}
   if(under&&uLiquid.z<1.5)L=L*uLiqCol*6.+uLiqGlow*.02;
   float a=exp(-d*dt);S+=T*(1.-a)*L;T*=a;if(T<.02)break;}
  ivec2 tl;int n=tileCount(vUv,tl);for(int i=0;i<n;i++){Light L=getLight(tileLight(tl,i));vec3 q=uEye-L.pos;float b=-dot(rd,q),c=dot(q,q)+1.2,hh=sqrt(max(c-b*b,.05));if(hh>L.rad)continue;float I=(atan((mx-b)/hh)+atan(b/hh))/hh;float w=1.-hh*hh/(L.rad*L.rad);S+=L.col*max(I,0.)*w*w*uFogD*.075*exp(-uFogD*max(b,0.)*.8);}
