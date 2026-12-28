@@ -1,5 +1,19 @@
 [
  {
+  "id": "2026-12-27-mutated-insects-cellular-forkback-earwig-split-abdomen-ochre-seep",
+  "title": "Forkback Earwig",
+  "description": "A fictional mutant with a split abdomen, oversized pincers rising from its back, and exposed breathing fans; the inset shows fused, star-shaped cells with several nuclei each.",
+  "prompt": "Photorealistic field macro photograph of ONE original fictional earwig mutant (Dermaptera), unmistakably a severe whole-body mutation on first glance. Show the complete insect scrambling diagonally over the ochre mineral crust of a freshwater iron seep, from a low rear three-quarter angle that clearly separates every major outgrowth in silhouette, with the turned, entirely nonhuman earwig head visible. Three enormous structural abnormalities define the silhouette: (1) its abdomen splits halfway down into TWO thick, independently articulated tails, a short branch curling forward under the flank and a longer branch held aloft and back; their fork originates within a single continuous series of deformed abdominal plates, with no second insect or second thorax; (2) an oversized pair of serrated earwig forceps erupts vertically from a broad jointed saddle in the middle of its BACK, each curved blade rising clearly above the animal, entirely separate from the tips of the divided abdomen; (3) two huge comb-like external breathing fans unfold sideways from successive seams on the near side of the thorax, translucent smoky lilac blades with branching tracheal threads and a continuous living attachment, visibly unlike wings. Black plum chitin, pale gray joint membranes, ochre mineral backdrop, and a band of silvery seep water; raking overcast light catches shallow scratches and wet grit. Seamless tissue integration and epidermal continuity at every junction; deformed overlapping plates flex as the animal grips the brittle crust. Wet living textures but no gore. Creature occupies most of the tall photo; legs, fork and pincers in sharp focus with distant mineral ripples softly blurred. Add one small, clearly bounded circular microscope-style inset at lower right over empty background, not over the animal: fictional altered cells from this same insect, several star-shaped cell bodies visibly fused through broad cytoplasmic bridges, with distinctly separate dark nuclei inside each contiguous body and rust-colored granules concentrated at the tips. The inset is a realistic transmitted-light micrograph distinct from the macro scene. No text, labels, watermark, people, or other animals.",
+  "image": "images/mutated-insects/2026-12-27-forkback-earwig-fcc01571.jpg",
+  "thumb": "images/mutated-insects/thumbs/2026-12-27-forkback-earwig-fcc01571.jpg",
+  "date": "2026-12-27",
+  "slot": "2026-12-27T19:30",
+  "size": "1024x1536",
+  "model": "openai/gpt-image-2.6-sunburst",
+  "source": "Discord #mutated-insects",
+  "discordMessageId": "1586907663034355713"
+ },
+ {
   "id": "2026-12-26-mutated-insects-cellular-splithock-flea-poppy-capsule",
   "title": "Splithock Flea",
   "description": "A fictional mutant with forked jumping legs, three feeding beaks, and a huge translucent sac bulging through its back; the inset shows braided cells with crescent-shaped nuclei.",

@@ -1,5 +1,33 @@
 [
  {
+  "id": "2026-12-27-mechanical-creatures-mechanical-peristaltic-leech-obsidian-fissure",
+  "title": "Glass Siphon",
+  "description": "A fictional fully mechanical leech grips volcanic glass with its rear suction cup and reaches across a fissure on paired peristaltic linkages.",
+  "prompt": "Photorealistic field-documentary photograph of one unsettling fictional fully mechanical leech in a bleak open obsidian flow. It is entirely constructed hardware, not a living animal in armor. Its flattened tapering body is a low flexible series of interlocking wide blackened titanium bands over ribbed smoke-gray elastomer bellows. Each band is hinged to its neighbors by a matching pair of exposed bronze rhombus linkages, one flush on either flank. The rear end has a single broad midline suction cup planted on a smooth obsidian slab, its rubber gasket visibly compressed against the glass; the arching front half is actively extending over a narrow fissure, the forward linkages opening like scissors while the rear ones stay folded under tension. At the forward tip, a single round midline intake mouth, fitted with concentric recessed iris rings, is tilted down toward the far edge. Two matching little dark sensor apertures flank the mouth; the head and face are strictly nonhuman, clearly a leech-inspired mechanical intake, with no recognizable human facial anatomy or expression. The machine has no legs or appendages beyond the specified linkages and cups. Its body plan is bilaterally symmetrical: corresponding left and right mechanical structures are matching pairs, all single features are on the longitudinal midline, and there are no stray, unpaired or misplaced parts. The symmetry is anatomical, not a constraint on pose, framing or lighting. Visible hinge pins and overlapping bands show how load passes from the cantilevered body into the anchored suction cup. Dust gathers on the bronze, compressed rubber has fine creases, edges are polished by repeated contact. Wide three-quarter side view from above and slightly ahead, looking diagonally across the crack, with the animal running across the frame on a diagonal; not a centered or frontal portrait. Keep the whole animal, its two ends, its lateral mechanisms and its gripping action readable. Jagged ripples and fresh conchoidal fractures in real volcanic glass, ash trapped in the crack, diffuse lavender twilight and a low warm reflection from the western horizon. Natural documentary exposure, sharp detail through the animal, 55 mm field lens; no text or watermark.",
+  "image": "images/mechanical-creatures/2026-12-27-glass-siphon-a2250308.jpg",
+  "thumb": "images/mechanical-creatures/thumbs/2026-12-27-glass-siphon-a2250308.jpg",
+  "date": "2026-12-27",
+  "slot": "2026-12-27T15:30",
+  "size": "1672x941",
+  "model": "openai/gpt-image-2.6-sunburst",
+  "source": "Discord #creatures",
+  "discordMessageId": "1586844071413162135"
+ },
+ {
+  "id": "2026-12-27-mechanical-creatures-mechanical-capstan-tendon-binturong-derelict-cableway",
+  "title": "Cable Wraith",
+  "description": "A fictional biomechanical binturong crosses an abandoned cableway, its paired capstan joints pulling steel tendons taut as four clawed paws grip the wire.",
+  "prompt": "One original fictional biomechanical creature, a binturong descendant that haunts a derelict mountain cableway. Photoreal documentary wildlife still, unsettling because it moves like a living bearcat but bears its weight on exposed machines that have grown into its skeleton. The body plan is bilaterally symmetrical: exactly two matching forelimbs and two matching hindlimbs, one mirrored pair of shoulder capstan joints, one mirrored pair of hip capstan joints, one pair of eyes, one pair of small round ears, and one prehensile tail rooted on the midline. Paired structures occupy matching attachment points. No stray, unpaired or misplaced parts. The forelimbs are long and folded like drawbridges, and the short haunches crouch around visibly load-bearing capstan drums. Paired steel tendon bands run from each drum under the skin to a matching set of hooked paw digits; the ratchets, drum axles and tendon routing are mechanically legible. The capstans replace the shoulder and hip joints rather than sitting over them as armor. Coarse rain-dark fur gives way at the joints to thick living tendon sleeves attached directly to worn, blackened steel flanges. Small beads of rain collect on hair, worn bearing housings and the grease-darkened grooves. Its face is entirely nonhuman: an elongated binturong muzzle, black animal nose, coarse whiskers and small dark animal eyes; no human facial features or expression. The animal is midway across a single high wire, creeping forward with the near forepaw curling its hooked digits around the line, the far forepaw reaching along it, rear paws braced and the long tail raised in a loose counterbalancing curl. Use a high oblique side angle from a maintenance gantry, looking down across the wire as it cuts diagonally through the frame. Keep the whole head, torso, shoulder and hip geometry, both sets of limbs, and the tail in the frame. Arrange the offset stride so the four limbs are easy to read, but do not pose them identically. Cloudy predawn blue light above a mist-filled evergreen ravine, with the wet cable strands sharp beneath its weight and the forest floor lost far below. Handheld 70 mm documentary photograph, soft background, tactile real materials, muted indigo and dark moss. This is one living integrated creature, not a robot wearing a fur suit. No gore, no text, no watermark.",
+  "image": "images/mechanical-creatures/2026-12-27-cable-wraith-c54ba4a6.jpg",
+  "thumb": "images/mechanical-creatures/thumbs/2026-12-27-cable-wraith-c54ba4a6.jpg",
+  "date": "2026-12-27",
+  "slot": "2026-12-27T00:30",
+  "size": "1672x941",
+  "model": "openai/gpt-image-2.6-sunburst",
+  "source": "Discord #creatures",
+  "discordMessageId": "1586617665768652830"
+ },
+ {
   "id": "2026-12-26-mechanical-creatures-mechanical-torsion-spindle-vulture-rime-fire-lookout",
   "title": "Rimewake",
   "description": "A fictional fully mechanical vulture lands on a frostbound fire lookout, its paired torsion-driven wings braking as steel talons reach for the rail.",

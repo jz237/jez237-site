@@ -30,6 +30,10 @@ While the sea is disturbed, a shallow-water simulation (`SEA` in `src/sim.wgsl.j
 
 Each big blast sends a wave out over the sea at 2.7 km/s, about eight times too fast so that you need not wait. It kicks up a line of mist, bends the trees, shakes the camera and rattles the town's windows when it arrives, and the boom follows it. The strongest blasts break glass. Sound is placed in 3D, so the volcano stays where it is when you turn round.
 
+## Sound
+
+`Sound.explode(size, distance, place)` builds each explosion from a family of 26 samples: crack, boom, the mountain itself, lava bubbles, far rolls, falling rock and blasts under water. No sample plays twice running, and pitch and level vary. Close up you hear the crack and the stones; far off it arrives late, dull and rolling. `CHAT` in `src/main.js` sets how often each eruption fires between its great blasts. Everything that goes on and on (roar, sea, rain) steps back when something blows up, and a soft limiter keeps the loudest moments clean. The samples are made from scratch by `python scripts/volcano/make_sounds.py` (numpy, scipy, ffmpeg) and keep most of their energy above 80 Hz, so that small speakers can play them.
+
 ## Worlds
 
 "Worlds" in the dock (or `?world=birth|io|mars`) leaves Port Ember. `src/worlds.js` holds each world's eruptions, camera shots and sky, `src/worlds.wgsl.js` its ground and shaders. The same simulation runs in all of them, specialised by the `WORLD` override constant.

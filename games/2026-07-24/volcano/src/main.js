@@ -20,7 +20,7 @@ const st = {
   shock: [0, 0], coll: [0, 0.6, 0, 0], surge: 0, surgeDir: 1, kick: 0, burst: 0, bolt: [0, 3, 0, 0], boltT: 0, fissures: [], bombs: [], shake: 0, tremor: 0.1,
   tool: 'orbit', brushR: 0.24, story: true, cinema: !reduced, script: null, defend: null, visc: 1, cool: 1, homes0: 0, next: 0, exposure: 1, clear: 0, calm: 99, since: 0, vent: [0, 2.0, 0], doom: null, globe: null, flash: 0,
   town: null, evac: 0, evacDir: 1, turn: 1, wet: 0, storm: 0, mudT: 0, lit: [0, 0, 0], litT: 1, blanket: 0, coast: false, surgeT: 99, adapt: 0, warm: 0,
-  waves: [], wav: [0, 0], broken: 0, birth: null, bld: [0, 0, 0], grow: 0, set: 0, plume: null, pulse: [-1e4, 0], fall: 0, trip: false, push: [0, 0, 0], seaT: 0, seaR: [0.2, 0.3], rough: 0, high: 0, ride: 0, heave: [0, 0],
+  waves: [], wav: [0, 0], broken: 0, birth: null, bld: [0, 0, 0], grow: 0, set: 0, plume: null, pulse: [-1e4, 0], fall: 0, trip: false, push: [0, 0, 0], seaT: 0, seaR: [0.2, 0.3], rough: 0, high: 0, ride: 0, heave: [0, 0], shot: 0, volley: 0, shouts: [],
 };
 const cam = { az: 1.95, el: 0.10, dist: 10.5, tx: 0, ty: 1.55, tz: 0, fov: 0.62, g: null }; cam.g = { ...cam };
 const mouse = { x: 0.5, y: 0.5, down: false, sculpt: false, over: false }, ptr = new Map();
@@ -29,13 +29,13 @@ let eng, snd = new Sound(), started = false, last = 0, fps = 60, acc = 0, ui = t
 // ------------------------------------------------------------------ events
 const ear = () => st.town ? [st.town.x, 0.04, st.town.z] : eye();
 const dist = () => st.globe ? 2.5 : Math.hypot(...sub(ear(), st.vent));
-function blast(k = 1) {
+function blast(k = 1, sea = true) {
   const d = dist(); st.kick = Math.max(st.kick, k); st.burst = Math.max(st.burst, k); st.tremor = 1.4;
   // on Io nothing carries a wave: the plume takes the kick, and the thump comes through the rock
-  if (!W().air) { st.shake = Math.max(st.shake, 0.5 * k); st.pulse = [st.time, 2.4 * k]; snd.play('blast', 1.1 * k, 0.6, Math.min(d, 8)); return; }
+  if (!W().air) { st.shake = Math.max(st.shake, 0.5 * k); st.pulse = [st.time, 2.4 * k]; snd.explode(k, Math.min(d, 8)); return; }
   // the ground shakes at once; the air takes its time, and you can watch it come
   st.shock = [0.12, Math.min(1.5, 0.75 * k)]; st.shake = Math.max(st.shake, 0.35 * k); { const last = st.waves[st.waves.length - 1]; if (last && last.r < 0.6) last.k = Math.max(last.k, k); else st.waves.push({ r: 0.12, k, hit: false, boom: 0, town: false }); } /* blasts almost together share one wave, so none is lost on the way */ snd.play('rumble', 0.35 * k, 0.8, Math.min(d, 9), st.vent, 0.1);
-  if (st.world === 'birth') splash(0.75 * k); for (let i = 0; i < Math.round(5 + 6 * k); i++) launchBomb(k);
+  if (sea && st.world === 'birth') splash(0.75 * k); for (let i = 0; i < Math.round(5 + 6 * k); i++) launchBomb(k);
 }
 // every wave runs out over the sea. When it reaches you: a jolt, the windows, and right behind it the sound
 function waveStep(dt) {
@@ -44,12 +44,30 @@ function waveStep(dt) {
     w.r += dt * W().wave; const y = Math.min(1.4, 0.85 * w.k) / (1 + 0.13 * w.r) * (1 - smooth(20, 30, w.r)) * (st.world === 'mars' ? 0.5 : 1); if (y > st.wav[1] * 0.8) st.wav = [w.r, y];
     if (home && !w.town && w.r > 4.48) { w.town = true; if (w.k > 1.2) st.broken = Math.min(0.8, st.broken + 0.13 * (w.k - 0.6)); }
     if (!w.hit && w.r >= d) { w.hit = true; w.boom = 0.17; const a = clamp(7 / (d + 2.5), 0, 1.2); st.shake = Math.max(st.shake, 0.95 * w.k * a); if (home && Math.hypot(...sub(ear(), [TOWN[0], 0.05, TOWN[1]])) < 1.3) snd.rattle(Math.min(1, 0.45 * w.k), w.k > 1.2 ? w.k - 0.6 : 0); }
-    if (w.boom > 0) { w.boom -= dt; if (w.boom <= 0) { const n = 0.2; snd.play('blast', 1.0 * w.k, 1.05 - 0.22 * Math.min(w.k, 2), d, st.vent, 0); if (w.k > 0.8) snd.play('rockfall', 0.5, 0.9, d + 3, st.vent, 0.5); /* and once more off the far slopes */ snd.play('blast', n * w.k, 0.86, d + 6, [st.vent[0] - st.vent[2] - 6, 0.5, 7], 1.15); } }
+    if (w.boom > 0) { w.boom -= dt; if (w.boom <= 0) { snd.explode(w.k, d, st.vent, 0); /* and once more off the far slopes */ snd.explode(0.3 * w.k, d + 8, [st.vent[0] - st.vent[2] - 6, 0.5, 7], 1.15); } }
   }
   st.waves = st.waves.filter(w => w.r < 32 || !w.hit || w.boom > 0);
+  st.shouts = st.shouts.filter(x => { x.r += dt * W().wave; if (x.r < d + 0.17 * W().wave) return true; snd.explode(x.k, d, x.at, 0); return false; });
 }
+// the sound of a small shot. It travels in the volcano's own time beside the great waves, so nothing is heard out of turn, not in slow motion and not after a pause
+function shout(k, at = [...st.vent]) { if (W().air) st.shouts.push({ r: 0, k, at }); else snd.explode(k, dist(), at); }
 // the view is about to leave for orbit, where no wave can follow: let this one be heard on its way out
-function heard(delay) { const w = st.waves[st.waves.length - 1]; if (!w || w.hit) return; w.hit = true; snd.play('blast', w.k * 0.9, 1.05 - 0.22 * Math.min(w.k, 2), dist(), st.vent, delay); }
+function heard(delay) { const w = st.waves[st.waves.length - 1]; if (!w || w.hit) return; w.hit = true; snd.explode(w.k, dist(), st.vent, delay); }
+// Between the great blasts a vent is never silent. every: seconds between shots. k: how big. one in so many is a real one, with its own wave
+const CHAT = {
+  hawaii: { every: [0.7, 2.4], k: [0.14, 0.36], puff: 0.10 }, stromb: { every: [1.1, 3.6], k: [0.35, 0.78], puff: 1.05, big: 9, B: [0.9, 1.1] }, vulcan: { every: [1.4, 3.6], k: [0.32, 0.68], puff: 0.25 },
+  plinian: { every: [0.8, 2.3], k: [0.45, 0.84], puff: 0.30, big: 4, B: [0.85, 1.15] }, caldera: { every: [0.7, 2.0], k: [0.42, 0.80], puff: 0.30, big: 3, B: [1.0, 1.25] }, doom: { every: [0.3, 0.8], k: [0.35, 0.8], puff: 0.35 },
+  curtain: { every: [1.2, 3.2], k: [0.25, 0.55], puff: 0.10 }, plume: { every: [4, 8], k: [0.55, 1.0], puff: 0.15 }, giant: { every: [3, 6.5], k: [0.7, 1.4], puff: 0.15 }, // on Io, felt through the rock
+};
+const chatter = like => CHAT[st.birth ? (st.birth.s === 3 ? 'hawaii' : '') : st.doom ? 'doom' : st.script ? 'caldera' : CHAT[st.style] ? st.style : like];
+function shots(dt, like) {
+  const c = chatter(like); if (!c || (st.script && !st.script.hit) || (st.doom && st.doom.t > 1.9) || st.waves.some(w => w.k > 1.6 && !w.hit)) { st.shot = 0.5; return; } /* it holds its breath until the greatest blasts have been heard */
+  st.shot -= dt; if (st.shot > 0) return; st.shot = rnd(...c.every) * (st.volley > 0 ? 0.35 : 1); if (st.volley > 0) st.volley--;
+  if (c.big && !st.shock[1] && !st.defend && Math.random() < 1 / c.big) { blast(rnd(...c.B), false); st.shot += 1; return; }
+  const k = rnd(...c.k), d = dist(), a = rnd(0, 6.283); if (!st.defend) { st.burst = Math.max(st.burst, k * c.puff); st.shake = Math.max(st.shake, Math.min(0.2, 0.9 * k / (d + 1))); }
+  if (like === 'stromb') { st.tremor = 0.9; if (!st.defend) st.shake = Math.max(st.shake, 0.12); if (Math.random() < 0.4) launchBomb(0.5); }
+  shout(k, [st.vent[0] + Math.cos(a) * 0.5, st.vent[1], st.vent[2] + Math.sin(a) * 0.5]);
+}
 // black jets of wet ash, several from one burst, all leaning the same way
 function jets(n, k) { const a = rnd(0, 6.283); for (let i = 0; i < n; i++) { if (st.bombs.length >= 16) st.bombs.shift(); const g = a + rnd(-0.7, 0.7), sp = k * rnd(0.55, 1.05), out = rnd(0.12, 0.75); st.bombs.push({ p: [st.vent[0] + rnd(-0.08, 0.08), Math.max(st.vent[1], 0) + 0.04, st.vent[2] + rnd(-0.08, 0.08)], v: [Math.cos(g) * sp * out, sp, Math.sin(g) * sp * out], t: 0 }); } }
 function launchBomb(k) {
@@ -69,7 +87,7 @@ function seaStep(dt) {
 // someone standing in the town gets the avalanche that comes their way
 function collapseColumn(k = 1) { st.surge = Math.max(st.surge, k); st.surgeDir = st.town ? TOWNDIR + rnd(-0.12, 0.12) : rnd(0, 6.283); if (st.surgeT > 25) st.surgeT = 0; if (W().id < 2) st.seaT = Math.max(st.seaT, 60); snd.play('surge', 0.9, 0.8, dist()); }
 // lava reaching the sea goes off like a kettle
-function seaBlast() { const e = eng.stats?.entry; if (!e) { st.litT = 0.6; return; } const k = rnd(0.55, 1) * Math.min(1, 0.35 + e[2] / 240); st.lit = [e[0], e[1], k]; st.litT = rnd(1.4, 4); const d = Math.hypot(...sub(st.town ? [st.town.x, 0, st.town.z] : eye(), [e[0], 0, e[1]])); snd.hiss(k, d, [e[0], 0, e[1]]); if (k > 0.7) snd.play('blast', 0.30 * k, 1.7, d, [e[0], 0, e[1]]); }
+function seaBlast() { const e = eng.stats?.entry; if (!e) { st.litT = 0.6; return; } const k = rnd(0.55, 1) * Math.min(1, 0.35 + e[2] / 240); st.lit = [e[0], e[1], k]; st.litT = rnd(1.4, 4); const d = Math.hypot(...sub(st.town ? [st.town.x, 0, st.town.z] : eye(), [e[0], 0, e[1]])); snd.hiss(k, d, [e[0], 0, e[1]]); if (k > 0.5) snd.explode(0.45 * k, d, [e[0], 0, e[1]], undefined, true); }
 function lightning(storm = false) {
   const h = rnd(0.5, 1.2 + st.p.up * 1.0), w = st.wind, v = st.vent; const spread = 0.18 + h * 0.16;
   const a = [v[0] + w[0] * h * 0.42 + rnd(-spread, spread), v[1] + h, v[2] + w[1] * h * 0.42 + rnd(-spread, spread)];
@@ -91,7 +109,7 @@ function setStyle(k, user = true) {
   const was = styles()[st.style]; st.style = k; st.since = 0; st.next = 0.4; if (!home0()) { st.fissures = [...(W().cracks?.[k] || []).map(f => [...f]), ...st.fissures.filter(f => f[4])].slice(0, 7); if (st.world === 'birth' && k === 'hawaii') st.fissures.push([0.30, 0.34, 0.026, 0.035, 0], [-0.36, 0.24, 0.026, 0.035, 0]); const T = styles()[k]; if (T.H) { const o = st.plume, young = o && o.A0 > 0 && st.time - o.t < 5; /* two changes in quick succession: the plume still hanging in the sky counts, not the one that has hardly left the ground */
     st.plume = { H: T.H, A: T.A, t: st.time, ...(young ? { H0: o.H0, A0: o.A0, t0: o.t0 } : { H0: was.H || 1, A0: o?.A || 0, t0: o?.t ?? -1e4 }) }; } }
   else if (k === 'hawaii') st.fissures = [[0.50, 0.78, 0.030, 0.045, 0], [0.62, 1.00, 0.030, 0.04, 0], [3.55, 1.95, 0.026, 0.045, 0]]; else if (k !== 'plinian' && k !== 'doom') st.fissures = st.fissures.filter(f => f[4]);
-  if (kind() === 'plinian') { blast(1.1); st.next = 16; } else if (user && (k === 'flood' || k === 'curtain' || k === 'giant')) { blast(0.9); snd.play('rockfall', 0.8, 0.8, 3); } $$('#scale button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k)); $('#note').textContent = W().notes[k]; syncStory();
+  if (kind() === 'plinian') { blast(1.1); st.next = 16; } else if (user && (k === 'flood' || k === 'curtain' || k === 'giant')) { blast(0.9); snd.play('rockfall', 0.8, 0.8, 3); } else if (user && home0() && (k === 'hawaii' || k === 'stromb')) blast(k === 'hawaii' ? 0.7 : 0.9); $$('#scale button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k)); $('#note').textContent = W().notes[k]; syncStory();
 }
 
 // ------------------------------------------------------------------ self-running story: afternoon, one long night, and a sunrise nobody sleeps through
@@ -121,13 +139,13 @@ function step(dt) {
   for (const n in T) if (typeof T[n] === 'number') p[n] += (T[n] - p[n]) * k;
   st.next -= dt;
   if (st.next <= 0) {
-    if (like === 'stromb') { st.burst = Math.max(st.burst, rnd(0.45, 0.8)); st.shake = Math.max(st.shake, 0.12); st.tremor = 0.9; if (Math.random() < 0.4) launchBomb(0.5); snd.play('blast', 0.35, rnd(1.25, 1.6), dist()); st.next = rnd(1.8, 4.6); }
-    else if (like === 'vulcan') { blast(rnd(0.9, 1.35)); st.next = rnd(6.5, 10); }
+    if (like === 'vulcan') { blast(rnd(0.9, 1.45)); st.volley = 2 + (Math.random() * 4 | 0); st.shot = rnd(0.7, 1.3); st.next = rnd(5.5, 9); }
     else if (like === 'plinian') { collapseColumn(rnd(0.7, 1)); st.shake = Math.max(st.shake, 0.3); st.next = rnd(15, 22); }
     else st.next = 3;
   }
+  shots(dt, like);
   if (st.script) { const s = st.script; s.t += dt; st.coll[0] = 0;
-    if (s.t < 5) { st.tremor = 0.4 + Math.max(0, s.t) * 0.2; st.shake = Math.max(st.shake, s.t * 0.05); }
+    if (s.t < 5) { st.tremor = 0.4 + Math.max(0, s.t) * 0.2; st.shake = Math.max(st.shake, s.t * 0.05); /* the roof cracks, faster and faster */ if (s.t > (s.c ?? 0.6)) { s.c = s.t + rnd(0.5, 0.9) * (1.15 - s.t * 0.16); shout(0.3 + s.t * 0.09); } }
     else if (!s.hit) { s.hit = true; blast(2.3); collapseColumn(1.25); st.coll[1] = 0.55; splash(0.75); toast('The sea is pulled in, and thrown back out'); }
     if (s.hit && s.t < 20) { st.coll[0] = 0.20; st.coll[1] = mix(0.55, 1.18, smooth(5, 17, s.t)); st.shake = Math.max(st.shake, 0.22); if (s.t > 10 && !s.b) { s.b = 1; blast(1.5); splash(0.4); collapseColumn(0.5); } }
     if (s.t > 42 && !st.story) setStyle('rest', false);
@@ -151,15 +169,15 @@ function step(dt) {
 function doomStep(dt) {
   const d = st.doom; d.t += dt; if (eng.hasPlanet) d.map = eng.bakePlanet(d.t > 5.6 ? 6 : 0); if (!d.map && d.t > 5.8) { d.t = 5.8; d.wait += dt / st.speed; if (eng.planetFailed || d.wait > 30) { setStyle('caldera', false); toast('The planet view could not load'); return; } } // hold before the flash, never in it
   st.shake = Math.max(st.shake, 0.10 + d.t * 0.09); st.tremor = Math.max(st.tremor, 0.5 + d.t * 0.12);
-  if (d.n < 7 && d.t > 0.6 + d.n * 0.62) { const a = d.n * 2.4 + rnd(0, 0.5), r = 0.9 + d.n * 0.42; st.fissures.push([Math.cos(a) * r, Math.sin(a) * r, 0.05, 0.07, 1]); d.n++; snd.play('rockfall', 0.8, rnd(0.6, 0.9), 3); st.burst = Math.max(st.burst, 0.5); }
+  if (d.n < 7 && d.t > 0.6 + d.n * 0.62) { const a = d.n * 2.4 + rnd(0, 0.5), r = 0.9 + d.n * 0.42; st.fissures.push([Math.cos(a) * r, Math.sin(a) * r, 0.05, 0.07, 1]); d.n++; snd.explode(0.4 + 0.07 * d.n, dist(), [Math.cos(a) * r, 0.5, Math.sin(a) * r], rnd(0, 0.5)); st.burst = Math.max(st.burst, 0.5); }
   if (d.hit === 0 && d.t > 3.4) { d.hit = 1; blast(1.7); heard(2.4); collapseColumn(0.8); }
   if (d.hit === 1 && d.t > 6) { d.hit = 2; blast(2.8); heard(1.3); collapseColumn(1.5); splash(1.0); st.coll = [0.2, 0.6, 0, 0]; }
   const f = smooth(5.9, 7.6, d.t); st.flash = f * f; if (d.t > 7.7) toOrbit();
 }
 const front = t => 1.60 * Math.min(1, (1 - Math.exp(-t / 12)) / (1 - Math.exp(-36 / 12)));
 let home = null, homeCinema = false, cutT = -1e9;
-function toOrbit() { leaveTown(); home = { ...cam, g: null }; homeCinema = st.cinema; ptr.clear(); cutT = performance.now(); eng.openPlanet(); setTool('orbit'); mouse.sculpt = false; st.doom = null; st.globe = { t: 0, said: false }; document.body.classList.add('orbit'); replay(); }
-function replay() { if (st.paused) pause(false); const G = st.globe; G.t = 0; G.n = 0; G.said = false; G.age = 0; G.play = !reduced; document.body.classList.remove('aft', 'aged'); eng.pstats = null; eng.pgen++; hudT = 0; st.cinema = true; orbitShot(0, true); syncStory(); snd.play('blast', 1.4, 0.42, 0.5); snd.play('surge', 1, 0.5, 1); snd.play('rumble', 1, 0.5, 1); }
+function toOrbit() { leaveTown(); home = { ...cam, g: null }; homeCinema = st.cinema; ptr.clear(); cutT = performance.now(); eng.openPlanet(); setTool('orbit'); mouse.sculpt = false; st.doom = null; st.shouts = []; st.globe = { t: 0, said: false }; document.body.classList.add('orbit'); replay(); }
+function replay() { if (st.paused) pause(false); const G = st.globe; G.t = 0; G.n = 0; G.said = false; G.age = 0; G.play = !reduced; document.body.classList.remove('aft', 'aged'); eng.pstats = null; eng.pgen++; hudT = 0; st.cinema = true; orbitShot(0, true); syncStory(); snd.explode(2.6, 1, undefined, 0.05); snd.explode(2.2, 3, undefined, 1.1); snd.explode(2.6, 2, undefined, 2.9); snd.play('surge', 1, 0.5, 1); snd.play('rumble', 1, 0.5, 1); G.shot = 4.2; }
 function toIsland() { if (!st.globe) return; st.globe = null; eng.closePlanet(); document.body.classList.remove('orbit', 'aft', 'aged'); Object.assign(cam, home); cam.g = { ...home }; st.cinema = homeCinema; st.flash = 0.85; }
 function orbitShot(dt, cut) {
   const t = reduced ? 30 : st.globe.t, k = smooth(3, 15, t), wide = Math.max(1, 0.92 * innerHeight / innerWidth); const s = { az: 0.45 - 0.85 * smooth(0, 32, t) + Math.max(0, t - 40) ** 2 / (Math.max(0, t - 40) + 12) * 0.032, el: mix(0.04, 0.30, k), dist: mix(1.02, 4.15 * wide, k) }; const e = cut ? 1 : 1 - Math.exp(-dt * 1.2);
@@ -167,7 +185,7 @@ function orbitShot(dt, cut) {
 }
 function globeStep(dt) {
   const G = st.globe, t = G.t += G.n++ ? dt : 0; st.time += dt; st.flash = 1 - smooth(0.1, 2.6, t); if (st.cinema) orbitShot(dt); else for (const n of ['tx', 'ty', 'tz']) cam.g[n] += ((n === 'ty' ? -0.12 : 0) - cam.g[n]) * (1 - Math.exp(-dt * 2));
-  st.tremor = 0.12 + 1.1 * (1 - smooth(20, 48, t)); st.shake = 0.9 * (1 - smooth(1, 9, t)); if (Math.random() < dt * 0.35 * (1 - smooth(18, 36, t))) snd.play(Math.random() < 0.5 ? 'thunder' : 'rockfall', 0.6, rnd(0.45, 0.7), 4);
+  st.tremor = 0.12 + 1.1 * (1 - smooth(20, 48, t)); st.shake = 0.9 * (1 - smooth(1, 9, t)); if (t > G.shot && t < 40) { G.shot = t + rnd(0.7, 2.2) * (1 + 3 * smooth(16, 40, t)); const a = rnd(0, 6.283); snd.explode((Math.random() < 0.28 ? rnd(1.3, 2.1) : rnd(0.3, 0.8)) * (1 - 0.5 * smooth(14, 40, t)), rnd(4, 14), [Math.cos(a), 0.2, Math.sin(a)], 0); }
   if (!G.said && t > 41 && eng.pstats) { G.said = true; toast(`${Math.round(eng.pstats.lost * 100)}% of the planet’s surface is gone`); }
   if (t > AFT && !document.body.classList.contains('aft')) { document.body.classList.add('aft'); syncAge(); }
   if (t > AFT + 3 && G.play) { G.age = Math.min(1, G.age + dt / 52); if (G.age >= 1) G.play = false; syncAge(); }
@@ -283,7 +301,7 @@ function startDefend(n = level) {
   st.defend = { t: L.t, rock: L.rock, n: 0, storm: 0, visc: L.visc || 1, L }; setTool('raise'); $('#mission').hidden = false; $('#result').hidden = true; toast(L.vents.length ? 'Wall off Port Ember. Lava follows the slope.' : 'Mud follows the valleys. Turn it away from the town.'); syncStory();
 }
 function defendStep(dt) {
-  const d = st.defend, L = d.L; d.t -= dt; const e = L.t - d.t, f = L.vents[d.n]; if (f && e >= f[0]) { st.fissures.push([f[1], f[2], f[3] * (eng.q.N < 1024 ? 0.66 : 1), f[4], 1]); st.shake = 0.6; snd.play('rockfall', 0.8, 0.9, 3); toast(L.say[d.n++]); }
+  const d = st.defend, L = d.L; d.t -= dt; const e = L.t - d.t, f = L.vents[d.n]; if (f && e >= f[0]) { st.fissures.push([f[1], f[2], f[3] * (eng.q.N < 1024 ? 0.66 : 1), f[4], 1]); st.shake = 0.6; snd.explode(0.9, 4, [f[1], 0.3, f[2]], 0.05); toast(L.say[d.n++]); }
   if (L.storm) { if (e > L.storm[0] && !d.rained) { d.rained = true; toast('The storm is here. Watch the valleys.'); } d.storm = L.storm[1] * smooth(L.storm[0], L.storm[0] + 5, e) * smooth(4, 14, d.t); st.blanket = (L.feed || 0) * d.storm * (eng.q.N < 1024 ? 0.65 : 1); }
   if (mouse.sculpt && (st.tool === 'raise' || st.tool === 'dig')) d.rock = Math.max(0, d.rock - dt * 7);
   if (d.t < 14) st.fissures = [];
@@ -294,7 +312,7 @@ function defendStep(dt) {
 function endDefend() { if (st.defend) { st.defend = null; st.fissures = []; st.blanket = 0; setTool('orbit'); setStyle('rest', false); } $('#mission').hidden = true; document.body.classList.remove('mission'); }
 
 function reset(keepStory) { const far = !!st.globe; if (st.town && !st.town.user) leaveTown(); $('#result').hidden = true;
-  toIsland(); rock0 = null; eng.resetWorld(W().id); const born = st.world === 'birth'; Object.assign(st, { waves: [], wav: [0, 0], broken: 0, push: [0, 0, 0], seaT: 0, rough: 0, high: 0, ride: 0, heave: [0, 0], bld: [0, 0, 0], grow: 0, set: 0, fall: 0, pulse: [-1e4, 0], birth: born ? { t: 0, s: -1, out: 0, jet: 0 } : null, plume: styles().rest.H ? { H: styles().rest.H, A: styles().rest.A, t: st.time - 60, H0: 1, A0: 0 } : null, doom: null, calm: 99, clear: 0.08, since: 0, shock: [0, 0], coll: [0, 0.6, 0, 0], surge: 0, burst: 0, fissures: [], bombs: [], script: null, vent: [0, W().vent, 0], homes0: 0, next: 3, bolt: [0, 3, 0, 0], boltT: 0, evac: 0, evacDir: 1, turn: 1, wet: 0, storm: 0, mudT: 0, lit: [0, 0, 0], litT: 1, blanket: 0, surgeT: 99 }); eng.closePlanet(); if (st.town) st.town.y = null; st.p = { ...(born ? BIRTH[0].p : styles().rest) }; st.style = 'rest'; if (born && st.hourAuto) st.hour = BIRTH[0].shot.hour; syncBirth();
+  toIsland(); snd.hush(); rock0 = null; eng.resetWorld(W().id); const born = st.world === 'birth'; Object.assign(st, { waves: [], wav: [0, 0], broken: 0, push: [0, 0, 0], seaT: 0, rough: 0, high: 0, ride: 0, heave: [0, 0], shot: 0.5, volley: 0, shouts: [], bld: [0, 0, 0], grow: 0, set: 0, fall: 0, pulse: [-1e4, 0], birth: born ? { t: 0, s: -1, out: 0, jet: 0 } : null, plume: styles().rest.H ? { H: styles().rest.H, A: styles().rest.A, t: st.time - 60, H0: 1, A0: 0 } : null, doom: null, calm: 99, clear: 0.08, since: 0, shock: [0, 0], coll: [0, 0.6, 0, 0], surge: 0, burst: 0, fissures: [], bombs: [], script: null, vent: [0, W().vent, 0], homes0: 0, next: 3, bolt: [0, 3, 0, 0], boltT: 0, evac: 0, evacDir: 1, turn: 1, wet: 0, storm: 0, mudT: 0, lit: [0, 0, 0], litT: 1, blanket: 0, surgeT: 99 }); eng.closePlanet(); if (st.town) st.town.y = null; st.p = { ...(born ? BIRTH[0].p : styles().rest) }; st.style = 'rest'; if (born && st.hourAuto) st.hour = BIRTH[0].shot.hour; syncBirth();
   if (keepStory) { si = 0; sT = 0; st.story = true; st.hour = 16.7; } $$('#scale button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === 'rest')); $('#note').textContent = born ? BIRTH[0].note : W().notes.rest; st.warm = far || st.trip ? 90 : 0; if (!st.warm) prewarm(90);
 }
 function prewarm(n) { for (let i = 0; i < n; i++) { st.time += 1 / 40; const s = scene(0); s.headless = true; eng.render(s, 1 / 40, true); } }
@@ -302,15 +320,15 @@ function prewarm(n) { for (let i = 0; i < n; i++) { st.time += 1 / 40; const s =
 // ------------------------------------------------------------------ an island is born
 const RUSH = 2.0; // the plume on Io flies faster than the lava, so that you need not wait a minute for it
 function birthStep(dt) {
-  const b = st.birth; b.t += dt; const up = eng.stats?.top > 0.003; if (up && !b.out && b.t > 16) { b.t = Math.max(b.t, 48); b.out = b.t; blast(1.2); toast('Land. A new island breaks the surface'); }
+  const b = st.birth; b.t += dt; const up = eng.stats?.top > 0.003; if (up && !b.out && b.t > 16) { b.t = Math.max(b.t, 48); b.out = b.t; b.jet = 1.5; blast(1.8, false); splash(0.9); toast('Land. A new island breaks the surface'); }
   // no island yet: hold here until there is one, so the words always match the picture
   if (!b.out && b.t > 47.9) b.t = 47.9; const t = b.t; let s = 0; while (s + 1 < BIRTH.length && t >= BIRTH[s + 1].t) s++;
-  if (s !== b.s) { b.s = s; $('#note').textContent = BIRTH[s].note; if (s === 1) { jets(7, 1.0); splash(0.95); st.burst = 0.8; snd.play('blast', 0.7, 1.3, dist()); st.shake = 0.5; } if (s === 3) { const r = 0.60; st.fissures = [0.7, 2.6, 4.9].map(a => [Math.cos(a) * r, Math.sin(a) * r, 0.030, 0.035, 0]); st.burst = 0.6; } if (s === 4) st.fissures = []; if (s === 5) toast('Fifty years later'); syncBirth(); }
+  if (s !== b.s) { b.s = s; $('#note').textContent = BIRTH[s].note; if (s === 1) { jets(7, 1.0); splash(0.95); st.burst = 0.8; snd.explode(1.3, dist(), undefined, undefined, true); st.shake = 0.5; } if (s === 3) { const r = 0.60; st.fissures = [0.7, 2.6, 4.9].map(a => [Math.cos(a) * r, Math.sin(a) * r, 0.030, 0.035, 0]); st.burst = 0.6; } if (s === 4) st.fissures = []; if (s === 5) toast('Fifty years later'); syncBirth(); }
   st.bld = [t < 9 || t > 116 ? 0 : (t < 48 ? 0.0066 : 0.0135) * (1 - 0.75 * smooth(70, 114, t)) * smooth(9, 18, t), mix(0.20, 0.64, smooth(12, 104, t)), smooth(1, 14, t) * (1 - smooth(108, 124, t))];
-  b.jet -= dt; if (s >= 1 && s <= 2 && b.jet <= 0) { const k = s === 1 ? 0.95 : 1.15; const j = rnd(0.75, 1.15); jets(3 + (Math.random() * 5 | 0), k * j); splash(0.60 * j * j); st.burst = Math.max(st.burst, rnd(0.3, 0.7)); st.shake = Math.max(st.shake, 0.18); snd.play('blast', 0.42, rnd(1.2, 1.6), dist()); snd.hiss(0.6, dist()); b.jet = rnd(0.9, 2.6) * (t > 96 ? 1.6 : 1); if (t > 54 && t < 100 && Math.random() < 0.07) collapseColumn(rnd(0.2, 0.35)); }
+  b.jet -= dt; if (s >= 1 && s <= 2 && b.jet <= 0) { const k = s === 1 ? 0.95 : 1.15; const j = rnd(0.75, 1.15); jets(3 + (Math.random() * 5 | 0), k * j); splash(0.60 * j * j); st.burst = Math.max(st.burst, rnd(0.3, 0.7)); st.shake = Math.max(st.shake, 0.18); snd.explode(0.5 * j, dist(), undefined, undefined, t < 60 || Math.random() < 0.4); if (Math.random() < 0.6) snd.explode(rnd(0.25, 0.5), dist(), undefined, dist() * LAG + rnd(0.25, 0.8), true); snd.hiss(0.6, dist()); b.jet = rnd(0.9, 2.6) * (t > 96 ? 1.6 : 1); if (t > 54 && t < 100 && Math.random() < 0.07) collapseColumn(rnd(0.2, 0.35)); }
   // once, a whole flank goes: the avalanche runs out over the sea on the side you are watching from
   if (t > 74 && !b.slide) { b.slide = true; const a = cam.az + 0.75; collapseColumn(0.75); st.surgeDir = a; splash(0.75, a); st.shake = Math.max(st.shake, 0.7); snd.play('rockfall', 1, 0.7, 4); toast('An avalanche hits the sea'); }
-  if (s === 0 && t > 6 && Math.random() < dt * 0.5) { st.lit = [rnd(-0.15, 0.15), rnd(-0.15, 0.15), 0.25 + 0.03 * t]; snd.hiss(0.4, dist()); splash(0.08 + 0.010 * t); }
+  if (s === 0 && t > 6 && Math.random() < dt * 0.5) { st.lit = [rnd(-0.15, 0.15), rnd(-0.15, 0.15), 0.25 + 0.03 * t]; snd.hiss(0.4, dist()); snd.explode(0.15 + 0.012 * t, dist(), undefined, undefined, true); splash(0.08 + 0.010 * t); }
   st.set = smooth(166, 170, t); if (s >= 4) { st.litT = 2; st.lit[2] = 0; } st.grow = smooth(180, 194, t); if (s === 5 && st.hourAuto) { b.h0 ??= st.hour; st.hour = mix(b.h0, reduced ? 33.4 : 129.4, smooth(182, 201, t)); } /* four days flicker past, and it ends on a bright morning */
   $('#b-bar').style.transform = `scaleX(${Math.min(1, t / BORN)})`; if (t >= BORN) { endBirth(); toast('The island is yours. Wake it again, or reshape it'); }
 }
@@ -418,7 +436,7 @@ function tick(real) {
   // back from orbit, the island's head start is spread over the fading flash
   if (st.warm > 0 && !st.globe) { prewarm(2); st.warm -= 2; if (st.warm <= 0 && st.trip) arrive(); }
   const dt = st.paused ? 0 : real * st.speed; if (dt) { if (st.globe) globeStep(dt); else { story(dt); step(dt); } } else if (!st.globe && !(st.doom && st.doom.t > 5.9)) st.flash *= Math.exp(-real * 1.6); { const s = scene(real); eng.render(s, dt, dt > 0); snd.hear(s.eye, s.target, st.globe ? [0, 0, 0] : st.vent); } hud(real);
-  snd.update({ dist: dist(), power: st.globe ? 1.2 * (1 - smooth(14, 45, st.globe.t)) + 0.05 : clamp(st.p.up / 4.6 + st.burst * 0.35, 0, 1.2), fountain: st.globe ? 0 : st.p.f, rain: st.globe ? 0 : st.wet, swell: st.globe ? 0 : st.rough + 14 * Math.max(0, eng.swell[1]), shore: !!st.town, dry: W().id > 1, tremor: Math.min(1.2, st.tremor), paused: st.paused });
+  snd.update({ dist: dist(), power: st.globe ? 0.42 * (1 - smooth(10, 42, st.globe.t)) + 0.05 : clamp(st.p.up / 4.6 + st.burst * 0.35, 0, 1.2), fountain: st.globe ? 0 : st.p.f, rain: st.globe ? 0 : st.wet, swell: st.globe ? 0 : st.rough + 14 * Math.max(0, eng.swell[1]), shore: !!st.town, dry: W().id > 1, tremor: Math.min(st.globe ? 0.55 : 1.2, st.tremor), paused: st.paused });
 }
 function classic(why) { console.warn('[volcano]', why); snd.ac?.suspend(); document.body.classList.remove('live', 'bare'); $('#boot').classList.remove('gone'); $('#boot').classList.add('fail'); $('#boot-msg').textContent = why === 'nogpu' ? 'The new eruption runs on WebGPU, which this browser does not offer yet. The earlier version still runs here.' : 'The graphics device stopped responding. Reload to try again, or open the earlier version.'; $('#go').hidden = true; $('#old').hidden = false; }
 
