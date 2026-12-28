@@ -135,6 +135,7 @@ export const TUNNELS = {
   twin: { d: { apart: .82, size: .66 }, f: (a, b, l, r, p) => { const R = max(5, r * p.size); return R - hyp(abs(a) - r * p.apart, b); } },
   leaf: { d: { wide: .78, high: 1.55 }, f: (a, b, l, r, p) => { const w = max(4.9, r * p.wide), h = r * p.high, R = (h * h + w * w) / (2 * w); return R - hyp(abs(a) + R - w, b); } },
   keyhole: { d: { wide: .52, high: 1.5 }, f: (a, b, l, r, p) => max(r * .86 - hyp(a, b - r * .3), rect(a, b + r * .5, max(4.7, r * p.wide), r * p.high * .62, 1.5)) },
+  lancet: { d: { wide: .72, high: 1.5 }, f: (a, b, l, r, p) => { const w = max(4.9, r * p.wide), h = r * p.high, R = (h * h + w * w) / (2 * w); return min(b + h * .72, w - abs(a), b > 0 ? R - hyp(abs(a) + R - w, b) : 9); } },
   hex: { d: { size: .94 }, f: (a, b, l, r, p) => r * p.size - max(abs(a), abs(a) * .5 + abs(b) * .866) }
 };
 export const FORM_NAMES = Object.keys(FORMS), SHAPE_NAMES = Object.keys(SHAPES), TUNNEL_NAMES = Object.keys(TUNNELS);

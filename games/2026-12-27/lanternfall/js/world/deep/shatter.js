@@ -8,7 +8,7 @@ export default {
     for (let k = 0, q = 0; k < n[2]; k++) for (let j = 0; j < n[1]; j++) for (let i = 0; i < X; i++, q++) {
       const x = o[0] + i * S, y = o[1] + j * S, z = o[2] + k * S; let sw = 1e-9, st = 0, sr = 0;
       for (const p of air) {
-        let d, t, r; if (p.k === 'cap') { const a = p.a, b = p.b, bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2], h = clamp(((x - a[0]) * bx + (y - a[1]) * by + (z - a[2]) * bz) / (bx * bx + by * by + bz * bz + 1e-6)), dy = y - a[1] - by * h; r = p.ra; d = Math.hypot(x - a[0] - bx * h, dy, z - a[2] - bz * h) - r; t = dy / r; }
+        let d, t, r; if (p.k === 'cap' || p.k === 'tub') { const a = p.a, b = p.b, bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2], h = clamp(((x - a[0]) * bx + (y - a[1]) * by + (z - a[2]) * bz) / (bx * bx + by * by + bz * bz + 1e-6)), dy = y - a[1] - by * h; r = p.ra; d = Math.hypot(x - a[0] - bx * h, dy, z - a[2] - bz * h) - r; t = dy / r; }
         else { const c = p.c, R = p.r, dy = (y - c[1]) / R[1]; r = Math.min(R[0], R[1], R[2]); d = (Math.hypot((x - c[0]) / R[0], dy, (z - c[2]) / R[2]) - 1) * r; t = dy; }
         if (d > 40) continue; const w = Math.exp(-Math.max(d, -12) * .28); sw += w; st += w * clamp(t, -1.4, 1.4); sr += w * r;
       } tilt[q] = st / sw; wide[q] = clamp(sr / sw / 27, .34, 1);
