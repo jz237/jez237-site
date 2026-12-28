@@ -20,7 +20,7 @@ export class Mirror{
     this.target.setSize(Math.max(8,Math.round(w*scale)),Math.max(8,Math.round(h*scale)))
     this.frame=0
   }
-  paint(r,stage,v,small,active){
+  paint(r,stage,v,small,active,running=false){
     this.fresh=false
     const {scene,camera,sea}=stage
     const uniforms=sea.params
@@ -32,8 +32,11 @@ export class Mirror{
     // while the camera moves. Don't retain a stale reflection after a jump,
     // a turn, a change of era or the start of an inspection.
     const older=stage.time.value-this.time
-    const close=older>=0&&older<(v.recover?.052:small?.058:.0301)&&
-      Math.abs(v.x-this.x)<(v.recover?.87:.487)&&Math.abs(v.y-this.y)<.27&&Math.abs(v.height-this.height)<.46
+    // The water shader projects the previous surface back into world
+    // space. At speed a one-frame glide is about 0.4 m. Limit reuse to
+    // the inner footprint of the reflection and refresh on every turn.
+    const close=older>=0&&older<(running?.071:v.recover?.052:small?.058:.0301)&&
+      Math.abs(v.x-this.x)<(running?1.32:v.recover?.87:.487)&&Math.abs(v.y-this.y)<.27&&Math.abs(v.height-this.height)<.46
     if(!v.fixed&&this.frame&&close&&uniforms.reflection.value)return
     this.fresh=true
     this.frame++

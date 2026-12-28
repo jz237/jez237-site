@@ -64,10 +64,21 @@ export class Lookout{
     for(const u of this.channel)u.value=0
     this.face=0
   }
+  // The six views are used exclusively by an inspection. In a crowded
+  // 4K crossing the cold colour faces, mip chain and six depth buffers
+  // would be occupying more space than another full desktop image.
+  release(){
+    if(this.reflection.value===null)return
+    this.zero()
+    this.time=null
+    this.reflection.value=null
+    this.cube.dispose()
+  }
   begin(s,v,quality){
     if(!v.fixed||s.era!==4||v.compare||v.lighting||quality==='light'){
       this.time=null;this.zero();return false
     }
+    this.reflection.value=this.cube.texture
     const id=s.phase==='end'||s.phase==='reveal'?v.subject:1
     if(this.time!==s.time||this.night!==s.night||id!==this.subject){
       this.time=s.time;this.night=s.night;this.subject=id;this.zero()

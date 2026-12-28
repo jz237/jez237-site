@@ -18,6 +18,8 @@ export class Screen{
     canvas.style.imageRendering='pixelated'
   }
   surface(){
+    this.paper?.remove()
+    this.paper=null
     this.stage?.remove()
     this.stage=document.createElement('canvas');this.stage.id='stage'
     this.canvas.before(this.stage)
@@ -73,6 +75,17 @@ export class Screen{
       const stage=this.surface()
       const worker=this.worker=new Worker(URL3D,{type:'module',name:'The causeway'})
       const offscreen=stage.transferControlToOffscreen()
+      let paper
+      if(!this.mobile){
+        const layer=document.createElement('canvas')
+        layer.setAttribute('aria-hidden','true')
+        layer.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-2;image-rendering:pixelated;opacity:0'
+        try{
+          paper=layer.transferControlToOffscreen()
+          this.canvas.before(layer)
+          this.paper=layer
+        }catch{}
+      }
       const prints=this.prints=new Prints(stage)
       worker.onerror=e=>{e.preventDefault();direct(e.message)}
       worker.onmessage=({data})=>{
@@ -103,7 +116,7 @@ export class Screen{
           // previews in delivery checks, but never a developing still.
           const now=performance.now()
           const wait=this.gpuWait=data.blocked??data.debt??0
-          const motion4k=this.large&&!this.view.fixed&&!data.inspect&&!document.hidden
+          const motion4k=!(data.ink>=0)&&this.large&&!this.view.fixed&&!data.inspect&&!document.hidden
           const interval=now-(this.lastComplete||now)
           const reduced=this.crowd.observe(wait,interval,motion4k&&this.quality==='auto',data.debt,this.cadence.step)
           // Track High independently so a mode change never inherits
@@ -127,6 +140,13 @@ export class Screen{
           }
           this.modernRT.width=data.width;this.modernRT.height=data.height
           if(import.meta.env.DEV){this.layers=data.layers;this.record(data.stamp,data.delta)}
+          if(this.paper){
+            const show=data.ink>=0
+            if(this.paperVisible!==show){
+              this.paperVisible=show
+              this.paper.style.opacity=show?'1':'0'
+            }
+          }
           this.reveal()
           if(this.afterDraw){
             this.afterDraw=false
@@ -145,7 +165,7 @@ export class Screen{
           }
         }
       }
-      worker.postMessage({op:'open',origin:performance.timeOrigin,canvas:offscreen,splitPrint:prints.enabled&&!!offscreen.transferToImageBitmap,...this.options()},[offscreen])
+      worker.postMessage({op:'open',origin:performance.timeOrigin,canvas:offscreen,paper,splitPrint:prints.enabled&&!!offscreen.transferToImageBitmap,...this.options()},paper?[offscreen,paper]:[offscreen])
     }catch(e){return direct(e)}
     return settled
   }

@@ -318,6 +318,7 @@ export class Director{
         // A visit to the magnifier may have left a full-size negative,
         // the floating-point print and a second contact map in memory.
         // A backed-up crossing has no use for any of the three.
+        this.stages[4]?.lookout.release()
         if(this.photoRT){this.photoRT.dispose();this.photoRT=null}
         if(this.still.result.width*this.still.result.height>4590000)this.still.result.setSize(64,36)
         this.negative.stillContact.setSize(16,16)
@@ -342,10 +343,15 @@ export class Director{
     const locked=i===4&&this.still.active&&this.still.count>1
     r.shadowMap.enabled=i===4&&this.quality!=='light'
     if(!locked){
-      stage.detail.update(v,this.quality,this.scale)
+      // When a 4K queue is backed up, use the running meshes for the
+      // keeper's smallest fittings and alternate the reflection. Restore
+      // the original meshes as soon as a camera stops to inspect them.
+      const running=i===4&&this.strain&&!v.fixed&&this.w*this.h>4590000
+      if(running)stage.lookout.release()
+      stage.detail.update(v,running&&this.quality==='fine'?'auto':this.quality,this.scale)
       stage.update(s,v)
       if(i===4&&this.exposing)stage.lookout.expose(r,stage)
-      if(i===4)this.mirror.paint(r,stage,v,this.lowPower,this.quality!=='light'&&(v.fixed||this.scale>.57))
+      if(i===4)this.mirror.paint(r,stage,v,this.lowPower,this.quality!=='light'&&(v.fixed||this.scale>.57),running)
     }
     // Preserve the last light projection while reusing it. Only do this
     // for one frame and within the inner part of the light's footprint.
@@ -394,6 +400,16 @@ export class Director{
   draw(s,dt,snap=false){
     const v=this.view
     if(dt!==null)v.frame(s,this.aspect||1.7,dt,snap||this.frameNumber++===0)
+    if(this.pipe?.ink>=0){
+      this.pair=null;this.still.reset()
+      const c=this.paper,pic=this.retro[this.pipe.ink].paint(s,v)
+      if(c.canvas.width!==pic.width||c.canvas.height!==pic.height){
+        c.canvas.width=pic.width
+        c.canvas.height=pic.height
+      }
+      c.drawImage(pic,0,0)
+      return
+    }
     const t=s.era,i=v.compare?v.sideR:Math.floor(t),j=v.compare?v.sideL:Math.min(4,i+1),frac=v.compare?1:t-i
     if(!this.r){
       const c=this.ctx;c.imageSmoothingEnabled=false

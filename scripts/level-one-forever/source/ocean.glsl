@@ -54,6 +54,9 @@ void main(){
     gl_FragColor=vec4(mix(c,vec3(.58,.82,.8),fog),1.);
     return;
   }
+  // The water is transparent beyond the last metre of the horizon
+  // fade and writes no depth. Leave the sky behind it untouched.
+  if(away>=72.){gl_FragColor=vec4(0.);return;}
   vec2 q=xy;
   vec2 glide=vec2(.071,-.132)*clock;
   float current=noise(xy*vec2(.33,.467)+glide);

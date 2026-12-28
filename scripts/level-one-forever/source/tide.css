@@ -58,7 +58,9 @@ body.booting :is(#begin,#resumeSave,#bottom,#walk,#jump,#inspect){visibility:hid
 #startActions button:hover{color:black;background:white}
 body:not([data-phase=start]) #intro{display:none}
 #bottom{position:absolute;display:flex;justify-content:space-between;align-items:center;left:var(--edge);right:var(--edge);bottom:var(--bottom);min-height:65px;gap:12px;z-index:3}
-.keyHint{font:var(--small) Space,sans-serif;display:flex;gap:6px;align-items:center;line-height:1.1;white-space:nowrap;opacity:.88}
+/* Keep the rail under the pointer as the font switches out of Mono. */
+.keyHint{flex:1 1 0;font:var(--small) Space,sans-serif;display:flex;gap:6px;align-items:center;line-height:1.1;white-space:nowrap;opacity:.88}
+.keyHint:last-child{justify-content:flex-end}
 .keyHint kbd{font:12px Mono,monospace;border:1px solid #ffffff94;border-radius:4px;padding:4px;min-width:24px;text-align:center;background:#070a1496}
 .keyHint kbd:nth-of-type(3){margin-left:11px}
 .mono .keyHint{font:clamp(9px,1.12vw,13px) Pixel;letter-spacing:.03em;background:#000;padding:7px 8px;opacity:1}
@@ -79,7 +81,7 @@ body:not([data-phase=start]) #intro{display:none}
 #slider{position:absolute;margin:0;left:calc(10% - 6px);width:calc(80% + 12px);opacity:.001;top:-9px;height:30px;cursor:ew-resize;appearance:none;-webkit-appearance:none}
 #slider::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:12px;height:27px}
 #slider:focus-visible{opacity:.3;background:transparent;outline-offset:-5px}
-#auto{border:1px solid #fff6;color:#ddd;padding:0 9px;font:12px Mono,monospace;text-transform:uppercase;height:31px;line-height:1;letter-spacing:.03em;border-radius:6px;gap:4px}
+#auto{min-width:60px;border:1px solid #fff6;color:#ddd;padding:0 9px;font:12px Mono,monospace;text-transform:uppercase;height:31px;line-height:1;letter-spacing:.03em;border-radius:6px;gap:4px}
 .mono #auto{font:13px Pixel;border-radius:0}
 #auto[aria-pressed=true]{background:var(--accent);color:#0d111a;border-color:transparent}
 #over{pointer-events:none;position:absolute;top:12%;width:100%;left:0;display:grid;text-align:center;justify-items:center;z-index:1}
@@ -226,7 +228,7 @@ dialog select{background:#101b2b;padding:6px 9px;border-radius:7px}
  #timeline{gap:4px;padding:5px 7px;border-radius:10px}
  #ticks button{font-size:10px}
  .mono #ticks button{font-size:10px}
- #auto{font-size:11px;padding:0 5px}
+ #auto{min-width:52px;font-size:11px;padding:0 5px}
  #help{padding:6px 8px;font-size:13px;gap:7px}
  #over{top:14%}
  #eraTitle strong{font-size:27px}
@@ -300,7 +302,7 @@ dialog select{background:#101b2b;padding:6px 9px;border-radius:7px}
  #ticks button[data-id="3"]::after{content:"3D";font:11px Space}
  #timeline{padding-inline:5px}
  .dial{min-width:0}
- #auto,.mono #auto{font:11px Space}
+ #auto,.mono #auto{min-width:0;font:11px Space}
 }
 @media(max-width:365px){
  #glass{padding:7px 5px;gap:5px;width:99vw}

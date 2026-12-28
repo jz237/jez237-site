@@ -43,7 +43,10 @@ try{
              disrupt=false
              a.wh=[d.width,d.height,d.outputPixels]
              if(d.part)a.fragments.push(d.part.index)
-             if(!a.seen.includes(d.outputPixels))a.seen.push(d.outputPixels)
+             if(d.ink>=0){
+               if(d.ink!==0||d.outputPixels!==331*186)a.errors.push('Unexpected opening pixel grid')
+               a.pixel=true
+             }else if(!a.seen.includes(d.outputPixels))a.seen.push(d.outputPixels)
            }
          })
        }
@@ -71,11 +74,11 @@ try{
      assert.ok(bundle.endsWith(expected))
      await p.waitForFunction(()=>probe.ready&&probe.wh&&!document.body.classList.contains('booting'),null,{timeout:41000})
      await p.setViewportSize({width:3840,height:2160})
-     await p.waitForFunction(()=>probe.wh[2]===3840*2160)
+     await p.waitForFunction(()=>probe.wh[2]===3840*2160||probe.pixel&&probe.wh[2]===331*186)
      const key=k=>p.keyboard.press(k)
      await p.locator('#begin').click()
      await key('Digit5')
-     await p.waitForFunction(()=>probe.pose?.[4]===4)
+     await p.waitForFunction(()=>probe.pose?.[4]===4&&probe.wh[2]===3840*2160)
      if(test==='coverage'||test==='debt'){
        // First allocate a full inspection, then test the return to it after a backlog.
        await key('KeyX');await p.click('[data-pin="visor"]')

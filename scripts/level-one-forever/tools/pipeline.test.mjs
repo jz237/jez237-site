@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {Pipeline} from '../source/pipeline.js'
+import {Pipeline,pixelLayer} from '../source/pipeline.js'
 import {Congestion} from '../source/cadence.js'
 import {Continuity} from '../source/continuity.js'
 import {Journey} from '../source/world.js'
@@ -173,4 +173,71 @@ test('Page pauses, cold tabs, single stalls and 30 Hz transfers never add fast-d
   one.observe(0,1,false,0,16)
   assert.equal(one.observe(88,93,true,150,16),undefined)
   assert.equal(one.active,false)
+})
+test('Only a stable pixel era can be displayed without a 4K shader pass',()=>{
+  const large=3840*2160
+  for(const era of [0,1,2]){
+    const s={era,goal:era}
+    assert.equal(pixelLayer(s,{},large,true),era)
+    assert.equal(pixelLayer(s,{},large,false),-1)
+    assert.equal(pixelLayer(s,{},1920*1080,true),-1)
+    assert.equal(pixelLayer(s,{compare:true},large,true),-1)
+    assert.equal(pixelLayer(s,{fixed:true},large,true),-1)
+    assert.equal(pixelLayer({...s,goal:era+.01},{},large,true),-1)
+  }
+  for(const era of [-1,.1,.99,1.01,2.4,3,3.99,4])
+    assert.equal(pixelLayer({era,goal:era},{},large,true),-1)
+})
+
+test('Pixel art can continue without waiting on an old 3D queue',()=>{
+  const gl=driver(),p=new Pipeline(gl)
+  for(let i=0;i<3;i++)p.mark(5+i*16)
+  p.pace(8294400,16,true,true,0)
+  for(let i=0;i<50;i++){
+    assert.equal(p.full(i*16+60),false)
+    assert.equal(p.available(),undefined)
+    p.mark(i*16+61)
+  }
+  assert.equal(gl.polls,0)
+  assert.equal(gl.count,3)
+  assert.equal(gl.flushes,3)
+  assert.equal(p.read(),0)
+  assert.equal(p.slots.length,3)
+  assert.equal(p.phase(8294400,33,1,true),0)
+  p.pace(8294400,16,true)
+  assert.equal(p.full(1300),true)
+  gl.completed=3
+  assert.equal(p.full(1301),false)
+  assert.deepEqual(gl.freed,[1])
+  assert.equal(p.phase(8294400,33,1,true),4)
+})
+
+test('A held jump still gets a fresh pixel pose if the graphics queue is full',()=>{
+  const gl=driver(),p=new Pipeline(gl),view=new Lens(),s=new Journey(),line=new Continuity()
+  s.start()
+  p.mark(1);p.mark(17);p.mark(33)
+  p.pace(8294400,16,true,true,1)
+  s.era=s.goal=1
+  view.held=true;view.move=1;view.period=16
+  let rendered=0
+  const scene={pipe:p,view,aspect:16/9,draw(frame){assert.equal(frame.era,1);rendered++}}
+  try{
+    line.accept(scene,s,10)
+    clearTimeout(line.id)
+    line.when-=38
+    line.poll()
+    assert.equal(rendered,1)
+    assert.equal(gl.count,3)
+    assert.equal(gl.polls,0)
+  }finally{line.rest()}
+})
+
+test('The graphics queue needs real 3D completions to restore extra smoothing',()=>{
+  const state=new Congestion()
+  for(let j=0;j<6;j++)state.observe(73,80,true,151,16)
+  assert.equal(state.active,true)
+  for(let j=0;j<2200;j++)state.observe(0,16.7,false,0,16.7)
+  assert.equal(state.active,true)
+  for(let j=0;j<420;j++)state.observe(0,16.7,true,0,16.7)
+  assert.equal(state.active,false)
 })

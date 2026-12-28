@@ -1,6 +1,6 @@
 import {Director} from './view.js'
 import {Journey} from './world.js'
-import {Pipeline} from './pipeline.js'
+import {Pipeline,pixelLayer} from './pipeline.js'
 import {Continuity} from './continuity.js'
 export {Director}
 // Creating, compiling and warming the full scene can take hundreds of milliseconds.
@@ -39,6 +39,9 @@ if(typeof document==='undefined'){
         // is still visible. Input should not queue behind a startup swap.
         if(scene.limitedTransfer)await new Promise(done=>setTimeout(done,36))
         scene.pipe=new Pipeline(gl)
+        if(data.paper){
+          try{scene.paper=data.paper.getContext('2d',{alpha:false,willReadFrequently:true})}catch{}
+        }
         postMessage({op:'ready',limited:!!scene.limitedTransfer,gpu:ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):null})
       }else if(op==='aim'){
         const pin=scene.aim(data.key,data.side)
@@ -53,7 +56,8 @@ if(typeof document==='undefined'){
       }else if(op==='frame'){
         line.rest()
         const pipe=scene.pipe,lens=data.lens
-        pipe.pace(scene.w*scene.h,lens.period,!lens.fixed||!lens.settled,!lens.fixed)
+        const ink=pixelLayer(data.state,lens,scene.w*scene.h,!!scene.paper)
+        pipe.pace(scene.w*scene.h,lens.period,!lens.fixed||!lens.settled,!lens.fixed,ink)
         let offered=performance.now(),yielded=0
         const wait=pipe.available()
         if(wait)await wait
@@ -78,8 +82,9 @@ if(typeof document==='undefined'){
         const delta=performance.now()-t
         const part=scene.still.part,printing=!!scene.still.strips
         scene.still.part=null
-        const outputPixels=scene.canvas.width*scene.canvas.height*(scene.still.strips===4?4:1)
-        const reply={op:'drawn',yielded,extra,part,printing,...(import.meta.env.DEV?{layers:scene.still.count}:{}),delta,stamp:data.stamp,outputPixels,inspect:!!scene.view.fixed,moving:scene.view.fixed&&!scene.view.settled,width:scene.modernRT.width,height:scene.modernRT.height}
+        const outputPixels=ink>=0?scene.paper.canvas.width*scene.paper.canvas.height:
+          scene.canvas.width*scene.canvas.height*(scene.still.strips===4?4:1)
+        const reply={op:'drawn',ink,yielded,extra,part,printing,...(import.meta.env.DEV?{layers:scene.still.count}:{}),delta,stamp:data.stamp,outputPixels,inspect:!!scene.view.fixed,moving:scene.view.fixed&&!scene.view.settled,width:scene.modernRT.width,height:scene.modernRT.height}
         // While an older frame is outstanding the page holds just the
         // newest input. It will send that pose when we return the credit.
         const hold=pipe.available()

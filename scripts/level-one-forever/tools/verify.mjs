@@ -8,6 +8,17 @@ import {cpus} from 'node:os'
 let heat
 import {runPlayer} from './path.mjs'
 import assert from 'node:assert/strict'
+function atFourK(frame){
+ const [,,w,h,n]=frame
+ if(w!==3840||h!==2160)return false
+ const [ink,expected]=frame.slice(-2)
+ if(ink===-1)return n===8294400
+ // Each retro surface is generated at the game's exact grid dimensions.
+ // A scaled 3D frame or dissolve can never pass this check as pixel art.
+ if(ink!==expected||![0,1,2].includes(ink))return false
+ const width=Math.round(16/9*12.4*[15,19,29][ink])
+ return n===width*Math.round(width*9/16)
+}
 const macro=process.argv.includes('--macro'),pacing=process.argv.includes('--pacing')
 const [track='release',mode='desktop',domain='local']=process.argv.slice(2)
 const portrait=mode.startsWith('portrait'),landscape=mode.startsWith('landscape'),mobile=portrait||landscape
@@ -68,18 +79,23 @@ await p.addInitScript(()=>{
   if(PerformanceObserver.supportedEntryTypes.includes('long-animation-frame')){
     new PerformanceObserver(list=>list.getEntries().forEach(frame=>sight.slow.push(frame.toJSON()))).observe({type:'long-animation-frame',buffered:true})
   }
+  // The game's listener may send a new pose before this listener gets
+  // the earlier reply. Match each measured surface to its own pose.
+  const grids=new Map()
   const post=Worker.prototype.postMessage
   Worker.prototype.postMessage=function(m,...args){
     if(m?.op==='open'){
       this.addEventListener('message',e=>{
         const data=e.data,obs=window.sight
         if(data?.op==='ready')obs.graphics=true
-        if(data?.op==='drawn')obs.arrivals.push([performance.now(),data.delta,data.width,data.height,data.outputPixels,performance.now()-data.stamp,data.extra||0])
+        if(data?.op==='drawn')obs.arrivals.push([performance.now(),data.delta,data.width,data.height,data.outputPixels,performance.now()-data.stamp,data.extra||0,data.ink??-1,grids.get(data.stamp)??-2])
+        if(data?.op==='drawn')grids.delete(data.stamp)
         if(data?.op==='error')obs.failures.push(data.error)
       })
     }
     if(m?.op==='frame'&&m.state?.hero){
       const o=window.sight,now=performance.now()
+      grids.set(m.stamp,!m.lens.fixed&&!m.lens.compare&&m.state.era===m.state.goal?m.state.era:-1)
       if(o.last)o.times.push([now,now-o.last,m.state.phase,m.state.past,m.state.era,m.state.hero.x,m.state.falls])
       o.state={...m.state,hero:{...m.state.hero}}
       o.count++;o.last=now
@@ -215,7 +231,7 @@ try{
  writeFileSync(base+'/timings.json',JSON.stringify(pace))
  if(process.argv.includes('--high')&&process.argv.includes('--uhd')){
    assert.ok(pace.arrivals.length>500)
-   assert.ok(pace.arrivals.slice(12).every(([,d,w,h,n])=>w===3840&&h===2160&&n===8294400))
+   assert.ok(pace.arrivals.slice(12).every(atFourK))
  }
  const during=pace.traces.filter(x=>x[2]!=='start'&&x[4]>=3.5).map(x=>x[1]).sort((a,b)=>a-b)
  if(during.length)console.log('Modern frame intervals', [0.5,.95,.99,1].map(p=>during[Math.floor((during.length-1)*p)].toFixed(2)), 'over 50ms',during.filter(d=>d>50).length)
