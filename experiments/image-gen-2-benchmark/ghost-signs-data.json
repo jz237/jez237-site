@@ -226,5 +226,24 @@
       "imageSha256": "1927070ab96aaec28600e0305584b9488e10b10b73d214271b17967f4c4bad1f",
       "imageDHash": "dc963050333e3c58"
     }
+  },
+  {
+    "id": "2026-12-28-ghost-sign-ghost-sign-velvet-anvil-radiators-milwaukee",
+    "title": "Ghost Sign: Velvet Anvil Radiators, Milwaukee",
+    "tests": "; archive_slot=2026-12-28T14:20; concept=velvet-anvil-radiators-cream-brick-winter-freight-platform; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: Velvet Anvil Radiators, Milwaukee",
+    "prompt": "Create a finished landscape Ghost Signs diptych of a fictional Milwaukee radiator dealer in early winter, two wide photographic views stacked vertically, TODAY above and the SAME WALL in 1906 below, without date labels, graphics, captions, or decorative frame. Divide with one thin straight seam like two photographs cut to the same width. Look slightly down from an opposite freight platform with a modest long-lens compression, the parapet close to the upper edge and a thin strip of rail and ballast below. Match all permanent architecture and exact projection across the seam: cream-colored Milwaukee brick in narrow irregular courses, three stepped pilasters, a tall recessed loading arch at right, four iron tie-rod stars and a diagonal line of cold morning sunlight grazing the wall. The sign dominates the blind wall above the loading arch, in exactly the same size and location in each view.\n\nIn the lower 1906 view the sign is newly finished: hand-painted split-serif capitals \"VELVET ANVIL\" over equally clear narrower \"RADIATORS\", deep oxblood letters, near-black olive drop shadows, fine straw pinline over a soot-blue painted panel. At the left end a small painterly vignette of an upright ribbed cast-iron radiator, with restrained highlight strokes following the actual iron ribs. Let the brick telegraph through the handpainted edges; a few dots of pounced chalk guide persist beneath the fresh pinline. At the far right, well below the text, a ladder rests near a sign painter wrapping a sash brush, pale smoke drifts above the parapet and a freight clerk wheels a hand truck across wet sleepers; quiet historically credible coats and equipment, no other legible advertising. Icy sunlight catches the ridge of each brick and the last snow tucked into the rail web. Warm cream, oxblood and soot blue, with faint silvery cold in the sky.\n\nIn the upper present-day view the same lettering is genuinely weathered rather than generically distressed: now mostly exposed chalky brick in the center of each stroke, islands of oxblood beneath the drip ledge and inside protected mortar beds, fragmentary olive shadows, nearly erased straw pinline. Keep enough residual shape to identify the name without repainting it. Show a rectangular area of later repointing cutting through part of the sign, damp efflorescence at the arch base, patched steel door and one unlettered contemporary conduit well away from the sign. Bluish frost on modern ballast, no people. Keep the exact camera and sun angle for comparison, with today a little cooler and paler. Treat both as tactile, optically convincing scenes with readable wall-painting craft, not as two graphic posters. The only readable lettering is the two exact quoted lines.",
+    "image": "images/2026-12-28-ghost-sign-ghost-sign-velvet-anvil-radiators-milwaukee.jpg",
+    "thumb": "thumbs/2026-12-28-ghost-sign-ghost-sign-velvet-anvil-radiators-milwaukee.webp",
+    "color": "#6c6662",
+    "date": "2026-12-28",
+    "batch": "Daily Prompt",
+    "slot": "ghost-sign",
+    "model": "openai/gpt-image-2.6-flare",
+    "size": "1536x1024",
+    "dedup": {
+      "conceptKey": "velvet-anvil-radiators-cream-brick-winter-freight-platform",
+      "imageSha256": "53c156e53f8ee5b00cc2dab0b65337fae02d7e9ce2ea58984fe6296fed5b8166",
+      "imageDHash": "4df6c6264dfacece"
+    }
   }
 ]
