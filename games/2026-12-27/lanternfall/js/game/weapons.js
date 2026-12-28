@@ -206,7 +206,7 @@ export function createWeapons(G) {
   }
   function stepBolts(dt) {
     let lit = 0; for (let i = bolts.length - 1; i >= 0; i--) {
-      const b = bolts[i], step = b.speed * dt; b.life -= dt; let dead = b.life <= 0; if (step > 0) {
+      const b = bolts[i], step = b.speed * dt; b.life -= dt; if (W.bend) W.bend(b, dt); let dead = b.life <= 0; if (step > 0) {
         const t = sweep(b.pos, b.dir, step, .28); let d = t ? hitD : step, what = t ? 1 : 0; const r = G.world.raycast(b.pos, b.dir, d, .05); if (r >= 0) { d = r; what = 2; } const q = props(b.pos, b.dir, d, .2, 1.6); if (q >= 0) { d = q; what = 3; }
         const y0 = b.pos.y; b.pos.addScaledVector(b.dir, d); b.run += d;
         if (what === 1) { dead = true; N.subVectors(b.pos, t.pos).normalize(); const res = strike(t, b.dmg, b.pos, b.dir, 'pulse'); G.fx.impact(b.pos, N, res === 'armor' ? 'metal' : 'glass', .35); spark(GLOW.star, b.pos, res === 'armor' ? HOT : list[0].color, 1.7, .11, 1); if (res === 'armor' || res === 'absorb') spark(GLOW.ring, b.pos, HOT, 1.8, .22, .7); }
@@ -298,7 +298,7 @@ export function createWeapons(G) {
   }
   function stepNovas(dt) {
     for (let i = novas.length - 1; i >= 0; i--) {
-      const n = novas[i]; n.age += dt; n.vel.y -= 3.2 * dt; const sp = n.vel.length(), step = sp * dt; D.copy(n.vel).divideScalar(sp || 1); const t = sweep(n.pos, D, step, .7); let L = hitD, boom = !!t && n.age > .02; const r = G.world.raycast(n.pos, D, L, .5); if (r >= 0) { L = r; boom = true; } if (props(n.pos, D, L, .6) >= 0) boom = true; if (n.age > 4.5) boom = true; if (n.pop) boom = true; const y0 = n.pos.y; n.pos.addScaledVector(D, L); if (liquid(y0, n.pos, D.y)) boom = true;
+      const n = novas[i]; n.age += dt; n.vel.y -= 3.2 * dt; if (W.bend) W.bend(n, dt, true); const sp = n.vel.length(), step = sp * dt; D.copy(n.vel).divideScalar(sp || 1); const t = sweep(n.pos, D, step, .7); let L = hitD, boom = !!t && n.age > .02; const r = G.world.raycast(n.pos, D, L, .5); if (r >= 0) { L = r; boom = true; } if (props(n.pos, D, L, .6) >= 0) boom = true; if (n.age > 4.5) boom = true; if (n.pop) boom = true; const y0 = n.pos.y; n.pos.addScaledVector(D, L); if (liquid(y0, n.pos, D.y)) boom = true;
       if (boom) { novas.splice(i, 1); blowNova(n); continue; } const c = alts[1].color, pu = .75 + .25 * Math.sin(n.age * (14 + n.age * 14)); n.spin.premultiply(Q.setFromAxisAngle(n.ax, dt * 5)); mNova.put(n.pos, n.spin, 1.05, c, 1.3 * pu); glow.put(GLOW.soft, n.pos, n.pos, 4.4, c, .9 * pu); A.copy(n.pos).addScaledVector(D, -5); glow.put(GLOW.flame, A, n.pos, 1.0, c, .8, 0, .3);
       for (let j = 0; j < 3; j++) { const u = j * 1.05; A.set(Math.sin(u), Math.cos(u), j - 1).normalize(); rib.put(RIB.orbit, n.pos, A, .09, c, 1.6, 1.25 + j * .16, j, (n.age * (1.5 + j * .4)) % 1); } gfx.addLight(n.pos, c, 130 * pu, 26, true);
     }

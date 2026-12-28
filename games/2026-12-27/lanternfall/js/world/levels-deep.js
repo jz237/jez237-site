@@ -33,7 +33,7 @@ export const DEEP = [
   { id: 'stair', sites: ['twin', 'echo', 'mirror'], name: 'The Mirror Stair', sub: 'Hollow IX', warden: 'other', sculpt: 'stair', twist: 'dark', seed: 9923, size: [320, 360, 320],
     line: 'Go down far enough and the way down starts to look like you.',
     palette: { rockA: [.012, .014, .020], rockB: [.070, .076, .092], rockC: [.034, .030, .052], cover: [.16, .17, .20, .25], cut: [.84, .88, 1.0], glow: [.62, .70, 1.0], glow2: [.72, .20, 1.0], fog: [.014, .015, .026], fogDensity: .0050, amb: [.0028, .003, .0055], vein: .22, mats: ['obsidian', 'crystalcut', 'filigree'], lift: [.98, .98, 1.06] },
-    lamp: [1, .80, .50], threat: [.52, 1, .34], air: [0, .3, .2, .7],
+    lamp: [1, .80, .50], threat: [.20, 1, .86], air: [0, .3, .2, .7],
     gifts: ['temper:auger', 'temper:tether'], voices: [null, null, 'temper:chorus'],
     cast: [['watcher', 2], ['hush', 2.2], ['twin', 1.6], ['mirror', 2], ['stalk', 1.8], ['shrike', 1.6], ['chorister', 1.2], ['mote', 1.6], ['tick', 1.4]],
     nodes: [['start', 96, 146, 96, 19, 'start'], ['land1', 40, 108, 44, [32, 28, 32], 'hub'], ['a', -76, 92, 62, [32, 28, 32], 'chime'], ['shaft', -10, 26, -8, [44, 64, 44], 'hub'], ['b', 100, 32, -52, [32, 28, 32], 'chime'], ['w1', -98, 34, -48, 21, 'well'], ['land2', 2, -82, 18, [36, 27, 36], 'hub'], ['c', 96, -58, 66, [32, 28, 32], 'chime'], ['cache', 116, 96, -100, 13, 'cache'], ['cache2', -112, -44, 84, 13, 'cache'], ['warden', -56, -112, -78, [56, 44, 54], 'warden'], ['exit', 112, -76, -122, 19, 'exit']],
@@ -46,7 +46,7 @@ export const DEEP = [
     cast: [['pendle', 1.8], ['canticle', 1.5], ['twin', 1.2], ['hush', 1.4], ['gong', 1.3], ['reliquary', 1.2], ['toller', 1.2], ['mirror', 1.2], ['shrike', 1.4], ['chorister', 1.2], ['mote', 2]],
     nodes: [['start', 0, 96, 166, 20, 'start'], ['porch', 0, 58, 112, [30, 26, 28], 'hub'], ['sky', 0, 0, 28, [88, 66, 60], 'hub'], ['a', -142, 18, 28, [34, 32, 34], 'chime'], ['b', 142, 18, 28, [34, 32, 34], 'chime'], ['c', 0, -88, 92, [38, 26, 34], 'chime'], ['w1', -84, -66, -52, 21, 'well'], ['w2', 84, 72, -36, 20, 'well'], ['cache', -148, 86, 120, 13, 'cache'], ['cache2', 148, -78, 116, 13, 'cache'], ['warden', 0, -6, -114, [70, 62, 60], 'warden'], ['exit', 0, 102, -176, 18, 'exit']],
     edges: [['start', 'porch', 11, 0], ['porch', 'sky', 14, 0], ['porch', 'a', 10, -30], ['porch', 'b', 10, 30], ['sky', 'a', 12, 0], ['sky', 'b', 12, 0], ['sky', 'c', 11, 0], ['c', 'w1', 9, 14], ['w1', 'sky', 9, 0], ['w2', 'sky', 9, 0], ['w2', 'b', 9, 8], ['sky', 'warden', 13, 0, 'gate'], ['warden', 'exit', 12, 8, 'exit']] }, [ // islands hanging in the great void
-    ...ringOf(6, 52, 0, (x, y, z, t, i) => solid([x - 5, (i % 3 - 1) * 24 - 6, z + 28], [x + 5, (i % 3 - 1) * 24 + 7, z + 28], 6 + i % 3 * 2, 2.5, 2.4), .35)
+    // the islands of the village are made by its landmark (landmarks/firstbell-near-village.js), which finds room for them between the ways
   ])
 ];
 // Stone that belongs to one map only: a fathom borrows the look of a hollow, not its landmarks, so the list is kept out of the copy

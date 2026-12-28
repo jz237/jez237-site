@@ -13,7 +13,7 @@ for(float i=0.;i<14.;i++){vec3 p=ro+rd*(t0+(i+j)*st);float r=length(p),h=length(
 c=vec4(acc*amp*(1.+.9*uBeat),0.);`;
 // A standing column of slow light, for the wells (KIND 0) and the way out (KIND 1). Each family of wells has its own: threads of dust, bubbles, a gas flame, snow, a double
 // helix, the spokes of a clock, fireflies, crawling lightning. vI is how bright it is and its colour; the way out takes a colour too.
-const LIGHT = { brass: [0, 1, .70, .34], geode: [0, 1, .72, .32], nave: [1, .42, .88, 1], kiln: [2, .36, .46, 1], rime: [3, .74, .88, 1], heart: [4, 1, .34, .40], orrery: [5, .62, .95, .90], garden: [6, .78, 1, .42], shatter: [7, .62, .56, 1] };
+const LIGHT = { brass: [0, 1, .70, .34], geode: [0, 1, .72, .32], nave: [1, .42, .88, 1], kiln: [2, .36, .46, 1], rime: [3, .74, .88, 1], heart: [4, 1, .34, .40], orrery: [5, .62, .95, .90], garden: [6, .78, 1, .42], shatter: [7, .62, .56, 1], stair: [2, 1, .66, .30], firstbell: [6, 1, .86, .56] };
 const COLUMN = /* glsl */`
 vec2 rc=uEye.xz-vC.xz,rh=-V.xz;float a=dot(rh,rh)+1e-5,b=dot(rc,rh);float R=vC.w,q=dot(rc,rc)-R*R,D=b*b-a*q;if(D<=0.)discard;D=sqrt(D);float t0=max((-b-D)/a,0.),t1=min((-b+D)/a,sceneDist(suv));if(t1<=t0)discard;t1=min(t1,t0+R*5.);
 float j=fract(ign(gl_FragCoord.xy)+uTime*5.17),st=(t1-t0)/12.;vec3 acc=vec3(0.);
