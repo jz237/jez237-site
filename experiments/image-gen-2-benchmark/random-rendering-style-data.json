@@ -2276,5 +2276,30 @@
       "description": "Site-specific anamorphic pavement painting: a stretched hand-painted image on flat concrete resolves into a convincing three-dimensional illusion from one carefully chosen viewpoint, with visible chalk and pigment texture and real pavement seams.",
       "template": ""
     }
+  },
+  {
+    "id": "2026-12-27-random-image-style-nail-and-thread-art-the-compass-of-birds",
+    "title": "Nail and Thread Art: The Compass of Birds",
+    "tests": "; archive_slot=2026-12-27T20:20; concept=birds-trace-migration-thread-compass; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a finished artwork built as real nail-and-thread string art, not an illustration of thread. An invented migration is charted as a sweeping compass of birds: hundreds of taut individual threads, looped precisely around small brass nail heads on a deep midnight-blue stained wooden board, form overlapping geometric envelopes that suggest a flock wheeling from lower left to upper right. The long strands generate elegant curves through their straight-line intersections; density gradually resolves into distinct bird silhouettes and a large off-center compass rose. Use a restrained palette of copper, vermilion, ivory and indigo, with occasional pale gold crossings. Show the minute nail heads, knots, varying thread tension, subtle grain and actual soft shadows cast onto the board. An oblique close view reveals the physical depth of the construction, with generous negative space and a dramatic diagonal composition, lit warmly from one side. The visual job is an imagined navigational chart assembled entirely from tension and crossings, not a printed diagram; no labels, no logo, no watermark.",
+    "image": "images/2026-12-27-random-image-style-nail-and-thread-art-the-compass-of-birds.jpg",
+    "thumb": "thumbs/2026-12-27-random-image-style-nail-and-thread-art-the-compass-of-birds.webp",
+    "color": "#3b2d2f",
+    "date": "2026-12-27",
+    "batch": "Daily Prompt",
+    "slot": "random-image-style",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1536x1024",
+    "dedup": {
+      "conceptKey": "birds-trace-migration-thread-compass",
+      "imageSha256": "ecbc72aea16efdddce556b75c77eebd538def9b16e46c30186a1fb7904316a4a",
+      "imageDHash": "e0862b73f3f37a3e",
+      "styleFamily": "string-art"
+    },
+    "randomRenderingStyle": {
+      "medium": "string-art",
+      "description": "Physical string art made by tensioning continuous colored threads around individual nails on a dark wooden support; intersecting straight strands create curved envelopes, layered density, and tangible shadows.",
+      "template": ""
+    }
   }
 ]
