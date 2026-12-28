@@ -1,4 +1,5 @@
 // The Undersong: five hollows below the Heart. Same format as levels.js; each also carries its own twist (game/twists.js), its cast, and its gifts.
+const solid = (a, b, ra, rb = ra, rough = 1) => ({ k: 'cap', a, b, ra, rb, rough }), ringOf = (n, r, y, f, off = 0) => Array.from({ length: n }, (_, i) => { const t = off + i * Math.PI * 2 / n; return f(Math.cos(t) * r, y, Math.sin(t) * r, t, i); });
 export const DEEP = [
   { id: 'orrery', sites: ['snarl', 'siege', 'thief'], name: 'The Orrery', sub: 'Hollow VI', warden: 'escapement', sculpt: 'orrery', twist: 'gears', seed: 6607, size: [380, 220, 380],
     line: 'Under the Heart, someone was keeping time. They never said for whom.',
@@ -28,6 +29,24 @@ export const DEEP = [
     ...wave([25, -26, -23], [1, 0, .10], [-.10, 0, 1], 64, 15, 22, 105),
     // and the arch it is first seen through
     ...arch([-79, 1, -4], [.06, 0, 1], 17.5, 31, 2.7)
+  ]),
+  { id: 'stair', sites: ['twin', 'echo', 'mirror'], name: 'The Mirror Stair', sub: 'Hollow IX', warden: 'other', sculpt: 'stair', twist: 'dark', seed: 9923, size: [320, 360, 320],
+    line: 'Go down far enough and the way down starts to look like you.',
+    palette: { rockA: [.012, .014, .020], rockB: [.070, .076, .092], rockC: [.034, .030, .052], cover: [.16, .17, .20, .25], cut: [.84, .88, 1.0], glow: [.62, .70, 1.0], glow2: [.72, .20, 1.0], fog: [.014, .015, .026], fogDensity: .0050, amb: [.0028, .003, .0055], vein: .22, mats: ['obsidian', 'crystalcut', 'filigree'], lift: [.98, .98, 1.06] },
+    lamp: [1, .80, .50], threat: [.20, 1, .86], air: [0, .3, .2, .7],
+    gifts: ['temper:auger', 'temper:tether'], voices: [null, null, 'temper:chorus'],
+    cast: [['watcher', 2.3], ['hush', 2.2], ['twin', 1.3], ['mirror', 2], ['stalk', 1.8], ['shrike', 1.1], ['chorister', 1.2], ['mote', 1.6], ['tick', 1.4]],
+    nodes: [['start', 96, 146, 96, 19, 'start'], ['land1', 40, 108, 44, [32, 28, 32], 'hub'], ['a', -76, 92, 62, [32, 28, 32], 'chime'], ['shaft', -10, 26, -8, [44, 64, 44], 'hub'], ['b', 100, 32, -52, [32, 28, 32], 'chime'], ['w1', -98, 34, -48, 21, 'well'], ['land2', 2, -82, 18, [36, 27, 36], 'hub'], ['c', 96, -58, 66, [32, 28, 32], 'chime'], ['cache', 116, 96, -100, 13, 'cache'], ['cache2', -112, -44, 84, 13, 'cache'], ['warden', -56, -112, -78, [56, 44, 54], 'warden'], ['exit', 112, -76, -122, 19, 'exit']],
+    edges: [['start', 'land1', 10, 6], ['land1', 'a', 10, 12], ['land1', 'shaft', 12, 0], ['a', 'shaft', 10, 14], ['shaft', 'b', 11, 8], ['shaft', 'w1', 9, 10], ['shaft', 'land2', 13, 0], ['b', 'c', 9, 24], ['w1', 'land2', 9, 26], ['land2', 'c', 10, 10], ['land2', 'warden', 12, 0, 'gate'], ['warden', 'exit', 11, 14, 'exit']] },
+  still({ id: 'firstbell', sites: ['thief', 'constellation', 'twin'], name: 'The First Bell', sub: 'Hollow X', warden: 'firstsinger', sculpt: 'firstbell', twist: 'stars', seed: 10133, size: [400, 260, 400], scatter: .13,
+    line: 'It was never asleep. It was listening for someone who would come all this way to ask.',
+    palette: { rockA: [.030, .028, .060], rockB: [.30, .27, .36], rockC: [.34, .22, .10], cover: [.62, .56, .46, .4], cut: [1.0, .92, .74], glow: [1.0, .86, .56], glow2: [.50, .44, 1.0], fog: [.050, .046, .086], fogDensity: .0022, amb: [.014, .013, .024], vein: 1, mats: ['gold', 'pale', 'obsidian'], lift: [1.02, 1.0, 1.04] },
+    lamp: [1, .88, .62], threat: [1, .10, .55], air: [0, 0, 0, .8],
+    gifts: ['temper:vesper', 'temper:lamp'], voices: [null, null, 'temper:stillwater'],
+    cast: [['pendle', 2.4], ['canticle', 1.2], ['twin', 1.2], ['hush', 1.4], ['gong', 1.2], ['reliquary', 1.2], ['toller', .6], ['mirror', 1.2], ['shrike', 1.1], ['chorister', 1.2], ['mote', 2]],
+    nodes: [['start', 0, 96, 166, 20, 'start'], ['porch', 0, 58, 112, [30, 26, 28], 'hub'], ['sky', 0, 0, 28, [88, 66, 60], 'hub'], ['a', -142, 18, 28, [34, 32, 34], 'chime'], ['b', 142, 18, 28, [34, 32, 34], 'chime'], ['c', 0, -88, 92, [38, 26, 34], 'chime'], ['w1', -84, -66, -52, 21, 'well'], ['w2', 84, 72, -36, 20, 'well'], ['cache', -148, 86, 120, 13, 'cache'], ['cache2', 148, -78, 116, 13, 'cache'], ['warden', 0, -6, -114, [70, 62, 60], 'warden'], ['exit', 0, 102, -176, 18, 'exit']],
+    edges: [['start', 'porch', 11, 0], ['porch', 'sky', 14, 0], ['porch', 'a', 10, -30], ['porch', 'b', 10, 30], ['sky', 'a', 12, 0], ['sky', 'b', 12, 0], ['sky', 'c', 11, 0], ['c', 'w1', 9, 14], ['w1', 'sky', 9, 0], ['w2', 'sky', 9, 0], ['w2', 'b', 9, 8], ['sky', 'warden', 13, 0, 'gate'], ['warden', 'exit', 12, 8, 'exit']] }, [ // islands hanging in the great void
+    // the islands of the village are made by its landmark (landmarks/firstbell-near-village.js), which finds room for them between the ways
   ])
 ];
 // Stone that belongs to one map only: a fathom borrows the look of a hollow, not its landmarks, so the list is kept out of the copy

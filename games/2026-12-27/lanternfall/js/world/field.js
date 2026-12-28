@@ -43,7 +43,7 @@ export class Field {
       if (guarded) continue;
       const D = Math.hypot(px - x, py - y, pz - z), w = rough * r * (noise(px * .23, py * .23, pz * .23) * .7 + (hash3(i, j, k) - .5) * .35);
       const q = this.idx(i, j, k), was = this.d[q], now = fill ? Math.min(was, D - r - w) : Math.max(was, r + w - D);
-      if (now !== was) { this.d[q] = now; if (Math.abs(now) < v * 2.5 && this.cut) this.cut[q] = fill ? 128 : 255; if (Math.abs(now) < 6 || was < 0 !== now < 0) touched = true; if (was < 0 && now >= 0) volume++; if (fill && was >= 0 && now < 0) volume++; }
+      if (now !== was) { this.d[q] = now; if (Math.abs(now) < v * 2.5 && this.cut) this.cut[q] = op.cut ?? (fill ? 128 : 255); if (Math.abs(now) < 6 || was < 0 !== now < 0) touched = true; if (was < 0 && now >= 0) volume++; if (fill && was >= 0 && now < 0) volume++; }
     }
     return touched ? { lo, hi, volume: volume * v * v * v } : null;
   }

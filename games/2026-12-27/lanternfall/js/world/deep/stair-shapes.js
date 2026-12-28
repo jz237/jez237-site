@@ -1,0 +1,37 @@
+// Pieces that grow in The Mirror Stair. Same form as S in ../props-geo.js. Each is a thing and its reflection, with the seam between them left in.
+import * as THREE from '../../../vendor/three.module.min.js';
+import { Shape } from '../props-geo.js';
+import { rng } from '../../core/noise.js';
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2, METAL = [0, .35, 0], EDGE = [0, 1, 0], STONE = [1, .2, 0], LIGHT = [0, 0, 1];
+const put = (s, o, x, y, z, rx = 0, ry = 0, rz = 0, k = 1) => s.add(o, new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), V(k, k, k)));
+const boss = (s, r, R, h) => { const k = r() * 9; s.grid(9, 2, (u, v) => { const a = -u * TAU, q = 1 - v, w = 1 + .2 * Math.sin(a * 3 + k); return { p: V(Math.cos(a) * R * q * w, h * (1 - q * q * 3), Math.sin(a) * R * q * w), fall: V(0, 1, 0), c: [1, .15, 0] }; }, { flat: true, exact: true }); };
+// an oval looking-glass on a stem: [the turned frame, the pale glass in it]
+const oval = (s, w, h, t) => { const n = 22; s.grid(n, 6, (u, v) => { const a = -u * TAU, b = v * TAU, q = t * (1 + .25 * Math.cos(a * 8)); return { p: V(Math.cos(a) * (w + Math.cos(b) * q), Math.sin(a) * (h + Math.cos(b) * q), Math.sin(b) * q), c: Math.cos(b) > .3 ? EDGE : METAL }; }, { exact: true }); for (const f of [1, -1]) s.grid(n, 1, (u, v) => { const a = -u * TAU * f; return { p: V(Math.cos(a) * w * v, Math.sin(a) * h * v, f * .010), fall: V(0, 0, f), c: [0, .3, f > 0 ? .16 + .35 * (1 - v) : .05] }; }, { exact: true }); };
+export const shapes = {
+  // black blades in pairs, one the mirror of the other, leaning apart from the line they share
+  splitglass(seed) {
+    const s = new Shape(), r = rng(seed), n = 3 + seed % 3; for (let i = 0; i < n; i++) { const yaw = i * 2.4 + r(), L = (1 - i * .15) * r.range(.75, 1), w = L * r.range(.10, .16), a = r.range(.10, .42) + i * .10, k = r(), c = Math.cos(yaw), z = Math.sin(yaw), ox = i ? c * .16 * i ** .5 : 0, oz = i ? z * .16 * i ** .5 : 0, tip = r.range(.35, .55); for (const q of [1, -1]) { const same = rng(seed * 31 + i); s.prism(V(ox + c * q * w * .55, -.06, oz + z * q * w * .55), V(c * q * a, 1, z * q * a), L, w, w * .66, { sides: 5, tip, rnd: same, k, flat: .42 }); } } return s;
+  },
+  // looking-glasses on stalks, the way other places grow flowers
+  looking(seed) {
+    const s = new Shape(), r = rng(seed), n = 2 + seed % 3; boss(s, r, .24, .06); for (let i = 0; i < n; i++) { const t = r() * TAU, q = i ? r.range(.18, .34) : .05, H = (1 - i * .2) * r.range(.62, .74), w = r.range(.12, .17) * (1 - i * .12), h = w * r.range(1.25, 1.6), x = Math.cos(t) * q, z = Math.sin(t) * q, bend = r.range(-.08, .08); s.seg = 8; s.tube([V(x * .2, -.04, z * .2), V(x * .7 + bend, H * .4, z * .7), V(x - bend * .5, H * .8, z), V(x, H, z)], v => .020 * (1.25 - v * .5), 6, { ab: (v, u) => ({ c: [0, .3 + .5 * Math.abs(Math.cos(u * TAU)), 0] }) });
+      for (const f of [1, -1]) { s.tube([V(x, H * .52, z), V(x + f * .07, H * .60, z + .01), V(x + f * .12, H * .72, z), V(x + f * .085, H * .80, z), V(x + f * .055, H * .74, z)], v => .012 * (1 - v * .6), 5, { ab: () => ({ c: EDGE }) }); } s.seg = 0; const o = new Shape(); oval(o, w, h, .017); put(s, o, x, H + h + .01, z, r.range(-.25, .25), r() * TAU, r.range(-.12, .12)); const f = new Shape(); f.lathe([[0, -.03], [.03, -.012], [.038, .01], [.022, .03], [.03, .045], [0, .055]], 8, { ab: () => ({ c: EDGE }) }); put(s, f, x, H, z); } return s;
+  },
+  // a few steps of a stair with its rail, going nowhere, and the same steps underneath
+  banister(seed) {
+    const s = new Shape(), r = rng(seed), n = 5, w = .16, run = .15, rise = .13, curl = seed & 1 ? 1 : -1; const P = i => [i * run * .55, i * rise + .02, curl * .012 * i * i];
+    for (let i = 0; i < n; i++) { const [x, y, z] = P(i), a = [x - .02, x + run], b = [z - w, z + w], h = .035; for (const f of [1, -1]) { const y0 = y * 1, q = f > 0 ? y0 + h : y0 - h; s.col = [1, .25, 0]; const c = [V(a[0], q, b[0]), V(a[1], q, b[0]), V(a[1], q, b[1]), V(a[0], q, b[1])]; f > 0 ? s.quad(c[3], c[2], c[1], c[0]) : s.quad(c[0], c[1], c[2], c[3]); } s.col = [1, .5, 0]; for (const [A, B] of [[[a[0], b[1]], [a[1], b[1]]], [[a[1], b[1]], [a[1], b[0]]], [[a[1], b[0]], [a[0], b[0]]], [[a[0], b[0]], [a[0], b[1]]]]) { s.quad(V(A[0], y - h, A[1]), V(B[0], y - h, B[1]), V(B[0], y - .006, B[1]), V(A[0], y - .006, A[1])); s.col = LIGHT; s.quad(V(A[0], y - .006, A[1]), V(B[0], y - .006, B[1]), V(B[0], y + .006, B[1]), V(A[0], y + .006, A[1])); s.col = [1, .5, 0]; s.quad(V(A[0], y + .006, A[1]), V(B[0], y + .006, B[1]), V(B[0], y + h, B[1]), V(A[0], y + h, A[1])); }
+      const o = new Shape(); o.lathe([[.022, 0], [.022, .03], [.010, .05], [.020, .11], [.012, .17], [.009, .24], [.018, .27], [.018, .30]], 7, { ab: v => ({ c: v > .3 && v < .5 ? EDGE : METAL }) }); for (const f of [1, -1]) { put(s, o, x + run * .4, y + f * h, z + w * .8, f > 0 ? 0 : Math.PI, 0, 0, i ? 1 : 1.12); } }
+    s.seg = 16; for (const f of [1, -1]) { const pts = Array.from({ length: n }, (_, i) => { const [x, y, z] = P(i); return V(x + run * .4, y + f * (.035 + .315), z + w * .8); }), e = pts[n - 1]; pts.push(V(e.x + .10, e.y + .09, e.z), V(e.x + .17, e.y + .05, e.z - .03), V(e.x + .15, e.y - .02, e.z - .05), V(e.x + .10, e.y + .01, e.z - .04)); s.tube(pts, v => .017 * (v > .7 ? 1.3 - v * .75 : 1) + .003, 7, { ab: (v, u) => ({ c: [0, .45 + .5 * Math.abs(Math.sin(u * 3.14)), 0] }) }); } s.seg = 0; return s;
+  },
+  // drops from a chandelier nobody hung: three rings, one inside the other
+  lustres(seed) {
+    const s = new Shape(), r = rng(seed); for (let j = 0; j < 3; j++) { const n = [5, 7, 4][j], R = [.10, .24, .37][j]; for (let i = 0; i < n; i++) { const a = i / n * TAU + j, x = Math.cos(a) * R, z = Math.sin(a) * R, L = [1, .68, .40][j] * r.range(.82, 1), k = r(); let y = .02; const links = [4, 3, 2][j]; for (let q = 0; q < links; q++) { const l = L / links * (q === links - 1 ? 1.25 : .72), w = .030 + .014 * (q === links - 1); s.prism(V(x, y, z), V(0, -1, 0), l * .62, w * .35, w, { sides: 6, tip: .02, rnd: rng(seed + i), k, flat: .55 }); s.prism(V(x, y - l * .60, z), V(0, -1, 0), l * .36, w, w * .5, { sides: 6, tip: .5, rnd: rng(seed + i), k, flat: .55 }); y -= l; } } } return s;
+  },
+  // lace that has learnt to unroll: two fronds from one root, each the other's reflection
+  lacefern(seed) {
+    const s = new Shape(), r = rng(seed), n = 3; for (let i = 0; i < n; i++) { const yaw = i / n * Math.PI + r.range(-.25, .25), c = Math.cos(yaw), z = Math.sin(yaw), sz = r.range(.72, 1), k = r(), w = r.range(.34, .5), cu = r.range(1.7, 2.9); for (const f of [1, -1]) s.grid(8, 11, (u, v) => { const a = v * cu, R = sz * (.72 - .30 * v), bx = f * (Math.sin(a) * R * v ** .4 * .75 + .02), y = (1 - Math.cos(a)) * R * .5 + v * sz * .62, q = (u - .5) * w * Math.sin(Math.min(1, v * 1.1 + .08) * Math.PI) ** .7; return { p: V(bx * c - q * z, y, bx * z + q * c), a: [0, 0, 0, v * v], b: [k, sz, w, 0] }; }, { exact: true }); }
+    for (let i = 0; i < 4; i++) { const t = r() * TAU; s.tube([V(0, -.08, 0), V(Math.cos(t) * .07, .04, Math.sin(t) * .07), V(Math.cos(t) * .18, -.02, Math.sin(t) * .18)], v => .03 * (1 - v * .7), 5, { ab: () => ({ a: [0, 0, 0, 0], b: [0, 0, 0, 2] }) }); } return s;
+  }
+};
+for (const k of ['splitglass', 'lustres']) { const f = shapes[k]; shapes[k] = seed => { const s = f(seed); s.axis = true; return s; }; }

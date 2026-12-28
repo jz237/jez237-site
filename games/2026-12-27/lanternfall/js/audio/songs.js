@@ -1,0 +1,111 @@
+// What the last two hollows, the way up and the morning play for themselves. The score calls a player once a unit, with everything it needs to know in one object that is used again and again.
+// Tunes are lists of [step of the scale, units]; `tell` finds the notes that begin within this unit.
+import { MOTIF } from './tunes.js';
+const R = Math.random, mod = (a, b) => ((a % b) + b) % b, cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const line = L => { let u = 0; return L.map(([d, len]) => { const q = { u, d, len }; u += len; return q; }); }, back = (L, span) => L.map(q => ({ u: span - q.u - q.len, d: q.d, len: q.len })).sort((a, b) => a.u - b.u);
+const beat = (steps, counts, unit = 1 / 3, at = 0) => { let u = at; return steps.map((d, i) => { const q = { u, d, len: counts[i] * unit }; u += counts[i] * unit; return q; }); };
+const tell = (L, n, f) => { for (let i = 0; i < L.length; i++) { const q = L[i]; if (q.u >= n - 1e-6 && q.u < n + 1 - 1e-6) f(q, q.u - n, i); } };
+const fold = (m, lo, hi) => { while (m > hi) m -= 12; while (m < lo) m += 12; return m; };
+// ---------- IX: a waltz played from both ends at once ----------
+// Sixteen bars. Wherever you stand in it, the bar as far from the end holds the same harmony, so the tune is its own accompaniment
+export const WALTZ = line([[4, 2], [7, 1], [6, 1], [5, 1], [4, 1], [5, 2], [3, 1], [7, 3], [6, 1], [7, 1], [8, 1], [10, 2], [8, 1], [9, 1], [8, 1], [6, 1], [4, 3], [2, 1], [4, 1], [6, 1], [9, 2], [6, 1], [8, 1], [7, 1], [6, 1], [3, 3], [5, 1], [6, 1], [7, 1], [10, 2], [9, 1], [9, 1], [8, 1], [7, 1], [4, 3]]), ZTLAW = back(WALTZ, 48);
+function stair(s, c) {
+  const { t, n, U, W, hot, sing, chord, ci, tier } = c, b3 = n % 3, bar = Math.floor(n / 3), quiet = !hot && !sing; if (n === 0) s.turn = (s.turn || 0) + 1;
+  // a far piano: one low note, and two that answer it
+  if (c.on('bells')) {
+    if (b3 === 0 && (!quiet || bar % 2 === 0)) s.note('piano', fold(s.midi(bar % 2 && !quiet ? chord.b + 4 : chord.b), 34, 46), t, U * 2.7, hot ? .16 : .13, 'bells', { pan: -.35 });
+    else if (b3 && (hot ? tier < 2 : bar % 2 === 0 || sing > 1)) for (let i = 1; i < 3; i++) s.note('piano', fold(s.midi(chord.t[i]), 53, 65), t + i * .012 + (hot ? 0 : R() * .02), hot ? .2 : U * .75, (b3 === 1 ? .062 : .048) * (hot ? 1.25 : 1), 'bells', { pan: -.35 + i * .12 });
+  }
+  // forward on steel bars at your right hand, backward on bowed glass at your left. In the long dark only the reflection plays on
+  const dark = s.dusk > .5, fwd = !dark && (sing || s.turn % 2 || s.turn > 2), rev = dark || sing || s.turn % 2 === 0 || s.turn > 2, L = hot ? 'bells' : 'lead', k = hot ? .5 : 1; if (!c.on(L)) return;
+  if (fwd) tell(WALTZ, n, (q, o) => { const at = t + o * U, m = s.midi(q.d + 7), v = (.17 + (q.len > 1 ? .03 : 0)) * k; s.note('celesta', m, at, q.len * U + .5, v, L, { pan: .45, must: 1 }); s.note('celesta', m + 12, at + .008, q.len * U * .8, v * (sing > 1 ? .42 : .22), L, { pan: .6 }); });
+  if (rev) tell(ZTLAW, n, (q, o) => { const at = t + o * U, m = s.midi(q.d + 7); s.note(hot ? 'piano' : 'glass', m, at, hot ? U : q.len * U * .96, (hot ? .20 : .105) * k, L, { at: .16, rel: .6, pan: -.45, swell: 1.25, must: 1 }); if (sing > 1 && !hot && q.len > 1) s.note('piano', m, at, U * 1.6, .05, L, { pan: -.55 }); });
+  // in the fight with your own reflection the motif and its image are sounded together, note against note
+  if (W === 'warden' && ci % 2 === 0 && n % 6 === 0) s.compose('twin', n, tier > 1 ? 8 : 5, W, ci);
+}
+// ---------- X: the cradle song, and what it remembers ----------
+export const CRADLE = [[2, 1, 2, 4, 2], [3, 2, 3, 5, 3], [1, 0, 1, 4, 1], [4, 3, 4, 6, 4], [0, -1, 0, 2, 0], [6, 5, 6, 8, 8], [5, 4, 5, 7, 3], [4, 3, 2, 1, 0]].map(d => beat(d, [4, 2, 4, 2, 9]));
+// One phrase from each hollow, in the voice it had there, set where the cradle song breathes
+export const MEMORY = [
+  { id: 'geode', inst: 'bell', v: .15, o: 7, L: beat([9, 8, 11], [4, 2, 6], 1 / 3, 4) }, { id: 'nave', inst: 'tower', v: .15, o: 7, L: beat([3, 4, 5], [6, 2, 4], 1 / 3, 4) },
+  { id: 'kiln', inst: 'tower', v: .14, o: 0, also: 'tickanvil', L: beat([4, 6, 5], [4, 4, 4], 1 / 3, 4) }, { id: 'rime', inst: 'glass', v: .10, o: 7, L: beat([9, 11, 8], [2, 6, 4], 1 / 3, 4) },
+  { id: 'heart', inst: 'tower', v: .16, o: 0, L: beat([7, 8, 9], [5, 2, 5], 1 / 3, 4) }, { id: 'orrery', inst: 'harp', v: .15, o: 7, also: 'tickgear', L: beat([4, 6, 10, 9, 8], [3, 2, 2, 3, 2], 1 / 3, 4) },
+  { id: 'garden', inst: 'harp', v: .13, o: 7, L: beat([3, 4, 5, 7, 8, 7, 5, 4], [1, 1, 1, 3, 1, 1, 1, 3], 1 / 3, 4) }, { id: 'shatter', inst: 'bell', v: .12, o: 7, also: 'tickspark', L: beat([0, 4, 1, 5, 2, 7, 6, 4], [1, 2, 1, 2, 1, 2, 1, 2], 1 / 3, 4) }
+];
+const ROCK = '0.24.20.24.2', ROCK2 = '0.24.21.35.3';
+const cradle = (s, c, v, inst = 'harp') => { const P = c.ci % 2 ? ROCK : ROCK2; for (let i = 0; i < 3; i++) { const q = P[(c.n % 4) * 3 + i]; if (q === '.') continue; const d = c.chord.t[+q % 4] + 7 * Math.floor(+q / 4); s.note(inst, fold(s.midi(d), 50, 80), c.t + i * c.U / 3 + R() * .012, 0, v * (i ? .8 : 1) * (.9 + R() * .2), 'bells', { pan: (+q / 5 - .45) * .8 }); } };
+const remember = (s, c, k, v) => { const M = MEMORY[k]; tell(M.L, c.n % 8, (q, o, i) => { const at = c.t + o * c.U, m = s.midi(q.d + M.o), pan = k % 2 ? .55 : -.55; if (M.inst === 'glass') s.note('glass', m, at, q.len * c.U * .95, M.v * v, 'lead', { at: .1, rel: 1.2, pan }); else s.note(M.inst, m, at, 0, M.v * v, 'lead', { pan }); if (M.also) s.hit(M.also, at, .16 * v, 'tick', { pan }); }); };
+function firstbell(s, c) {
+  const { t, n, U, W, hot, sing, ci } = c, at8 = n % 8, war = W === 'warden'; if (n === 0) s.turn = (s.turn || 0) + 1;
+  if (c.on('bells')) cradle(s, c, hot ? .075 : .06 + .012 * sing); if (!c.on('lead') || (hot && !war)) return;
+  // Before any chime has sung there are only the first notes of its phrases, far apart: the motif, slowed until it is a cradle
+  const whole = war || sing > 1 || (sing && ci < 4);
+  if (!whole && at8 === 0) { const m = s.midi(MOTIF[ci] + 7); s.note('hand', m, t, 0, .20, 'lead', { pan: .12 }); s.note('glass', m, t, U * 5, .055, 'lead', { at: .9, rel: 2, pan: -.2 }); }
+  if (whole) tell(CRADLE[ci], at8, (q, o, i) => { const at = t + o * U, m = s.midi(q.d + 7), d = q.len * U * .97; if (war) { s.note('ah', m, at, d, .22, 'lead', { at: .09, rel: .8, pan: 0, swell: 1.1, must: 1 }); s.note('oo', m - 12, at, d, .14, 'lead', { at: .1, rel: .8, pan: -.3 }); if (!i || i === 4) s.note('hand', m + 12, at, 0, .10, 'lead', { pan: .3 }); } else { s.note('hand', m, at, 0, i ? .14 : .18, 'lead', { pan: .14, must: 1 }); s.note('oo', m, at, d, sing > 2 ? .17 : .12, 'lead', { at: .14, rel: .9, pan: -.12 }); if (sing > 2) s.note('ah', m, at, d, .10, 'lead', { at: .2, rel: 1, pan: .3 }); } });
+  const know = war ? 8 : [3, 5, 7, 8][sing]; if (mod(ci - s.turn * 3, 8) < know) remember(s, c, ci, war ? .75 : 1);
+}
+// ---------- the way up ----------
+// Steps counted from the bass of the moment, which rises for ever; `seat` nudges each phrase until its long notes sit in the harmony. drop: the chord at which this voice slips down an octave, so that nobody hears the stair begin again
+const UP = {
+  firstbell: { drop: 5, L: [], go(s, c, v) { cradle(s, c, .085 * v); } },
+  stair: { drop: 4, L: beat([4, 7, 6, 5, 4, 5], [4, 4, 4, 4, 4, 4]), go(s, c, v, q, at, m) { s.note('celesta', m + 12, at, 0, .17 * v, 'lead', { pan: .5 }); }, M: beat([0, -3, -2, -1, 0, -1], [4, 4, 4, 4, 4, 4]), mir(s, c, v, q, at, m) { s.note('glass', m + 12, at, q.len * c.U, .065 * v, 'lead', { at: .1, rel: .5, pan: -.5 }); } },
+  shatter: { drop: 3, L: line([[0, 1.5], [4, 1.5], [1, 1], [5, 1.5], [2, 1], [7, 1.5]]), go(s, c, v, q, at, m) { s.note('bell', m + 12, at, 0, .10 * v, 'bells', { pan: -.7 }); s.hit('tickspark', at, .30 * v, 'tick', { pan: -.7 }); s.hit('tickspark', at + c.U * .25, .18 * v, 'tick', { pan: .7 }); if (q.len > 1.2) s.note('tremor', fold(m, 48, 60), at, q.len * c.U, .07 * v, 'pad', { at: .2, rel: .5, pan: -.5 }); } },
+  garden: { drop: 6, L: [0, 1, 2, 4, 5, 4, 2, 1, 2, 4, 5, 7, 9, 7, 5, 4].map((d, i) => ({ u: i / 2, d, len: .5 })), go(s, c, v, q, at, m) { s.note('harp', m + 12, at, 0, .11 * v * (.85 + R() * .3), 'bells', { pan: .3 + .4 * Math.sin(q.u) }); if (R() < .2) s.note('bell', m + 24, at + c.U * .25, 0, .03 * v, 'bells', { pan: R() * 1.8 - .9 }); } },
+  orrery: { drop: 2, L: line([[0, 1.5], [2, 1], [6, 1.5], [5, 1.5], [4, 1], [2, 1.5]]), go(s, c, v, q, at, m) { s.note('piano', m, at, 0, .15 * v, 'bells', { pan: -.25 }); }, each(s, c, v) { s.hit('tickgear', c.t, .5 * v, 'tick', { rate: c.n % 2 ? .84 : 1, pan: c.n % 2 ? .35 : -.35 }); } },
+  heart: { drop: 7, L: line([[0, 1.5], [0, .5], [0, 2], [0, 1.5], [0, .5], [0, 2]]), go(s, c, v, q, at, m) { s.note('horn', fold(m, 34, 46), at, q.len * c.U * .7, (q.len > 1 ? .17 : .11) * v, 'horn', { at: .03, rel: .3 }); s.hit('low', at, (q.len > 1 ? .5 : .3) * v, 'drums'); } },
+  rime: { drop: 4, L: line([[8, 2], [9, 4], [7, 2]]), go(s, c, v, q, at, m) { s.note('glass', m + 12, at, q.len * c.U, .13 * v, 'glass', { at: .3, rel: 1.1, pan: .25, swell: 1.2 }); s.hit('tickice', at, .3 * v, 'tick', { pan: .6 }); } },
+  kiln: { drop: 1, L: line([[7, 1.5], [9, 1.5], [8, 1], [7, 1.5], [9, 1.5], [8, 1]]), go(s, c, v, q, at, m) { s.hit('tickanvil', at, .42 * v, 'tick', { pan: .4 }); s.hit('mid', at, .30 * v, 'drums', { pan: -.3 }); s.note('horn', fold(m, 50, 64), at, q.len * c.U * .8, .10 * v, 'horn', { at: .03, rel: .25, pan: .35 }); } },
+  nave: { drop: 5, L: line([[7, 4], [8, 1.5], [9, 2.5]]), go(s, c, v, q, at, m) { s.note('tower', m, at, 0, .13 * v, 'bells', { pan: -.45 }); s.note('oo', m, at, q.len * c.U, .15 * v, 'chimes', { at: .2, rel: .8, pan: -.4 }); } },
+  geode: { drop: 6, L: line([[9, 3], [8, 1], [11, 4]]), go(s, c, v, q, at, m) { s.note('bell', m + 12, at, 0, .15 * v, 'bells', { pan: .2 }); s.note('ah', m, at, q.len * c.U, .17 * v, 'chimes', { at: .12, rel: .8, pan: .2, swell: 1.15 }); } }
+}, ORDER = ['stair', 'shatter', 'garden', 'orrery', 'heart', 'rime', 'kiln', 'nave', 'geode', 'firstbell'], HUM = line([[0, 5], [1, 1], [0, 2]]), WEDGE = MOTIF.map((d, i) => ({ u: [0, 3, 4, 7, 8, 10, 12, 14][i], d, len: [3, 1, 3, 1, 2, 2, 2, 2][i] }));
+function seat(s, id, L, ci, base) { const key = id + ci; let o = s.fits[key]; if (o !== undefined) return o; let best = 1e9; for (const k of [0, -1, 1, -2, 2, -3, 3]) { let e = Math.abs(k) * .16; for (const q of L) { const T = s.chords[(ci + (q.u >= 8 ? 1 : 0)) % s.chords.length].t; if (!T.some(x => mod(x - q.d - base - k, 7) === 0)) e += q.len * (q.u ? 1 : 1.4) + (T.some(x => mod(s.midi(q.d + base + k) - s.midi(x), 12) === 1) ? q.len * .8 : 0); } if (e < best - 1e-9) { best = e; o = k; } } return s.fits[key] = o; }
+// A new voice, asked for by the event; it comes in on the next lean of the bar and stands a little forward until the one after it
+export function join(s, id) { const V = s.up ||= []; let k = String(id || ''); if (k) s.told = true; if (k === 'firstbell') return; /* the voice that is there from the start */ if (!UP[k] || V.some(v => v.k === k)) k = ORDER.find(q => !V.some(v => v.k === q)); if (!k) { s.bloom = 1; return; } V.push({ k, on: false, age: 0 }); s.since = 0; }
+function climb(s, c) {
+  const { t, n, U, chord, ci } = c, V = s.up ||= [], at8 = n % 8, p = ci / 8; s.since = (s.since || 0) + 1; if (n % 2 === 0) for (const v of V) if (!v.on) { v.on = true; s.note('swell', 0, Math.max(t - 3, s.ctx.currentTime), 0, .12, 'tick'); s.hit('sub', t, .16 + .02 * V.length, 'drums'); }
+  if (!s.told && s.since > 30 && V.length && V.length < 9) join(s); let N = 0; for (const v of V) if (v.on) N++; s.haste = 1 + .014 * N; const grow = .98 + .015 * N;
+  // the harmony rises; its low octave swells as the high one thins, so the climb never reaches its top
+  const both = (d, f) => { f(d, Math.cos(p * Math.PI / 2)); if (p > .1) f(d - 7, Math.sin(p * Math.PI / 2)); };
+  if (at8 === 0) {
+    s.sub.frequency.setTargetAtTime(440 * Math.pow(2, (fold(s.midi(chord.b), 26, 38) - 69) / 12), t, .15); const D = 8 * U - .2, k = Math.min(4, 1 + Math.ceil(N / 3)), v = .12 + .013 * N;
+    if (N) for (let i = 0; i < k; i++) both(chord.t[i], (d, g) => { if (g > .3) s.note(N > 5 && i % 2 ? 'ah' : 'oo', s.midi(d) - (d >= 9 ? 12 : 0), t + i * .03, D, v * g / Math.sqrt(k) * 1.5, 'pad', { at: .9, rel: 1.3, pan: (i % 2 ? 1 : -1) * (.25 + i * .15) }); });
+    if (N > 1) both(chord.b, (d, g) => { if (g > .3) s.note('horn', s.midi(d) - 12, t, D, .10 * g, 'pad', { at: .7, rel: 1, swell: 1.1 }); });
+  }
+  // the one voice it begins with, and never loses
+  const o0 = seat(s, 'hum', HUM, ci, chord.b + 2); tell(HUM, at8, (q, o) => { const m = s.midi(q.d + chord.b + 2 + o0 + (ci > 5 ? 0 : 7)); s.note('ah', m, t + o * U, q.len * U * .98, .17 * grow, 'lead', { at: .25, rel: .8, swell: 1.15, pan: -.08, must: 1 }); s.note('oo', m, t + o * U, q.len * U * .98, .13 * grow, 'lead', { at: .3, rel: .9, pan: .12, must: 1 }); });
+  // The newest is always heard; once there are many the others take turns, chord by chord, so that they weave and do not pile up
+  for (let i = 0; i < V.length; i++) { const v = V[i], last = i === V.length - 1; if (!v.on) continue; const w = UP[v.k], g = (last ? 1.15 : .72 + .035 * N) * cl(.75 + v.age * .06); v.age++; const low = ci >= w.drop ? -7 : 0; if (!last && N > 4 && (ci + i) % (N > 7 ? 3 : 2) === 0) continue; w.each?.(s, c, g); if (!w.L.length) { w.go(s, c, g); continue; } const b = chord.b + low, o1 = seat(s, v.k, w.L, ci, chord.b); tell(w.L, at8, (q, o) => w.go(s, c, g, q, t + o * U, s.midi(q.d + b + o1))); if (w.M) { const o2 = seat(s, v.k + 'm', w.M, ci, chord.b); tell(w.M, at8, (q, o) => w.mir(s, c, g, q, t + o * U, s.midi(q.d + b + o2))); } }
+  // half way, the motif over all of it; and drums that open out
+  if (N > 4) { const c2 = ci - ci % 2, o2 = seat(s, 'wedge', WEDGE, c2, s.chords[c2].b); tell(WEDGE, n % 16, (q, o) => { const m = s.midi(q.d + s.chords[c2].b + o2 + (c2 > 3 ? 0 : 7)); s.note('ah', m, t + o * U, q.len * U * .97, .27 * grow, 'lead', { at: .06, rel: .6, must: 1 }); s.note('hand', m + (N > 7 ? 12 : 0), t + o * U, 0, .15 * grow, 'lead', { pan: .25, must: 1 }); }); }
+  if (N > 3) for (let i = 0; i < 4; i++) { const st = (n % 4) * 4 + i, at = t + i * U / 4, a = (N > 7 ? 'X..x..X.X..x..x.' : N > 5 ? 'X.....x.X.......' : 'X.......x.......')[st]; if (a !== '.') s.hit('low', at, (a === 'X' ? .62 : .36) * grow); if (N > 6 && (N > 8 ? '..o...o...o.o.oo' : '......o.......o.')[st] === 'o') s.hit('mid', at, .27 * grow, 'drums', { pan: (R() - .5) * 1.1, rate: .92 + R() * .2 }); if (N > 5 && i % 2) s.hit('husk', at, .24, 'tick', { pan: R() * 1.6 - .8 }); }
+}
+// ---------- the morning ----------
+function finale(s, c) {
+  const { t, n, U, chord } = c, at8 = n % 8; if (s.rest === undefined) s.rest = -1; if (s.rest >= 0) { after(s, c); return; } const ci = c.ci, k = ci - 2, late = k >= 4;
+  if (at8 === 0) {
+    s.sub.frequency.setTargetAtTime(440 * Math.pow(2, (fold(s.midi(chord.b), 26, 38) - 69) / 12), t, .2); const D = 8 * U - .15, m = ci ? 4 : 2;
+    for (let i = 0; i < m; i++) { const q = s.midi(chord.t[i]) - (chord.t[i] >= 7 ? 12 : 0); s.note('oo', q, t + i * .05, D, .13 + (late ? .03 : 0), 'pad', { at: ci ? 1.2 : 3, rel: 1.8, pan: (i % 2 ? 1 : -1) * (.25 + i * .15) }); if (late || ci === 11) s.note('ah', q, t + .04, D, .07, 'pad', { at: 1.6, rel: 1.8, pan: (i % 2 ? -1 : 1) * .45 }); }
+    if (late) s.note('horn', fold(s.midi(chord.b), 34, 46), t, D, .10, 'pad', { at: 1, rel: 1.4 }); s.note('glass', s.midi(chord.t[ci % 3] + 14), t + U, 6 * U, .05, 'glass', { at: 2, rel: 2.4, pan: R() * 1.2 - .6 });
+  }
+  if (ci && ci < 11) cradle(s, c, ci === 1 ? .055 : late ? .085 : .07);
+  // the song itself, whole at last: hummed, then sung, with bells on it; and all that it remembers
+  if (k >= 0 && k < 8) { tell(CRADLE[k], at8, (q, o, i) => { const at = t + o * U, m = s.midi(q.d + 7), d = q.len * U * .98; s.note('oo', m, at, d, .23, 'lead', { at: .16, rel: 1, pan: -.1, swell: 1.08 }); if (late) { s.note('ah', m, at, d, .24, 'lead', { at: .18, rel: 1, pan: .12, swell: 1.12 }); s.note('ah', m - 12, at, d, .11, 'lead', { at: .2, rel: 1, pan: -.4 }); } if (late || !i) s.note('hand', m + (late && !i ? 12 : 0), at, 0, i ? .10 : .15, 'lead', { pan: .25 }); }); remember(s, c, k, late ? .9 : .75); }
+  // and once more its last bar, by bells alone
+  if (ci === 10) { s.haste = 1 - .035 * at8; tell(CRADLE[7], at8, (q, o, i) => s.note(i < 4 ? 'hand' : 'celesta', s.midi(i < 4 ? q.d + 14 : 9), t + o * U, 0, .13 - .01 * i, 'lead', { pan: .1 })); }
+  if (ci === 11) { s.haste = .72; if (at8 === 0) { for (let i = 0; i < 6; i++) s.note('harp', s.midi([0, 4, 7, 9, 11, 14][i]), t + i * .13, 0, .15 - .012 * i, 'bells', { pan: i * .22 - .55 }); s.note('hand', s.midi(7), t + .1, 0, .17, 'lead'); s.note('oo', s.midi(7), t + .1, U * 6, .15, 'lead', { at: .8, rel: 3 }); } if (at8 === 7) { s.rest = 0; for (const [q, tc] of [['pad', 5], ['shimmer', 9], ['drone', 7]]) { const L = s.L[q]; L.g.gain.setTargetAtTime(q === 'pad' ? 0 : L.want * .45, t + U, tc); } } }
+}
+// Afterwards one small bell now and then, each fainter, then only the valley
+function after(s, c) { s.pos = 88 + c.n % 8; const r = s.rest++; if (r % 8 === 0 && r < 40) s.note('hand', s.midi([14, 11, 9, 11, 7][r / 8]), c.t, 0, .10 * Math.pow(.72, r / 8), 'lead', { pan: [.3, -.3, .1, -.1, 0][r / 8] }); if (r === 44) for (const q of ['shimmer', 'drone']) s.L[q].g.gain.setTargetAtTime(0, c.t, 8); }
+export const PLAY = { stair, firstbell, climb, finale };
+// ---------- what sounds when the music is silent ----------
+// [seconds after the cue, instrument, midi note, seconds held, level, pan]. The great bell falls A, F sharp, D beneath her song; the song is the motif, opened out until it reaches the top
+const A = 'ah', O = 'oo', H = 'hand', P = 'harp', G = 'glass';
+export const SONG = [
+  [[0, O, 50, 1.9, .16, -.3], [0, O, 57, 1.9, .14, .3], [.1, P, 50, 0, .16, -.4], [.24, P, 57, 0, .13, -.2], [.38, P, 62, 0, .13, 0], [.52, P, 66, 0, .12, .2], [.3, A, 66, .78, .26, 0], [1.08, A, 67, .66, .24, 0], [.3, G, 78, .78, .06, .2]],
+  [[.02, O, 45, 2.6, .15, -.3], [.02, O, 57, 2.6, .13, .3], [.02, O, 62, 2.6, .12, -.1], [.05, A, 64, .95, .25, 0], [1.05, A, 69, 1.5, .28, 0], [1.05, G, 81, 1.5, .06, .2], [.5, P, 57, 0, .12, -.3], [.75, P, 62, 0, .12, -.1], [1, P, 66, 0, .12, .1], [1.25, P, 69, 0, .12, .3], [1.6, H, 81, 0, .07, .4], [2, H, 78, 0, .06, -.4]],
+  [[.02, O, 47, 2.6, .16, -.3], [.02, O, 54, 2.6, .14, .3], [.02, A, 62, 2.5, .09, -.4], [.05, A, 62, .6, .25, 0], [.7, A, 73, 1.2, .30, 0], [1.95, A, 71, .62, .27, 0], [.7, G, 85, 1.2, .06, .2], [.35, P, 59, 0, .12, -.3], [.6, P, 62, 0, .12, -.1], [.85, P, 66, 0, .12, .1], [1.1, P, 71, 0, .12, .3], [1.5, H, 86, 0, .06, .4], [2, H, 83, 0, .06, -.4]],
+  [[.02, O, 43, 1.95, .17, -.3], [.02, O, 59, 1.95, .14, .3], [.02, O, 62, 1.95, .13, 0], [.05, A, 71, 1.1, .29, 0], [1.2, A, 69, .72, .27, 0], [1.2, G, 81, .72, .06, .2], [2, O, 50, 2.8, .16, -.35], [2, O, 57, 2.8, .15, .35], [2, A, 62, 2.8, .13, -.15], [2, A, 66, 2.8, .12, .15], [2, A, 74, .9, .27, 0], [2.95, A, 78, 2.1, .26, 0], [2.95, G, 90, 2.1, .06, .2], [2, P, 50, 0, .15, -.4], [2.14, P, 57, 0, .13, -.25], [2.28, P, 62, 0, .13, -.1], [2.42, P, 66, 0, .13, .05], [2.56, P, 69, 0, .13, .2], [2.7, P, 74, 0, .13, .35], [3.3, H, 86, 0, .08, .4], [3.9, H, 81, 0, .07, -.4], [4.5, H, 78, 0, .06, .3], [5.2, H, 74, 0, .06, 0]]
+];
+// The Other Lantern bows to its own tune, the wrong way up; and gives you the lamp, and the tune, the right way up
+export const BOW = [[0, 'piano', 73, 0, .16, -.3], [.42, 'piano', 71, 0, .13, -.3], [.62, 'piano', 74, 0, .14, -.3], [1.05, 'piano', 69, 0, .15, -.3], [0, G, 57, 1.7, .07, -.4]];
+export const GIVE = [[0, 'celesta', 67, 0, .17, .2], [.34, 'celesta', 69, 0, .15, .2], [.51, 'celesta', 66, 0, .16, .2], [.85, 'celesta', 71, 0, .17, .2], [1.02, 'celesta', 64, 0, .16, .2], [1.3, 'celesta', 74, 0, .18, .2], [1.7, 'celesta', 73, 0, .16, .2], [2.1, 'celesta', 71, 0, .17, .2], [0, O, 52, 2.9, .13, -.3], [0, O, 59, 2.9, .12, .3], [1.3, A, 62, 2.2, .10, -.2], [1.3, A, 66, 2.2, .09, .2], [2.1, H, 83, 0, .08, 0]];

@@ -43,7 +43,7 @@ export function bakeMaterials(renderer, size) {
 }
 export function terrainMaterial(gfx) {
   const m = gfx.gMaterial({
-    name: 'terrain', attributes: 'in vec4 aData;', varyings: 'vec4 vDat;', vertex: 'vDat=aData;', uniformsGLSL: 'uniform sampler2DArray tMatA,tMatB; uniform vec3 uKinds,uRockA,uRockB,uRockC,uCut; uniform vec4 uCover,uScars[24]; uniform vec2 uScarT[24]; uniform int uScarN; uniform float uVein; uniform vec4 uLiquid,uLampPos,uLampDir; uniform vec3 uLampCol; uniform vec4 uTide; uniform sampler2D tRooms;',
+    name: 'terrain', attributes: 'in vec4 aData;', varyings: 'vec4 vDat;float vNew;', vertex: 'vDat=aData;vNew=step(.4,aData.y)*step(aData.y,.6);', uniformsGLSL: 'uniform sampler2DArray tMatA,tMatB; uniform vec3 uKinds,uRockA,uRockB,uRockC,uCut; uniform vec4 uCover,uScars[24]; uniform vec2 uScarT[24]; uniform int uScarN; uniform float uVein; uniform vec4 uLiquid,uLampPos,uLampDir; uniform vec3 uLampCol; uniform vec4 uTide; uniform sampler2D tRooms;',
     uniforms: { tMatA: null, tMatB: null, uKinds: new THREE.Vector3(), uRockA: new THREE.Color(), uRockB: new THREE.Color(), uRockC: new THREE.Color(), uCover: new THREE.Vector4(), uCut: new THREE.Color(), uScars: { value: Array.from({ length: 24 }, () => new THREE.Vector4()) }, uScarT: { value: Array.from({ length: 24 }, () => new THREE.Vector2()) }, uScarN: 0, uVein: 1, uLiquid: gfx.U.uLiquid, uLampPos: gfx.U.uLampPos, uLampDir: gfx.U.uLampDir, uLampCol: gfx.U.uLampCol, uTide: gfx.U.uTide, tRooms: null },
     head: /* glsl */`
 #if ROOMS==1
@@ -75,7 +75,7 @@ vec3 n=normalize(vNrm),p=vPos;
 roomIn(p);
 #endif
 vec3 w=pow(abs(n),vec3(5.)); w/=w.x+w.y+w.z; float big=vfbm(p*.045),mid=vnoise(p*.21),open=vDat.x;
-vec4 A,A2,M; vec3 N,N2,MN; float R,R2,MR; float grown=smoothstep(.34,.46,vDat.y)*smoothstep(.68,.56,vDat.y); float cut=smoothstep(.15,.6,vDat.y)*(1.-grown);
+vec4 A,A2,M; vec3 N,N2,MN; float R,R2,MR; float grown=smoothstep(.66,.90,vNew); /* told apart at the corners: a blast hole's edge also passes through the middle value */ float cut=smoothstep(.15,.6,vDat.y)*(1.-grown);
 tri(p,n,w,uKinds.x,.021,M,MN,MR); // the same rock at the scale of a room: great slabs and stains
 float up=smoothstep(.35,.85,n.y+(big-.5)*.8+(M.r-.5)*.4);
 tri(p,n,w,uKinds.x,.085,A,N,R); tri(p,n,w,uKinds.y,.13,A2,N2,R2); float m=smoothstep(-.10,.14,(A2.r-A.r)*.8+(up*1.5-.80)+(big-.47)*1.6+(mid-.5)*.4);

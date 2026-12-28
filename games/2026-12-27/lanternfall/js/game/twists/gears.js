@@ -100,7 +100,7 @@ export function createGears(G) {
         for (const s of [1, -1]) { const R2 = R / 2, c2 = c.clone().addScaledVector(u, s * (R + R2) * .985); if (!seat(c2, nn, R2, true)) continue; wheels.push({ c: c2, n: nn, R: R2, q: w.q, unit: unit('cog', [0, .6, 1, r()]), k: 12, dir: -w.dir, half: .5 }); break; } }
     }
   }
-  const l_kinds = () => (G.director?.chimes || []).filter(c => /snarl|pilgrim|mirror/.test(c.kind)).map(c => c.node);
+  const l_kinds = () => (G.director?.chimes || []).filter(c => /snarl|pilgrim|mirror|sundered|constellation/.test(c.kind)).map(c => c.node);
   // Is there wall behind a wheel all the way round, and air in front of it? Sinks it to where it just stands clear
   function seat(c, nn, R, keep) { D.crossVectors(nn, UP).normalize(); B.crossVectors(D, nn); let lo = 0, hi = -9; for (let i = 0; i < 9; i++) { const a = i / 8 * TAU, k = i < 8 ? R * .8 : 0; S.copy(c).addScaledVector(D, Math.cos(a) * k).addScaledVector(B, Math.sin(a) * k).addScaledVector(nn, 6); const h = G.world.raycast(S, N.copy(nn).negate(), 16); if (h < 1) return false; const out = 6 - h; if (out < -5) lo++; hi = Math.max(hi, out); } if (lo > 3 || hi > 4) return false; if (!keep) c.addScaledVector(nn, hi - .5 + R * .06); else if (hi > 1.4) return false; if (lane(c.x, c.y, c.z) < R * .5 + 6.5) return false; for (const s of wheels) if (s.c.distanceTo(c) < s.R + R * .9) return false; return true; }
   // Whatever rock or growth stands where the machine must pass is cut away
@@ -201,5 +201,5 @@ export function createGears(G) {
   function reset() {
     live = false; loop?.stop?.(.3); loop = null; if (!parts) return; for (const k in parts) parts[k].clear(); core.visible = halo.visible = false; for (const p of pins) { p.t.alive = false; const i = G.targets.indexOf(p.t); if (i >= 0) G.targets.splice(i, 1); } const c = G.colliders.indexOf(solid); if (c >= 0) G.colliders.splice(c, 1); rings.length = worlds.length = nips.length = hoops.length = bobs.length = pins.length = wheels.length = segs.length = 0; struck.clear(); touch.ring = touch.world = touch.bob = null; level = null;
   }
-  const self = { load, update, reset, throw: () => pins.length && strike(pins[0], 99, pins[0].head), get mode() { return mode; }, get state() { return { mode, phase, n, open, gifts, live, hits: hitN, cuts: self.cuts, rings: rings.length, worlds, nips, bobs, pins, wheels, hoops: hoops.length, C, hall }; } }; return self;
+  const self = { beats: true, load, update, reset, throw: () => pins.length && strike(pins[0], 99, pins[0].head), get mode() { return mode; }, get state() { return { mode, phase, n, open, gifts, live, hits: hitN, cuts: self.cuts, rings: rings.length, worlds, nips, bobs, pins, wheels, hoops: hoops.length, C, hall }; } }; return self;
 }
