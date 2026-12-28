@@ -4,7 +4,7 @@ import { h, keyName, bound } from './dom.js';
 const ACTIONS = [['forward', 'Forward'], ['back', 'Back'], ['left', 'Slide left'], ['right', 'Slide right'], ['comet', 'Comet (or double-tap boost)'], ['dawn', 'Daybreak'], ['up', 'Rise'], ['down', 'Sink'], ['rollL', 'Roll left'], ['rollR', 'Roll right'], ['boost', 'Boost'], ['slip', 'Slip aside'], ['level', 'Level out'], ['fire', 'Fire'], ['alt', 'Heavy weapon'], ['next', 'Next weapon'], ['nextAlt', 'Next heavy'], ['lamp', 'Headlight'], ['drop', 'Set a lamp'], ['map', 'Map'], ['guide', 'Show the way'], ['view', 'Change view'], ['photo', 'Photo mode'], ['w1', 'Weapon 1'], ['w2', 'Weapon 2'], ['w3', 'Weapon 3'], ['w4', 'Weapon 4'], ['s1', 'Heavy 1'], ['s2', 'Heavy 2'], ['s3', 'Heavy 3'], ['s4', 'Heavy 4']];
 export const DIFFICULTY = ['Gentle', 'True', 'Merciless'];
 const DIFF_LINE = ['Less harm, more time. For the sights.', 'As the hollows were meant to be flown.', 'They wake faster and hit harder.'];
-const PACES = ['Unhurried', 'Steady', 'Swift'], PACE_LINE = ['Slow and wide-eyed. Boost when you need to hurry.', 'Time to look about you. Boost when you need to hurry.', 'All of it faster, the ship most of all.'];
+const PACES = ['Unhurried', 'Steady', 'Swift'], PACE_LINE = ['Slow and wide-eyed. Boost to hurry.', 'Time to look about you. Boost to hurry.', 'All of it faster, the ship most of all.'];
 let listening = null, cancel = null;
 export const isListening = () => !!listening;
 export const cancelListening = () => cancel?.();

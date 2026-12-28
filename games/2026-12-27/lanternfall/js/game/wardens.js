@@ -29,7 +29,7 @@ export function createWardens(G) {
     begin() { if (!cur || cur.state !== 'sleep') return; if (!announced) G.events.emit('warden-start', { kind: cur.kind, name: cur.name, title: cur.title }); wake(); cur.begin(); },
     // After a relight: a warden that can go on from the part already won does so (only the First Singer, so far)
     resume(n) { if (cur?.resume && n > 1) cur.resume(n); },
-    update(dt) { if (!cur || dt <= 0) return; wake(); cur.update(dt); kit.update(dt); if (cur.state === 'sleep' && (askT -= dt) < 0 && cur.g.visible) { askT = 3; measure(); } },
+    update(dt) { if (!cur || dt <= 0) return; wake(); cur.update(cur.state === 'dying' ? dt / G.pace.time : dt); /* an end is cut to its sound, and the last song to its bells: it takes as long at every pace */ kit.update(dt); if (cur.state === 'sleep' && (askT -= dt) < 0 && cur.g.visible) { askT = 3; measure(); } },
     reset() { hid = false; cur?.reset(); kit?.clear(); cur = null; }
   };
   return api;

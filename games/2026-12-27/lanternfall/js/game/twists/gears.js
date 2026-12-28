@@ -201,5 +201,5 @@ export function createGears(G) {
   function reset() {
     live = false; loop?.stop?.(.3); loop = null; if (!parts) return; for (const k in parts) parts[k].clear(); core.visible = halo.visible = false; for (const p of pins) { p.t.alive = false; const i = G.targets.indexOf(p.t); if (i >= 0) G.targets.splice(i, 1); } const c = G.colliders.indexOf(solid); if (c >= 0) G.colliders.splice(c, 1); rings.length = worlds.length = nips.length = hoops.length = bobs.length = pins.length = wheels.length = segs.length = 0; struck.clear(); touch.ring = touch.world = touch.bob = null; level = null;
   }
-  const self = { load, update, reset, throw: () => pins.length && strike(pins[0], 99, pins[0].head), get mode() { return mode; }, get state() { return { mode, phase, n, open, gifts, live, hits: hitN, cuts: self.cuts, rings: rings.length, worlds, nips, bobs, pins, wheels, hoops: hoops.length, C, hall }; } }; return self;
+  const self = { beats: true, load, update, reset, throw: () => pins.length && strike(pins[0], 99, pins[0].head), get mode() { return mode; }, get state() { return { mode, phase, n, open, gifts, live, hits: hitN, cuts: self.cuts, rings: rings.length, worlds, nips, bobs, pins, wheels, hoops: hoops.length, C, hall }; } }; return self;
 }
