@@ -140,3 +140,37 @@ test('Short waits only lower automatic shading when they repeatedly hold old wor
   for(let i=0;i<400;i++)c.observe(0,18,true,0,16.66)
   assert.equal(c.active,false)
 })
+
+test('Several deep waits in rapid succession release headroom on a fast 4K display',()=>{
+  for(const period of [8.3,13.3,16.67,22]){
+    const c=new Congestion()
+    assert.equal(c.observe(100,105,true,138,period),undefined)
+    assert.equal(c.observe(69,72,true,176,period),true)
+    assert.equal(c.active,true)
+    for(let i=0;i<8;i++)assert.equal(c.observe(81,97,true,165,period),undefined)
+    for(let i=0;i<400;i++)assert.equal(c.observe(0,17,true,0,period),undefined)
+    assert.equal(c.active,true)
+    assert.equal(c.observe(0,18,true,0,period),undefined)
+    assert.equal(c.observe(0,24,true,0,period),false)
+    assert.equal(c.observe(100,105,true,138,period),undefined)
+  }
+})
+test('Sustained moderate waits count towards relief before the fifth old marker',()=>{
+  const c=new Congestion()
+  for(let i=0;i<3;i++)assert.equal(c.observe(42,47,true,86,16.67),undefined)
+  assert.equal(c.observe(42,47,true,86,16.67),true)
+})
+test('Page pauses, cold tabs, single stalls and 30 Hz transfers never add fast-display wait credit',()=>{
+  for(const [wait,elapsed,old,period] of [[0,105,125,16],[48,53,52,16],[41,50,87,33],[47,51,98,0]]){
+    const c=new Congestion()
+    for(let i=0;i<200;i++)assert.equal(c.observe(wait,elapsed,true,old,period),undefined)
+    assert.equal(c.active,false)
+  }
+  const one=new Congestion()
+  assert.equal(one.observe(330,350,true,383,16),undefined)
+  for(let i=0;i<30;i++)one.observe(0,16.7,true,0,16.7)
+  assert.equal(one.observe(104,108,true,168,16),undefined)
+  one.observe(0,1,false,0,16)
+  assert.equal(one.observe(88,93,true,150,16),undefined)
+  assert.equal(one.active,false)
+})

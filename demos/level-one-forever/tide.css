@@ -83,7 +83,7 @@ body:not([data-phase=start]) #intro{display:none}
 .mono #auto{font:13px Pixel;border-radius:0}
 #auto[aria-pressed=true]{background:var(--accent);color:#0d111a;border-color:transparent}
 #over{pointer-events:none;position:absolute;top:12%;width:100%;left:0;display:grid;text-align:center;justify-items:center;z-index:1}
-.popup{display:none;position:relative;padding:9px 19px;color:white;text-shadow:0 1px 5px #0009;animation:toast .36s both}
+.popup{display:none;position:relative;padding:9px 19px;color:white;text-shadow:0 1px 5px #0009;animation:appear .36s both}
 .popup.active{display:flex;flex-direction:column;align-items:center;gap:6px}
 #eraTitle strong{font-size:clamp(28px,4.1vw,58px);letter-spacing:-.036em;line-height:1}
 #eraTitle span,#earned span{font:13px Mono,monospace;text-transform:uppercase;letter-spacing:.18em}
@@ -91,6 +91,10 @@ body:not([data-phase=start]) #intro{display:none}
 #earned{background:#060b17d9;border:1px solid #ffffff63;border-radius:12px}
 #earned span{color:var(--accent)}
 .mono #eraTitle strong,.mono #eraTitle em{font-family:Pixel}
+.mono #earned{animation:none;border:1px solid #fff;border-radius:0;background:#000;text-shadow:none}
+.mono #earned span{font:clamp(12px,.68vw,18px) Pixel;color:white}
+.mono #earned strong{font:clamp(15px,.96vw,25px) Pixel}
+@keyframes appear{from{opacity:0}}
 @keyframes toast{from{opacity:0;transform:translateY(-6px)}}
 #help,#quote,#glass,#lensLabel{position:absolute;left:50%;transform:translateX(-50%);text-align:center;background:#080d19d9;padding:12px 18px;max-width:90%;border-radius:11px;font:15px Space,sans-serif;z-index:2}
 #help{bottom:calc(var(--bottom) + 80px);display:flex;align-items:center;justify-content:center;gap:11px;color:#f9fafb;line-height:1.35;border:1px solid #ffffff40;width:max-content}
@@ -292,7 +296,7 @@ dialog select{background:#101b2b;padding:6px 9px;border-radius:7px}
 }
 @media(max-width:440px),(orientation:landscape) and (max-width:702px){
  #ticks button,.mono #ticks button{font:11px Space;letter-spacing:-.018em}
- #ticks button[data-id="3"]{font-size:0}
+ #ticks button[data-id="3"],.mono #ticks button[data-id="3"]{font-size:0}
  #ticks button[data-id="3"]::after{content:"3D";font:11px Space}
  #timeline{padding-inline:5px}
  .dial{min-width:0}

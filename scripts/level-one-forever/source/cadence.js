@@ -162,9 +162,20 @@ export class Delivery{
 export class Congestion{
   hits=0
   buildup=0
+  recentWait=0
   clear=0
   active=false
   observe(age,dt,live,oldest=0,period=0){
+    // On fast displays a succession of 35–100 ms GPU waits can hold the
+    // page for half a second before four of them reach the severe band.
+    // Count time spent waiting on an old fence. A long page callback or
+    // a slow submission with an empty GPU queue contributes nothing.
+    // Cap one stall at five 60 Hz intervals and require at least seven.
+    if(!live||this.active||!(period>0&&period<25))this.recentWait=0
+    else{
+      this.recentWait=Math.max(0,this.recentWait-dt*.25)
+      if(age>=34&&oldest>=67&&dt>=21)this.recentWait+=Math.min(age,83)
+    }
     if(!live)return
     // A quick worker can report a small wait each frame while the oldest
     // GPU command keeps falling behind. Require a cluster of those waits.
@@ -178,8 +189,8 @@ export class Congestion{
     // A real queue reaching the severe range resets the recovery window.
     this.clear=!deep&&age<38&&dt<42?this.clear+Math.min(34,dt):
       age>102||dt>178?0:Math.max(0,this.clear-3*Math.max(34,age,dt))
-    if(!this.active&&(this.hits>=4||this.buildup>=5)){
-      this.active=true;this.clear=this.hits=this.buildup=0
+    if(!this.active&&(this.hits>=4||this.buildup>=5||this.recentWait>=117)){
+      this.active=true;this.clear=this.hits=this.buildup=this.recentWait=0
       return true
     }
     if(this.active&&this.clear>=6840){
