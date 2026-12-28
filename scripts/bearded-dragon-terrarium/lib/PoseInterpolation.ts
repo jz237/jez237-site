@@ -49,7 +49,8 @@ export class PoseInterpolation {
     this.ready=true;
   }
 
-  render(alpha:number,draw:()=>void,sync:()=>void=()=>{}) {
+  /** `sync`: called with true once everything is in its shown place, and with false when it is back in its own. */
+  render(alpha:number,draw:()=>void,sync:(shown:boolean)=>void=()=>{}) {
     if(!this.ready){draw();return;}
     const t=THREE.MathUtils.clamp(alpha,0,1),frames=[...this.frames,...this.visitors.values()];
     // Put back exactly what is found: the camera may have been dragged since the
@@ -66,7 +67,7 @@ export class PoseInterpolation {
         if(f.node.matrixAutoUpdate){f.node.position.copy(this.position);f.node.quaternion.copy(this.rotation);f.node.scale.copy(this.scale);}
         f.node.matrixWorldNeedsUpdate=true;
       }
-      sync();draw();
+      sync(true);draw();
     }finally{
       for(const v of this.values)v.channel.set(v.live);
       for(const f of frames){
@@ -74,7 +75,7 @@ export class PoseInterpolation {
         else f.node.matrix.copy(f.matrix);
         f.node.matrixWorldNeedsUpdate=true;
       }
-      sync();
+      sync(false);
     }
   }
 }

@@ -25,6 +25,10 @@ import type {Rival} from './Rival';
  */
 type Mode = 'bask' | 'idle' | 'travel' | 'drink' | 'hunt' | 'sleep' | 'display' | 'startle' | 'petted' | 'soak' | 'shelter' | 'graze' | 'sip' | 'dig' | 'hand' | 'held' | 'water' | 'rub';
 /** Facing straight out of the cave mouth (towards the glass). */
+/** Half the thickness of the tip of its tongue, pressed on something (m). */
+const TIP = .0011;
+/** How high the back is of what the tongue brings in (m). */
+const backOf = (kind: string) => kind === 'cricket' ? .0054 : .0148;
 const FACE_OUT = -Math.PI / 2;
 /** Where the chest rests in the hide: nose just short of the back wall, hips
  * inside the mouth and the tail trailing out over the sand. */
@@ -107,7 +111,11 @@ export class LizardBrain {
   private shoves = 0;
   private watchFor = 0;
   /** Where its jaws met on something big, which is then drawn up to them. */
-  private seized = {pos: new THREE.Vector3(), turn: new THREE.Quaternion()};
+  private seized = {pos: new THREE.Vector3(), shown: new THREE.Vector3(), turn: new THREE.Quaternion()};
+  /** How long ago the tongue handed it to the jaws. */
+  private letGo = Infinity;
+  /** How far from where it would end by itself the tongue has to be to lie on its prey. */
+  private tongueGrip = new THREE.Vector3();
   private strikeScale=1;
   private lapCount = 0;
   private drinkPitch = -0.55;
@@ -405,7 +413,8 @@ export class LizardBrain {
       walk: {clearance: 0.95, chestLift: 0.15, headPitch: 0.05, lid: 1, breath: 1.2},
       rest: {clearance: 0.12, chestLift: 0.45, headPitch: 0.02, lid: 1, breath: 1},
       sleep: {clearance: -0.15, chestLift: -0.2, headPitch: -0.22, lid: 0, breath: 0.6},
-      drink: {clearance: 0.25, chestLift: -0.6, headPitch: -0.55, lid: 1, breath: 1},
+      // (Up on its forelegs, to bow its head over the rim: with the chest down its throat rests on the stone and the mouth stays high above the water.)
+      drink: {clearance: 1, chestLift: 1.2, headPitch: -0.55, lid: 1, breath: 1},
     };
     this.poseGoal = {...p[kind]};
   }
@@ -526,7 +535,7 @@ export class LizardBrain {
     const I = this.rig.inputs;
     // Approach the low bowl from its open side, leaving room to turn and
     // keeping the shoulder/forefoot sweep out of the stone rim.
-    const side:[number,number,number]=WATER_OPEN<0?[POOL.cx-.17,POOL.cz-.035,Math.atan2(-.035,.17)]:[POOL.cx+.17,POOL.cz-.035,Math.atan2(-.035,-.17)];
+    const side:[number,number,number]=WATER_OPEN<0?[POOL.cx-.16,POOL.cz-.035,Math.atan2(-.035,.16)]:[POOL.cx+.16,POOL.cz-.035,Math.atan2(-.035,-.16)];
     if(this.nav.reachable(side[0],side[1]))return side;
     const candidates: [number, number, number, number][] = [];
     for (let x = POOL.cx - POOL.rx * 1.5; x <= POOL.cx + POOL.rx * 1.5; x += 0.012) {
@@ -1325,6 +1334,7 @@ export class LizardBrain {
     const I = this.rig.inputs, lap = this.lap;
     if (lap.pause <= 0) this.drinkPitch = clamp(this.drinkPitch - (this.rig.mouth.y - (level + 0.002)) * 22 * dt, -1.1, 0.2);
     this.poseGoal.headPitch = this.drinkPitch;
+    this.rig.model.tongueWater = level - .002;
     if (drinking) {
       if (lap.pause > 0) {
         // tongue in, the throat works the water down
@@ -1354,7 +1364,7 @@ export class LizardBrain {
     this.t += dt;
     this.modeT += dt;
     const I = this.rig.inputs;
-    this.captureWith=null;
+    this.captureWith=null;this.rig.model.tongueWater=-Infinity;
     {
       const decay = Math.exp(-dt / 150);
       for (let k = 0; k < this.visited.length; k++) this.visited[k] *= decay;
@@ -1756,13 +1766,16 @@ export class LizardBrain {
     this.carryGreens(dt);
     // Resolve feeding only after the contact solver has accepted the body/head
     // pose. An intended lunge which terrain prevents cannot catch anything.
+    this.aimTongue(dt);
     if(this.captureWith&&this.prey&&!this.prey.caught){
       const tongue=this.captureWith==='tongue',c=this.prey;
       const n=NATURE[c.kind],preyCentre=c.pos.clone();preyCentre.y+=n.middle;
-      if(touchesPrey(preyCentre,tongue?previousTongue:previousMouth,
+      if((!tongue||this.rig.model.tongueReaches(preyCentre))&&(touchesPrey(preyCentre,tongue?previousTongue:previousMouth,
         tongue?this.rig.model.tongueTip:this.rig.mouth,tongue?.011:.018,this.surface.tailContacts)
+        // What the tongue is seen to come down on, it has.
+        ||tongue&&this.phaseT<.27&&touchesPrey(preyCentre,this.rig.model.tongueTip,this.rig.model.tongueShown,backOf(c.kind)+TIP-n.middle+.0025,this.surface.tailContacts)
         // The jaws, as wide as they are, shut on whatever part of a long body lies between them.
-        ||!tongue&&c.line?.some(p=>touchesPrey(p,this.rig.mouth,this.rig.snout,.014,this.surface.tailContacts))){
+        ||!tongue&&c.line?.some(p=>touchesPrey(p,this.rig.mouth,this.rig.snout,.014,this.surface.tailContacts)))){
         if(n.toy||this.shoving)c.startle(this.rig.mouth);
         else{c.caught=true;c.airborne=false;this.onTongue=tongue;this.seized.pos.copy(c.pos);this.seized.turn.copy(c.group.quaternion);
           const {line}=c,lies=line?line[0].clone().sub(line[line.length-1]):new THREE.Vector3(1,0,0).applyQuaternion(c.group.quaternion);
@@ -1815,7 +1828,10 @@ export class LizardBrain {
     if (this.prey && this.prey.caught && this.onTongue) {
       // stuck to the tongue as it reels in
       this.prey.pos.copy(this.rig.model.tongueTip);
-      this.prey.group.position.copy(this.prey.pos);
+      // (It is seen to hang by its back from the underside of the tip.)
+      if (this.phaseT < .27) this.prey.group.position.copy(this.seized.pos);
+      else {this.prey.group.position.copy(this.rig.model.tongueShown); this.prey.group.position.y -= (this.prey.kind === 'blueberry' ? .0108 : backOf(this.prey.kind)) + TIP;}
+      this.seized.shown.copy(this.prey.group.position); this.seized.turn.copy(this.prey.group.quaternion); this.letGo = 0;
     } else if (this.prey && this.prey.caught) {
       const c = this.prey;
       const fwd = this.rig.headForward;
@@ -1834,8 +1850,26 @@ export class LizardBrain {
         // What is this long or broad is seen to be drawn to the lips.
         const k = smoothstep01(this.caughtT / .12); c.pos.lerpVectors(this.seized.pos, c.pos, k); c.group.position.lerpVectors(this.seized.pos, c.group.position, k);
         c.group.quaternion.copy(this.seized.turn.clone().slerp(c.group.quaternion, k));
+      } else if (this.letGo < .1) {
+        // The jaws take it over from the tongue and turn it across.
+        const k = smoothstep01((this.letGo += dt) / .1); c.group.position.lerpVectors(this.seized.shown, c.group.position, k);
+        c.group.quaternion.copy(this.seized.turn.clone().slerp(c.group.quaternion, k));
       }
     }
+  }
+
+  /** The tongue is seen to come down on the back of its prey, to stick there, and to bring it in. */
+  private aimTongue(dt: number) {
+    const {model} = this.rig, reach = this.rig.inputs.tongueReach, c = this.prey, aim = model.tongueAim;
+    if (this.mode !== 'hunt' || this.huntPhase !== 'strike' || !this.tongueStrike || !c || reach <= 0) {if (aim.lengthSq() > 0) aim.multiplyScalar(Math.exp(-dt * 30)); if (aim.lengthSq() < 1e-10) aim.set(0, 0, 0); return;}
+    const n = NATURE[c.kind];
+    if (this.phaseT < .27) {
+      const goal = (this.onTongue ? this.seized.pos : c.pos).clone();
+      if (!n.toy) goal.y += backOf(c.kind) + TIP;
+      this.tongueGrip.copy(goal).sub(model.tongueTip); if (!this.onTongue) this.tongueGrip.clampLength(0, model.tongueReaches(goal) ? .014 : 0);
+      aim.copy(this.tongueGrip).multiplyScalar(smoothstep01(clamp(reach / .45, 0, 1)));
+    } else aim.copy(this.tongueGrip).multiplyScalar(smoothstep01(reach / .6));
+    model.syncAttachments();
   }
 
   turnToward(h: number) {
@@ -2790,11 +2824,11 @@ export class LizardBrain {
           // Zghikh et al. 2014 measured ~.05 m/s protrusion and .40 m/s
           // retraction; our ~2 cm excursion and timing are model-scale estimates.
           I.lunge = k < .20 ? smoothstep01(k/.20)*.35 : Math.max(0,.35*(1-(k-.24)/.16));
-          I.jaw = k < .34 ? n.toy ? .2 : .42 : I.jaw;
-          I.tongueReach = .6*(k<.24?smoothstep01(k/.24):1-smoothstep01((k-.27)/.07));
+          I.jaw = k < .38 ? n.toy ? .2 : .42 : I.jaw;
+          I.tongueReach = .6*(k<.24?smoothstep01(k/.24):1-smoothstep01((k-.27)/.11));
           if(k>.08&&k<.32)this.captureWith='tongue';
-          if (k > .34) this.onTongue = false;
-          if (k > .40) {
+          if (k > .38) this.onTongue = false;
+          if (k > .43) {
             I.tongueReach = 0;
             this.phaseT = 0;
             c.yielding = false;

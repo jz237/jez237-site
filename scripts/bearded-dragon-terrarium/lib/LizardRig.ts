@@ -394,6 +394,7 @@ export class LizardRig {
   maneuver:'walk'|'climb'|'turn'='walk';
   private motionSpeed = 0;
   private jawOpen=0;
+
   private previousHead={yaw:0,pitch:0};
   private headPitchFloor=-1.15;
   /** How deep the head's margin was in glass or stone before the neck gave way (m). */
@@ -2776,6 +2777,10 @@ export class LizardRig {
     model.tongueOut = I.tongue;
     model.tongueReach = I.tongueReach;
     model.tongueTarget = I.tracking ? I.look : null;
+    if (I.tongue > .02 || I.tongueReach > .01) {
+const {snout: s, headForward: f} = this, x = s.x + f.x * .006, z = s.z + f.z * .006;
+      model.tongueFloor = this.ground.heightBelow?.(x, z, s.y) ?? this.ground.heightAt(x, z);
+    } else model.tongueFloor = -Infinity;
     // mouth point (for drinking, eating): inside the jaw, near the front
     this.mouth.set(12.15 - jb[0], model.data.mouth[1][1] - jb[1] - 0.05, 0).applyMatrix4(jawM);
     // legs

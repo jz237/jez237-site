@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import type {Channel} from './PoseInterpolation';
+import {Tongue} from './Tongue';
 import {voronoiChunk} from './ScaleShader';
 import {foliageUniforms} from './Foliage';
 import {plantLightStrength} from './DesertPlants';
 import {gunzip, unpackMesh} from './MeshFile';
-import {inMouth, mouthLining} from './Mouth';
+import {inMouth, mouthLining, spansMouth} from './Mouth';
 import {makeLids} from './Eyelids';
 import {beardChunk, beardMove, beardShadow} from './Beard';
 
@@ -450,6 +451,13 @@ roughnessFactor = mix(roughnessFactor, 0.07, bead);
   return {material, uniforms};
 }
 
+/** Height of the line between the closed lips, which the sculpt gives from the snout backward. */
+function lipLine(line: number[][], x: number) {
+  let i = 1; while (i < line.length - 1 && x < line[i][0]) i++;
+  const [a, b] = [line[i - 1], line[i]];
+  return a[1] + (b[1] - a[1]) * THREE.MathUtils.clamp((x - a[0]) / (b[0] - a[0]), 0, 1);
+}
+
 export interface EyeRig {
   group: THREE.Group; eyeball: THREE.Mesh; lid: THREE.Mesh; open: {value: number};
   rest: THREE.Matrix4; side: number; look: THREE.Euler;
@@ -471,6 +479,15 @@ export class LizardModel {
   tongueTarget: THREE.Vector3 | null = null;
   /** World position of the tongue's tip, updated with the attachments. */
   readonly tongueTip = new THREE.Vector3();
+  /** Where the prey is that the tongue goes for or carries, from where the tip would be (m). */
+  readonly tongueAim = new THREE.Vector3();
+  /** Height of the ground before the mouth, which the tongue lies on and does not enter. */
+  tongueFloor = -Infinity;
+  /** Height of the water it is lapping at. */
+  tongueWater = -Infinity;
+  /** World position of the tip as it is seen. */
+  get tongueShown() {return this.fleshy.end;}
+  private fleshy: Tongue;
   private tongueRest = new THREE.Matrix4();
   private tmp = new THREE.Matrix4();
   private tmp2 = new THREE.Matrix4();
@@ -542,12 +559,8 @@ export class LizardModel {
       this.eyes.push({group, eyeball, lid, open, rest, side, look: new THREE.Euler()});
     }
     // A thick, fleshy agamid tongue resting on the floor of the mouth.
-    const tg = new THREE.CapsuleGeometry(0.14, 0.62, 6, 16);
-    tg.rotateZ(Math.PI / 2);
-    tg.scale(1, 0.55, 1);
-    const tongueMat = new THREE.MeshPhysicalMaterial({color: new THREE.Color(0.62, 0.24, 0.22), roughness: 0.25, clearcoat: 0.6, clearcoatRoughness: 0.2, sheen: 0.4, sheenColor: new THREE.Color(0.9, 0.5, 0.5)});
-    this.tongue = new THREE.Mesh(tg, tongueMat);
-    this.tongue.matrixAutoUpdate = false;
+    this.fleshy = new Tongue((x) => lipLine(data.mouth, x));
+    this.tongue = this.fleshy.mesh;
     const mouthY = data.mouth.find((m) => m[0] <= 11.8)![1];
     this.tongueRest.makeTranslation(10.95, mouthY - 0.1, 0);
     this.root.add(this.tongue);
@@ -582,6 +595,7 @@ export class LizardModel {
   channels(): Channel[] {
     return [
       {get: () => this.tongueOut, set: (v) => {this.tongueOut = v;}}, {get: () => this.tongueReach, set: (v) => {this.tongueReach = v;}},
+      ...(['x', 'y', 'z'] as const).map((k): Channel => ({get: () => this.tongueAim[k], set: (v) => {this.tongueAim[k] = v;}})), {get: () => this.gape, set: (v) => {this.gape = v;}},
       ...this.eyes.flatMap(({look, open}): Channel[] => [
         {get: () => look.x, set: (v) => {look.x = v;}}, {get: () => look.y, set: (v) => {look.y = v;}}, {get: () => look.z, set: (v) => {look.z = v;}},
         {get: () => open.value, set: (v) => {open.value = v;}},
@@ -613,7 +627,7 @@ export class LizardModel {
     const kept: number[] = [], bridges: number[] = [];
     for (let t = 0; t < index.length; t += 3) {
       const a = index[t], b = index[t + 1], c = index[t + 2], sides = side[a] | side[b] | side[c];
-      (Math.min(x.getX(a), x.getX(b), x.getX(c)) > 10.75 && (sides === 3 || inside(a) && inside(b) && inside(c)) ? bridges : kept).push(a, b, c);
+      (Math.min(x.getX(a), x.getX(b), x.getX(c)) > 10.75 && (sides === 3 || inside(a) && inside(b) && inside(c) || spansMouth(line, [a, b, c].map(i => [x.getX(i), x.getY(i), x.getZ(i)]))) ? bridges : kept).push(a, b, c);
     }
     index.set(kept); index.set(bridges, kept.length);
     g.index!.needsUpdate = w.needsUpdate = true; this.skins = [index.length, kept.length];
@@ -633,6 +647,21 @@ export class LizardModel {
   withBeard<T>(what: () => T): T {const {mesh} = this, own = mesh.customDepthMaterial; mesh.customDepthMaterial = this.beard; try {return what();} finally {mesh.customDepthMaterial = own;}}
   /** How far the jaws are apart, 0..1. */
   gape = 0;
+
+  /** Whether the tongue gets there (scene) out of the open mouth. */
+  tongueReaches(p: THREE.Vector3) {
+    const jaw = this.bone('jaw'), M = new THREE.Matrix4().copy(this.bones[jaw].matrix).multiply(new THREE.Matrix4().copy(this.bind[jaw]).invert());
+    return this.fleshy.reaches(p.clone().applyMatrix4(M.invert()), this.gape * .55);
+  }
+
+  /** In the shown pose the jaws make room for the tongue between them, as far as the ground under the chin lets them. */
+  partForTongue() {
+    const jaw = this.bones[this.bone('jaw')].matrix, more = .24 * THREE.MathUtils.smoothstep(this.tongueOut, .08, .5) - this.gape;
+    if (more <= 0) return;
+    const chin = new THREE.Vector3(2.3, -.45, 0).applyMatrix4(jaw), room = (chin.y - this.tongueFloor - .001) / (2.3 * LIZARD_SCALE * .55);
+    const part = Math.min(more, Math.max(0, room));
+    jaw.multiply(new THREE.Matrix4().makeRotationZ(-part * .55)); this.gape += part;
+  }
 
   /** Call after bone matrices change: follows the eyes, lids and tongue. */
   syncAttachments() {
@@ -661,9 +690,10 @@ export class LizardModel {
     const right=new THREE.Vector3().crossVectors(direction,up).normalize();
     up.crossVectors(right,direction).normalize();
     const position=base.addScaledVector(direction,(ext*.95+reach*2.5)*LIZARD_SCALE);
-    this.tongue.matrix.makeBasis(direction,up,right).setPosition(position)
+    const grip=new THREE.Matrix4().makeBasis(direction,up,right).setPosition(position)
       .multiply(new THREE.Matrix4().makeScale(LIZARD_SCALE*(1+ext*.3+reach),LIZARD_SCALE*(1-reach*.15),LIZARD_SCALE*(1-ext*.15)));
-    this.tongueTip.set(0.46, 0, 0).applyMatrix4(this.tongue.matrix);
-    this.tongue.visible = true;
+    this.tongueTip.set(0.46, 0, 0).applyMatrix4(grip);
+    const tip=this.tongueTip.clone().add(this.tongueAim).applyMatrix4(this.tmp2.copy(jawM).invert());
+    this.fleshy.update(jawM,{out:ext,reach,tip,gape:this.gape*.55,floor:this.tongueFloor,water:this.tongueWater});
   }
 }

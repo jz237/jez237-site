@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type {LizardModel} from './LizardModel';
 
 /** Half the width of the mouth inside the lips along the head (sculpt cm). */
-const WIDTH = [[9.7, 1.20], [10.3, 1.38], [10.7, 1.34], [11, 1.22], [11.4, 1.03], [11.8, .83], [12.2, .66], [12.45, .53], [12.55, .30]];
+const WIDTH = [[9.7, 1.20], [10.3, 1.38], [10.7, 1.34], [11, 1.22], [11.4, 1.03], [11.8, .83], [12.2, .66], [12.45, .54], [12.55, .41]];
 const along = (table: number[][], x: number) => {
   let i = 1; while (i < table.length - 1 && x > table[i][0]) i++;
   const [a, b] = [table[i - 1], table[i]], t = THREE.MathUtils.clamp((x - a[0]) / (b[0] - a[0]), 0, 1);
@@ -12,6 +12,9 @@ const along = (table: number[][], x: number) => {
 /** Whether a point of the closed sculpt lies on the folded skin between the lips, which the lining replaces. */
 export const inMouth = (line: number[][], x: number, y: number, z: number) => Math.abs(z) < along(WIDTH, x) + .05 && Math.abs(y - along(line, x)) < .05;
 
+/** Whether a flat triangle at the very front, where the fold ends in a few long points, spans that skin too. */
+export const spansMouth = (line: number[][], p: number[][]) => p.every(([x, y]) => x > 12.2 && Math.abs(y - along(line, x)) < .03) && p.some(([x, , z]) => Math.abs(z) < along(WIDTH, x) - .06);
+
 /**
  * What an open mouth shows: a pale pink palate and floor, darker towards the
  * throat, skin stretched between the jaws at the corners, and the small teeth
@@ -19,10 +22,10 @@ export const inMouth = (line: number[][], x: number, y: number, z: number) => Ma
  */
 export function mouthLining({data, mesh}: LizardModel, head: number, jaw: number) {
   const at: number[] = [], colour: number[] = [], joint: number[] = [], share: number[] = [], index: number[] = [];
-  const line = [...data.mouth].reverse(), C = 14, R = 10, from = 9.7, to = 12.5;
+  const line = [...data.mouth].reverse(), C = 14, R = 10, from = 9.7, to = 12.545;
   /** `down`: how much of it goes with the jaw. */
   const add = (x: number, y: number, z: number, down: number, c: readonly number[]) => {at.push(x, y, z); colour.push(...c); joint.push(head, jaw, 0, 0); share.push(1 - down, down, 0, 0); return at.length / 3 - 1;};
-  const flesh = (x: number, edge: number) => {const deep = THREE.MathUtils.smoothstep(x, 9.8, 11.3), k = .10 + .90 * deep, pale = .16 * edge * deep; return [(.44 + pale) * k, (.17 + pale * 1.2) * k * (.7 + .3 * deep), (.135 + pale) * k * (.7 + .3 * deep)];};
+  const flesh = (x: number, edge: number) => {const deep = THREE.MathUtils.smoothstep(x, 9.8, 11.3), k = .10 + .90 * deep, pale = .16 * edge * deep; return [(.40 + pale) * k, (.135 + pale * .9) * k * (.7 + .3 * deep), (.120 + pale * .8) * k * (.7 + .3 * deep)];};
   const sheets = [0, 1].map(lower => Array.from({length: C + 1}, (_, i) => Array.from({length: R + 1}, (_, k) => {
     const x = from + (to - from) * i / C, v = k / R * 2 - 1, z = along(WIDTH, x) * v, arch = 1 - v * v, back = THREE.MathUtils.smoothstep(x, 9.7, 10.2);
     const y = along(line, x) + (lower ? -.01 - .20 * arch : .02 + .20 * arch) * back;

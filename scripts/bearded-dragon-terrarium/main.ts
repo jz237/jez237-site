@@ -278,8 +278,8 @@ export class DesertTerrarium {
   }
   drawPose(alpha:number) {
     this.grains.present(alpha);
-    this.poseInterpolation!.render(alpha,()=>this.draw(),()=>{
-      this.lizard.syncAttachments();this.lizard.root.updateMatrixWorld(true);this.camera.updateMatrixWorld();
+    this.poseInterpolation!.render(alpha,()=>this.draw(),shown=>{
+      if(shown)this.lizard.partForTongue();this.lizard.syncAttachments();this.lizard.root.updateMatrixWorld(true);this.camera.updateMatrixWorld();
     });
   }
   /** `aside`: a picture that one of the features draws for itself, just before the one for the screen. */
