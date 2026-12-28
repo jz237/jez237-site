@@ -8,7 +8,15 @@
 sfx-list.json is the recipe book. Each sound has the prompt(s) and length it was generated with, and its takes. A take is
 one or more layers; `src` names a recording, `<sound>-<number>.mp3` in the raw folder (generate from the prompt, save under
 that name). `eq` shapes the finished sound (see eq()).
-With names after `build`, only those sounds are made again and the rest are copied from the present packs.
+With names after `build`, only those sounds are made again and the rest are copied from the present packs, byte for byte:
+so new sounds need only their own recordings. A take may borrow a layer from any other sound's recordings.
+
+Adding sounds: 1. record each prompt a few times and save the takes as above, loops as `loop.<sound>-<number>.mp3`;
+2. write the entry: `pack`, `level` (compare with a neighbour of the same weight), `max` seconds (which also fades the last third;
+leave it out where a sound must end at its height), `ch` 2 only where the two sides differ, `sr` 24000 and `kb` 32 where nothing
+lies above 5 kHz. `tune` is written in A and moved by the score, `steady` is never nudged, neither is varied a little each time.
+Look up the rate the game plays the name at: `note` says so where it is far from 1. Give each prompt its `takes` if there are two;
+3. `build <raw> <new names>`, then `check`. Pack: `deep` for what only the deep hollows have, `more` for what any Fathom may need.
 Needs ffmpeg, numpy and scipy.
 """
 import hashlib, json, os, subprocess, sys
@@ -131,16 +139,23 @@ def unpack(d):
     os.makedirs(d, exist_ok=True); P, _ = packed()
     for k, b in P.items(): open(os.path.join(d, k.replace('s/', '', 1).replace('l/', 'loop.', 1).replace('/', '-') + '.mp3') if k[0] == 'l' else os.path.join(d, k[2:].replace('/', '-') + '.mp3'), 'wb').write(b)
     print(len(P), 'files')
+def seam(x, n):
+    """How well a loop closes, joined as js/audio/bank.js joins it: the sharpest edge at the join, and the biggest step in level there, each against the most the loop does by itself."""
+    a, w = int(.06 * SR), min(int(.28 * SR), len(x) - int(.06 * SR) - n); y = x[a:a + n].copy(); over = x[a + n:a + n + w]; u = (np.arange(w) / w * np.pi / 2)[:, None]; r = np.maximum(-.5, (y[:w] * over).sum(0) / np.sqrt((y[:w] ** 2).sum(0) * (over ** 2).sum(0) + 1e-18)); y[:w] = (y[:w] * np.sin(u) + over * np.cos(u)) / np.sqrt(1 + 2 * r * np.sin(u) * np.cos(u))
+    z = np.roll(y, n // 2, 0); e = np.abs(np.diff(z, 2, axis=0)).max(1); c = n // 2; q = int(.003 * SR); W = int(.1 * SR); p = np.concatenate([[0], np.cumsum((z ** 2).mean(1))]); v = 10 * np.log10((p[W:] - p[:-W]) / W + 1e-12); s = np.abs(v[W:] - v[:-W]); near = np.arange(len(s)) + W; at = (near > c - W) & (near < c + w + W); return e[c - q:c + q].max() / np.r_[e[:c - q], e[c + q:]].max(), s[at].max(), s[~at].max()
 def check():
     P, I = packed(); L = {('l/' if s.get('loop') else 's/') + s['name']: s for s in json.load(open(LIST))['sounds']}; bad = 0; sec = 0
     for k, b in P.items():
         x = read(data=b); s = L[k.rsplit('/', 1)[0]]; ch = s.get('ch', 1); x = x[:, :ch]; d = 20 * np.log10(loud(x)); pk = np.abs(x).max(); W = int(.002 * SR); e = np.abs(x).max(1); on = np.argmax(e > .02 * pk) / SR * 1000; sec += len(x) / SR * ch; w = ''
         if abs(d - s['level']) > 1.6: w += f" level {d:.1f} wants {s['level']}"
         if pk > .999: w += f' peak {pk:.3f}'
-        if k[0] == 's' and on > 45: w += f' starts at {on:.0f} ms'
+        if k[0] == 's' and on > 20 + 1105000 / s.get('sr', 44100): w += f' starts at {on:.0f} ms'  # MP3 itself puts 1105 samples in front
         if k[0] == 'l' and len(x) / SR < s['len'] + X2 + SPARE: w += ' too short for its join'
+        elif k[0] == 'l':
+            c, here, else_ = seam(x, int(s['len'] * SR)); print(f"{k} join: edge {c:.2f} of the loop's own, level step {here:.1f} dB, elsewhere {else_:.1f}")
+            if c > 1.2 or here > max(3, else_ + 1.5): w += ' its join can be heard'
         if w: bad += 1; print(k, w)
-    print(f'{len(P)} takes, {sec:.0f} channel-seconds, {bad} to look at')
+    print(f'{len(P)} takes, {sec:.0f} channel-seconds, {bad} to look at; ' + ', '.join(f'{n} {l / 1024:.0f} KB' for n, l, _ in I['packs']))
 if __name__ == '__main__':
     a = sys.argv[1:]
     if a[:1] == ['build'] and len(a) > 1: build(a[1], a[2:])

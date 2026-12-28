@@ -1,13 +1,13 @@
 // The written part of the score. Pitches are scale steps counted from the root (7 = one octave up), so a line keeps its shape in any mode.
 // The game's motif is a wedge, a lamp opening in the dark: each pair of notes steps further apart than the last. Closed again (backwards), it is the music of the fall.
 export const MOTIF = [2, 3, 1, 4, 0, 6, 5, 4];
-const LYD = [0, 2, 4, 6, 7, 9, 11], DOR = [0, 2, 3, 5, 7, 9, 10], PHR = [0, 1, 3, 5, 7, 8, 10], MXB6 = [0, 2, 4, 5, 7, 8, 10], DOR4 = [0, 2, 3, 6, 7, 9, 10], ACO = [0, 2, 4, 6, 7, 9, 10], HMAJ = [0, 2, 4, 5, 7, 8, 11], AEO = [0, 2, 3, 5, 7, 8, 10];
+const LYD = [0, 2, 4, 6, 7, 9, 11], DOR = [0, 2, 3, 5, 7, 9, 10], PHR = [0, 1, 3, 5, 7, 8, 10], MXB6 = [0, 2, 4, 5, 7, 8, 10], DOR4 = [0, 2, 3, 6, 7, 9, 10], ACO = [0, 2, 4, 6, 7, 9, 10], HMAJ = [0, 2, 4, 5, 7, 8, 11], ION = [0, 2, 4, 5, 7, 9, 11], AEO = [0, 2, 3, 5, 7, 8, 10];
 // bar: units in a bar · groups: how the units lean (the light pulses on each group) · sub: steps in a unit · each chord lasts two bars
 // chords: b bass step, t tones · lines: the three chimes' voices, one [step, units] list per chord · rhythm: the motif's note lengths in units
 // drums: three tiers, X loud x soft · ost: chord-tone numbers for the running figure · tick: this hollow's small percussion
 // Only the deep hollows have these. theme: a melody of the place, told in turn with the motif (span: its note lengths) · beat: a pulse every so many units, against the lean of the bar · clock: what ticks on that pulse · walk: slow bass, [steps from the chord's bass, units] · run: a figure over two bars, chord tones counted upward · rain: chance per step of a high drop · tremor: electric fifths under each chord · mix: levels of its own · deep: instruments and echo are made only when such a hollow is entered
 export const TUNES = {
-  title: { root: 57, scale: DOR, bpm: 58, bar: 4, groups: [2, 2], sub: 4, chords: [{ b: 0, t: [0, 2, 4, 8] }, { b: -1, t: [-1, 1, 3, 8] }, { b: -4, t: [0, 3, 5, 9] }, { b: -3, t: [-1, 1, 4, 6] }],
+  title: { root: 57, scale: DOR, bpm: 58, bar: 4, groups: [2, 2], sub: 4, chords: [{ b: 0, t: [0, 2, 4, 8] }, { b: -1, t: [-1, 1, 3, 8] }, { b: -4, t: [0, 3, 5, 8] }, { b: -3, t: [-1, 1, 4, 6] }],
     lines: [[[[2, 8]], [[1, 8]], [[0, 5], [2, 3]], [[1, 5], [-1, 3]]], [[[4, 8]], [[3, 8]], [[5, 8]], [[4, 4], [6, 4]]], [[[7, 3], [8, 1], [9, 4]], [[8, 8]], [[10, 4], [9, 1], [7, 3]], [[8, 8]]]],
     rhythm: [1.5, .5, 1.5, .5, 1, 1.5, .5, 3], bells: 'bell', arp: '0..2..1...3.....', tick: 'tickglass', drums: { low: ['X...............', 'X.......x.......', 'X.....x.X.......'], mid: ['................', '..........o.....', '..........o...o.'] }, ost: ['0...2...1...2...', '0.2.1.2.0.2.1.2.', '0.2.1.2.3.2.1.2.'], wide: .5 },
   geode: { root: 50, scale: LYD, bpm: 74, bar: 4, groups: [1, 1, 1, 1], sub: 4, chords: [{ b: 0, t: [0, 2, 4, 8] }, { b: 0, t: [1, 3, 5, 8] }, { b: -2, t: [0, 2, 5, 9] }, { b: -5, t: [1, 2, 4, 6] }],
@@ -37,7 +37,22 @@ export const TUNES = {
   // Bare fifths standing far apart, and the current shivering between them
   shatter: { deep: 1, root: 49, scale: AEO, bpm: 100, unit: .5, bar: 8, groups: [3, 3, 2], sub: 2, chords: [{ b: 0, t: [0, 4, 8, 11] }, { b: -2, t: [-2, 2, 6, 9] }, { b: -4, t: [-4, 0, 4, 7] }, { b: -3, t: [-3, 1, 4, 8] }],
     lines: [[[[0, 16]], [[2, 10], [-1, 6]], [[3, 10], [0, 6]], [[1, 16]]], [[[4, 11], [8, 5]], [[6, 8], [5, 8]], [[4, 8], [7, 8]], [[4, 11], [5, 5]]], [[[11, 3], [7, 13]], [[9, 3], [12, 13]], [[11, 8], [7, 8]], [[8, 11], [11, 5]]]],
-    rhythm: [3, 3, 2, 3, 3, 2, 4, 8], theme: [0, 4, 1, 5, 2, 7, 6, 4], span: [3, 5, 3, 5, 3, 3, 2, 8], tremor: 1, bells: 'bell', arp: '0.....2.....1...', tick: 'tickspark', drums: { low: ['X...............', 'X.....x.....x...', 'X..x..X.X..x..X.'], mid: ['................', '............o...', '....o..o....o.oo'] }, ost: ['0...........2...', '0..0..0.2..1..2.', '0020010020030020'], wide: .9 }
+    rhythm: [3, 3, 2, 3, 3, 2, 4, 8], theme: [0, 4, 1, 5, 2, 7, 6, 4], span: [3, 5, 3, 5, 3, 3, 2, 8], tremor: 1, bells: 'bell', arp: '0.....2.....1...', tick: 'tickspark', drums: { low: ['X...............', 'X.....x.....x...', 'X..x..X.X..x..X.'], mid: ['................', '............o...', '....o..o....o.oo'] }, ost: ['0...........2...', '0..0..0.2..1..2.', '0020010020030020'], wide: .9 },
+  // The last three play for themselves as well: `own` names the player in songs.js, `tells` the modes in which it brings its own melody. `alone` means it plays everything. lifts: how far each act of the warden moves the key
+  // A waltz that is its own mirror. The mode reads the same upward and downward, the harmony the same forward and backward, so its tune can be played from both ends at once. theme: the game's motif upside down, step for step
+  stair: { deep: 2, own: 'stair', tells: { explore: 1 }, root: 52, scale: DOR, bpm: 126, bar: 3, groups: [3], sub: 2, chords: [{ b: 0, t: [0, 2, 4, 6] }, { b: -4, t: [0, 3, 5, 7] }, { b: -1, t: [-1, 1, 3, 8] }, { b: -5, t: [2, 4, 6, 7] }, { b: -5, t: [2, 4, 6, 7] }, { b: -1, t: [-1, 1, 3, 8] }, { b: -4, t: [0, 3, 5, 7] }, { b: 0, t: [0, 2, 4, 6] }],
+    lines: [[[[2, 6]], [[3, 4], [2, 2]], [[1, 6]], [[2, 3], [-1, 3]], [[2, 4], [1, 2]], [[1, 3], [3, 3]], [[3, 6]], [[2, 3], [0, 3]]], [[[7, 3], [9, 3]], [[10, 6]], [[10, 3], [8, 3]], [[8, 2], [9, 4]], [[6, 3], [9, 3]], [[8, 6]], [[9, 2], [10, 4]], [[9, 6]]], [[[14, 2], [11, 4]], [[12, 6]], [[10, 3], [13, 3]], [[11, 6]], [[11, 6]], [[13, 3], [10, 3]], [[12, 6]], [[11, 4], [14, 2]]]],
+    rhythm: [2, 1, 2, 1, 2, 1, 1, 2], theme: [5, 4, 6, 3, 7, 1, 2, 3], span: [2, 1, 2, 1, 2, 1, 1, 2], bells: 'celesta', arp: '......', tick: 'tickglass', drums: { low: ['X.....', 'X....x', 'X..x.x'], mid: ['......', '..o.o.', '.oo.oo'] }, ost: ['0.....', '0.1.2.', '0.1232'], wide: .8,
+    mix: { explore: { bells: [.55, .5], lead: [.62, .6], tick: [.08, .5] } } },
+  // The cradle song all the others were taken from. Its eight phrases begin on the eight notes of the motif, and after each one it remembers a hollow
+  firstbell: { deep: 2, own: 'firstbell', tells: { explore: 1, warden: 1 }, lifts: [0, 0, 0], root: 50, scale: ION, bpm: 66, bar: 4, groups: [2, 2], sub: 3, chords: [{ b: 0, t: [0, 2, 4, 8] }, { b: -4, t: [0, 3, 5, 7] }, { b: -3, t: [-1, 1, 4, 8] }, { b: -5, t: [-1, 2, 4, 9] }, { b: -2, t: [0, 2, 5, 7] }, { b: -3, t: [-1, 1, 4, 8] }, { b: -4, t: [0, 3, 5, 8] }, { b: 0, t: [0, 2, 4, 7] }],
+    lines: [[[[0, 8]], [[0, 5], [-2, 3]], [[-1, 8]], [[-1, 4], [2, 4]], [[2, 6], [0, 2]], [[1, 8]], [[0, 4], [3, 4]], [[2, 4], [0, 4]]], [[[4, 8]], [[5, 8]], [[4, 5], [6, 3]], [[6, 8]], [[5, 5], [7, 3]], [[6, 4], [4, 4]], [[5, 8]], [[4, 8]]], [[[7, 3], [8, 1], [9, 4]], [[10, 5], [12, 3]], [[11, 8]], [[9, 4], [11, 4]], [[12, 6], [9, 2]], [[11, 4], [8, 4]], [[10, 5], [8, 3]], [[9, 3], [8, 1], [7, 4]]]],
+    rhythm: [2, 1, 2, 1, 2, 2, 2, 4], bells: 'hand', arp: '............', tick: 'tickglass', drums: { low: ['X...........', 'X.....x.....', 'X..x..X..x.x'], mid: ['............', '........o..o', '..o..o..oo.o'] }, ost: ['0.....2.....', '0.12.30.12.3', '013213023213'], wide: .7,
+    mix: { explore: { bells: [.6, .5], lead: [.7, .6], tick: [.06, .45], glass: [.4, .3] } } },
+  // The way up: the harmony climbs a step with every chord, for ever, and each hollow passed adds its own tune
+  climb: { deep: 2, own: 'climb', alone: 1, root: 50, scale: ION, bpm: 100, bar: 4, groups: [2, 2], sub: 4, chords: [{ b: 0, t: [0, 2, 4, 7] }, { b: 1, t: [1, 3, 5, 8] }, { b: 2, t: [2, 4, 6, 9] }, { b: 3, t: [3, 5, 7, 10] }, { b: 4, t: [4, 6, 8, 11] }, { b: 5, t: [5, 7, 9, 12] }, { b: 6, t: [6, 8, 11, 13] }, { b: 7, t: [7, 9, 11, 14] }], lines: [], wide: .6 },
+  // The morning: the cradle song whole, once, with room for bells before it and after it
+  finale: { deep: 2, own: 'finale', alone: 1, root: 50, scale: ION, bpm: 69, bar: 4, groups: [2, 2], sub: 3, chords: [{ b: 0, t: [0, 4, 7, 8] }, { b: 0, t: [0, 3, 5, 7] }, { b: 0, t: [0, 2, 4, 8] }, { b: -4, t: [0, 3, 5, 7] }, { b: -3, t: [-1, 1, 4, 8] }, { b: -5, t: [-1, 2, 4, 9] }, { b: -2, t: [0, 2, 5, 7] }, { b: -3, t: [-1, 1, 4, 8] }, { b: -4, t: [0, 3, 5, 8] }, { b: 0, t: [0, 2, 4, 7] }, { b: -4, t: [0, 3, 5, 8] }, { b: 0, t: [0, 2, 4, 7] }], lines: [], wide: .7 }
 };
 // How loud each layer is, by mode, at intensity 0 and at intensity 1
 export const MIX = {
@@ -47,9 +62,12 @@ export const MIX = {
   warden:  { drone: [.9, .9], pad: [.5, .6], bells: [.3, .4], lead: [.7, .8], glass: [0, 0], pulse: [.95, 1], drums: [.95, 1.05], tick: [.7, 1], horn: [.8, 1], shimmer: [.1, 0], chimes: [1, 1.05] },
   fall:    { drone: [.9, 1], pad: [.5, .6], bells: [.7, .8], lead: [.9, 1], glass: [0, 0], pulse: [1, 1.1], drums: [.9, 1.1], tick: [.9, 1.1], horn: [.55, .9], shimmer: [0, 0], chimes: [1, 1.1] },
   victory: { drone: [.8, .8], pad: [.9, .9], bells: [.8, .8], lead: [1, 1], glass: [.8, .8], pulse: [0, 0], drums: [0, 0], tick: [.2, .2], horn: [.25, .25], shimmer: [1, 1], chimes: [1.1, 1.1] },
+  // the two that play for themselves set these once and shape the rest by hand
+  climb:   { drone: [.7, .7], pad: [.8, .8], bells: [.55, .55], lead: [.8, .8], glass: [.7, .7], pulse: [1, 1], drums: [.95, .95], tick: [.6, .6], horn: [.75, .75], shimmer: [.6, .6], chimes: [.9, .9] },
+  finale:  { drone: [.88, .88], pad: [.94, .94], bells: [.75, .75], lead: [1.19, 1.19], glass: [.88, .88], pulse: [0, 0], drums: [0, 0], tick: [0, 0], horn: [.38, .38], shimmer: [1.12, 1.12], chimes: [1.12, 1.12] },
   silence: {}
 };
-export const LAYERS = { drone: .15, pad: .5, bells: .55, lead: .6, glass: .75, pulse: .10, drums: .22, tick: .4, horn: .35, shimmer: .4, chimes: .55 }; // reverb send of each
+export const LAYERS = { drone: .15, pad: .5, bells: .55, lead: .6, glass: .75, pulse: .10, drums: .22, tick: .4, horn: .35, shimmer: .4, chimes: .55, solo: .7, far: 2.2 }; // reverb send of each. The last two stand outside the mix of the modes: what sounds when the music is silent, and bells across a valley
 // Balance of the layers against each other
 export const TRIM = { drone: .65, pad: 1.5, bells: 4, lead: 2.8, glass: 4.2, pulse: 1.05, drums: .55, tick: 2.6, horn: 1.1, shimmer: 1.9, chimes: 1.6 };
-export const PACE = { title: 1, explore: 1, combat: 1.08, warden: 1.12, fall: 1.26, victory: .86, silence: 1 };
+export const PACE = { title: 1, explore: 1, combat: 1.08, warden: 1.12, fall: 1.26, victory: .86, climb: 1, finale: 1, silence: 1 };

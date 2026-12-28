@@ -22,6 +22,8 @@ export function wayOf(K, to = null) {
 }
 // The surface. uTint colours the enamel, the satin and the second wood; uL and uL2 are the two inlaid lights, uLit how brightly they burn. aW is a number each copy may carry (a bulb: how alive it is).
 const HEAD = /* glsl */`
+// where the rock behind a covering has been blasted away the covering goes too. n: toward the eye
+float blown(vec3 n){return sdf(vPos-n*1.3)+(vnoise(vPos*1.1)-.5)*.8+(vnoise(vPos*4.)-.5)*.2;}
 vec3 grit3(vec3 p){return vec3(vnoise(p),vnoise(p+19.),vnoise(p+41.))-.5;}
 vec3 iris3(float t){return .5+.5*cos(6.2832*(t+vec3(.0,.33,.67)));}
 vec3 seen(vec3 p,vec3 r){float t=1.5;for(int i=0;i<5;i++)t+=clamp(sdf(p+r*t),.5,18.);return giAt(p+r*max(t-3.,1.))*1.1;}`;

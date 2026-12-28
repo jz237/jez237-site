@@ -1,9 +1,9 @@
 // THE DRESSING TABLE: where The Mirror Stair is entered. A looking-glass forty metres high with bulbs all round it, half of them dead; its glass is broken out, and the hole is the way in.
 // Everything a person would keep under such a glass is still there. The ship stands on the table like a dropped earring.
-import { TAU, cl, ease, lerp, stand, bench, stuff, wayOf, seams, halos, MAT } from './stair-near-kit.js';
+import { TAU, cl, ease, lerp, stand, bench, stuff, wayOf, seams, halos, MAT } from './stair-near-kit.js';  import { portals } from './stair-portals.js';
 const { glass, gilt, ivory, wood, pearl, paper, shell, enamel, silver, bulb, lace, satin, wall } = MAT;
 export function vanity(K, p) {
-  const seam = seams(K), { THREE, G, gfx, rnd } = K, B = bench(K), { at, Heap, flat, cut, spun, lit } = B, way = wayOf(K), F = stand(K, way.a, 0, 0), out = (x, y, z = 0) => { const q = F.p(x, y, z); const w = K.world(...q); return G.world.sd(w.x, w.y, w.z); };
+  const seam = seams(K), ways = portals(K), { THREE, G, gfx, rnd } = K, B = bench(K), { at, Heap, flat, cut, spun, lit } = B, way = wayOf(K), F = stand(K, way.a, 0, 0), out = (x, y, z = 0) => { const q = F.p(x, y, z); const w = K.world(...q); return G.world.sd(w.x, w.y, w.z); };
   let F0 = 9; while (F0 < 17 && out(F0 + 7, way.at(F0 + 7)[0] + 12, 9) > 0) F0 += .5; const [ly, lz] = way.at(F0), hs = [-14, -8, -2, 4, 10].flatMap(x => [-15, -8, 0, 8, 15].map(z => { const q = F.p(x, 0, z); return K.floor(q[0], q[2], -6); })).sort((a, b) => a - b), yf = Math.min(hs[21] + .5, ly - 10.4), rq = F.p(F0, 0, 6), roof = K.roof(rq[0], rq[2], 2);
   const M = stuff(K, 'table', { tint: [.62, .030, .055], tint2: [.060, .016, .026], light: [1, .66, .32], light2: [.10, .85, .80] });
   // ---- the looking-glass. One line goes up the left side, over the arch and down the right; everything follows it
@@ -57,6 +57,6 @@ export function vanity(K, p) {
     time = S.time; wait -= dt; puff *= Math.exp(-1.4 * dt); all = Math.max(0, all - dt); const calm = G.save.settings.reducedFlash, chase = S.time * 5 % nB; let sum = 0;
     for (let i = 0; i < nB; i++) { const lag = cl((7 - all) * 9 - i * .9), on = all > 0 ? lag * cl(all) : 0, d = Math.min(Math.abs(i - chase), nB - Math.abs(i - chase)), stutter = i === 9 && !calm ? .25 + .75 * +(Math.sin(S.time * 13) + Math.sin(S.time * 7.3) > -.2) : 1, w = Math.max(live[i] * (.62 + .3 * S.beat) * stutter, on * (1 + .7 * Math.exp(-d * d * .4))); aW.array[i] = glow.aW.array[i] = w; sum += w; } glow.aW.needsUpdate = true; aW.needsUpdate = true; sum /= nB; L1.power = 1.6 * sum; L2.power = 1.4 * sum; L3.power = .28 + .12 * S.beat + 1.6 * puff;
     bits.put(hang); coy += ((S.near > .97 ? 1 : .35) - coy) * (1 - Math.exp(-.6 * dt)); D.position.x = kx - 4.6 - 3.4 * ease(coy) - .15 * Math.sin(S.time * .8);
-  }, dispose() { seam.dispose(); } };
+  }, dispose() { seam.dispose(); ways.dispose(); } };
 }
 const sat = v => v < 0 ? 0 : v > 1 ? 1 : v;

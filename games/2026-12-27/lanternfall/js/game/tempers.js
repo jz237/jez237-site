@@ -5,6 +5,8 @@ import * as THREE from '../../vendor/three.module.min.js';
 import { clamp, damp, lerp, smooth } from '../core/noise.js';
 import { build, flat, MIX } from './weapons.js'; // only used inside functions: weapons.js is still loading while this file is read
 import { SECOND } from '../ui/lore.js';
+import { createTempersA } from './tempers-a.js'; // pulse, auger, tether, vesper
+import { create as deepest } from './tempers-b.js'; // chorus, glow-lamp and stillwater
 const TAU = Math.PI * 2, H = Math.PI / 2, rnd = Math.random, v3 = () => new THREE.Vector3(), col = (r, g, b) => new THREE.Color(r, g, b), Y = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0);
 const A = v3(), B = v3(), C = v3(), D = v3(), E = v3(), F = v3(), N = v3(), S = v3(), O = v3(), U = v3(), V = v3(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion();
 const LIVING = t => t.alive && !/prop|crystal|lamp/.test(t.kind || '') && t.kind !== 'chime', NOTES = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26], pitch = n => Math.pow(2, n / 12);
@@ -269,10 +271,12 @@ export function createTempers(kit) {
     if (lines.length) kit.eachShot(q => { if (q.kind > 1) return false; for (const l of lines) { if (l.s) continue; nearSeg(q.pos, l.a, l.b, C); if (C.distanceToSquared(q.pos) > 1.4 + q.size) continue; l.pluck = Math.max(l.pluck, .5); spark(GLOW.star, q.pos, c, 2, .16); spark(GLOW.ring, q.pos, c, 1.8, .26, .8); return true; } return false; });
   }
 
+  const TA = createTempersA(kit, T);
   // ---------------------------------------------------------------- every frame, between levels
-  T.step = dt => { if (dt > 0) { if (!PR.seen && PR.rest > 0) { if (PR.split) fade3(); PR.split = 0; PR.rest = 0; PR.t = null; } PR.seen = false; } stepFlung(dt); stepSuns(dt); drawHand(dt); stepLeaps(dt); stepThrown(dt); stepBlades(dt); stepCharges(dt); stepLines(dt); };
-  T.clear = () => { while (flung.length) spareF.push(flung.pop()); for (const f of spareF) f.t = null; PR.rest = PR.split = 0; PR.t = null; for (const a of arms3) a.t = a.on = null; suns.length = leaps.length = jets.length = thrown.length = blades.length = charged.length = lines.length = 0; DK.on = false; DK.marks.length = 0; DK.k = 0; arcAt = -9; routeT = 0; };
+  T.step = dt => { if (dt > 0) { if (!PR.seen && PR.rest > 0) { if (PR.split) fade3(); PR.split = 0; PR.rest = 0; PR.t = null; } PR.seen = false; } stepFlung(dt); stepSuns(dt); drawHand(dt); stepLeaps(dt); stepThrown(dt); stepBlades(dt); stepCharges(dt); stepLines(dt); TA.step(dt); };
+  T.clear = () => { while (flung.length) spareF.push(flung.pop()); for (const f of spareF) f.t = null; PR.rest = PR.split = 0; PR.t = null; for (const a of arms3) a.t = a.on = null; suns.length = leaps.length = jets.length = thrown.length = blades.length = charged.length = lines.length = 0; DK.on = false; DK.marks.length = 0; DK.k = 0; arcAt = -9; routeT = 0; TA.clear(); };
   T.reset = () => { lent.clear(); };
-  T.live = { flung, suns, jets, thrown, blades, charged, lines, leaps, PR, DK, arms3 }; // for tests
+  T.live = { flung, suns, jets, thrown, blades, charged, lines, leaps, PR, DK, arms3, a: TA.live }; // for tests
+  { const more = deepest(kit, T), { step, clear } = T; T.step = dt => { step(dt); more.step(dt); }; T.clear = () => { clear(); more.clear(); }; Object.assign(T.live, more.live); }
   return T;
 }

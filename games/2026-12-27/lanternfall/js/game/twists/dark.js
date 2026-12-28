@@ -47,31 +47,33 @@ vec3 memAt(vec3 p){return memAt4(p).rgb;}
 float darkD(vec3 p){return distance(p,uDark.xyz)+(vnoise(p*.075+3.)-.5)*24.-uDark.w;}
 float darkAt(vec3 p){return uDarkK.x*smoothstep(-8.,8.,darkD(p));}
 `;
-const MEMO = COMMON + VOLUME + LIGHTS + UNI + /* glsl */`
+// The lamp's faint skirt, which lights whatever is beside the ship, goes out with the rest: the beam draws in, and what it does not touch is black
+const SKIRT = ['+.02*smoothstep(-.2,.9,c);', '+.02*clamp((.915-uLampDir.w)*8.7+.08,0.,1.)*smoothstep(-.2,.9,c);'], beam = src => src.replaceAll(SKIRT[0], SKIRT[1]);
+const MEMO = COMMON + VOLUME + beam(LIGHTS) + UNI + /* glsl */`
 in vec2 vUv; layout(location=0) out vec4 o0; uniform vec3 uShift; uniform float uAge; uniform int uLightN;
 void main(){vec2 px=floor(gl_FragCoord.xy),t=floor(px/${N}.);vec3 c=vec3(px.x-t.x*${N}.,t.x+t.y*${SIDE}.,px.y-t.y*${N}.);if(c.y>=${N}.){o0=vec4(0.);return;}
  vec3 q=c+uShift;vec4 m=vec4(0.);if(all(greaterThanEqual(q,vec3(0.)))&&all(lessThan(q,vec3(${N}.))))m=texelFetch(tMem,ivec2(vec2(mod(q.y,${SIDE}.),floor(q.y/${SIDE}.))*${N}.+q.xz),0);
  vec3 p=uMemO+(c+.5)*${CELL.toFixed(2)};float s=sdf(p);if(s<-3.6){o0=vec4(0.);return;}
  m=max(m*exp(-uAge*vec4(.36,.31,.235,.42))-uAge*vec4(.018,.018,.014,.03),0.); // warm light cools as it fades: gold, then rose, then violet
- vec3 I=vec3(0.);float air=0.;{vec3 l=uLampPos.xyz-p;float d2=dot(l,l),d=sqrt(d2);l/=max(d,.01);float at=falloff(d2,uLampPos.w)*lampCone(l)*(d2+1.)/(d2*.6+130.);if(at>2e-5){float sh=1.,k=2.;for(int i=0;i<7;i++){if(k>d-1.)break;float h=sdf(p+l*k);if(h<-.3){sh=0.;break;}k+=max(h,2.);}I+=uLampCol*at*sh*.085;}}
+ vec3 I=vec3(0.);float air=0.;{vec3 l=uLampPos.xyz-p;float d2=dot(l,l),d=sqrt(d2);l/=max(d,.01);float lc=lampCone(l),at=falloff(d2,uLampPos.w)*lc*smoothstep(.10,.75,lc)*(d2+1.)/(d2*.6+130.);if(at>2e-5){float sh=1.,k=2.;for(int i=0;i<7;i++){if(k>d-1.)break;float h=sdf(p+l*k);if(h<-.3){sh=0.;break;}k+=max(h,2.);}I+=uLampCol*at*sh*.040;}}
  for(int i=0;i<uLightN;i++){vec4 a=texelFetch(tLights,ivec2(i,0),0);vec3 d=p-a.xyz;float d2=dot(d,d);if(d2>a.w*a.w)continue;vec4 b=texelFetch(tLights,ivec2(i,1),0);if(b.a<-.5||b.a>1.5)continue;float f=falloff(d2+3.,a.w);if(s<1.&&d2>9.&&sdf(p-d*.4)<-.5)continue;vec3 g=b.rgb*f*.80*smoothstep(2.5,13.,distance(a.xyz,uLampPos.xyz));I+=g;air=max(air,max(g.r,max(g.g,g.b)));}
  I/=1.+max(I.r,max(I.g,I.b))*.75;o0=max(m,vec4(I,air/(1.+air*.75)));}`; // alpha: light that hung in the air itself, without the lamp's
 const put = (src, pairs) => { for (const [a, b] of pairs) { if (!src.includes(a)) throw new Error('dark: the passes have changed at ' + a); src = src.replace(a, () => b); } return src; };
-const head = src => put(src, [['+uAmb;}', '+uAmb*uDarkK.y;}'], ['vec3 giAt(vec3 p){', UNI + '\nvec3 giAt(vec3 p){'], ['in vec2 vUv;', READ + 'in vec2 vUv;']]);
+const head = src => put(beam(src), [['+uAmb;}', '+uAmb*uDarkK.y;}'], ['vec3 giAt(vec3 p){', UNI + '\nvec3 giAt(vec3 p){'], ['in vec2 vUv;', READ + 'in vec2 vUv;']]);
 const SRC = {
-  gi: () => put(head(PASS.GI), [['vec3 I=I4.rgb;', 'float dk=darkAt(p);vec3 I=I4.rgb*(1.-.93*dk)+memAt(p)*.006*dk;'], ['I+=uGlow*.0035', 'I+=(1.-dk)*uGlow*.0035']]),
+  gi: () => put(head(PASS.GI), [['vec3 I=I4.rgb;', 'float dk=darkAt(p);vec3 I=I4.rgb*(1.-.96*dk)+memAt(p)*.006*dk;'], ['I+=uGlow*.0035', 'I+=(1.-dk)*uGlow*.0035']]),
   light: () => put(head(PASS.LIGHT), [
     ['vec3 col=c.rgb;', /* glsl */`float dd=darkD(P),far2=step(2.2,dist),dk=uDarkK.x*smoothstep(-8.,8.,dd)*far2,wall=smoothstep(1.3,.3,abs(sdf(P)));vec3 mem=memAt(P+N*1.1)*far2;float own=max(c.r,max(c.g,c.b));vec3 col=c.rgb*mix(1.,mix(mix(.07,.62,smoothstep(.35,2.6,own)),.03,wall),dk);`],
-    ['vec3 gi=giN(P,N);', 'vec3 gi=giN(P,N)*(1.-.55*dk);'],
+    ['vec3 gi=giN(P,N);', 'vec3 gi=giN(P,N)*(1.-.78*dk);'],
     ['vec3 F=f0+(max(', 'sp=sp*(1.-.4*dk)+memAt(P+rr*max(t-1.5,1.))*.55*mix(.2,1.,dk);vec3 F=f0+(max('],
     ['// caustics', /* glsl */`
  if(far2>.5){float ml=max(mem.r,max(mem.g,mem.b));if(ml>.004){float g=vnoise(P*1.7+5.)*.5+vnoise(P*6.3)*.32+mix(.5,vnoise(P*17.),smoothstep(34.,8.,dist))*.18;float k=smoothstep(g-.42,g+.10,ml*1.25+.02); // it goes out grain by grain
-  mem=mix(vec3(.52,.38,1.)*ml,mem,smoothstep(.02,.42,ml));vec3 keep=(al*1.6+.065+.16*pow(1.-nv,2.5))*mix(.4,1.,ao);col+=mem*keep*k*mix(.18,1.75,dk);}
+  mem=mix(vec3(.52,.38,1.)*ml,mem,smoothstep(.02,.42,ml));vec3 keep=(al*1.6+.065+.16*pow(1.-nv,2.5))*mix(.4,1.,ao);col+=mem*keep*k*mix(.18,1.45,dk);}
   float seam=uDarkK.z*exp(-dd*dd*.10)*wall;if(seam>.004){float v=vnoise(P*.9)*vnoise(P*3.7+9.);col+=vec3(.42,.26,1.)*seam*smoothstep(.16,.5,v)*.55;} // the edge itself, drawing the last light along the rock
   col+=vec3(.0075,.0085,.017)*dk*(.18+1.5*pow(1.-nv,2.)+al*1.2)*ao*smoothstep(75.,12.,dist);} // never quite nothing: a cold outline of what is near
  // caustics`]]),
   vol: () => put(head(PASS.VOL), [['float d=fd*(.25+', 'float dk=darkAt(p);haze*=1.-.90*dk;float d=fd*(.25+'], ['giAt(p)*.85*tint', 'giAt(p)*.85*(1.-.45*dk)*tint'], ['+waveAt(p)*.35;', '+waveAt(p)*.35+memAt(p)*mix(.03,.12,dk)*smoothstep(3.,16.,t);'], ['float a=exp(-d*dt);', 'vec4 hung=memAt4(p)*smoothstep(4.,18.,t);S+=T*hung.rgb/(max(hung.r,max(hung.g,hung.b))+.05)*hung.a*hung.a*dt*mix(.0012,.012,dk);float a=exp(-d*dt);']]),
-  expose: () => put(PASS.EXPOSE, [['uniform float uDt,', 'uniform vec3 uDarkK;uniform float uDt,'], ['clamp(.20/(l+.05),.10,2.2)', 'clamp(.20*mix(.44,1.,(uDarkK.y-.3)/.7)/(l+.05),.05,2.2)']]) // the eye does not get used to it
+  expose: () => put(PASS.EXPOSE, [['uniform float uDt,', 'uniform vec3 uDarkK;uniform float uDt,'], ['clamp(.20/(l+.05),.10,2.2)', 'clamp(.20*mix(.27,1.,(uDarkK.y-.3)/.7)/(l+.05),.05,2.2)']]) // the eye does not get used to it
 };
 
 export function createDark(G) {
@@ -121,7 +123,7 @@ export function createDark(G) {
     load(l) {
       T.reset(); level = l; if (!P) build(); mem = [sheet(), sheet()]; for (const m of mem) { gfx.renderer.setRenderTarget(m); gfx.renderer.setClearColor(0, 0); gfx.renderer.clear(true, false, false); } gfx.renderer.setRenderTarget(null); U.tMem.value = mem[0].texture; base = null; lastT = gfx.time;
       seed = new Set(); held = null; free = false; at = 'light'; clock = 0; was = 5; R = FAR; T.k = 0; on = true; ship.copy(G.player.pos); gfx.other = P.map; gfx.paint = paint; U.uDark.value.set(ship.x, ship.y, ship.z, FAR); U.uDarkK.value.set(1, 1, 0);
-      const undo = [dimmed(G.props, .40), dimmed(G.landmarks, .15)]; unwrap = () => { for (const f of undo) f(); };
+      const undo = [dimmed(G.props, .24), dimmed(G.landmarks, .15)]; unwrap = () => { for (const f of undo) f(); };
       // The rooms place their shafts of light after this, or before: whichever, they are looked up when first needed
       shafts = shaft0 = null; live = 0;
     },
@@ -129,7 +131,7 @@ export function createDark(G) {
       if (!on || !(dt > 0)) return; if (!live) { live = 1; shafts = gfx.fScene.children.find(m => m.material?.name === 'room-shaft' && m.count > 0) || null; shaft0 = shafts && Float32Array.from({ length: shafts.count }, (_, i) => shafts.geometry.attributes.aS.array[i * 4 + 3]); }
       ship.copy(G.player.pos); tide(dt); book.step(dt, false); rooms(); const k = T.k, calm = G.save.settings.reducedFlash; U.uDark.value.set(ship.x, ship.y, ship.z, R); U.uDarkK.value.set(1, 1 - .7 * k, damp(U.uDarkK.value.z, T.moving > 0 ? 1 : T.moving < 0 ? .5 : 0, 2.5, dt));
       // the lamp draws in: a narrower, quieter beam, so that what it leaves unlit is truly unlit
-      gfx.lamp.cone = .80 + .085 * k; gfx.lamp.on *= 1 - .16 * k;
+      gfx.lamp.cone = .80 + .115 * k; gfx.lamp.on *= 1 - .16 * k;
       if (T.moving > 0 && R < 60 && !calm) gfx.lamp.on *= 1 - .22 * smooth(60, 0, R) * Math.max(0, Math.sin(gfx.time * 23) * Math.sin(gfx.time * 7.7)); // the lamp gutters as the edge goes by
       if (k > .05 && !loop && G.state === 'play') loop = G.audio.loop?.('dark-loop', { gain: 0 }) || {}; loop?.set?.({ gain: .5 * k }); if (loop && k <= .05) { loop.stop?.(1.2); loop = null; }
     },

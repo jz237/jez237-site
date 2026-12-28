@@ -4,7 +4,8 @@
 import * as THREE from '../../vendor/three.module.min.js';
 import { clamp, damp, lerp, smooth } from '../core/noise.js';
 const vec = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), V = vec(), W = vec(), N = vec(), A = vec(), B = vec(), D = vec(), H = vec(), T0 = vec(), Q = new THREE.Quaternion(), UP = vec(0, 1, 0), TAU = Math.PI * 2;
-const PALE = new THREE.Color(.80, .74, 1), GOLD = new THREE.Color(1, .72, .32), SPEED = [24, 29, 34], LEAD = [.25, .6, .85], N1 = 72, RAW = 168, SIZE = .58, HP = 15, REGROW = 6.5;
+const PALE = new THREE.Color(.80, .74, 1), GOLD = new THREE.Color(1, .72, .32), HOT = new THREE.Color(1, .30, .22), SPEED = [24, 31, 36], LEAD = [.35, .85, 1], N1 = 72, RAW = 168, SIZE = .58, HP = 15, REGROW = 6.5;
+const LINE = { seed: .8 };
 const go = (e, s) => { e.state = s; e.t = 0; e.n = 0; };
 const once = new Set(), teach = (C, id, text, sub) => { if (once.has(id) || C.G.demo || C.G.state !== 'play') return; once.add(id); C.G.events.emit('toast', { text, sub, tone: 'good', time: 5 }); };
 const lost = (C, o) => { o.alive = false; const i = C.G.targets.indexOf(o); if (i >= 0) C.G.targets.splice(i, 1); };
@@ -49,7 +50,7 @@ function lay(q, C) {
 }
 const place = (q, s, out) => { const x = clamp(s / q.len) * (N1 - 1), i = Math.min(N1 - 2, Math.floor(x)), f = x - i, a = q.path; return out.set(lerp(a[i * 3], a[i * 3 + 3], f), lerp(a[i * 3 + 1], a[i * 3 + 4], f), lerp(a[i * 3 + 2], a[i * 3 + 5], f)); };
 function send(q, C) {
-  const e = q.e, G = C.G; q.state = 'out'; q.s = 0; q.hit = false; q.hp = HP * (e.elite ? 1.8 : 1); q.off.set(0, 0, 0); q.kick.set(0, 0, 0); q.b.a.crack = 0; setOut(q, true); q.t.alive = true; endTrail(q); q.trail = G.fx.trail(e.col, .42, 20, .7); e.flare = 1; e.sent++; C.snd('pendle-throw', q.b, 1, 1 / Math.sqrt(e.scale)); G.fx.ring(q.b.pos, D.subVectors(C.P.pos, q.b.pos).normalize(), e.col, 4, .35); e.vel.addScaledVector(D, -6);
+  const e = q.e, G = C.G; q.state = 'out'; q.s = 0; q.hit = false; q.hp = HP * (e.elite ? 1.8 : 1); q.off.set(0, 0, 0); q.kick.set(0, 0, 0); q.b.a.crack = 0; setOut(q, true); q.t.alive = true; endTrail(q); q.trail = G.fx.trail(e.col, .62, 24, .8); e.flare = 1; e.sent++; C.snd('pendle-throw', q.b, 1, 1 / Math.sqrt(e.scale)); G.fx.ring(q.b.pos, D.subVectors(C.P.pos, q.b.pos).normalize(), e.col, 4, .35); e.vel.addScaledVector(D, -6);
 }
 function hitMoon(q, C, n, pt, dir, kind) {
   const G = C.G; if (!q.t.alive || !(n > 0)) return 'absorb'; q.b.a.flash = G.save.settings.reducedFlash ? .3 : 1; if (dir) q.swing.addScaledVector(V.copy(dir).normalize(), 3.5); C.wake(q.e, true);
@@ -89,7 +90,7 @@ const moons = {
         if (dt > 0 && q.state !== 'back' && q.state !== 'gone') b.vel.subVectors(b.pos, q.was).divideScalar(dt).clampLength(0, 60); // it hangs from its thread, nose to the flame, and spins when it flies
         if (q.state === 'home') { D.subVectors(tip(e, q.i, A), b.pos).normalize(); Q.setFromUnitVectors(UP, D); b.quat.slerp(Q, 1 - Math.exp(-9 * dt)); } else b.quat.premultiply(Q.setFromAxisAngle(V.set(.3, 1, .2).normalize(), 9 * own));
         art.body(b); const taut = q.state === 'home', k2 = a.form * (e.a.form ?? 1); tip(e, q.i, A); if (taut) art.thread(A, B.copy(b.pos).addScaledVector(D.subVectors(A, b.pos).normalize(), r * 1.2), .030 * e.scale, GOLD, .9 * k2, 0, { sag: lerp(.35, 0, clamp(e.whirl / 3)), seed: q.i }); // the thread itself only glimmers while the moon is away
-        else { art.thread(e.pos, b.pos, .016, GOLD, .22, 0, { sag: 3.5, seed: q.i, sway: 1.2 }); art.glint(b.pos, r * 4.4, e.col, 1.1, 0, 0, r, b.seed); G.gfx.addLight(b.pos, e.col, 46, 17); }
+        else { art.thread(e.pos, b.pos, .016, GOLD, .22, 0, { sag: 3.5, seed: q.i, sway: 1.2 }); art.glint(b.pos, r * 7, e.col, 2.2, 0, 0, r, b.seed); G.gfx.addLight(b.pos, e.col, 90, 20); }
       }
       foresee(e, C);
     }
@@ -105,11 +106,16 @@ function home(q, C) { endTrail(q); q.state = 'home'; q.b.a.crack = 0; q.off.subV
 // The way it will take, drawn in the air from the moment it reels in until the moon has gone by: short strokes that run along the curve, cold on the way out and gold on the way home
 function foresee(e, C) {
   const q = e.thrown; if (!q || !q.len || q.state === 'gone' || (q.state !== 'out' && e.state !== 'wind')) return; const wind = q.state === 'home', n = Math.min(34, Math.round(q.len / 3)), k = wind ? smooth(0, .55, e.a.charge) : 1, gone = wind ? 0 : q.s / q.len, run = (C.time * 2.2) % 1, glow = C.G.weapons.draw.glow; // 0 is a plain bolt of light (GLOW in weapons.js)
-  for (let i = 0; i < n; i++) { const u = (i + run) / n; if (u < gone + .02 || u > k || u > .985) continue; place(q, u * q.len, V); place(q, Math.min(1, u + .42 / n) * q.len, W); const d = V.distanceTo(C.P.pos), f = smooth(3, 13, d) * smooth(0, .06, u) * smooth(1, .9, u); if (f > .02) glow.put(0, V, W, .20 + d * .006, u < .52 ? e.col : GOLD, (wind ? 1.0 : .6) * f, 0, 0); }
+  for (let i = 0; i < n; i++) { const u = (i + run) / n; if (u < gone + .02 || u > k || u > .985) continue; place(q, u * q.len, V); place(q, Math.min(1, u + .42 / n) * q.len, W); const d = V.distanceTo(C.P.pos), f = smooth(3, 13, d) * smooth(0, .06, u) * smooth(1, .9, u); if (f > .02) glow.put(0, V, W, .30 + d * .011, u < .52 ? e.col : GOLD, (wind ? 2.6 : 1.7) * f, 0, 0); }
+  // under the strokes a fine line, which a bright wall does not swallow
+  for (let i = 0; i < 10; i++) { const u0 = Math.max(gone, i / 10), u1 = Math.min(k, (i + 1) / 10); if (u1 - u0 < .01) continue; place(q, u0 * q.len, V); place(q, u1 * q.len, W); if (V.distanceTo(C.P.pos) > 4) C.art.thread(V, W, .075, u0 < .5 ? e.col : GOLD, wind ? 2.2 : 1.5, 1, LINE); }
+  // and a ring where it will pass nearest to you, closing as it comes: be inside the curve, or out of the ring
+  const P = C.P.pos, a = q.path; let at = -1, bd = 26 * 26; for (let i = 2; i < N1 - 3; i++) { const x = a[i * 3] - P.x, y = a[i * 3 + 1] - P.y, z = a[i * 3 + 2] - P.z, d = x * x + y * y + z * z; if (d < bd) { bd = d; at = i; } } if (at < 0) return; const s = at / (N1 - 1) * q.len; if (!wind && q.s > s) return;
+  const left = wind ? 1 : clamp((s - q.s) / Math.max(s, 1)), near = Math.sqrt(bd), kk = (wind ? smooth(.2, .7, e.a.charge) : 1) * smooth(26, 12, near); V.set(a[at * 3], a[at * 3 + 1], a[at * 3 + 2]); if (V.distanceTo(P) > 2.5) glow.put(7, V, V, lerp(2.2, 6.5, left) * 1.13, near < 4 ? HOT : GOLD, 30 * kk, .92);
 }
 
 // ================================================================ the pendle
-function hitPendle(e, C, { kind }) { if (e.state === 'wind') return e.moons.filter(q => q.state === 'home').length > 1 ? { mul: kind === 'nova' || kind === 'singularity' ? .7 : .5, armour: true } : { mul: 1 }; return { mul: abroad(e) ? 1.6 : e.state === 'rest' ? 1.25 : 1 }; }
+function hitPendle(e, C, { kind }) { if (abroad(e)) { if (!(e.bared > C.time)) { C.G.director.addScore?.(40, e.pos, 'Bare flame'); } e.bared = C.time + 3; } if (e.state === 'wind') return e.moons.filter(q => q.state === 'home').length > 1 ? { mul: kind === 'nova' || kind === 'singularity' ? .7 : .5, armour: true } : { mul: 1 }; return { mul: abroad(e) ? 1.6 : e.state === 'rest' ? 1.25 : 1 }; }
 function pendleMind(e, C, dt) {
   const P = C.P, sp = e.T.speed; if (e.state === 'cover') go(e, 'hunt'); V.set(e.dir.x, e.dir.y * .22, e.dir.z).normalize(); C.look(e, V, 1.6, .25); if (e.state !== 'wind' && e.state !== 'act') e.thrown = abroad(e) ? e.thrown : null;
   if (e.state === 'wind') { // the moons come in close, faster and faster, and one of them lights up
@@ -120,13 +126,13 @@ function pendleMind(e, C, dt) {
   if (e.state === 'rest') { e.open = .7; e.want.multiplyScalar(0); if (e.t > 1.1) go(e, 'hunt'); return; }
   e.open = 0; e.charge = 0; if (!e.see && e.lost > 1.2) { C.go(e, P.pos, sp); return; } e.turnT -= dt; if (e.turnT <= 0) { e.turnT = 2.2 + C.rnd() * 2.6; e.lat = C.rnd() < .5 ? -1 : 1; e.lift = (C.rnd() - .3) * 1.1; }
   V.copy(e.dir).cross(UP); if (V.lengthSq() < .05) V.set(1, 0, 0); V.normalize().multiplyScalar(e.lat * .7); V.y += e.lift * .6; const none = !e.moons.some(q => q.state === 'home'), mid = none ? 46 : 31, k = clamp((e.d - mid) / 8, -1.3, 1.3); V.addScaledVector(e.dir, Math.abs(k) < .3 ? 0 : k); e.want.copy(V).clampLength(0, 1).multiplyScalar(sp); // with no moon left it keeps away and waits for one to grow
-  if (none || !e.see || e.d > 66 || e.cool > 0 || abroad(e)) return; const q = pick(e, C); if (!q) return; if (!lay(q, C)) { e.cool = .6; return; } if (!C.mayStrike(e)) return; e.thrown = q; e.sent = 0; go(e, 'wind'); C.snd('pendle-wind', e, 1, 1 / C.windK);
+  if (none || !e.see || e.d > 66 || e.cool > 0 || abroad(e)) return; const q = pick(e, C); if (!q) return; if (!lay(q, C)) { e.cool = .6; return; } if (!C.mayStrike(e)) return; e.thrown = q; e.sent = 0; go(e, 'wind'); C.snd('pendle-wind', e, 1, 1 / C.windK); if (e.d < 60) teach(C, 'throw', 'A moon is coming round', 'It flies the curve that is drawn. Slip inside it, and strike the bare flame.');
 }
 // The moon nearest the ship goes
 function pick(e, C) { let b = null, w = 1e9; for (const q of e.moons) { if (q.state !== 'home' || q.b.a.form < .95) continue; const d = q.b.pos.distanceToSquared(C.P.pos); if (d < w) { w = d; b = q; } } return b; }
 function drift(e, C, sp) { V.copy(e.dir).cross(UP); if (V.lengthSq() < .05) V.set(1, 0, 0); e.want.copy(V.normalize()).multiplyScalar((e.lat || 1) * sp); if (e.d < 16) e.want.addScaledVector(e.dir, -8); }
 function posePendle(e, C, dt) { const act = e.state === 'act', wind = e.state === 'wind', rest = e.state === 'rest', to = wind ? 2 + 9 * e.a.charge : act ? 3.2 : rest ? .5 : e.awake ? 2.1 : 1.0; e.whirl = damp(e.whirl, to, wind ? 4 : 2, dt); e.reel = damp(e.reel, wind ? 0 : 1, wind ? 3.6 : 5, dt); e.a.spin += e.whirl * dt; }
-function glowPendle(e, C, dt, far) { const k = .55 + .15 * Math.sin(e.a.clock * 5 + e.seed * 20) + .8 * e.a.charge + (abroad(e) ? .35 : 0); C.art.glint(V.copy(e.pos).addScaledVector(UP, .1 * e.scale), 2.3 * e.scale * (e.pop || 1), e.col, k * e.a.form, e.state === 'wind' ? 2 : 0, e.a.charge, .3, e.seed); C.G.gfx.addLight(e.pos, e.col, (e.T.lamp * 5 + 60 * e.a.charge) * e.a.form, 16 + 6 * e.a.charge); return false; }
+function glowPendle(e, C, dt, far) { const k = .55 + .15 * Math.sin(e.a.clock * 5 + e.seed * 20) + .8 * e.a.charge + (abroad(e) ? .35 : 0); C.art.glint(V.copy(e.pos).addScaledVector(UP, .1 * e.scale), (2.3 + (e.state === 'wind' || abroad(e) ? 2.4 : .8) * smooth(24, 80, far)) * e.scale * (e.pop || 1), /* far off it is the flame you see, and most when it matters */ e.col, k * e.a.form, e.state === 'wind' ? 2 : 0, e.a.charge, .3, e.seed); C.G.gfx.addLight(e.pos, e.col, (e.T.lamp * 5 + 60 * e.a.charge) * e.a.form, 16 + 6 * e.a.charge); return false; }
 
 export const MINDS = { pendle: pendleMind };
 export const systems = [moons];

@@ -199,8 +199,8 @@ export function createWeapons(G) {
 
   // ---- PULSE ----
   function firePulse() {
-    side = -side; if (G.director.stats) G.director.stats.shots += 2; const c = list[0].color; for (const s of [-1, 1]) {
-      const b = free.bolt.pop() || { pos: v3(), dir: v3() }; muzzle(s * (1.06 + side * s * .05), -.59 + side * s * .04, 1.45, b.pos); b.dir.subVectors(AIM, b.pos).normalize(); b.life = 1.15; b.run = 0; b.speed = 235; b.dmg = 9; b.seed = rnd(); b.lit = s > 0; bolts.push(b);
+    side = -side; if (G.director.stats) G.director.stats.shots += 2; const c = list[0].color, worth = kit.T.second(); for (const s of [-1, 1]) {
+      const b = free.bolt.pop() || { pos: v3(), dir: v3() }; muzzle(s * (1.06 + side * s * .05), -.59 + side * s * .04, 1.45, b.pos); b.dir.subVectors(AIM, b.pos).normalize(); b.life = 1.15; b.run = 0; b.speed = 235; b.dmg = worth; b.seed = rnd(); b.lit = s > 0; bolts.push(b);
       spark(GLOW.star, M.set(s * 1.06, -.59, 1.5), c, .34, .06, .55, true); }
     P.recoil = Math.min(1, P.recoil + .13); P.kick.addScaledVector(P.fwd, -.022).addScaledVector(P.right, side * .006); G.audio.play('pulse', { rate: .96 + rnd() * .08 + side * .015 }); muzzle(0, -.5, 2.6, A); gfx.addLight(A, c, 55, 15);
   }
@@ -243,6 +243,7 @@ export function createWeapons(G) {
 
   // ---- AUGER: a tongue of white heat that eats rock ----
   function fireAuger(dt, ticked) {
+    if (kit.T.burrow()) return; // its second nature: the bit has left the ship
     if (beamOn !== 'auger') { beamOn = 'auger'; loopA = G.audio.loop?.('auger-loop', { gain: 1 }) || null; } W.heat = damp(W.heat, 1, 5, dt); muzzle(0, -.92, 1.3, A); D.subVectors(AIM, A).normalize(); const reach = 12.5; const t = sweep(A, D, reach, .9); let d = hitD; const r = G.world.raycast(A, D, d, .35); augerHit = r >= 0 || !!t; if (r >= 0) d = r; const q = props(A, D, d, .5, 1.5), blocked = q >= 0; if (blocked) { d = q; augerHit = true; } augerD = damp(augerD, d + .6, 24, dt);
     B.copy(A).addScaledVector(D, augerD); const wob = gfx.time; for (let i = 0; i < 3; i++) { C.copy(B).addScaledVector(P.right, Math.sin(wob * 31 + i * 2.1) * .28).addScaledVector(P.up, Math.cos(wob * 27 + i * 2.1) * .28); rib.put(RIB.auger, A, C, 1.0 - i * .22, HOT, W.heat * (i ? .55 : .8), 0, i + .3); }
     gfx.addLight(C.copy(A).addScaledVector(D, augerD * .55), HOT, 110 * W.heat, 22); P.shake(dt * .55); P.recoil = Math.max(P.recoil, .25);
@@ -338,7 +339,7 @@ export function createWeapons(G) {
       const l = W.lamps[i]; l.age += dt; l.flash = Math.max(0, l.flash - dt * 2.2); if (l.dying) { l.dying -= dt; if (l.dying <= 0) { W.lamps.splice(i, 1); gone = true; continue; } }
       if (l.check) { l.check = false; if (l.stuck && G.world.sd(l.pos.x, l.pos.y, l.pos.z) > .7) { l.stuck = false; l.vel.set(0, 0, 0); } }
       if (!l.stuck && dt > 0) { l.vel.y -= 9 * dt; l.vel.multiplyScalar(Math.exp(-.25 * dt)); const sp = l.vel.length(), step = sp * dt; D.copy(l.vel).divideScalar(sp || 1); const r = G.world.raycast(l.pos, D, step, .12), q = props(l.pos, D, r >= 0 ? r : step, .2, 1); if (r >= 0 || q >= 0) { l.pos.addScaledVector(D, q >= 0 ? q : r); if (q >= 0) N.copy(NP); else G.world.normal(l.pos, N); l.n.copy(N); l.stuck = true; l.flash = 1; spark(GLOW.star, l.pos, l.color, 3, .22); spark(GLOW.ring, l.pos, l.color, 4, .5, .7); G.fx.impact(l.pos, N, 'metal', .3); G.audio.play('switch', { pos: l.pos }); } else l.pos.addScaledVector(D, step); const Lq = G.level.liquid; if (Lq?.kind === 'melt' && l.pos.y < Lq.y) l.dying = l.dying || .3; if (l.age > 14 && !l.stuck) l.dying = l.dying || .3; }
-      if (l.stuck) { Q.setFromUnitVectors(Y, l.n); l.q.slerp(Q, 1 - Math.exp(-14 * dt)); } else l.q.multiply(Q.setFromAxisAngle(Y, dt * 6)); const k = (l.dying ? l.dying / .6 : 1) * (.94 + .06 * Math.sin(gfx.time * 2.1 + l.seed)) * smooth(0, .3, l.age), s = .95 * (l.dying ? Math.max(.05, l.dying / .6) : 1); mLamp.put(l.pos, l.q, s, l.color, 1.6 * k * (1 + l.flash)); A.set(0, .58 * s, 0).applyQuaternion(l.q).add(l.pos); glow.put(GLOW.soft, A, A, 3.6 + l.flash * 3, l.color, (1 + l.flash) * k); const d = A.distanceTo(P.pos); if (d < 190) gfx.addLight(B.copy(A).addScaledVector(l.stuck ? l.n : Y, .7), l.color, 105 * k * (1 + l.flash * 1.4), 34, d < 70);
+      if (l.stuck) { Q.setFromUnitVectors(Y, l.n); l.q.slerp(Q, 1 - Math.exp(-14 * dt)); } else l.q.multiply(Q.setFromAxisAngle(Y, dt * 6)); const k = (l.dying ? l.dying / .6 : 1) * (.94 + .06 * Math.sin(gfx.time * 2.1 + l.seed)) * smooth(0, .3, l.age), s = .95 * (l.dying ? Math.max(.05, l.dying / .6) : 1); mLamp.put(l.pos, l.q, s, l.color, 1.6 * k * (1 + l.flash)); A.set(0, .58 * s, 0).applyQuaternion(l.q).add(l.pos); glow.put(GLOW.soft, A, A, 3.6 + l.flash * 3, l.color, (1 + l.flash) * k); const d = A.distanceTo(P.pos); if (d < 190) gfx.addLight(B.copy(A).addScaledVector(l.stuck ? l.n : Y, .7), l.color, temper.wick(l) * k * (1 + l.flash * 1.4), 34, d < 70);
     } if (gone) countLamps();
   }
 
