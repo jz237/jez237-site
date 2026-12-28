@@ -31,8 +31,8 @@ export class Geo {
 }
 export const curve = (THREE, pts, n) => new THREE.CatmullRomCurve3(pts.map(p => p.isVector3 ? p : new THREE.Vector3(...p))).getPoints(n);
 // The direction from the middle in which something big has most room beside the flight lines. at(wall) says how far out its middle will stand; span lists heights to ask about
-export function berth(K, { y = 0, span = [0], at = w => w * .7, turn = 0, pull = .35 } = {}) {
-  let best = null, bs = -1e9; for (let i = 0; i < 48; i++) { const a = turn + i / 48 * TAU, dx = Math.cos(a), dz = Math.sin(a); let wall = 1e9, lane = 1e9; for (const s of span) wall = Math.min(wall, K.wall(dx, dz, y + s)); const r = at(wall); for (const s of span) lane = Math.min(lane, K.lane(dx * r, y + s, dz * r)); const q = Math.min(lane, 26) + r * pull; if (q > bs) { bs = q; best = { a, dx, dz, wall, r, lane, x: dx * r, y, z: dz * r }; } } return best;
+export function berth(K, { y = 0, span = [0], at = w => w * .7, turn = 0, pull = .35, shun = null } = {}) {
+  let best = null, bs = -1e9; for (let i = 0; i < 48; i++) { const a = turn + i / 48 * TAU, dx = Math.cos(a), dz = Math.sin(a); let wall = 1e9, lane = 1e9; for (const s of span) wall = Math.min(wall, K.wall(dx, dz, y + s)); const r = at(wall); for (const s of span) lane = Math.min(lane, K.lane(dx * r, y + s, dz * r)); const q = Math.min(lane, 26) + r * pull - (shun ? 24 * Math.max(0, dx * shun[0] + dz * shun[1] + .3) : 0); if (q > bs) { bs = q; best = { a, dx, dz, wall, r, lane, x: dx * r, y, z: dz * r }; } } return best;
 }
 // Solid things that step aside: on a random map a flight line may cross where a landmark stands, and then that piece can be flown through
 export function solids(K) { const near = (a, r) => K.lane(a[0], a[1], a[2]) < r + 4.6; return { ball(x, y, z, r) { const s = K.ball(x, y, z, r); s.off = near([x, y, z], r); return s; }, post(a, b, r, r2 = r) { const s = K.post(a, b, r, r2); s.off = near(a, r) || near(b, r2) || near(a.map((v, i) => (v + b[i]) / 2), (r + r2) / 2); return s; } }; }

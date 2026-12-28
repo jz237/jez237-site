@@ -2,9 +2,9 @@
 import { soup, bronze, TAU, sin, cos, abs, sqrt, min, max, hypot, lerp, sat, smooth, curve, shipU, seeShip } from './nave-kit.js';
 import { mourner } from './nave-choir.js';
 const LEN = 38, B = 6.4, KEEL = -9.6;
-const beam = t => B * (t < .42 ? lerp(.70, 1, smooth(0, .42, t)) : sqrt(max(0, 1 - ((t - .42) / .58) ** 2.3))), sheer = t => 6.4 * sat((.46 - t) / .46) ** 1.7 + 3.4 * sat((t - .46) / .54) ** 2.1, keel = t => KEEL + 8.2 * sat((t - .70) / .30) ** 2.1 + 3.6 * sat((.2 - t) / .2) ** 1.7;
+export const beam = t => B * (t < .42 ? lerp(.70, 1, smooth(0, .42, t)) : sqrt(max(0, 1 - ((t - .42) / .58) ** 2.3))), sheer = t => 6.4 * sat((.46 - t) / .46) ** 1.7 + 3.4 * sat((t - .46) / .54) ** 2.1, keel = t => KEEL + 8.2 * sat((t - .70) / .30) ** 2.1 + 3.6 * sat((.2 - t) / .2) ** 1.7;
 // a point of the planking: t from stern to bow, a from the keel (0) to the rail (±1); grow metres outside it
-const hull = (t, a, grow = 0) => { const k = min(1, abs(a)), top = sheer(t), low = keel(t), q = k * Math.PI / 2, f = sin(q) ** .60 * (1 - .20 * smooth(.62, 1, k)), y = top + (low - top) * cos(q) ** .86, w = beam(t) * f + grow; return [-LEN / 2 + LEN * t + (t > .75 ? (y - low) * .42 * smooth(.75, 1, t) : t < .12 ? -(y - low) * .16 * (1 - t / .12) : 0), y, w * (a < 0 ? -1 : 1)]; };
+export const hull = (t, a, grow = 0) => { const k = min(1, abs(a)), top = sheer(t), low = keel(t), q = k * Math.PI / 2, f = sin(q) ** .60 * (1 - .20 * smooth(.62, 1, k)), y = top + (low - top) * cos(q) ** .86, w = beam(t) * f + grow; return [-LEN / 2 + LEN * t + (t > .75 ? (y - low) * .42 * smooth(.75, 1, t) : t < .12 ? -(y - low) * .16 * (1 - t / .12) : 0), y, w * (a < 0 ? -1 : 1)]; };
 export function votive(K, p) {
   const { THREE, G, gfx, rnd } = K, room = K.roof(0, 0, 0), size = min(K.size * (p.wide ?? 1.32), (room + 7) / 19), ship = shipU(K), hot = { value: 1 };
   // ---- timber, gilding, iron and canvas in one draw. mark (b): 0 plank, .2 spar and rope, .4 gilt, .6 iron, .8 lit glass, 1 the dark inside
@@ -51,7 +51,7 @@ else if(m<.5){float old=smoothstep(.46,.66,g+(f-.5)*.4-worn*.18);s.albedo=mix(ve
 else if(m<.7){s.albedo=vec3(.09,.075,.065)*(.6+f);s.metal=.6;s.rough=.55;}
 else{ // old glass in small panes, and a fire a long way behind it
  vec2 u=vUv*vec2(4.,6.);vec2 q=abs(fract(u)-.5);float lead=smoothstep(.40,.45,max(q.x,q.y));float id=h12(floor(u)+floor(vPos.z*.7));float fl=.78+.22*sin(uTime*(2.1+id)+id*30.+vPos.z)*sin(uTime*5.3+vPos.y);vec3 w=mix(vec3(1.,.27,.035),vec3(1.,.56,.16),id*.6+.4*vUv.y);if(id>.965)w=vec3(.12,.60,.52);
- s.albedo=vec3(.05,.03,.02);s.rough=.15;s.emissive=w*(1.-lead)*(.55+1.0*id)*fl*uHot*(1.1+.9*exp(-dot(vUv-.5,vUv-.5)*5.));n=normalize(n+(vec3(id,h11(id*9.),h11(id*31.))-.5)*.16);}
+ s.albedo=vec3(.05,.03,.02);s.rough=.15;s.emissive=w*(1.-lead)*(1.05+2.0*id)*fl*uHot*(1.1+.9*exp(-dot(vUv-.5,vUv-.5)*5.));n=normalize(n+(vec3(id,h11(id*9.),h11(id*31.))-.5)*.16);}
 s.normal=n;` }));
   const pivot = new THREE.Group(), body = new THREE.Group(), PY = room * .98; pivot.position.y = PY; pivot.add(body); body.scale.setScalar(size); body.position.y = -PY; body.add(new THREE.Mesh(s.build(), wood));
   // canvas: thin, torn, filled by a wind that is not there

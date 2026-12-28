@@ -2,3 +2,4 @@
 export * from './garden-bower.js';
 export * from './garden-chimes.js';
 export * from './garden-edges.js';
+export * from './garden-glass.js';

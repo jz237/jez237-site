@@ -1,5 +1,5 @@
 // Tools shared by the landmarks of The Rime Organ: a small sculptor for smooth and faceted shapes, the matter of ice, and a way to find a free stretch of wall. No import of three: it comes with the kit.
-export const TAU = Math.PI * 2, mix = (a, b, t) => a + (b - a) * t, sat = v => Math.min(1, Math.max(0, v)), smooth = (a, b, v) => { const t = sat((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+export const TAU = Math.PI * 2, mix = (a, b, t) => a + (b - a) * t, sat = v => Math.min(1, Math.max(0, v)), pow = (a, b) => Math.max(0, a) ** b, smooth = (a, b, v) => { const t = sat((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], len = a => Math.hypot(a[0], a[1], a[2]), unit = a => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 export const V = { sub, cross, len, unit, add: (a, b, s = 1) => [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s], dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], lerp: (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)] };
 // a smooth line through points, t from 0 to 1

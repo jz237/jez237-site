@@ -1,0 +1,74 @@
+// The Last Lighthouse. Somebody built it inside the last cave, where no ship could ever have seen it, and it has not missed a night: a limewashed tower, and on it a lens of the first order
+// in its brass, turning. The sea it was meant for is a line of light in a crack of the wall.
+import { soup, TAU, sin, cos, abs, sqrt, min, max, hypot, lerp, sat, smooth, curve } from './nave-kit.js';
+import { berth } from './nave-anchor.js';
+const RAYS = 48;
+export function lighthouse(K, p) {
+  const { THREE, G, gfx, rnd } = K, path = K.level.exit?.path, c0 = K.zone.pos, q0 = path?.[path.length - 3] || [c0[0] - 1, 0, c0[2]], dir = [c0[0] - q0[0], 0, c0[2] - q0[2]], small = min(1.1, K.zone.r / 21), far = (p.off ?? 13.4) * small;
+  const eye = p.high ?? 2.8 * small, spot = berth(K, dir, far, 4 * small, eye - 5, eye + 6, p.turns || [0, .12, -.12, .25, -.25, .4, -.4, .6, -.6, .9, -.9, 1.3, -1.3, 1.8, -1.8], 16); if (!spot) return {};
+  const [X, Z] = spot, low = K.floor(X, Z, eye), high = K.roof(X, Z, eye), k = min(small, (high - eye) / 13.8), yg = eye - 7.0 * k, H = max(4, yg - low + 1.5); // yg: the gallery floor
+  // ---- what stands still. mark (b): 0 limewash, .2 the painted band, .4 brass, .6 slate and iron, .8 somebody at home
+  const s = soup(THREE), rad = curve([[0, 6.6], [.10, 5.6], [.55, 4.75], [.90, 4.15], [1, 4.2]]), Y = t => -H + H * t, br = [.75, 1, .4], ir = [.4, 1, .6];
+  s.grid(56, 34, (u, v) => { const a = u * TAU, r = rad(v); return [cos(a) * r, Y(v), sin(a) * r, u, H * v]; }, (u, v) => [0, lerp(.55, 1, smooth(0, .18, v)) * lerp(1, .55, smooth(.93, 1, v)), 0]);
+  s.lathe([[4.2, -.9, .3], [4.6, -.72, 1], [4.6, -.5, .8], [5.1, -.36, 1], [5.1, -.18, .5], [6.0, -.10, 1], [6.1, .02, 1], [6.05, .22, 1], [5.85, .27, .3], [0, .28, 0]], 56, [.2, 1, 0]);
+  for (let i = 0; i < 20; i++) { const a = i / 20 * TAU, x = cos(a), z = sin(a); s.loft(t => [x * lerp(4.15, 5.7, t ** 1.6), lerp(-1.9, -.12, t), z * lerp(4.15, 5.7, t ** 1.6)], t => .20, t => .16, { out: [-z, 0, x], k: 5, nu: 8, nv: 5, b: 0 }); } // corbels
+  for (const y of [.75, 1.25]) s.tube(Array.from({ length: 49 }, (_, i) => { const a = i / 48 * TAU; return [cos(a) * 5.85, y, sin(a) * 5.85]; }), y > 1 ? .085 : .05, 6, br); for (let i = 0; i < 24; i++) { const a = i / 24 * TAU; s.tube([[cos(a) * 5.85, .2, sin(a) * 5.85], [cos(a) * 5.85, 1.27, sin(a) * 5.85]], .055, 5, br); s.geo(new THREE.SphereGeometry(.12, 7, 5), new THREE.Matrix4().makeTranslation(cos(a) * 5.85, 1.33, sin(a) * 5.85), br); }
+  const up = soup(THREE), GROW = 1.5, lift = new THREE.Matrix4().makeScale(GROW, GROW, GROW).setPosition(0, .28 - .28 * GROW, 0);
+  // the bed the lens turns on, eight slim columns, and the cupola over it all
+  up.lathe([[2.5, .25, .2], [2.55, .5, 1], [2.1, .62, .4], [1.9, 1.05, .2], [2.3, 1.2, 1], [3.15, 1.28, 1], [3.2, 1.5, 1], [2.9, 1.55, .3], [0, 1.56, 0]], 40, br);
+  for (let i = 0; i < 6; i++) { const a = (i + .5) / 6 * TAU, x = cos(a) * 3.7, z = sin(a) * 3.7; up.tube([[x, .2, z], [x, .5, z], [x, .55, z], [x, 9.2, z], [x, 9.3, z], [x, 9.6, z]], t => t < .3 || t > .7 ? .17 : .085, 7, br); }
+  up.lathe([[3.8, 9.35, 1], [4.2, 9.42, 1], [4.25, 9.62, 1], [3.95, 9.75, .3]], 48, br); up.lathe([[4.05, 9.7, .6], [3.85, 10.15, .1], [3.35, 10.85, .1], [2.5, 11.45, .1], [1.4, 11.85, .1], [.8, 11.98, .6]], 48, [.1, 1, .6], a => 1 + .018 * abs(sin(a * 8)) ** 6 * 3); for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, L = [[4.07, 9.72], [3.88, 10.18], [3.38, 10.89], [2.52, 11.49], [1.42, 11.89], [.8, 12.02]]; up.tube(L.map(([r, y]) => [cos(a) * r, y, sin(a) * r]), .06, 5, br); }
+  up.lathe([[.8, 11.9, 1], [.85, 12.1, 1], [.5, 12.2, .3], [.45, 12.45, .3], [.8, 12.7, .8], [.95, 13.05, .6], [.8, 13.4, .8], [.35, 13.65, .5], [.12, 13.8, 1], [.07, 15.2, .5], [0, 15.3, 1]], 20, br); // the vent ball and its spike
+  s.geo(up.build(), lift);
+  // a door at the foot, three small windows climbing round, a step
+  const facing = Math.atan2(-Z, -X), wall = (a, t, o = 0) => { const r = rad(t) + o; return [cos(a) * r, Y(t), sin(a) * r]; }; for (let i = 0; i < 4; i++) { const a = facing + [-.35, .3, -.15, .42][i], t = 1 - min(.93, (2.9 + i * 3.6) / H), c = wall(a, t), n = [cos(a), 0, sin(a)], x = [-sin(a), 0, cos(a)], w = .55, h = 1.0; if (t < .1) continue; s.grid(6, 4, (u, v) => { const e = u * 2 - 1, y = -h + v * (h * 1.25 + h * .55 * sqrt(1 - e * e)); return [c[0] + n[0] * .06 + x[0] * e * w, c[1] + y, c[2] + n[2] * .06 + x[2] * e * w, u, v]; }, [0, 1, .8]);
+    const ar = [[-w, -h], ...Array.from({ length: 9 }, (_, j) => { const q = Math.PI - j / 8 * Math.PI; return [cos(q) * w, h * .25 + sin(q) * h * .55]; }), [w, -h]]; s.bar(ar.map(([e, y]) => [c[0] + n[0] * .10 + x[0] * e * 1.18, c[1] + y * 1.1, c[2] + n[2] * .10 + x[2] * e * 1.18]), .16, .16, { out: n, b: 0 }); s.bar([[c[0] + n[0] * .22 - x[0] * .85, c[1] - h * 1.16, c[2] + n[2] * .22 - x[2] * .85], [c[0] + n[0] * .22 + x[0] * .85, c[1] - h * 1.16, c[2] + n[2] * .22 + x[2] * .85]], .13, .3, { out: n, b: 0 }); }
+  // ---- what turns: brass, and 1 = glass. Four great bull's-eyes with their rings, four tiers of prisms above, three below
+  const m = soup(THREE), gl = [0, 1, 1], Rl = 2.75, y0 = 3.0, y1 = 6.5, barrel = v => Rl + .16 * sin(v * Math.PI);
+  m.grid(96, 14, (u, v) => { const a = u * TAU, r = barrel(v), e = ((u * 4) % 1) * 2 - 1, d = hypot(e * 2.1, (v * 2 - 1) * 1.75), bulge = d < .62 ? .26 * sqrt(1 - (d / .62) ** 2) : .10 * (1 - ((d - .62) * 2.6 % 1)); return [cos(a) * (r + bulge), lerp(y0, y1, v), sin(a) * (r + bulge), u, v]; }, gl);
+  const prism = (y, r, h, up) => { m.lathe([[r - .10, y - h * .5], [r + .30, y - h * .42 * (up ? 1 : -.2)], [r + .02, y + h * .5], [r - .34, y + h * .30], [r - .10, y - h * .5]], 48, [0, 1, .92]); };
+  for (let i = 0; i < 5; i++) prism(y1 + .42 + i * .50, Rl - .08 - .055 * i * i - .10 * i, .44, 1); for (let i = 0; i < 2; i++) prism(y0 - .42 - i * .50, Rl - .08 - .16 * i, .44, 0);
+  for (let i = 0; i < 4; i++) { const a = i / 4 * TAU, L = [[2.45, 1.55], [2.72, 2.0], [2.98, 2.8], [3.02, 4.75], [2.98, 6.7], [2.72, 7.6], [2.0, 8.6], [1.0, 9.3]], n = [-sin(a), 0, cos(a)]; m.bar(L.map(([r, y]) => [cos(a) * r, y, sin(a) * r]), .11, .13, { out: n, b: .4 }); } for (const [r, y, t] of [[3.0, y0 - .04, .10], [3.0, y1 + .04, .10], [2.62, 1.75, .13], [1.12, 9.22, .14]]) m.tube(Array.from({ length: 49 }, (_, i) => { const a = i / 48 * TAU; return [cos(a) * r, y, sin(a) * r]; }), t, 7, br); m.lathe([[1.2, 9.15, 1], [1.0, 9.45, .4], [.2, 9.6, .4], [0, 9.6, 0]], 24, br);
+  const hot = { value: 1 }, mat = K.mat('tower', () => gfx.gMaterial({ name: 'nave-lighthouse', side: THREE.DoubleSide, defines: { HAS_COLOR: 1 }, uniformsGLSL: 'uniform float uHot;', uniforms: { uHot: hot }, surface: /* glsl */`
+float worn=vCol.r,open=vCol.g,m=vCol.b;vec3 n=s.normal,P=vObj;float g=vfbm(P*.45),f=vnoise(P*1.9),c=vnoise(P*8.);
+if(m<.3){ // rubble under a hundred coats of limewash; the band was red once
+ float row=floor(vUv.y*1.35),bx=vUv.x*22.+h11(row*3.1)*7.,fy=fract(vUv.y*1.35),j=min(min(fy,1.-fy)*.74,min(fract(bx),1.-fract(bx))*1.1),joint=smoothstep(.09,.02,j);
+ vec3 a=mix(vec3(.60,.565,.50),vec3(.80,.77,.70),f*.6+g*.5);float bare=smoothstep(.58,.70,vnoise(P*.55+13.)+(c-.5)*.25);
+ float band=smoothstep(.12,-.12,abs(P.y+6.2)-2.0+(f-.5)*.12)*step(length(P.xz),5.2);a=mix(a,mix(vec3(.50,.075,.045),vec3(.62,.17,.10),f)*(.8+.3*c),band*(1.-.75*smoothstep(.52,.68,vnoise(P*.9+3.)+(c-.5)*.3)));
+ a=mix(a,mix(vec3(.36,.32,.26),vec3(.50,.46,.38),h12(vec2(row,floor(bx)))),bare*.75);a*=1.-(.12+.42*bare)*joint;float run=smoothstep(.55,.78,vnoise(vec3(P.x*2.3,P.y*.12,P.z*2.3)));a=mix(a,a*vec3(.62,.50,.36),run*.55*smoothstep(-9.,-1.,P.y));a=mix(a,vec3(.16,.19,.10),smoothstep(.0,-4.,P.y+${(H - 3.5).toFixed(1)}+f*3.)*.6);
+ s.albedo=a*mix(.35,1.,open)*(.9+.12*worn);s.rough=.85;n=normalize(n+(vec3(f,vnoise(P*1.9+5.),g)-.5)*.22+(vec3(c,vnoise(P*8.+4.),vnoise(P*8.+9.))-.5)*(.16+.3*bare));
+}else if(m<.5){float old=smoothstep(.56,.80,g+(f-.5)*.3-worn*.20);s.albedo=mix(vec3(.94,.63,.24)*(.75+.3*f),vec3(.20,.17,.10),old);s.metal=1.-.8*old;s.rough=mix(.17+.12*c,.6,old);n=normalize(n+(vec3(c,f,vnoise(P*8.+3.))-.5)*.10);}
+else if(m<.7){s.albedo=mix(vec3(.13,.17,.19),vec3(.24,.33,.33),g)*(.8+.4*f);s.rough=.42;s.metal=.25;}
+else if(m<.9){vec2 u=abs(fract(vUv*vec2(2.,3.))-.5);float lead=smoothstep(.40,.45,max(u.x,u.y));s.albedo=vec3(.04);s.rough=.2;s.emissive=vec3(1.,.56,.20)*(1.-lead)*1.6;}
+else{ // cut glass: every ring bends the lamp toward you only when it faces you
+ float isB=step(.96,m);vec2 e=vec2(fract(vUv.x*4.)*2.-1.,vUv.y*2.-1.);float d=length(e*vec2(2.1,1.75))*isB+(1.-isB)*vUv.y*.0;float ring=isB>.5?fract(max(0.,d-.62)*2.6*2.):fract(vUv.y*4.);float inner=step(d,.62)*isB;
+ vec3 ax=normalize(vec3(n.x,0.,n.z)+1e-4),v2=normalize(V);float face=sat(dot(ax,normalize(vec3(V.x,V.y*.25,V.z))));float q=floor(vUv.x*4.);float cut=smoothstep(.0,.12,ring)*smoothstep(1.,.82,ring);
+ float flash=pow(face,18.)*isB;float core=pow(face,3.);vec3 warm=vec3(1.,.46,.10),pale=vec3(1.,.80,.44),green=vec3(.42,.78,.66);
+ s.albedo=mix(vec3(.02,.05,.045),vec3(.07,.13,.12),ring);s.rough=.05;
+ s.emissive=(warm*isB*(.03+1.5*core*pow(ring,1.6)*cut)+pale*(flash*(inner*9.+2.5*cut)+1.1*inner*core)+green*.12*pow(1.-sat(abs(dot(n,V))),2.)+warm*(1.-isB)*(.07+1.3*core*pow(sat(vObj.y>5.?n.y*.6+.6:.6-n.y*.6),2.)))*uHot*5.2;
+ n=normalize(n+vec3(0.,(ring-.5)*.7*(1.-inner),0.)+(vec3(c,f,c)-.5)*.04);}
+s.normal=n;` }));
+  const still = K.mesh(s.build(), mat); still.position.set(X, yg, Z); still.scale.setScalar(k); const lens = new THREE.Group(); lens.position.set(X, yg, Z); lens.scale.setScalar(k); { const g = m.build(); g.applyMatrix4(lift); lens.add(new THREE.Mesh(g, mat)); } K.add(lens);
+  // ---- four beams, and the bloom of the lamp itself, in one draw. Each beam leaves its own bull's-eye, two a little up and two a little down
+  const ly = yg + 6.98 * k, tilt = [.16, -.20, .16, -.20], bm = soup(THREE), LEN = 46; for (let i = 0; i < 4; i++) { const a = (i + .5) / 4 * TAU, e = tilt[i], ax = [cos(a) * cos(e), sin(e), sin(a) * cos(e)], u = [-sin(a), 0, cos(a)], w = [ax[1] * u[2] - ax[2] * u[1], ax[2] * u[0] - ax[0] * u[2], ax[0] * u[1] - ax[1] * u[0]]; bm.grid(20, 5, (q, v) => { const b = q * TAU, t = v * v, r = lerp(1.5, 3.1, t), L = 3.9 + LEN * t; return [0, 1, 2].map(j => ax[j] * L + (u[j] * cos(b) * r + w[j] * sin(b) * r) * k); }, (q, v) => [v * v, i / 4, 0]); } bm.grid(1, 1, (u, v) => [0, 0, 0, u, v], [0, 0, 1]);
+  const beams = new THREE.Mesh(bm.build(), K.mat('beam', () => gfx.fxMaterial({ name: 'nave-beam', defines: { HAS_COLOR: 1 }, uniformsGLSL: 'uniform float uHot;uniform vec3 uA;', uniforms: { uHot: hot, uA: new THREE.Color(...(p.beam || [1, .76, .40])) }, vertex: 'if(color.b>.5){vec4 o=modelMatrix*vec4(0.,0.,0.,1.);vec3 rt=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),up=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);M=mat4(1.);vec3 to=normalize(uEye-o.xyz);pos=o.xyz+to*5.4+(rt*(uv.x-.5)+up*(uv.y-.5))*19.;}',
+    fragment: /* glsl */`
+if(vCol.b>.5){float r=length(vUv-.5)*2.;c=vec4(uA*(pow(sat(1.-r),3.)*.9+pow(sat(1.-r),9.)*1.6)*uHot*smoothstep(3.,14.,vDepth),0.);}
+else{vec3 n=normalize(vNrm);float e=pow(sat(abs(dot(n,V))),2.2),t=vCol.r;float dust=.55+.8*vnoise(vPos*.22-vec3(0.,uTime*.15,0.))*vnoise(vPos*.8+uTime*.1);c=vec4(uA*e*dust*(4.2*exp(-t*3.4)+.60)*uHot*soft(3.)*smoothstep(1.,8.,vDepth)*smoothstep(0.,.02,t),0.);}` })));
+  beams.position.set(X, ly, Z); K.add(beams, { fx: true, moves: true });
+  // where the light lands: asked once for every bearing, so that turning costs nothing
+  const hit = new Float32Array(RAYS * 2), o = new THREE.Vector3(K.at.x + X, K.at.y + ly, K.at.z + Z), dv = new THREE.Vector3(); for (let i = 0; i < RAYS; i++) for (let j = 0; j < 2; j++) { const a = i / RAYS * TAU, e = tilt[j]; dv.set(cos(a) * cos(e), sin(e), sin(a) * cos(e)); const t = G.world.raycast(o, dv, 60); hit[i * 2 + j] = max(3, (t < 0 ? 40 : t) - 4.5); }
+  const gold = [1, .80, .50], spots = [0, 1, 2, 3].map(() => K.light(X, ly, Z, gold, .7, 22)), lamp = K.light(X * .62, ly - 1, Z * .62, [1, .78, .46], .9, 30); K.fill(X * .3, ly, Z * .3, gold, .5);
+  // ---- the sea: a crack in the wall, and through it, however you look, the same far horizon. p.sea: bearing in degrees, height, half width, half height
+  if (p.sea) { const [deg, y, w, h] = p.sea, a = deg * Math.PI / 180, r = p.sea[4] ?? K.wall(cos(a), sin(a), y), g = soup(THREE).grid(1, 1, (u, v) => [(u - .5) * 2 * w, (v - .5) * 2 * h, 0, u, v]).build(), sea = K.mesh(g, K.mat('sea', () => gfx.gMaterial({ name: 'nave-sea', side: THREE.DoubleSide, surface: /* glsl */`
+vec3 d=-V,sd=normalize(vec3(${cos(a - (p.sun ?? .2)).toFixed(3)},.045,${sin(a - (p.sun ?? .2)).toFixed(3)}));float y=d.y,az=atan(d.z,d.x),sc=1.-dot(d,sd),wide=exp(-sc*14.);
+vec3 sky=mix(vec3(1.,.62,.22),vec3(1.,.36,.13),smoothstep(.0,.16,y));sky=mix(sky,vec3(1.,.50,.20),smoothstep(.12,.42,y));sky=mix(sky,vec3(1.,.72,.46),smoothstep(.40,.85,y));float cl=smoothstep(.50,.72,vnoise(vec3(az*6.,y*30.,uTime*.02)));sky=mix(sky,sky*vec3(.62,.50,.55),cl*.7);sky+=vec3(1.,.70,.32)*(wide*.9+smoothstep(.0026,.0008,sc)*5.);
+float k=1./max(.006,-y);vec2 q=vec2(az*k*2.6,k*1.6);float w1=vnoise(vec3(q,uTime*.7))*.6+vnoise(vec3(q*2.7,uTime*1.3))*.4,path=exp(-pow(length(d.xz/length(d.xz)-sd.xz/length(sd.xz))*7.,2.)),gl=smoothstep(.58,.78,w1);vec3 water=mix(vec3(.035,.17,.21),vec3(.55,.30,.16),exp(y*30.)*.7)+vec3(1.,.74,.38)*gl*(.12+2.6*path)*exp(y*3.);s.albedo=vec3(0.);s.rough=1.;s.emissive=(y>0.?sky*(1.+1.5*smoothstep(.08,.5,y)):water)*1.8;` }))); sea.position.set(p.sea[4] ? p.sea[5] ?? -5 : cos(a) * (r - .4), y, sin(a) * (r - .4)); sea.rotation.y = -a - Math.PI / 2; K.light(cos(a) * (r - 7), y, sin(a) * (r - 7), [1, .62, .30], 1.5, 34); K.fill(cos(a) * (r - 5), y, sin(a) * (r - 5), [1, .60, .30], 1.2); }
+  // ---- solid
+  K.post([X, yg - H * k, Z], [X, yg, Z], 6.1 * k, 4.6 * k); K.post([X, yg, Z], [X, yg + 14 * k, Z], 5.7 * k, 5.6 * k); K.ball(X, yg + 16.4 * k, Z, 3.8 * k);
+  let a = 0, sp = .42, push = 0, wait = 0; K.target(X, ly, Z, 4 * k, { hit(n) { push = min(3, push + .25 + n * .02); hot.value = 2.4; if (wait <= 0) { wait = .5; K.sound('chime-ring', .7, 1.5); } } });
+  return { update(dt, S) { // the clockwork answers a shot by running wild for a while
+    wait -= dt; push *= Math.exp(-dt * .5); a = (a + dt * (sp + push)) % TAU; hot.value += (1 + .22 * S.beat - hot.value) * min(1, dt * 2.5); lens.rotation.y = -a; beams.rotation.y = -a;
+    for (let i = 0; i < 4; i++) { const b = a + (i + .5) / 4 * TAU, u = ((b / TAU) % 1) * RAYS, j = Math.floor(u), f = u - j, w = i & 1, t = lerp(hit[(j % RAYS) * 2 + w], hit[((j + 1) % RAYS) * 2 + w], f), e = tilt[i], l = spots[i]; l.pos.set(K.at.x + X + cos(b) * cos(e) * t, K.at.y + ly + sin(e) * t, K.at.z + Z + sin(b) * cos(e) * t); l.power = .62 * hot.value * min(1, t / 9); } lamp.power = .8 * hot.value;
+  } };
+}

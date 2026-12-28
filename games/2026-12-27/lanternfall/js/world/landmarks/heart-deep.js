@@ -1,9 +1,11 @@
 // The Unlit Heart, the deep end: an ear that hears you coming, the hairs of the still well, and the teeth round the last chamber.
 import { Geo, TAU, lerp, clamp, smooth, damp, curve, berth, facing, living, solids, courtOf, HEAD } from './heart-kit.js';
 
+// Which way the gate is, so that the inner ear can keep to the other side of the room
+const gateWay = K => { const e = K.level.edges.find(e => e.kind === 'gate' && (e.a === K.zone.id || e.b === K.zone.id)); if (!e) return null; const q = (e.a === K.zone.id ? e.pts : [...e.pts].reverse())[2], x = q[0] - K.zone.pos[0], z = q[2] - K.zone.pos[2], l = Math.hypot(x, z) || 1; return [x / l, z / l]; };
 // The inner ear of the sleeper: a snail of bone with three hoops above it. Every beat runs up its keys, and so does every shot.
 export function cochlea(K, p) {
-  const { THREE, zone, look } = K, R = p.r || Math.min(13, zone.r * .49, courtOf(K) ? (zone.r - 13) / 1.7 : 99), b = berth(K, { y: p.y ?? -zone.rad[1] * .34, span: [-R * .5, 0, R * .8, R * 1.6], at: w => w - R * .50, pull: .05 }), g = facing(K, b, .05), geo = new Geo(), T = 2.75 * TAU, k = .158, r = t => R * Math.exp(-k * t), a0 = 1.95, V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const { THREE, zone, look } = K, R = p.r || Math.min(13, zone.r * .49, courtOf(K) ? (zone.r - 13) / 1.7 : 99), b = berth(K, { y: p.y ?? -zone.rad[1] * .34, span: [-R * .5, 0, R * .8, R * 1.6], at: w => w - R * .50, pull: .05, shun: p.shun && gateWay(K) }), g = facing(K, b, .05), geo = new Geo(), T = 2.75 * TAU, k = .158, r = t => R * Math.exp(-k * t), a0 = 1.95, V = (x, y, z) => new THREE.Vector3(x, y, z);
   const mid = t => { const q = r(t), a = a0 + t; return [Math.cos(a) * q, Math.sin(a) * q, R * 1.02 * (1 - q / R)]; }, tr = t => r(t) * .455 * (1 - .75 * smooth(T - .9, T, t)) * smooth(-.35, .25, t);
   // the tube, with a long window along its brow where the keys lie
   geo.grid(30, 300, (u, v) => { const t = lerp(-.3, T, v), c = mid(t), f = u * TAU, e = a0 + t, w = Math.min(Math.abs(f - 1.25), TAU - Math.abs(f - 1.25)), slot = smooth(.47, .36, w), q = tr(t) * (1 - .16 * slot + .07 * smooth(.62, .50, w) * smooth(.40, .48, w) + .016 * Math.sin(t * 23) * (1 - slot)), cf = Math.cos(f) * q, sf = Math.sin(f) * q; return [c[0] + Math.cos(e) * cf, c[1] + Math.sin(e) * cf, c[2] + sf * 1.12, slot, t, (f - 1.25) / .47, 0]; }, true);

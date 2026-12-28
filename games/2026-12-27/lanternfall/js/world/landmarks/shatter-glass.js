@@ -9,9 +9,9 @@ export function prism(K, p) {
   const glass = K.mat('prism', () => gfx.fxMaterial({ name: 'lm-prism', side: THREE.FrontSide, depthWrite: true, uniformsGLSL: 'uniform float uC,uFlare;', uniforms: { uC: C, uFlare: 0 }, head: HEAD, fragment: /* glsl */`
 vec3 n=normalize(vNrm);float nv=sat(dot(n,V)),fr=.04+.96*pow(1.-nv,4.);vec2 off=(mat3(viewMatrix)*n).xy;off=off*.13;float rot=vObj.x*-.5+vObj.y*.86;off+=vec2(.012,-.02)*(step(0.,rot)-.5)+vec2(.03,.012)*(step(0.,vObj.x*.5+vObj.y*.86)-.5);
 vec3 b=vec3(sceneAt(suv+off*.93).r,sceneAt(suv+off).g,sceneAt(suv+off*1.08).b);float m=-9.;for(int i=0;i<3;i++){float g=1.5708+float(i)*2.0944;m=max(m,-dot(vObj.xy,vec2(cos(g),sin(g))));}float e=uC*.5-m,ends=step(.7,abs(n.y*0.+vObj.z/(uC*.31)));
-float edge=smoothstep(uC*.055,0.,e)*ends,side=1.-ends;vec3 rain=spectrum(sat(.5+(vObj.y*.5+vObj.x*.35)/uC+dot(V,normalize(vNrm.zyx+vec3(.3,.8,.1)))*.35));
+float edge=smoothstep(uC*.075,0.,e)*ends,side=1.-ends;vec3 rain=spectrum(sat(.5+(vObj.y*.5+vObj.x*.35)/uC+dot(V,normalize(vNrm.zyx+vec3(.3,.8,.1)))*.35));
 float swirl=smoothstep(.62,.80,vnoise((vPos+refract(-V,n,.67)*2.5)*.28));
-c=vec4(b*vec3(.93,.97,.96)+env(vPos,n,V)*(fr*1.1+.05)+rain*((1.-side)*.075+side*(.16+.45*fr)+edge*.55+swirl*.05)*(1.+uFlare)+vec3(.85,.93,1.)*(smoothstep(uC*.016,0.,abs(rot))+smoothstep(uC*.016,0.,abs(vObj.x*.5+vObj.y*.86)))*ends*.16+vec3(1.)*edge*(.55+.15*uBeat+uFlare*.5),1.);` })); glass.uniforms.uC.value = C;
+b*=mix(vec3(1.),vec3(.62,.72,.80),ends);c=vec4(b*vec3(.93,.97,.96)+env(vPos,n,V)*(fr*1.1+.05)+rain*((1.-side)*.22+side*(.16+.45*fr)+edge*.55+swirl*.05)*(1.+uFlare)+vec3(.85,.93,1.)*(smoothstep(uC*.016,0.,abs(rot))+smoothstep(uC*.016,0.,abs(vObj.x*.5+vObj.y*.86)))*ends*.16+vec3(1.)*edge*(1.5+.35*uBeat+uFlare*.8),1.);` })); glass.uniforms.uC.value = C;
   const wedge = K.mesh(pg, glass, { fx: true }); wedge.renderOrder = 2; spinF.add(wedge);
   // the brass that carries it: a graduated ring, three claws, and struts away to the rock
   const M = new Mold(), turn = new Mold(); M.grid(96, 8, (u, v, o) => { const g = u * TAU, w = v * TAU, sq = 1 / Math.max(Math.abs(Math.cos(w)), Math.abs(Math.sin(w))) ** .8; const r0 = rho + Math.cos(w) * sq * .42; o.set(Math.cos(g) * r0, Math.sin(g) * r0, Math.sin(w) * sq * .62); }, () => [0, 0, 0], { wrap: true });

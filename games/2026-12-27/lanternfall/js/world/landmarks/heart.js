@@ -2,3 +2,6 @@
 export { veil, eye, spindle } from './heart-hubs.js';
 export { neuron, lung, nautilus } from './heart-chimes.js';
 export { cochlea, maw, cilia } from './heart-deep.js';
+export { openhand, lend } from './heart-hand.js';
+export { mended } from './heart-mended.js';
+export { ear } from './heart-ear.js';

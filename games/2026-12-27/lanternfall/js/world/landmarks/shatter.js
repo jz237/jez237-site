@@ -4,3 +4,5 @@ export { breaker } from './shatter-wave.js';
 export { sleeper } from './shatter-bones.js';
 export { prism, floats } from './shatter-glass.js';
 export { gyre, bottle, sandrose } from './shatter-eye.js';
+export { buoy } from './shatter-shore.js';
+export { castle } from './shatter-castle.js';
