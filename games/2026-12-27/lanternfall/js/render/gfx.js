@@ -2,10 +2,10 @@
 import * as THREE from '../../vendor/three.module.min.js';
 import { FULLVERT } from './glsl.js'; import * as PASS from './passes.js'; import { makeFactories } from './materials.js'; import { bakeMaterials, terrainMaterial, setBiome, lookOf } from './terrain.js'; import { locate } from '../world/zones.js'; import { noise } from '../core/noise.js';
 export const QUALITY = {
-  low: { scale: .62, cap: 1, shadow: 8, ssr: 0, ao: 0, vol: 9, volDiv: 4, tex: 256, taa: 1, blur: 0, particles: 64, props: .45 },
-  medium: { scale: .8, cap: 1.25, shadow: 14, ssr: 0, ao: 5, vol: 12, volDiv: 3, tex: 512, taa: 1, blur: 1, particles: 128, props: .7 },
-  high: { scale: 1, cap: 1.5, shadow: 20, ssr: 1, ao: 7, vol: 16, volDiv: 3, tex: 512, taa: 1, blur: 1, particles: 192, props: 1 },
-  ultra: { scale: 1, cap: 2, shadow: 28, ssr: 1, ao: 10, vol: 26, volDiv: 2, tex: 1024, taa: 1, blur: 1, particles: 256, props: 1.25 }
+  low: { scale: .62, cap: 1, shadow: 8, ssr: 0, ao: 0, vol: 9, volDiv: 4, tex: 256, taa: 1, blur: 0, particles: 64, props: .45, near: .24 },
+  medium: { scale: .8, cap: 1.25, shadow: 14, ssr: 0, ao: 5, vol: 12, volDiv: 3, tex: 512, taa: 1, blur: 1, particles: 128, props: .7, near: .13 },
+  high: { scale: 1, cap: 1.5, shadow: 20, ssr: 1, ao: 7, vol: 16, volDiv: 3, tex: 512, taa: 1, blur: 1, particles: 192, props: 1, near: .085 },
+  ultra: { scale: 1, cap: 2, shadow: 28, ssr: 1, ao: 10, vol: 26, volDiv: 2, tex: 1024, taa: 1, blur: 1, particles: 256, props: 1.25, near: .05 }
 };
 const MAXL = 128, TX = 32, TY = 18, PER = 23, V = new THREE.Vector3(), V4 = new THREE.Vector4(), M4 = new THREE.Matrix4();
 const halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; };
@@ -88,8 +88,8 @@ export class Gfx {
     const cam = this.camera, E = cam.position, L = this.lights, D = this.lightData, T = this.tileData; for (const l of L) { const d = Math.hypot(l.x - E.x, l.y - E.y, l.z - E.z); l.d = d; l.w = (l.r + l.g + l.b) * l.rad / (d * d + 30) * (d - l.rad > 260 ? 0 : 1); }
     L.sort((a, b) => b.w - a.w); const n = Math.min(MAXL, L.length); T.fill(0); const f = 1 / Math.tan(cam.fov * Math.PI / 360), ax = f / cam.aspect; let k = 0;
     for (let i = 0; i < n; i++) {
-      const l = L[i]; V.set(l.x, l.y, l.z).applyMatrix4(cam.matrixWorldInverse); const z = -V.z; if (z < -l.rad || l.w <= 0) continue; D.set([l.x, l.y, l.z, l.rad], k * 4); D.set([l.r, l.g, l.b, l.s], (MAXL + k) * 4);
-      let x0 = 0, x1 = TX - 1, y0 = 0, y1 = TY - 1; if (z > l.rad * 1.02) { const near = Math.max(z - l.rad, .3), e = (c, s) => [Math.min((c - l.rad) * s / near, (c - l.rad) * s / (z + l.rad)), Math.max((c + l.rad) * s / near, (c + l.rad) * s / (z + l.rad))]; const [a, b] = e(V.x, ax), [c, d] = e(V.y, f); if (b < -1 || a > 1 || d < -1 || c > 1) { k++; continue; } x0 = Math.max(0, Math.floor((a * .5 + .5) * TX)); x1 = Math.min(TX - 1, Math.floor((b * .5 + .5) * TX)); y0 = Math.max(0, Math.floor((c * .5 + .5) * TY)); y1 = Math.min(TY - 1, Math.floor((d * .5 + .5) * TY)); }
+      const l = L[i]; V.set(l.x, l.y, l.z).applyMatrix4(cam.matrixWorldInverse); const z = -V.z; if (z < -l.rad || l.w <= 0) continue; { let j = k * 4; D[j] = l.x; D[j + 1] = l.y; D[j + 2] = l.z; D[j + 3] = l.rad; j += MAXL * 4; D[j] = l.r; D[j + 1] = l.g; D[j + 2] = l.b; D[j + 3] = l.s; }
+      let x0 = 0, x1 = TX - 1, y0 = 0, y1 = TY - 1; if (z > l.rad * 1.02) { const R = l.rad, p = 1 / Math.max(z - R, .3), q = 1 / (z + R), a = (V.x - R) * ax * (V.x < R ? p : q), b = (V.x + R) * ax * (V.x > -R ? p : q), c = (V.y - R) * f * (V.y < R ? p : q), d = (V.y + R) * f * (V.y > -R ? p : q); if (b < -1 || a > 1 || d < -1 || c > 1) { k++; continue; } x0 = Math.max(0, Math.floor((a * .5 + .5) * TX)); x1 = Math.min(TX - 1, Math.floor((b * .5 + .5) * TX)); y0 = Math.max(0, Math.floor((c * .5 + .5) * TY)); y1 = Math.min(TY - 1, Math.floor((d * .5 + .5) * TY)); }
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const t = y * TX + x, c = T[t]; if (c < PER) { T[t] = c + 1; T[t + TX * TY * (c + 1)] = k; } } k++;
     }
     this.U.uLightN.value = Math.min(k, 72); this.U.tLights.value.needsUpdate = this.U.tTiles.value.needsUpdate = true; this.stats = { lights: k };

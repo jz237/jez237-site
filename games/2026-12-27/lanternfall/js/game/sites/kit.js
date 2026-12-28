@@ -146,8 +146,10 @@ export function siteKit(G) {
     say(text, sub, tone = 'info', time) { G.events.emit('toast', { text, sub, tone, time }); },
     // Is anything awake and in sight of the ship? (the autopilot fights first and solves puzzles after)
     foe(r = 60) { for (const e of G.enemies.list || []) if (e.alive && e.awake && e.see && e.pos.distanceTo(G.player.pos) < r) return true; return false; },
-    // Open air, clear of the liquid. `deep` allows water
-    dry(p, room = 4, over = 4) { const L = G.level.liquid; return G.world.sd(p.x, p.y, p.z) > room && (!L || p.y > L.y + over); },
+    // Open air, clear of rock, landmarks and the liquid
+    dry(p, room = 4, over = 4) { const L = G.level.liquid; return G.world.air(p.x, p.y, p.z) > room && (!L || p.y > L.y + over); },
+    // Room for a ball of r metres among everything solid that stands here now, plants and machines too
+    free(p, r) { A.copy(p); G.solid(A, r, B.set(0, 0, 0)); return A.distanceToSquared(p) < 1e-6; },
     aim(t) { A.copy(t).sub(G.player.pos); const d = A.length(); return d < .5 ? 0 : Math.acos(clamp(A.dot(G.player.fwd) / d, -1, 1)); }
   };
   return K;

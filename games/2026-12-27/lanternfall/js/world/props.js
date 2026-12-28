@@ -2,7 +2,7 @@
 import { Batch } from './props-batch.js'; import { Scatter } from './props-scatter.js'; import { Liquid } from './props-liquid.js'; import { SetPieces } from './props-set.js';
 export function createProps(G) {
   const scatter = new Scatter(G), liquid = new Liquid(G), sets = new SetPieces(G); let level = null;
-  G.gfx.preRender.push(() => { if (!level) return; if (G.level !== level) { api.reset(); return; } const cam = G.gfx.camera; cam.updateMatrixWorld(); Batch.view(cam, G.world.sight); scatter.render(cam); sets.render(cam); });
+  G.gfx.preRender.push(() => { if (!level) return; if (G.level !== level) { api.reset(); return; } const cam = G.gfx.camera; cam.updateMatrixWorld(); Batch.view(cam, G.world.sight, G.gfx.q.near); scatter.render(cam); sets.render(cam); });
   G.events.on('carve', e => { if (level) { scatter.carved(e); liquid.carved(e); } });
   const api = {
     scatter, liquid, sets,

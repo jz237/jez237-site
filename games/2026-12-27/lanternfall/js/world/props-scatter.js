@@ -1,7 +1,7 @@
 // What grows in each hollow: where it may stand, how big it gets, which pieces light the room, and what happens when you shoot, ram or undermine it.
 import * as THREE from '../../vendor/three.module.min.js';
 import { rng, clamp } from '../core/noise.js';
-import { shape } from './props-geo.js';
+import { shape, shapeFar } from './props-geo.js';
 import { crystalMaterial, floraMaterial, artifactMaterial, hotMaterial, plumeMaterial, roomed } from './props-mats.js'; import { locate } from './zones.js';
 import { Batch, inView } from './props-batch.js';
 import { LOOK } from './deep/index.js';
@@ -47,7 +47,7 @@ export class Scatter {
     const g = this.G.gfx, make = { gem: () => crystalMaterial(g, 'gem'), ice: () => crystalMaterial(g, 'ice'), glass: () => crystalMaterial(g, 'glass'), sea: () => floraMaterial(g, 'sea', this.ship), frost: () => floraMaterial(g, 'frost', this.ship), brass: () => artifactMaterial(g, { name: 'brass', base: [.72, .45, .17], patina: [.07, .22, .19], age: .75 }), gold: () => artifactMaterial(g, { name: 'gold', base: [1, .66, .26], patina: [.16, .09, .05], age: .15 }), iron: () => artifactMaterial(g, { name: 'iron', base: [.30, .26, .24], patina: [.16, .07, .035], age: .7, stone: [.05, .046, .05] }), hot: () => hotMaterial(g), plume: () => plumeMaterial(g) };
     if (!this.mats[id] && !make[id]) { console.warn('no growing material called ' + id); id = 'gem'; } const m = this.mats[id] ||= roomed(g, make[id]()); m.uniforms.uRock?.value.setRGB(...this.level.palette.rockA); return m;
   }
-  batch(k, seed, m, far) { const id = k + seed + m; let b = this.batches.get(id); if (!b) { const plume = k === 'plume'; b = new Batch(plume ? this.G.gfx.fScene : this.G.gfx.gScene, plume ? plumeGeo() : shape(k, seed), this.mat(m), 48, far || 165); this.batches.set(id, b); } return b; }
+  batch(k, seed, m, far) { const id = k + seed + m; let b = this.batches.get(id); if (!b) { const plume = k === 'plume'; b = new Batch(plume ? this.G.gfx.fScene : this.G.gfx.gScene, plume ? plumeGeo() : shape(k, seed), this.mat(m), 48, far || 165, plume ? null : shapeFar(k, seed)); this.batches.set(id, b); } return b; }
   load(level) {
     const G = this.G, W = G.world, P = W.points, r = rng(level.seed ^ 0xC0FFEE), eco = ECO[level.sculpt] || LOOK[level.sculpt]?.eco || ECO.geode, dens = clamp(G.gfx.q.props ?? 1, .3, 1.3), pal = level.palette; this.level = level;
     this.colA.setRGB(...pal.glow); this.colB.setRGB(...pal.glow2); for (const id in this.mats) this.mat(id);

@@ -6,18 +6,20 @@ const V = new THREE.Vector3(), W = new THREE.Vector3(), N = new THREE.Vector3(),
 export const R = 8.2, HOLD = 32; // metres, and seconds of holding
 export function createSiege(G, D, c, i, { rnd, threat }) {
   const K = siteKit(G), P = G.player, pos = c.pos.clone(), hue = new THREE.Color(...(i % 2 ? G.level.palette.glow2 : G.level.palette.glow)); K.warm();
+  const crowd = threat * (G.save.settings.difficulty === 2 ? .75 : 1); // the pilot cannot leave the song: on the hardest setting its crowds are no larger than on the middle one
   let prog = 0, size = 0, on = false, inside = 0, was = false, pulseT = 9, thirds = 0, track = [], leg = 0, legT = 0, wait = 0, dir = 1, loop = null, told = 0, outT = 0, spin = 0, moteT = 0, strength = 0;
   // A slow way round the chime through open air: roomy points, each in plain view of the last, never through the chime itself
   const past = (a, b) => { W.subVectors(b, a); const t = clamp(V.subVectors(c.pos, a).dot(W) / Math.max(W.lengthSq(), .01)); return V.copy(a).addScaledVector(W, t).distanceTo(c.pos); };
   function lay() {
-    let cand = []; for (const room of [6.8, 5, 3.4]) { cand = []; for (let k = 0; k < 90; k++) { const a = rnd() * 6.283, y = (rnd() - .5) * 1.1, d = 14.5 + rnd() * Math.max(4, c.r * .75 - 12), p = new THREE.Vector3(c.pos.x + Math.cos(a) * d, c.pos.y + y * d * .7, c.pos.z + Math.sin(a) * d); if (K.dry(p, room, 7) && G.world.clear(c.pos, p, .5)) cand.push(p); } if (cand.length > 7) break; }
+    const Lq = G.level.liquid, wet = Lq?.kind === 'water' && c.pos.y < Lq.y + 10 ? -99 : 7; // a drowned chime sings under water too
+    let cand = [], tight = 9; for (const room of [6.8, 5, 3.4]) { cand = []; tight = room; for (let k = 0; k < 90; k++) { const a = rnd() * 6.283, y = (rnd() - .5) * 1.1, d = 14.5 + rnd() * Math.max(4, c.r * .75 - 12), p = new THREE.Vector3(c.pos.x + Math.cos(a) * d, c.pos.y + y * d * .7, c.pos.z + Math.sin(a) * d); if (K.dry(p, room, wet) && K.free(p, 3) && G.world.clear(c.pos, p, .5, true)) cand.push(p); } if (cand.length > 7) break; }
     if (!cand.length) cand.push(G.world.freeSpot(c.pos, c.r * .7, 5, rnd)); cand.sort((a, b) => a.distanceTo(P.pos) - b.distanceTo(P.pos)); track = [cand.shift()];
-    while (track.length < 8) { const from = track[track.length - 1]; let best = null, bs = 0; for (const p of cand) { const d = p.distanceTo(from); if (d < 8 || d > 26 || past(from, p) < 11.5) continue; let far = 40; for (const q of track) far = Math.min(far, q.distanceTo(p)); if (far > bs && G.world.clear(from, p, 4.2)) { bs = far; best = p; } } if (!best || bs < 6) break; track.push(best); }
+    while (track.length < 8) { const from = track[track.length - 1]; let best = null, bs = 0; for (const pad of [Math.min(4.2, tight), 2.8]) { if (best) break; for (const p of cand) { const d = p.distanceTo(from); if (d < 8 || d > 26 || past(from, p) < 11.5) continue; let far = 40; for (const q of track) far = Math.min(far, q.distanceTo(p)); if (far > bs && G.world.clear(from, p, pad, true)) { bs = far; best = p; } } } if (!best || bs < 6) break; track.push(best); }
   }
   // The song rings out: shots go out, the choir is thrown back, and the next of them hear it
   function pulse(n) {
     pulseT = 0; G.audio.play('siege-pulse', { pos, gain: 1, rate: 1 + n * .12 }); G.gfx.shock(pos, 52, .06, .9); G.gfx.wave(pos, C.copy(hue).lerp(GOLD, .4), { speed: 48, life: 2.2, strength: 1.1 }); G.fx.ring(pos, UP, hue, 26, .9); G.fx.burst(pos, GOLD, 40, 24, { radius: size * R, size: .07 }); G.weapons.kit.wipeShots(pos, 27); G.weapons.kit.splash(pos, 25, 70, 'song', 9); P.shake(.22);
-    c.wave.push(...D.muster(pos, c.r * .8, (n === 1 ? 2.8 : 3.6) * threat, true)); K.say(n === 1 ? 'The song is a third grown' : 'Nearly a whole note', n === 1 ? 'More of the choir has heard it.' : 'One last crowd is coming. Stay in the light.', 'warn', 3.2);
+    c.wave.push(...D.muster(pos, c.r * .8, (n === 1 ? 2.8 : 3.6) * crowd, true)); K.say(n === 1 ? 'The song is a third grown' : 'Nearly a whole note', n === 1 ? 'More of the choir has heard it.' : 'One last crowd is coming. Stay in the light.', 'warn', 3.2);
   }
   function finish() {
     G.audio.play('siege-done', { pos }); loop?.stop(.6); loop = null; G.weapons.kit.wipeShots(pos, 60); G.weapons.kit.splash(pos, 48, 120, 'song', 14); G.gfx.shock(pos, 80, .08, 1.3); G.fx.burst(pos, WHITE, 90, 34, { radius: 4, life: 1.6 }); G.fx.flash(pos, GOLD, 900, 60, .9); P.shake(.3);
@@ -49,8 +51,8 @@ export function createSiege(G, D, c, i, { rnd, threat }) {
       G.gfx.addLight(pos, C, (90 + 190 * prog + 70 * beat) * (.45 + .55 * inside) * strength, 30, true); loop?.set({ pos, gain: (.35 + .45 * prog) * (.5 + .5 * inside), rate: .9 + prog * .35 });
       if ((moteT -= dt) <= 0) { moteT = .09; V.set(rnd() - .5, rnd() - .5, rnd() - .5).normalize().multiplyScalar(rr * .97).add(pos); G.fx.burst(V, C, 1, 1.5, { life: 1.6, grav: -.15, size: .05 }); }
     },
-    // After a death the song has sunk to its last whole third and waits where it was
-    retry() { if (on) { prog = thirds / 3; outT = -6; wait = 3; } },
+    // After a death the song has sunk to its last whole third and waits where it was. It rings once as the ship comes back, so the crowd that won is not all still there
+    retry() { if (on) { prog = thirds / 3; outT = -6; wait = 3; pulseT = 0; G.audio.play('siege-pulse', { pos, gain: 1 }); G.fx.ring(pos, UP, hue, 26, .9); G.weapons.kit.splash(pos, 45, 80, 'song', 12); } },
     dispose() { loop?.stop(.2); loop = null; K.drop(S); },
     bot() { if (!on) return null; return { goal: pos, only: true, peace: P.pos.distanceTo(pos) > R * .75 }; }
   };

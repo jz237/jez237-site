@@ -26,7 +26,7 @@ export class Auger extends Boss {
   }
   place(level) {
     this.G.world.setProtect?.(level.protect); this.exitP = V3(...level.exitGate.pos); this.mode = 'asleep'; this.modeT = 0; this.speed = 0; this.heat = .15; this.open = 0; this.openTo = 0; this.spin = 0; this.spinA = 0; this.carveT = 0; this.passes = 0; this.touchT = 0; this.live = NS; this.next = 2; this.ember = 0; this.lastDir = V3(); this.meshes(false); for (const u of [this.matB, this.matV, this.matJ, this.matH, this.matB2]) { u.uniforms.uGone.value = 0; u.uniforms.uHeat.value = .1; }
-    this.vents = VENTS.map((s, i) => { const p = this.part(8.6, 4.9, { scale: () => this.vent() }); p.seg = s; p.i = i; return p; }); this.heart = this.part(33, 5.2, { scale: () => this.mode === 'stall' ? 1 : .5 }); this.pos.copy(this.C).add(A.set(0, -400, 0)); this.spine.reset(this.pos, this.dir);
+    this.vents = VENTS.map((s, i) => { const p = this.part(8.6, 4.9, { scale: () => this.vent() }); p.seg = s; p.i = i; return p; }); this.heart = this.part(29, 5.2, { scale: () => this.mode === 'stall' ? 1 : .5 }); this.pos.copy(this.C).add(A.set(0, -400, 0)); this.spine.reset(this.pos, this.dir);
   }
   vent() { return this.mode === 'stall' ? 1 : .42; }
   meshes(on) { this.segs.visible = this.grille.visible = this.jaws.visible = this.cutter.visible = this.heartM.visible = on; this.hidden = !on; }

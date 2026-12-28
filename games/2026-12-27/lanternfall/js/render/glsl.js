@@ -3,6 +3,9 @@ export const COMMON = /* glsl */`
 precision highp float; precision highp int; precision highp sampler3D; precision highp sampler2DArray; precision highp usampler2D;
 #define PI 3.14159265
 float sat(float v){return clamp(v,0.,1.);} vec3 sat3(vec3 v){return clamp(v,0.,1.);}
+// pow of a negative number is undefined, and some phones answer NaN, which bloom then spreads over the picture: every pow here is of the size of a number
+float powA(float a,float b){return pow(abs(a),b);} vec2 powA(vec2 a,vec2 b){return pow(abs(a),b);} vec3 powA(vec3 a,vec3 b){return pow(abs(a),b);} vec4 powA(vec4 a,vec4 b){return pow(abs(a),b);}
+#define pow(a,b) powA(a,b)
 float h11(float p){p=fract(p*.1031);p*=p+33.33;p*=p+p;return fract(p);}
 float h12(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float h13(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}

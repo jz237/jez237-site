@@ -1,5 +1,5 @@
 // What the camera could possibly see past the rock. Sight spreads outward from the eye through a coarse grid of the cave's air, each cell taking its share from the ones
-// nearer the eye, so whole rooms behind rock are never sent to the card. It errs towards seeing: the faintest share still counts, things get a cell of margin all round, and everything is drawn when the eye itself is in rock.
+// nearer the eye, so whole rooms behind rock are never sent to the card. It errs towards seeing: the faintest share still counts, things get a cell of margin all round, the open cells next to the eye count as the eye (it may be peering round an edge), and everything is drawn when the eye itself is in rock.
 // Tried against 1.2 million rays through the eight hollows: at .03 nothing in plain view was left out, at .06 a few points were.
 const STEP = 4, FAINT = .015; // voxels to a cell; the least share of sight that still counts
 export class Sight {
@@ -22,7 +22,7 @@ export class Sight {
     const at = ex + X * (ey + n[1] * ez); if (at === this.at) return; this.at = at; if (this.all = !air[at]) return; v.fill(0); v[at] = 1; const m0 = this.mips[0], D = m0.d; D.fill(0); (this.own ||= new Uint8Array(this.mips[3].d.length)).fill(0); let count = 0;
     for (let sz = 1; sz >= -1; sz -= 2) for (let sy = 1; sy >= -1; sy -= 2) for (let sx = 1; sx >= -1; sx -= 2)
       for (let z = sz > 0 ? ez : ez - 1, dz = Math.abs(z - ez); z >= 0 && z < n[2]; z += sz, dz++) for (let y = sy > 0 ? ey : ey - 1, dy = Math.abs(y - ey); y >= 0 && y < n[1]; y += sy, dy++) { let q = X * y + XY * z + (sx > 0 ? ex : ex - 1); for (let x = sx > 0 ? ex : ex - 1, dx = Math.abs(x - ex); x >= 0 && x < X; x += sx, dx++, q += sx) {
-        if (!air[q]) continue; const t = dx + dy + dz; let w = 1; if (t) { w = 0; if (dx) w += dx * v[q - sx]; if (dy) w += dy * v[q - sy * X]; if (dz) w += dz * v[q - sz * XY]; if (w <= 0) continue; v[q] = w /= t; } if (w < FAINT) continue; count++; { const c = this.own, m = this.mips[3].n; c[(x >> 3) + m[0] * ((y >> 3) + m[1] * (z >> 3))] = 1; }
+        if (!air[q]) continue; const t = dx + dy + dz; let w = 1; if (dx < 2 && dy < 2 && dz < 2) v[q] = 1; else { w = 0; if (dx) w += dx * v[q - sx]; if (dy) w += dy * v[q - sy * X]; if (dz) w += dz * v[q - sz * XY]; if (w <= 0) continue; v[q] = w /= t; } if (w < FAINT) continue; count++; { const c = this.own, m = this.mips[3].n; c[(x >> 3) + m[0] * ((y >> 3) + m[1] * (z >> 3))] = 1; }
         for (let k = z > 0 ? -1 : 0; k < 2 && z + k < n[2]; k++) for (let j = y > 0 ? -1 : 0; j < 2 && y + j < n[1]; j++) { const c = q + j * X + k * XY; if (x > 0) D[c - 1] = 1; D[c] = 1; if (x < X - 1) D[c + 1] = 1; }
       } }
     this.count = count; for (let l = 1; l < this.mips.length; l++) { const a = this.mips[l - 1], b = this.mips[l]; b.d.fill(0); let q = 0; for (let z = 0; z < a.n[2]; z++) for (let y = 0; y < a.n[1]; y++) for (let x = 0; x < a.n[0]; x++, q++) if (a.d[q]) b.d[(x >> 1) + b.n[0] * ((y >> 1) + b.n[1] * (z >> 1))] = 1; }

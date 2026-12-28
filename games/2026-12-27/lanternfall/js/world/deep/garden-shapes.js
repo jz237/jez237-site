@@ -4,7 +4,7 @@
 // colour = (how freely it sways, shade, a random number per part). Zones: 0 root, 1 leaf, 2 petal, 3 fungus cap, 4 lit flesh, 5 bead of light, 6 wet stone; +10 means "this one opens".
 import * as THREE from '../../../vendor/three.module.min.js';
 import { rng } from '../../core/noise.js';
-import { Shape } from '../props-geo.js'; // only used inside functions: the two files import each other
+import { Shape, less } from '../props-geo.js'; // only used inside functions: the two files import each other
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2, UP = V(0, 1, 0), clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, smooth = (a, b, v) => { v = clamp((v - a) / (b - a)); return v * v * (3 - 2 * v); };
 // a turned form. prof: [[radius, y], ...]; down = the profile runs from the top to the bottom
 const turn = (s, prof, sides, { down = false, bend, wob, zone = 0, a0 = 0, a1 = 1, sway = 0, k = 0, shade = 1 } = {}) => {
@@ -15,16 +15,16 @@ const turn = (s, prof, sides, { down = false, bend, wob, zone = 0, a0 = 0, a1 = 
 };
 // a sheet that moves between two forms: shut and wide. F(u, v, open) -> Vector3
 const unfold = (s, nu, nv, F, { zone = 2, k = 0, sway = () => 0, flip = false } = {}) => {
-  const N = (u, v, o) => { const e = 2e-3, a = F(u + e, v, o).sub(F(u - e, v, o)), b = F(u, v + e, o).sub(F(u, v - e, o)), n = a.cross(b); if (n.lengthSq() < 1e-18) n.set(0, 1, 0); return flip ? n.normalize().negate() : n.normalize(); }, G = [];
-  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const u = i / nu, v = j / nv, q = F(u, v, 1), m = N(u, clamp(v, .004, .996), 1); G.push([F(u, v, 0), N(u, clamp(v, .004, .996), 0), u, v, [q.x, q.y, q.z, v], [m.x, m.y, m.z, zone + 10], [sway(v), 1, k]]); }
-  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = i + j * (nu + 1), b = a + 1, c = a + nu + 2, d = a + nu + 1; for (const q of flip ? [a, c, b, a, d, c] : [a, b, c, a, c, d]) s.v(...G[q]); }
+  const N = (u, v, o) => { const e = 2e-3, a = F(u + e, v, o).sub(F(u - e, v, o)), b = F(u, v + e, o).sub(F(u, v - e, o)), n = a.cross(b); if (n.lengthSq() < 1e-18) n.set(0, 1, 0); return flip ? n.normalize().negate() : n.normalize(); }, from = s.i.length; nu = less(nu, 3); nv = less(nv, 4);
+  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const u = i / nu, v = j / nv, q = F(u, v, 1), m = N(u, clamp(v, .004, .996), 1); s.v(F(u, v, 0), N(u, clamp(v, .004, .996), 0), u, v, [q.x, q.y, q.z, v], [m.x, m.y, m.z, zone + 10], [sway(v), 1, k]); }
+  s.knit(from, nu, nv, flip);
 };
 // a lily pad: a dished leaf with one cut and a rolled rim, lying in its own plane round c
 const pad = (s, c, R, { cut = 0, k = 0, tilt = V(0, 1, 0), nu = 22, nv = 5, rim = .10, sway = .2, wave = .03 } = {}) => {
   const Q = new THREE.Quaternion().setFromUnitVectors(UP, tilt.clone().normalize()); s.grid(nu, nv, (u, v) => { const gap = .16 + .16 * v, a = -(cut + gap + u * (TAU - gap * 2)), r = v * R * (1 + .05 * Math.sin(a * 5 + k * 9) * v), y = R * (rim * Math.pow(v, 7) - .07 * v * (1 - v) + wave * Math.sin(a * 4 + k * 20) * v * v); return { p: V(Math.cos(a) * r, y, Math.sin(a) * r).applyQuaternion(Q).add(c), a: [c.x, c.y, c.z, v], b: [0, 1, 0, 1], c: [sway * (.4 + .6 * v), 1, k], fall: tilt }; });
 };
 const stalk = (s, pts, r, k, zone = 0, sway = 0) => { s.seg = zone ? 4 : 7; s.tube(pts, r, 5, { ab: v => ({ a: [pts[0].x, pts[0].y, pts[0].z, v], b: [0, 1, 0, zone], c: [sway * v, .8, k] }) }); s.seg = 0; };
-const bead = (s, c, r, k, { open, sway = 0 } = {}) => { const o = new Shape(); turn(o, [[.001, -r], [r * .75, -r * .62], [r, 0], [r * .7, r * .7], [.001, r * 1.15]], 6, { zone: 5, k, sway }); for (let i = 0, j = 0; i < o.p.length; i += 3, j += 4) { const x = o.p[i], y = o.p[i + 1], z = o.p[i + 2], n = V(o.n[i], o.n[i + 1], o.n[i + 2]), O = open || c; s.v(V(x + c.x, y + c.y, z + c.z), n, 0, o.a[j + 3], open ? [x + O.x, y + O.y, z + O.z, o.a[j + 3]] : [c.x, c.y, c.z, o.a[j + 3]], open ? [n.x, n.y, n.z, 15] : [0, 1, 0, 5], [sway, 1, k]); } };
+const bead = (s, c, r, k, { open, sway = 0 } = {}) => { const o = new Shape(); turn(o, [[.001, -r], [r * .75, -r * .62], [r, 0], [r * .7, r * .7], [.001, r * 1.15]], 6, { zone: 5, k, sway }); const I0 = s.i.length, N0 = s.p.length / 3; for (let i = 0, j = 0; i < o.p.length; i += 3, j += 4) { const x = o.p[i], y = o.p[i + 1], z = o.p[i + 2], n = V(o.n[i], o.n[i + 1], o.n[i + 2]), O = open || c; s.v(V(x + c.x, y + c.y, z + c.z), n, 0, o.a[j + 3], open ? [x + O.x, y + O.y, z + O.z, o.a[j + 3]] : [c.x, c.y, c.z, o.a[j + 3]], open ? [n.x, n.y, n.z, 15] : [0, 1, 0, 5], [sway, 1, k]); } s.i.length = I0; for (const q of o.i) s.i.push(N0 + q); };
 // one rose fungus: swollen stem, a skirt, lit gills and a freckled cap
 const rose = (r, h, R, k, fat = 1, d = 1) => { // d: how finely it is turned
   const N = n => Math.round(n * d), s = new Shape(), w = .16 * R * fat + .012, b = V(r.range(-.10, .10) * h, 0, r.range(-.10, .10) * h), bend = y => { const t = clamp(y / h); return [b.x * t * t, b.z * t * t]; }, lob = r() * 9, wob = a => 1 + .05 * Math.sin(a * 3 + lob) + .035 * Math.sin(a * 7 + lob * 2);

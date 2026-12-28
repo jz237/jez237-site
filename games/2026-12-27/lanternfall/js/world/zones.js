@@ -21,13 +21,19 @@ export function compileZones(spec, nodes) {
 }
 // Stone and hollows a room asks for by hand, in metres from its own middle
 export function roomPrims(spec, nodes) { const out = []; for (const id in spec.rooms || {}) { const N = nodes[id], R = spec.rooms[id]; if (!N || !R) continue; for (const [list, solid] of [[R.solids, 1], [R.carves, 0]]) for (const p of list || []) { const q = { rough: solid ? 1 : 0, ...p }; if (solid) q.solid = 1; for (const k of ['a', 'b', 'c']) if (p[k]) q[k] = add(N.pos, p[k]); out.push(q); } } return out; }
+// The same room turned about its middle by an angle (as rotation.y turns): stone, light and landmark together. A fathom turns its first and last rooms so that what was laid out for the view along the way still is
+export function turned(R, a) {
+  const c = Math.cos(a), s = Math.sin(a), rot = v => v && [v[0] * c + v[2] * s, v[1], v[2] * c - v[0] * s], deg = a * 180 / Math.PI, prim = p => ({ ...p, ...(p.c && { c: rot(p.c), yaw: (p.yaw || 0) + a }), ...(p.a && { a: rot(p.a), b: rot(p.b) }) });
+  return { ...R, ...(R.solids && { solids: R.solids.map(prim) }), ...(R.carves && { carves: R.carves.map(prim) }), ...(R.light && { light: [].concat(R.light).map(l => ({ ...l, ...(l.at && { at: rot(l.at) }), ...(l.dir && { dir: rot(l.dir) }) })) }),
+    ...(R.landmark && { landmark: [].concat(R.landmark).map(l => typeof l === 'string' ? l : { ...l, ...(l.at && { at: rot(l.at) }), ...(l.yaw != null && { yaw: l.yaw + deg }), ...(l.sky != null && { sky: l.sky - deg }), ...(l.sea && { sea: [l.sea[0] - deg, ...l.sea.slice(1)] }) }) }) };
+}
 // Metres outside the ellipsoid of a zone (negative inside)
 export function outside(z, x, y, w) { const a = x - z.pos[0], b = y - z.pos[1], c = w - z.pos[2], r = z.rad; if (z.boxy) { const i = Math.abs(a) - r[0] + 6, j = Math.abs(b) - r[1] + 6, k = Math.abs(c) - r[2] + 6; return Math.hypot(Math.max(i, 0), Math.max(j, 0), Math.max(k, 0)) + Math.min(Math.max(i, j, k), 0) - 6; } const p = a / r[0], q = b / r[1], s = c / r[2], k0 = Math.sqrt(p * p + q * q + s * s), k1 = Math.sqrt((p / r[0]) ** 2 + (q / r[1]) ** 2 + (s / r[2]) ** 2); return k1 < 1e-9 ? -z.r : k0 * (k0 - 1) / k1; }
 const O = { i: -1, w: 0 };
-// Which zone a point belongs to and how much (0..1). It fades to nothing at the border between two rooms, so they never have to be mixed with each other. Returns a shared object.
+// Which zone a point belongs to and how much (0..1). It fades to nothing at the border between two rooms, with a little bare strip between them (one triangle of rock must never span two rooms), so they never have to be mixed with each other. Returns a shared object.
 export function locate(zones, x, y, z, out = O) {
-  let a = 1e9, b = 1e9, i = -1, between = -1; for (let k = 0; k < zones.length; k++) { const q = zones[k]; if (q.between) { between = k; continue; } const m = Math.max(q.rad[0], q.rad[1], q.rad[2]) + 30, dx = x - q.pos[0], dy = y - q.pos[1], dz = z - q.pos[2]; if (dx * dx + dy * dy + dz * dz > m * m) continue; const d = outside(q, x, y, z); if (d < a) { b = a; a = d; i = k; } else if (d < b) b = d; }
-  let w = i < 0 ? 0 : (1 - smooth(5, 16, a)) * clamp((b - a) / 7); if (between >= 0 && a > 16) { i = between; w = i < 0 ? 0 : smooth(16, 24, a); } out.i = w > 0 ? i : i < 0 ? 0 : i; out.w = w; return out;
+  let a = 1e9, b = 1e9, i = -1, between = -1; for (let k = 0; k < zones.length; k++) { const q = zones[k]; if (q.between) { between = k; continue; } const m = (q.boxy ? Math.hypot(q.rad[0], q.rad[1], q.rad[2]) : Math.max(q.rad[0], q.rad[1], q.rad[2])) + 30, dx = x - q.pos[0], dy = y - q.pos[1], dz = z - q.pos[2]; if (dx * dx + dy * dy + dz * dz > m * m) continue; const d = outside(q, x, y, z); if (d < a) { b = a; a = d; i = k; } else if (d < b) b = d; }
+  let w = i < 0 ? 0 : (1 - smooth(5, 16, a)) * clamp((b - a - 3) / 6); if (between >= 0 && a > 16) { i = between; w = i < 0 ? 0 : smooth(16, 24, a); } out.i = w > 0 ? i : i < 0 ? 0 : i; out.w = w; return out;
 }
 // Fathoms: dresses the rooms of a random graph in the characters of the hollow they borrow from. A room gets one that was made for the same kind of place, and now and
 // then another room's stone, so that no two depths are alike. Uses its own dice: the graph itself must not change.

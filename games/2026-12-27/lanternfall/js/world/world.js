@@ -33,10 +33,12 @@ export class World {
   // Metres to rock at a point (negative inside rock)
   sd(x, y, z) { return this.field ? this.field.sample(x, y, z) : 1e3; }
   normal(p, out = new THREE.Vector3()) { const h = this.level.vox * .8, f = this.field; out.set(f.sample(p.x + h, p.y, p.z) - f.sample(p.x - h, p.y, p.z), f.sample(p.x, p.y + h, p.z) - f.sample(p.x, p.y - h, p.z), f.sample(p.x, p.y, p.z + h) - f.sample(p.x, p.y, p.z - h)); return out.lengthSq() < 1e-9 ? out.set(0, 1, 0) : out.normalize(); }
-  // Sphere-traces a ray. Returns the distance travelled, or -1 when nothing was hit within max. `pad` is the ray's thickness.
-  raycast(o, d, max = 400, pad = 0) { let t = 0; for (let i = 0; i < 160 && t < max; i++) { const s = this.field.sample(o.x + d.x * t, o.y + d.y * t, o.z + d.z * t) - pad; if (s < .06) return t; t += Math.max(s * .9, .08); } return -1; }
+  // The same, but landmarks count too (landmarks.js sets `things`): for whatever must be reached, seen or hit
+  air(x, y, z) { const s = this.sd(x, y, z); return this.things ? Math.min(s, this.things(x, y, z)) : s; }
+  // Sphere-traces a ray. Returns the distance travelled, or -1 when nothing was hit within max. `pad` is the ray's thickness; `all` counts landmarks as well as rock.
+  raycast(o, d, max = 400, pad = 0, all = false) { let t = 0; for (let i = 0; i < 160 && t < max; i++) { const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t, s = (all ? this.air(x, y, z) : this.field.sample(x, y, z)) - pad; if (s < .06) return t; t += Math.max(s * .9, .08); } return -1; }
   // True when nothing solid lies between two points
-  clear(a, b, pad = 0) { T.subVectors(b, a); const L = T.length(); if (L < .01) return true; T.multiplyScalar(1 / L); return this.raycast(a, T, L, pad) < 0; }
+  clear(a, b, pad = 0, all = false) { T.subVectors(b, a); const L = T.length(); if (L < .01) return true; T.multiplyScalar(1 / L); return this.raycast(a, T, L, pad, all) < 0; }
   // Pushes a sphere out of the rock. Returns how deep it was (0 = no contact); `n` receives the surface normal.
   collide(p, r, n = T) { const s = this.field.sample(p.x, p.y, p.z); if (s >= r) return 0; this.normal(p, n); p.addScaledVector(n, r - s); return r - s; }
   // Blasts a hole. opts: heat 0..1 (how brightly the new rock glows), rough. Returns cubic metres removed.
@@ -71,7 +73,7 @@ export class World {
     push(A.e, A.i, first); for (const c of chain) push(c.e, c.e.a === c.u ? 0 : c.e.pts.length - 1, c.id);
     if (end === B.e.a) for (let i = 0; i <= B.i; i++) out.push(V(B.e.pts[i])); else for (let i = B.e.pts.length - 1; i >= B.i; i--) out.push(V(B.e.pts[i])); out.push(to.clone()); return out;
   }
-  // A free spot near a point with at least `room` metres to the nearest rock
-  freeSpot(c, spread, room = 5, rand = Math.random) { const p = new THREE.Vector3(); for (let i = 0; i < 40; i++) { p.set(c.x + (rand() * 2 - 1) * spread, c.y + (rand() * 2 - 1) * spread * .7, c.z + (rand() * 2 - 1) * spread); if (this.sd(p.x, p.y, p.z) > room) return p; } return p.copy(c); }
+  // A free spot near a point with at least `room` metres to the nearest rock or landmark
+  freeSpot(c, spread, room = 5, rand = Math.random) { const p = new THREE.Vector3(); for (let i = 0; i < 40; i++) { p.set(c.x + (rand() * 2 - 1) * spread, c.y + (rand() * 2 - 1) * spread * .7, c.z + (rand() * 2 - 1) * spread); if (this.sd(p.x, p.y, p.z) > room && (!this.things || this.things(p.x, p.y, p.z) > room * .7)) return p; } return p.copy(c); }
   dispose() { this.worker?.terminate(); this.worker = null; this.sight = null; for (const c of this.chunks.values()) { this.group.remove(c); c.geometry.dispose(); } this.chunks.clear(); }
 }

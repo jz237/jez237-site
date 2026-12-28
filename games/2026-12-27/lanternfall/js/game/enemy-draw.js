@@ -1,6 +1,6 @@
 // Draws the Choir: one instanced solid pass and one see-through pass per kind, the Hush's darkness, and pooled threads and glints of light.
 import * as THREE from '../../vendor/three.module.min.js';
-import { bodyOf } from './enemy-models.js';
+import { bodyOf } from './enemy-models.js'; import { inView } from '../world/props-batch.js';
 const dyn = (n, k) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * k), k); a.setUsage(THREE.DynamicDrawUsage); return a; };
 // ---- the joints ---- iA: open, charge, spin, clock · iB: flash, crack, gilded, seed · iC: swing x, swing z, apart, formed · iD: velocity in body space, dimness
 const ATTR = 'in vec4 aP1,aX1,aP2,aX2,aMt,iA,iB,iC,iD;', VARY = 'vec4 vMt; vec4 vA; vec4 vB; vec2 vC;';
@@ -92,7 +92,9 @@ else{ // locked: a hard star
 c=vec4(mix(vK.rgb,vec3(1.),sat(g*.25))*g*fog*soft(.5)*smoothstep(1.,.85,r),0.);`;
 
 const V1 = new THREE.Vector3(), Qi = new THREE.Quaternion(), M4 = new THREE.Matrix4(), Sc = new THREE.Vector3(), Pv = new THREE.Vector3();
+const reach = m => { const g = m?.geometry; if (!g) return 0; g.boundingSphere || g.computeBoundingSphere(); return g.boundingSphere.center.length() + g.boundingSphere.radius; }, FACTS = ['iA', 'iB', 'iC', 'iD'];
 const HEAVY = 8500, NEAR = { low: 6, medium: 10, high: 16, ultra: 28 }; // facets that make a body heavy; metres, for a body of size 1, within which it keeps them all
+const put4 = (A, o, x, y, z, w) => { A[o] = x; A[o + 1] = y; A[o + 2] = z; A[o + 3] = w; };
 export class ChoirArt {
   constructor(G, types) {
     this.G = G; this.kinds = {}; this.sets = []; const g = G.gfx, U = g.U, lamp = { uLampPos: U.uLampPos, uLampDir: U.uLampDir, uLampCol: U.uLampCol };
@@ -101,7 +103,7 @@ export class ChoirArt {
       const solidM = g.gMaterial({ name: 'choir', attributes: ATTR, varyings: VARY, vertexHead: HEAD, vertex: VERT, surface: SURF, uniformsGLSL: 'uniform vec3 uAcc;', uniforms: { uAcc: acc }, side: THREE.DoubleSide }), clearM = b.clear && g.fxMaterial({ name: 'choir-glass', attributes: ATTR, varyings: VARY, vertexHead: HEAD, vertex: VERT, fragment: CLEAR, uniformsGLSL: 'uniform float uFogD; uniform vec3 uAcc,uLampCol; uniform vec4 uLampPos,uLampDir;', uniforms: { uAcc: acc, ...lamp } });
       const set = b => {
         const A = { iA: dyn(cap, 4), iB: dyn(cap, 4), iC: dyn(cap, 4), iD: dyn(cap, 4) }, mk = (geo, mat, scene) => { if (!geo) return null; for (const n in A) geo.setAttribute(n, A[n]); const m = new THREE.InstancedMesh(geo, mat, cap); m.frustumCulled = false; m.matrixAutoUpdate = false; m.count = 0; m.visible = false; scene.add(m); return m; }, solid = mk(b.solid, solidM, g.gScene), clear = mk(b.clear, clearM, g.fScene);
-        if (clear) { clear.instanceMatrix = solid.instanceMatrix; clear.renderOrder = 1; } solid.instanceMatrix.setUsage(THREE.DynamicDrawUsage); const K = { solid, clear, A, cap, n: 0, lo: null }; this.sets.push(K); return K;
+        if (clear) { clear.instanceMatrix = solid.instanceMatrix; clear.renderOrder = 1; } solid.instanceMatrix.setUsage(THREE.DynamicDrawUsage); const K = { solid, clear, A, cap, n: 0, lo: null, r: Math.max(reach(solid), reach(clear)), ball: new Float32Array(cap * 4), M: new Float32Array(cap * 16), S: Object.fromEntries(FACTS.map(n => [n, new Float32Array(cap * 4)])) }; this.sets.push(K); return K;
       };
       // The heavy bodies have a second one with a third of the facets, worn when they are small on the screen
       const K = this.kinds[k] = set(b); if (b.solid.index.count > HEAVY * 3) K.lo = set(bodyOf(k, .58));
@@ -121,8 +123,8 @@ export class ChoirArt {
   begin() { for (const K of this.sets) K.n = 0; this.nd = this.nt = this.ng = 0; }
   // Queues one machine for this frame
   body(e) {
-    let K = this.kinds[e.type]; const a = e.a, s = e.scale * (e.pop || 1); if (K.lo) { const g = this.G.gfx, d = NEAR[g.quality] * s * (e.lo ? .92 : 1); e.lo = e.pos.distanceToSquared(g.camera.position) > d * d; if (e.lo) K = K.lo; } if (K.n >= K.cap) return; const i = K.n++, A = K.A; M4.compose(e.pos, e.quat, Sc.set(s, s, s)); if (e.model) M4.multiply(e.model); M4.toArray(K.solid.instanceMatrix.array, i * 16);
-    A.iA.setXYZW(i, a.open, a.charge, a.spin, a.clock); A.iB.setXYZW(i, a.flash, a.crack, e.elite ? 1 : 0, e.seed); A.iC.setXYZW(i, a.swx, a.swz, a.apart, a.form); V1.copy(e.vel).applyQuaternion(Qi.copy(e.quat).invert()); A.iD.setXYZW(i, V1.x, V1.y, V1.z, a.dim);
+    let K = this.kinds[e.type]; const a = e.a, s = e.scale * (e.pop || 1); if (K.lo) { const g = this.G.gfx, d = NEAR[g.quality] * s * (e.lo ? .92 : 1); e.lo = e.pos.distanceToSquared(g.camera.position) > d * d; if (e.lo) K = K.lo; } if (K.n >= K.cap) return; const i = K.n++, A = K.S, o = i * 4; M4.compose(e.pos, e.quat, Sc.set(s, s, s)); if (e.model) M4.multiply(e.model); M4.toArray(K.M, i * 16); V1.setFromMatrixPosition(M4); K.ball[o] = V1.x; K.ball[o + 1] = V1.y; K.ball[o + 2] = V1.z; K.ball[o + 3] = M4.getMaxScaleOnAxis() * (K.r * 1.25 + 8 * (a.apart || 0));
+    put4(A.iA, o, a.open, a.charge, a.spin, a.clock); put4(A.iB, o, a.flash, a.crack, e.elite ? 1 : 0, e.seed); put4(A.iC, o, a.swx, a.swz, a.apart, a.form); V1.copy(e.vel).applyQuaternion(Qi.copy(e.quat).invert()); put4(A.iD, o, V1.x, V1.y, V1.z, a.dim);
   }
   darkness(p, r, power, seed) { if (this.nd >= 40 || power < .02) return; const i = this.nd++; this.darkA.setXYZW(i, p.x, p.y, p.z, r); this.darkB.setXY(i, seed, power); }
   // style 0 strung thread, 1 aim line (seed = how solid 0..1), 2 lance
@@ -130,8 +132,14 @@ export class ChoirArt {
   // style 0 halo, 1 noticed, 2 charging, 3 locked. t runs 0..1, off = metres pulled toward the eye
   glint(p, size, col, k, style, t = 0, off = 1, seed = 0) { if (this.ng >= this.GC || k <= .001) return; const i = this.ng++; this.gA.setXYZW(i, p.x, p.y, p.z, size); this.gK.setXYZW(i, col.r * k, col.g * k, col.b * k, style); this.gH.setXYZ(i, t, seed, off); }
   end() {
-    for (const K of this.sets) { const on = K.n > 0; for (const m of [K.solid, K.clear]) if (m) { m.count = K.n; m.visible = on; } if (on) { K.solid.instanceMatrix.needsUpdate = true; for (const n in K.A) K.A[n].needsUpdate = true; } }
     const f = (m, n, ...at) => { m.count = n; m.visible = n > 0; if (n) for (const a of at) a.needsUpdate = true; }; f(this.dark, this.nd, this.darkA, this.darkB); f(this.threads, this.nt, this.tA, this.tB, this.tK, this.tF); f(this.glints, this.ng, this.gA, this.gK, this.gH);
+  }
+  // Before each drawn frame: of the bodies queued, send the ones the camera can see
+  cull() {
+    for (const K of this.sets) {
+      const m = K.solid, b = K.ball, D = m.instanceMatrix.array; let n = 0; for (let i = 0; i < K.n; i++) { const o = i * 4; V1.set(b[o], b[o + 1], b[o + 2]); if (!inView(V1, b[o + 3])) continue; for (let j = 0; j < 16; j++) D[n * 16 + j] = K.M[i * 16 + j]; for (const k of FACTS) { const s = K.S[k], d = K.A[k].array; for (let j = 0; j < 4; j++) d[n * 4 + j] = s[o + j]; } n++; }
+      m.count = n; m.visible = n > 0; if (K.clear) { K.clear.count = n; K.clear.visible = n > 0; } if (n) { m.instanceMatrix.needsUpdate = true; for (const k of FACTS) K.A[k].needsUpdate = true; }
+    }
   }
   clear() { this.begin(); this.end(); }
 }

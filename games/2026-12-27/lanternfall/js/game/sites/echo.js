@@ -8,8 +8,8 @@ const SCALE = [-9, -7, -4, -2, 0, 3], HUES = [[1, .20, .12], [1, .60, .16], [.66
 export function createEcho(G, D, c, i, { rnd, threat }) {
   const K = siteKit(G), P = G.player, count = threat < 1.8 ? 5 : 6, head = c.pos.clone().setY(c.pos.y + 7.4), front = new THREE.Vector3(), stand = new THREE.Vector3(); K.warm();
   // They hang in a fan on the side with the most room, so that all of them can be seen from one place: the five roomiest sides are tried, and the first that hides none is taken
-  const spots = []; { const sides = [], S1 = new THREE.Vector3(); let least = 1e9; const level = G.level, near = G.world.route(new THREE.Vector3(...level.start.pos), c.pos, e => e.kind === 'way'), came = near[Math.max(0, near.length - 5)] || P.pos; for (let k = 0; k < 24; k++) { const a = k / 24 * 6.283; V.set(Math.cos(a), 0, Math.sin(a)); const h = G.world.raycast(c.pos, V, 44, 2), open = h < 0 ? 44 : h, s = open + 9 * V.dot(W.subVectors(came, c.pos).normalize()); sides.push({ s, f: V.clone(), at: c.pos.clone().addScaledVector(V, Math.min(open - 2, 28)) }); }
-    sides.sort((a, b) => b.s - a.s); for (const q of sides.slice(0, 5)) { S1.crossVectors(UP, q.f).normalize(); const set = []; let bad = 0; for (let b = 0; b < count; b++) { const p = hang(b, q.f, S1, q.at); set.push(p); bad += (G.world.clear(q.at, p, .4) ? 0 : 3) + (G.world.sd(p.x, p.y - 1.5, p.z) < 2 ? 1 : 0); } if (bad < least) { least = bad; front.copy(q.f); stand.copy(q.at); spots.splice(0, 9, ...set); } if (!bad) break; } }
+  const spots = []; { const sides = [], S1 = new THREE.Vector3(); let least = 1e9; const level = G.level, near = G.world.route(new THREE.Vector3(...level.start.pos), c.pos, e => e.kind === 'way'), came = near[Math.max(0, near.length - 5)] || P.pos; for (let k = 0; k < 24; k++) { const a = k / 24 * 6.283; V.set(Math.cos(a), 0, Math.sin(a)); const h = G.world.raycast(c.pos, V, 44, 2, true), open = h < 0 ? 44 : h, s = open + 9 * V.dot(W.subVectors(came, c.pos).normalize()); sides.push({ s, f: V.clone(), at: c.pos.clone().addScaledVector(V, Math.min(open - 2, 28)) }); }
+    sides.sort((a, b) => b.s - a.s); for (const q of sides.slice(0, 5)) { S1.crossVectors(UP, q.f).normalize(); const set = []; let bad = 0; for (let b = 0; b < count; b++) { const p = hang(b, q.f, S1, q.at); set.push(p); bad += (G.world.clear(q.at, p, .4, true) ? 0 : 3) + (G.world.sd(p.x, p.y - 1.5, p.z) < 2 ? 1 : 0); } if (bad < least) { least = bad; front.copy(q.f); stand.copy(q.at); spots.splice(0, 9, ...set); } if (!bad) break; } }
   const bells = [], seq = [];
   for (let b = 0; b < count; b++) {
     const pos = spots[b];
@@ -19,7 +19,7 @@ export function createEcho(G, D, c, i, { rnd, threat }) {
   // A clear place near where a bell ought to hang
   function hang(b, front, side, from) {
     const f = count > 1 ? b / (count - 1) * 2 - 1 : 0, a = f * 1.15, pos = new THREE.Vector3(); let room = -9;
-    for (let j = 0; j < 100; j++) { const k = Math.min(j, 30) + (j % 7) * .3, d = 14 + (j % 5) * .9 * (j & 1 ? 1 : -1), y = 3.6 - Math.abs(f) * 2.2 + (b & 1 ? 2.4 : -1.4) + ((j * .37) % 1 - .5) * k * .28, q = a + ((j * .61) % 1 - .5) * k * .012; V.copy(c.pos).addScaledVector(front, Math.cos(q) * d).addScaledVector(side, Math.sin(q) * d); V.y += y; const s = Math.min(G.world.sd(V.x, V.y, V.z), 3.4) - k * .05 - (G.world.clear(from, V, .8) ? 0 : 3); if (s > room) { room = s; pos.copy(V); } if (s > 3) break; }
+    for (let j = 0; j < 100; j++) { const k = Math.min(j, 30) + (j % 7) * .3, d = 14 + (j % 5) * .9 * (j & 1 ? 1 : -1), y = 3.6 - Math.abs(f) * 2.2 + (b & 1 ? 2.4 : -1.4) + ((j * .37) % 1 - .5) * k * .28, q = a + ((j * .61) % 1 - .5) * k * .012; V.copy(c.pos).addScaledVector(front, Math.cos(q) * d).addScaledVector(side, Math.sin(q) * d); V.y += y; const s = Math.min(G.world.air(V.x, V.y, V.z), 3.4) - k * .05 - (G.world.clear(from, V, .8, true) ? 0 : 3); if (s > room) { room = s; pos.copy(V); } if (s > 3) break; }
     return pos;
   }
   // hush: nobody near. sing: the chime plays. hear: your turn. sour: a wrong note dies away. sweet: a phrase is finished
@@ -41,7 +41,8 @@ export function createEcho(G, D, c, i, { rnd, threat }) {
     if (misses === 2) K.say('Listen again', 'The next bell will light up for you.', 'info', 3.5);
   }
   const S = {
-    kind: 'echo', busy: false, goal: () => state === 'hush' ? c.pos : stand,
+    kind: 'echo', busy: false, lines: spots.map(p => [stand.toArray(), p.toArray()]), // nothing may grow across these
+    goal: () => state === 'hush' ? c.pos : stand,
     text() { if (c.state === 'waking') return 'Hold until the note settles'; const n = seq.length; return state === 'hush' ? 'Go to the chime with the glass bells' : state === 'hear' ? `Shoot the bells in the same order, ${k} of ${n}` : state === 'sweet' ? 'It likes that' : `Listen, ${n} notes`; },
     hit() { if (c.state !== 'asleep') return; if (state === 'hush') again('sing', .4); else if (state === 'hear' && t > .8) again('sing', .3); }, // striking the chime asks to hear it again
     update(dt) {
@@ -62,7 +63,7 @@ export function createEcho(G, D, c, i, { rnd, threat }) {
     // A phrase already given back goes on to the next by itself
     retry() { if (c.state === 'asleep' && state !== 'sweet') { state = 'hush'; t = 0; k = 0; at = 0; last = null; hits.length = 0; } },
     dispose() { unhook(); K.drop(S); },
-    bot() { if (c.state !== 'asleep') return null; const foe = K.foe(50); if (state === 'hush') return { goal: stand, peace: !foe }; return { goal: stand, target: state === 'hear' && G.time - lastT > .3 ? bells[seq[k]]?.target : null, first: !foe, peace: !foe && (state !== 'hear' || G.time - lastT <= .3) }; }
+    bot() { if (c.state !== 'asleep') return null; const foe = K.foe(50); if (state === 'hush') return { goal: stand, peace: !foe }; return { goal: stand, target: state === 'hear' && G.time - lastT > .3 ? bells[seq[k]]?.target : null, first: !foe, peace: !foe && (state !== 'hear' || G.time - lastT <= .3), hold: true }; }
   };
   function unhook() { for (const B of bells) { B.target.alive = false; const n = G.targets.indexOf(B.target); if (n >= 0) G.targets.splice(n, 1); } }
   function draw(dt, all) {

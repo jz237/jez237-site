@@ -1,7 +1,7 @@
 // The hollows. Each is a hand-placed graph of chambers and tunnels; compileLevel turns it into shapes for the world worker.
 import { DEEP } from './levels-deep.js'; import { dress } from './dress/index.js';
 import { rng, clamp } from '../core/noise.js';
-import { compileZones, roomSize, roomAir, roomPrims, outside, fathomRooms } from './zones.js';
+import { compileZones, roomSize, roomAir, roomPrims, outside, fathomRooms, turned } from './zones.js';
 // node: [id, x, y, z, radius | [rx,ry,rz], role]   roles: start hub chime warden exit cache well
 // edge: [a, b, tunnelRadius, bow]                  bow bends the tunnel sideways, in metres
 export const HOLLOWS = [
@@ -60,18 +60,20 @@ export function compileLevel(spec, quality = {}) {
   for (const N of list) if (N.r > 17 && !N.formed) { const c = Math.round(N.r * (N.role === 'warden' ? .25 : .55)); for (let i = 0; i < c; i++) { const t = r() * 6.28, q = Math.sqrt(r()) * .85, x = N.pos[0] + Math.cos(t) * N.rad[0] * q, z = N.pos[2] + Math.sin(t) * N.rad[2] * q, top = r() < .6, H = N.rad[1] * Math.sqrt(Math.max(.05, 1 - q * q)), y = N.pos[1] + (top ? H + 3 : -H - 3), l = r.range(.25, .8) * H * (top ? 1 : .7) + 5, w = r.range(1.6, 4.2); prims.push({ solid: 1, k: 'cap', a: [x, y, z], b: [x + r.range(-3, 3), y + (top ? -l : l), z + r.range(-3, 3)], ra: w, rb: .35, rough: .8, blend: 4 }); } }
   for (const N of list) if (N.r > 26 && N.role !== 'warden' && !N.formed) for (let i = 0; i < 2; i++) { const t = r() * 6.28, y = N.pos[1] + r.range(-.45, .55) * N.rad[1], k = r.range(.3, .7), a = [N.pos[0] + Math.cos(t) * N.rad[0] * 1.1, y, N.pos[2] + Math.sin(t) * N.rad[2] * 1.1], b = [N.pos[0] + Math.cos(t + 1 + k * 2) * N.rad[0] * 1.1, y + r.range(-14, 14), N.pos[2] + Math.sin(t + 1 + k * 2) * N.rad[2] * 1.1]; prims.push({ solid: 1, k: 'cap', a, b, ra: r.range(2.2, 4.5), rb: r.range(2.2, 4.5), rough: 1.6, blend: 6 }); }
   for (const p of spec.solids || []) prims.push({ solid: 1, rough: 1, ...p });
+  const s = by('start')[0], first = s.links[0], fp = first.a === s.id ? first.pts : [...first.pts].reverse(), ex = by('exit')[0], way = nrm(sub(fp[2], s.pos)), wayIn = (e => { const q = e.a === 'warden' ? e.pts : [...e.pts].reverse(); return nrm(sub(ex.pos, q[q.length - 3])); })(edges.find(e => e.kind === 'exit')), az = d => Math.atan2(-d[2], d[0]);
+  if (spec.laid) for (const [id, d] of [['start', way], ['exit', wayIn]]) if (rooms[id]) rooms[id] = turned(rooms[id], az(d) - az(spec.laid[id])); // see fathomSpec
   const zones = compileZones(spec, nodes); if (spec.rooms) prims.push(...roomPrims(spec, nodes));
   // Keep the flight line of every tunnel open whatever the sculpting did
   const clear = []; for (const e of edges) for (let i = 0; i < e.pts.length - 1; i++) clear.push({ k: 'cap', a: e.pts[i], b: e.pts[i + 1], ra: TF && e.kind === 'way' ? 5.7 : 4.6, rb: TF && e.kind === 'way' ? 5.7 : 4.6 });
   for (const z of zones) if (z.form) for (const e of nodes[z.id].links) for (let i = 0; i < e.pts.length - 1; i++) if (outside(z, ...e.pts[i]) < 6 || outside(z, ...e.pts[i + 1]) < 6) clear.push({ k: 'cap', a: e.pts[i], b: e.pts[i + 1], ra: z.form.lane, rb: z.form.lane });
   for (const N of list) clear.push({ k: 'ell', c: N.pos, r: [6, 6, 6] });
+  for (const p of prims) if (p.last) clear.push(p); // a carve that has to hold against the stone of the room next door
   // The way in, and the way home: a shaft that climbs from the first chamber toward the day
   { const p = by('start')[0].pos, top = Math.min(p[1] + 44, spec.size[1] / 2 - 12), mid = [p[0] + 2.5, (p[1] + top) / 2, p[2] - 2]; if (top > p[1] + 8) clear.push({ k: 'cap', a: p, b: mid, ra: 11, rb: 9 }, { k: 'cap', a: mid, b: [p[0] - 1, top, p[2] + 1], ra: 9, rb: 7.5 }); }
   // The gate stands where its tunnel meets the warden's chamber
   const ge = edges.find(e => e.kind === 'gate'), xe = edges.find(e => e.kind === 'exit'), stand = (e, from) => { const p = e.a === from.id ? e.pts : [...e.pts].reverse(); for (let i = 1; i < p.length; i++) if (Math.hypot(...[0, 1, 2].map(a => (p[i][a] - from.pos[a]) / from.rad[a])) > 1.12) return { pos: p[i], dir: nrm(sub(p[Math.min(i + 1, p.length - 1)], p[i - 1])), r: e.r * 1.25 }; };
-  const s = by('start')[0], first = s.links[0], fp = first.a === s.id ? first.pts : [...first.pts].reverse(), ex = by('exit')[0];
   return { spec, id: spec.id, name: spec.name, seed: spec.seed, sculpt: spec.sculpt, sculptAmp: spec.sculptAmp ?? 1.35, vox, n, origin, size: spec.size, prims, clear, scatter: spec.scatter ?? .16, palette: spec.palette, liquid: spec.liquid || null, zones, tunnel: TF,
-    nodes, nodeList: list, edges, start: { pos: s.pos, dir: nrm(sub(fp[2], s.pos)) }, chimes: by('chime').map((q, i) => ({ pos: q.pos, r: q.r, node: q.id, kind: spec.sites?.[i] || 'chime' })), wells: by('well').map(q => ({ pos: q.pos, r: q.r, node: q.id })), caches: by('cache').map(q => ({ pos: q.pos, r: q.r, node: q.id })),
+    nodes, nodeList: list, edges, start: { pos: s.pos, dir: way }, wayIn, chimes: by('chime').map((q, i) => ({ pos: q.pos, r: q.r, node: q.id, kind: spec.sites?.[i] || 'chime' })), wells: by('well').map(q => ({ pos: q.pos, r: q.r, node: q.id })), caches: by('cache').map(q => ({ pos: q.pos, r: q.r, node: q.id })),
     warden: { kind: spec.warden, pos: W.pos, rad: W.rad, r: W.r, node: W.id }, gate: stand(ge, W), exitGate: stand(xe, W), exit: { pos: ex.pos, r: ex.r, node: ex.id, path: xe.a === 'warden' ? xe.pts : [...xe.pts].reverse() }, protect: [{ x: W.pos[0], y: W.pos[1], z: W.pos[2], r: Math.max(...W.rad) + 14 }] };
 }
 // Endless "Fathoms": the same machinery with a generated graph.
@@ -84,5 +86,6 @@ export function fathomSpec(seed, depth) {
   nodes.push(['warden', ...W, [48, 44, 48], 'warden'], ['exit', ...X, 19, 'exit'], ['cache', ...at(ang + r.range(-.5, .5), 60, base.id === 'garden' ? -42 : -66), 13, 'cache']);
   edges.push(['start', 'fork', 10, 8], ['fork', 'hall', 12, r.range(-12, 12)], ['fork', 'a', 9, 14], ['fork', 'b', 9, -14], ['hall', 'a', 10, 8], ['hall', 'b', 10, -8], ['hall', 'c', 10, r.range(-14, 14)], ['hall', 'warden', 12, 0, 'gate'], ['warden', 'exit', 11, 10, 'exit']);
   const kinds = ['chime', 'siege', 'ember', 'snarl', 'mirror', 'echo', 'thief', 'pilgrim'], sites = []; while (sites.length < 3) { const k = kinds.splice(Math.floor(r() * kinds.length), 1)[0]; sites.push(k); }
-  return { ...base, sites, seed: seed ^ (depth * 7919), size, nodes, edges, name: 'Fathom ' + (depth + 1), sub: base.name, fathom: depth + 1, solids: null, rooms: fathomRooms(base, nodes, seed + depth * 131) };
+  const B = compileLevel(base), laid = { start: B.start.dir, exit: B.wayIn }; // the first and the last room were laid out for the way on and the way in of the hollow's own map
+  return { ...base, sites, seed: seed ^ (depth * 7919), size, nodes, edges, name: 'Fathom ' + (depth + 1), sub: base.name, fathom: depth + 1, laid, solids: null, rooms: fathomRooms(base, nodes, seed + depth * 131) };
 }

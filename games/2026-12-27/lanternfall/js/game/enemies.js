@@ -15,7 +15,7 @@ const HARD = { nova: .5, singularity: .6, auger: .35 }; // weapons that part-ign
 class Choir {
   constructor(G) {
     this.G = G; this.types = Object.keys(TYPES); this.cost = {}; for (const k of this.types) { TYPES[k].col = new THREE.Color(...TYPES[k].color); this.cost[k] = TYPES[k].cost; }
-    this.list = []; this.wrecks = []; this.webs = []; this.rnd = Math.random; this.time = 0; this.dt = 0; this.hush = 0; this.used = 0; this.gap = 0; this.carveFuel = 3; this.routes = 1; this.diff = 1; this.windK = 1; this.SMOKE = new THREE.Color(.16, .22, .12); this.art = new ChoirArt(G, TYPES); this.id = 0; this.quake = 0;
+    this.list = []; this.wrecks = []; this.webs = []; this.rnd = Math.random; this.time = 0; this.dt = 0; this.hush = 0; this.used = 0; this.gap = 0; this.carveFuel = 3; G.gfx.preRender.push(() => this.art.cull()); this.routes = 1; this.diff = 1; this.windK = 1; this.SMOKE = new THREE.Color(.16, .22, .12); this.art = new ChoirArt(G, TYPES); this.id = 0; this.quake = 0;
     for (let i = 0; i < WEBS; i++) { const w = { on: false, a: vec(), b: vec(), t: 0, life: 0, dying: 0, hurtT: 0, beads: [], seed: 0, len: 0, col: TYPES.weaver.col }; for (let k = 0; k < BEADS; k++) w.beads.push({ pos: vec(), radius: 1.15, alive: false, kind: 'prop-thread', minor: true, hit: (n, p, d, kind) => { this.cut(w, kind); return 'dead'; } }); this.webs.push(w); }
     // The Hush drinks light: applied after the renderer has set the lantern up, so nothing else has to know
     G.gfx.preRender.push(() => { if (this.hush < .01) return; const U = G.gfx.U, k = 1 - .88 * this.hush; U.uLampCol.value.multiplyScalar(k); U.uLampHitC.value.multiplyScalar(k); for (const e of this.list) if (e.type === 'hush' && e.drawn) for (const l of G.gfx.lights) { const d = Math.hypot(l.x - e.pos.x, l.y - e.pos.y, l.z - e.pos.z); if (d < 17) { const q = 1 - .8 * smooth(17, 6, d) * (1 - e.a.dim); l.r *= q; l.g *= q; l.b *= q; } } });
@@ -88,6 +88,7 @@ class Choir {
   mayStrike(e, blind) {
     if (e.cool > 0 || this.gap > 0) return false; const P = this.P, G = this.G; if (!P.alive || G.state !== 'play' || this.time < 3 || P.invuln > 0 || e.age < 1.6 || e.a.form < 1) return false;
     const behind = e.dir.dot(P.fwd) > .25; if (behind && !blind && this.rnd() < .65) { e.cool = .5; return false; } // mostly let those in view go first
+    if (!blind && G.weapons.kit.props(e.pos, e.dir, e.d - 2, .1, 1.8).d >= 0) { e.cool = .35; return false; } // a landmark or a great gear stands between
     const c = e.T.token, lim = [1.5, 2.5, 4][this.diff] + Math.min(1.5, (G.level.spec?.fathom || 0) * .2); if (this.used + c > lim + 1e-3) { e.cool = .25 + this.rnd() * .3; return false; } e.token = c; this.used += c; this.gap = [.8, .45, .2][this.diff] * (e.type === 'mote' ? .45 : 1); return true;
   }
   release(e) { if (e.token) { this.used = Math.max(0, this.used - e.token); e.token = 0; } }
@@ -96,6 +97,8 @@ class Choir {
   aim(e, speed, out, spread) { const P = this.P, d = Math.max(1, P.pos.distanceTo(e.pos)), k = [.3, .6, .85][this.diff] * Math.min(1.1, d / speed); out.copy(P.pos).addScaledVector(P.vel, k * (spread ? .75 + this.rnd() * .4 : 1)); const m = spread * [2.6, 1.6, .9][this.diff] * Math.min(1, d / 40); out.x += (this.rnd() - .5) * m * 2; out.y += (this.rnd() - .5) * m * 2; out.z += (this.rnd() - .5) * m * 2; return out.sub(e.pos).normalize(); }
   shoot(e, pos, dir, o) { this.G.weapons.enemyShot?.({ pos: pos.clone(), dir: dir.clone(), color: e.col, from: e, ...o, damage: o.damage * e.dmg, gravity: 0, carve: 0 }); if (o.knock) e.vel.addScaledVector(dir, -o.knock / e.T.mass); }
   touch(e, dmg, knock) { const P = this.P; if (e.touchT > 0 || !P.alive) return false; e.touchT = .9; P.hurt(dmg * e.dmg, e.pos, e.type); P.vel.addScaledVector(V.subVectors(P.pos, e.pos).normalize(), knock); W.copy(P.pos).addScaledVector(V, -2.4); if (e.type === 'mote') this.G.fx.flash(W, e.col, 30, 9, .15); else this.G.fx.impact(W, V, 'metal', .25); return true; }
+  // How far a lance goes: to the rock, or to whatever solid thing stands in the room before the ship or just behind it
+  reach(o, d) { const G = this.G, h = G.world.raycast(o, d, 170, 0), far = h < 0 ? 170 : h, p = G.weapons.kit.props(o, d, Math.min(far, this.P.pos.distanceTo(o) + 8), .1, 1.5).d; return p < 0 ? far : Math.max(.5, p); }
   lance(e, a, b, far) {
     const G = this.G, P = this.P, d = V.subVectors(P.pos, a), t = clamp(d.dot(e.aim), 0, far), miss = W.copy(a).addScaledVector(e.aim, t).distanceTo(P.pos); e.beam = { a: a.clone(), b: b.clone(), t: 0 }; this.snd('enemy-lance', e, 1, 1); e.vel.addScaledVector(e.aim, -20); e.flare = 1; G.fx.ring?.(a, e.aim, e.col, 3, .3); N.copy(e.aim).negate();
     if (miss < P.radius + .75) { P.hurt(18 * e.dmg, e.pos, 'lance'); P.vel.addScaledVector(e.aim, 14); } if (far < 169) { G.fx.impact(b, N, 'rock', .8); this.carve(b, 1.9, { heat: .8 }); }
@@ -201,13 +204,13 @@ class Choir {
   // ---- every frame ----
   update(dt) {
     const G = this.G; if (!G.world.field || !G.level) return; this.dt = dt; this.time += dt; this.diff = clamp(Math.round(G.save.settings.difficulty ?? 1), 0, 2); this.windK = [1.35, 1, .82][this.diff]; this.gap -= dt; let used = 0; for (const e of this.list) used += e.token; this.used = used; this.carveFuel = Math.min(3, this.carveFuel + dt * 3.2); this.routes = 1; const D = G.director; this.open = this.openFn || (this.openFn = E => E.kind === 'way' || E.kind === 'gate' && !['chimes', undefined].includes(G.director?.phase)); void D;
-    const art = this.art, P = this.P, q = G.gfx.camera; art.begin(); let hush = 0, hum = null, humD = 70; q.getWorldDirection(this.eyeDir || (this.eyeDir = vec()));
+    const art = this.art, P = this.P; art.begin(); let hush = 0, hum = null, humD = 70;
     for (let i = this.list.length - 1; i >= 0; i--) {
       const e = this.list[i]; if (!e) continue; e.age += dt; const far = e.pos.distanceTo(P.pos); if (far > SLEEP && !e.awake) { e.drawn = false; e.d = far; continue; }
       e.t += dt; e.cool -= dt; e.touchT -= dt; e.charge = e.open = 0; e.boostAcc = 1; e.pump = 0; e.shrink = 0; e.drill = 1; e.want.set(0, 0, 0); this.sense(e, dt);
       if (e.state === 'patrol') this.patrol(e, dt); else if (e.state === 'notice') { this.notice(e); } else { if (e.state === 'cover' && e.type !== 'shrike') e.want.set(0, 0, 0); MINDS[e.type](e, this, dt); if (!e.alive) continue; }
       if (dt > 0) { if (!e.ghost) this.fly(e, dt); this.turn(e, e.heading, e.T.turn * (e.turnK || 1), dt); } this.pose(e, dt); e.lastVel.copy(e.vel);
-      e.drawn = true; V.subVectors(e.pos, q.position); if (V.dot(this.eyeDir) > -8 && far < 230 && !(e.ghost && G.world.sd(e.pos.x, e.pos.y, e.pos.z) < -9)) art.body(e); this.glow(e, dt, far);
+      e.drawn = true; if (far < 230 && !(e.ghost && G.world.sd(e.pos.x, e.pos.y, e.pos.z) < -9)) art.body(e); this.glow(e, dt, far);
       if (e.type === 'hush') { hush = Math.max(hush, smooth(34, 9, e.d) * (1 - e.a.dim) * (1 - e.shrink * .6) * (e.see ? 1 : .55)); if (e.d < humD) { humD = e.d; hum = e; } }
     }
     this.hush = damp(this.hush, hush, 3.5, dt); if (hum) { if (!this.hum) this.hum = G.audio.loop('hush-hum', { pos: hum.pos, gain: .01 }); this.hum?.set?.({ pos: hum.pos, gain: smooth(60, 8, humD) }); } else if (this.hum) { this.hum.stop?.(.6); this.hum = null; }

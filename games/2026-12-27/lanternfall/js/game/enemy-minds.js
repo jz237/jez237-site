@@ -58,7 +58,7 @@ export const MINDS = {
     } else if (e.state === 'wind') {
       e.want.copy(e.dir).multiplyScalar(e.d < 22 ? -7 : 1.5); e.charge = clamp(e.t / lock); C.mouth(e, 3.6, W); const locked = e.t > lock;
       if (!locked) { V.subVectors(P.pos, W).normalize(); e.aim.lerp(V, 1 - Math.exp(-dt * lerp(4.5, 8.5, C.diff / 2))).normalize(); if (!e.see && e.lost > .5) { C.rest(e); return; } } else if (!e.n) { e.n = 1; C.snd('lock', e, .7, 1.2); }
-      C.look(e, e.aim, 3); let far = C.G.world.raycast(W, e.aim, 170, 0); if (far < 0) far = 170; B.copy(W).addScaledVector(e.aim, far); const k = clamp(e.t / lock); C.art.thread(W, B, locked ? .2 : .07 + .06 * k, locked ? WHITE : e.col, locked ? 4 : .8 + 2.2 * k, 1, { seed: locked ? 1 : k * .6 }); C.art.glint(W, locked ? 2.4 : 1.4 + .6 * k, e.col, locked ? 2 : .9 * k, locked ? 3 : 2, k, .6, e.seed); C.art.glint(B, .6 + .3 * k, e.col, .7 * k + (locked ? 1 : 0), 0, 0, .4);
+      C.look(e, e.aim, 3); const far = C.reach(W, e.aim); B.copy(W).addScaledVector(e.aim, far); const k = clamp(e.t / lock); C.art.thread(W, B, locked ? .2 : .07 + .06 * k, locked ? WHITE : e.col, locked ? 4 : .8 + 2.2 * k, 1, { seed: locked ? 1 : k * .6 }); C.art.glint(W, locked ? 2.4 : 1.4 + .6 * k, e.col, locked ? 2 : .9 * k, locked ? 3 : 2, k, .6, e.seed); C.art.glint(B, .6 + .3 * k, e.col, .7 * k + (locked ? 1 : 0), 0, 0, .4);
       if (e.t > L) C.lance(e, W, B, far);
     }
   },

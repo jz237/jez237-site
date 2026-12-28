@@ -4,7 +4,7 @@ import * as THREE from '../../vendor/three.module.min.js';
 import { locate, outside } from './zones.js'; import { clamp, rng } from '../core/noise.js';
 const V = new THREE.Vector3(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), M = new THREE.Matrix4(), S = new THREE.Vector3(), UP = new THREE.Vector3(0, -1, 0), MAX = 24;
 export function createRooms(G) {
-  const gfx = G.gfx, at = { i: 0, w: 0 }, now = new Float32Array(15), want = new Float32Array(15), lamps = [], shafts = [], seen = new Set(); let level = null, airs = null, base = null, here = null, motes = null, moteK = 1, mesh = null, sA, sB;
+  const gfx = G.gfx, at = { i: 0, w: 0 }, now = new Float32Array(15), want = new Float32Array(15), lamps = [], shafts = [], seen = new Set(); let level = null, airs = null, base = null, here = null, motes = null, moteK = 1, mesh = null, sA, sB, dusk = 0;
   // 0-2 fog, 3 fog density, 4-6 ambient, 7-9 lift, 10 exposure, 11-13 colour of the water, 14 how thick it is
   const airOf = (P, a = {}, L = null) => { const t = a.tint || [1, 1, 1], l = a.lift || P.lift || [1, 1, 1]; return new Float32Array([...(a.fog || P.fog), a.fogDensity ?? P.fogDensity, ...(a.amb || P.amb), l[0] * t[0], l[1] * t[1], l[2] * t[2], a.exposure ?? 1, ...(a.water || L?.color || [0, 0, 0]), a.murk ?? .03]); };
   function build() {
@@ -27,7 +27,7 @@ float w=smoothstep(0.,.03,vH)*pow(1.-vH*.86,1.4);c=vec4(vC.rgb*e*ray*dust*w*vS.w
       if (l.kind === 'lamp') { lamps.push({ p, c, k: k * 260, r: l.r ?? 40, shadow: !!l.shadow, beat: l.beat || 0, flicker: l.flicker || 0, ph: rnd() * 9 }); pour(p, c, k * .35, 5, rnd); continue; }
       // a shaft starts at the rock behind its place and runs until it meets rock again
       if (shafts.length >= MAX) continue; const d = new THREE.Vector3(...(l.dir || [0, -1, 0])).normalize(); if (l.from !== 'here') { V.copy(d).negate(); let b = G.world.raycast(p, V, 120); if (b < 0) b = 0; p.addScaledVector(V, Math.max(0, b - .5)); } let len = G.world.raycast(V.copy(p).addScaledVector(d, 2.5), d, l.long || 150); len = (len < 0 ? l.long || 60 : len) + 4; const r0 = l.wide ?? 4, r1 = r0 + len * (l.spread ?? .12), end = p.clone().addScaledVector(d, Math.max(2, len - 5));
-      M.compose(p, Q.setFromUnitVectors(UP.set(0, 1, 0), d), S.set(1, 1, 1)); const i = shafts.length; mesh.setMatrixAt(i, M); sA.setXYZW(i, r0, r1, len, k * .30); sB.setXYZW(i, c.r, c.g, c.b, clamp(l.soft ?? .5)); shafts.push(1);
+      M.compose(p, Q.setFromUnitVectors(UP.set(0, 1, 0), d), S.set(1, 1, 1)); const i = shafts.length; mesh.setMatrixAt(i, M); sA.setXYZW(i, r0, r1, len, k * .30 * (l.ray ?? 1)); sB.setXYZW(i, c.r, c.g, c.b, clamp(l.soft ?? .5)); shafts.push(1);
       lamps.push({ p: end.clone().addScaledVector(d, -Math.min(5, len * .2)), c, k: k * 230, r: l.r ?? 14 + r1 * 2.4, shadow: false, beat: l.beat || 0, flicker: l.flicker || 0, ph: rnd() * 9 }); pour(end, c, k * .9, r1 + 2, rnd); pour(p, c, k * .25, 2, rnd);
     }
   }
@@ -36,7 +36,7 @@ float w=smoothstep(0.,.03,vH)*pow(1.-vH*.86,1.4);c=vec4(vC.rgb*e*ray*dust*w*vS.w
     const L = gfx.level; if (!L?.zones?.length) return; if (airs !== L) { airs = L; base = airOf(L.palette, {}, L.liquid); for (const z of L.zones) z.airV = z.air ? airOf(L.palette, z.air, L.liquid) : base; now[3] = -1; }
     const c = gfx.camera.position, q = locate(L.zones, c.x, c.y, c.z, at), a = L.zones[q.i].airV, k = now[3] < 0 || gfx.reset ? 1 : 1 - Math.exp(-3.2 * dt); let still = true;
     for (let i = 0; i < 15; i++) { want[i] = base[i] + (a[i] - base[i]) * q.w; if (Math.abs(want[i] - now[i]) > 1e-6) still = false; now[i] += (want[i] - now[i]) * k; }
-    if (!still) { const U = gfx.U; U.uFog.value.set(now[0], now[1], now[2]); U.uFogD.value = now[3]; U.uAmb.value.set(now[4], now[5], now[6]); gfx.P.final.uniforms.uLift.value.set(now[7], now[8], now[9]); gfx.roomExpo = now[10]; if (L.liquid?.kind === 'water') { U.uLiqCol.value.set(now[11], now[12], now[13]); U.uMurk.value = now[14]; } }
+    const night = gfx.dusk || 0; if (!still || night !== dusk) { dusk = night; const U = gfx.U, n = dusk, d = 1 - .78 * n; U.uFog.value.set(now[0] + (.010 - now[0]) * n, now[1] + (.021 - now[1]) * n, now[2] + (.033 - now[2]) * n); U.uFogD.value = now[3] * (1 - .5 * n); U.uAmb.value.set(now[4] * d, now[5] * d, now[6] * d); gfx.P.final.uniforms.uLift.value.set(now[7], now[8], now[9]); gfx.roomExpo = now[10]; if (L.liquid?.kind === 'water') { U.uLiqCol.value.set(now[11], now[12], now[13]); U.uMurk.value = now[14]; } }
     if (level !== L) return; const t = gfx.time, U = gfx.U; for (let i = 0; i < lamps.length; i++) { const l = lamps[i], d = l.p.distanceTo(c); if (d > 150 + l.r) continue; gfx.addLight(l.p, l.c, l.k * clamp((150 + l.r - d) / 50) * (1 + l.beat * (U.uBeat.value - .3)) * (1 - l.flicker * (.5 + .5 * Math.sin(t * 11 + l.ph) * Math.sin(t * 6.3 + l.ph * 2))), l.r, l.shadow && d < 90); }
   });
   return {

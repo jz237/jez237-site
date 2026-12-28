@@ -1,7 +1,7 @@
 // Scatter shapes of the Orrery, same form as the entries of S in ../props-geo.js: wheels, plumb bobs, springs and pilot lights that have taken root.
 // The wheel cutter at the top also makes the great machine of game/twists/gears.js.
 import * as THREE from '../../../vendor/three.module.min.js';
-import { Shape } from '../props-geo.js';
+import { Shape, less } from '../props-geo.js';
 import { rng } from '../../core/noise.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), M4 = () => new THREE.Matrix4(), TAU = Math.PI * 2;
 export const METAL = [0, .35, 0], EDGE = [0, 1, 0], STONE = [1, .2, 0], LIGHT = [0, 0, 1], DARK = [.55, .3, 0];
@@ -13,17 +13,17 @@ export function turn(s, angles, inner, outer, prof) {
 }
 // Angles and edge of a toothed wheel. rake leans the teeth (an escape wheel), 0 is an honest gear
 export function teeth(n, root, tip, rake = 0) {
-  const a = [], r = []; for (let i = 0; i < n; i++) for (const [f, k] of rake ? [[.0, 0], [.10, 0], [.80 + rake * .1, 1], [.90 + rake * .1, 1], [.94 + rake * .05, .5]] : [[.18, 0], [.35, 1], [.65, 1], [.82, 0]]) { a.push((i + f) / n * TAU); r.push(root + (tip - root) * k); } return { a, r: i => r[i] };
+  const a = [], r = []; for (let i = 0; i < n; i++) for (const [f, k] of rake ? [[.0, 0], [.10, 0], [.80 + rake * .1, 1], [.90 + rake * .1, 1], [.94 + rake * .05, .5]] : less(4, 1) < 4 ? [[.16, 0], [.5, 1.15], [.84, 0]] : [[.18, 0], [.35, 1], [.65, 1], [.82, 0]]) { a.push((i + f) / n * TAU); r.push(root + (tip - root) * k); } return { a, r: i => r[i] };
 }
 // The usual cross-section of a wheel rim: bevelled, with a groove of light let into both faces
-export const rim = (h, b = .06, light = .5, lw = .05) => { const e = h * .74, f = q => [[light - lw, q, LIGHT], [light + lw, q, METAL]]; return [[b, -h, METAL], ...f(-h), [1 - b, -h, EDGE], [1, -e, METAL], [1, e, EDGE], [1 - b, h, METAL], [light + lw, h, LIGHT], [light - lw, h, METAL], [b, h, EDGE], [0, e, METAL], [0, -e, EDGE]]; };
+export const rim = (h, b = .06, light = .5, lw = .05) => { const e = h * .74, f = q => [[light - lw, q, LIGHT], [light + lw, q, METAL]]; if (less(4, 1) < 4) return [[0, -h, METAL], ...f(-h), [1, -h, EDGE], [1, h, METAL], [light + lw, h, LIGHT], [light - lw, h, METAL], [0, h, EDGE]]; return [[b, -h, METAL], ...f(-h), [1 - b, -h, EDGE], [1, -e, METAL], [1, e, EDGE], [1 - b, h, METAL], [light + lw, h, LIGHT], [light - lw, h, METAL], [b, h, EDGE], [0, e, METAL], [0, -e, EDGE]]; };
 const put = (s, o, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, k = 1) => s.add(o, M4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), typeof k === 'number' ? V(k, k, k) : k));
 export function wheel(n = 24, { root = .86, tip = 1, inner = .68, h = .055, spokes = 5, rake = 0, hub = .17, curl = .5 } = {}) {
   const s = new Shape(), T = teeth(n, root, tip, rake); turn(s, T.a, () => inner, T.r, rim(h, .07, .42, .05));
   for (let i = 0; i < spokes; i++) { const a = i / spokes * TAU, p = (r, t) => V(Math.cos(a + t) * r, 0, Math.sin(a + t) * r); s.seg = 6; s.tube([p(hub * .7, 0), p(inner * .5, curl * .5), p(inner * 1.04, curl * .2)], v => .045 + .030 * Math.abs(v - .5) * 2, 6, { squash: h * 11, ab: (v, u) => ({ c: [0, .35 + .65 * Math.pow(Math.abs(Math.cos(u * TAU)), 6), 0] }) }); s.seg = 0; }
   const o = new Shape(); o.lathe([[0, -h * 2.4], [hub * .5, -h * 2.4], [hub * .62, -h * 1.7], [hub, -h * 1.5], [hub * 1.06, 0], [hub, h * 1.5], [hub * .62, h * 1.7], [hub * .5, h * 2.6], [0, h * 2.8]], 14, { ab: v => ({ c: v > .74 && v < .82 ? LIGHT : v > .3 && v < .6 ? EDGE : METAL }) }); put(s, o); return s;
 }
-const boss = (s, r, R, h) => { const k = r() * 9; s.grid(12, 3, (u, v) => { const a = -u * TAU, q = 1 - v, w = 1 + .16 * Math.sin(a * 3 + k) + .1 * Math.sin(a * 7 + k); return { p: V(Math.cos(a) * R * q * w, h * (1 - q * q * 3) * (1 + .3 * Math.sin(a * 5 + k)), Math.sin(a) * R * q * w), fall: V(0, 1, 0), c: [1, .12, 0] }; }, { flat: true }); };
+const boss = (s, r, R, h) => { const k = r() * 9; s.grid(12, 3, (u, v) => { const a = -u * TAU, q = 1 - v, w = 1 + .16 * Math.sin(a * 3 + k) + .1 * Math.sin(a * 7 + k); return { p: V(Math.cos(a) * R * q * w, h * (1 - q * q * 3) * (1 + .3 * Math.sin(a * 5 + k)), Math.sin(a) * R * q * w), fall: V(0, 1, 0), c: [1, .12, 0] }; }, { flat: true, exact: true }); };
 export const shapes = {
   // half of a great escape wheel, sunk edge-on in the rock, on a cracked stone boss
   escapewheel(seed) { const s = new Shape(), r = rng(seed), lean = r.range(-.16, .16); put(s, wheel(seed & 1 ? 18 : 24, { root: .82, rake: 1, spokes: 6, h: .05, hub: .15 }), 0, .06, 0, Math.PI / 2 + lean, r() * 6, 0, .58); if (seed & 1) put(s, wheel(12, { root: .78, spokes: 4, h: .09, inner: .60, hub: .2 }), .52, .13, .06, Math.PI / 2 + lean, r() * 6, 0, .30); boss(s, r, .62, .10); return s; },

@@ -261,7 +261,7 @@ export function createWeapons(G) {
     }
     let dmg = 13; C.copy(A); for (let i = 0; i < chain.length; i++) {
       const t = chain[i]; if (!t.alive) continue; E.subVectors(t.pos, i ? C : P.pos).normalize(); D.copy(t.pos).addScaledVector(E, -t.radius * .55); const L = C.distanceTo(D), am = .035 * L + .35, k = 1 - i * .12; for (let j = 0; j < (i ? 2 : 3); j++) rib.put(RIB.arc, i ? C : j & 1 ? A : B, D, j ? .24 : .55, c, j ? k * .7 : k * 1.15, am * (1 + j * .7), (seed * 3.1 + i * 17 + j * 5.3) % 251);
-      glow.put(GLOW.spot, D, D, t.radius * .8 + 1, c, k, 0, (seed + i) % 9 / 9); if (i < 4) gfx.addLight(TP.copy(D).addScaledVector(E, -1), c, (120 + rnd() * 90) * k, 20); if (ticked) { strike(t, dmg, D, E, 'arc'); G.fx.sparks(D, E.negate(), 4, { color: c, speed: 12, spread: 1, life: .35, size: .045 }); } dmg *= .82; C.copy(D);
+      glow.put(GLOW.spot, D, D, t.radius * .8 + 1, c, k, 0, (seed + i) % 9 / 9); if (i < 4) gfx.addLight(TP.copy(D).addScaledVector(E, -1), c, (120 + rnd() * 90) * k, 20); if (ticked) { strike(t, dmg, D, E, 'arc'); G.fx.sparks(D, E.negate(), 4, { color: c, speed: 12, spread: 1, life: .35, size: .045 }); } dmg *= .77; C.copy(D);
     } kit.T.arc(chain, ticked, dt, muzzle(1.06, -.59, 1.45, A));
   }
   function hush() { if (loopA) { loopA.stop?.(.12); loopA = null; } beamOn = ''; W.firing = false; }

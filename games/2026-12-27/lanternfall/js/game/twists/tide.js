@@ -3,7 +3,7 @@
 // For others (the Gardener): G.twists.current.k is how full the hollow is (0..1), .level where the water stands, .hold(k) keeps it at a height and .hold(null) lets it breathe again.
 import * as THREE from '../../../vendor/three.module.min.js';
 import { clamp, damp, rng } from '../../core/noise.js';
-import { shape } from '../../world/props-geo.js';
+import { shape, shapeFar } from '../../world/props-geo.js';
 import { Batch, inView } from '../../world/props-batch.js';
 import { VOLUME } from '../../render/glsl.js';
 import { LAMP_GLSL, LAMP_UNIFORMS } from '../../render/particles.js';
@@ -59,7 +59,7 @@ if(zone<.5){ // root: long fibres, moss in the hollows, light climbing inside
 }else{ float hd=smoothstep(.1,.9,vD.z); s.albedo=mix(vec3(.10,.30,.26),vec3(.75,.95,.80),hd)*.5; s.rough=.15; s.sss=.8; s.emissive=mix(mix(leaf,vec3(.2,1.,.8),.6),rose,step(.78,id))*lit*(.12+.85*hd*hd)*(.75+.25*sin(uTime*2.+id*40.)); }
 s.albedo*=1.-.35*wetK; s.emissive+=vec3(1.,.8,.6)*vI.x*.5;`.replaceAll('ph_', 'vSeed*6.')
   });
-  const batch = (k, sd, f) => { const id = k + sd; let b = batches.get(id); if (!b) batches.set(id, b = new Batch(gfx.gScene, shape(k, sd), garden(), 12, f || 200)); return b; };
+  const batch = (k, sd, f) => { const id = k + sd; let b = batches.get(id); if (!b) batches.set(id, b = new Batch(gfx.gScene, shape(k, sd), garden(), 12, f || 200, shapeFar(k, sd))); return b; };
   // ---- water thrown up ----
   const jets = () => {
     let b = batches.get('jet'); if (b) return b; const g = new THREE.CylinderGeometry(1, 1, 1, 18, 26, true); g.translate(0, .5, 0); const q = g.toNonIndexed(); g.dispose();
@@ -86,7 +86,7 @@ vec3 to=(uEye-p)/max(ds,.01),ax=vec3(0.,1.,0.),rt=normalize(cross(ax,to)+1e-4); 
   const nearest = (x, y, z) => { let b = null, bd = 1e9; for (const n of level.nodeList) { const d = Math.hypot(n.pos[0] - x, n.pos[1] - y, n.pos[2] - z) - n.r; if (d < bd) { bd = d; b = n; } } return b; };
   function plant() {
     const W = G.world, P = W.points, n = P.length / 8, r = rng(level.seed ^ 0x71DE), dens = clamp(gfx.q.props ?? 1, .45, 1), order = new Uint32Array(n); for (let i = 0; i < n; i++) order[i] = i; for (let i = n - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)), t = order[i]; order[i] = order[j]; order[j] = t; }
-    const segs = []; for (const e of level.edges) for (let i = 1; i < e.pts.length; i++) segs.push([e.pts[i - 1], e.pts[i]]); const old = G.props.scatter?.items || [];
+    const segs = []; for (const e of level.edges) for (let i = 1; i < e.pts.length; i++) segs.push([e.pts[i - 1], e.pts[i]]); for (const c of G.director?.chimes || []) if (c.site?.lines) segs.push(...c.site.lines); const old = G.props.scatter?.items || [];
     const lane = (x, y, z) => { let b = 1e9; for (const [p, q] of segs) { const ax = q[0] - p[0], ay = q[1] - p[1], az = q[2] - p[2], t = clamp(((x - p[0]) * ax + (y - p[1]) * ay + (z - p[2]) * az) / (ax * ax + ay * ay + az * az)); b = Math.min(b, (x - p[0] - ax * t) ** 2 + (y - p[1] - ay * t) ** 2 + (z - p[2] - az * t) ** 2); } return Math.sqrt(b); };
     const keep = [...level.chimes.map(c => [c.pos, 12]), ...level.wells.map(c => [c.pos, 10, 1]), ...level.caches.map(c => [c.pos, 6]), [level.gate?.pos, 20], [level.exitGate?.pos, 20], [level.exit.pos, 10, 1], [level.start.pos, 9]].filter(k => k[0]);
     const barred = (x, y, z, R) => keep.some(([p, d, col]) => (col ? Math.hypot(p[0] - x, p[2] - z) < d + R && Math.abs(p[1] - y) < 45 : Math.hypot(p[0] - x, p[1] - y, p[2] - z) < d + R)), crowded = (x, y, z, size, gap, id) => S.items.some(o => Math.hypot(o.x0 - x, o.y0 - y, o.z0 - z) < (o.id === id ? gap : (o.size + size) * .36)) || old.some(o => o.size > 2.5 && Math.hypot(o.bx - x, o.by - y, o.bz - z) < (o.size + size) * .30);
@@ -194,7 +194,7 @@ vec3 to=(uEye-p)/max(ds,.01),ax=vec3(0.,1.,0.),rt=normalize(cross(ax,to)+1e-4); 
   G.events.on('carve', ({ op }) => { if (!level || G.level !== level || !op) return; for (const i of S.items) { if (i.hide || Math.hypot(i.x0 - op.x, i.y0 - op.y, i.z0 - op.z) > op.r * 1.4 + 3) continue; const h = i.id === PAD ? 1.6 : .6, wall = i.id === PAD, s = G.world.sd(i.x0 - (wall ? i.dx : 0) * h, i.y0 - (wall ? 0 : i.dy) * h, i.z0 - (wall ? i.dz : 0) * h); if (op.fill ? s > -3 : s < .9) continue; fell(i); } });
   function fell(i) { i.hide = true; if (i.t) i.t.alive = false; if (i.jet) i.jet.hide = true; if (i.glow) { gfx.addGlow(i.lp, i.col, -i.glow); i.glow = 0; } A.set(i.x, i.y, i.z); if (G.state !== 'loading') { G.fx.burst(A, i.col || LEAF, 26, 8, { size: .07 }); G.fx.debris?.(A, 6, 7, i.col || LEAF); } }
   gfx.preRender.push(() => {
-    if (!on) return; if (G.level !== level) { T.reset(); return; } const cam = gfx.camera, E = cam.position, t = gfx.time, bass = gfx.U.uBass.value, n = gfx.q.particles <= 64 ? 900 : gfx.q.particles <= 128 ? 2000 : 3200, u = rain.userData.px; ship.value.set(G.player.pos.x, G.player.pos.y, G.player.pos.z, G.player.speed || 0); Batch.view(cam); for (const b of batches.values()) b.cull(E);
+    if (!on) return; if (G.level !== level) { T.reset(); return; } const cam = gfx.camera, E = cam.position, t = gfx.time, bass = gfx.U.uBass.value, n = gfx.q.particles <= 64 ? 900 : gfx.q.particles <= 128 ? 2000 : 3200, u = rain.userData.px; ship.value.set(G.player.pos.x, G.player.pos.y, G.player.pos.z, G.player.speed || 0); Batch.view(cam, G.world.sight); for (const b of batches.values()) b.cull(E);
     u.value = 2 * Math.tan(cam.fov * Math.PI / 360) / gfx.h; rain.geometry.instanceCount = n; rain.visible = E.y > L.y - 4; rings.geometry.instanceCount = n >> 2; rings.visible = Math.abs(E.y - L.y) < 40 && E.y > L.y;
     near.length = 0; for (const i of S.lamps) { if (i.hide) continue; const d = i.lp.distanceTo(E); if (d > 130 || !inView(i.lp, i.reach * .8)) continue; i.d = d; near.push(i); } for (const i of S.shoals) if (!i.hide) { const d = i.lp.distanceTo(E); if (d < 90 && inView(i.lp, i.reach)) { i.d = d; near.push(i); } } near.sort((a, b) => a.d - b.d);
     for (let k = 0; k < near.length && k < 10; k++) { const i = near[k], f = clamp((130 - i.d) / 40) * (i.id === SHOAL ? i.fade : i.id === BELL ? .5 + .5 * Math.min(1, i.open) + i.warm * .6 : i.id === LOTUS ? .3 + i.open : i.id === VENT ? .7 + i.pow * 1.6 : 1); gfx.addLight(i.lp, i.col, i.power * f * (.88 + .24 * bass + .08 * Math.sin(t * .8 + i.x)), i.reach, k < 2); }

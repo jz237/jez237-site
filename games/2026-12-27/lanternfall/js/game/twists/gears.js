@@ -2,7 +2,7 @@
 // Strike one of the blue pins and the whole machine runs backwards, then stands still: its sun opens, and the choir in the dial room cannot aim until the beat returns.
 import * as THREE from '../../../vendor/three.module.min.js';
 import { clamp, damp, rng, smooth } from '../../core/noise.js';
-import { Shape } from '../../world/props-geo.js'; import { Batch, inView } from '../../world/props-batch.js';
+import { Shape, coarsely } from '../../world/props-geo.js'; import { Batch, inView } from '../../world/props-batch.js';
 import { turn, teeth, rim, wheel, METAL, EDGE, LIGHT, DARK } from '../../world/deep/orrery-shapes.js';
 import { hallOf } from '../../world/deep/orrery.js';
 const TAU = Math.PI * 2, v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = v3(0, 1, 0), ONE = v3(1, 1, 1), A = v3(), B = v3(), D = v3(), N = v3(), S = v3(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), E = new THREE.Euler();
@@ -62,7 +62,7 @@ export function createGears(G) {
   const say = (text, sub, tone = 'info', time) => G.events.emit('toast', { text, sub, tone, time });
   // ---- parts: made the first time a level needs them, then kept ----
   function make() {
-    if (parts) return; const m = gfx.gMaterial({ name: 'orrery', side: THREE.DoubleSide, defines: { HAS_COLOR: 1 }, attributes: 'in vec4 aA,aB,aI;', varyings: 'vec4 vI; vec4 vK; vec4 vD; vec3 vON;', vertex: 'vI=aI; vK=aB; vD=vec4(length(M[0].xyz),0.,0.,0.); vON=normal;', surface: SURF }); mats = [m]; parts = {}; for (const k in MAKE) parts[k] = new Batch(gfx.gScene, MAKE[k]().build(), m, k === 'wheel' || k === 'cog' ? 16 : k === 'leaf' || k === 'globe' ? 12 : 4, 260);
+    if (parts) return; const m = gfx.gMaterial({ name: 'orrery', side: THREE.DoubleSide, defines: { HAS_COLOR: 1 }, attributes: 'in vec4 aA,aB,aI;', varyings: 'vec4 vI; vec4 vK; vec4 vD; vec3 vON;', vertex: 'vI=aI; vK=aB; vD=vec4(length(M[0].xyz),0.,0.,0.); vON=normal;', surface: SURF }); mats = [m]; parts = {}; for (const k in MAKE) parts[k] = new Batch(gfx.gScene, MAKE[k]().build(), m, k === 'wheel' || k === 'cog' ? 16 : k === 'leaf' || k === 'globe' ? 12 : 4, 260, coarsely(.5, () => MAKE[k]().build()));
     core = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 4), gfx.gMaterial({ name: 'orrery-sun', uniforms: { uHeat: 1 }, uniformsGLSL: 'uniform float uHeat;', surface: 'vec3 d=normalize(vObj); float a=vfbm(d*3.2+vec3(0.,uTime*.10,0.)),b=vfbm(d*7.+a*2.-vec3(0.,uTime*.22,0.)); s.albedo=vec3(.02); s.rough=.6; float vein=1.-abs(b*2.-1.),rimq=sat(dot(normalize(vNrm),normalize(uEye-vPos))); s.emissive=mix(vec3(1.,.17,.015),vec3(1.,.60,.20),smoothstep(.55,1.,vein)*rimq)*(.9+5.5*pow(vein,5.)*(.3+rimq)+1.6*rimq*rimq)*uHeat*(.8+.5*uBeat);' }));
     halo = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 3), gfx.fxMaterial({ name: 'orrery-halo', side: THREE.BackSide, depthTest: false, uniforms: { uAt: { value: new THREE.Vector4() }, uPow: 1 }, uniformsGLSL: 'uniform vec4 uAt; uniform float uPow;', fragment: `vec3 r=uAt.xyz-uEye; float t=max(dot(r,-V),0.),b=length(r+V*t)/uAt.w; float ds=length(r); float k=sat((sceneDist(suv)-ds+uAt.w*.35)/(uAt.w*.5)); vec3 sd=normalize(r+V*t+1e-4); float ray=.75+.5*vnoise(vec3(atan(sd.y,length(sd.xz))*5.,atan(sd.z,sd.x)*4.,uTime*.25)); float g=sat(1.-b); c=vec4(mix(vec3(1.,.42,.10),vec3(1.,.78,.45),g*g)*g*g*g*(.13+.50*g*g)*ray*k*uPow*(.8+.5*uBeat),0.);` }));
     for (const o of [core, halo]) { o.frustumCulled = false; o.matrixAutoUpdate = false; o.visible = false; } halo.renderOrder = 3; gfx.gScene.add(core); gfx.fScene.add(halo); gfx.preRender.push(render);
@@ -154,8 +154,8 @@ export function createGears(G) {
   function bite(m, dmg) {
     if (P.alive && P.pos.distanceTo(m.pos) < 3.4 + P.radius * .5) crush(dmg, m.pos, 16); for (const e of G.enemies.list || []) if (e.alive && !e.ghost && e.pos.distanceToSquared(m.pos) < (3.2 + e.r) ** 2) { harm(e, 320, m.pos); G.fx.impact?.(m.pos, UP, 'metal', 1); }
   }
-  // A crushing costs a third of a hull at most: it is a lesson, not a sentence
-  function crush(amount, from, push) { if (hurtT > 0) return; hurtT = 1.2; P.hurt(Math.min(amount, P.hullMax * .34), from, 'gears'); A.copy(C).sub(from).setY(0).normalize().multiplyScalar(push).setY(push * .8); P.vel.add(A); G.audio.play('gear-clank', { pos: from, gain: 1, rate: 1.1 }); G.fx.sparks?.(from, UP, 22, { speed: 16, spread: 1, life: .7 }); }
+  // A crushing costs a third of a hull at most: it is a lesson, not a sentence (the hardest setting adds half again in player.js)
+  function crush(amount, from, push) { if (hurtT > 0) return; hurtT = 1.2; P.hurt(Math.min(amount, P.hullMax * (G.save.settings.difficulty === 2 ? .22 : .34)), from, 'gears'); A.copy(C).sub(from).setY(0).normalize().multiplyScalar(push).setY(push * .8); P.vel.add(A); G.audio.play('gear-clank', { pos: from, gain: 1, rate: 1.1 }); G.fx.sparks?.(from, UP, 22, { speed: 16, spread: 1, life: .7 }); }
   function harm(e, amount, from) { const t = struck.get(e); if (t !== undefined && G.time - t < .7 && t <= G.time) return; struck.set(e, G.time); N.subVectors(e.pos, from).normalize(); B.copy(e.pos).addScaledVector(N, -(e.radius || e.r || 1)); e.hit?.(amount, B.clone(), N.clone(), 'gears'); e.push?.(D.copy(N).multiplyScalar(26)); G.audio.play('gear-clank', { pos: e.pos, gain: .7, rate: 1.3 }); G.fx.sparks?.(B, N, 12, { speed: 15, spread: .8, life: .6 }); hitN++; }
   function update(dt) {
     if (!live) return; if (dt <= 0) { return; } const D0 = G.director, fall = D0.phase === 'fall', b = G.audio.beat || 0, rise = b > was + .12; was = b; tickT += dt; modeT -= dt; hurtT -= dt; touch.t -= dt; warnT -= dt; const p0 = phase;

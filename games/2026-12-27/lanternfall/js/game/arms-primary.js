@@ -212,7 +212,7 @@ export function create(kit) {
         let step = speed * dt; if (!gone) {
           let d = step, met = 0; if (!r.ghost) { const h = world.raycast(r.pos, r.dir, step, .45); if (h >= 0) { d = h; met = 1; world.normal(A.copy(r.pos).addScaledVector(r.dir, h), N); } const q = kit.props(r.pos, r.dir, d, .5, 1.5); if (q.d >= 0) { N.copy(q.n); const g = glassAt(B.copy(r.pos).addScaledVector(r.dir, q.d + .6)); if (!g || strike(g, 34, B, r.dir, 'halo') !== 'dead') { d = q.d; met = 2; } } }
           const c = cross(r.pos, r.dir, d, 1.0); for (let j = 0; j < c; j++) {
-            const t = HIT[j].t; if (!t.alive) continue; const k = r.hit.indexOf(t); if (k >= 0 && G.time - r.when[k] < .42) continue; if (k >= 0) r.when[k] = G.time; else { r.hit.push(t); r.when.push(G.time); } B.copy(r.pos).addScaledVector(r.dir, HIT[j].d); E.subVectors(B, t.pos).normalize(); const res = strike(t, 34 * (1 + .1 * streak), B, r.dir, 'halo'); if (!r.landed) { r.landed = true; landed(); }
+            const t = HIT[j].t; if (!t.alive) continue; const k = r.hit.indexOf(t); if (k >= 0 && G.time - r.when[k] < .42) continue; if (k >= 0) r.when[k] = G.time; else { r.hit.push(t); r.when.push(G.time); } B.copy(r.pos).addScaledVector(r.dir, HIT[j].d); E.subVectors(B, t.pos).normalize(); const res = strike(t, 40 * (1 + .1 * streak), B, r.dir, 'halo'); if (!r.landed) { r.landed = true; landed(); }
             G.fx.sparks(B, r.dir, 12, { color: HC, speed: 24, spread: .4, life: .4, size: .05 }); W2.crossVectors(r.dir, r.n).multiplyScalar(t.radius * 1.5 + .8); G.fx.beam?.(A.copy(t.pos).add(W2), S.copy(t.pos).sub(W2), HC, .16, .13); /* the cut itself, for an instant */ spark(GLOW.star, B, HC, 2.4, .13, 1); r.flash = 1;
             if (res === 'armor' || res === 'absorb' && t.kind !== 'chime') { d = HIT[j].d; r.pos.addScaledVector(r.dir, Math.max(0, d - .1)); rebound(r, E); met = -1; break; }
           }
@@ -304,7 +304,7 @@ export function create(kit) {
       stat(ticked); if (first) { locks.length = 0; lockT = 0; lastLock = G.time; loopC ||= G.audio.loop?.('chorus-loop', { gain: .5 }) || {}; } painting = true; loopC?.set?.({ gain: .4 + .07 * locks.length, rate: 1 + .02 * locks.length }); lockT -= dt; if (lockT <= 0 && locks.length < MAXLOCK) paint(); if (G.demo && locks.length && (locks.length >= MAXLOCK || G.time - lastLock > .3)) { sing(); lockT = .3; }
     },
     release() { quietC(); if (locks.length) sing(); }, cancel() { quietC(); locks.length = 0; },
-    step(dt) { lean('chorus', TOLL, locks.length > 0); paintK = damp(paintK, painting && live() ? 1 : 0, 12, dt); drawLattice(dt); stepLances(dt); painting = false; },
+    step(dt) { lean('chorus', TOLL * 4, locks.length > 0); paintK = damp(paintK, painting && live() ? 1 : 0, 12, dt); drawLattice(dt); stepLances(dt); painting = false; },
     clear() { quietC(); locks.length = 0; for (const l of lances) l.trail?.end?.(); lances.length = 0; chords.length = 0; painting = false; }
   };
   const quietC = () => { loopC?.stop?.(.15); loopC = null; };
