@@ -1,5 +1,24 @@
 [
   {
+    "id": "2026-12-28-worlds-fair-world-s-fairs-that-never-were-the-walk-in-loom",
+    "title": "World’s Fairs That Never Were: The Walk-In Loom",
+    "tests": "; archive_slot=2026-12-28T03:20; concept=dakar-walk-in-jacquard-loom-visitor-warp-tunnel; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: The Walk-In Loom — inhabitable Jacquard weaving machine",
+    "prompt": "Create one richly detailed, convincingly period color photograph from the invented 1962 Dakar Atlantic Exposition, inside its Walk-In Loom pavilion. This exhibition and its machine are fictional. The centerpiece is an immense working Jacquard loom that lets visitors walk through a protected passage beneath its taut warp threads and watch one enormous textile take shape. Show one continuous place at one instant, not a diagram or a montage.\n\nCamera at a visitor's shoulder just inside the west doorway, a little left of the walkway axis, looking diagonally across the hall and up through the warp toward the weaving head. The heavy loom frame is navy-painted cast steel bolted to exposed concrete piers, with oiled brass fittings rubbed bright where hands touch them. The palest warp threads descend in precise parallel ranks from a high beam, then flatten above the visitor passage and converge at the reed; a partially woven indigo and ochre textile leaves the reed as a solid sheet and winds onto a timber take-up drum at the back. Make the change from threads to cloth legible through oblique sunlight, not labels. A loop of cream punched cards hangs from the lifted selector head like an articulated ribbon, with a few oily linkages in view. The passing shuttle is a small, believable detail, not a projectile. Low painted safety rails separate the visitors from the drive and moving parts. A maintenance bay with stacked bobbins, a brass oil can and a linen rag sits under the left pier.\n\nGive the foreground to a small group caught mid-visit: a schoolgirl leaning on the smooth handrail, an older woman beside her following the line of her pointing finger, and two visitors in light summer jackets halfway through the tunnel. Off the walkway, a technician on the lower service platform adjusts the incoming cards while another, in a pale work shirt with rolled sleeves, watches the cloth edge. Use varied, natural postures, period-appropriate West African and international visitor clothing, believable hands and faces, and no posed crowd. Bare feet are not needed. Make the space feel used: dusty terrazzo polished by traffic, scuffs at the railing posts and worn paint at a stair nosing.\n\nThe shed has high folded concrete clerestories, reddish laterite infill, slim cream steel window mullions and a wicker ticket tray just inside the door. Late-afternoon Atlantic sunlight stripes the floor through the high louvers, catches individual warp threads and falls off into blue-gray shadow around the lower drive. An enamel plaque low on the near pier reads exactly “LE MÉTIER GÉANT”; no other text. The palette is smoky ultramarine, ochre, warm concrete and creamy light with deep but open shadows. Period reversal-film grain, restrained highlights, subtle color variation, foreground texture and clear middle-distance detail. Frame the structure with real photographic judgment: no perfect symmetry, no empty showroom, no glossy CGI, no inset panels, no comparisons, no caption or watermark. One opaque, edge-to-edge image.",
+    "image": "images/2026-12-28-worlds-fair-world-s-fairs-that-never-were-the-walk-in-loom.jpg",
+    "thumb": "thumbs/2026-12-28-worlds-fair-world-s-fairs-that-never-were-the-walk-in-loom.webp",
+    "color": "#77675c",
+    "date": "2026-12-28",
+    "batch": "Daily Prompt",
+    "slot": "worlds-fair",
+    "model": "openai/gpt-image-2.6-flare",
+    "size": "1536x1024",
+    "dedup": {
+      "conceptKey": "dakar-walk-in-jacquard-loom-visitor-warp-tunnel",
+      "imageSha256": "f0894816ee4718424a1e339d172231afde41a48e647b36765bd0ea7880cd24d7",
+      "imageDHash": "94b09c349018bf1b"
+    }
+  },
+  {
     "id": "2026-12-28-ghost-sign-ghost-sign-wren-jack-ferry-service-astoria",
     "title": "Ghost Sign: Wren Jack Ferry Service, Astoria",
     "tests": "; archive_slot=2026-12-28T00:20; concept=wren-jack-ferry-sign-net-loft-riverbank-photo-register; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: Wren Jack Ferry Service, Astoria",
