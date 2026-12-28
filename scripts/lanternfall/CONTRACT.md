@@ -157,12 +157,16 @@ Every hollow has its own family of chime, gate (the exit door too) and well. Pos
 - `poses.heart(o, t, k, E)` sets the Euler it is given and must create nothing. The hoops, heart and motes move by the shared code unless a pose is given.
 
 ## Plug-in points added for 1.3 (hollows IX and X, the ending; the design is `DESIGN-1.3.md`)
-Working stubs exist for every file named here, so the game always runs.
 - **Maps**: entries `stair` and `firstbell` in `world/levels-deep.js`.
 - **Rooms**: `world/dress/<id>-near.js` and `<id>-far.js` (each `export default { <node id>: room }`), joined by `world/dress/<id>.js`, which also holds `tunnel`. Landmarks in `world/landmarks/<id>-near.js` and `-far.js` (split further by re-exporting). Looks in `world/deep/<id>.js` (biome 8 and 9) and `<id>-shapes.js`. Chime families `world/chimes/<id>.js` to be listed in `chimes/index.js`, the light in the well in `LIGHT` of `props-set.js`.
 - **Twists**: `game/twists/dark.js`, `game/twists/stars.js`. **Machines**: `watcher` in `enemy-minds-e.js` / `enemy-models-e.js`, `pendle` in `enemy-minds-f.js` / `enemy-models-f.js`; both are in the casts already and are dealt out as soon as `TYPES` has them.
 - **Sites**: `game/sites/twin.js` (kind `twin`), `game/sites/constellation.js` (kind `constellation`). They also turn up in Fathoms.
 - **Wardens**: `game/warden-other.js` (`Other`, kind `other`), `game/warden-firstsinger.js` (`FirstSinger`, kind `firstsinger`).
-- **Tempers** still to be written: `auger tether` (gifts of IX), `chorus` (a voice of IX), `vesper lamp` (gifts of X), `stillwater` (a voice of X), `pulse` (handed over by the Other Lantern). A gift nobody has written yet must not break anything.
+- **Tempers** (second natures): all sixteen weapons have one. `game/tempers.js` holds the list, the switches and the first nine; `tempers-a.js` pulse, auger, tether, vesper; `tempers-b.js` chorus, lamp, stillwater. Their words are in `SECOND` of `ui/lore.js`. Any projectile must carry `speed`, `pos` and `dir`: `W.bend(b, dt)` in `weapons.js` lets a twist bend it, and a missing `speed` turns its path into NaN.
+- **The Climb** (`game/climb.js`, `world/climb/`): mode `climb`, started by the First Singer's end or by `G.start('climb')`. One tall map with a slice of every hollow, no enemies, no collapse. Events `climb-voice`, `climb-note`, `climb-out`, `climb-done`. It ends in `G.finale.begin()`.
+- **The morning** (`game/finale.js`, `finale-land.js`, `finale-look.js`, words in `ui/ending.js`): state `finale`; replaces some passes of the renderer and must put them back. For tests: `G.finale.begin({replay: true})`, `G.finale.seek(seconds)`.
+- "The end has been seen" is `progress.best.firstbell` or `progress.morning`, never `progress.finished`, which a 1.2 save with eight hollows already has.
+- A room form with `mine: true` has walls of its own (tiles, paper): Fathoms does not give it another cave's rock.
+- A new sound name needs a line in `LIKE` (`audio/bank.js`, the stand-in) and one in `RULE` (`audio/mixer.js`), or it stays silent.
 - **New sounds** may be played under new names at once: an unknown name is silent. List every new name with one line on what it should sound like in your report; they are recorded afterwards.
 - Small options of 1.2 not told above: `last: 1` on a carve applies it after the neighbouring room's rock; `ray` on a shaft light scales only the visible beam; `sit` on a chime family is how high the exit basin stands.
