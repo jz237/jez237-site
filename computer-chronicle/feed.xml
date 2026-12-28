@@ -6,7 +6,14 @@
     <atom:link href="https://jez237.com/computer-chronicle/feed.xml" rel="self" type="application/rss+xml"/>
     <description>A weekly early-1980s computer newspaper rebuilt from the historical record — games, software, hardware, prices, charts, and culture, one week at a time.</description>
     <language>en-us</language>
-    <lastBuildDate>Sun, 27 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Mon, 28 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <item>
+      <title>Week of June 16–22, 1986 — Kennedy Approach turns the home computer into an air-traffic control station</title>
+      <link>https://jez237.com/computer-chronicle/?date=1986-06-16</link>
+      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1986-06-16</guid>
+      <pubDate>Mon, 28 Dec 2026 12:00:00 GMT</pubDate>
+      <description>Ten minutes on duty, five cities to choose from and no room for crossed flight paths. Six flights are waiting to take off. Five more are inbound, and traffic is coming from opposite directions. That is the scene David and Robin Minnick set in their June COMPUTE! review of Kennedy Approach for Commodore and Atari computers. Also this week: Mindwheel comes to the Atari ST · The Amiga keeps working while it dials out · Home printers give letter quality a run for its money.</description>
+    </item>
     <item>
       <title>Week of June 9–15, 1986 — Epson’s Equity III challenges the IBM PC/AT on price</title>
       <link>https://jez237.com/computer-chronicle/?date=1986-06-09</link>
@@ -139,13 +146,6 @@
       <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1986-02-03</guid>
       <pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
       <description>Majority investment puts Jobs in the chairman’s seat; Catmull stays president of the 43-person operation. Steven Jobs has acquired a majority interest in Lucasfilm’s graphics operation, putting the former Apple executive behind a specialist computer company called Pixar. A spokeswoman disclosed the sale Friday, February 7, according to Donna K. H. Walters’s February 8 Los Angeles Times report. The price was not disclosed, but was described as several million dollars; the 43 employees own the remaining interest. Also this week: Carmen Sandiego makes the almanac part of the chase · Three rival computers share the 68000 family tree · ST terminal software schedules the online night shift.</description>
-    </item>
-    <item>
-      <title>Week of January 27-February 2, 1986 — Lucasfilm brings fractal worlds to the home-computer games shelf</title>
-      <link>https://jez237.com/computer-chronicle/?date=1986-01-27</link>
-      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1986-01-27</guid>
-      <pubDate>Mon, 07 Dec 2026 12:00:00 GMT</pubDate>
-      <description>The Eidolon and Koronis Rift put strange landscapes on the C64 and Atari shelf in January-February magazine coverage. Home-computer adventure is taking on an unfamiliar landscape. Computer Gaming World’s January-February issue lists two Lucasfilm games distributed by Epyx: The Eidolon and Koronis Rift. Both make fractal graphics a selling point, turning the machine’s screen into a window on worlds rather than a flat playing board. Also this week: Macintosh Plus adds room to grow · A Commodore 64 can conduct a MIDI studio · Home publishing puts the newsroom on an eight-bit desk.</description>
     </item>
   </channel>
 </rss>

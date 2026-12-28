@@ -1,11 +1,101 @@
 {
   "version": 1,
   "title": "AI Discoveries, Explained",
-  "updated": "2026-12-27",
+  "updated": "2026-12-28",
   "coverageStart": "2026-09-21",
-  "coverageEnd": "2026-12-27",
+  "coverageEnd": "2026-12-28",
   "editorialNote": "Source-linked discoveries, research demonstrations, follow-ups and corrections from AI Discovery Watch. Historical milestones posted before the fresh-news brief are not included. Coverage dates are when a story was shared, not necessarily when its discovery occurred. Evidence labels reflect the linked report at that time; read later updates too.",
   "stories": [
+    {
+      "category": "Mathematics",
+      "evidenceKind": "proof",
+      "modelNote": "GPT-6.3 Astra developed the proof; ChatGPT and Codex assisted with writing and formalization. Lean 4 checked the formal proof.",
+      "sources": [
+        "https://hexagonmath.org/2612.09547v1",
+        "https://github.com/dct-cell/graph-theory-results/tree/main/erdos-hajnal/lean"
+      ],
+      "status": "Preprint with an author-reported computer-checked proof; peer review not established.",
+      "takeaway": "Imagine a crowd where a particular ring of acquaintances never appears. A long-standing conjecture said there should then be a sizable group of people who all know one another or are all strangers to one another. In a December 27 preprint, mathematicians show that this need not hold for rings of seven or more people, or for almost all branching patterns called trees. The AI developed the proof under the team’s direction; the authors checked it and shared a machine-checkable version. The result leaves earlier proofs about simple chains intact.",
+      "title": "An AI-assisted proof finds where a famous network rule breaks",
+      "id": "d-1587127338246864989-erdos-hajnal-network-counterexamples",
+      "coveredOn": "2026-12-28",
+      "context": "🔬 **AI Discovery Watch · December 28, 2026**\n\n**An AI-assisted proof finds where a famous network rule breaks**\nImagine a crowd where a particular ring of acquaintances never appears. A long-standing conjecture said there should then be a sizable group of people who all know one another or are all strangers to one another. In a December 27 preprint, mathematicians show that this need not hold for rings of seven or more people, or for almost all branching patterns called trees. The AI developed the proof under the team’s direction; the authors checked it and shared a machine-checkable version. The result leaves earlier proofs about simple chains intact.\n\n**AI used:** GPT-6.3 Astra developed the proof; ChatGPT and Codex assisted with writing and formalization. Lean 4 checked the formal proof.\n**Evidence:** Preprint with an author-reported computer-checked proof; peer review not established.\nOriginal source: <https://hexagonmath.org/2612.09547v1>\nSupporting source: <https://github.com/dct-cell/graph-theory-results/tree/main/erdos-hajnal/lean>"
+    },
+    {
+      "category": "Physics & materials",
+      "evidenceKind": "lab",
+      "modelNote": "A model trained on molecular structures shortlisted candidates; language-model agents mined the literature. The accessible abstract does not name the model versions.",
+      "sources": [
+        "https://doi.org/10.1021/acsenergylett.6c03381",
+        "https://api.crossref.org/works/10.1021%2Facsenergylett.6c03381"
+      ],
+      "status": "Published lab study; results reported by the authors, with no independent replication established.",
+      "takeaway": "Tiny flaws on the surface of a perovskite solar cell can sap its performance. An AI system picked commercially available chemicals that might reduce the effect of those flaws, and University of Toledo researchers tested four candidates that dissolved well enough to use. All four showed the intended effect, and the best one outperformed previously reported treatments for that type of cell, the team reported on December 28. That is a lab result, not evidence that the treatment will last in a commercial panel.",
+      "title": "AI picks a promising treatment for a solar-cell material",
+      "id": "d-1587127493330993184-ai-perovskite-solar-cell-surface-treatment",
+      "coveredOn": "2026-12-28",
+      "context": "🔬 **AI Discovery Watch · December 28, 2026**\n\n**AI picks a promising treatment for a solar-cell material**\nTiny flaws on the surface of a perovskite solar cell can sap its performance. An AI system picked commercially available chemicals that might reduce the effect of those flaws, and University of Toledo researchers tested four candidates that dissolved well enough to use. All four showed the intended effect, and the best one outperformed previously reported treatments for that type of cell, the team reported on December 28. That is a lab result, not evidence that the treatment will last in a commercial panel.\n\n**AI used:** A model trained on molecular structures shortlisted candidates; language-model agents mined the literature. The accessible abstract does not name the model versions.\n**Evidence:** Published lab study; results reported by the authors, with no independent replication established.\nOriginal source: <https://doi.org/10.1021/acsenergylett.6c03381>\nSupporting source: <https://api.crossref.org/works/10.1021%2Facsenergylett.6c03381>"
+    },
+    {
+      "category": "Physics & materials",
+      "evidenceKind": "early",
+      "modelNote": "GPT-6.2 Sol scored the images; GPT-6.2 Astra agents rechecked promising fields before human review.",
+      "sources": [
+        "https://arxiv.org/abs/2612.39596",
+        "https://arxiv.org/html/2612.39596",
+        "https://ai4s.fyi/timeline/e/nao-bnu-gpt-agents-euclid-1051-gravitational-lenses"
+      ],
+      "status": "Preprint; candidates graded by the study team from images, not confirmed discoveries.",
+      "takeaway": "A massive galaxy cluster can bend light from galaxies behind it, stretching their images into arcs. AI sifted through 33,101 Euclid telescope fields for signs of that bending, and six astronomers graded the shortlist, keeping 1,051 candidates. The list gives observers places to look for distant galaxies and clues to how matter is spread through clusters. The December 23 preprint includes some already-known lenses, and the newly suggested ones still need follow-up observations.",
+      "title": "AI helps astronomers shortlist 1,051 possible cosmic lenses",
+      "id": "d-1587127660406902937-euclid-ai-galaxy-cluster-lens-shortlist",
+      "coveredOn": "2026-12-28",
+      "context": "🔬 **AI Discovery Watch · December 28, 2026**\n\n**AI helps astronomers shortlist 1,051 possible cosmic lenses**\nA massive galaxy cluster can bend light from galaxies behind it, stretching their images into arcs. AI sifted through 33,101 Euclid telescope fields for signs of that bending, and six astronomers graded the shortlist, keeping 1,051 candidates. The list gives observers places to look for distant galaxies and clues to how matter is spread through clusters. The December 23 preprint includes some already-known lenses, and the newly suggested ones still need follow-up observations.\n\n**AI used:** GPT-6.2 Sol scored the images; GPT-6.2 Astra agents rechecked promising fields before human review.\n**Evidence:** Preprint; candidates graded by the study team from images, not confirmed discoveries.\nOriginal source: <https://arxiv.org/abs/2612.39596>\nSupporting source: <https://arxiv.org/html/2612.39596>\nSupporting source: <https://ai4s.fyi/timeline/e/nao-bnu-gpt-agents-euclid-1051-gravitational-lenses>"
+    },
+    {
+      "category": "Physics & materials",
+      "evidenceKind": "lab",
+      "modelNote": "Doublet Labs’ materials-discovery platform proposed the candidate. The accessible abstract does not identify its underlying models.",
+      "sources": [
+        "https://arxiv.org/abs/2612.14927"
+      ],
+      "status": "Preprint with lab measurements; the proposed magnetic switch remains untested.",
+      "takeaway": "An AI system flagged an iron-and-nickel material whose magnetism hadn’t been measured before. Researchers made it and found a much weaker magnetic response than they would expect from simply adding up the metals’ effects. Their December 9 preprint suggests the reason lies in how the atoms’ magnetic effects compete inside tiny groups. The team predicts a magnetic field could switch those groups from one state to another, but the study didn’t demonstrate that switch.",
+      "title": "AI points researchers to a material with surprising magnetism",
+      "id": "d-1587127823318130733-ai-iron-nickel-framework-magnetism",
+      "coveredOn": "2026-12-28",
+      "context": "🔬 **AI Discovery Watch · December 28, 2026**\n\n**AI points researchers to a material with surprising magnetism**\nAn AI system flagged an iron-and-nickel material whose magnetism hadn’t been measured before. Researchers made it and found a much weaker magnetic response than they would expect from simply adding up the metals’ effects. Their December 9 preprint suggests the reason lies in how the atoms’ magnetic effects compete inside tiny groups. The team predicts a magnetic field could switch those groups from one state to another, but the study didn’t demonstrate that switch.\n\n**AI used:** Doublet Labs’ materials-discovery platform proposed the candidate. The accessible abstract does not identify its underlying models.\n**Evidence:** Preprint with lab measurements; the proposed magnetic switch remains untested.\nOriginal source: <https://arxiv.org/abs/2612.14927>"
+    },
+    {
+      "category": "Medicine & biology",
+      "evidenceKind": "lab",
+      "modelNote": "DrugCLIP screened for promising compounds. The researchers chose the target and ran the lab and mouse tests.",
+      "sources": [
+        "https://doi.org/10.1016/j.ejmech.2026.119639",
+        "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id=43242809&retmode=xml"
+      ],
+      "status": "Published early lab and mouse study; no evidence of safety or benefit in people.",
+      "takeaway": "An AI system sifted through 13 million compounds for one that could gently boost a brain receptor involved in communication between nerve cells. The researchers tested a promising hit in stressed mice and saw changes in depression-related behavior without the slowed movement they observed with a higher dose of an older comparison compound. The December 23 study gives researchers a lead to investigate. It does not show that the compound is safe or works for depression in people.",
+      "title": "AI finds a depression research lead that behaves differently in mice",
+      "id": "d-1587128069695611051-drugclip-mouse-depression-research-lead",
+      "coveredOn": "2026-12-28",
+      "context": "🔬 **AI Discovery Watch · December 28, 2026**\n\n**AI finds a depression research lead that behaves differently in mice**\nAn AI system sifted through 13 million compounds for one that could gently boost a brain receptor involved in communication between nerve cells. The researchers tested a promising hit in stressed mice and saw changes in depression-related behavior without the slowed movement they observed with a higher dose of an older comparison compound. The December 23 study gives researchers a lead to investigate. It does not show that the compound is safe or works for depression in people.\n\n**AI used:** DrugCLIP screened for promising compounds. The researchers chose the target and ran the lab and mouse tests.\n**Evidence:** Published early lab and mouse study; no evidence of safety or benefit in people.\nOriginal source: <https://doi.org/10.1016/j.ejmech.2026.119639>\nSupporting source: <https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id=43242809&retmode=xml>"
+    },
+    {
+      "category": "Computing & engineering",
+      "evidenceKind": "demo",
+      "modelNote": "RoboBuilder tested four coding agents. Claude Opus 5.5 calibrated the simulator and produced the illustrated redesign.",
+      "sources": [
+        "https://arxiv.org/abs/2611.23855",
+        "https://arxiv.org/html/2611.23855v1"
+      ],
+      "status": "Preprint with physical tests on a specific course; not a fully autonomous lab.",
+      "takeaway": "When a robot’s wheels spun against a real obstacle it had cleared in simulation, an AI agent watched the failure and redesigned the robot with wheel-like legs that got it across. The researchers built and tested 135 robots, and reported that video-guided redesigns fixed 72% of failures on the two easier difficulty levels. The November 18 preprint shows how feedback from a real test can improve an AI design. People still built and tested the robots, and the harder obstacles were less reliably solved.",
+      "title": "AI redesigns robots after watching them fail on a real course",
+      "id": "d-1587128341037846755-robobuilder-robots-redesign-from-real-failures",
+      "coveredOn": "2026-12-28",
+      "context": "🔬 **AI Discovery Watch · December 28, 2026**\n\n**AI redesigns robots after watching them fail on a real course**\nWhen a robot’s wheels spun against a real obstacle it had cleared in simulation, an AI agent watched the failure and redesigned the robot with wheel-like legs that got it across. The researchers built and tested 135 robots, and reported that video-guided redesigns fixed 72% of failures on the two easier difficulty levels. The November 18 preprint shows how feedback from a real test can improve an AI design. People still built and tested the robots, and the harder obstacles were less reliably solved.\n\n**AI used:** RoboBuilder tested four coding agents. Claude Opus 5.5 calibrated the simulator and produced the illustrated redesign.\n**Evidence:** Preprint with physical tests on a specific course; not a fully autonomous lab.\nOriginal source: <https://arxiv.org/abs/2611.23855>\nSupporting source: <https://arxiv.org/html/2611.23855v1>"
+    },
     {
       "category": "Physics & materials",
       "evidenceKind": "lab",

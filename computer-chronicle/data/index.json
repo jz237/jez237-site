@@ -2,6 +2,22 @@
   "mode": "weekly-1982",
   "issues": [
     {
+      "currentDate": "2026-12-28",
+      "historicDate": "1986-06-16",
+      "displayDate": "Week of June 16–22, 1986",
+      "edition": "Issue 203 - Weekly 1986 Computer & Culture Chronicle",
+      "morningLine": "Kennedy Approach fills the radar screen, Mindwheel reaches the ST, and the Amiga keeps a line open.",
+      "leadHeadline": "Kennedy Approach turns the home computer into an air-traffic control station",
+      "storyHeadlines": [
+        "Mindwheel comes to the Atari ST",
+        "The Amiga keeps working while it dials out",
+        "Home printers give letter quality a run for its money"
+      ],
+      "hero": "media/computer-chronicle-gpt-image-2-week-1986-06-16.jpg",
+      "thumb": "media/thumbs/1986-06-16.webp",
+      "milestone": false
+    },
+    {
       "currentDate": "2026-12-27",
       "historicDate": "1986-06-09",
       "displayDate": "Week of June 9–15, 1986",
