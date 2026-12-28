@@ -13,13 +13,21 @@ export function createBot(G) {
   }
   function goalPoint() {
     const D = G.director, P = G.player; if (wellT > 0 || (P.hull < 34 && D.phase === 'chimes') || (P.light < 14 && D.phase === 'chimes')) { let b = null, bd = 1e9; for (const w of G.level.wells) { const d = V.set(...w.pos).distanceTo(P.pos); if (d < bd) { bd = d; b = w; } } if (b && P.hull < P.hullMax * .92) { if (bd < b.r) wellT = 1; return goal.set(...b.pos); } wellT = 0; }
+    const plan = B.plan = D.phase === 'chimes' ? D.focus?.site?.bot?.() || null : null; if (plan?.goal && (plan.only || G.player.hull > 40)) return goal.copy(plan.goal);
     if (D.phase === 'chimes') for (const p of G.pickups.list || []) if (p.pos && p.pos.distanceTo(P.pos) < 38 && G.world.clear(P.pos, p.pos, 1.6)) return goal.copy(p.pos);
     if (D.phase === 'warden') return goal.set(...G.level.warden.pos); return D.objective.pos ? goal.copy(D.objective.pos) : goal.copy(P.pos).add(P.fwd);
+  }
+  // What to throw at this one. Changes its mind only every few seconds, so a watcher can see each weapon work
+  let pickT = 0; function choose(dt, t, d) {
+    pickT -= dt; const P = G.player, W1 = G.weapons, own = id => W1.list.some(w => w.id === id && w.unlocked), near = G.enemies.count?.(P.pos, 40) || 0; if (P.light < 24 || /^(chime|mirror|bell|prop)$/.test(t.kind) || B.plan?.target === t) { B.pick = 'pulse'; pickT = .5; return; } if (pickT > 0 && !(B.pick === 'auger' && d > 14) && !(B.pick === 'kindle' && d > 32) && !(B.pick === 'arc' && d > 34)) return; pickT = 3.5 + Math.random() * 3;
+    const o = ['pulse'], add = (id, n = 1) => { if (own(id)) for (let i = 0; i < n; i++) o.push(id); };
+    if (t.armor && d < 13) add('auger', 4); if (d < 28) add('kindle', t.armor ? 4 : 1); if (near > 2) { add('arc', d < 30 ? 3 : 0); add('chorus', 3); add('halo', 2); } if (P.light > 45) add('prism', 3); if (d > 24) add('tidebow', 2); add('halo'); B.pick = o[Math.floor(Math.random() * o.length)];
+    const heavy = (W1.alts || []).filter(a => a.unlocked && a.ammo > 0 && a.id !== 'lamp' && a.id !== 'tether'); if (heavy.length) B.pickAlt = heavy[Math.floor(Math.random() * heavy.length)].id;
   }
   // Called instead of the player's hands. Returns the same shape Input.read does.
   B.think = dt => {
     want.x = want.y = want.z = want.yaw = want.pitch = want.roll = 0; want.boost = false; B.fire = B.alt = false; const P = G.player; if (G.state === 'dead' || !P.alive) { if (G.state === 'dead' && (deadT += G.rawDt) > 2) { deadT = 0; G.director.retry?.(); } return want; } if (G.state !== 'play' || dt <= 0) return want; deadT = 0;
-    scanT -= dt; if (scanT <= 0) { scanT = .22; scan(); } if (B.target && !B.target.alive) B.target = null; wellT -= dt; const t = B.target, D = G.director; const g = goalPoint(); pathT -= dt; if (pathT <= 0) { pathT = 1.1; path = G.world.clear(P.pos, g, 1.9) ? [g.clone()] : G.world.route(P.pos, g, passable); }
+    scanT -= dt; if (scanT <= 0) { scanT = .22; scan(); } if (B.plan?.target?.alive && (B.plan.first || !B.target || B.target.kind === 'chime')) B.target = B.plan.target; if (B.plan?.peace) B.target = null; if (B.target && !B.target.alive) B.target = null; wellT -= dt; const t = B.target, D = G.director; const g = goalPoint(); pathT -= dt; if (pathT <= 0) { pathT = 1.1; path = G.world.clear(P.pos, g, 1.9) ? [g.clone()] : G.world.route(P.pos, g, passable); }
     // Breadcrumbs, so it can always back out of a hole it burned for itself
     if (!back && (!crumbs.length || crumbs[crumbs.length - 1].distanceTo(P.pos) > 3.5)) { crumbs.push(P.pos.clone()); if (crumbs.length > 60) crumbs.shift(); }
     watchT += dt; if (watchT > 5) { watchT = 0; if (!t && D.phase !== 'warden' && watch.distanceTo(P.pos) < 6) back = Math.min(crumbs.length, 16); watch.copy(P.pos); }
@@ -43,7 +51,7 @@ export function createBot(G) {
     slowT += dt; if (slowT > 1.6) { slowT = 0; if (!t && D.phase !== 'warden' && slow.distanceTo(P.pos) < 2.5) { loose = 1.1; let far = 0; for (let i = 0; i < 16; i++) { V.set(Math.random() - .5, Math.random() - .5, Math.random() - .5).normalize(); const h = G.world.raycast(P.pos, V, 60, 1.2), q = h < 0 ? 60 : h; if (q > far) { far = q; free.copy(V); } } } slow.copy(P.pos); }
     if (loose > 0) { loose -= dt; mv.copy(free); }
     if (mv.lengthSq() > 1) mv.normalize(); want.x = mv.dot(P.right); want.y = mv.dot(P.up); want.z = mv.dot(P.fwd);
-    if (t) { W.copy(t.pos).sub(P.pos); const d = W.length(), off = Math.acos(clamp(W.normalize().dot(P.fwd), -1, 1)); B.fire = off < Math.atan2(t.radius * 1.15, d) + .035; altT -= dt; if (altT <= 0 && off < .25 && t.kind !== 'chime') { B.alt = true; altT = t.boss ? 1.6 : 4.5 + Math.random() * 3; } if (G.powers?.dawn >= 1 && ((t.boss && P.pos.distanceTo(t.pos) < 60) || G.enemies.count?.(P.pos, 45) > 3)) B.dawn = true; const own = (G.weapons.list || []).filter(w => w.unlocked).map(w => w.id); B.pick = P.light < 28 ? 'pulse' : t.armor && own.includes('auger') && d < 14 ? 'auger' : G.enemies.count?.(P.pos, 40) > 2 && own.includes('arc') ? 'arc' : own.includes('prism') && P.light > 45 ? 'prism' : 'pulse'; } else { B.pick = 'pulse'; if (!t && stuck > 1) B.fire = true; }
+    if (t) { W.copy(t.pos).sub(P.pos); const d = W.length(), off = Math.acos(clamp(W.normalize().dot(P.fwd), -1, 1)); B.fire = off < Math.atan2(t.radius * 1.15, d) + .035; altT -= dt; if (altT <= 0 && off < .25 && t.kind !== 'chime') { B.alt = true; altT = t.boss ? 1.6 : 4.5 + Math.random() * 3; } if (G.powers?.dawn >= 1 && ((t.boss && P.pos.distanceTo(t.pos) < 60) || G.enemies.count?.(P.pos, 45) > 3)) B.dawn = true; choose(dt, t, d); } else { B.pick = 'pulse'; if (!t && stuck > 1) B.fire = true; }
     return want;
   };
   return B;

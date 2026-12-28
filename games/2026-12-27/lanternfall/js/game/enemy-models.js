@@ -1,6 +1,8 @@
 // The Choir's bodies. Every machine-organism is one merged mesh of blown glass, brass, bone china and light filament.
 // Each vertex carries two joints (pivot + axis + gain) that the vertex shader bends, so a whole kind draws in one or two calls.
 import * as THREE from '../../vendor/three.module.min.js';
+import { make as makeB } from './enemy-models-b.js';
+import { make as makeC } from './enemy-models-c.js';
 const TAU = Math.PI * 2, sin = Math.sin, cos = Math.cos, mix = (a, b, t) => a + (b - a) * t, sat = v => Math.min(1, Math.max(0, v)), step3 = (a, b, v) => { v = sat((v - a) / (b - a)); return v * v * (3 - 2 * v); };
 // surface kinds (solid mesh)
 export const BRASS = 0, CHINA = 1, IRON = 2, WIRE = 3, SILVER = 4, EMBER = 5, PETAL = 6, PIERCED = 7, DRILL = 8, TOOTH = 9, INNER = 10;
@@ -11,7 +13,9 @@ export const J = { NONE: 0, OPEN: 1, SPIN: 2, SWING: 3, SWAY: 4, CHARGE: 5, SLID
 
 // ---- shape makers: all return {p, n, uv, idx} ----
 // A sheet swept by f(u,v) -> [x,y,z], normals measured from the sheet itself (outward when u runs anticlockwise and v runs along the axis)
+let fine = 1; // below 1 the makers turn out the same body with fewer facets, for machines seen from afar
 function surf(nu, nv, f, flat) {
+  if (fine < 1 && !flat) { nu = Math.max(Math.min(nu, 4), Math.round(nu * fine)); nv = Math.max(Math.min(nv, 4), Math.round(nv * fine)); }
   const p = [], n = [], uv = [], idx = [], e = 1e-3, a = new THREE.Vector3(), b = new THREE.Vector3();
   const nor = (u, v) => { v = Math.min(1 - e * 2, Math.max(e * 2, v)); const x0 = f(u - e, v), x1 = f(u + e, v), y0 = f(u, v - e), y1 = f(u, v + e); a.set(x1[0] - x0[0], x1[1] - x0[1], x1[2] - x0[2]); b.set(y1[0] - y0[0], y1[1] - y0[1], y1[2] - y0[2]); return a.cross(b).normalize(); };
   if (flat) { for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const q = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j], [i + 1, j + 1], [i, j + 1]], P = q.map(([s, t]) => f(s / nu, t / nv)); for (let k = 0; k < 6; k += 3) { a.set(P[k + 1][0] - P[k][0], P[k + 1][1] - P[k][1], P[k + 1][2] - P[k][2]); b.set(P[k + 2][0] - P[k][0], P[k + 2][1] - P[k][1], P[k + 2][2] - P[k][2]); a.cross(b); if (a.lengthSq() < 1e-12) continue; a.normalize(); for (let m = 0; m < 3; m++) { idx.push(p.length / 3); p.push(...P[k + m]); n.push(a.x, a.y, a.z); uv.push(q[k + m][0] / nu, q[k + m][1] / nv); } } } return { p, n, uv, idx }; }
@@ -96,9 +100,9 @@ const make = {
   },
   // A flying tuning fork: two tines with a strung filament, crescent wings
   shrike() {
-    const M = new Model(), wing = [J.CHARGE, [.35, 0, -.1], [0, 1, 0], .5], flap = [J.SWAY, [.3, 0, 0], [0, 0, 1], .10];
-    for (const s of [1, -1]) {
-      const m = S(s, 1, 1);
+    const M = new Model();
+    for (const s of [1, -1]) { // a mirrored wing turns the other way, hence the * s
+      const m = S(s, 1, 1), wing = [J.CHARGE, [.35, 0, -.1], [0, 1, 0], .5 * s], flap = [J.SWAY, [.3, 0, 0], [0, 0, 1], .10 * s];
       M.add(tube([[.02, 0, -.35], [.3, 0, -.2], [.52, 0, .25], [.5, 0, 1.1], [.44, 0, 2.3], [.47, 0, 3.9]], v => mix(.19, .055, Math.pow(v, 1.3)), 8, 26, [0, 1, 0], 1.45), { m, mat: IRON });
       M.add(tube([[.5, .19, .5], [.47, .15, 1.5], [.45, .1, 2.6], [.47, .05, 3.7]], .026, 4, 14, [1, 0, 0]), { m, mat: BRASS });
       M.add(lathe([[.075, 0], [.11, .08], [.05, .3], [0, .75]], 8, 7), { m: X(m, T(.47, 0, 3.8)), mat: BRASS });
@@ -207,5 +211,8 @@ const make = {
   }
 };
 const cache = {};
-// Geometry is built once per kind and kept for the whole session
-export function bodyOf(type) { if (cache[type]) return cache[type]; const M = make[type](); return cache[type] = { solid: M.geo(M.solid), clear: M.geo(M.clear) }; }
+// Geometry is built once per kind and kept for the whole session. detail < 1 is the cheap body
+export function bodyOf(type, detail = 1) { const id = type + detail; if (cache[id]) return cache[id]; fine = detail; const M = (make[type] || makeB[type] || makeC[type])(KIT); fine = 1; return cache[id] = { solid: M.geo(M.solid), clear: M.geo(M.clear) }; }
+
+// Handed to the makers in enemy-models-b.js and -c.js
+export const KIT = { THREE, Model, surf, crv, lin, lathe, ball, ringZ, tube, T, RX, RY, RZ, S, X, J, BRASS, CHINA, IRON, WIRE, SILVER, EMBER, PETAL, PIERCED, DRILL, TOOTH, INNER, GLASS, GLOW, FILM, mix, sat, step3, TAU };

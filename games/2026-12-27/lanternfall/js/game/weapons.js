@@ -2,6 +2,8 @@
 // Everything that glows is drawn in immediate mode: each frame the pools are emptied and refilled, so nothing can leak.
 import * as THREE from '../../vendor/three.module.min.js';
 import { clamp, damp, lerp, smooth } from '../core/noise.js';
+import * as ARMS_A from './arms-primary.js';
+import * as ARMS_B from './arms-alt.js';
 const TAU = Math.PI * 2, rnd = Math.random, v3 = () => new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), FWD = new THREE.Vector3(0, 0, -1);
 const A = v3(), B = v3(), C = v3(), D = v3(), E = v3(), N = v3(), NP = v3(), TP = v3(), TV = v3(), AIM = v3(), M = v3(), U = v3(), W2 = v3(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), M4 = new THREE.Matrix4(), S3 = v3(), ZERO = v3();
 const col = (r, g, b) => new THREE.Color(r, g, b), WHITE = col(1, 1, 1), HOT = col(1, .82, .55), EMBER = col(1, .42, .12);
@@ -148,6 +150,7 @@ const PRIMARY = [
 const ALTS = [
   { id: 'darts', name: 'Darts', short: 'DRT', color: col(.52, 1, .86), start: 6, max: 12, wait: .85 }, { id: 'nova', name: 'Nova', short: 'NOV', color: col(1, .47, .14), start: 2, max: 6, wait: 1.1 },
   { id: 'singularity', name: 'Singularity', short: 'SNG', color: col(.66, .36, 1), start: 2, max: 4, wait: 1.4 }, { id: 'lamp', name: 'Glow-lamp', short: 'LMP', color: col(1, .8, .5), start: 12, max: 12, wait: .35 }];
+PRIMARY.push(...ARMS_A.defs); ALTS.push(...ARMS_B.defs);
 const LAMPS = { geode: col(1, .66, .30), nave: col(1, .58, .28), kiln: col(.42, .82, 1), rime: col(1, .60, .28), heart: col(.56, .84, 1) };
 const THREAT = { geode: col(1, .30, .06), nave: col(1, .16, .22), kiln: col(1, .07, .52), rime: col(1, .15, .16), heart: col(.40, 1, .32) };
 const KINDS = { orb: 0, note: 0, needle: 1, bolt: 1, lance: 1, 'ring-wave': 2, ring: 2, wave: 2, mine: 3 }, MAXSHOT = 300;
@@ -162,7 +165,7 @@ export function createWeapons(G) {
 
   // ---- live things ----
   const bolts = [], darts = [], novas = [], holes = W.singularities = [], blooms = [], shots = Array.from({ length: MAXSHOT }, () => ({ pos: v3(), vel: v3(), dir: v3(), home: v3(), color: col(1, 1, 1) })), sparks = Array.from({ length: 96 }, () => ({ pos: v3(), color: col(1, 1, 1), age: 9, life: 1 })), free = { bolt: [], dart: [] }; let nShot = 0, sparkI = 0;
-  let pulseT = 0, side = 1, altT = 0, altWait = 1, tick = 0, fxT = 0, beamOn = '', loopA = null, dry = false, emptyT = 0, lockT = 0, lampT = 0, hitSndT = 0, chain = [], chainT = 0, augerD = 0, augerHit = false, queue = [], last = null, whooshT = 0, lampLevel = 1; const carves = new Float64Array(4).fill(-9); let carveI = 0;
+  const ext = {}; let pulseT = 0, side = 1, altT = 0, altWait = 1, tick = 0, fxT = 0, beamOn = '', loopA = null, dry = false, emptyT = 0, lockT = 0, lampT = 0, hitSndT = 0, chain = [], chainT = 0, augerD = 0, augerHit = false, queue = [], last = null, whooshT = 0, lampLevel = 1; const carves = new Float64Array(4).fill(-9); let carveI = 0;
   G.events.on('carve', ({ op }) => { if (!op.fill) { carves[carveI++ & 3] = G.time; } for (const l of W.lamps) if (l.stuck && Math.hypot(l.pos.x - op.x, l.pos.y - op.y, l.pos.z - op.z) < op.r + 2) l.check = true; });
   const mayCarve = () => G.time - carves[carveI & 3] >= 1 || G.time < carves[carveI & 3];
   G.events.on('state', ({ state }) => { if (state !== 'play' && state !== 'complete') hush(); if (state === 'menu') { clearAll(); for (const p of pools) p.begin(); } });
@@ -172,9 +175,10 @@ export function createWeapons(G) {
   function sweep(o, d, len, r, skip) { hitT = null; hitD = len; for (const t of G.targets) { if (!t.alive || t === skip) continue; const x = o.x - t.pos.x, y = o.y - t.pos.y, z = o.z - t.pos.z, R = t.radius + r, b = x * d.x + y * d.y + z * d.z, c = x * x + y * y + z * z - R * R; if (c > 0 && b > 0) continue; const q = b * b - c; if (q < 0) continue; const s = c <= 0 ? 0 : -b - Math.sqrt(q); if (s < hitD) { hitD = s; hitT = t; } } return hitT; }
   // Walks a short path through the solid props. Returns the distance, or -1; NP gets the surface normal
   function props(o, d, len, r = .25, gap = 1.3) { if (!G.colliders.length) return -1; const n = Math.max(1, Math.ceil(len / gap)); for (let i = 1; i <= n; i++) { const s = len * i / n; TP.copy(o).addScaledVector(d, s); NP.copy(TP); TV.copy(d); G.solid(TP, r, TV); if (TP.distanceToSquared(NP) > 1e-5) { NP.subVectors(TP, NP).normalize(); return Math.max(0, s - gap * .5); } } return -1; }
-  function strike(t, amount, point, dir, kind) {
+  function strike(t, amount, point, dir, kind, quiet) {
+    amount *= G.mods.dmg(kind);
     const res = t.hit(amount, point, dir, kind) || 'hurt', st = G.director.stats; if (st && (kind === 'pulse' || (!counted && (kind === 'prism' || kind === 'auger' || kind === 'arc')))) { st.hits++; counted = true; } /* a beam scores one hit a tick, however many it touches */ const h = W.lastHit; h.t = G.time; h.result = res; h.amount = amount; h.pos.copy(point);
-    if (hitSndT <= 0) { hitSndT = .05; G.audio.play(res === 'dead' ? 'kill' : res === 'armor' || res === 'absorb' ? 'armor' : 'hit', { pos: point, gain: res === 'dead' ? .9 : .55, rate: .92 + rnd() * .16 }); } return res;
+    if (hitSndT <= 0 && !quiet) { hitSndT = .05; G.audio.play(res === 'dead' ? 'kill' : res === 'armor' || res === 'absorb' ? 'armor' : 'hit', { pos: point, gain: res === 'dead' ? .9 : .55, rate: .92 + rnd() * .16 }); } return res;
   }
   // Everything within R takes damage, less with distance
   function splash(p, R, amount, kind, inner = 0) { for (const t of [...G.targets]) { if (!t.alive) continue; const d = p.distanceTo(t.pos) - t.radius; if (d > R) continue; const k = 1 - clamp((d - inner) / (R - inner)) * .85; C.subVectors(t.pos, p).normalize(); D.copy(t.pos).addScaledVector(C, -t.radius * .8); strike(t, amount * k, D, C, kind); t.push?.(C.multiplyScalar(26 * k * Math.min(1, amount / 60))); } }
@@ -388,28 +392,32 @@ export function createWeapons(G) {
   const byId = id => { const k = id === 'dart' ? 'darts' : id; return list.find(w => w.id === k) || alts.find(w => w.id === k); };
   // quiet = already owned (loading a level): no fanfare, no switching
   W.unlock = (id, quiet) => { const w = byId(id); if (!w) return false; const fresh = !w.unlocked; w.unlocked = true; if (w.max && fresh) w.ammo = Math.max(w.ammo, w.start); if (!quiet) { if (w.max && !fresh) W.addAmmo(w.id, 2); W.select(w.id); if (fresh) G.events.emit('unlock', { id: w.id, name: w.name }); } return fresh; };
-  W.addAmmo = (id, n = 1) => { const w = byId(id); if (!w || !w.max || w.id === 'lamp') return 0; const was = w.ammo; if (!w.unlocked) W.unlock(w.id); w.ammo = Math.min(w.max, w.ammo + n); return w.ammo - was; };
+  W.addAmmo = (id, n = 1) => { const w = byId(id); if (!w || !w.max || w.id === 'lamp') return 0; const was = w.ammo; if (!w.unlocked) W.unlock(w.id); w.ammo = Math.min(Math.round(w.max * G.mods.get('ammo')), w.ammo + n); return w.ammo - was; };
   W.dropLamp = () => { if (lampT > 0) return; lampT = .35; throwLamp(); };
   W.toggleLamp = on => { W.lampOn = on ?? !W.lampOn; G.audio.play('switch', { rate: W.lampOn ? 1.1 : .8 }); };
   function fireAlt() {
-    const w = alts[W.secondary]; if (w.id === 'lamp') { throwLamp(); altT = altWait = w.wait; return; } if (w.ammo < 1) { if (emptyT <= 0) { emptyT = .5; G.audio.play('empty'); } const o = alts.findIndex(q => q.unlocked && q.ammo > 0 && q.id !== 'lamp'); if (o >= 0) W.select(alts[o].id); altT = .3; return; }
-    w.ammo--; altT = altWait = w.wait; if (w.id === 'darts') fireDarts(); else if (w.id === 'nova') fireNova(); else fireHole();
+    const w = alts[W.secondary], x = ext[w.id]; if (x && x.ready && !x.ready()) return; if (w.id === 'lamp') { throwLamp(); altT = altWait = w.wait; return; } if (w.ammo < 1) { if (emptyT <= 0) { emptyT = .5; G.audio.play('empty'); } const o = w.id === 'tether' ? -1 : alts.findIndex(q => q.unlocked && q.ammo > 0 && q.id !== 'lamp'); /* the tether winds itself again: wait for it */ if (o >= 0) W.select(alts[o].id); altT = .3; return; }
+    w.ammo--; altT = altWait = w.wait; if (w.id === 'darts') fireDarts(); else if (w.id === 'nova') fireNova(); else if (w.id === 'singularity') fireHole(); else if (x.fire() === false) { w.ammo++; altT = .2; }
   }
+  // Each number holds two weapons: press it again for the second voice
+  const pair = (arr, i, now) => { const a = arr[i], b = arr[i + 4], to = now === i && b?.unlocked ? b : a.unlocked ? a : b?.unlocked ? b : null; if (!to || !W.select(to.id)) G.audio.play('empty', { gain: .4 }); };
+  let held = null; const letGo = dt => { if (held) { const x = held; held = null; x.release?.(dt); } };
   function control(dt) {
-    const I = G.input; let fire = false, alt = false; if (G.state !== 'play' || !P.alive || !P.control) { hush(); return; }
-    if (G.demo) { const b = G.bot; fire = b.fire; alt = b.alt; if (b.pick) W.select(b.pick); if (b.pickAlt) W.select(b.pickAlt); }
-    else { fire = I.held('fire'); alt = I.held('alt') && (altT <= 0) || I.pressed('alt'); for (let i = 0; i < 4; i++) { if (I.pressed('w' + (i + 1))) W.select(list[i].id) || G.audio.play('empty', { gain: .4 }); if (I.pressed('s' + (i + 1))) W.select(alts[i].id) || G.audio.play('empty', { gain: .4 }); } if (I.pressed('next')) W.next(); if (I.pressed('nextAlt')) W.nextAlt(); if (I.wheel) W.next(Math.sign(I.wheel)); if (I.pressed('lamp')) W.toggleLamp(); if (I.pressed('drop')) W.dropLamp(); }
+    const I = G.input; let fire = false, alt = false; if (G.state !== 'play' || !P.alive || !P.control) { hush(); if (held) { held.cancel?.(); held = null; } return; }
+    if (G.demo) { const b = G.bot; fire = b.fire; alt = b.alt; if (b.pick) W.select(b.pick); if (b.pickAlt) { W.select(b.pickAlt); b.pickAlt = null; } }
+    else { fire = I.held('fire'); alt = I.held('alt') && (altT <= 0) || I.pressed('alt'); for (let i = 0; i < 4; i++) { if (I.pressed('w' + (i + 1))) pair(list, i, W.primary); if (I.pressed('s' + (i + 1))) pair(alts, i, W.secondary); } if (I.pressed('next')) W.next(); if (I.pressed('nextAlt')) W.nextAlt(); if (I.wheel) W.next(Math.sign(I.wheel)); if (I.pressed('lamp')) W.toggleLamp(); if (I.pressed('drop')) W.dropLamp(); }
     if (dt <= 0) return; findAim(); findLock(dt); if (!G.demo && I.pressed('alt') && novas.length && alts[W.secondary].id === 'nova' && novas[0].age > .2) { novas[0].pop = true; altT = Math.max(altT, .25); } else if (alt && altT <= 0) fireAlt(); // a second press sets a flying nova off
     // beams drink light; when it runs low the pulse takes over until there is some again
-    let w = list[W.primary]; if (w.cost && fire) { if (dry && P.light > 9) dry = false; if (!dry && !P.spend(w.cost * dt)) { dry = true; G.audio.play('empty'); } if (dry) w = list[0]; } if (!fire) dry = false; W.firing = fire; if (!fire || w.id !== beamOn) { const was = beamOn; hush(); W.firing = fire; if (was === 'auger') augerD = 0; }
+    let w = list[W.primary]; if (w.cost && fire) { if (dry && P.light > 9) dry = false; if (!dry && !P.spend(w.cost * dt * G.mods.get('cost'))) { dry = true; G.audio.play('empty'); } if (dry) w = list[0]; } if (!fire) dry = false; W.firing = fire; if (!fire || w.id !== beamOn) { const was = beamOn; hush(); W.firing = fire; if (was === 'auger') augerD = 0; }
+    const own = fire ? ext[w.id] : null; if (held && held !== own) letGo(dt);
     if (!fire) { pulseT = Math.max(0, pulseT - dt); return; } tick -= dt; const ticked = tick <= 0; if (ticked) { counted = false; tick = Math.max(tick + 1 / 12, 0); if (w.id !== 'pulse' && G.director.stats) G.director.stats.shots++; }
-    if (w.id === 'pulse') { pulseT -= dt; let n = 0; while (pulseT <= 0 && n++ < 2) { pulseT += 1 / 9; firePulse(); } } else if (w.id === 'prism') firePrism(dt, ticked); else if (w.id === 'auger') fireAuger(dt, ticked); else fireArc(dt, ticked);
+    if (w.id === 'pulse') { pulseT -= dt; let n = 0; while (pulseT <= 0 && n++ < 2) { pulseT += 1 / 9; firePulse(); } } else if (w.id === 'prism') firePrism(dt, ticked); else if (w.id === 'auger') fireAuger(dt, ticked); else if (w.id === 'arc') fireArc(dt, ticked); else if (own) { const first = held !== own; held = own; own.fire(dt, ticked, first); }
   }
 
   // ---------------------------------------------------------------- frame, load, reset
-  function clearAll() { hush(); for (const b of bolts) free.bolt.push(b); bolts.length = 0; while (darts.length) endDart(darts.length - 1, false); queue.length = 0; novas.length = holes.length = blooms.length = W.lamps.length = chain.length = mine.length = 0; W.clearShots(); for (const s of sparks) s.age = 9; W.lockTarget = W.aimTarget = null; W.heat = W.charge = W.lock = 0; carves.fill(-9); W.lastHit.t = -9; }
+  function clearAll() { hush(); held = null; for (const k in ext) ext[k].clear?.(); for (const b of bolts) free.bolt.push(b); bolts.length = 0; while (darts.length) endDart(darts.length - 1, false); queue.length = 0; novas.length = holes.length = blooms.length = W.lamps.length = chain.length = mine.length = 0; W.clearShots(); for (const s of sparks) s.age = 9; W.lockTarget = W.aimTarget = null; W.heat = W.charge = W.lock = 0; carves.fill(-9); W.lastHit.t = -9; }
   W.update = dt => {
-    for (const p of pools) p.begin(); altT -= dt; emptyT -= dt; hitSndT -= dt; lampT -= dt; W.charge = clamp(1 - altT / altWait); if (beamOn !== 'auger') W.heat = damp(W.heat, 0, 2.5, dt); control(dt); stepBolts(dt); stepDarts(dt); stepNovas(dt); stepHoles(dt); stepLamps(dt); stepShots(dt);
+    if (!list[W.primary].unlocked) W.primary = 0; if (!alts[W.secondary].unlocked) W.secondary = 0; for (const p of pools) p.begin(); altT -= dt; emptyT -= dt; hitSndT -= dt; lampT -= dt; W.charge = clamp(1 - altT / altWait); if (beamOn !== 'auger') W.heat = damp(W.heat, 0, 2.5, dt); control(dt); stepBolts(dt); stepDarts(dt); stepNovas(dt); stepHoles(dt); stepLamps(dt); for (const k in ext) ext[k].step?.(dt); stepShots(dt);
     for (let i = blooms.length - 1; i >= 0; i--) { const b = blooms[i]; b.age += dt; const f = b.age / b.life; if (f >= 1) { blooms.splice(i, 1); continue; } shell.put(b.pos, b.r * (1 - Math.pow(1 - f, 3)), b.c, b.k * (1 - f) * (1 - f)); }
     for (const s of sparks) { if (s.age >= s.life) continue; s.age += dt; const f = Math.min(1, s.age / s.life); if (s.local) A.copy(P.pos).addScaledVector(P.right, s.pos.x).addScaledVector(P.up, s.pos.y).addScaledVector(P.fwd, s.pos.z); else A.copy(s.pos); glow.put(s.kind, A, A, s.w * (s.kind === GLOW.star ? .8 + .4 * f : 1), s.color, s.k, f, s.seed); }
     lampLevel = damp(lampLevel, W.lampOn ? 1 : 0, 12, dt); gfx.lamp.on = lampLevel < .004 ? 0 : lampLevel;
@@ -417,10 +425,20 @@ export function createWeapons(G) {
   // A small bright pop anyone may use (pick-ups do)
   W.pop = (p, c, r = 3, k = 1) => { spark(GLOW.star, p, c, r, .22, k); spark(GLOW.ring, p, c, r * 1.1, .38, k * .8); };
   W.bloom = (p, c, r, life = .5, k = 1.5) => { if (blooms.length < 9) blooms.push({ pos: p.clone(), age: 0, life, r, c: c.clone(), k }); };
-  let lastIndex = -9;
+  // ---------------------------------------------------------------- the second voices (arms-primary.js, arms-alt.js)
+  const kit = W.kit = {
+    G, gfx, P, W, AIM, GLOW, RIB, MIX, WHITE, HOT, glow, hot, rib, core, shell, disc, Models, build, flat, shapes, spark, strike, splash, scorch, muzzle, hitRock, liquid, mayCarve, wipeShots, calm, blooms,
+    def: byId, Pool, quad, strip, HEAD, pool(p) { pools.push(p); return p; }, model(geo, cap) { const m = new Models(G, geo, cap); pools.push(m); return m; },
+    // first target along a ray: {t, d}; first solid prop along a ray: {d (-1 none), n}
+    sweep(o, d, len, r = .3, skip) { const t = sweep(o, d, len, r, skip); return { t, d: hitD }; }, props(o, d, len, r, gap) { const s = props(o, d, len, r, gap); return { d: s, n: NP }; },
+    // the choir's shots in the air: return true to take one away
+    eachShot(f) { for (let i = nShot - 1; i >= 0; i--) if (f(shots[i])) drop(i); }
+  };
+  Object.assign(ext, ARMS_A.create(kit), ARMS_B.create(kit));
+  let lastIndex = -9, lastMode = null;
   W.load = level => {
-    clearAll(); const on = G.mode === 'campaign' ? G.run.index || 0 : (G.run.depth || 0), carry = on === lastIndex + 1; lastIndex = on; lampColor = LAMPS[level.id] || LAMPS.geode; alts[3].color.copy(lampColor); W.threatColor = THREAT[level.id] || THREAT.geode; W.lampOn = true; lampLevel = 1; altT = 0; pulseT = 0; dry = false; carveI = 0;
-    for (const w of [...list, ...alts]) { w.unlocked = ['pulse', 'darts', 'lamp'].includes(w.id) || G.mode === 'fathoms'; if (w.max) w.ammo = carry ? Math.max(w.ammo, w.start) : w.start; if (!w.unlocked && !carry) w.ammo = 0; } countLamps(); if (!carry || !list[W.primary].unlocked) W.primary = 0; if (!carry) W.secondary = 0; for (const p of pools) { p.begin(); p.warm = 4; }
+    clearAll(); const on = G.mode === 'campaign' ? G.run.index || 0 : (G.run.depth || 0), carry = on === lastIndex + 1 && G.mode === lastMode; lastIndex = on; lastMode = G.mode; lampColor = LAMPS[level.id] || LAMPS.geode; alts[3].color.copy(lampColor); W.threatColor = THREAT[level.id] || THREAT.geode; W.lampOn = true; lampLevel = 1; altT = 0; pulseT = 0; dry = false; carveI = 0;
+    for (const w of [...list, ...alts]) { w.unlocked = ['pulse', 'darts', 'lamp'].includes(w.id) || G.mode === 'fathoms'; if (w.max) w.ammo = carry ? Math.max(w.ammo, w.start) : w.start; if (!w.unlocked && !carry) w.ammo = 0; } countLamps(); if (!carry) W.primary = W.secondary = 0; /* what the pilot owns is given back after this, so W.update looks for locked ones */ for (const p of pools) { p.begin(); p.warm = 4; }
   };
   W.reset = () => { clearAll(); for (const p of pools) p.begin(); gfx.lamp.on = 1; };
   return W;

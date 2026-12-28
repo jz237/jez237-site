@@ -7,7 +7,7 @@ Own names, designs, music and words only. Nothing from Descent, Overload, Forsak
 coloured key cards, "Pyro", "Guide-bot", robot names or their silhouettes. Sentence-case English, plain and a little poetic, never jokey.
 
 Folder: `games/2026-12-27/lanternfall/`. ES modules, no build step, three r188 at `vendor/three.module.min.js` (import from
-`'../../vendor/three.module.min.js'`). No network assets, no CDN, no new dependencies: all geometry, textures and sound are made in code
+`'../../vendor/three.module.min.js'`). No CDN, no new dependencies: geometry, textures and music are made in code; sound effects are ElevenLabs recordings in `sfx/`
 (CSP blocks other hosts, `eval`, and fetching `data:` URLs). Do not edit files you do not own; if the core needs a change, describe it in your report.
 Do NOT touch git, and do not touch `games/2026-11-03/`.
 
@@ -55,8 +55,32 @@ Order each frame: player, weapons, enemies, wardens, pickups, director, props, s
 ### Events (`G.events.on(name,f)`)
 state {state,was} · loading {text,p} · level-start {level,mode,opts} · player-hit {amount,from,kind} · player-dead · carve {op,box} · enemy-dead {enemy,pos,type,score,kind} · chime-hit {i,amount} · chime-waking {i} · chime-singing {i,left} · gate-open · warden-start · warden-phase {phase} · warden-dead {pos} · fall-start {time} · level-done {score,stats,rank} · pickup {kind} · weapon {id} (switched) · unlock {id,name} · toast {text,sub,tone}
 
-## Testing (software graphics, 4 shared cores: be frugal)
-A server is already running at http://127.0.0.1:8123/ (repo root). From your scratch folder run
-`node /home/user/jez237-site/scripts/lanternfall/shot.cjs "q=medium&scale=0.7" OUTPREFIX 'JS' 720 405`
-The JS runs in the page with `G` ready: `await G.start("campaign",{index:0}); G.gfx.post.fade=0; for(let i=0;i<20;i++) G.step(1/30); await shot("name");` It prints the return value plus every console error. `?test` stops the real-time loop, so only `G.step(dt)` advances. `G.step(dt,false)` skips drawing: simulate thousands of steps cheaply. One run ~8-20 s; keep at most one browser open at a time, and look at your screenshots with the Read tool (they are the only proof the look works). Place the camera with `G.player.place(new G.THREE.Vector3(x,y,z), dirVector); G.gfx.cut()`.
-Temporary files go in your own scratch folder, never in the game folder. Other people's modules may still be stubs or change under you while you work: guard with `?.` and never crash if something is missing.
+## Plug-in points added for 1.1 (read the named files first; stubs exist for all of them)
+**G.mods** (game/mods.js): `get(key)` multiplier (1 = plain) for hull light regen speed boost guard(damage taken) damage cost ammo magnet comet dawn slip score shards; `now['dmg:'+kind]` per weapon; `has(id)` for one-off boons. Already read by player, powers, weapons, director. Whoever adds a system reads its key.
+**Weapons** `game/arms-primary.js`, `game/arms-alt.js`: `defs` (same shape as PRIMARY / ALTS entries in weapons.js) and `create(kit)` returning `{ [id]: ext }`. `kit` is defined in weapons.js (search `W.kit`): G gfx P W, `AIM` (muzzle rays: read `findAim`/`muzzle`), pools (glow hot rib core shell disc), `model(geo,cap)`, `sweep(o,d,len,r,skip)`→{t,d}, `props`, `strike(target,amount,point,dir,kind)` (applies mods, adds feedback: use it for ALL damage), `splash`, `spark`, `scorch`, `hitRock`, `mayCarve()`, `calm`, `eachShot(f)`.
+ Primary ext: `fire(dt, ticked, first)` every frame the trigger is held (the core has already charged `cost`/s if `cost`; check with the existing weapons how light is spent), `release(dt)` when let go, `cancel()`. Alt ext: `ready()` optional, `fire()` (ammo already taken; return false to refund). Both: `step(dt)` every frame, `clear()` between levels/deaths. Keys 1-4 and 5-8 hold two weapons each: press again for the second (index+4).
+ New ids: primaries `tidebow halo kindle chorus`; alts `tether vesper seedstone stillwater`.
+**Enemies** `game/enemy-minds-b.js` / `-c.js` export `TYPES`, `MINDS`, `systems` (same shapes as enemy-minds.js), and `game/enemy-models-b.js` / `-c.js` export `make = { type(KIT) { const M = new KIT.Model(); ...; return M; } }`. `systems` = [{load(choir,level), update(choir,dt), clear(choir)}] for shared effects. Optional hooks on a TYPES entry: `spawn(e,choir)`, `struck(e,choir,{amount,point,dir,face,kind})` → undefined | {mul,armour} | {absorb:true}, `kill(e,choir,dir,kind)` → false to refuse death, `burst(e,choir)`, `drops(e,choir)` → false to replace, `patrol(e,choir,dt)` → true if handled, `pose(e,choir,dt)` extra drawing after the body, `glow(e,choir,dt,far)` → true to replace the standard glows, `small:true`, `wardBroke(e,choir)`. `e.ward` > 0 is a light shield that soaks damage first (any code may grant it; draw it yourself).
+ New types: b = gong chorister reliquary tick burr; c = toller stalk canticle twin, plus elite affixes.
+**Sites** `game/sites/*.js`: the trouble each chime is in. `createX(G, D, c, i, {level, rnd, threat})` returns `{kind, busy, goal():Vector3, text(), hit(amount), update(dt), retry()?, dispose()?, bot()?}`; read chime.js, director.js (search `troubles`, `D.wake`, `D.outlast`, `D.sing`, `D.muster`) first. `c` = {state asleep|waking|singing, charge, pos, r, node, t}. The site decides when to call `D.wake(c,i,{budget,line})` and then `D.outlast(c,i)` each frame, or `D.sing(i)` directly. `update` runs until it sings (then clean your props up over a second or so; `dispose` must remove everything at once). `busy` true once the player has begun it (it becomes the objective). `goal()` is where the guide thread leads; `text()` the objective line (short, says what to DO). `bot()` returns `{goal, target?, first?, peace?, only?}` so the autopilot can finish it: `only` ignore low hull, `first` prefer this target, `peace` hold fire. `retry()` after the player dies: put things back so it can be finished. Never leave a state where it cannot be completed (add a timeout or a fallback). Teach the first time through a `toast` event (tone 'info').
+**Slip** game/slip.js `G.slip.active`, **twists** game/twists.js (later).
+**Sounds**: `G.audio.play(name,{pos,gain,rate})`, unknown names are silently ignored. New names being recorded for 1.1:
+ weapons `tidebow-draw tidebow tidebow-perfect tidebow-pin halo halo-bounce halo-catch kindle-stick kindle-burst chorus-lock chorus tether tether-yank vesper vesper-shot seedstone seedstone-shatter stillwater stillwater-end`, loops `kindle-loop stillwater-loop chorus-loop`;
+ enemies `gong-strike gong-block chorister-sing ward ward-break reliquary-open reliquary-spawn tick-latch tick-shake burr-split toller-mark toller-fall stalk-scan stalk-alarm canticle-pass canticle-break twin-voice twin-die elite-die`;
+ sites `ember-take ember-drop ember-light snarl-cut snarl-groan mirror-turn mirror-lit beam-lock echo-right echo-wrong siege-pulse siege-done thief-laugh thief-hurt thief-break pilgrim-walk pilgrim-hurt pilgrim-home`, loops `ember-loop beam-loop siege-loop`;
+ ship and menus `slip graze upgrade boon vow vow-broken shard combo-up low-light`.
+ `echo-right` is a plain bell written in A4 (440 Hz): play it with `rate` = 2^(semitones/12) for melodies.
+
+## Rules for 1.1
+- Look at 1.0's level of finish in the files next to yours and match or beat it: animated, lit (addLight), with sound, particles, a wind-up the player can read, and a clear answer to "what do I do about it".
+- New things must be learnable by playing: every enemy has a counter, every weapon a reason to exist beside the others.
+- Keep files dense in the house style (long lines, short comments that say why). No `//` comment in the middle of a line that has code after it.
+- Performance: pooled, instanced, no per-frame garbage, and at most a couple of world raycasts per object per frame.
+
+## Testing (software graphics, 4 cores shared by eight builders: be frugal)
+Never test against the live folder. Make a private copy first: `/tmp/claude-0/s/587735649309/scratchpad/mysnap.sh YOURNAME` (waits until everybody's files parse), then
+`BASE=http://127.0.0.1:8124/YOURNAME node /home/user/jez237-site/scripts/lanternfall/shot.cjs "q=medium&scale=0.6" /tmp/claude-0/s/587735649309/scratchpad/YOURNAME-x 'JS' 720 405`
+The JS runs in the page with `G` ready: `await G.start("campaign",{index:0}); G.gfx.post.fade=0; for(let i=0;i<20;i++) G.step(1/30); await shot("name");` It prints the return value plus every console error. `?test` stops the real-time loop, so only `G.step(dt)` advances. `G.step(dt,false)` skips drawing: simulate thousands of steps cheaply. Keep one browser open at a time; look at your screenshots with the Read tool (they are the only proof the look works). Place the camera with `G.player.place(new G.THREE.Vector3(x,y,z), dirVector); G.gfx.cut()`; `G.player.god = true` stops damage.
+A full autopilot run of a hollow: `... shot.cjs "q=low&scale=0.3&level=N&ms=80000" PREFIX "$(cat /home/user/jez237-site/scripts/lanternfall/play.js)" 640 360`.
+Before finishing run `node /home/user/jez237-site/scripts/lanternfall/check.mjs` (must print ok).
+Edit only the files you own. If you need a change elsewhere, make it only if your brief allows that file; otherwise describe it exactly in your report. Do NOT touch git. Keep scratch files in the scratchpad.

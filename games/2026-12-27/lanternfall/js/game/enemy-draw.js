@@ -92,15 +92,19 @@ else{ // locked: a hard star
 c=vec4(mix(vK.rgb,vec3(1.),sat(g*.25))*g*fog*soft(.5)*smoothstep(1.,.85,r),0.);`;
 
 const V1 = new THREE.Vector3(), Qi = new THREE.Quaternion(), M4 = new THREE.Matrix4(), Sc = new THREE.Vector3(), Pv = new THREE.Vector3();
+const HEAVY = 8500, NEAR = { low: 6, medium: 10, high: 16, ultra: 28 }; // facets that make a body heavy; metres, for a body of size 1, within which it keeps them all
 export class ChoirArt {
   constructor(G, types) {
-    this.G = G; this.kinds = {}; const g = G.gfx, U = g.U, lamp = { uLampPos: U.uLampPos, uLampDir: U.uLampDir, uLampCol: U.uLampCol };
+    this.G = G; this.kinds = {}; this.sets = []; const g = G.gfx, U = g.U, lamp = { uLampPos: U.uLampPos, uLampDir: U.uLampDir, uLampCol: U.uLampCol };
     for (const k in types) {
-      const T = types[k], b = bodyOf(k), acc = { value: new THREE.Color(...T.color) }, cap = T.cap || 20, A = { iA: dyn(cap, 4), iB: dyn(cap, 4), iC: dyn(cap, 4), iD: dyn(cap, 4) };
-      const mk = (geo, mat, scene) => { if (!geo) return null; for (const n in A) geo.setAttribute(n, A[n]); const m = new THREE.InstancedMesh(geo, mat, cap); m.frustumCulled = false; m.matrixAutoUpdate = false; m.count = 0; m.visible = false; scene.add(m); return m; };
-      const solid = mk(b.solid, g.gMaterial({ name: 'choir', attributes: ATTR, varyings: VARY, vertexHead: HEAD, vertex: VERT, surface: SURF, uniformsGLSL: 'uniform vec3 uAcc;', uniforms: { uAcc: acc }, side: THREE.DoubleSide }), g.gScene);
-      const clear = mk(b.clear, g.fxMaterial({ name: 'choir-glass', attributes: ATTR, varyings: VARY, vertexHead: HEAD, vertex: VERT, fragment: CLEAR, uniformsGLSL: 'uniform float uFogD; uniform vec3 uAcc,uLampCol; uniform vec4 uLampPos,uLampDir;', uniforms: { uAcc: acc, ...lamp } }), g.fScene);
-      if (clear) { clear.instanceMatrix = solid.instanceMatrix; clear.renderOrder = 1; } solid.instanceMatrix.setUsage(THREE.DynamicDrawUsage); this.kinds[k] = { solid, clear, A, cap, n: 0 };
+      const T = types[k], b = bodyOf(k), acc = { value: new THREE.Color(...T.color) }, cap = T.cap || 20;
+      const solidM = g.gMaterial({ name: 'choir', attributes: ATTR, varyings: VARY, vertexHead: HEAD, vertex: VERT, surface: SURF, uniformsGLSL: 'uniform vec3 uAcc;', uniforms: { uAcc: acc }, side: THREE.DoubleSide }), clearM = b.clear && g.fxMaterial({ name: 'choir-glass', attributes: ATTR, varyings: VARY, vertexHead: HEAD, vertex: VERT, fragment: CLEAR, uniformsGLSL: 'uniform float uFogD; uniform vec3 uAcc,uLampCol; uniform vec4 uLampPos,uLampDir;', uniforms: { uAcc: acc, ...lamp } });
+      const set = b => {
+        const A = { iA: dyn(cap, 4), iB: dyn(cap, 4), iC: dyn(cap, 4), iD: dyn(cap, 4) }, mk = (geo, mat, scene) => { if (!geo) return null; for (const n in A) geo.setAttribute(n, A[n]); const m = new THREE.InstancedMesh(geo, mat, cap); m.frustumCulled = false; m.matrixAutoUpdate = false; m.count = 0; m.visible = false; scene.add(m); return m; }, solid = mk(b.solid, solidM, g.gScene), clear = mk(b.clear, clearM, g.fScene);
+        if (clear) { clear.instanceMatrix = solid.instanceMatrix; clear.renderOrder = 1; } solid.instanceMatrix.setUsage(THREE.DynamicDrawUsage); const K = { solid, clear, A, cap, n: 0, lo: null }; this.sets.push(K); return K;
+      };
+      // The heavy bodies have a second one with a third of the facets, worn when they are small on the screen
+      const K = this.kinds[k] = set(b); if (b.solid.index.count > HEAVY * 3) K.lo = set(bodyOf(k, .58));
     }
     // the dark
     const box = new THREE.IcosahedronGeometry(1.18, 1), DC = 40; this.darkA = dyn(DC, 4); this.darkB = dyn(DC, 2); box.setAttribute('iE', this.darkA); box.setAttribute('iF', this.darkB);
@@ -114,10 +118,10 @@ export class ChoirArt {
     this.glints = new THREE.InstancedMesh(gg, g.fxMaterial({ name: 'glints', uniformsGLSL: 'uniform float uFogD;', attributes: 'in vec4 iG,iK; in vec3 iH;', varyings: 'vec4 vT; vec4 vK;', vertex: GLINT_V + 'M=mat4(1.);', fragment: GLINT_F }), this.GC); this.glints.frustumCulled = false; this.glints.count = 0; this.glints.visible = false; this.glints.renderOrder = 4; g.fScene.add(this.glints);
     this.nd = this.nt = this.ng = 0;
   }
-  begin() { for (const k in this.kinds) this.kinds[k].n = 0; this.nd = this.nt = this.ng = 0; }
+  begin() { for (const K of this.sets) K.n = 0; this.nd = this.nt = this.ng = 0; }
   // Queues one machine for this frame
   body(e) {
-    const K = this.kinds[e.type]; if (K.n >= K.cap) return; const i = K.n++, a = e.a, s = e.scale * (e.pop || 1), A = K.A; M4.compose(e.pos, e.quat, Sc.set(s, s, s)); if (e.model) M4.multiply(e.model); M4.toArray(K.solid.instanceMatrix.array, i * 16);
+    let K = this.kinds[e.type]; const a = e.a, s = e.scale * (e.pop || 1); if (K.lo) { const g = this.G.gfx, d = NEAR[g.quality] * s * (e.lo ? .92 : 1); e.lo = e.pos.distanceToSquared(g.camera.position) > d * d; if (e.lo) K = K.lo; } if (K.n >= K.cap) return; const i = K.n++, A = K.A; M4.compose(e.pos, e.quat, Sc.set(s, s, s)); if (e.model) M4.multiply(e.model); M4.toArray(K.solid.instanceMatrix.array, i * 16);
     A.iA.setXYZW(i, a.open, a.charge, a.spin, a.clock); A.iB.setXYZW(i, a.flash, a.crack, e.elite ? 1 : 0, e.seed); A.iC.setXYZW(i, a.swx, a.swz, a.apart, a.form); V1.copy(e.vel).applyQuaternion(Qi.copy(e.quat).invert()); A.iD.setXYZW(i, V1.x, V1.y, V1.z, a.dim);
   }
   darkness(p, r, power, seed) { if (this.nd >= 40 || power < .02) return; const i = this.nd++; this.darkA.setXYZW(i, p.x, p.y, p.z, r); this.darkB.setXY(i, seed, power); }
@@ -126,7 +130,7 @@ export class ChoirArt {
   // style 0 halo, 1 noticed, 2 charging, 3 locked. t runs 0..1, off = metres pulled toward the eye
   glint(p, size, col, k, style, t = 0, off = 1, seed = 0) { if (this.ng >= this.GC || k <= .001) return; const i = this.ng++; this.gA.setXYZW(i, p.x, p.y, p.z, size); this.gK.setXYZW(i, col.r * k, col.g * k, col.b * k, style); this.gH.setXYZ(i, t, seed, off); }
   end() {
-    for (const k in this.kinds) { const K = this.kinds[k], on = K.n > 0; for (const m of [K.solid, K.clear]) if (m) { m.count = K.n; m.visible = on; } if (on) { K.solid.instanceMatrix.needsUpdate = true; for (const n in K.A) K.A[n].needsUpdate = true; } }
+    for (const K of this.sets) { const on = K.n > 0; for (const m of [K.solid, K.clear]) if (m) { m.count = K.n; m.visible = on; } if (on) { K.solid.instanceMatrix.needsUpdate = true; for (const n in K.A) K.A[n].needsUpdate = true; } }
     const f = (m, n, ...at) => { m.count = n; m.visible = n > 0; if (n) for (const a of at) a.needsUpdate = true; }; f(this.dark, this.nd, this.darkA, this.darkB); f(this.threads, this.nt, this.tA, this.tB, this.tK, this.tF); f(this.glints, this.ng, this.gA, this.gK, this.gH);
   }
   clear() { this.begin(); this.end(); }

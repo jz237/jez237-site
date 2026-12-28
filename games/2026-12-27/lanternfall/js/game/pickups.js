@@ -2,6 +2,8 @@
 import * as THREE from '../../vendor/three.module.min.js';
 import { clamp, damp, smooth } from '../core/noise.js';
 import { Models, build, flat, MIX, GLOW, RIB, shapes } from './weapons.js';
+import { relics as RELICS_A } from './arms-primary.js';
+import { relics as RELICS_B } from './arms-alt.js';
 const TAU = Math.PI * 2, H = Math.PI / 2, rnd = Math.random, v3 = () => new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), A = v3(), B = v3(), C = v3(), N = v3(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0);
 const col = (r, g, b) => new THREE.Color(r, g, b), cone = (r, h, n = 6) => flat(new THREE.ConeGeometry(r, h, n)), torus = (R, r, a = 6, b = 28) => new THREE.TorusGeometry(R, r, a, b), ico = (r, d = 0) => flat(new THREE.IcosahedronGeometry(r, d)), oct = r => flat(new THREE.OctahedronGeometry(r, 0)), box = (x, y, z) => new THREE.BoxGeometry(x, y, z), cyl = (a, b, h, n = 8) => new THREE.CylinderGeometry(a, b, h, n);
 const ringOf = (n, f) => Array.from({ length: n }, (_, i) => f(i / n * TAU, i));
@@ -26,32 +28,35 @@ const MODEL = {
   'weapon:darts': () => MODEL.dart(), 'weapon:nova': shapes.nova,
   'weapon:singularity': () => build([[new THREE.IcosahedronGeometry(.42, 3), MIX.dark], [torus(.72, .03, 5, 40), MIX.glow, [0, 0, 0], [1.2, .2, 0]], [torus(.60, .06, 6, 36), MIX.brass, [0, 0, 0], [1.75, -.35, 0]], [torus(.92, .022, 5, 44), MIX.glow, [0, 0, 0], [1.45, .1, 0]]])
 };
+for (const [id, make] of [...Object.entries(RELICS_A), ...Object.entries(RELICS_B)]) MODEL['weapon:' + id] = make;
 // tint, size, light, how far the magnet reaches, sprite size
 const KIND = {
   light: { c: col(1, .60, .16), s: 1.15, l: 34, m: 9, g: 2.6, say: 'refill' }, hull: { c: col(.22, 1, .46), s: 1.1, l: 32, m: 9, g: 2.6, say: 'pickup' }, dart: { c: col(.46, 1, .88), s: 1.2, l: 30, m: 9, g: 2.5, say: 'pickup' }, nova: { c: col(1, .52, .16), s: 1.25, l: 38, m: 9, g: 2.9, say: 'pickup' },
-  'well-core': { c: col(1, .70, .28), s: 1.25, l: 100, m: 9, g: 5, say: 'pickup-big' }, wisp: { c: col(1, .86, .62), s: 1, l: 42, m: 11, g: 2.6, say: 'wisp' }, shard: { c: col(.5, .9, 1), s: 1.25, l: 8, m: 9, g: 1.2, say: 'pickup' }, weapon: { c: col(1, .9, .7), s: 1.7, l: 90, m: 5, g: 4.2, say: 'pickup-big' }
+  'well-core': { c: col(1, .70, .28), s: 1.25, l: 100, m: 9, g: 5, say: 'pickup-big' }, wisp: { c: col(1, .86, .62), s: 1, l: 42, m: 11, g: 2.6, say: 'wisp' }, shard: { c: col(.5, .9, 1), s: 1.25, l: 8, m: 9, g: 1.2, say: '' }, weapon: { c: col(1, .9, .7), s: 1.7, l: 90, m: 5, g: 4.2, say: 'pickup-big' }
 };
-const WEAPON_TINT = { pulse: col(.42, .84, 1), prism: col(.70, .86, 1), auger: col(1, .58, .22), arc: col(.42, .50, 1), darts: col(.46, 1, .88), nova: col(1, .50, .16), singularity: col(.66, .34, 1) }, WISP = [col(1, .84, .56), col(.72, .92, 1), col(1, .74, .80), col(.80, 1, .78), col(.90, .80, 1)];
+const WEAPON_TINT = { pulse: col(.42, .84, 1), prism: col(.70, .86, 1), auger: col(1, .58, .22), arc: col(.42, .50, 1), darts: col(.46, 1, .88), nova: col(1, .50, .16), singularity: col(.66, .34, 1) }, HEAVY = { dart: { darts: 3, seedstone: 2 }, nova: { nova: 1, singularity: 1, vesper: 1, seedstone: 3, stillwater: 1 } }, WISP = [col(1, .84, .56), col(.72, .92, 1), col(1, .74, .80), col(.80, 1, .78), col(.90, .80, 1)];
 
 export function createPickups(G) {
   const gfx = G.gfx, P = G.player, list = [], home = [], models = {}, CAP = { light: 48, hull: 24, dart: 24, nova: 12, core: 8, gimbal: 24, shard: 130 }; for (const k in MODEL) models[k] = new Models(G, MODEL[k](), CAP[k] || 3); const pools = Object.values(models), order = [];
   const K = { list, home, get wisps() { return home.length; } }; let shardTint = col(.5, .9, 1);
   // kind: light hull dart nova well-core wisp shard weapon:<id>
   K.drop = (kind, pos, vel) => {
-    const [base, id] = kind.split(':'), d = KIND[base]; if (!d || (base === 'weapon' && !models[kind])) return null; if (list.length > 170) { const i = list.findIndex(p => p.kind === 'shard'); if (i >= 0) list.splice(i, 1); } const p = { kind, base, id, d, pos: v3().copy(pos), vel: v3(), home: v3().copy(pos), q: new THREE.Quaternion().setFromAxisAngle(A.set(rnd() - .5, rnd() - .5, rnd() - .5).normalize(), rnd() * 6), age: 0, seed: rnd() * 20, color: base === 'weapon' ? WEAPON_TINT[id] || d.c : base === 'wisp' ? WISP[Math.floor(rnd() * WISP.length)] : base === 'shard' ? shardTint : d.c, pull: 0, up: null, dn: null };
+    const [base, id] = kind.split(':'), d = KIND[base]; if (!d || (base === 'weapon' && !models[kind])) return null; if (list.length > 170) { const i = list.findIndex(p => p.kind === 'shard'); if (i >= 0) list.splice(i, 1); } const p = { kind, base, id, d, pos: v3().copy(pos), vel: v3(), home: v3().copy(pos), q: new THREE.Quaternion().setFromAxisAngle(A.set(rnd() - .5, rnd() - .5, rnd() - .5).normalize(), rnd() * 6), age: 0, seed: rnd() * 20, color: base === 'weapon' ? WEAPON_TINT[id] || G.weapons.kit?.def(id)?.color || d.c : base === 'wisp' ? WISP[Math.floor(rnd() * WISP.length)] : base === 'shard' ? shardTint : d.c, pull: 0, up: null, dn: null };
     if (vel) p.vel.copy(vel); else if (base === 'shard') p.vel.set(rnd() - .5, rnd() - .5, rnd() - .5).multiplyScalar(14); list.push(p); return p;
   };
-  const useful = p => p.kind === 'light' ? P.light < P.lightMax - 1 : p.kind === 'hull' ? P.hull < P.hullMax - 1 : p.kind === 'dart' || p.kind === 'nova' ? (w => !w || w.ammo < w.max)(G.weapons.alts?.find(w => w.id === (p.kind === 'dart' ? 'darts' : 'nova'))) : true;
+  // A box of darts or a heavy charge fits more than one weapon: it goes to whichever the pilot carries that is emptiest
+  const room = w => Math.round(w.max * G.mods.get('ammo')), fits = kind => { let best = null, low = 1; for (const w of G.weapons.alts || []) { if (!HEAVY[kind][w.id] || !w.unlocked) continue; const f = w.ammo / room(w) - (w.id === (kind === 'dart' ? 'darts' : 'nova') ? .02 : 0); if (w.ammo < room(w) && f < low) { low = f; best = w; } } return best || (kind === 'nova' && !G.weapons.kit?.def('nova')?.unlocked ? G.weapons.kit?.def('nova') : null); };
+  const useful = p => p.kind === 'light' ? P.light < P.lightMax - 1 : p.kind === 'hull' ? P.hull < P.hullMax - 1 : p.kind === 'dart' || p.kind === 'nova' ? !!fits(p.kind) : true;
   function take(p) {
-    const W = G.weapons, big = p.base === 'weapon' || p.kind === 'well-core', c = p.color; if (p.kind === 'light') P.refuel(28); else if (p.kind === 'hull') P.heal(22); else if (p.kind === 'dart') W.addAmmo?.('darts', 3); else if (p.kind === 'nova') W.addAmmo?.('nova', 1); else if (p.kind === 'well-core') { P.refuel(P.lightMax); P.heal(P.hullMax * .5); for (const a of W.alts || []) if (a.unlocked) W.addAmmo?.(a.id, 2); } else if (p.base === 'weapon') W.unlock?.(p.id); else if (p.kind === 'wisp') home.push({ pos: p.pos.clone(), vel: p.vel.clone(), color: c, seed: p.seed, i: home.length, age: 0 });
-    G.audio.play(p.d.say, { gain: p.kind === 'shard' ? .5 : .9, rate: p.kind === 'shard' ? 1.25 + rnd() * .35 : 1 }); W.pop?.(p.pos, c, big ? 7 : p.kind === 'shard' ? 1.7 : 3.4, big ? 1.3 : .9); G.fx.burst(p.pos, c, big ? 46 : p.kind === 'shard' ? 7 : 18, big ? 15 : 8, { life: .7 }); G.fx.flash?.(p.pos, c, big ? 520 : 150, big ? 36 : 17, big ? .6 : .3); if (big) { W.bloom?.(p.pos, c, 11, .7, 1.8); gfx.shock(p.pos, 26, .03, .6); G.fx.ring?.(p.pos, Y, c, 12, .8); P.shake(.12); } else if (p.kind === 'wisp') W.bloom?.(p.pos, c, 5, .8, 1.3);
-    G.events.emit('pickup', { kind: p.kind, pos: p.pos.clone() });
+    let gave = null; const W = G.weapons, big = p.base === 'weapon' || p.kind === 'well-core', ammo = p.kind === 'dart' || p.kind === 'nova'; let c = p.color; if (p.kind === 'light') P.refuel(28); else if (p.kind === 'hull') P.heal(22); else if (ammo) { gave = fits(p.kind); if (gave) { W.addAmmo?.(gave.id, HEAVY[p.kind][gave.id]); c = gave.color; } } else if (p.kind === 'well-core') { P.refuel(P.lightMax); P.heal(P.hullMax * .5); for (const a of W.alts || []) if (a.unlocked) W.addAmmo?.(a.id, 2); } else if (p.base === 'weapon') W.unlock?.(p.id); else if (p.kind === 'wisp') home.push({ pos: p.pos.clone(), vel: p.vel.clone(), color: c, seed: p.seed, i: home.length, age: 0 });
+    if (p.d.say) G.audio.play(p.d.say, { gain: .9 }); /* shards are counted, banked and rung by the director */ W.pop?.(p.pos, c, big ? 7 : p.kind === 'shard' ? 1.7 : 3.4, big ? 1.3 : .9); G.fx.burst(p.pos, c, big ? 46 : p.kind === 'shard' ? 7 : 18, big ? 15 : 8, { life: .7 }); G.fx.flash?.(p.pos, c, big ? 520 : 150, big ? 36 : 17, big ? .6 : .3); if (big) { W.bloom?.(p.pos, c, 11, .7, 1.8); gfx.shock(p.pos, 26, .03, .6); G.fx.ring?.(p.pos, Y, c, 12, .8); P.shake(.12); } else if (p.kind === 'wisp') W.bloom?.(p.pos, c, 5, .8, 1.3);
+    G.events.emit('pickup', { kind: p.kind, pos: p.pos.clone(), gave: gave?.id });
   }
   K.update = dt => {
     for (const m of pools) m.begin(); const W = G.weapons, glow = W.draw?.glow, rib = W.draw?.ribbons; if (!glow) return; const live = P.alive && G.state === 'play', t = gfx.time; order.length = 0;
     for (let i = list.length - 1; i >= 0; i--) {
       const p = list[i], d = p.d; p.age += dt; A.subVectors(P.pos, p.pos); const L = A.length(); p.dist = L;
-      if (live && dt > 0) { if (L < (p.base === 'weapon' ? 3.6 : 2.7) && p.age > .25) { take(p); list.splice(i, 1); continue; } if (L < d.m && p.age > .35 && useful(p)) { p.pull = Math.min(1, p.pull + dt * 3); A.multiplyScalar(1 / L); p.vel.lerp(A.multiplyScalar(12 + P.speed * .9 + 26 * p.pull), 1 - Math.exp(-(3 + 9 * p.pull) * dt)); } else p.pull = Math.max(0, p.pull - dt * 2); }
+      if (live && dt > 0) { if (L < (p.base === 'weapon' ? 3.6 : 2.7) && p.age > .25) { take(p); list.splice(i, 1); continue; } if (L < d.m * G.mods.get('magnet') && p.age > .35 && useful(p)) { p.pull = Math.min(1, p.pull + dt * 3); A.multiplyScalar(1 / L); p.vel.lerp(A.multiplyScalar(12 + P.speed * .9 + 26 * p.pull), 1 - Math.exp(-(3 + 9 * p.pull) * dt)); } else p.pull = Math.max(0, p.pull - dt * 2); }
       if (p.kind === 'shard' && p.age > 45) { list.splice(i, 1); continue; }
       if (dt > 0) {
         if (!p.pull) { p.vel.multiplyScalar(Math.exp(-1.9 * dt)); if (p.kind === 'wisp') { A.set(Math.sin(t * .7 + p.seed) + .6 * Math.sin(t * 1.9 + p.seed * 2), Math.sin(t * .9 + p.seed * 3), Math.cos(t * .6 + p.seed * 1.7)).multiplyScalar(2.6); B.subVectors(p.home, p.pos).multiplyScalar(.5); p.vel.addScaledVector(A.add(B), dt * 1.6); if (L < 26 && live) p.vel.addScaledVector(C.subVectors(P.pos, p.pos).normalize(), dt * 5); } }

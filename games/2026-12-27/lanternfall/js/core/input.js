@@ -1,6 +1,6 @@
 // Keyboard, mouse, gamepad and touch, folded into one set of actions.
 import { clamp } from './noise.js';
-export const DEFAULT_KEYS = { forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', up: 'Space', down: 'KeyC', rollL: 'KeyQ', rollR: 'KeyE', boost: 'ShiftLeft', fire: 'Mouse0', alt: 'Mouse2', lamp: 'KeyF', drop: 'KeyG', map: 'Tab', view: 'KeyV', next: 'KeyX', nextAlt: 'KeyB', level: 'KeyR', guide: 'KeyH', dawn: 'KeyT', comet: 'KeyZ', photo: 'KeyP', w1: 'Digit1', w2: 'Digit2', w3: 'Digit3', w4: 'Digit4', s1: 'Digit5', s2: 'Digit6', s3: 'Digit7', s4: 'Digit8' };
+export const DEFAULT_KEYS = { forward: 'KeyW', back: 'KeyS', left: 'KeyA', right: 'KeyD', up: 'Space', down: 'KeyC', rollL: 'KeyQ', rollR: 'KeyE', boost: 'ShiftLeft', fire: 'Mouse0', alt: 'Mouse2', slip: 'Mouse1', lamp: 'KeyF', drop: 'KeyG', map: 'Tab', view: 'KeyV', next: 'KeyX', nextAlt: 'KeyB', level: 'KeyR', guide: 'KeyH', dawn: 'KeyT', comet: 'KeyZ', photo: 'KeyP', w1: 'Digit1', w2: 'Digit2', w3: 'Digit3', w4: 'Digit4', s1: 'Digit5', s2: 'Digit6', s3: 'Digit7', s4: 'Digit8' };
 export class Input {
   constructor(canvas, settings) {
     this.canvas = canvas; this.settings = settings; this.down = new Set(); this.hit = new Set(); this.mx = this.my = 0; this.wheel = 0; this.locked = false; this.device = 'keyboard'; this.enabled = false; this.onLockChange = null; this.pad = null; this.padPrev = [];
@@ -8,9 +8,9 @@ export class Input {
     this.touch = { active: false, mx: 0, my: 0, lx: 0, ly: 0, roll: 0, vert: 0, held: new Set() };
     addEventListener('keydown', e => { if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target?.tagName) && e.target.type !== 'range') return; if (this.enabled && ['Tab', 'Space', 'ControlLeft', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault(); if (this.enabled && e.ctrlKey && ['KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyR', 'KeyP'].includes(e.code)) e.preventDefault(); if (!e.repeat) { this.down.add(e.code); this.hit.add(e.code); } this.device = 'keyboard'; });
     addEventListener('keyup', e => this.down.delete(e.code)); addEventListener('blur', () => this.down.clear());
-    canvas.addEventListener('mousedown', e => { if (!this.enabled) return; if (!this.locked && !this.touch.active) { this.lock(); return; } this.down.add('Mouse' + e.button); this.hit.add('Mouse' + e.button); }); addEventListener('mouseup', e => this.down.delete('Mouse' + e.button)); canvas.addEventListener('contextmenu', e => e.preventDefault());
+    canvas.addEventListener('mousedown', e => { if (!this.enabled) return; if (!this.locked && !this.touch.active) { this.lock(); return; } if (e.button === 1) e.preventDefault(); this.down.add('Mouse' + e.button); this.hit.add('Mouse' + e.button); }); addEventListener('mouseup', e => this.down.delete('Mouse' + e.button)); canvas.addEventListener('contextmenu', e => e.preventDefault());
     addEventListener('mousemove', e => { if (this.locked && this.enabled) { this.mx += clamp(e.movementX, -250, 250); this.my += clamp(e.movementY, -250, 250); this.device = 'keyboard'; } }); addEventListener('wheel', e => { if (this.enabled) this.wheel += Math.sign(e.deltaY); }, { passive: true });
-    document.addEventListener('pointerlockchange', () => { this.locked = document.pointerLockElement === canvas; if (!this.locked) { this.down.delete('Mouse0'); this.down.delete('Mouse2'); } this.onLockChange?.(this.locked); });
+    document.addEventListener('pointerlockchange', () => { this.locked = document.pointerLockElement === canvas; if (!this.locked) { this.down.delete('Mouse0'); this.down.delete('Mouse2'); this.down.delete('Mouse1'); } this.onLockChange?.(this.locked); });
   }
   lock() { try { const p = this.canvas.requestPointerLock?.({ unadjustedMovement: true }); p?.catch?.(() => { try { this.canvas.requestPointerLock()?.catch?.(() => { }); } catch { } }); } catch { } }
   unlock() { if (document.pointerLockElement) document.exitPointerLock(); }

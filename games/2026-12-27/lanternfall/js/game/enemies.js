@@ -4,6 +4,9 @@ import * as THREE from '../../vendor/three.module.min.js';
 import { clamp, damp, lerp, smooth } from '../core/noise.js';
 import { ChoirArt } from './enemy-draw.js';
 import { TYPES, MINDS } from './enemy-minds.js';
+import * as KIND_B from './enemy-minds-b.js';
+import * as KIND_C from './enemy-minds-c.js';
+Object.assign(TYPES, KIND_B.TYPES, KIND_C.TYPES); Object.assign(MINDS, KIND_B.MINDS, KIND_C.MINDS); const SYSTEMS = [...KIND_B.systems, ...KIND_C.systems];
 const V = new THREE.Vector3(), W = new THREE.Vector3(), N = new THREE.Vector3(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), H = new THREE.Vector3(), Q = new THREE.Quaternion(), M4 = new THREE.Matrix4(), UP = new THREE.Vector3(0, 1, 0), vec = () => new THREE.Vector3();
 const SLEEP = 140, CAP = 60, BEADS = 6, WEBS = 9, TAIL = 4, GOLD = new THREE.Color(1, .72, .3), DUST = new THREE.Color(.30, .27, .25);
 const HARD = { nova: .5, singularity: .6, auger: .35 }; // weapons that part-ignore armour
@@ -19,13 +22,14 @@ class Choir {
     G.events.on('carve', ({ op }) => { if (op && !op.fill && op.r > 1.4 && !this.quiet) this.alarm(op, 22 + op.r * 6, .5); });
   }
   get P() { return this.G.player; }
-  load() { this.clear(); this.time = 0; this.gap = 2; }
+  load(level) { this.clear(); this.time = 0; this.gap = 2; for (const s of SYSTEMS) s.load?.(this, level); }
   reset() { this.clear(); }
-  clear() { const T = this.G.targets; for (const e of this.list) { e.alive = false; const i = T.indexOf(e); if (i >= 0) T.splice(i, 1); } this.list.length = this.wrecks.length = 0; for (const w of this.webs) this.unweb(w); this.hush = 0; this.used = 0; this.hum?.stop?.(.4); this.hum = null; this.art.clear(); }
+  clear() { const T = this.G.targets; for (const e of this.list) { e.alive = false; const i = T.indexOf(e); if (i >= 0) T.splice(i, 1); } this.list.length = this.wrecks.length = 0; for (const w of this.webs) this.unweb(w); this.hush = 0; this.used = 0; this.hum?.stop?.(.4); this.hum = null; for (const s of SYSTEMS) s.clear?.(this); this.art.clear(); }
   count(pos, r = 1e9) { if (!pos) return this.list.length; let n = 0; for (const e of this.list) if (e.pos.distanceToSquared(pos) < r * r) n++; return n; }
   // Something loud happened here
   alarm(pos, r, amount = 1) { for (const e of this.list) if (!e.awake) { const d = Math.hypot(e.pos.x - pos.x, e.pos.y - pos.y, e.pos.z - pos.z); if (d < r) { e.aware += amount * (1.15 - .6 * d / r); e.wp.set(pos.x, pos.y, pos.z); e.wpT = 8; } } }
   spawn(type, pos, { awake = false, elite = false, home = null } = {}) {
+    if (!MINDS[type]) return null; // some types are only parts of another machine's body
     const T = TYPES[type], G = this.G; if (!T || !pos || !G.world.field || this.list.length >= CAP) return null; const scale = T.size * (elite ? 1.28 : 1), r = T.r * scale, p = Array.isArray(pos) ? new THREE.Vector3(...pos) : new THREE.Vector3(pos.x, pos.y, pos.z), P = this.P;
     if (G.world.sd(p.x, p.y, p.z) < r + .4 && this.makeRoom(p, r) < r * .6) { let bd = 1e9; Z.copy(p); for (const E of G.level.edges) if (E.kind === 'way') for (const q of E.pts) { const d = Z.distanceToSquared(H.set(...q)); if (d < bd) { bd = d; p.copy(H); } } this.makeRoom(p, r); }
     if (p.distanceTo(P.pos) < 26 && G.state === 'play') { let best = null, bd = 0; for (let i = 0; i < 8; i++) { const q = G.world.freeSpot(p, 30, r + .6), d = q.distanceTo(P.pos); if (d > bd) { bd = d; best = q; } if (d > 30) break; } if (best && bd > p.distanceTo(P.pos)) p.copy(best); }
@@ -38,8 +42,8 @@ class Choir {
     e.hit = (n, pt, dir, kind) => this.struck(e, n, pt, dir, kind); e.push = v => { if (!e.alive || e.ghost) return; e.vel.addScaledVector(v, 1 / e.T.mass); if (e.type === 'hush' && v.lengthSq() > .04) { e.scareT = .8; e.scare.copy(v).normalize().negate(); this.wake(e, true); } };
     if (type === 'hush') { e.scare = vec(); e.scareT = 0; e.tail = []; for (let i = 0; i < TAIL; i++) e.tail.push(p.clone()); } if (type === 'lithic') { e.bz = [vec(), vec(), vec(), vec()]; e.exitN = vec(); } if (type === 'weaver') { e.ta = vec(); e.tb = vec(); e.wall = new THREE.Vector3(0, 1, 0); }
     if (type === 'cantor') e.heading.set(0, -1, 0);
-    if (awake) { e.aware = 1; e.awake = true; e.state = 'notice'; e.t = -.5; e.heading.subVectors(P.pos, p).normalize(); if (type === 'cantor') e.heading.set(0, -1, 0); }
-    this.turn(e, e.heading, 1e3, 1); this.list.push(e); G.targets.push(e); return e;
+    if (awake) { e.aware = 1; e.awake = true; e.lost = 0; e.state = 'notice'; e.t = -.5; e.heading.subVectors(P.pos, p).normalize(); if (type === 'cantor') e.heading.set(0, -1, 0); }
+    T.spawn?.(e, this); this.turn(e, e.heading, 1e3, 1); this.list.push(e); G.targets.push(e); return e;
   }
 
   // Moves a point to the roomiest place nearby
@@ -50,30 +54,31 @@ class Choir {
     if (e.type === 'mirror') { const open = e.a.open > .45; if (face > .35 && !open) { armour = true; mul = HARD[kind] || 0; } else mul = open ? 1.35 : face < -.2 ? 1.7 : 1; }
     else if (e.type === 'lithic') { if (e.a.open > .4) mul = 1.5; else if (face > -.05) { armour = true; mul = Math.max(.12, HARD[kind] || 0); } else mul = face < -.45 ? 1.8 : 1; }
     else if (e.type === 'cantor') mul = e.a.open > .5 ? 1.35 : .85;
+    if (T.struck) { const q = T.struck(e, this, { amount, point, dir: D, face, kind }); if (q?.absorb) return 'absorb'; if (q) { mul = q.mul ?? mul; armour = !!q.armour; } } if (e.ward > 0) { e.ward -= amount; e.a.flash = Math.max(e.a.flash, .3); this.wake(e, true); if (this.time > e.hitSnd) { e.hitSnd = this.time + .07; G.audio.play('ward', { pos: e.pos, gain: .7 }); } if (e.ward <= 0) { e.ward = 0; T.wardBroke?.(e, this); } return 'absorb'; }
     if (!e.awake) mul *= 1.5; this.wake(e, true); const n = amount * mul; e.hp -= n; e.vel.addScaledVector(D, Math.min(9, n * .22) / T.mass);
     if (armour) { e.a.flash = Math.max(e.a.flash, .22); if (this.time > e.hitSnd) { e.hitSnd = this.time + .07; G.audio.play('armor', { pos: e.pos, gain: .7, rate: e.type === 'mirror' ? 1.25 : .8 }); G.fx.sparks(point || e.pos, N.copy(D).negate(), 7, { color: e.col, speed: 14, spread: .5, life: .4, size: .06 }); }
       // the polished face gives some of it back
       if (e.type === 'mirror' && this.diff > 0 && this.time > e.reflT && amount > 2 && kind !== 'nova') { e.reflT = this.time + .4; N.copy(e.fwd); W.copy(D).addScaledVector(N, -2 * D.dot(N)); W.x += (this.rnd() - .5) * .24; W.y += (this.rnd() - .5) * .24; W.z += (this.rnd() - .5) * .24; H.copy(e.pos).addScaledVector(N, e.r * .6); this.shoot(e, H, W.normalize(), { speed: 46, damage: 4, size: .3, life: 2, kind: 'bolt', homing: 0 }); }
       if (e.hp > 0) return 'armor';
     } else { e.a.flash = Math.min(1, e.a.flash + .28 + n / e.hpMax * 1.6); if (this.time > e.hitSnd) { e.hitSnd = this.time + .06; if (n > e.hpMax * .12) G.fx.shards(point || e.pos, 3, e.col, 9); } }
-    if (e.hp <= 0) { this.kill(e, D, kind, n > e.hpMax * .9); return 'dead'; }
+    if (e.hp <= 0) { this.kill(e, D, kind, n > e.hpMax * .9); return e.alive ? 'hurt' : 'dead'; } // the twice-sung refuse the first one
     // a heavy blow breaks its concentration
     if (n > e.hpMax * .3 && (e.state === 'wind' || e.state === 'notice')) { this.release(e); e.state = 'rest'; e.t = 0; e.cool = Math.max(e.cool, 1.2); e.charge = e.open = 0; }
     return armour ? 'armor' : 'hurt';
   }
   kill(e, dir, kind = 'shot', clean = false) {
-    if (!e.alive) return; const G = this.G, L = this.list, i = L.indexOf(e), j = G.targets.indexOf(e); e.alive = false; this.release(e); if (i >= 0) L.splice(i, 1); if (j >= 0) G.targets.splice(j, 1); e.ghost = false; const small = e.type === 'mote', self = kind === 'self';
+    if (!e.alive || e.T.kill?.(e, this, dir, kind) === false) return; const G = this.G, L = this.list, i = L.indexOf(e), j = G.targets.indexOf(e); e.alive = false; this.release(e); if (i >= 0) L.splice(i, 1); if (j >= 0) G.targets.splice(j, 1); e.ghost = false; const small = e.type === 'mote' || e.T.small, self = kind === 'self';
     G.events.emit('enemy-dead', { enemy: e, pos: e.pos, type: e.type, score: self ? 0 : T5(e.T.score * (e.elite ? 2.5 : 1)), kind }); G.audio.play('kill', { pos: e.pos, rate: e.T.pitch, gain: small ? .5 : .9 }); if (!self) G.fx.shards(e.pos, small ? 6 : 14, e.col, 12); G.fx.flash(e.pos, e.col, small ? 30 : 80, small ? 12 : 20, .25);
     e.w = { t: 0, life: small || clean || e.type === 'hush' ? 0 : .55 + this.rnd() * .75, spark: 0, burst: false, ax: new THREE.Vector3(this.rnd() - .5, this.rnd() - .5, this.rnd() - .5).normalize(), sp: (this.rnd() < .5 ? -1 : 1) * (2.5 + this.rnd() * 5), self }; if (dir) e.vel.addScaledVector(dir, 7 / e.T.mass); e.open = .8; this.wrecks.push(e);
   }
   burst(e) {
-    const G = this.G, s = e.r, w = e.w; w.burst = true; w.t = 0; const small = e.type === 'mote'; G.audio.play('shatter', { pos: e.pos, rate: lerp(e.T.pitch, 1, .5), gain: small ? .5 : 1 });
+    const G = this.G, s = e.r, w = e.w; w.burst = true; w.t = 0; const small = e.type === 'mote' || e.T.small; e.T.burst?.(e, this); G.audio.play('shatter', { pos: e.pos, rate: lerp(e.T.pitch, 1, .5), gain: small ? .5 : 1 });
     if (small) { if (!w.self) G.fx.burst(e.pos, e.col, 16, 13, { life: .5 }); G.fx.shards(e.pos, w.self ? 4 : 10, e.col, 13); G.fx.flash(e.pos, e.col, 50, 13, .25); }
     else { G.fx.explode(e.pos, { size: s * 1.7, color: e.col, heat: e.T.heat, smoke: .3 + e.T.heat * .4, debris: false, light: .55, shock: e.elite ? 1.2 : .7, shake: false }); G.fx.shards(e.pos, 26, e.col, 18); G.audio.play(s > 2.8 ? 'explode-m' : 'explode-s', { pos: e.pos, gain: .9 }); const d = e.pos.distanceTo(this.P.pos); if (d < 30) this.P.shake((1 - d / 30) * .3); }
     if (!w.self) this.drops(e);
   }
   drops(e) {
-    const D = this.G.pickups.drop; if (!D) return; const small = e.type === 'mote', r = this.rnd(), P = this.P, give = k => { V.set(this.rnd() - .5, this.rnd() * .6, this.rnd() - .5).multiplyScalar(7).addScaledVector(e.vel, .15); D.call(this.G.pickups, k, e.pos.clone(), V.clone()); };
+    const D = this.G.pickups.drop; if (!D || e.T.drops?.(e, this) === false) return; const small = e.type === 'mote' || e.T.small, r = this.rnd(), P = this.P, give = k => { V.set(this.rnd() - .5, this.rnd() * .6, this.rnd() - .5).multiplyScalar(7).addScaledVector(e.vel, .15); D.call(this.G.pickups, k, e.pos.clone(), V.clone()); };
     if (e.elite) { give('light'); give('hull'); give(r < .5 ? 'dart' : 'nova'); return; } if (small) { if (r < .16) give('light'); return; }
     const need = P.light < 45 ? .2 : 0, hurt = P.hull < 50 ? .16 : 0; if (r < .46 + need) give('light'); const q = this.rnd(); if (q < .11 + hurt) give('hull'); else if (q < .22 + hurt) give('dart'); else if (q < .255 + hurt) give('nova');
   }
@@ -98,7 +103,7 @@ class Choir {
   carve(p, r, o) { if (this.carveFuel < 1) return false; this.carveFuel -= 1; this.quiet = true; this.G.world.carve(p, r, o); this.quiet = false; return true; }
 
   // ---- senses ----
-  wake(e, now) { if (e.awake) return; e.awake = true; e.aware = 1; e.state = 'notice'; e.t = now ? .35 : 0; e.cool = .35 + this.rnd() * (e.type === 'mote' ? 2.2 : 1.1); if (e.type !== 'hush') { this.snd('enemy-alert', e, .8, e.T.pitch); e.pop = 1.18; } for (const o of this.list) if (o !== e && !o.awake && o.pos.distanceToSquared(e.pos) < 30 * 30) o.aware += .5; }
+  wake(e, now) { if (e.awake) return; e.awake = true; e.aware = 1; e.lost = 0; e.state = 'notice'; e.t = now ? .35 : 0; e.cool = .35 + this.rnd() * (e.type === 'mote' ? 2.2 : 1.1); if (e.type !== 'hush') { this.snd('enemy-alert', e, .8, e.T.pitch); e.pop = 1.18; } for (const o of this.list) if (o !== e && !o.awake && o.pos.distanceToSquared(e.pos) < 30 * 30) o.aware += .5; }
   sense(e, dt) {
     const P = this.P, w = this.G.world; e.dir.subVectors(P.pos, e.pos); e.d = e.dir.length(); e.dir.multiplyScalar(1 / Math.max(e.d, .01)); if ((e.seeT -= dt) <= 0) { e.seeT = .16 + this.rnd() * .1; e.see = P.alive && e.d < 130 && w.clear(e.pos, P.pos, .15); } e.lost = e.see ? 0 : e.lost + dt;
     if (e.awake) { if (e.ghost) return; if (e.lost > 15 && e.d > 60 || !P.alive && e.t > 2 && e.state === 'hunt') { e.awake = false; e.aware = 0; e.state = 'patrol'; e.wpT = 0; this.release(e); } return; }
@@ -119,7 +124,7 @@ class Choir {
   patrol(e, dt) {
     const sp = e.T.speed * (e.type === 'mote' ? .5 : .32); e.wpT -= dt; const L = this.G.level;
     if (e.wpT <= 0 || e.pos.distanceToSquared(e.wp) < 20) { e.wpT = 7 + this.rnd() * 7; let ok = false; for (let i = 0; i < 6 && !ok; i++) { const E = L.edges[Math.floor(this.rnd() * L.edges.length)], q = E.pts[Math.floor(this.rnd() * E.pts.length)]; if (E.kind === 'way' && Math.hypot(q[0] - e.home.x, q[1] - e.home.y, q[2] - e.home.z) < 62) { e.wp.set(...q); ok = true; } } if (!ok || this.rnd() < .5) { const q = this.G.world.freeSpot(e.home, 24, e.r + 2); e.wp.copy(q); } }
-    if (e.type === 'mote') { for (const o of this.list) { if (o === e || o.type !== 'mote') continue; if (o.id < e.id && o.pos.distanceToSquared(e.pos) < 400) { e.wp.copy(o.wp); e.wpT = 3; break; } } }
+    if (e.T.patrol?.(e, this, dt)) return; if (e.type === 'mote') { for (const o of this.list) { if (o === e || o.type !== 'mote') continue; if (o.id < e.id && o.pos.distanceToSquared(e.pos) < 400) { e.wp.copy(o.wp); e.wpT = 3; break; } } }
     this.go(e, e.wp, sp); if (e.type === 'mote') this.flock(e, 1.1); if (e.type === 'cantor') this.hang(e); else if (e.type === 'weaver') { this.cling(e, dt); this.look(e, e.vel, .7); } else { V.copy(e.vel); if (e.type === 'thurible') V.y = 0; if (V.lengthSq() > .5) this.look(e, V, .5); } if (e.type === 'thurible' && e.d < 80 && (e.smokeT -= dt) <= 0) { e.smokeT = .35; this.censer(e, W); this.G.fx.smoke(W, V.set(0, 1, 0), 1.3, 2.2, this.SMOKE); }
   }
   // Boids: stay close, match heading, never touch
@@ -205,7 +210,7 @@ class Choir {
       if (e.type === 'hush') { hush = Math.max(hush, smooth(34, 9, e.d) * (1 - e.a.dim) * (1 - e.shrink * .6) * (e.see ? 1 : .55)); if (e.d < humD) { humD = e.d; hum = e; } }
     }
     this.hush = damp(this.hush, hush, 3.5, dt); if (hum) { if (!this.hum) this.hum = G.audio.loop('hush-hum', { pos: hum.pos, gain: .01 }); this.hum?.set?.({ pos: hum.pos, gain: smooth(60, 8, humD) }); } else if (this.hum) { this.hum.stop?.(.6); this.hum = null; }
-    this.updateWebs(dt); this.updateWrecks(dt); art.end();
+    for (const s of SYSTEMS) s.update?.(this, dt); this.updateWebs(dt); this.updateWrecks(dt); art.end();
   }
   // The beat between being seen and being hunted: a jolt, a star, a sound
   notice(e) { e.want.copy(e.dir).multiplyScalar(-3); if (e.type === 'cantor') this.hang(e); else this.look(e, e.dir, 2.2); e.open = e.type === 'cantor' || e.type === 'hush' ? .25 * Math.sin(Math.min(1, Math.max(0, e.t) / .7) * Math.PI) : 0; if (e.t > 0 && e.type !== 'hush') { const k = clamp(e.t / .7); this.art.glint(W.copy(e.pos).addScaledVector(e.up, 0), 3.2 * Math.max(1, e.r * .6), e.col, 1.5, 1, k, e.r + .6, e.seed); } if (e.t > .75) { e.state = 'hunt'; e.t = 0; e.wp.copy(e.pos); } }
@@ -214,10 +219,10 @@ class Choir {
     a.spin += dt * (e.type === 'lithic' ? e.drill : e.type === 'mote' ? 2 + e.vel.length() * .45 : e.type === 'weaver' ? 1 + e.vel.length() * .9 : e.type === 'mirror' ? .5 + a.charge * 7 : e.type === 'hush' ? .5 + a.charge * 2 : .5 + a.charge * 1.5);
     if (e.type === 'thurible' && dt > 0) { // a damped pendulum dragged about by its hanger
       V.subVectors(e.vel, e.lastVel).multiplyScalar(1 / dt).clampLength(0, 40).applyQuaternion(Q.copy(e.quat).invert()); const L = 4.2, g = 15; a.vx += (-g / L * Math.sin(a.swx) + V.z / L) * dt; a.vz += (-g / L * Math.sin(a.swz) - V.x / L) * dt; if (Math.abs(a.vx) + Math.abs(a.vz) < .5 || e.pump) { a.vx += Math.sign(a.vx || 1) * dt * (e.pump ? 2.6 : .5); a.vz += Math.sign(a.vz || .5) * dt * (e.pump ? 1.6 : .3); } const k = Math.exp(-.35 * dt); a.vx *= k; a.vz *= k; a.swx = clamp(a.swx + a.vx * dt, -.85, .85); a.swz = clamp(a.swz + a.vz * dt, -.85, .85); }
-    if (e.tail) { for (let i = 0; i < TAIL; i++) { const lead = i ? e.tail[i - 1] : e.pos, t = e.tail[i]; t.lerp(lead, f(5.5 - i * .7)); } }
+    T.pose?.(e, this, dt); if (e.tail) { for (let i = 0; i < TAIL; i++) { const lead = i ? e.tail[i - 1] : e.pos, t = e.tail[i]; t.lerp(lead, f(5.5 - i * .7)); } }
   }
   glow(e, dt, far) {
-    const a = e.a, G = this.G, art = this.art, T = e.T;
+    const a = e.a, G = this.G, art = this.art, T = e.T; if (T.glow?.(e, this, dt, far)) return;
     if (e.beam) { const b = e.beam; b.t += dt; const k = 1 - b.t / .34; if (k <= 0) e.beam = null; else { art.thread(b.a, b.b, .55 * k + .12, e.col, 5 * k * k + .4, 2, { seed: e.seed }); V.lerpVectors(b.a, b.b, .5); G.gfx.addLight(b.a, e.col, 80 * k, 22); G.gfx.addLight(b.b, e.col, 60 * k, 18); } }
     if (e.type === 'hush') { const k = a.form * (1 - a.dim * .8); W.copy(e.pos).addScaledVector(e.fwd, -1.2 * e.scale); art.darkness(W, 3.7 * e.scale * (1 + .1 * a.open), 1.15 * k, e.seed); e.tail.forEach((t, i) => art.darkness(t, (3.1 - i * .5) * e.scale, (.75 - i * .15) * k, e.seed + i * .17)); return; }
     if (e.ghost) return; if (e.type === 'thurible') this.censer(e, W); else if (e.type === 'lithic') this.mouth(e, -2.4, W); else if (e.type === 'mirror') this.mouth(e, a.open > .4 ? 1.4 : -1.5, W); else if (e.type === 'cantor') this.mouth(e, 1.4, W); else W.copy(e.pos);

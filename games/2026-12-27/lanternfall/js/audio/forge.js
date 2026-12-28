@@ -2,8 +2,10 @@
 import { SFX, LOOPS, renderSfx, renderLoop } from './recipes.js';
 import { INSTR, renderNote, renderRoom } from './instruments.js';
 export function render(job, lite, rate) { const [kind, name, k] = job, T = kind === 's' ? renderSfx(name, k, lite) : kind === 'l' ? renderLoop(name) : kind === 'n' ? renderNote(name, k) : renderRoom(name, lite, rate); return T && { id: job.join('/'), sr: T.sr, ch: T.c }; }
-// Soonest-needed first: the interface and the title music, then weapons, then the rest
+// Soonest-needed first: the title music and its echo, then the other instruments, then the echo of each hollow
 export function jobs(lite) {
-  const out = [], take = lite ? 2 : 9, sfx = n => { for (let v = 0; v < Math.min(take, SFX[n].n); v++) out.push(['s', n, v]); }, ins = n => { const K = INSTR[n].keys; K.forEach((k, i) => { if (!lite || INSTR[n].drum || K.length < 6 || i % 2 === 0) out.push(['n', n, k]); }); }, seen = new Set(), once = (f, l) => l.forEach(n => { if (!seen.has(n)) { seen.add(n); f(n); } });
-  out.push(['r', 'title', 0], ['r', 'hall', 0]); once(sfx, ['ui-move', 'ui-pick', 'ui-back']); once(ins, ['drone', 'glass', 'bell', 'oo', 'shimmer', 'ah']); out.push(['r', 'tunnel', 0]); once(sfx, ['pulse', 'hit', 'boost', 'scrape', 'enemy-shot', 'explode-s', 'kill', 'hurt', 'pickup']); out.push(['l', 'engine', 0], ['l', 'chime-hum', 0]); once(ins, ['low', 'mid', 'bass', 'pluck', 'tower', 'horn']); once(sfx, Object.keys(SFX)); for (const n in LOOPS) if (n !== 'engine' && n !== 'chime-hum') out.push(['l', n, 0]); once(ins, Object.keys(INSTR)); for (const r of ['geode', 'nave', 'kiln', 'rime', 'heart']) out.push(['r', r, 0]); return out;
+  const out = [], ins = n => { const K = INSTR[n].keys; K.forEach((k, i) => { if (!lite || INSTR[n].drum || K.length < 6 || i % 2 === 0) out.push(['n', n, k]); }); }, seen = new Set(), once = l => l.forEach(n => { if (!seen.has(n)) { seen.add(n); ins(n); } });
+  out.push(['r', 'title', 0], ['r', 'hall', 0]); once(['drone', 'glass', 'bell', 'oo', 'shimmer', 'ah']); out.push(['r', 'tunnel', 0]); once(['low', 'mid', 'bass', 'pluck', 'tower', 'horn']); once(Object.keys(INSTR)); for (const r of ['geode', 'nave', 'kiln', 'rime', 'heart']) out.push(['r', r, 0]); return out;
 }
+// Effects are recordings now. These old recipes are rendered only when the recordings cannot be loaded
+export function effects(lite) { const out = [], first = ['ui-move', 'ui-pick', 'ui-back', 'pulse', 'hit', 'boost', 'scrape', 'enemy-shot', 'explode-s', 'kill', 'hurt', 'pickup'], rest = Object.keys(SFX).filter(n => !first.includes(n)), add = n => { for (let v = 0; v < Math.min(lite ? 2 : 9, SFX[n].n); v++) out.push(['s', n, v]); }; first.forEach(add); for (const n in LOOPS) out.push(['l', n, 0]); rest.forEach(add); return out; }

@@ -6,15 +6,15 @@ const V = new THREE.Vector3(), W = new THREE.Vector3(), GOLD = new THREE.Color(1
 export function createPowers(G) {
   const S = { dawn: 0, dawnState: 'idle', cometT: 0, cometCool: 0, COMET_COST: 30 }; let t = 0, cutT = 0, waveR = 0, struck = new Set(), wave = null, dir = new THREE.Vector3(), trail = null, chaseWas = false, tapT = 9, wasBoost = false, bored = 0, cuts = 0, lampWas = 1;
   const soft = () => G.save.settings.reducedFlash || reducedMotion.matches, dim = c => soft() ? c * .2 : c;
-  const gain = n => { const was = S.dawn; S.dawn = clamp(S.dawn + n); if (was < 1 && S.dawn >= 1) { G.events.emit('dawn-ready', {}); G.events.emit('toast', { text: 'Daybreak is ready', sub: G.input.touch.active ? 'Touch the flame to let it go.' : G.input.device === 'pad' ? 'Press the right stick to let it go.' : 'Press ' + bound(G.save.settings, 'dawn') + ' to let it go.', tone: 'good' }); G.audio.play('refill'); } };
+  const gain = n => { const was = S.dawn; S.dawn = clamp(S.dawn + n * G.mods.get('dawn')); if (was < 1 && S.dawn >= 1) { G.events.emit('dawn-ready', {}); G.events.emit('toast', { text: 'Daybreak is ready', sub: G.input.touch.active ? 'Touch the flame to let it go.' : G.input.device === 'pad' ? 'Press the right stick to let it go.' : 'Press ' + bound(G.save.settings, 'dawn') + ' to let it go.', tone: 'good' }); G.audio.play('refill'); } };
   G.events.on('enemy-dead', e => { if (S.dawnState === 'idle') gain((e.type === 'mote' ? .012 : .055) * (1 + (G.director.combo - 1) * .12)); });
   G.events.on('pickup', e => { if (e.kind === 'wisp') gain(.14); if (e.kind === 'well-core') gain(.3); }); G.events.on('chime-singing', () => gain(.22)); G.events.on('warden-phase', () => gain(.25));
   S.gain = gain;
   S.reset = () => { if (S.dawnState !== 'idle') { G.player.chase = chaseWas; G.gfx.post.exposure = 1; } S.dawnState = 'idle'; S.cometT = 0; S.cometCool = 0; S.dawn = 0; wave = null; trail?.end?.(); trail = null; G.player.phasing = false; };
   S.load = () => { if (G.run?.carry) S.dawn = G.run.carry.dawn || 0; else if (G.demo) S.dawn = .6; };
   S.comet = () => {
-    const P = G.player; if (S.cometT > 0 || S.cometCool > 0 || !P.alive || S.dawnState !== 'idle' || G.state !== 'play') return false; if (!P.spend(S.COMET_COST)) { G.audio.play('empty'); return false; }
-    S.cometT = 1.15; S.cometCool = 3.2; cutT = 0; bored = 0; dir.copy(P.fwd); struck.clear(); P.invuln = Math.max(P.invuln, 1.5); P.phasing = true; trail = G.fx.trail?.(HOT, 2.6, 34); G.audio.play('auger'); G.audio.play('boost', { rate: .6 }); G.gfx.shock(P.pos, 30, .07, .6); P.shake(.5); G.events.emit('comet', {}); return true;
+    const P = G.player; if (S.cometT > 0 || S.cometCool > 0 || !P.alive || S.dawnState !== 'idle' || G.state !== 'play') return false; if (!P.spend(S.COMET_COST * G.mods.get('comet'))) { G.audio.play('empty'); return false; }
+    S.cometT = 1.15; S.cometCool = G.mods.has('comet3') ? 2 : 3.2; cutT = 0; bored = 0; dir.copy(P.fwd); struck.clear(); P.invuln = Math.max(P.invuln, 1.5); P.phasing = true; trail = G.fx.trail?.(HOT, 2.6, 34); G.audio.play('auger'); G.audio.play('boost', { rate: .6 }); G.gfx.shock(P.pos, 30, .07, .6); P.shake(.5); G.events.emit('comet', {}); return true;
   };
   S.daybreak = () => {
     const P = G.player; if (S.dawn < 1 || S.dawnState !== 'idle' || !P.alive || G.state !== 'play') return false; S.dawn = 0; S.dawnState = 'inhale'; t = 0; S.viewWas = chaseWas = P.chase; P.chase = true; P.invuln = Math.max(P.invuln, 3.2); lampWas = G.gfx.lamp.on; G.audio.play('singularity', { gain: 1 }); G.events.emit('daybreak', {}); return true;

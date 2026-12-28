@@ -158,7 +158,7 @@ export class Boss {
   arm(p) { if (p.done || p.armed) return; p.armed = p.alive = true; this.G.targets.push(p); }
   disarm(p) { p.alive = false; if (!p.armed) return; p.armed = false; const i = this.G.targets.indexOf(p); if (i >= 0) this.G.targets.splice(i, 1); }
   hit(p, n, pt, dir, kind) {
-    if (!p.alive || this.state !== 'fight') return 'absorb'; const k = p.scale ? p.scale(kind) : 1; p.hp -= n * k; p.flash = Math.min(1, p.flash + .35 + n * .01); if (this.hurtSnd <= 0) { this.hurtSnd = .22; this.G.audio.play?.('warden-hurt', { pos: p.pos, gain: .5 }); }
+    if (!p.alive || this.state !== 'fight') return 'absorb'; const k = p.scale ? p.scale(kind) : 1; p.hp -= n * k; p.flash = Math.min(1, p.flash + .35 + n * .01); if (this.hurtSnd <= 0) { this.hurtSnd = .95; this.G.audio.play?.('warden-hurt', { pos: p.pos, gain: .45 }); }
     if (p.hp <= 0) { p.hp = 0; p.alive = false; p.done = true; p.broke = true; return 'dead'; } return k < .5 ? 'armor' : 'hurt';
   }
   get health() { let a = 0, b = 0; for (const p of this.parts) { a += Math.max(0, p.hp); b += p.max; } return this.state === 'dying' || this.state === 'dead' ? 0 : b ? a / b : 1; }
