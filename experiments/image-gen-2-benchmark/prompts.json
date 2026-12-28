@@ -47804,5 +47804,24 @@
       "imageSha256": "f0894816ee4718424a1e339d172231afde41a48e647b36765bd0ea7880cd24d7",
       "imageDHash": "94b09c349018bf1b"
     }
+  },
+  {
+    "id": "2026-12-28-lost-prog-album-lost-prog-album-the-rivet-census-dock-witho",
+    "title": "Lost Prog Album: The Rivet Census — Dock Without Down",
+    "tests": "; archive_slot=2026-12-28T07:20; concept=rivet-census-impossible-dry-dock-three-gravities-engraved-record-sleeve; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: The Rivet Census — Dock Without Down; cover_artist_style: M. C. Escher",
+    "prompt": "Make a finished image of one fictional 1974 Dutch chamber-progressive rock album sleeve. Near-square canvas, camera directly overhead on an unremarkable charcoal slate record-shop counter. The actual 12-inch square front jacket fills about 94 percent of the frame; all four edges visible and nearly parallel to the image edge. Give the print itself pride of place, with enough border to read its size and wear.\n\nOn warm bone uncoated board, print one exceptionally precise black-ink wood engraving of a Dutch shipyard dry dock that cannot physically exist. A long unfinished iron keel hangs in the center, a dark crescent seen obliquely from below. One continuous run of riveted gantry railing forms the lip of the basin; trace it with convincing local perspective until it quietly bends into the upright wall and then turns into the underside of the opposite quay. In three parts of the same single scene, thumbnail-size workers stand naturally on three mutually perpendicular surfaces, each aligned with their own ladders and pool of light. A wheeled tool trolley sits on what reads as a vertical wall from the first dock; three chain hoists hang along different local verticals but all point toward the keel. Use a chain of checkered dock blocks tapering to far-off rectangles to make each gravity feel inevitable. Give the hull plates cool bands of stipple, ropes fine white burin lines through the black, and work aprons a few broad cuts. The big hull silhouette remains immediately legible at thumbnail size; the spatial joke takes longer to discover. Exact steel joins, fine hatch that follows their curvature, blocks of dense carbon black, plenty of unprinted pale paper, no gray gradients and no color tint over the engraving. Original scene and geometry, not a remake of any published print or cover.\n\nWork only the exact text “THE RIVET CENSUS” and “DOCK WITHOUT DOWN” into a narrow off-center bone margin below the print, in discreet tightly set metal grotesk, with “PLUMB SPOKE • PS-014” smaller on the same baseline at right for the imaginary label. Keep the lettering sober, sharp, and unobscured. In the real cardboard outside the printed marks show a ghost of circular ring rub near the upper edge, flattened surface fibers, a blunted lower-left tip and slight black ink loss along the spine, not exaggerated grunge. Soft northern window light reveals the tooth of the paper and the half-millimeter edge shadow. No other sleeves, mockup UI, real logos, real album motifs, extra writing, music notation, or record visible.",
+    "image": "images/2026-12-28-lost-prog-album-lost-prog-album-the-rivet-census-dock-witho.jpg",
+    "thumb": "thumbs/2026-12-28-lost-prog-album-lost-prog-album-the-rivet-census-dock-witho.webp",
+    "color": "#8e8376",
+    "date": "2026-12-28",
+    "batch": "Daily Prompt",
+    "slot": "lost-prog-album",
+    "model": "openai/gpt-image-2.6-flare",
+    "size": "1254x1254",
+    "dedup": {
+      "conceptKey": "rivet-census-impossible-dry-dock-three-gravities-engraved-record-sleeve",
+      "imageSha256": "5dbcdd4d0a56d7c8bc79f78708328674b2bb6de31b744d5c3b1320fe6f15fa77",
+      "imageDHash": "3214188cc260b293"
+    }
   }
 ]
