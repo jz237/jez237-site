@@ -1,0 +1,2 @@
+// The First Bell: how the rock is shaped, what covers it, what grows there. No three.js in this file: the rock worker reads it too.
+export default { sculpt: ({ noise }) => (x, y, z, a) => a * 1.2 * noise(x * .04, y * .04, z * .04), surface: '', eco: [], motes: { style: 1, count: 1, share: .2, drift: [0, .1, 0], sway: 1.2, size: .014, rare: .03, lit: 1, color: [.8, .85, 1], self: [1, .8, .5], self2: [.6, .5, 1] } };

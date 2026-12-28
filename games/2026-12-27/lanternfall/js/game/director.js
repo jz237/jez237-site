@@ -11,7 +11,7 @@ const CAST = {
   rime: [['mirror', 2], ['weaver', 1.8], ['shrike', 1.8], ['chorister', 1.2], ['stalk', 1.4], ['canticle', 1], ['tick', 1.2], ['mote', 1.4]],
   heart: [['hush', 2], ['shrike', 1.4], ['mirror', 1.2], ['lithic', 1], ['gong', 1.2], ['toller', 1], ['canticle', 1.2], ['reliquary', 1], ['twin', .9], ['mote', 1.8], ['chorister', .9]]
 };
-const COST = { mote: .5, cantor: 2, shrike: 2.2, thurible: 2.4, lithic: 3.4, mirror: 3, weaver: 3, hush: 3.6, gong: 3.2, chorister: 2.6, reliquary: 4, tick: 1.1, burr: 1.6, toller: 3.2, stalk: 2, canticle: 5, twin: 4.5, winder: 2.4, sower: 2.6, fulgur: 3.6 };
+const COST = { mote: .5, cantor: 2, shrike: 2.2, thurible: 2.4, lithic: 3.4, mirror: 3, weaver: 3, hush: 3.6, gong: 3.2, chorister: 2.6, reliquary: 4, tick: 1.1, burr: 1.6, toller: 3.2, stalk: 2, canticle: 5, twin: 4.5, winder: 2.4, sower: 2.6, fulgur: 3.6, watcher: 2.2, pendle: 3 };
 // Relics lie in the caches; a chime that sings may give one too (voices: by order of singing)
 const GIFTS = { geode: ['prism', 'nova'], nave: ['arc', 'singularity'], kiln: ['auger', 'kindle'], rime: ['halo', 'stillwater'], heart: ['chorus', 'well-core'] };
 const VOICES = { geode: [null, null, 'tether'], nave: [null, 'tidebow', 'vesper'], kiln: [null, 'seedstone'] };

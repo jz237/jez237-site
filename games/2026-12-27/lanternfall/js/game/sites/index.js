@@ -7,4 +7,6 @@ import { createMirror } from './mirror.js';
 import { createEcho } from './echo.js';
 import { createThief } from './thief.js';
 import { createPilgrim } from './pilgrim.js';
-export const SITES = { chime: createChime, siege: createSiege, ember: createEmber, snarl: createSnarl, mirror: createMirror, echo: createEcho, thief: createThief, pilgrim: createPilgrim };
+import { createTwin } from './twin.js';
+import { createConstellation } from './constellation.js';
+export const SITES = { chime: createChime, siege: createSiege, ember: createEmber, snarl: createSnarl, mirror: createMirror, echo: createEcho, thief: createThief, pilgrim: createPilgrim, twin: createTwin, constellation: createConstellation };

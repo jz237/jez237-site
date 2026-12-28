@@ -85,7 +85,7 @@ export function fathomSpec(seed, depth) {
   [['a', ang + 1.15], ['b', ang - 1.15], ['c', ang + 1.95 * r.sign()]].forEach(([id, t], i) => nodes.push([id, ...at(t + r.range(-.12, .12), r.range(106, 128), [r.range(-50, -20), r.range(20, 50), r.range(-12, 12)][i]), r.range(26, 32), 'chime']));
   nodes.push(['warden', ...W, [48, 44, 48], 'warden'], ['exit', ...X, 19, 'exit'], ['cache', ...at(ang + r.range(-.5, .5), 60, base.id === 'garden' ? -42 : -66), 13, 'cache']);
   edges.push(['start', 'fork', 10, 8], ['fork', 'hall', 12, r.range(-12, 12)], ['fork', 'a', 9, 14], ['fork', 'b', 9, -14], ['hall', 'a', 10, 8], ['hall', 'b', 10, -8], ['hall', 'c', 10, r.range(-14, 14)], ['hall', 'warden', 12, 0, 'gate'], ['warden', 'exit', 11, 10, 'exit']);
-  const kinds = ['chime', 'siege', 'ember', 'snarl', 'mirror', 'echo', 'thief', 'pilgrim'], sites = []; while (sites.length < 3) { const k = kinds.splice(Math.floor(r() * kinds.length), 1)[0]; sites.push(k); }
+  const kinds = ['chime', 'siege', 'ember', 'snarl', 'mirror', 'echo', 'thief', 'pilgrim', 'twin', 'constellation'], sites = []; while (sites.length < 3) { const k = kinds.splice(Math.floor(r() * kinds.length), 1)[0]; sites.push(k); }
   const B = compileLevel(base), laid = { start: B.start.dir, exit: B.wayIn }; // the first and the last room were laid out for the way on and the way in of the hollow's own map
   return { ...base, sites, seed: seed ^ (depth * 7919), size, nodes, edges, name: 'Fathom ' + (depth + 1), sub: base.name, fathom: depth + 1, laid, solids: null, rooms: fathomRooms(base, nodes, seed + depth * 131) };
 }
