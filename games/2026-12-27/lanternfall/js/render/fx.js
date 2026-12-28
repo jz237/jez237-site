@@ -1,6 +1,7 @@
 // Everything that flashes, burns, sparks, splashes or drifts. Other modules ask for an effect; this file mixes it from the pools in
 // particles.js (graphics-card particles), fireball.js (raymarched blasts), lines.js (beams, lightning, ribbons, sprites), chunks.js (rock, glass) and motes.js (the air).
 import * as THREE from '../../vendor/three.module.min.js';
+import { LOOK } from '../world/deep/index.js';
 import { Particles, bakeNoise, KIND } from './particles.js'; import { fireballPool } from './fireball.js'; import { boltPool, spritePool, Ribbons, SPRITE } from './lines.js'; import { rockChunks, glassChunks } from './chunks.js'; import { Motes, AIR } from './motes.js';
 const rnd = Math.random, V = new THREE.Vector3(), V2 = new THREE.Vector3(), V3 = new THREE.Vector3(), N = new THREE.Vector3(), N2 = new THREE.Vector3(), D = new THREE.Vector3(), DR = new THREE.Vector3(), X = new THREE.Vector3(), Y = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), C = new THREE.Color(), C2 = new THREE.Color(), NONE = {};
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -128,7 +129,7 @@ export function createFx(G) {
 
   gfx.preRender.push(dt => { parts.draw(); motes.draw(dt); bolts.mesh.material.uniforms.uPx.value = ribbons.mesh.material.uniforms.uPx.value = parts.S.uPx.value; });
   const dropAt = new THREE.Vector3(), drop = (x, y, z, size) => splash(dropAt.set(x, y, z), Math.min(.5, size * .5));
-  function ambient(o = NONE) { const base = AIR[o.level] || AIR[level?.id] || AIR.geode; motes.set({ ...base, ...o }); motes.mesh.visible = o.off !== true; }
+  function ambient(o = NONE) { const base = AIR[o.level] || AIR[level?.id] || LOOK[level?.sculpt]?.motes || AIR.geode; motes.set({ ...base, ...o }); motes.mesh.visible = o.off !== true; }
   return {
     impact, explode, sparks, burst, smoke, debris, shards, flash, beam, arc, ring, trail, ambient, swirl, muzzle, splash, bubbles, dust: (p, n, size = 1.5, times = 2, c) => dust(p, n, size, 1, times, c ? rgb(c, new THREE.Color()) : rockCol), particles: parts, motes,
     load(l) {

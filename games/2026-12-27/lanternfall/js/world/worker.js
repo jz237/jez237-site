@@ -1,14 +1,17 @@
 // World builder: rasterises caverns and tunnels into a distance field, meshes it, scatters surface points, then remeshes on every edit.
 import { noise, fbm, ridged, worley, hash3, seedNoise, rng, clamp, smooth } from '../core/noise.js';
 import { Field } from './field.js';
-const CH = 32; let F, L, cn;
+import { LOOK } from './deep/index.js';
+import { makeForm, section } from './forms.js'; import { locate, outside } from './zones.js';
+const CH = 32; let F, L, cn, keep = null; // keep: how much of the hollow's own sculpting a voxel gets (0..255), made only when rooms or passages have forms of their own
 const say = (t, p) => postMessage({ type: 'progress', text: t, p });
 
 function smax(a, b, k) { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.max(a, b) + h * h * k * .25; }
 function primBox(p, pad) {
   const m = [], M = [];
   for (let a = 0; a < 3; a++) {
-    if (p.k === 'cap') { m[a] = Math.min(p.a[a] - p.ra, p.b[a] - p.rb) - pad; M[a] = Math.max(p.a[a] + p.ra, p.b[a] + p.rb) + pad; }
+    if (p.k === 'tub') { m[a] = Math.min(p.a[a], p.b[a]) - p.r * 1.75 - pad; M[a] = Math.max(p.a[a], p.b[a]) + p.r * 1.75 + pad; }
+    else if (p.k === 'cap') { m[a] = Math.min(p.a[a] - p.ra, p.b[a] - p.rb) - pad; M[a] = Math.max(p.a[a] + p.ra, p.b[a] + p.rb) + pad; }
     else { const r = p.k === 'box' ? Math.hypot(...p.r) : p.r[a]; m[a] = p.c[a] - r - pad; M[a] = p.c[a] + r + pad; }
   } return [m, M];
 }
@@ -18,13 +21,22 @@ function primSd(p, x, y, z) { // positive inside the shape
     const t = clamp((px * bx + py * by + pz * bz) / (bx * bx + by * by + bz * bz + 1e-6));
     return p.ra + (p.rb - p.ra) * t - Math.hypot(px - bx * t, py - by * t, pz - bz * t);
   }
+  if (p.k === 'tub') { // a passage with a cross-section: a = to the side, b = up, l = metres along
+    const f = p.f || tub(p), px = x - p.a[0], py = y - p.a[1], pz = z - p.a[2], l = px * f.u[0] + py * f.u[1] + pz * f.u[2], over = l < 0 ? -l : l > f.L ? l - f.L : 0;
+    return over > 9 ? -over : p.sec(px * f.s[0] + pz * f.s[2], px * f.v[0] + py * f.v[1] + pz * f.v[2], p.at + l) - over * 1.2;
+  }
   let dx = x - p.c[0], dy = y - p.c[1], dz = z - p.c[2];
   if (p.yaw) { const c = Math.cos(p.yaw), s = Math.sin(p.yaw), q = dx * c - dz * s; dz = dx * s + dz * c; dx = q; }
   const r = p.r;
+  if (p.box) { const e = Math.min(r[0], r[1], r[2]) * (1 - p.box) + 3, qx = Math.abs(dx) - r[0] + e, qy = Math.abs(dy) - r[1] + e, qz = Math.abs(dz) - r[2] + e; return cutBy(p, dx, dy, dz, e - Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) - Math.min(Math.max(qx, qy, qz), 0)); }
   if (p.k === 'box') { const e = p.e || 1, qx = Math.abs(dx) - r[0] + e, qy = Math.abs(dy) - r[1] + e, qz = Math.abs(dz) - r[2] + e; return -(Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - e); }
   const k0 = Math.hypot(dx / r[0], dy / r[1], dz / r[2]), k1 = Math.hypot(dx / (r[0] * r[0]), dy / (r[1] * r[1]), dz / (r[2] * r[2]));
-  return k1 < 1e-9 ? Math.min(r[0], r[1], r[2]) : -k0 * (k0 - 1) / k1;
+  const s = k1 < 1e-9 ? Math.min(r[0], r[1], r[2]) : -k0 * (k0 - 1) / k1; return p.cut ? cutBy(p, dx, dy, dz, s) : s;
 }
+// Flat floors and slanting roofs: [normal, metres from the middle]
+function cutBy(p, x, y, z, s) { for (const c of [p.cut, p.cut2]) if (c) s = Math.min(s, c[3] - x * c[0] - y * c[1] - z * c[2]); return s; }
+function tub(p) { const d = [0, 1, 2].map(i => p.b[i] - p.a[i]), L = Math.hypot(...d) || 1, u = d.map(v => v / L), h = Math.hypot(u[0], u[2]), s = h > .05 ? [-u[2] / h, 0, u[0] / h] : [1, 0, 0]; p.sec = section(L0.tunnel, p.r); return p.f = { u, L, s, v: [u[1] * s[2], u[2] * s[0] - u[0] * s[2], -u[1] * s[0]] }; }
+const L0 = {};
 function raster(p, solid) {
   const k = p.blend ?? (solid ? 3 : 7), [m, M] = primBox(p, solid ? k + 4 : k + 12), v = F.vox, o = F.o;
   const x0 = Math.max(0, Math.floor((m[0] - o[0]) / v)), x1 = Math.min(F.nx - 1, Math.ceil((M[0] - o[0]) / v));
@@ -32,7 +44,7 @@ function raster(p, solid) {
   const z0 = Math.max(0, Math.floor((m[2] - o[2]) / v)), z1 = Math.min(F.nz - 1, Math.ceil((M[2] - o[2]) / v));
   for (let z = z0; z <= z1; z++) for (let y = y0; y <= y1; y++) { let q = F.idx(x0, y, z); for (let x = x0; x <= x1; x++, q++) {
     let s = primSd(p, o[0] + x * v, o[1] + y * v, o[2] + z * v); const d = F.d[q];
-    if (solid) { if (p.rough) s += p.rough * noise(x * .31, y * .31, z * .31); F.d[q] = -smax(-d, s, k); } else F.d[q] = d < -500 ? s : smax(d, s, k);
+    if (solid) { if (p.rough) s += p.rough * noise(x * .31, y * .31, z * .31); F.d[q] = -smax(-d, s, k); } else { F.d[q] = d < -500 ? s : smax(d, s, k); if (keep && !p.bore) { const to = p.k === 'tub' ? 1 : 0; if (to ? s > d : s > d - 3) keep[q] = to ? L0.rough : 255; } }
   } }
 }
 // Each biome sculpts the bare shapes in its own way. Returns metres: positive opens, negative closes.
@@ -48,9 +60,18 @@ const SCULPT = {
   heart(x, y, z, a) { const g = Math.sin(x * .16) * Math.cos(y * .16) + Math.sin(y * .16) * Math.cos(z * .16) + Math.sin(z * .16) * Math.cos(x * .16); return a * (1.3 * noise(x * .03, y * .03, z * .03) + g * 2.3); },
   rock(x, y, z, a) { return a * 3.2 * fbm(x * .035, y * .035, z * .035, 4); }
 };
+const TOOLS = { noise, fbm, ridged, worley, hash3, smooth, clamp };
 function sculpt() {
-  const f = SCULPT[L.sculpt] || SCULPT.rock, amp = L.sculptAmp ?? 1, v = F.vox, o = F.o, d = F.d, lim = 12 * amp + 3; let q = 0;
-  for (let z = 0; z < F.nz; z++) { if (!(z % 24)) say('Growing the rock', .3 + .25 * z / F.nz); for (let y = 0; y < F.ny; y++) for (let x = 0; x < F.nx; x++, q++) { const s = d[q]; if (s > -lim && s < lim) d[q] = s + f(o[0] + x * v, o[1] + y * v, o[2] + z * v, 1) * amp * (1 - Math.abs(s) / (lim * 1.6)); } }
+  const f = LOOK[L.sculpt]?.sculpt?.(TOOLS, L) || SCULPT[L.sculpt] || SCULPT.rock, amp = L.sculptAmp ?? 1, v = F.vox, o = F.o, d = F.d, lim = 12 * amp + 3; let q = 0;
+  for (let z = 0; z < F.nz; z++) { if (!(z % 24)) say('Growing the rock', .3 + .25 * z / F.nz); for (let y = 0; y < F.ny; y++) for (let x = 0; x < F.nx; x++, q++) { const s = d[q]; if (s > -lim && s < lim) { const own = keep ? keep[q] / 255 : 1; if (own > .02) d[q] = s + f(o[0] + x * v, o[1] + y * v, o[2] + z * v, 1) * amp * own * (1 - Math.abs(s) / (lim * 1.6)); } } }
+}
+// Rooms with a form of their own: worked out before the hollow's sculpting, which then keeps off them
+function shapeRooms() {
+  const v = F.vox, o = F.o, d = F.d, REACH = 14; for (const z of L.zones || []) { if (!z.form) continue;
+    const mine = L.prims.filter(p => p.of === z.id && !p.solid), wall = (x, y, w) => { let s = -1e3; for (const p of mine) s = Math.max(s, primSd(p, x + z.pos[0], y + z.pos[1], w + z.pos[2])); return s; }, f = makeForm(z, wall), lo = [], hi = [], n = F.n;
+    for (let a = 0; a < 3; a++) { lo[a] = Math.max(0, Math.floor((z.pos[a] - z.rad[a] - REACH - o[a]) / v)); hi[a] = Math.min(n[a] - 1, Math.ceil((z.pos[a] + z.rad[a] + REACH - o[a]) / v)); }
+    for (let k = lo[2]; k <= hi[2]; k++) for (let j = lo[1]; j <= hi[1]; j++) { let q = F.idx(lo[0], j, k); for (let i = lo[0]; i <= hi[0]; i++, q++) { const s = d[q]; if (s < -20) continue; const x = o[0] + i * v, y = o[1] + j * v, w = o[2] + k * v, out = outside(z, x, y, w); if (out > REACH) continue; const m = 1 - smooth(6, REACH, out), g = f(s, x - z.pos[0], y - z.pos[1], w - z.pos[2], out); d[q] = s + (g - s) * m; keep[q] = Math.min(keep[q], 255 * (1 - m * (1 - z.form.rough))); } }
+  }
 }
 function seal() { const d = F.d; for (let z = 0; z < F.nz; z++) for (let y = 0; y < F.ny; y++) for (let x = 0; x < F.nx; x++) { const e = Math.min(x, y, z, F.nx - 1 - x, F.ny - 1 - y, F.nz - 1 - z); if (e < 4) { const q = F.idx(x, y, z); d[q] = Math.min(d[q], (e - 4.5) * F.vox); } } }
 // Two-pass chamfer transform, keeping the sculpted values next to the surface so the mesh stays smooth.
@@ -96,7 +117,7 @@ function meshChunk(cx, cy, cz) {
     let ao = 0; for (const t of [2, 5, 11]) ao += clamp(F.sample(wx + gx * t, wy + gy * t, wz + gz * t) / t) / 3;
     grid[i + S * (j + S * k)] = pos.length / 3; pos.push(wx, wy, wz); nor.push(gx * 127, gy * 127, gz * 127, 0);
     let cut = 0; if (F.cut) for (const t of [q, q + 1, q + X, q + XY, q + X + 1, q + XY + 1, q + XY + X, q + XY + X + 1]) cut = Math.max(cut, F.cut[t]);
-    dat.push(ao * 255, cut, hash3(x, y, z) * 255, 0);
+    if (L.zones?.length) { const Z = locate(L.zones, wx, wy, wz); dat.push(ao * 255, cut, Z.w * 255, Z.i); } else dat.push(ao * 255, cut, hash3(x, y, z) * 255, 0);
   }
   const Q = (a, b, c, e, flip) => { if (a < 0 || b < 0 || c < 0 || e < 0) return; if (flip) ind.push(a, c, b, b, c, e); else ind.push(a, b, c, b, e, c); };
   for (let k = 0; k < CH + 1; k++) for (let j = 0; j < CH + 1; j++) for (let i = 0; i < CH + 1; i++) {
@@ -112,10 +133,10 @@ function sendChunk(cx, cy, cz) { const m = meshChunk(cx, cy, cz), key = cx + ','
 onmessage = e => {
   const m = e.data;
   if (m.type === 'build') {
-    L = m.level; seedNoise(L.seed); F = new Field(L.n, L.vox, L.origin); cn = L.n.map(n => Math.ceil((n - 1) / CH));
+    L = m.level; seedNoise(L.seed); F = new Field(L.n, L.vox, L.origin); cn = L.n.map(n => Math.ceil((n - 1) / CH)); L0.tunnel = L.tunnel; L0.rough = 255 * (L.tunnel?.rough ?? .22); keep = L.tunnel || L.zones?.some(z => z.form) ? new Uint8Array(F.d.length).fill(255) : null;
     say('Opening the caverns', .02); const air = L.prims.filter(p => !p.solid), sol = L.prims.filter(p => p.solid);
     air.forEach((p, i) => { raster(p, false); if (!(i % 8)) say('Opening the caverns', .02 + .26 * i / air.length); });
-    sculpt(); for (const p of sol) raster(p, true); for (const p of L.clear || []) raster({ ...p, blend: 2 }, false); seal(); connect(); redistance();
+    if (keep) shapeRooms(); sculpt(); for (const p of sol) raster(p, true); for (const p of L.clear || []) raster({ ...p, blend: 2, bore: 1 }, false); keep = null; seal(); connect(); redistance();
     F.cut = new Uint8Array(F.d.length);
     const r = rng(L.seed ^ 0x5eed), pts = []; let i = 0; const total = cn[0] * cn[1] * cn[2];
     for (let z = 0; z < cn[2]; z++) for (let y = 0; y < cn[1]; y++) for (let x = 0; x < cn[0]; x++) {

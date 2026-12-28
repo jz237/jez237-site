@@ -1,9 +1,10 @@
 // What grows in each hollow: where it may stand, how big it gets, which pieces light the room, and what happens when you shoot, ram or undermine it.
 import * as THREE from '../../vendor/three.module.min.js';
 import { rng, clamp } from '../core/noise.js';
-import { shape } from './props-geo.js';
-import { crystalMaterial, floraMaterial, artifactMaterial, hotMaterial, plumeMaterial } from './props-mats.js';
+import { shape, shapeFar } from './props-geo.js';
+import { crystalMaterial, floraMaterial, artifactMaterial, hotMaterial, plumeMaterial, roomed } from './props-mats.js'; import { locate } from './zones.js';
 import { Batch, inView } from './props-batch.js';
+import { LOOK } from './deep/index.js';
 const UP = new THREE.Vector3(0, 1, 0), V = () => new THREE.Vector3(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), T = V(), T2 = V(), N = V();
 // k shape, v variants, n how many, s [small, large] metres, y [lowest, highest] n.y of the surface it accepts, stand: normal | up (leans upright) | hang (straight down)
 // r [collision radius, height] as a share of its size, hp > 0 can be shot, lamp: may light the room, near: gathers round the big pieces, wet/dry: which side of the liquid
@@ -44,11 +45,11 @@ export class Scatter {
   }
   mat(id) {
     const g = this.G.gfx, make = { gem: () => crystalMaterial(g, 'gem'), ice: () => crystalMaterial(g, 'ice'), glass: () => crystalMaterial(g, 'glass'), sea: () => floraMaterial(g, 'sea', this.ship), frost: () => floraMaterial(g, 'frost', this.ship), brass: () => artifactMaterial(g, { name: 'brass', base: [.72, .45, .17], patina: [.07, .22, .19], age: .75 }), gold: () => artifactMaterial(g, { name: 'gold', base: [1, .66, .26], patina: [.16, .09, .05], age: .15 }), iron: () => artifactMaterial(g, { name: 'iron', base: [.30, .26, .24], patina: [.16, .07, .035], age: .7, stone: [.05, .046, .05] }), hot: () => hotMaterial(g), plume: () => plumeMaterial(g) };
-    const m = this.mats[id] ||= make[id](); m.uniforms.uRock?.value.setRGB(...this.level.palette.rockA); return m;
+    if (!this.mats[id] && !make[id]) { console.warn('no growing material called ' + id); id = 'gem'; } const m = this.mats[id] ||= roomed(g, make[id]()); m.uniforms.uRock?.value.setRGB(...this.level.palette.rockA); return m;
   }
-  batch(k, seed, m, far) { const id = k + seed + m; let b = this.batches.get(id); if (!b) { const plume = k === 'plume'; b = new Batch(plume ? this.G.gfx.fScene : this.G.gfx.gScene, plume ? plumeGeo() : shape(k, seed), this.mat(m), 48, far || 165); this.batches.set(id, b); } return b; }
+  batch(k, seed, m, far) { const id = k + seed + m; let b = this.batches.get(id); if (!b) { const plume = k === 'plume'; b = new Batch(plume ? this.G.gfx.fScene : this.G.gfx.gScene, plume ? plumeGeo() : shape(k, seed), this.mat(m), 48, far || 165, plume ? null : shapeFar(k, seed)); this.batches.set(id, b); } return b; }
   load(level) {
-    const G = this.G, W = G.world, P = W.points, r = rng(level.seed ^ 0xC0FFEE), eco = ECO[level.sculpt] || ECO.geode, dens = clamp(G.gfx.q.props ?? 1, .3, 1.3), pal = level.palette; this.level = level;
+    const G = this.G, W = G.world, P = W.points, r = rng(level.seed ^ 0xC0FFEE), eco = ECO[level.sculpt] || LOOK[level.sculpt]?.eco || ECO.geode, dens = clamp(G.gfx.q.props ?? 1, .3, 1.3), pal = level.palette; this.level = level;
     this.colA.setRGB(...pal.glow); this.colB.setRGB(...pal.glow2); for (const id in this.mats) this.mat(id);
     // shuffled surface points; each kind takes the next one that suits it
     const n = P.length / 8, order = new Uint32Array(n); for (let i = 0; i < n; i++) order[i] = i; for (let i = n - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)), t = order[i]; order[i] = order[j]; order[j] = t; }
@@ -56,9 +57,13 @@ export class Scatter {
     const lane = (x, y, z) => { let b = 1e9; for (const [p, q] of segs) { const ax = q[0] - p[0], ay = q[1] - p[1], az = q[2] - p[2], t = clamp(((x - p[0]) * ax + (y - p[1]) * ay + (z - p[2]) * az) / (ax * ax + ay * ay + az * az)), dx = x - p[0] - ax * t, dy = y - p[1] - ay * t, dz = z - p[2] - az * t; b = Math.min(b, dx * dx + dy * dy + dz * dz); } return Math.sqrt(b); };
     const keep = [...level.chimes.map(c => [c.pos, 11]), ...level.wells.map(c => [c.pos, 9, 1]), ...level.caches.map(c => [c.pos, 6]), [level.gate?.pos, 19], [level.exitGate?.pos, 19], [level.exit.pos, 9, 1], [level.start.pos, 9]].filter(k => k[0]);
     const cell = new Map(), key = (x, y, z) => (Math.floor(x / 8) + 512) * 1048576 + (Math.floor(y / 8) + 512) * 1024 + Math.floor(z / 8) + 512, crowd = (x, y, z, gap, kind, size) => { const R = Math.ceil(gap / 8), cx = Math.floor(x / 8), cy = Math.floor(y / 8), cz = Math.floor(z / 8); for (let k = -R; k <= R; k++) for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) { const L = cell.get((cx + i + 512) * 1048576 + (cy + j + 512) * 1024 + cz + k + 512); if (L) for (const o of L) { const d = Math.hypot(o.bx - x, o.by - y, o.bz - z); if (d < (o.k === kind ? gap : Math.min(gap, (o.size + size) * .32))) return true; } } return false; };
-    const big = []; let at = 0;
-    for (const E of eco) {
-      const want = Math.round(E.n * dens); let got = 0, tries = 0; const lim = Math.min(n * 1.2, want * 160);
+    // Rooms may grow things of their own: their ground is taken out of the hollow's share (all but `mix` of it) and sown first, so it is never crowded out
+    const Z = level.zones || [], sown = Z.some(z => z.eco), own = Z.map(() => []); let rest = order; this.look = Z.map(z => z.look && (z.look.glow || z.look.glow2) ? { a: new THREE.Color(...(z.look.glow || pal.glow)), b: new THREE.Color(...(z.look.glow2 || pal.glow2)) } : null); this.wakes = level.sculpt === 'heart' || Z.some(z => z.eco?.list?.some(E => E.wake));
+    if (sown) { let k = 0; rest = new Uint32Array(n); for (let i = 0; i < n; i++) { const o = order[i] * 8, L = locate(Z, P[o], P[o + 1], P[o + 2]), e = L.w > .35 ? Z[L.i].eco : null; if (e) own[L.i].push(order[i]); if (!e || P[o + 7] < e.mix) rest[k++] = order[i]; } rest = rest.subarray(0, k); }
+    for (const z of Z) for (const l of z.landmark || []) if (l.keep) keep.push([(l.at || [0, 0, 0]).map((v, a) => z.pos[a] + v * z.rad[a]), l.keep, l.tall ? 1 : 0]);
+    const big = [], beds = Z.filter(z => z.eco?.list && own[z.i].length).map(z => [z.eco.list, own[z.i], 1]); beds.push([eco, rest, rest.length / Math.max(1, n)]);
+    for (const [list, order, share] of beds) { let at = 0; const n = order.length; if (n) for (const E of list) {
+      const want = Math.round(E.n * dens * share); let got = 0, tries = 0; const lim = Math.min(n * 1.2, want * 160);
       while (got < want && tries++ < lim) {
         const q = order[at++ % n] * 8, x = P[q], y = P[q + 1], z = P[q + 2], nx = P[q + 3], ny = P[q + 4], nz = P[q + 5]; if (ny < E.y[0] || ny > E.y[1]) continue;
         const L = level.liquid; if (L && L.kind === 'melt' && y < L.y + .5) continue; if (L && L.kind === 'water' && E.gold && y < L.y - 9) continue;
@@ -69,7 +74,7 @@ export class Scatter {
         let bad = false; for (const [p, d, col] of keep) if ((col ? Math.hypot(p[0] - x, p[2] - z) : Math.hypot(p[0] - x, p[1] - y, p[2] - z)) < d + size * .45 && (!col || Math.abs(p[1] - y) < 45)) { bad = true; break; } if (bad) continue;
         const it = this.make(E, r, x, y, z, dir, size, got); const ck = key(x, y, z); (cell.get(ck) || cell.set(ck, []).get(ck)).push(it); if (size > 3.2 && (E.lamp || E.r)) big.push(it); got++;
       }
-    }
+    } }
     // the largest pieces light the rooms, well spaced, in two hues
     const cand = this.items.filter(i => i.E.lamp && i.size > 2).sort((a, b) => b.size * b.E.lamp - a.size * a.E.lamp), max = Math.round(38 + 14 * dens); for (const c of cand) { if (this.lamps.length >= max) break; if (this.lamps.some(l => Math.hypot(l.bx - c.bx, l.by - c.by, l.bz - c.bz) < 23)) continue; c.lamp = true; this.lamps.push(c); }
     for (const l of this.lamps) { let warm = 0, cool = 0; for (const o of this.lamps) if (o.hue !== undefined && Math.hypot(l.bx - o.bx, l.by - o.by, l.bz - o.bz) < 60) o.hue > .5 ? warm++ : cool++; l.hue = l.E.gold && level.sculpt === 'nave' ? 1 : l.E.gold ? 0 : warm * 1.7 < cool || (warm + cool === 0 && r() < .4) ? 1 : 0; }
@@ -77,14 +82,14 @@ export class Scatter {
     for (const i of this.items) this.settle(i); G.colliders.push(this.collide);
   }
   make(E, r, x, y, z, dir, size, idx) {
-    const it = { E, k: E.k, size, bx: x, by: y, bz: z, dx: dir.x, dy: dir.y, dz: dir.z, dead: false, hurt: 0, hp: E.hp ? E.hp * (.6 + size * .42) : 0, m: new THREE.Matrix4(), i: [0, 0, 0, 0], v: idx % (E.v || 1), jolt: 0, wake: 0 }; it.hp0 = it.hp;
+    const it = { E, k: E.k, size, bx: x, by: y, bz: z, dx: dir.x, dy: dir.y, dz: dir.z, dead: false, hurt: 0, hp: E.hp ? E.hp * (.6 + size * .42) : 0, m: new THREE.Matrix4(), i: [0, 0, 0, 0], v: idx % (E.v || 1), jolt: 0, wake: 0 }; it.hp0 = it.hp; if (this.level.zones?.length) { const L = locate(this.level.zones, x, y, z); if (L.w > .4 && this.look[L.i]) { it.glowA = this.look[L.i]; it.i[3] = L.i + 1; } }
     const seat = (E.seat ?? .03) * size, yaw = r() * 6.28; if (E.stand === 'hang') Q.setFromAxisAngle(UP, yaw); else { Q.setFromUnitVectors(UP, T.copy(dir)); if (E.inward) { const lv = this.level.nodeList, c = nearest(lv, x, y, z); T.set(c[0] - x, c[1] - y, c[2] - z).applyQuaternion(Q2.copy(Q).invert()); Q.multiply(Q2.setFromAxisAngle(UP, Math.atan2(-T.z, T.x))); } else if (E.gold) { const c = nearest(this.level.nodeList, x, y, z); T.set(c[0] - x, c[1] - y, c[2] - z).applyQuaternion(Q2.copy(Q).invert()); Q.multiply(Q2.setFromAxisAngle(UP, Math.atan2(T.x, T.z))); } else Q.multiply(Q2.setFromAxisAngle(UP, yaw)); }
     it.m.compose(T.set(x - it.dx * seat, y - it.dy * seat, z - it.dz * seat), Q, N.set(size * (.92 + r() * .16), size, size * (.92 + r() * .16))); const h = E.stand === 'hang' ? .5 : .45; it.x = x + it.dx * size * h; it.y = y + it.dy * size * h; it.z = z + it.dz * size * h; it.rad = size * .78 + (E.m === 'sea' ? 4 : 0); this.items.push(it); return it;
   }
   dress(i, r) {
     const E = i.E, dim = E.dim ?? 1; i.base = i.lamp ? (E.bright || 1) * 1.15 : (E.bright ? E.bright * .75 : clamp(.18 + .05 * i.size, .2, .5) * dim); if (E.wake) i.base = .03; if (E.gold && !i.lamp && !E.wake) i.base = .22; i.i[1] = i.base; i.i[2] = clamp(i.hue + (i.hue > .5 ? -1 : 1) * r() * .10); this.batch(E.k, 11 + i.v * 7, E.m, E.far).add(i);
-    if (E.coals) { const c = { ...i, m: i.m, i: [0, 1.1, i.hue, 0] }; i.sub = c; this.batch('embers', 1, 'hot').add(c); } if (E.plume && (i.lamp || i.size > 4)) { const up = i.k === 'vent' ? .50 : .1, m = new THREE.Matrix4().compose(T.set(i.bx + i.dx * i.size * up, i.by + i.dy * i.size * up, i.bz + i.dz * i.size * up), Q.setFromUnitVectors(UP, T2.set(i.dx, i.dy, i.dz)), new THREE.Vector3(i.size * .8 * E.plume, i.size * 2.2 * E.plume, 1)), c = { m, x: i.bx, y: i.by + i.size, z: i.bz, rad: i.size * 2.4, i: [0, .9, i.hue, 0] }; i.sub2 = c; this.batch('plume', 0, 'plume', 110).add(c); }
-    if (i.lamp) { i.col = E.gold ? GOLD : i.hue > .5 ? this.colB : this.colA; i.power = (45 + i.size * 11) * E.lamp; i.reach = 17 + i.size * 1.9; i.lp = new THREE.Vector3(i.bx + i.dx * (i.size * .8 + 2.4), i.by + i.dy * (i.size * .8 + 2.4), i.bz + i.dz * (i.size * .8 + 2.4)); }
+    if (E.coals) { const c = { ...i, m: i.m, i: [0, 1.1, i.hue, i.i[3]] }; i.sub = c; this.batch('embers', 1, 'hot').add(c); } if (E.plume && (i.lamp || i.size > 4)) { const up = i.k === 'vent' ? .50 : .1, m = new THREE.Matrix4().compose(T.set(i.bx + i.dx * i.size * up, i.by + i.dy * i.size * up, i.bz + i.dz * i.size * up), Q.setFromUnitVectors(UP, T2.set(i.dx, i.dy, i.dz)), new THREE.Vector3(i.size * .8 * E.plume, i.size * 2.2 * E.plume, 1)), c = { m, x: i.bx, y: i.by + i.size, z: i.bz, rad: i.size * 2.4, i: [0, .9, i.hue, i.i[3]] }; i.sub2 = c; this.batch('plume', 0, 'plume', 110).add(c); }
+    if (i.lamp) { i.col = this.hueOf(i); i.power = (45 + i.size * 11) * E.lamp; i.reach = 17 + i.size * 1.9; i.lp = new THREE.Vector3(i.bx + i.dx * (i.size * .8 + 2.4), i.by + i.dy * (i.size * .8 + 2.4), i.bz + i.dz * (i.size * .8 + 2.4)); }
   }
   settle(i) {
     if (i.lamp) { i.glow = (.08 + i.size * .017) * i.E.lamp; this.G.gfx.addGlow(i.lp, i.col, i.glow); }
@@ -99,7 +104,7 @@ export class Scatter {
   hit(i, amount, point) {
     const G = this.G; if (i.dead) return 'absorb'; i.hp -= amount; i.hurt = clamp(1 - i.hp / i.hp0, 0, 1); i.jolt = 1; if (i.hp <= 0) { this.shatter(i); return 'dead'; } if (point) { N.set(point.x - i.x, point.y - i.y, point.z - i.z).normalize(); G.fx.impact?.(point, N, 'glass', .3); if (Math.random() < .5) G.fx.shards?.(point, 3, this.hueOf(i), 9); } return 'hurt';
   }
-  hueOf(i) { return i.E.gold || i.E.wake ? GOLD : i.hue > .5 ? this.colB : this.colA; }
+  hueOf(i) { return i.E.gold || i.E.wake ? GOLD : i.hue > .5 ? i.glowA?.b || this.colB : i.glowA?.a || this.colA; }
   shatter(i, quiet) {
     const G = this.G, col = this.hueOf(i), c = T.set(i.x, i.y, i.z).clone(); this.remove(i); if (quiet) return; const s = i.size, glass = !!i.E.hp;
     if (glass) { const n = Math.min(26, 6 + Math.round(s * 2.2)); G.fx.shards?.(c, n, col, 8 + s * 1.2); if (s > 5) G.fx.shards?.(T2.set(i.bx + i.dx * s * .8, i.by + i.dy * s * .8, i.bz + i.dz * s * .8).clone(), 10, col, 10); G.fx.flash?.(c, col, 60 + s * 40, 12 + s * 2.5, .45); G.fx.burst?.(c, col, 6 + Math.round(s), 7, { size: .5 }); G.audio.play('shatter', { pos: c, gain: clamp(.35 + s * .07), rate: clamp(1.45 - s * .07, .7, 1.4) }); if (s > 6) G.gfx.shock(c, s * 1.8, .025, .5); }
@@ -114,7 +119,7 @@ export class Scatter {
     const G = this.G, p = G.player.pos; this.ship.value.set(p.x, p.y, p.z, G.player.speed || 0); this.t = (this.t || 0) + dt;
     for (const i of this.items) { if (i.ram && !i.dead) { const v = i.ram; i.ram = 0; this.hit(i, i.size < 4.5 ? 999 : v * 1.2, p); G.player.shake(.25); } if (i.jolt > 0) { i.jolt = Math.max(0, i.jolt - dt * 3); i.i[0] = i.hurt; } }
     // the unlit lanterns catch as you pass, and stay lit
-    if (this.level.sculpt === 'heart') for (const i of this.items) if (i.E.wake && !i.dead) { if (!i.on && Math.hypot(i.x - p.x, i.y - p.y, i.z - p.z) < 25 && G.world.clear(p, T.set(i.x, i.y, i.z), 0)) { i.on = true; G.audio.play('lamp', { pos: T.clone(), gain: .45, rate: 1.1 + (i.v % 3) * .12 }); i.lp = new THREE.Vector3(i.bx, i.by - i.size * .62, i.bz); i.col = GOLD; i.glow = .22; G.gfx.addGlow(i.lp, i.col, i.glow); } if (i.on && i.wake < 1) i.wake = Math.min(1, i.wake + dt * 1.1); }
+    if (this.wakes) for (const i of this.items) if (i.E.wake && !i.dead) { if (!i.on && Math.hypot(i.x - p.x, i.y - p.y, i.z - p.z) < 25 && G.world.clear(p, T.set(i.x, i.y, i.z), 0)) { i.on = true; G.audio.play('lamp', { pos: T.clone(), gain: .45, rate: 1.1 + (i.v % 3) * .12 }); i.lp = new THREE.Vector3(i.bx, i.by - i.size * .62, i.bz); i.col = GOLD; i.glow = .22; G.gfx.addGlow(i.lp, i.col, i.glow); } if (i.on && i.wake < 1) i.wake = Math.min(1, i.wake + dt * 1.1); }
     if ((this.tick = (this.tick || 0) + 1) % 12 === 0) this.register();
   }
   // Only glass within reach is offered to the guns

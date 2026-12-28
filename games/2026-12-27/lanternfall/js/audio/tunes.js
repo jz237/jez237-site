@@ -1,10 +1,11 @@
 // The written part of the score. Pitches are scale steps counted from the root (7 = one octave up), so a line keeps its shape in any mode.
 // The game's motif is a wedge, a lamp opening in the dark: each pair of notes steps further apart than the last. Closed again (backwards), it is the music of the fall.
 export const MOTIF = [2, 3, 1, 4, 0, 6, 5, 4];
-const LYD = [0, 2, 4, 6, 7, 9, 11], DOR = [0, 2, 3, 5, 7, 9, 10], PHR = [0, 1, 3, 5, 7, 8, 10], MXB6 = [0, 2, 4, 5, 7, 8, 10], DOR4 = [0, 2, 3, 6, 7, 9, 10];
+const LYD = [0, 2, 4, 6, 7, 9, 11], DOR = [0, 2, 3, 5, 7, 9, 10], PHR = [0, 1, 3, 5, 7, 8, 10], MXB6 = [0, 2, 4, 5, 7, 8, 10], DOR4 = [0, 2, 3, 6, 7, 9, 10], ACO = [0, 2, 4, 6, 7, 9, 10], HMAJ = [0, 2, 4, 5, 7, 8, 11], AEO = [0, 2, 3, 5, 7, 8, 10];
 // bar: units in a bar · groups: how the units lean (the light pulses on each group) · sub: steps in a unit · each chord lasts two bars
 // chords: b bass step, t tones · lines: the three chimes' voices, one [step, units] list per chord · rhythm: the motif's note lengths in units
 // drums: three tiers, X loud x soft · ost: chord-tone numbers for the running figure · tick: this hollow's small percussion
+// Only the deep hollows have these. theme: a melody of the place, told in turn with the motif (span: its note lengths) · beat: a pulse every so many units, against the lean of the bar · clock: what ticks on that pulse · walk: slow bass, [steps from the chord's bass, units] · run: a figure over two bars, chord tones counted upward · rain: chance per step of a high drop · tremor: electric fifths under each chord · mix: levels of its own · deep: instruments and echo are made only when such a hollow is entered
 export const TUNES = {
   title: { root: 57, scale: DOR, bpm: 58, bar: 4, groups: [2, 2], sub: 4, chords: [{ b: 0, t: [0, 2, 4, 8] }, { b: -1, t: [-1, 1, 3, 8] }, { b: -4, t: [0, 3, 5, 9] }, { b: -3, t: [-1, 1, 4, 6] }],
     lines: [[[[2, 8]], [[1, 8]], [[0, 5], [2, 3]], [[1, 5], [-1, 3]]], [[[4, 8]], [[3, 8]], [[5, 8]], [[4, 4], [6, 4]]], [[[7, 3], [8, 1], [9, 4]], [[8, 8]], [[10, 4], [9, 1], [7, 3]], [[8, 8]]]],
@@ -23,7 +24,20 @@ export const TUNES = {
     rhythm: [1.5, .5, 1.5, .5, 2, 1, 1, 4], bells: 'bell', arp: '3.......1..2....', tick: 'tickice', drums: { low: ['X...............', 'X.....x...x.....', 'X..x..X...X.x..x'], mid: ['................', '....o......o....', '..o..o.oo..o.ooo'] }, ost: ['0.......2.......', '0.3.2.1.0.3.2.1.', '0321032103210213'], wide: .8 },
   heart: { root: 48, scale: DOR4, bpm: 84, bar: 5, groups: [3, 2], sub: 4, chords: [{ b: 0, t: [0, 2, 4, 9] }, { b: 0, t: [1, 3, 5, 8] }, { b: -5, t: [2, 4, 6, 9] }, { b: -6, t: [1, 3, 5, 7] }],
     lines: [[[[0, 6], [2, 4]], [[1, 10]], [[2, 6], [0, 4]], [[1, 10]]], [[[4, 10]], [[5, 6], [3, 4]], [[4, 6], [6, 4]], [[5, 10]]], [[[7, 4], [8, 2], [9, 4]], [[8, 6], [10, 4]], [[11, 6], [9, 4]], [[10, 6], [8, 4]]]],
-    rhythm: [2, 1, 1.5, .5, 1, 2, 1, 4], bells: 'tower', arp: '0...2.....3...1.....', tick: 'tickwire', drums: { low: ['X...........X.......', 'X.....x.....X...x...', 'X..x..X..x..X.x.X.xx'], mid: ['....................', '....o.........o.....', '..o.o...o.oo..o..ooo'] }, ost: ['0.......2...1.......', '0.2.1.2.0.2.3.2.1.2.', '00203020103020312023'], wide: .6 }
+    rhythm: [2, 1, 1.5, .5, 1, 2, 1, 4], bells: 'tower', arp: '0...2.....3...1.....', tick: 'tickwire', drums: { low: ['X...........X.......', 'X.....x.....X...x...', 'X..x..X..x..X.x.X.xx'], mid: ['....................', '....o.........o.....', '..o.o...o.oo..o..ooo'] }, ost: ['0.......2...1.......', '0.2.1.2.0.2.3.2.1.2.', '00203020103020312023'], wide: .6 },
+  // A clock in seven: the phrase leans 3 2 2 while the pendulum swings evenly beneath it, seven swings to every two bars. Gears and the warden move on the pendulum
+  orrery: { deep: 1, root: 53, scale: ACO, bpm: 96, unit: .5, bar: 7, groups: [3, 2, 2], sub: 2, beat: 2, clock: 'tickgear', chords: [{ b: 0, t: [0, 2, 4, 8] }, { b: -6, t: [1, 3, 5, 7] }, { b: -2, t: [0, 2, 5, 8] }, { b: -3, t: [1, 4, 6, 9] }],
+    lines: [[[[0, 7], [2, 7]], [[1, 7], [3, 7]], [[2, 10], [0, 4]], [[1, 14]]], [[[4, 14]], [[5, 10], [3, 4]], [[5, 7], [4, 7]], [[4, 7], [6, 7]]], [[[7, 3], [8, 2], [9, 9]], [[8, 7], [10, 7]], [[9, 3], [8, 2], [7, 9]], [[8, 5], [9, 9]]]],
+    rhythm: [3, 2, 2, 3, 2, 2, 3, 9], theme: [0, 2, 6, 5, 4, 2, 3, 1], span: [3, 2, 2, 3, 2, 2, 7, 7], walk: [[0, 10], [4, 4]], bells: 'tower', arp: '0.2.1.3...2.1.', tick: 'tickgear', drums: { low: ['X.............', 'X.....x...x...', 'X...x.X...X.x.'], mid: ['..............', '..........o...', '..o...oo..o.oo'] }, ost: ['0.....1...2...', '0...2.1.0.3.2.', '02.10.03.20.13'], wide: .5,
+    mix: { explore: { tick: [.42, .7], pulse: [.22, .75] }, combat: { tick: [.7, .95] } } },
+  // A lullaby in six: a run of notes climbs one bar and falls the next, and drops of bell fall through it
+  garden: { deep: 1, root: 56, scale: HMAJ, bpm: 90, unit: .5, bar: 6, groups: [3, 3], sub: 2, chords: [{ b: 0, t: [0, 2, 4, 8] }, { b: -5, t: [2, 4, 6, 8] }, { b: -4, t: [0, 3, 5, 8] }, { b: -3, t: [-1, 1, 4, 8] }],
+    lines: [[[[0, 6], [2, 6]], [[4, 6], [2, 6]], [[3, 6], [0, 6]], [[1, 9], [-1, 3]]], [[[4, 9], [5, 3]], [[6, 6], [4, 6]], [[5, 6], [3, 6]], [[4, 12]]], [[[7, 2], [8, 1], [9, 9]], [[11, 6], [9, 6]], [[10, 3], [8, 3], [7, 6]], [[8, 3], [6, 9]]]],
+    rhythm: [2, 1, 2, 1, 3, 2, 1, 6], theme: [0, 1, 2, 4, 5, 4, 2, 1], span: [1, 1, 1, 3, 1, 1, 1, 6], run: '0.1.2.3.4.5.6.5.4.3.2.1.', rain: .13, bells: 'bell', arp: '..3..1..2..0', tick: 'tickdrop', drums: { low: ['X...........', 'X.....x..x..', 'X..x..X..xX.'], mid: ['............', '......o...o.', '...o..o.oo.o'] }, ost: ['0.....2.....', '0..1..2..1..', '0.12.30.21.3'], wide: .8 },
+  // Bare fifths standing far apart, and the current shivering between them
+  shatter: { deep: 1, root: 49, scale: AEO, bpm: 100, unit: .5, bar: 8, groups: [3, 3, 2], sub: 2, chords: [{ b: 0, t: [0, 4, 8, 11] }, { b: -2, t: [-2, 2, 6, 9] }, { b: -4, t: [-4, 0, 4, 7] }, { b: -3, t: [-3, 1, 4, 8] }],
+    lines: [[[[0, 16]], [[2, 10], [-1, 6]], [[3, 10], [0, 6]], [[1, 16]]], [[[4, 11], [8, 5]], [[6, 8], [5, 8]], [[4, 8], [7, 8]], [[4, 11], [5, 5]]], [[[11, 3], [7, 13]], [[9, 3], [12, 13]], [[11, 8], [7, 8]], [[8, 11], [11, 5]]]],
+    rhythm: [3, 3, 2, 3, 3, 2, 4, 8], theme: [0, 4, 1, 5, 2, 7, 6, 4], span: [3, 5, 3, 5, 3, 3, 2, 8], tremor: 1, bells: 'bell', arp: '0.....2.....1...', tick: 'tickspark', drums: { low: ['X...............', 'X.....x.....x...', 'X..x..X.X..x..X.'], mid: ['................', '............o...', '....o..o....o.oo'] }, ost: ['0...........2...', '0..0..0.2..1..2.', '0020010020030020'], wide: .9 }
 };
 // How loud each layer is, by mode, at intensity 0 and at intensity 1
 export const MIX = {

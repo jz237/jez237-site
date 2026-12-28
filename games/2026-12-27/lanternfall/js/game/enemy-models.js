@@ -3,6 +3,7 @@
 import * as THREE from '../../vendor/three.module.min.js';
 import { make as makeB } from './enemy-models-b.js';
 import { make as makeC } from './enemy-models-c.js';
+import { make as makeD } from './enemy-models-d.js';
 const TAU = Math.PI * 2, sin = Math.sin, cos = Math.cos, mix = (a, b, t) => a + (b - a) * t, sat = v => Math.min(1, Math.max(0, v)), step3 = (a, b, v) => { v = sat((v - a) / (b - a)); return v * v * (3 - 2 * v); };
 // surface kinds (solid mesh)
 export const BRASS = 0, CHINA = 1, IRON = 2, WIRE = 3, SILVER = 4, EMBER = 5, PETAL = 6, PIERCED = 7, DRILL = 8, TOOTH = 9, INNER = 10;
@@ -212,7 +213,7 @@ const make = {
 };
 const cache = {};
 // Geometry is built once per kind and kept for the whole session. detail < 1 is the cheap body
-export function bodyOf(type, detail = 1) { const id = type + detail; if (cache[id]) return cache[id]; fine = detail; const M = (make[type] || makeB[type] || makeC[type])(KIT); fine = 1; return cache[id] = { solid: M.geo(M.solid), clear: M.geo(M.clear) }; }
+export function bodyOf(type, detail = 1) { const id = type + detail; if (cache[id]) return cache[id]; fine = detail; const M = (make[type] || makeB[type] || makeC[type] || makeD[type])(KIT); fine = 1; return cache[id] = { solid: M.geo(M.solid), clear: M.geo(M.clear) }; }
 
 // Handed to the makers in enemy-models-b.js and -c.js
 export const KIT = { THREE, Model, surf, crv, lin, lathe, ball, ringZ, tube, T, RX, RY, RZ, S, X, J, BRASS, CHINA, IRON, WIRE, SILVER, EMBER, PETAL, PIERCED, DRILL, TOOTH, INNER, GLASS, GLOW, FILM, mix, sat, step3, TAU };

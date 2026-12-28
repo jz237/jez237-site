@@ -11,7 +11,7 @@ const CAST = {
   rime: [['mirror', 2], ['weaver', 1.8], ['shrike', 1.8], ['chorister', 1.2], ['stalk', 1.4], ['canticle', 1], ['tick', 1.2], ['mote', 1.4]],
   heart: [['hush', 2], ['shrike', 1.4], ['mirror', 1.2], ['lithic', 1], ['gong', 1.2], ['toller', 1], ['canticle', 1.2], ['reliquary', 1], ['twin', .9], ['mote', 1.8], ['chorister', .9]]
 };
-const COST = { mote: .5, cantor: 2, shrike: 2.2, thurible: 2.4, lithic: 3.4, mirror: 3, weaver: 3, hush: 3.6, gong: 3.2, chorister: 2.6, reliquary: 4, tick: 1.1, burr: 1.6, toller: 3.2, stalk: 2, canticle: 5, twin: 4.5 };
+const COST = { mote: .5, cantor: 2, shrike: 2.2, thurible: 2.4, lithic: 3.4, mirror: 3, weaver: 3, hush: 3.6, gong: 3.2, chorister: 2.6, reliquary: 4, tick: 1.1, burr: 1.6, toller: 3.2, stalk: 2, canticle: 5, twin: 4.5, winder: 2.4, sower: 2.6, fulgur: 3.6 };
 // Relics lie in the caches; a chime that sings may give one too (voices: by order of singing)
 const GIFTS = { geode: ['prism', 'nova'], nave: ['arc', 'singularity'], kiln: ['auger', 'kindle'], rime: ['halo', 'stillwater'], heart: ['chorus', 'well-core'] };
 const VOICES = { geode: [null, null, 'tether'], nave: [null, 'tidebow', 'vesper'], kiln: [null, 'seedstone'] };
@@ -22,7 +22,8 @@ import { bound } from '../ui/dom.js';
 export function createDirector(G) {
   const D = { phase: 'done', chimes: [], score: 0, combo: 1, comboT: 0, objective: { text: '', pos: null }, fallTime: 0, fallMax: 0, stats: null, wave: null, tide: 0, checkpoint: null, lives: Infinity };
   let r = rng(1), level = null, patrolT = 0, hintT = 0, entered = false, fallPath = [], fallLen = [], deadT = 0, rockT = 0, doneT = 0, gate = 0, vault = 0, threat = 1;
-  const giftsOf = h => [...(h.gifts || GIFTS[h.id] || []), ...(h.voices || VOICES[h.id] || [])].filter(g => g && g !== 'well-core');
+  const giftsOf = h => [...(h.gifts || GIFTS[h.id] || []), ...(h.voices || VOICES[h.id] || [])].filter(g => g && g !== 'well-core' && !g.startsWith('temper:')); // second natures are the pilot's own finds: nobody is handed one
+  const held = g => g.startsWith('temper:') && G.tempers.has(g.slice(7)), gift = g => g.includes(':') ? g : 'weapon:' + g;
   const say = (k, tone) => { const [sub, text] = LINES[k]; G.events.emit('toast', { text, sub, tone }); G.audio.say?.(k); };
   const vec = a => new THREE.Vector3(...a);
   const diff = () => G.save.settings.difficulty ?? 1;
@@ -55,7 +56,7 @@ export function createDirector(G) {
     // sleepers and wanderers already in the rooms
     for (const n of l.nodeList) { if (['start', 'warden', 'exit'].includes(n.role)) continue; const near = Math.hypot(n.pos[0] - l.start.pos[0], n.pos[1] - l.start.pos[1], n.pos[2] - l.start.pos[2]) < 85; if (near && newcomer()) continue; D.muster(vec(n.pos), n.r * .6, (n.role === 'cache' ? 1.6 : near ? 1.6 : 1.6 + n.r * .055) * threat, false); }
     // relics and lost lights
-    const gifts = l.spec.gifts || GIFTS[l.id] || [], own = new Set(G.save.progress.arms || []); l.caches.forEach((c, i) => { const g = gifts[i] || 'well-core', p = vec(c.pos); if (g === 'well-core' || own.has(g) || G.mode === 'fathoms') G.pickups.drop?.('well-core', p); else G.pickups.drop?.('weapon:' + g, p); wisp(c, 1); }); l.wells.forEach(w => wisp(w, 1)); const v = l.vault; if (v) { wisp(v, 2); }
+    const gifts = l.spec.gifts || GIFTS[l.id] || [], own = new Set(G.save.progress.arms || []); l.caches.forEach((c, i) => { const g = gifts[i] || 'well-core', p = vec(c.pos); if (g === 'well-core' || own.has(g) || held(g) || G.mode === 'fathoms') G.pickups.drop?.('well-core', p); else G.pickups.drop?.(gift(g), p); wisp(c, 1); }); l.wells.forEach(w => wisp(w, 1)); const v = l.vault; if (v) { wisp(v, 2); }
     for (const c of l.chimes) if (r() < .7) wisp(c, 1); for (const id of own) G.weapons.unlock?.(id, true); if (G.mode === 'campaign') for (let i = 0; i < (G.run.index || 0); i++) for (const g of giftsOf(G.hollows[i])) G.weapons.unlock?.(g, true);
     { const pocket = G.mods.get('ammo'); if (pocket > 1) for (const w of G.weapons.alts) if (w.unlocked && w.id !== 'lamp') w.ammo = Math.max(w.ammo, Math.round(w.start * pocket)); } hoards = l.caches.map(c => ({ p: vec(c.pos), n: 3, near: 45 })); if (v) hoards.push({ p: vec(v.pos), n: 6, near: 70 });
     if (G.run.carry) { G.player.hull = Math.min(G.player.hullMax, G.run.carry.hull + 35); }
@@ -69,8 +70,10 @@ export function createDirector(G) {
   const showHoards = () => { for (let i = hoards.length - 1; i >= 0; i--) if (hoards[i].p.distanceTo(G.player.pos) < hoards[i].near) { spill(hoards[i].p, hoards[i].n, 6); hoards.splice(i, 1); } };
   const worth = (e, small) => { const thin = (G.mode === 'fathoms' ? .5 : 1) * (fed > 22 ? .35 : 1); if (e.enemy?.elite) return Math.ceil(4 * thin); // a crowded hollow is not a richer one
     const c = G.enemies.cost?.[e.type] ?? COST[e.type] ?? 2, k = (small ? .08 : Math.min(1.7, c * .32)) * thin; return Math.floor(k) + (Math.random() < k % 1 ? 1 : 0); };
-  const wisp = (at, n) => { for (let i = 0; i < n; i++) { G.pickups.drop?.('wisp', G.world.freeSpot(vec(at.pos), at.r * .55, 3, r)); D.stats.wispsMax++; } };
-  D.reset = () => { hoards = []; fed = 0; for (const c of D.chimes) c.site?.dispose?.(); D.chimes = []; D.focus = null; blooms = []; G.gfx.U.uTide.value.w = -1; D.phase = 'done'; D.objective.pos = null; D.wave = null; fallPath = []; G.gfx.post.exposure = 1; G.gfx.post.bloom = .09; };
+  // Somewhere near the middle of a room, but never inside the chime that hangs there
+  const beside = (p, spread, room) => { let q = null; for (let n = 0; n < 12; n++) { q = G.world.freeSpot(p, spread, room, r); if (q.distanceTo(p) > 5.5) return q; } return q; };
+  const wisp = (at, n) => { for (let i = 0; i < n; i++) { G.pickups.drop?.('wisp', beside(vec(at.pos), at.r * .55, 3)); D.stats.wispsMax++; } };
+  D.reset = () => { hoards = []; fed = 0; for (const c of D.chimes) c.site?.dispose?.(); D.chimes = []; D.focus = D.called = null; blooms = []; G.gfx.U.uTide.value.w = -1; D.phase = 'done'; D.objective.pos = null; D.wave = null; fallPath = []; G.gfx.post.exposure = 1; G.gfx.post.bloom = .09; };
   D.addScore = (n, pos, label) => { const v = Math.round(n * D.combo * G.mods.get('score')); D.score += v; G.events.emit('score', { n: v, pos, label }); };
   const chain = () => { const was = Math.floor(D.combo); D.comboT = 4.5; D.combo = Math.min(8, D.combo + .25); if (Math.floor(D.combo) > was) G.audio.play('combo-up', { gain: .6, rate: Math.pow(2, (Math.floor(D.combo) - 2) / 12) }); D.stats.best = Math.max(D.stats.best, D.combo); };
   G.events.on('enemy-dead', e => { if (!D.stats || D.phase === 'done') return; D.stats.kills++; if (!G.demo) G.save.progress.kills++; D.addScore(e.score || 100, e.pos, e.type); chain(); if (e.score > 0) { const n = worth(e, e.type === 'mote' || e.enemy?.T?.small); if (n) { fed += n; spill(e.pos, n); } } });
@@ -94,8 +97,8 @@ export function createDirector(G) {
   }
   function growBlooms(dt) { let n = 0; for (let i = blooms.length - 1; i >= 0; i--) { const q = blooms[i]; q.t -= dt; if (q.t > 0 || n > 1) continue; n++; q.k++; const f = [.38, .72, 1][q.k - 1], tip = V.copy(q.a).lerp(q.b, f).clone(); if (tip.distanceTo(G.player.pos) < q.r + 7) { blooms.splice(i, 1); continue; } G.world.spire(q.a, tip, q.r * (.55 + .45 * f)); q.t = .07; const g = i % 2 ? level.palette.glow2 : level.palette.glow, c = new THREE.Color(...g); G.fx.burst?.(tip, c, 7, 9, { life: 1 }); if (q.k === 1 && tip.distanceTo(G.player.pos) < 70) G.audio.play?.('chime-hit', { pos: tip, gain: .35, rate: 1.2 + r() * .9 }); if (q.k === 3) { G.gfx.addGlow?.(tip, c, .25); blooms.splice(i, 1); } } }
   function sing(c, i) {
-    c.state = 'singing'; G.props.setChime?.(i, { charge: 1, state: 'singing' }); const left = D.chimes.filter(q => q.state !== 'singing').length; G.events.emit('chime-singing', { i, left }); D.addScore(1500, c.pos, 'Chime'); spill(c.pos.clone().lerp(G.player.pos, .4), 3, 7); say('sing', 'good'); G.player.refuel(100); G.player.heal(30); G.gfx.shock(c.pos, 90, .08, 1.8); { const P = level.palette, a = new THREE.Color(...(i % 2 ? P.glow2 : P.glow)); G.gfx.wave(c.pos, a, { speed: 42, life: 6.5, strength: 2.6, wide: 6 }); G.gfx.wave(c.pos, WHITE, { speed: 30, life: 6, strength: .5, wide: 3 }); } G.fx.ring?.(c.pos, new THREE.Vector3(0, 1, 0), new THREE.Color(...level.palette.glow), 50, 1.6); D.checkpoint = { pos: G.world.freeSpot(c.pos, c.r * .5, 4, r).clone(), dir: null }; bloom(c.pos, 34);
-    if (G.mode === 'campaign') { const g = (level.spec.voices || VOICES[level.id] || [])[2 - left]; if (g && !(G.save.progress.arms || []).includes(g) && !G.weapons.has?.(g)) G.pickups.drop?.('weapon:' + g, G.world.freeSpot(c.pos, c.r * .3, 4, r)); }
+    c.state = 'singing'; G.props.setChime?.(i, { charge: 1, state: 'singing' }); const left = D.chimes.filter(q => q.state !== 'singing').length; G.events.emit('chime-singing', { i, left }); D.addScore(1500, c.pos, 'Chime'); spill(c.pos.clone().lerp(G.player.pos, .4), 3, 7); say('sing', 'good'); G.player.refuel(100); G.player.heal(30); G.gfx.shock(c.pos, 90, .08, 1.8); { const P = level.palette, a = new THREE.Color(...(i % 2 ? P.glow2 : P.glow)); G.gfx.wave(c.pos, a, { speed: 42, life: 6.5, strength: 2.6, wide: 6 }); G.gfx.wave(c.pos, WHITE, { speed: 30, life: 6, strength: .5, wide: 3 }); } G.fx.ring?.(c.pos, new THREE.Vector3(0, 1, 0), new THREE.Color(...level.palette.glow), 50, 1.6); D.checkpoint = { pos: beside(c.pos, c.r * .5, 4).clone(), dir: null }; bloom(c.pos, 34);
+    if (G.mode === 'campaign') { const g = (level.spec.voices || VOICES[level.id] || [])[2 - left]; if (g && !(G.save.progress.arms || []).includes(g) && !held(g) && !G.weapons.has?.(g)) G.pickups.drop?.(gift(g), beside(c.pos, Math.max(8, c.r * .3), 4)); }
     if (!left) { D.phase = 'gate'; G.events.emit('gate-open', {}); setTimeout(() => { if (D.phase === 'gate') say('gate', 'good'); }, 2600); }
   }
   G.events.on('warden-dead', ({ pos } = {}) => { if (pos) spill(pos.clone().lerp(G.player.pos, .35), 5, 9);
@@ -128,7 +131,8 @@ export function createDirector(G) {
     gate = damp(gate, D.phase === 'gate' || D.phase === 'fall' ? 1 : 0, 1.6, dt); vault = damp(vault, D.phase === 'fall' ? 1 : 0, 1.2, dt); G.props.setGate?.(gate); G.props.setExitGate?.(vault);
     if (D.phase === 'chimes') {
       let best = null, bd = 1e9; D.waking = null;
-      for (let i = 0; i < D.chimes.length; i++) { const c = D.chimes[i]; c.t += dt; if (c.state === 'waking') D.waking = c; if (c.state !== 'singing') { c.site.update(dt); if (D.phase !== 'chimes') return; } if (c.state !== 'singing') { const d = c.site.goal().distanceTo(P.pos) - (c.state === 'waking' ? 500 : c.site.busy ? 300 : 0) - (c === D.focus ? 12 : 0); if (d < bd) { bd = d; best = c; } } }
+      for (let i = 0; i < D.chimes.length; i++) { const c = D.chimes[i]; c.t += dt; if (c.state === 'waking') D.waking = c; if (c.state !== 'singing') { c.site.update(dt); if (D.phase !== 'chimes') return; } if (c.state !== 'singing') { const at = c.site.goal(); if (P.pos.distanceTo(c.pos) < 46) D.called = c; // the mark leads to what this chime has just asked for, even when another is nearer
+        const d = at.distanceTo(P.pos) - (c.state === 'waking' ? 500 : c.site.busy ? 300 : c === D.called && at.distanceTo(c.pos) > 46 ? 250 : 0) - (c === D.focus ? 12 : 0); if (d < bd) { bd = d; best = c; } } }
       D.focus = best; if (best) { D.objective.pos = best.site.goal(); D.objective.text = best.site.text(); }
     } else if (D.phase === 'gate') { const w = vec(level.warden.pos); D.objective.pos = w; D.objective.text = 'Go through the gate'; if (!entered && P.pos.distanceTo(w) < level.warden.r * .82) { entered = true; D.phase = 'warden'; G.enemies.clear?.(); G.audio.play?.('gate-shut'); G.events.emit('warden-start', {}); G.wardens.begin?.(); } }
     else if (D.phase === 'warden') { D.objective.pos = null; D.objective.text = 'Quiet ' + (G.wardens.name || 'the warden'); if (P.pos.distanceTo(V.set(...level.warden.pos)) > level.warden.r * 1.6 + 26) { P.vel.add(V.sub(P.pos).normalize().multiplyScalar(60 * dt)); } }

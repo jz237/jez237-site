@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Lanternfall's sound effects: turns the ElevenLabs recordings into the two packs the game loads.
+"""Lanternfall's sound effects: turns the ElevenLabs recordings into the three packs the game loads.
 
-  python3 sfx.py build <raw folder> [name ...]   process recordings and write sfx/core.bin, more.bin, index.json
+  python3 sfx.py build <raw folder> [name ...]   process recordings and write sfx/core.bin, more.bin, deep.bin, index.json
   python3 sfx.py unpack <folder>                 write every packed sound out as an MP3, to listen to or compare
   python3 sfx.py check                           measure what is packed: size, level, start, seams
 
@@ -17,7 +17,7 @@ from concurrent.futures import ThreadPoolExecutor
 from scipy.signal import butter, fftconvolve, lfilter, sosfilt, sosfiltfilt
 
 HERE = os.path.dirname(os.path.abspath(__file__)); LIST = os.path.join(HERE, 'sfx-list.json'); OUT = os.path.join(HERE, '../../games/2026-12-27/lanternfall/sfx'); SR = 44100
-PACKS = ['core', 'more']
+PACKS = ['core', 'more', 'deep']  # needed at once, soon after, and only in the deep hollows
 
 def ff(args, data=None): return subprocess.run(['ffmpeg', '-v', 'error', *args], input=data, capture_output=True, check=True).stdout
 def read(path=None, data=None):
@@ -107,7 +107,7 @@ def packed():
     """What the packs hold now: {kind/name/take: bytes}, and the index."""
     p = os.path.join(OUT, 'index.json')
     if not os.path.exists(p): return {}, None
-    I = json.load(open(p)); B = {k: open(os.path.join(OUT, k + '.bin'), 'rb').read() for k in PACKS}; return {f'{kind}/{n}/{i}': B[PACKS[e['p']]][a:a + l] for kind in 'sl' for n, e in I[kind].items() for i, (a, l) in enumerate(e['t'])}, I
+    I = json.load(open(p)); B = {k: open(os.path.join(OUT, k + '.bin'), 'rb').read() for k in PACKS[:len(I['packs'])]}; return {f'{kind}/{n}/{i}': B[PACKS[e['p']]][a:a + l] for kind in 'sl' for n, e in I[kind].items() for i, (a, l) in enumerate(e['t'])}, I
 
 def build(raw, only):
     D = json.load(open(LIST)); old, _ = packed(); jobs = []
@@ -120,7 +120,7 @@ def build(raw, only):
         try: return encode((loop if k == 'l' else one)(S, t, raw), S.get('kb', 96 if S['ch'] == 2 else 64), S.get('sr', 44100))
         except Exception as e: raise RuntimeError(f'{key}: {e}') from e
     with ThreadPoolExecutor(os.cpu_count()) as ex: data = list(ex.map(run, jobs))
-    I = {'v': 1, 'packs': [], 's': {}, 'l': {}}; B = [bytearray(), bytearray()]
+    I = {'v': 1, 'packs': [], 's': {}, 'l': {}}; B = [bytearray() for _ in PACKS]
     # Within a pack the short sounds come first; within a sound the first two takes are the ones phones keep
     for (S, k, i, t), b in zip(jobs, data):
         p = PACKS.index(S['pack']); e = I[k].setdefault(S['name'], {'p': p, 't': [], **({'n': 1} if S.get('tune') else {}), **({'j': 0} if S.get('steady') else {}), **({'len': S['len']} if k == 'l' else {})}); e['t'].append([len(B[p]), len(b)]); B[p] += b

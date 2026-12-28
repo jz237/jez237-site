@@ -3,7 +3,8 @@ import { clock } from '../ui/dom.js';
 export const PAY = 10;
 // A hollow may bring its own (spec.vows). Any hollow without an entry here takes the general set for its place in the order.
 const TABLE = {
-  geode: [['wisps'], ['clean'], ['graze', 5]], nave: [['nodeath'], ['noalts'], ['time', 480]], kiln: [['combo', 4], ['warden', 120], ['wisps']], rime: [['graze', 12], ['whole', 100], ['wisps']], heart: [['nodeath'], ['time', 540], ['combo', 6]]
+  geode: [['wisps'], ['clean'], ['graze', 5]], nave: [['nodeath'], ['noalts'], ['time', 480]], kiln: [['combo', 4], ['warden', 120], ['wisps']], rime: [['graze', 12], ['whole', 100], ['wisps']], heart: [['nodeath'], ['time', 540], ['combo', 6]],
+  orrery: [['time', 600], ['combo', 6], ['wisps']], garden: [['wisps'], ['noalts'], ['whole', 130]], shatter: [['graze', 18], ['nodeath'], ['warden', 170]]
 };
 const GENERAL = [[['wisps'], ['nodeath'], ['graze', 10]], [['time', 600], ['clean'], ['combo', 5]], [['warden', 150], ['noalts'], ['wisps']], [['graze', 15], ['nodeath'], ['time', 600]], [['whole', 120], ['wisps'], ['warden', 180]]];
 const mins = n => n % 60 ? clock(n) : n / 60 + (n === 60 ? ' minute' : ' minutes');

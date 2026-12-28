@@ -7,9 +7,10 @@ export function createEmber(G, D, c, i, { rnd, threat }) {
   const K = siteKit(G), P = G.player, level = G.level, cold = new THREE.Color(.45, .62, .9), root = new THREE.Color(...level.palette.glow2); K.warm();
   // Where it waits: the room furthest along the tunnels that is still a fair flight away, dry, and not somebody else's trouble
   const metres = (() => { const d = { [c.node]: 0 }, open = new Set([c.node]); while (open.size) { let u = null; for (const id of open) if (u === null || d[id] < d[u]) u = id; open.delete(u); for (const e of level.nodes[u].links) { if (e.kind !== 'way') continue; const v = e.a === u ? e.b : e.a, L = d[u] + e.len; if (L < (d[v] ?? 1e9)) { d[v] = L; open.add(v); } } } return d; })();
-  const Lq = level.liquid, dryNode = n => !Lq || n.pos[1] > Lq.y + 9, rooms = level.nodeList.filter(n => n.id !== c.node && metres[n.id] && !['warden', 'exit', 'start'].includes(n.role) && dryNode(n));
+  const Lq = level.liquid, flood = level.spec.twist === 'tide' ? 18 : 0, dryNode = n => !Lq || n.pos[1] > Lq.y + 9 + flood, // the garden's tide comes that much higher
+    rooms = level.nodeList.filter(n => n.id !== c.node && metres[n.id] && !['warden', 'exit', 'start'].includes(n.role) && dryNode(n));
   const score = n => { const d = metres[n.id]; return -Math.abs(d - 210) - (d < 90 ? 200 : 0) - (n.role === 'chime' ? 60 : 0) - (n.role === 'cache' ? 150 : 0) + rnd() * 25; }; let room = null, bs = -1e9; for (const n of rooms) { const s = score(n); if (s > bs) { bs = s; room = n; } } room = room || level.nodes[level.nodeList.find(n => n.role === 'start').id];
-  const nest = (() => { const at = new THREE.Vector3(...room.pos); for (let k = 0; k < 60; k++) { const a = rnd() * 6.283, d = (room.role === 'well' || room.role === 'cache' ? 8 : room.role === 'chime' ? 14 : 0) + rnd() * room.r * .4; V.set(at.x + Math.cos(a) * d, at.y - rnd() * room.r * .3, at.z + Math.sin(a) * d); if (K.dry(V, 4.5, 5)) return V.clone(); } return at; })();
+  const nest = (() => { const at = new THREE.Vector3(...room.pos); for (let k = 0; k < 60; k++) { const a = rnd() * 6.283, d = (room.role === 'well' || room.role === 'cache' ? 8 : room.role === 'chime' ? 14 : 0) + rnd() * room.r * .4; V.set(at.x + Math.cos(a) * d, at.y - rnd() * room.r * .3, at.z + Math.sin(a) * d); if (K.dry(V, 4.5, 5 + flood)) return V.clone(); } return at; })();
   // The way home, metre by metre: where the flame goes back to when it is lost
   const way = G.world.route(nest, c.pos, e => e.kind === 'way');
   const pos = nest.clone(), vel = new THREE.Vector3(), old = pos.clone(); let state = 'wait', lives = LIVES, t = 0, lit = 1, invuln = 0, wetT = 0, seenT = 0, told = 0, hintT = 0, sparkT = 0, loop = null, homeT = 0, flight = null, puff = 0, bowl = true, near = false, heat = 0;
@@ -36,7 +37,8 @@ export function createEmber(G, D, c, i, { rnd, threat }) {
     if ((sparkT -= G.dt) <= 0) { sparkT = .05; V.set(rnd() - .5, rnd() * .6, rnd() - .5).multiplyScalar(size).add(pos); G.fx.sparks(V, UP, 1, { color: WARM, speed: 5 + size * 2, spread: .8, life: 1.3, size: .05, grav: -.25 }); }
   }
   const S = {
-    kind: 'ember', busy: false, goal: () => state === 'wait' || state === 'fled' ? pos : c.pos,
+    kind: 'ember', busy: false, lines: [[nest.toArray(), nest.clone().setY(nest.y + 2).toArray()]], // nothing may grow here
+    goal: () => state === 'wait' || state === 'fled' ? pos : c.pos,
     text() { return c.state === 'waking' ? 'Guard the flame until the note settles' : state === 'carried' ? `Carry the flame to the cold chime${lives < LIVES ? lives === 1 ? ', it is almost out' : ', it is guttering' : ''}` : state === 'leap' ? 'The chime is warming' : S.busy ? 'Fetch the flame again' : 'Find the living flame'; },
     // Blows do nothing for a cold chime but knock the frost off
     hit() { if (c.state !== 'asleep' || state === 'leap' || G.time < hintT) return; hintT = G.time + 6; G.fx.burst(c.pos, cold, 18, 7); G.audio.play('empty', { pos: c.pos }); K.say('This chime is stone cold', state === 'carried' ? 'Bring the flame up close to it.' : 'It wants fire, not force. The gold mark leads to a flame.', 'info', 4.5); },

@@ -84,3 +84,74 @@ The JS runs in the page with `G` ready: `await G.start("campaign",{index:0}); G.
 A full autopilot run of a hollow: `... shot.cjs "q=low&scale=0.3&level=N&ms=80000" PREFIX "$(cat /home/user/jez237-site/scripts/lanternfall/play.js)" 640 360`.
 Before finishing run `node /home/user/jez237-site/scripts/lanternfall/check.mjs` (must print ok).
 Edit only the files you own. If you need a change elsewhere, make it only if your brief allows that file; otherwise describe it exactly in your report. Do NOT touch git. Keep scratch files in the scratchpad.
+
+## Plug-in points added for 1.2 (hollows VI to VIII; read the named files)
+**Specs** `world/levels-deep.js` `DEEP` (appended to HOLLOWS): besides the 1.0 fields each has `lamp`, `threat` (enemy fire colour), `air` (cockpit wet, frost, soot, dust), `cast`, `gifts`, `voices`, `vows` (see vows.js TABLE shape), `twist`, `solids`.
+**Looks** `world/deep/<sculpt>.js` default export (NO three.js import: the rock worker loads it): `sculpt(TOOLS, level)` returns `(x,y,z,a)=>metres` (TOOLS = noise fbm ridged worley hash3 smooth clamp; compare SCULPT in world/worker.js; must be cheap, it runs for every voxel near a wall), `surface` GLSL pasted into render/terrain.js for this biome only (just before the "water runs down" block: same variables in scope as the BIOME==4 block), `eco` (same shape as ECO in world/props-scatter.js), `motes` (same shape as AIR in render/motes.js). `world/deep/<sculpt>-shapes.js` exports `shapes` (same form as `S` in world/props-geo.js) for new scatter pieces used by `eco`.
+**Twists** `game/twists/<gears|tide|storm>.js` `createX(G)` returns `{load(level), update(dt), reset()}`: the living machinery of the hollow (moving set pieces, colliders, hazards and gifts). It must also work on the random Fathoms graphs (nodes `hall`, `fork`, chimes, warden) and never block a route, a chime, a site or the warden's room; the autopilot must survive it. `G.twists.current` is the running one.
+**Wardens** `game/warden-<escapement|gardener|tempest>.js` (placeholders now extend Carillon).
+**Choir** `game/enemy-minds-d.js` / `enemy-models-d.js`: `winder` (orrery), `sower` (garden), `fulgur` (glass sea).
+**Tempers** `game/tempers.js` (to be written): permanent second natures for weapons, found as gifts named `temper:<weapon id>`.
+**New sound names for 1.2** (recorded by the sound builder; unknown names are silent until then): twists `gear-tick gear-clank gear-warn tide-rise tide-fall geyser rain-drop bolt-warn bolt-strike glass-crack`, loops `gear-loop rain-loop storm-loop`; escapement `esc-tick esc-strike esc-wind esc-break esc-chime`; gardener `gard-snip gard-bloom gard-lash gard-seed gard-wilt`; tempest `temp-charge temp-bolt temp-shard temp-eye temp-shatter`; choir `winder-wind winder-rewind sower-seed sower-bloom fulgur-charge fulgur-arc`; tempers `temper`.
+
+## Rooms with a character (1.2)
+A hollow's spec may say what each of its rooms is like. The two fields `tunnel` and `rooms` live in `js/world/dress/<hollow id>.js` (one file per hollow, laid over the spec by `dress()`); the map itself (nodes, edges, palette) stays in `levels.js` and `levels-deep.js`. Every field is optional; a hollow without them is built bit for bit as before. At most 12 rooms.
+```js
+{ id: 'geode', /* ... */
+  tunnel: { form: 'hewn', look: { rockA: [.10,.08,.07], mats: ['strata','ash','strata'] } },      // all passages; look and air here are for everything that is no room
+  rooms: { gallery: {                                                                              // the id of a node
+    name: 'The Bell Loft', shape: 'dome', form: { name: 'ribs', gap: 15, depth: 8, thick: 4.5 },
+    look: { rockA: [.20,.17,.12], rockB: [.46,.40,.29], rockC: [.30,.20,.11], glow: [1,.72,.3], glow2: [1,.62,.2], mats: ['pale','strata','pale'], own: 0, vein: .2 },
+    air: { fog: [.085,.066,.036], fogDensity: .0042, amb: [.02,.017,.012], tint: [1.04,1,.9] },
+    eco: { mix: 0, list: [{ k: 'fan', v: 3, m: 'sea', n: 30, s: [1, 2.6], y: [.2, 1], gap: 3, stand: 'normal' }] }, motes: { level: 'heart' },
+    light: [{ kind: 'shaft', at: [.35,.2,.2], dir: [-.3,-1,.1], color: [1,.8,.45], power: 1.6, wide: 5 }], landmark: { use: 'bell', at: [0,.42,0], size: 1 } } } }
+```
+- **`name`** is shown once in small type when the ship first enters, on the map once visited, and on the pause screen. Give it only to rooms worth a name.
+- **`shape`**, the outline: `plain sphere tall flat dome cross ring wedge twin box bell`. `rad: [x,y,z]` overrides the node's size. It is cut to fit the hollow's box.
+- **`form`**, the stone: a name or `{ name, ...parameters }`. Built: `ribs hall arches stairs cogs pipes drums weave labyrinth`. Broken: `columns facets shards cubes blades canyon chasm`. Worn: `terraces honeycomb bubbles slabs spiral stalactites wound curtains waves islands roots scales crater dunes`. Strange: `shelves sponge bellows vortex teeth plain`. The parameters and defaults of each are the `d: {}` on its line in `forms.js`. All take `turn` (degrees), `court` (open middle in metres, 13 at a chime or well), `lane` (radius kept open along the ways, 6.4), `rough` (0..1 of the hollow's own noise on top), `grain` (small unevenness, .55), `seed`. With a form or a shape the hollow's random pillars, spurs and bulges stay out of that room.
+- Forms need space: under about 24 m radius the court and the lanes eat most of them, so use smaller parameters (`columns` size 4) or a shape alone. Nothing thinner than 3 m survives. In a warden's chamber use only forms that hug the wall (`ribs scales honeycomb bubbles bellows facets waves weave`). `labyrinth`, `cross` with `cubes`, and `flat` with `stairs` leave the least room to fight.
+- **`solids`, `carves`**: hand-made stone and hollows, the same prims as `spec.solids`, in metres from the room's middle.
+- **`look`**: `rockA rockB rockC cover cut glow glow2 vein mats` as in a palette; what you leave out is the hollow's. `mats` from `strata geodeskin crystalcut moss basalt ash ice obsidian pale snow filigree gold`. And: `own` (0..1, how much of the hollow's special surface stays; 0 for a room that should not look related), `glint`, `wet` (1 = as the hollow), `bands` 0..1 with `band` metres (broad stripes of rockC), `seep` (how strongly walls bleed glow, 1). `vein` is loud: keep it under .3 when the form should be read.
+- **`air`**: `fog fogDensity amb lift` as in a palette, `tint` (multiplies lift), `exposure` (1), `haze` (how much the mist shines by itself, .9). It closes round the camera over about a second, and a neighbouring room's haze is right from outside. Over fogDensity .005 or haze 1.5 the form disappears.
+- In a hollow with water, `air` may also have `water: [r,g,b]` (the colour the water takes while the ship is in that room) and `murk` (how thick it is under water, .03; .01 is clear).
+- **`eco`**: a list, or `{ list, mix }` with `mix` the share of the hollow's growth that stays (0 none). Entries are explained at the top of `props-scatter.js`; here `n` is the number in this room. Colours follow the room's glows, except `hot`, which burns in its own (partly blue). **`motes`**: `{ level: 'kiln' }` or any fields of `AIR` in `render/motes.js`.
+- **`light`**: `at` is in room sizes, -1..1. `{ kind: 'fill', at, color, power, r }` soaks a region in colour. `{ kind: 'lamp', at, color, power, r, shadow, beat, flicker }` is a real light. `{ kind: 'shaft', at, dir, color, power, wide, spread, soft, long, from }` starts at the rock behind `at` (or `from: 'here'`) and ends where it meets rock. At most 24 shafts in a hollow; two or three in a room are plenty.
+- **`landmark`**: `'bell'` or `{ use, at, yaw, size, far, keep, ...own }`, or a list. `keep` metres round it stay free of growth.
+- **`tunnel.form`**: `round slot flat tri hewn throat rifled twin leaf keyhole lancet hex`, parameters as in `TUNNELS` in `forms.js`; `rough` .22. Gate and exit passages stay round. 9 m stay free along the middle.
+- **Fathoms** deal these rooms out to rooms of the same role (hub and chime are one kind), give one or two of them another form, and never carry `rad`. The first and last rooms are turned to their own way on and way in (`turned` in `zones.js`: solids, carves, lights, `yaw`, `sky`), so lay them out for the hollow's own map. A landmark whose solids come within 5.5 m of a flight line there is turned about its room, pushed out or made smaller and built again; solids still within 2.6 m let ships through.
+
+**Making a landmark.** Export a function from `js/world/landmarks/<hollow id>.js`; its name is what `use` asks for. It gets `(K, p)`, the kit and the options, and may return `{ update(dt, S), dispose() }`. `common.js` has `bell`, a complete one. Places are metres from the landmark; what you make through K is culled, hidden far off and removed by itself.
+- `K.mesh(geo, mat, opt)`, `K.add(object, opt)`, `K.many(geo, mat, n, (i, o) => { o.position... }, opt)` (instanced; `mesh.put(fn)` moves them). opt: `fx` (made with `gfx.fxMaterial`), `near` (metres it is drawn within), `moves`.
+- `K.stone(a, b)`, `K.rock()` (this room's colours), `K.metal(base, patina, { age, rough })`, `K.glow(color, power, key)`, `K.mat(key, make)` for your own. Never create a material any other way: these are kept over replays. The uniforms you give in `make` are handed over again on every building (textures are not), so a `{ value }` of your own keeps working on a second visit; GLSL text is compiled once, so put no measurements of the room into it.
+- `K.ball(x,y,z,r)`, `K.post(a, b, r, r2)`, `K.ring(x,y,z,R,r)` are solid; change their numbers to move them, `off = true` to open them. Ask `K.lane(x,y,z)`: 7 m or more off a flight line for anything solid.
+- `K.target(x,y,z, radius, { hp, hit(amount, point), broken })`, `K.light(x,y,z, color, power, r)`, `K.fill(...)`, `K.floor(x,z)`, `K.roof(x,z)`, `K.wall(dx,dz)`, `K.world(x,y,z)`, `K.sound(name, gain, rate)`, `K.rnd`, `K.size`, `K.look`, `K.zone`.
+- `S` in update: `time beat bass dist near`. Update is not called when nobody could see it. Create nothing in it.
+- Its targets have kind `'prop'`, so the autopilot, homing and boons leave them alone. Do not change that.
+
+**Code**: `G.rooms.here`, `G.rooms.name`, `G.rooms.nameOf(id)`, event `room { id, name }` on the first visit, `level.zones`, and `locate(level.zones, x, y, z)` from `zones.js`, which gives a shared `{ i, w }`: the zone and how much the point belongs to it.
+
+### Chimes, gates and wells (`js/world/chimes/`)
+Every hollow has its own family of chime, gate (the exit door too) and well. Position, size, target, charge, light and the calls `setChime`, `setGate`, `setExitGate` are the same for all; only the body, its matter and its movement differ.
+**Choosing.** Three optional fields of a hollow's spec: `chimeBody`, `gateBody`, `wellBody`, each the name of a family. Left out, the hollow's `id` decides; an unknown name or id gives the old brass, and `'brass'` asks for it. They are per hollow, not per room, and Fathoms borrow them with the hollow.
+| family | chime | gate | well |
+|---|---|---|---|
+| `geode` | tuning fork of split amethyst in brass | crystal iris | agate rim with points |
+| `nave` | drowned organ pipes, barnacles, bell buoys | tide door of bronze leaves | giant shell |
+| `kiln` | cracked clay bell, light in the seams | basalt portcullis with melt behind | cracked kiln mouth |
+| `rime` | harp of ice strings in silver | organ pipes that part | ring of icicles |
+| `heart` | double helix of filament round a dark pearl | a pupil that dilates | nest of filament |
+| `orrery` | armillary sphere with a bell and striker | meshing gears | graduated dial |
+| `garden` | great bell flower that opens | braided vines that unknot | ring of sepals |
+| `shatter` | lyre of fulgurite, strings that spark | panes that slide apart | burst of fused glass |
+
+```js
+{ id: 'garden', chimeBody: 'garden', gateBody: 'shatter', wellBody: 'brass', /* ... */ }
+```
+**What a room changes.** `rooms.<id>.look.glow` and `look.glow2` also colour the chime or well that stands in that room (its lit lines, heart and song). Gates always use the hollow's own glow. Nothing else is needed: a room designer sets the look and the chime follows.
+**Space.** A chime fills y -7.9 to +7.5 and up to 4 m sideways from `pos`; its hoops open to about 9 m when it sings. Keep landmarks and solids out of the middle 13 m (`court` does this).
+**The light in a well** follows its family too: `LIGHT` in `props-set.js` gives each a kind (0 dust, 1 bubbles, 2 gas flame, 3 snow, 4 double helix, 5 clock spokes, 6 fireflies, 7 lightning) and a colour, which also tints the lamp.
+**A new family** (`stair` and `firstbell` are still to be made; until then those ids get brass): write `chimes/<id>.js` and list it in `FAMILIES` in `chimes/index.js`. `chimes/rime.js` is the shortest complete one. It exports `{ matters, deep, bodyMove, body, ring, heart, mote, poses, wake, sing, basin, gate: { move, shape, look } }`, plus an optional `live(G, o, dt, near, tmp)` for sparks.
+- `matters`: up to a handful from `chimes/matter.js` (`metal stone crystal clay melt petal leaf bulb pearl wire fulgurite shell enamel plain`). A vertex colour is `[which matter, polish 0..1, inlaid light 0..1]`; the inlaid light is what shows charge and song, so give every body some.
+- `bodyMove` and `gate.move` are vertex GLSL. `aM` is the motion written by the shape (`p.m` or `s.aM`), `aM.w` its kind (0 stands still, 9 is the skirt between a gate and the rock). In a gate `open` runs 0 to 1; `ez(open, delay)` eases it and `RIG(rotation, centre, shift)` moves a rigid part.
+- Gate shapes are in radii: y runs through the gate, -z is up. Everything must be outside radius .93 when `open` is 1.
+- `poses.heart(o, t, k, E)` sets the Euler it is given and must create nothing. The hoops, heart and motes move by the shared code unless a pose is given.
