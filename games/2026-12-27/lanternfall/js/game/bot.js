@@ -14,7 +14,8 @@ export function createBot(G) {
   function goalPoint() {
     const D = G.director, P = G.player; if (wellT > 0 || (P.hull < 34 && D.phase === 'chimes') || (P.light < 14 && D.phase === 'chimes')) { let b = null, bd = 1e9; for (const w of G.level.wells) { const d = V.set(...w.pos).distanceTo(P.pos); if (d < bd) { bd = d; b = w; } } if (b && P.hull < P.hullMax * .92) { if (bd < b.r) wellT = 1; return goal.set(...b.pos); } wellT = 0; }
     const plan = B.plan = D.phase === 'chimes' ? D.focus?.site?.bot?.() || null : null; if (plan?.goal && (plan.only || G.player.hull > 40)) return goal.copy(plan.goal);
-    if (D.phase === 'chimes') for (const p of G.pickups.list || []) if (p.pos && p.pos.distanceTo(P.pos) < 38 && G.world.clear(P.pos, p.pos, 1.6)) return goal.copy(p.pos);
+    // a find it cannot get at (wedged behind something) is given up after some seconds, or it would be called back to it for ever
+    if (D.phase === 'chimes') for (const p of G.pickups.list || []) if (p.pos && !(p.sought > 7) && p.pos.distanceTo(P.pos) < 38 && G.world.clear(P.pos, p.pos, 1.6)) { p.sought = (p.sought || 0) + G.dt; return goal.copy(p.pos); }
     if (D.phase === 'warden') return goal.set(...G.level.warden.pos); return D.objective.pos ? goal.copy(D.objective.pos) : goal.copy(P.pos).add(P.fwd);
   }
   // What to throw at this one. Changes its mind only every few seconds, so a watcher can see each weapon work

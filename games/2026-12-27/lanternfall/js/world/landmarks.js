@@ -63,21 +63,36 @@ vec3 P=vPos,n=s.normal;float g=vfbm(vObj*.7+vSeed*9.),f=vnoise(vObj*7.),drip=vno
     for (const s of [1, .85, .72, .6]) for (const p of off ? [1, 1.15, 1.3] : [1]) { if (Math.hypot(at[0], at[2]) * p > Math.min(z.rad[0], z.rad[2]) * .82 && p > 1) continue; for (let i = 0; i < 24; i++) { if (z.boxy && i % 6) continue; const a = i / 24 * Math.PI * 2, c = Math.cos(a), n = Math.sin(a), x = (at[0] * c + at[2] * n) * p, k = (at[2] * c - at[0] * n) * p; for (const t of off ? [0, a, a + .8, a - .8, a + 1.57, a - 1.57] : [a]) { const cost = (1 - s) * 12 + (p - 1) * 6 + (i ? .3 : 0) + (off && t ? .4 : 0), f = free(x, at[1], k, t, s, (bs + cost) / 2); if (f === -99) continue; const v = Math.min(FREE, f) * 2 - cost; if (v > bs) { bs = v; best = { a, o: { ...o, at: [x / z.rad[0], o.at?.[1] || 0, k / z.rad[2]], yaw: (o.yaw || 0) + t * 180 / Math.PI, size: (o.size ?? 1) * s } }; } } } }
     return best;
   }
+  // The stone of a fathom's room may have grown over a place beside its middle: then the landmark is set down where there is most room, as far out
+  function ground(z, o) {
+    if (!o.at) return o; const x = o.at[0] * z.rad[0], y = o.at[1] * z.rad[1], k = o.at[2] * z.rad[2], off = Math.hypot(x, k); if (off < 4 || off > z.r * 1.3) return o;
+    const open = (x, k) => { V.set(z.pos[0] + x, z.pos[1] + y, z.pos[2] + k); const s = G.world.sd(V.x, V.y, V.z); if (s < 1) return s; const far = d => { const t = G.world.raycast(V, W.set(0, d, 0), 60); return t < 0 ? 60 : t; }; return Math.min(s, 6) + Math.min(far(1) + far(-1), 36) / 6; };
+    const was = open(x, k); if (was > 6) return o; let best = o, b = was + 1; for (let i = 1; i < 24; i++) for (const p of [1, .8]) { const a = i / 24 * Math.PI * 2, c = Math.cos(a), n = Math.sin(a), u = (x * c + k * n) * p, w = (k * c - x * n) * p, q = open(u, w); if (q > b + .01) { b = q; best = { ...o, at: [u / z.rad[0], o.at[1], w / z.rad[2]], yaw: (o.yaw || 0) + (o.aims ? 0 : a * 180 / Math.PI) }; } } return best;
+  }
   function put(level, z, o, fn, lines) {
-    let L = make(level, z, o, fn); if (!lines) return settle(L); if (z.role !== 'start' && z.role !== 'exit' && room(L, lines) < 5.5) { const b = berth(level, z, o, L, lines); if (b) { live.pop(); drop(L); L = make(level, z, b.o, fn); z.landmark[z.landmark.indexOf(o)] = b.o; if (z.light && z.landmark.length === 1) { const c = Math.cos(b.a), s = Math.sin(b.a), rot = v => [v[0] * c + v[2] * s, v[1], v[2] * c - v[0] * s]; z.light = z.light.map(l => ({ ...l, ...(l.at && { at: rot(l.at) }), ...(l.dir && { dir: rot(l.dir) }) })); } } }
+    if (lines && !level.spec.slices) { const g = ground(z, o); if (g !== o) o = z.landmark[z.landmark.indexOf(o)] = g; } let L = make(level, z, o, fn); if (!lines) return settle(L); if (z.role !== 'start' && z.role !== 'exit' && room(L, lines) < 5.5) { const b = berth(level, z, o, L, lines); if (b) { live.pop(); drop(L); L = make(level, z, b.o, fn); z.landmark[z.landmark.indexOf(o)] = b.o; if (z.light && z.landmark.length === 1) { const c = Math.cos(b.a), s = Math.sin(b.a), rot = v => [v[0] * c + v[2] * s, v[1], v[2] * c - v[0] * s]; z.light = z.light.map(l => ({ ...l, ...(l.at && { at: rot(l.at) }), ...(l.dir && { dir: rot(l.dir) }) })); } } }
     for (const s of L.solids) if (!s.off && balls(s, L.at).some(b => toLine(lines, b[0] + L.at.x, b[1] + L.at.y, b[2] + L.at.z) - b[3] < 2.6)) s.off = true; settle(L);
   }
   function drop(L) { try { L.api.dispose?.(); } catch (e) { console.error('landmark ' + L.o.use, e); } gfx.gScene.remove(L.group); gfx.fScene.remove(L.fx); for (const m of L.own) { m.geometry.dispose(); m.dispose?.(); } for (const t of L.targets) { t.alive = false; const i = G.targets.indexOf(t); if (i >= 0) G.targets.splice(i, 1); } }
+  // The box round every solid piece and round them all, taken anew each step (pieces may move) and half a metre wide of it: most places are nowhere near a post
+  let tick = 0;
+  function fence(L) {
+    const S = L.solids, n = S.length; if (L.fenceT === tick && L.fenceN === n) return L.fence; L.fenceT = tick; L.fenceN = n; const F = L.fence?.length === n * 6 + 6 ? L.fence : L.fence = new Float64Array(n * 6 + 6); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
+    for (let i = 0, j = 6; i < n; i++, j += 6) { const s = S[i], a = s.a, r = s.r + .5, w = s.t === 2 ? r + s.R : r; let ax = a.x - w, bx = a.x + w, ay = a.y - r, by = a.y + r, az = a.z - w, bz = a.z + w; if (s.t === 1) { const b = s.b, q = s.r2 + .5; ax = Math.min(ax, b.x - q); bx = Math.max(bx, b.x + q); ay = Math.min(ay, b.y - q); by = Math.max(by, b.y + q); az = Math.min(az, b.z - q); bz = Math.max(bz, b.z + q); }
+      F[j] = ax; F[j + 1] = bx; F[j + 2] = ay; F[j + 3] = by; F[j + 4] = az; F[j + 5] = bz; x0 = Math.min(x0, ax); x1 = Math.max(x1, bx); y0 = Math.min(y0, ay); y1 = Math.max(y1, by); z0 = Math.min(z0, az); z1 = Math.max(z1, bz); }
+    F[0] = x0; F[1] = x1; F[2] = y0; F[3] = y1; F[4] = z0; F[5] = z1; return F;
+  }
+  const beyond = (F, j, x, y, z, r) => x < F[j] - r || x > F[j + 1] + r || y < F[j + 2] - r || y > F[j + 3] + r || z < F[j + 4] - r || z > F[j + 5] + r;
   // Pushes a ball out of whatever is solid
   function solid(p, r, vel) {
-    for (let n = 0; n < live.length; n++) { const L = live[n]; if (Math.abs(p.x - L.at.x) > L.rad * 1.6 + 20 || Math.abs(p.z - L.at.z) > L.rad * 1.6 + 20) continue; for (let i = 0; i < L.solids.length; i++) { const s = L.solids[i]; if (s.off) continue; let x = p.x - s.a.x, y = p.y - s.a.y, z = p.z - s.a.z, R = s.r + r;
+    for (let n = 0; n < live.length; n++) { const L = live[n]; if (Math.abs(p.x - L.at.x) > L.rad * 1.6 + 20 || Math.abs(p.z - L.at.z) > L.rad * 1.6 + 20) continue; const F = fence(L); if (beyond(F, 0, p.x, p.y, p.z, r)) continue; for (let i = 0; i < L.solids.length; i++) { if (beyond(F, i * 6 + 6, p.x, p.y, p.z, r)) continue; const s = L.solids[i]; if (s.off) continue; let x = p.x - s.a.x, y = p.y - s.a.y, z = p.z - s.a.z, R = s.r + r;
       if (s.t === 1) { const ax = s.b.x - s.a.x, ay = s.b.y - s.a.y, az = s.b.z - s.a.z, t = clamp((x * ax + y * ay + z * az) / (ax * ax + ay * ay + az * az + 1e-6)); x -= ax * t; y -= ay * t; z -= az * t; R = s.r + (s.r2 - s.r) * t + r; } else if (s.t === 2) { const h = Math.hypot(x, z) || 1e-3, k = 1 - s.R / h; x *= k; z *= k; }
       const d2 = x * x + y * y + z * z; if (d2 >= R * R || d2 < 1e-8) continue; const d = Math.sqrt(d2), k = (R - d) / d; p.x += x * k; p.y += y * k; p.z += z * k; if (vel) { const v = (vel.x * x + vel.y * y + vel.z * z) / d; if (v < 0) { const q = v * 1.2 / d; vel.x -= x * q; vel.y -= y * q; vel.z -= z * q; } } } }
   }
   // Metres from a place to the nearest solid part or thing to shoot of any landmark (negative inside one)
   function gap(X, Y, Z) {
     let b = 99; for (const L of live) { const out = Math.max(Math.abs(X - L.at.x), Math.abs(Z - L.at.z)) - L.rad * 1.6 - 20; if (out > 0) { b = Math.min(b, out + 10); continue; }
-      for (const s of L.solids) { if (s.off) continue; let x = X - s.a.x, y = Y - s.a.y, z = Z - s.a.z, R = s.r; if (s.t === 1) { const ax = s.b.x - s.a.x, ay = s.b.y - s.a.y, az = s.b.z - s.a.z, t = clamp((x * ax + y * ay + z * az) / (ax * ax + ay * ay + az * az + 1e-6)); x -= ax * t; y -= ay * t; z -= az * t; R += (s.r2 - s.r) * t; } else if (s.t === 2) { const h = Math.hypot(x, z) || 1e-3, k = 1 - s.R / h; x *= k; z *= k; } b = Math.min(b, Math.sqrt(x * x + y * y + z * z) - R); }
+      const F = fence(L), n = beyond(F, 0, X, Y, Z, b) ? 0 : L.solids.length; for (let i = 0; i < n; i++) { if (beyond(F, i * 6 + 6, X, Y, Z, b)) continue; const s = L.solids[i]; if (s.off) continue; let x = X - s.a.x, y = Y - s.a.y, z = Z - s.a.z, R = s.r; if (s.t === 1) { const ax = s.b.x - s.a.x, ay = s.b.y - s.a.y, az = s.b.z - s.a.z, t = clamp((x * ax + y * ay + z * az) / (ax * ax + ay * ay + az * az + 1e-6)); x -= ax * t; y -= ay * t; z -= az * t; R += (s.r2 - s.r) * t; } else if (s.t === 2) { const h = Math.hypot(x, z) || 1e-3, k = 1 - s.R / h; x *= k; z *= k; } b = Math.min(b, Math.sqrt(x * x + y * y + z * z) - R); }
       for (const t of L.targets) if (t.alive) b = Math.min(b, Math.hypot(X - t.pos.x, Y - t.pos.y, Z - t.pos.z) - t.radius * .8); } return b;
   }
   // Lights are asked for every drawn frame; what is far off is not drawn at all
@@ -85,7 +100,7 @@ vec3 P=vPos,n=s.normal;float g=vfbm(vObj*.7+vSeed*9.),f=vnoise(vObj*7.),drip=vno
   return {
     live, solid, list: id => Object.keys({ ...common, ...LIB[id] }),
     async load(level, rest) { const lines = level.spec.fathom ? linesOf(level) : null; for (const z of level.zones || []) for (const o of z.landmark || []) { const fn = LIB[level.id]?.[o.use] || common[o.use]; if (!fn) { console.warn('no landmark called ' + o.use + ' in landmarks/' + level.id + '.js'); continue; } try { put(level, z, o, fn, lines); } catch (e) { console.error('landmark ' + o.use, e); } if (rest && await rest()) return; } if (live.length) { G.colliders.push(solid); G.world.things = gap; } },
-    update(dt) { const c = gfx.camera.position, U = gfx.U; for (const L of live) { S.dist = L.at.distanceTo(c); if (S.dist > L.far + L.rad) continue; S.time = gfx.time; S.beat = U.uBeat.value; S.bass = U.uBass.value; S.near = clamp(1 - (S.dist - L.rad) / 90); L.api.update?.(dt, S); } },
+    update(dt) { tick++; const c = gfx.camera.position, U = gfx.U; for (const L of live) { S.dist = L.at.distanceTo(c); if (S.dist > L.far + L.rad) continue; S.time = gfx.time; S.beat = U.uBeat.value; S.bass = U.uBass.value; S.near = clamp(1 - (S.dist - L.rad) / 90); L.api.update?.(dt, S); } },
     reset() { for (const L of live) drop(L); live.length = 0; G.world.things = null; }
   };
 }

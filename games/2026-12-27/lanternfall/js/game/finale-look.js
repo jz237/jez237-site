@@ -18,7 +18,7 @@ float gust(vec2 p,float t){return vnoise(vec3(p*.030+vec2(.35,.62)*t*.62,t*.08))
 const SKY = /* glsl */`
 vec3 air(vec3 d){float up=max(d.y,0.),h=length(d.xz)+1e-4,to=.5+.5*dot(d.xz,uSun.xz)/h/max(length(uSun.xz),.1);float sd=max(dot(d,uSun),0.),near=to*to;
  vec3 rim=mix(mix(vec3(.30,.20,.34),vec3(.95,.34,.16),near),mix(vec3(.62,.52,.68),vec3(1.55,.74,.26),near),uDay),top=mix(vec3(.022,.050,.15),vec3(.085,.285,.78),uDay),belt=mix(vec3(.20,.13,.30),vec3(.56,.40,.50),uDay);
- vec3 k=mix(top,belt,exp(-up*3.4)*.75);k=mix(k,rim,exp(-up*mix(9.,6.,near)));k+=uSunC*(pow(sd,6.)*.022+pow(sd,40.)*.050+pow(sd,300.)*.16+pow(sd,1600.)*.30)*mix(.35,1.,uDay);return k;}
+ vec3 k=mix(top,belt,exp(-up*3.4)*.75);k=mix(k,rim,exp(-up*mix(9.,6.,near)));k+=uSunC*(vec3(1.05,.66,.42)*(pow(sd,6.)*.022+pow(sd,40.)*.050)+vec3(1.05,.86,.62)*pow(sd,300.)*.16+pow(sd,1600.)*.30)*mix(.35,1.,uDay);return k;}
 float ridge(vec2 a,float f,float s){return vnoise(vec3(a*f,s))*.60+vnoise(vec3(a*f*2.7,s+2.))*.27+vnoise(vec3(a*f*7.3,s+3.))*.13;}
 vec3 sky(vec3 d){vec3 k=air(d);float up=max(d.y,0.),sd=max(dot(d,uSun),0.);vec2 a=d.xz/max(length(d.xz),1e-3);
  // the last stars, and the great pale world that Ysmer goes round
@@ -56,7 +56,7 @@ void main(){vec2 uv=vUv;float z=texture(tDepth,uv).r;vec3 far=wpos(uv,.5),rd=nor
 const VOL = COMMON + IN + LAND + /* glsl */`
 uniform sampler2D tG2; uniform mat4 uInvVP; uniform vec3 uEye; uniform float uFrame,uTime,uSteps;` + SKY + /* glsl */`
 void main(){float dist=texture(tG2,vUv).a;vec4 h=uInvVP*vec4(vUv*2.-1.,.5,1.);vec3 rd=normalize(h.xyz/h.w-uEye);float mx=dist<=0.?mix(2300.,1500.,sat(rd.y*4.)):min(dist,2300.),j=fract(ign(gl_FragCoord.xy)+uFrame*.61803);float sd=sat(dot(rd,uSun));vec3 S=vec3(0.);float T=1.,t0=0.,N=uSteps+4.;
- vec3 am=air(normalize(vec3(rd.x,.05,rd.z)))*.62+air(vec3(0.,1.,0.))*.25,lit=uSunC*vec3(1.1,.90,.66)*(.026+.13*pow(sd,5.)+.34*pow(sd,40.));
+ vec3 am=air(normalize(vec3(rd.x,.05,rd.z)))*.62+air(vec3(0.,1.,0.))*.25,lit=uSunC*vec3(1.18,.76,.46)*(.026+.13*pow(sd,5.)+.34*pow(sd,40.));
  for(float i=0.;i<N;i++){float t1=mx*pow((i+1.)/N,2.1),dt=t1-t0,t=t0+dt*j;t0=t1;vec3 p=uEye+rd*t;float g=land(p.xz).r,hh=max(p.y-g,0.);if(p.y>150.&&rd.y>0.)break;
   float n=vnoise(vec3(p.xz*.0085+vec2(uTime*.010,uTime*.016),p.y*.02))*.62+vnoise(vec3(p.xz*.032+vec2(uTime*.03,0.),p.y*.06-uTime*.02))*.38;
   float top=-47.+19.*(n-.45)-p.z*-.0085,low=smoothstep(9.,-9.,p.y-top);
@@ -71,19 +71,24 @@ export function passes(gfx, U) { // U: the morning's own numbers
   return { light: pass(LIGHT), vol: pass(VOL), gi: pass(GI), taa: again(gfx.P.taa, carry(TAA, 'q')), final: again(gfx.P.final, carry(FINAL, 'p').replace('1.38);c=l+(c-l)*1.38', '1.30);c=l+(c-l)*1.62').replace('c*=1.-rr*.85', 'c*=1.-rr*.45').replace('*uBlur;float l', '*uBlur*.5;float l').replace('c=tone(c);', 'c=tone(c);c=mix(c,c*c*(3.-2.*c),.22);')) };
 }
 export const GLSL_U = 'uniform sampler2D tLand,tShade; uniform vec4 uLand,uSw; uniform vec3 uSun,uSunC; uniform float uDay;';
+// the fields of the valley floor: which one a place belongs to (e: how far from its hedge), which way it was ploughed, and what stands on it
+const FIELDS = /* glsl */`
+vec3 cellOf(vec2 p,out float e){vec2 i=floor(p),f=fract(p);float a=9.,b=9.;vec2 id=vec2(0.);for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 o=vec2(x,y),q=h33(vec3(i+o,5.)).xy;float d=length(o+q-f);if(d<a){b=a;a=d;id=i+o;}else b=min(b,d);}e=b-a;return h33(vec3(id,9.));}
+vec3 fieldOf(vec2 p,out float e){return cellOf(p*vec2(.0125,.0165)+.3*vec2(vnoise(vec3(p*.01,1.)),0.),e);}
+vec2 rowOf(vec3 id){float a=floor(id.x*4.)*.785+.3;return vec2(cos(a),sin(a));}
+vec3 cropOf(vec3 id){return id.y<.30?vec3(.50,.38,.10):id.y<.52?vec3(.16,.26,.045):id.y<.70?vec3(.33,.36,.09):id.y<.82?vec3(.17,.115,.070):vec3(.24,.31,.07);}`;
 const HEAD = LAND.replace(/uniform[^;]*;/g, ''), G = GLSL_U;
 export function matters(gfx, U) {
   const pick = (...k) => Object.fromEntries(k.map(n => [n, U[n]])), base = pick('tLand', 'tShade', 'uLand', 'uSw', 'uSun', 'uSunC', 'uDay'), g = o => gfx.gMaterial({ ...o, uniforms: { ...base, ...o.uniforms }, uniformsGLSL: G + (o.uniformsGLSL || ''), head: HEAD + (o.head || ''), vertexHead: HEAD + (o.vertexHead || '') }), f = o => gfx.fxMaterial({ ...o, uniforms: { ...base, ...o.uniforms }, uniformsGLSL: G + (o.uniformsGLSL || ''), head: HEAD + (o.head || ''), vertexHead: HEAD + (o.vertexHead || '') });
   // ---- the ground: meadow above, a patchwork of small fields below
-  const ground = g({ name: 'morn-ground', uniforms: { uHole: U.uHole }, uniformsGLSL: 'uniform sampler2D uHole;', head: /* glsl */`
-vec3 cellOf(vec2 p,out float e){vec2 i=floor(p),f=fract(p);float a=9.,b=9.;vec2 id=vec2(0.);for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 o=vec2(x,y),q=h33(vec3(i+o,5.)).xy;float d=length(o+q-f);if(d<a){b=a;a=d;id=i+o;}else b=min(b,d);}e=b-a;return h33(vec3(id,9.));}`, surface: /* glsl */`
+  const ground = g({ name: 'morn-ground', uniforms: { uHole: U.uHole }, uniformsGLSL: 'uniform sampler2D uHole;', head: FIELDS, surface: /* glsl */`
 vec2 p=vPos.xz;float an=atan(p.y,p.x),R=length(p);if(R<17.&&R<texture(uHole,vec2(an/6.2831853+.5,.5)).r)discard;
 float e=4.6;float hx=land(p+vec2(e,0.)).r-land(p-vec2(e,0.)).r,hz=land(p+vec2(0.,e)).r-land(p-vec2(0.,e)).r;vec3 n=normalize(vec3(-hx,2.*e,-hz));vec2 L=land(p);float far=smoothstep(30.,260.,vDepth);
 float big=vfbm(vec3(p*.018,2.)),sm=vnoise(vec3(p*1.7,1.)),fine=vnoise(vec3(p*6.,2.));vec3 gr=mix(vec3(.085,.170,.026),vec3(.34,.39,.070),smoothstep(.25,.75,big*.8+sm*.25));gr*=.72+.5*fine*(1.-far)+.14*far;
 // the wind shows from far off as bands of paler green
 float w=gust(p,uTime);gr*=mix(1.,.70+.75*w,sat(L.y));
 // fields, each with its own furrows, once the valley floor begins
-float fl=smoothstep(-300.,-380.,p.y)*smoothstep(.34,.16,1.-n.y+.02)*smoothstep(8.,-14.,vPos.y);if(fl>.01){float ed;vec3 id=cellOf(p*vec2(.0125,.0165)+.3*vec2(vnoise(vec3(p*.01,1.)),0.),ed);float an2=floor(id.x*4.)*.785+.3,row=sin(dot(p,vec2(cos(an2),sin(an2)))*1.9)*smoothstep(420.,80.,vDepth);vec3 crop=id.y<.30?vec3(.50,.38,.10):id.y<.52?vec3(.16,.26,.045):id.y<.70?vec3(.33,.36,.09):id.y<.82?vec3(.20,.12,.065):vec3(.24,.31,.07);crop*=.88+.16*row+.12*sm;crop=mix(vec3(.045,.075,.020),crop,smoothstep(.02,.07,ed));gr=mix(gr,crop,fl);}
+float fl=smoothstep(-300.,-380.,p.y)*smoothstep(.34,.16,1.-n.y+.02)*smoothstep(8.,-14.,vPos.y);if(fl>.01){float ed;vec3 id=fieldOf(p,ed);float row=sin(dot(p,rowOf(id))*1.9)*smoothstep(420.,80.,vDepth);vec3 crop=cropOf(id);crop*=.88+.16*row+.12*sm;crop=mix(vec3(.045,.075,.020),crop,smoothstep(.02,.07,ed));gr=mix(gr,crop,fl);}
 // drifts of poppies
 float bl=bloomAt(p)*smoothstep(-330.,-260.,p.y)*sat(L.y*1.4);float dot1=step(.80-.10*far,vnoise(vec3(p*3.3,6.)));gr=mix(gr,vec3(.62,.055,.022),bl*mix(dot1*.85,.30,far));
 float bare=smoothstep(.62,.9,1.-n.y+.12*sm)+smoothstep(texture(uHole,vec2(an/6.2831853+.5,.5)).r+2.2,texture(uHole,vec2(an/6.2831853+.5,.5)).r+.2,R+sm*1.2);gr=mix(gr,mix(vec3(.10,.062,.036),vec3(.27,.17,.095),sm),sat(bare));
@@ -93,12 +98,14 @@ s.albedo=gr;s.rough=.9;s.sss=mix(.55,.85,far)*(1.-sat(bare));s.normal=normalize(
   const bend = /* glsl */`
 vec2 push(vec2 p,float y){vec2 o=vec2(0.);for(int i=0;i<10;i++){vec4 k=uWake[i];if(k.z<=0.)continue;vec2 d=p-k.xy;float r=dot(d,d);o+=normalize(d+1e-4)*k.z*exp(-r/(k.w*k.w));}return o;}`;
   const wake = { uWake: U.uWake };
-  const blade = (near) => g({ name: near ? 'morn-grass' : 'morn-grass-far', side: THREE.DoubleSide, attributes: 'in vec4 aC;in vec4 aB;', varyings: 'float vH; float vT; float vG', uniforms: { ...wake, uBox: new THREE.Vector4() }, uniformsGLSL: 'uniform vec4 uBox;uniform vec4 uWake[10];', vertexHead: bend, vertex: /* glsl */`
-${wrap} float a=aC.z*39.+aB.w*6.283,sn=sin(a),cs=cos(a);float hgt=${near ? '1.45' : '1.30'}*(.55+.75*aC.w)*L.y*(.62+.60*vnoise(vec3(p0*.09,4.)))*edge*ok*aB.z;
+  const blade = (near) => g({ name: near ? 'morn-grass' : 'morn-grass-far', side: THREE.DoubleSide, attributes: 'in vec4 aC;in vec4 aB;', varyings: 'float vH; float vT; float vG; vec4 vF', uniforms: { ...wake, uBox: new THREE.Vector4() }, uniformsGLSL: 'uniform vec4 uBox;uniform vec4 uWake[10];', vertexHead: FIELDS + bend, vertex: /* glsl */`
+${wrap} vF=vec4(0.); // on the fields it stands in rows, as it was sown
+if(p0.y<-300.&&edge>0.){float fl=smoothstep(-300.,-380.,p0.y)*smoothstep(8.,-14.,L.x)*smoothstep(.34,.16,length(vec2(land(p0+vec2(5.,0.)).r,land(p0+vec2(0.,5.)).r)-L.x)*.2);if(fl>.01){float ed;vec3 id=fieldOf(p0,ed);fl*=smoothstep(.03,.07,ed);vec2 w=rowOf(id);float u=dot(p0,w)*1.9-1.571;p0+=w*(floor(u/6.2832+.5)*6.2832-u)/1.9*fl*${near ? '.75' : '.90'};vF=vec4(id.y>.70&&id.y<.82?vec3(.11,.22,.05):cropOf(id)*1.15,fl);}}
+float a=aC.z*39.+aB.w*6.283,sn=sin(a),cs=cos(a);float hgt=${near ? '1.45' : '1.30'}*(.55+.75*aC.w)*L.y*(.62+.60*vnoise(vec3(p0*.09,4.)))*edge*ok*aB.z;
 vec2 b0=p0+vec2(aB.x*cs-aB.y*sn,aB.x*sn+aB.y*cs)*${near ? '1.' : '1.6'};float gy=land(b0).r;float gw=gust(b0,uTime),fl=sin(uTime*(2.2+aC.w*1.4)+aC.z*30.+b0.x*.4);vec2 lean=vec2(.50,.86)*(.10+1.05*gw*gw)+vec2(fl,cos(uTime*1.9+aC.w*20.))*.05*(.4+gw)+vec2(cs,sn)*.22*(aB.w-.3);${near ? 'lean+=push(b0,0.);' : ''}
 float y=uv.y,l=length(lean);lean*=min(1.,1.25/max(l,.01));l=min(l,1.25);float up=1.-.30*l*l*y;vec2 sd=vec2(-sn,cs);vec3 e=vec3(uEye.x-b0.x,0.,uEye.z-b0.y);sd=normalize(mix(sd,vec2(e.z,-e.x)/max(length(e),.1),${near ? '.35' : '.85'}));float wd=${near ? '.030' : '.085'}*(1.-y*y*.92)*(.7+.6*aC.w)+length(e)*${near ? '.00045' : '.0007'}*(1.-y*.8);
 pos=vec3(b0.x,gy-.05,b0.y)+vec3(lean.x*y*y,up*y,lean.y*y*y)*hgt+vec3(sd.x,0.,sd.y)*position.x*wd*step(.02,hgt);nrm=normalize(vec3(-sd.y*.55-lean.x*.4,1.,sd.x*.55-lean.y*.4));vH=y;vT=aC.w;vG=gw;`,
-    surface: /* glsl */`float big=vfbm(vec3(vPos.xz*.018,2.));vec3 a=mix(vec3(.100,.200,.030),vec3(.40,.44,.080),smoothstep(.25,.75,big*.8+.3*vT));a=mix(a,vec3(.52,.42,.16),smoothstep(.72,1.,vH)*smoothstep(.45,.9,vT)*.8);a*=mix(.20,1.12,pow(vH,.8))*(.78+.55*vG);s.albedo=a;s.rough=.62;s.sss=1.;s.normal=normalize(mix(s.normal,vec3(0.,1.,0.),.25));` });
+    surface: /* glsl */`float big=vfbm(vec3(vPos.xz*.018,2.));vec3 a=mix(vec3(.100,.200,.030),vec3(.40,.44,.080),smoothstep(.25,.75,big*.8+.3*vT));a=mix(a,vec3(.52,.42,.16),smoothstep(.72,1.,vH)*smoothstep(.45,.9,vT)*.8);a=mix(a,vF.rgb*(.8+.4*vT),vF.a);a*=mix(.20,1.12,pow(vH,.8))*(.78+.55*vG);s.albedo=a;s.rough=.62;s.sss=1.;s.normal=normalize(mix(s.normal,vec3(0.,1.,0.),.25));` });
   const flower = g({ name: 'morn-flower', side: THREE.DoubleSide, defines: { HAS_COLOR: 1 }, attributes: 'in vec4 aC;', varyings: 'float vK; float vV', uniforms: { ...wake, uBox: new THREE.Vector4() }, uniformsGLSL: 'uniform vec4 uBox;uniform vec4 uWake[10];', vertexHead: bend, vertex: /* glsl */`
 ${wrap} float kind=aC.z<.70?0.:aC.z<.86?1.:2.;float bl=bloomAt(p0)*smoothstep(-330.,-250.,p0.y);float keep=step(aC.w,kind<.5?bl*1.1:.16+bl*.22)*step(.25,L.y);float hgt=(1.25+.55*fract(aC.w*17.))*edge*ok*keep*(.55+.55*L.y);float a=aC.z*77.,sn=sin(a),cs=cos(a);float gw=gust(p0,uTime);vec2 lean=vec2(.50,.86)*(.05+.75*gw*gw)+vec2(sin(uTime*2.3+a),cos(uTime*1.9+a))*.07+push(p0,0.)*.8;float y=clamp(position.y,0.,1.);
 vec3 fo=vec3(position.x*cs-position.z*sn,position.y,position.x*sn+position.z*cs);float fk=kind<.5?1.25:kind<1.5?.62:.72;fo.xz*=mix(1.,fk*1.25,color.r);if(kind>.5)fo.y=mix(fo.y,1.+(fo.y-1.)*.35,color.r);pos=vec3(p0.x,L.x-.05,p0.y)+(fo+vec3(lean.x*y*y,-.25*dot(lean,lean)*y,lean.y*y*y))*hgt;nrm=normalize(vec3(normal.x*cs-normal.z*sn,normal.y,normal.x*sn+normal.z*cs));vK=kind;vV=fract(aC.w*31.);if(hgt<.05)pos=vec3(0.,-900.,0.);`,

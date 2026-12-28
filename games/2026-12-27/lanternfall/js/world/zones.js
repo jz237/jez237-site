@@ -39,7 +39,7 @@ export function locate(zones, x, y, z, out = O) {
 // then another room's stone, so that no two depths are alike. Uses its own dice: the graph itself must not change.
 export function fathomRooms(base, nodes, seed, forms = GUESTS) {
   const R = base.rooms; if (!R) return undefined; const r = rng(seed ^ 0x5A17), role = Object.fromEntries(base.nodes.map(n => [n[0], n[5]])), out = {}, kind = q => q === 'hub' || q === 'chime' ? 'room' : q, pool = {}, all = Object.keys(R).filter(id => role[id]);
-  for (const id of all) (pool[kind(role[id])] ||= []).push(id); for (const k in pool) pool[k].sort(() => r() - .5); let guest = r() < .7 ? 1 : 2;
+  for (const id of all) (pool[kind(role[id])] ||= []).push(id); for (const k in pool) { const L = pool[k]; for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } } /* dealt by hand: a sort with dice in it comes out differently in different browsers, and a seed is there to be shared */ let guest = r() < .7 ? 1 : 2;
   const gears = base.id === 'orrery' && pool.room?.includes('dial'); if (gears) pool.room.splice(pool.room.indexOf('dial'), 1); // the great machine keeps the hall
   for (const n of nodes) { if (gears && n[0] === 'hall') { out.hall = { ...R.dial, from: 'dial', form: { name: 'plain', court: 27 } }; continue; } const L = pool[kind(n[5])]; if (!L?.length) continue; const id = L.shift(); L.push(id); const made = Object.values(out).some(o => o.from === id), src = R[id], q = { ...src, from: id };
     // sizes belong to the hollow's own map; hand-placed stone and machines go where the room is much the same size

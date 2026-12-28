@@ -3,10 +3,12 @@
 // Events: climb-voice {i: 0..9 on the way up, id: the hollow} as each slice is entered · climb-note {n, s} for a ring · climb-out at the top. Start it with G.start('climb') (demo: true for the autopilot).
 import * as THREE from '../../vendor/three.module.min.js';
 import { clamp, damp, lerp, smooth, rng } from '../core/noise.js';
-import { makeWay, Lights } from '../world/climb/lights.js'; import { Singers } from '../world/climb/chimes.js'; import { Echoes } from '../world/climb/echoes.js'; import { createVeil } from '../world/climb/veil.js';
-const V = () => new THREE.Vector3(), A = V(), B = V(), C = V(), T = V(), L = V(), O = V(), X = V(), Q = new THREE.Quaternion(), M = new THREE.Matrix4(), UP = new THREE.Vector3(0, 1, 0), ZERO = V(), GOLD = new THREE.Color(1, .74, .40), WHITE = new THREE.Color(1, .95, .86), PENTA = [0, 2, 4, 7, 9];
+import { makeWay, Lights } from '../world/climb/lights.js'; import { Singers } from '../world/climb/chimes.js'; import { Echoes } from '../world/climb/echoes.js'; import { createVeil } from '../world/climb/veil.js'; import { lookOf, MATS } from '../render/terrain.js';
+const V = () => new THREE.Vector3(), A = V(), B = V(), C = V(), T = V(), L = V(), O = V(), X = V(), Q = new THREE.Quaternion(), M = new THREE.Matrix4(), UP = new THREE.Vector3(0, 1, 0), ZERO = V(), GOLD = new THREE.Color(1, .74, .40), WHITE = new THREE.Color(1, .95, .86), SOFT = new THREE.Color(.62, .47, .30), PENTA = [0, 2, 4, 7, 9];
 // the air in the passages: night at the bottom, the colour of morning at the top (fog, its thickness, light of the air)
 const NIGHT = [.016, .019, .052, .0026, .010, .012, .028, 1], ROSE = [.075, .036, .062, .0026, .024, .015, .026, 1.06], MORN = [.125, .082, .050, .0024, .050, .040, .034, 1.14];
+// Where the eye goes in each slice while nobody steers: its great thing, from the middle of the room (and how strongly it draws the eye)
+const GAZE = { shatter: [2, -16, 8, .8], garden: [0, 10, 0], orrery: [22, -14, 0, .9], heart: [-1, 9, -12], rime: [-4, 1, 21], kiln: [-22, 6, -4], nave: [1, 8, -3], geode: [0, 0, 0] };
 export function createClimb(G) {
   const gfx = G.gfx, lights = new Lights(G), singers = new Singers(G), echoes = new Echoes(G), veil = createVeil(G), K = { active: false, s: 0, song: 0, gust: 0, taken: 0, voices: 0, freed: 0, out: 0 };
   let level = null, way = null, rings = [], slices = [], rnd = Math.random, near = -1, idle = 0, seen = 0, wind = null, outT = 0, air = null, told = 0, room = 0, missed = 0;
@@ -15,7 +17,7 @@ export function createClimb(G) {
   const calm = () => !!G.save.settings.reducedFlash;
   // Each great thing is built by the hollow it comes from, with the rule that keeps a landmark off the line of flight (the one the Fathoms use)
   async function greats(rest) {
-    for (const q of slices) { const z = q.zone, L0 = level.spec.rooms[q.id].great; if (!L0?.length) continue; z.landmark = L0.map(o => ({ ...o })); const own = Object.assign(Object.create(level), { id: q.of, zones: [z], chimes: [], spec: { ...level.spec, id: q.of, fathom: 1 } }); await G.landmarks.load(own, rest); if (rest && await rest()) return; }
+    for (const q of slices) { const z = q.zone, L0 = level.spec.rooms[q.id].great; if (!L0?.length) continue; z.landmark = L0.map(o => ({ ...o })); const own = Object.assign(Object.create(level), { id: q.of, zones: [z], chimes: [], spec: { ...level.spec, id: q.of, fathom: 1 } }); await G.landmarks.load(own, rest); veil.lit(5 + q.n * .4); if (rest && await rest()) return; }
     for (let i = G.colliders.length - 1; i >= 0; i--) if (G.colliders[i] === G.landmarks.solid && G.colliders.indexOf(G.landmarks.solid) !== i) G.colliders.splice(i, 1);
   }
   // Where the chime of a slice can stand: near the way, out of it, and clear of the rock and the great thing
@@ -29,7 +31,7 @@ export function createClimb(G) {
     rings = []; for (let s = 44; s < way.len - 46;) { const next = slices.find(q => q.s1 > s + 6) || slices[10], into = slices.some(q => s > q.s0 - 4 && s < q.s1 + 4); rings.push({ s, c: next.glow.clone(), p: way.line(s, V()), t: way.dir(s, V()), hit: false }); s += into ? 34 : 46; }
     lights.load(way, rings, rnd, low); for (const r of rings) gfx.addGlow(r.p, tint(r.c), .55); for (let s = 20; s < way.len - 30; s += 22) gfx.addGlow(way.at(s, A), GOLD, .10);
     echoes.load(way, slices.slice(0, 10).map(q => { return { of: q.of, i: q.n, at: q.n ? q.s1 - 14 : 52, side: q.n % 2 ? 1 : -1, size: 1.75, c: q.glow }; }));
-    Object.assign(K, { active: true, s: 0, song: 0, gust: 0, taken: 0, voices: 0, freed: 0, out: 0, all: rings.length, len: way.len }); near = 0; idle = seen = outT = told = missed = 0; room = 1; K.s = 0; air = l.zones.find(z => z.between);
+    Object.assign(K, { active: true, s: 0, song: 0, gust: 0, taken: 0, voices: 0, freed: 0, out: 0, all: rings.length, len: way.len }); near = 0; walls = null; wallN = -1; idle = seen = outT = told = missed = 0; room = 1; K.s = 0; air = l.zones.find(z => z.between);
   };
   const lead = new THREE.Color(1, .74, .40), GG = [0, 0, 0], tone = new THREE.Color(), tint = c => tone.copy(c).lerp(GOLD, .5);
   // The first look: level across the carousel, toward the empty seat, with the way up over your head
@@ -46,6 +48,13 @@ export function createClimb(G) {
     const v = air?.airV; if (!v) return; const a = h < .55 ? NIGHT : ROSE, b = h < .55 ? ROSE : MORN, k = h < .55 ? h / .55 : (h - .55) / .45, q = slices.find(q => q.s1 > K.s) || slices[10], g = q.glow, m = Math.max(g.r, g.g, g.b, .01), f = Math.max(lerp(a[0], b[0], k), lerp(a[2], b[2], k)), n = Math.max(lerp(a[4], b[4], k), lerp(a[6], b[6], k)), mix = q.n > 9 ? 0 : .62; lead.copy(g).multiplyScalar(1 / m);
     GG[0] = lead.r; GG[1] = lead.g; GG[2] = lead.b; for (let i = 0; i < 3; i++) { v[i] = lerp(lerp(a[i], b[i], k), GG[i] * GG[i] * f, mix); v[4 + i] = lerp(lerp(a[4 + i], b[4 + i], k), GG[i] * n, mix); } v[3] = lerp(a[3], b[3], k); v[10] = lerp(a[7], b[7], k); lead.lerp(GOLD, .30);
   }
+  // The rock of a passage is the rock of the hollow it leads to: only the first keeps the quilting of the bell. One row of the table of rooms is rewritten, while the way behind and the way ahead are both out of sight
+  let walls = null, wallFrom = null, wallTo = null, wallN = -1, wallK = 1;
+  function dress(dt) {
+    const t = gfx.terrainMaterial.uniforms.tRooms.value, d = t?.image?.data; if (!d || !air) return; const q = slices.findIndex(q => K.s < (q.s0 + q.s1) / 2), n = clamp(q < 0 ? 10 : q, 1, 10), o = air.i * 32;
+    if (n !== wallN) { const first = wallN < 0; wallN = n; wallFrom = d.slice(o, o + 32); const h = G.hollows.find(h => h.id === slices[n].of), l = lookOf({ look: n > 1 ? h.tunnel?.look : null }, n > 1 ? h.palette : level.palette); if (n > 1) { wallTo = new Float32Array([...l.rockA, 0, ...l.rockB, 0, ...l.rockC, 0, ...l.cut, l.vein, ...l.cover, ...l.glow, 0, ...l.glow2, l.band, 0, l.glint, l.wet, l.bands]); l.mats.forEach((m, i) => { wallTo[i * 4 + 3] = Math.max(0, MATS.indexOf(m)); }); } else { wallTo = walls ||= wallFrom.slice(); } wallK = first ? .999 : 0; }
+    if (wallK >= 1) return; wallK = Math.min(1, wallK + dt / .8); for (let i = 0; i < 32; i++) d[o + i] = i === 3 || i === 7 || i === 11 ? (wallK > .5 ? wallTo : wallFrom)[i] : lerp(wallFrom[i], wallTo[i], wallK); t.needsUpdate = true;
+  }
   function lift(dt) {
     const P = G.player, W = G.want || {}, hands = Math.abs(W.x || 0) + Math.abs(W.y || 0) + Math.abs(W.z || 0) > .08, look = Math.abs(W.yaw || 0) + Math.abs(W.pitch || 0) > .0006; idle = hands || look ? 0 : idle + dt; const drift = smooth(1.2, 3, idle), pass = 1 - room;
     way.at(K.s, A); way.dir(K.s, T); L.subVectors(P.pos, A); const back = P.vel.dot(T) < -6 && hands; L.addScaledVector(T, -L.dot(T)); const far = L.length();
@@ -53,10 +62,11 @@ export function createClimb(G) {
     let push = back ? 0 : lerp(3 + 11 * K.gust, 1 + 5 * K.gust, room) + drift * lerp(20, 15, room) + (hands ? 0 : lerp(6, 3.5, room)) + (back ? 0 : 12 * smooth(way.len - 130, way.len - 50, K.s)); if (K.s < 60) push = Math.max(push, 11 * smooth(0, 2.5, G.time) + (hands ? 2 : 6)); P.vel.addScaledVector(T, push * 2.35 * dt); P.slow = lerp(1, .58, room * smooth(40, 80, K.s));
     // and it keeps you off the walls: gently in the open, firmly where it is narrow
     const slack = lerp(3.6, 13, room); if (far > slack) P.vel.addScaledVector(L, -Math.min(9, (far - slack)) / far * lerp(6, 1.6, room) * (1 + drift) * dt); if (drift > 0) P.vel.addScaledVector(L, -.9 * drift * dt);
-    if (drift > .01 && !G.demo) { way.dir(K.s + 16, C); if (Math.abs(C.y) < .97) { M.lookAt(ZERO, C, UP); Q.setFromRotationMatrix(M); P.quat.slerp(Q, 1 - Math.exp(-.9 * drift * dt)); P.axes(); } }
+    if (drift > .01 && !G.demo) { way.dir(K.s + 16, C); const q = slices.find(q => q.n < 10 && K.s > q.s0 - 12 && K.s < q.s1), at = q && GAZE[q.of]; if (at) { A.set(q.c.x + at[0], q.c.y + at[1], q.c.z + at[2]).sub(P.pos); const d = A.length(); C.lerp(A.multiplyScalar(1 / Math.max(d, 1)), (at[3] || .66) * smooth(q.s0 - 12, q.s0 + 14, K.s) * smooth(q.s1 - 8, q.s1 - 34, K.s) * smooth(5, 12, d)).normalize(); }
+      if (Math.abs(C.y) < .97) { M.lookAt(ZERO, C, UP); Q.setFromRotationMatrix(M); P.quat.slerp(Q, 1 - Math.exp(-(at ? 1.5 : .9) * drift * dt)); P.axes(); } }
   }
   function leave() { // out of the ground, into the light
-    if (K.out) return; K.out = 1; outT = 0; G.events.emit('climb-out', {}); G.audio.play('climb-out', {}); gfx.post.fadeColor.copy(calm() ? new THREE.Color(.62, .47, .30) : WHITE); lights.U.uTop.value = 0;
+    if (K.out) return; K.out = 1; outT = 0; G.events.emit('climb-out', {}); G.audio.play('climb-out', {}); gfx.post.fadeColor.copy(calm() ? SOFT : WHITE); lights.U.uTop.value = 0;
   }
   function done() {
     K.out = 2; const P = G.save.progress; if (!G.demo) { P.climbed = 1; ((P.rooms ||= {}).firstbell ||= {}).exit = 1; /* the climb comes out where the Morning is */ if (G.run.result) P.finished = true; G.save.write(); } G.events.emit('climb-done', { taken: K.taken, rings: rings.length }); const was = G.state; if (G.finale?.begin) try { Promise.resolve(G.finale.begin()).catch(e => { console.error('finale', e); ending(); }); } catch (e) { console.error('finale', e); } if (G.state === was) ending();
@@ -74,13 +84,13 @@ export function createClimb(G) {
     for (const q of slices) if (q.sung && q.n < 10 && Math.abs(K.s - (q.s0 + q.s1) / 2) < 150) { q.age = (q.age || 0) + dt; const k = smooth(0, 1.4, q.age) * (.45 + .55 * Math.exp(-q.age * .22)); A.set(q.c.x, q.c.y + q.rad[1] * .25, q.c.z); gfx.addLight(A, tint(q.glow), k * (calm() ? 150 : 190 + 110 * gfx.U.uBeat.value), Math.max(...q.rad) * 1.5, false); }
     // what they carry between them lights the way ahead
     if (lights.joined) { const n = lights.joined / lights.max; way.at(K.s + 15, A).addScaledVector(U.uOff.value, .5); gfx.addLight(A, GOLD, (30 + 240 * n) * (.8 + .3 * K.song), 34 + 14 * n, false); way.at(K.s + 44, A); gfx.addLight(A, lead, 70 + 260 * n, 42, false); }
-    sky(smooth(.02, .97, h)); post.exposure = lerp(1, 1.10, h); post.bloom = .09 + .02 * K.gust; const D = G.director; way.line(Math.min(way.len - 1, K.s + 58), T); T.y += Math.max(0, K.s + 59 - way.len); (D.objective.pos ||= V()).copy(T); D.objective.text = h > .955 ? 'Out, into the morning' : K.taken < 1 ? 'Fly up through the rings of light' : 'Follow the lights up';
+    dress(dt); sky(smooth(.02, .97, h)); post.exposure = lerp(1, 1.10, h); post.bloom = .09 + .02 * K.gust; const D = G.director; way.line(Math.min(way.len - 1, K.s + 58), T); T.y += Math.max(0, K.s + 59 - way.len); (D.objective.pos ||= V()).copy(T); D.objective.text = h > .955 ? 'Out, into the morning' : K.taken < 1 ? 'Fly up through the rings of light' : 'Follow the lights up';
     G.audio.music?.('climb', { level: 'climb', intensity: clamp(.25 + .45 * h + .3 * K.gust) }); wind ||= G.audio.loop?.('climb-wind', { gain: 0 }); wind?.set?.({ gain: clamp(P.speed / 60) * (.35 + .5 * K.gust) });
     if (told === 0 && G.time > 2.2) { told = 1; G.events.emit('toast', { text: 'Nothing here will hurt you now', sub: 'A wind is going up. Fly through the rings and it carries you faster.', tone: 'good', time: 6.5 }); } if (told === 1 && h > .5) { told = 2; G.finale?.prepare?.()?.catch?.(e => console.warn('finale prepare', e)); }
     if (K.s > way.len - 22) leave();
   };
   K.reset = () => { if (level) G.player.god = false; K.active = false; level = way = air = null; rings = []; slices = []; lights.reset(); singers.reset(); echoes.reset(); wind?.stop?.(.6); wind = null; };
-  G.events.on('state', ({ state }) => { if (state === 'loading' && G.mode === 'climb') veil.show(); else veil.hide(); }); G.events.on('level-start', ({ mode }) => { if (mode === 'climb' && K.active) { K.settle(); gfx.cut(); gfx.post.fadeColor.copy(WHITE); gfx.post.fade = 1; } });
+  G.events.on('state', ({ state }) => { if (state === 'loading' && G.mode === 'climb') veil.show(); else veil.hide(); }); G.events.on('level-start', ({ mode }) => { if (mode === 'climb' && K.active) { K.settle(); gfx.cut(); gfx.post.fadeColor.copy(calm() ? SOFT : WHITE); gfx.post.fade = 1; } });
   for (const [k, get] of Object.entries({ way: () => way, rings: () => rings, slices: () => slices })) Object.defineProperty(K, k, { get });
   Object.assign(K, { lights, singers, echoes, veil, leave,
     // Any place on the way, for tests and pictures: metres along it

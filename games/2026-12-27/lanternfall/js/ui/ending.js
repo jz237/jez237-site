@@ -33,11 +33,11 @@ export function createEnding(G, { flyOn, account, choosing }) {
     begin(a, demo) { A = a; clean(); cues = lay(a); if (hint) { hint.textContent = say(demo); flag(hint, 'on', false); } },
     // Shows what belongs to second t. After a jump, only what is still on the screen at that moment
     at(t) {
-      if (!el || choosing()) { if (bar) { bar._t = (bar._t || 0) + 1 / 60; flag(bar, 'on', bar._t < 7); } return; }
+      if (!el || choosing()) { if (bar) { if (t < bar._t) bar._t = t; flag(bar, 'on', t - (bar._t ??= t) < 7); } return; }
       if (hint) flag(hint, 'on', t > 2.3 && t < 7); while (next < cues.length && cues[next].from <= t) { const c = cues[next++]; if (c.to <= t) continue; c.el = c.make(); el.append(c.el); void c.el.offsetWidth; c.el.classList.add('in'); cards.push(c); } for (let i = cards.length - 1; i >= 0; i--) if (cards[i].to <= t) { drop(cards[i]); cards.splice(i, 1); }
     },
     // While you go on flying after the choices: one line that says how to come back
-    flying(back) { call = back; bar?.remove(); bar = h('div.homeward', {}, h('button', { type: 'button', onclick: () => { const f = call; api.close(); f?.(); } }, touching() ? 'Tap here when you have seen enough' : 'Escape or Enter when you have seen enough')); document.getElementById('ui').append(bar); void bar.offsetWidth; bar._t = 0; flag(bar, 'on', true); },
+    flying(back) { call = back; bar?.remove(); bar = h('div.homeward', {}, h('button', { type: 'button', onclick: () => { const f = call; api.close(); f?.(); } }, touching() ? 'Tap here when you have seen enough' : 'Escape or Enter when you have seen enough')); document.getElementById('ui').append(bar); void bar.offsetWidth; flag(bar, 'on', true); },
     close() { clean(); bar?.remove(); bar = null; call = null; },
     // The page itself. menu.js lends its building blocks
     screen({ item, hang, go }) {
