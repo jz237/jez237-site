@@ -896,16 +896,16 @@
     "id": "009",
     "title": "H2D Explorer",
     "category": "3D · Printer engineering",
-    "description": "Pull a realistic Bambu Lab H2D apart into 44 assemblies, look closely at any of them, then watch four original models print layer by layer.",
+    "description": "Pull a realistic Bambu Lab H2D apart into 44 assemblies, open up its toolhead, look closely at any part, then watch four original models print layer by layer.",
     "url": "h2d-explorer/",
     "image": "assets/h2d-explorer.jpg",
     "imageAlt": "H2D Explorer with the printer separated into its side shells, glass door, toolhead, motion system, build plate and electronics",
     "source": "https://github.com/jz237/h2d-explorer",
     "features": [
       "Full exploded view",
+      "Toolhead exploded view",
       "44 selectable assemblies",
-      "Four original print studies",
-      "Graphite & Daylight studios"
+      "Four original print studies"
     ],
     "facts": [
       "44 assemblies",
