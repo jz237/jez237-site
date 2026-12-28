@@ -27,6 +27,8 @@ export function createWardens(G) {
     get current() { return cur; }, get active() { return !!cur && (cur.state === 'enter' || cur.state === 'fight' || cur.state === 'dying'); }, get name() { return cur?.name || ''; }, get title() { return cur?.title || ''; }, get health() { return cur ? cur.health : 0; }, get phase() { return cur ? cur.phase : 0; }, get phases() { return 3; }, get pos() { return cur?.pos || null; },
     load(level) { kit ||= new Kit(G); announced = false; const k = level.warden?.kind; if (!KINDS[k]) { cur = null; return; } cur = made[k] ||= new KINDS[k](kit); cur.load(level); hid = false; askT = 0; measure(); if (!G.colliders.includes(solid)) G.colliders.push(solid); },
     begin() { if (!cur || cur.state !== 'sleep') return; if (!announced) G.events.emit('warden-start', { kind: cur.kind, name: cur.name, title: cur.title }); wake(); cur.begin(); },
+    // After a relight: a warden that can go on from the part already won does so (only the First Singer, so far)
+    resume(n) { if (cur?.resume && n > 1) cur.resume(n); },
     update(dt) { if (!cur || dt <= 0) return; wake(); cur.update(dt); kit.update(dt); if (cur.state === 'sleep' && (askT -= dt) < 0 && cur.g.visible) { askT = 3; measure(); } },
     reset() { hid = false; cur?.reset(); kit?.clear(); cur = null; }
   };

@@ -11,6 +11,7 @@ const CAST = {
   rime: [['mirror', 2], ['weaver', 1.8], ['shrike', 1.8], ['chorister', 1.2], ['stalk', 1.4], ['canticle', 1], ['tick', 1.2], ['mote', 1.4]],
   heart: [['hush', 2], ['shrike', 1.4], ['mirror', 1.2], ['lithic', 1], ['gong', 1.2], ['toller', 1], ['canticle', 1.2], ['reliquary', 1], ['twin', .9], ['mote', 1.8], ['chorister', .9]]
 };
+const HARSH = new Set(['shrike', 'hush', 'twin', 'canticle', 'reliquary', 'lithic', 'fulgur', 'gong', 'toller', 'mirror']);
 const COST = { mote: .5, cantor: 2, shrike: 2.2, thurible: 2.4, lithic: 3.4, mirror: 3, weaver: 3, hush: 3.6, gong: 3.2, chorister: 2.6, reliquary: 4, tick: 1.1, burr: 1.6, toller: 3.2, stalk: 2, canticle: 5, twin: 4.5, winder: 2.4, sower: 2.6, fulgur: 3.6, watcher: 2.2, pendle: 3 };
 // Relics lie in the caches; a chime that sings may give one too (voices: by order of singing)
 const GIFTS = { geode: ['prism', 'nova'], nave: ['arc', 'singularity'], kiln: ['auger', 'kindle'], rime: ['halo', 'stillwater'], heart: ['chorus', 'well-core'] };
@@ -40,8 +41,10 @@ export function createDirector(G) {
   const dev = (keys, pad, touch) => G.input.touch.active ? touch : G.input.device === 'pad' ? pad : keys(a => bound(G.save.settings, a));
   function teach(dt) { if (lesson < 0 || D.phase !== 'chimes' || (lessonT -= dt) > 0) return; const said = LESSONS[lesson](); if (said) G.events.emit('toast', { text: said[0], sub: said[1], tone: 'info', time: 5.5 }); lessonT = said ? 9 : 0; if (++lesson >= LESSONS.length) lesson = -1; }
   // Spends a threat budget on a mixed group round a point
-  D.muster = (at, spread, budget, awake) => {
-    const cast = (level.spec.cast || CAST[level.id] || CAST.geode).filter(c => G.enemies.types?.includes(c[0])), got = [], full = awake ? 48 : 38; let guard = 0; const cost = { ...COST, ...(G.enemies.cost || {}) };
+  // soft: near the way in of the late hollows only the plainer voices stand, so nobody is met by lances and hushes in the first minute (hard keeps them)
+  const late = () => G.mode === 'campaign' && (G.run.index || 0) >= 7 && diff() < 2;
+  D.muster = (at, spread, budget, awake, soft) => {
+    let cast = (level.spec.cast || CAST[level.id] || CAST.geode).filter(c => G.enemies.types?.includes(c[0])); if (soft) { const s = cast.filter(c => !HARSH.has(c[0])); if (s.length) { cast = s; budget *= .8; } } const got = [], full = awake ? 48 : 38; let guard = 0; const cost = { ...COST, ...(G.enemies.cost || {}) };
     // Late hollows are full of sleepers from the start: a waking chime may go over the limit, or nobody would come
     while (budget > .4 && guard++ < 40 && (G.enemies.list?.length || 0) < full) {
       const pool = cast.filter(c => (cost[c[0]] || 2) <= budget + .3); if (!pool.length) break; let t = r() * pool.reduce((s, c) => s + c[1], 0), type = pool[0][0]; for (const c of pool) if ((t -= c[1]) <= 0) { type = c[0]; break; }
@@ -54,7 +57,7 @@ export function createDirector(G) {
     D.phase = 'chimes'; D.chimes = l.chimes.map(c => ({ state: 'asleep', charge: 0, pos: vec(c.pos), r: c.r, node: c.node, wave: [], t: 0 })); D.focus = null; if (!(G.mode === 'fathoms' && G.run.carry)) { D.score = 0; } else D.score = G.run.carry.score; D.combo = 1; D.comboT = 0; D.fallTime = 0; entered = false; gate = 0; vault = 0; patrolT = newcomer() ? 75 : 26; lesson = !G.demo && newcomer() && !G.save.progress.best.geode ? 0 : -1; lessonT = 6; hintT = 1.5; deadT = 0; doneT = 0; D.tide = 0; D.lives = G.mode === 'fathoms' ? (G.run.carry?.lives ?? 3) : Infinity;
     D.stats = { time: 0, kills: 0, wisps: 0, wispsMax: 0, deaths: 0, shots: 0, hits: 0, carved: 0, best: 1, grazes: 0, alts: 0, lost: 0, shards: 0 }; D.checkpoint = { pos: vec(l.start.pos), dir: vec(l.start.dir) };
     // sleepers and wanderers already in the rooms
-    for (const n of l.nodeList) { if (['start', 'warden', 'exit'].includes(n.role)) continue; const near = Math.hypot(n.pos[0] - l.start.pos[0], n.pos[1] - l.start.pos[1], n.pos[2] - l.start.pos[2]) < 88; if (near && newcomer()) continue; D.muster(vec(n.pos), n.r * .6, (n.role === 'cache' ? 1.6 : near ? 1.6 : 1.6 + n.r * .055) * threat, false); }
+    for (const n of l.nodeList) { if (['start', 'warden', 'exit'].includes(n.role)) continue; const near = Math.hypot(n.pos[0] - l.start.pos[0], n.pos[1] - l.start.pos[1], n.pos[2] - l.start.pos[2]) < 88; if (near && newcomer()) continue; D.muster(vec(n.pos), n.r * .6, (n.role === 'cache' ? 1.6 : near ? 1.6 : 1.6 + n.r * .055) * threat, false, near && late()); }
     // relics and lost lights
     const gifts = l.spec.gifts || GIFTS[l.id] || [], own = new Set(G.save.progress.arms || []); l.caches.forEach((c, i) => { const g = gifts[i] || 'well-core', p = vec(c.pos); if (g === 'well-core' || own.has(g) || held(g) || G.mode === 'fathoms') G.pickups.drop?.('well-core', p); else G.pickups.drop?.(gift(g), p); wisp(c, 1); }); l.wells.forEach(w => wisp(w, 1)); const v = last() ? null : l.vault; if (v) { wisp(v, 2); }
     for (const c of l.chimes) if (r() < .7) wisp(c, 1); for (const id of own) G.weapons.unlock?.(id, true); if (G.mode === 'campaign') for (let i = 0; i < (G.run.index || 0); i++) for (const g of giftsOf(G.hollows[i])) G.weapons.unlock?.(g, true);
@@ -64,7 +67,7 @@ export function createDirector(G) {
   };
   // The last hollow of all does not fall. She has sung, nothing is angry any more, and the light that is left lifts the ship out: see climb.js. (The autopilot of the title screen keeps that to itself.)
   const last = () => G.mode === 'campaign' && (G.run.index || 0) === G.hollows.length - 1, rises = () => last() && (!G.demo || !!G.run.climb); let sung = 0;
-  function sang(pos) { D.phase = 'sung'; sung = 4.2; D.fallTime = 40; D.addScore(8000, pos, 'Warden'); if (!G.demo) G.save.progress.runs++; D.objective.pos = null; D.objective.text = 'Listen'; G.enemies.clear?.(); G.weapons.clearShots?.(); G.player.invuln = Math.max(G.player.invuln, sung + 1); G.player.heal(200); G.player.refuel(100); G.gfx.wave(pos ? pos.clone() : vec(level.warden.pos), WHITE, { speed: 40, life: 6, strength: 2.6, wide: 12 }); }
+  function sang(pos) { D.phase = 'sung'; sung = 4.2; D.fallTime = 40; D.addScore(8000, pos, 'Warden'); if (!G.demo) { G.save.progress.runs++; keep(); G.save.write(); } D.objective.pos = null; D.objective.text = 'Listen'; G.enemies.clear?.(); G.weapons.clearShots?.(); G.player.invuln = Math.max(G.player.invuln, sung + 1); G.player.heal(200); G.player.refuel(100); G.gfx.wave(pos ? pos.clone() : vec(level.warden.pos), WHITE, { speed: 40, life: 6, strength: 2.6, wide: 12 }); }
   // The climb: nobody to fight, nothing to wake, nothing to lose
   function quiet(l) { level = l; hoards = []; r = rng(l.seed); D.phase = 'climb'; D.chimes = []; D.focus = null; D.score = G.run.result?.score || 0; D.combo = 1; D.comboT = D.fallTime = doneT = deadT = 0; hintT = 0; lesson = -1; D.tide = 0; D.lives = Infinity; D.stats = { time: 0, kills: 0, wisps: 0, wispsMax: 0, deaths: 0, shots: 0, hits: 0, carved: 0, best: 1, grazes: 0, alts: 0, lost: 0, shards: 0 }; D.checkpoint = { pos: vec(l.start.pos), dir: vec(l.start.dir) }; }
   // Each chime's own trouble (sites/): made once the rooms are full, so it can find a quiet corner
@@ -89,10 +92,10 @@ export function createDirector(G) {
   G.events.on('chime-hit', ({ i, amount }) => { const c = D.chimes[i]; if (c && c.state !== 'singing' && D.phase === 'chimes') c.site?.hit?.(amount); });
   // For the sites. wake: the chime has heard, and so has everything else. budget scales what comes to stop it
   D.wake = (c, i, { budget = 1, line = 'waking' } = {}) => {
-    if (c.state !== 'asleep') return; c.charge = 1; c.state = 'waking'; c.t = 0; G.props.setChime?.(i, { charge: 1, state: 'waking' }); G.events.emit('chime-waking', { i }); if (line) say(line, 'warn'); G.gfx.shock(c.pos, 60, .06, 1.2); G.gfx.wave(c.pos, new THREE.Color(1, .35, .2), { speed: 55, life: 2.6, strength: 1.2 }); G.player.shake(.35); c.wave = budget > 0 ? D.muster(c.pos, c.r * .75, (4.2 + D.chimes.filter(q => q.state === 'singing').length * 1.6) * threat * budget, true) : []; c.second = false;
+    if (c.state !== 'asleep') return; c.charge = 1; c.state = 'waking'; c.t = 0; G.props.setChime?.(i, { charge: 1, state: 'waking' }); G.events.emit('chime-waking', { i }); if (line) say(line, 'warn'); G.gfx.shock(c.pos, 60, .06, 1.2); G.gfx.wave(c.pos, new THREE.Color(1, .35, .2), { speed: 55, life: 2.6, strength: 1.2 }); G.player.shake(.35); c.wave = budget > 0 ? D.muster(c.pos, c.r * .75, (4.2 + D.chimes.filter(q => q.state === 'singing').length * 1.6) * threat * budget, true, late() && !D.chimes.some(q => q.state === 'singing')) : []; c.second = false;
   };
   // Call each frame while waking: sings once the wave is beaten (or has been outlasted)
-  D.outlast = (c, i) => { const live = c.wave.filter(e => e.alive !== false && !e.dead); if (!c.second && c.t > 9 && threat > 1.3 && live.length < 3) { c.second = true; c.wave.push(...D.muster(c.pos, c.r * .8, 2.6 * threat, true)); } else if ((!live.length && c.t > 3) || c.t > 50) sing(c, i); };
+  D.outlast = (c, i) => { const live = c.wave.filter(e => e.alive !== false && !e.dead); if (!c.second && c.t > 9 && threat > 1.3 && live.length < 3) { c.second = true; c.wave.push(...D.muster(c.pos, c.r * .8, 2.6 * threat, true, late() && !D.chimes.some(q => q.state === 'singing'))); } else if ((!live.length && c.t > 3) || c.t > 50) sing(c, i); };
   D.sing = i => { const c = D.chimes[i]; if (c && c.state !== 'singing') sing(c, i); };
   // The cave blooms: spires of real crystal climb out of the walls as the note reaches them. They keep clear of the ways through.
   let blooms = [];
@@ -114,14 +117,16 @@ export function createDirector(G) {
   D.canRetry = () => D.lives > 0 && !!D.checkpoint;
   D.retry = () => {
     if (!D.canRetry()) return false; D.lives--; D.score = Math.round(D.score * .9); D.combo = 1; const c = D.checkpoint, p = G.player; p.reset(); G.weapons.clearShots?.(); if (D.phase === 'chimes') for (const c of D.chimes) if (c.state !== 'singing') c.site.retry?.();
-    if (D.phase === 'warden') { G.wardens.reset?.(); G.wardens.load?.(level); D.phase = 'gate'; entered = false; gate = 1; const g = level.gate; const q = vec(g.pos).addScaledVector(vec(g.dir), 20); p.place(G.world.sd(q.x, q.y, q.z) > 2.5 ? q : vec(g.pos), vec(g.dir).negate()); }
+    if (D.phase === 'warden') { const won = G.wardens.phase; G.wardens.reset?.(); G.wardens.load?.(level); G.wardens.resume?.(won); D.phase = 'gate'; entered = false; gate = 1; const g = level.gate; const q = vec(g.pos).addScaledVector(vec(g.dir), 20); p.place(G.world.sd(q.x, q.y, q.z) > 2.5 ? q : vec(g.pos), vec(g.dir).negate()); }
     else { const to = D.objective.pos || vec(level.chimes[0].pos); if (D.phase === 'fall') { D.fallTime = D.fallMax; D.tide = -60; } const way = c.dir || V.copy((G.world.route(c.pos, to)[2] || to)).sub(c.pos).normalize().clone(); p.place(c.pos, way); for (const e of [...(G.enemies.list || [])]) if (e.pos && e.pos.distanceTo(c.pos) < 26) e.push?.(V.copy(e.pos).sub(c.pos).normalize().multiplyScalar(30)); }
     p.invuln = 3; G.gfx.cut(); G.gfx.post.fade = 1; G.setState('play'); if (!G.demo && !G.test && !G.input.touch.active) G.input.lock(); return true;
   };
   D.rank = () => { const s = D.stats, par = 420 + (level.edges.length * 12); let k = 0; k += s.time < par ? 2 : s.time < par * 1.6 ? 1 : 0; k += s.deaths === 0 ? 2 : s.deaths < 2 ? 1 : 0; k += s.wisps >= s.wispsMax ? 2 : s.wisps >= s.wispsMax / 2 ? 1 : 0; return ['Ember', 'Ember', 'Taper', 'Candle', 'Lantern', 'Beacon', 'Daystar'][k]; };
+  // A hollow won is won: the last one is written down as soon as her song begins, so leaving during it loses nothing
+  function keep() { const P = G.save.progress, b = P.best[level.id] || {}, rank = D.rank(); P.best[level.id] = { score: Math.max(b.score || 0, D.score), time: Math.min(b.time || 1e9, D.stats.time), rank: !b.rank || order(rank) > order(b.rank) ? rank : b.rank }; P.unlocked = Math.max(P.unlocked, Math.min(G.hollows.length, (G.run.index || 0) + 2)); if ((G.run.index || 0) === G.hollows.length - 1) P.finished = true; }
   function finish() {
     if (D.phase === 'done') return; D.phase = 'done'; const bonus = Math.round(D.fallTime * 120) + D.stats.wisps * 400; D.score += bonus; const rank = D.rank(), P = G.save.progress, vows = G.vows.settle(); if (G.mode === 'fathoms') D.stats.shards += G.mods.bank(4 + (G.run.depth || 0)); doneT = 2.4; G.setState('complete'); G.player.vel.multiplyScalar(.6); G.gfx.post.fadeColor.copy(WHITE); if (rises() && G.save.settings.reducedFlash) G.gfx.post.fadeColor.setRGB(.62, .47, .30); // as soft as the light the climb begins and ends in
-    if (!G.demo) { if (G.mode === 'campaign') { const b = P.best[level.id] || {}; P.best[level.id] = { score: Math.max(b.score || 0, D.score), time: Math.min(b.time || 1e9, D.stats.time), rank: !b.rank || order(rank) > order(b.rank) ? rank : b.rank }; P.unlocked = Math.max(P.unlocked, Math.min(G.hollows.length, (G.run.index || 0) + 2)); if ((G.run.index || 0) === G.hollows.length - 1) P.finished = true; } else { P.fathom = Math.max(P.fathom, (G.run.depth || 0) + 1); P.fathomScore = Math.max(P.fathomScore, D.score); } G.save.write(); }
+    if (!G.demo) { if (G.mode === 'campaign') keep(); else { P.fathom = Math.max(P.fathom, (G.run.depth || 0) + 1); P.fathomScore = Math.max(P.fathomScore, D.score); } G.save.write(); }
     D.result = { score: D.score, stats: { ...D.stats }, rank, bonus, vows, carry: { score: D.score, lives: D.lives, hull: G.player.hull, dawn: G.powers?.dawn || 0, boons: { ...(G.run.carry?.boons || {}) }, winds: G.run.carry?.winds || 0 } }; G.audio.play?.('exit');
   }
   const order = k => ['Ember', 'Taper', 'Candle', 'Lantern', 'Beacon', 'Daystar'].indexOf(k);

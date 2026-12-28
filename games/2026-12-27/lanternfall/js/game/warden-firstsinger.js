@@ -206,7 +206,7 @@ c*=smoothstep(1.,6.,vDepth);` }); this.glowM = new THREE.Mesh(g, this.matG); thi
   cell(i, j) { return [((i + .5) / WX * 2 - 1), (j + .5) / WY * 2.55 - 1.25]; }
   snd(name, back, pos, gain = 1, rate = 1) { this.G.audio.play?.(name, { pos, gain, rate }); if (back) this.G.audio.play?.(back, { pos, gain: gain * .55, rate }); }
   say(id, text, sub, time = 5) { if (this.G.demo && id !== 'end' || told.has(id)) return; told.add(id); this.G.events.emit('toast', { text, sub, tone: 'info', time }); }
-  place(level) {
+  place(level) { this.won = 0;
     const G = this.G, U = this.U, q = G.gfx.quality; this.calm = !!G.save.settings.reducedFlash; const w = Math.min(this.rad.x, this.rad.z); this.H = Math.min(this.rad.y * .35, w * .335); this.HS = this.H * .76; this.back = w * .52; this.F.subVectors(this.gate, this.C).setY(0); if (this.F.lengthSq() < 16) this.F.set(0, 0, 1); this.F.normalize(); this.face(0); this.F0 = this.F.clone();
     U.uH.value = this.H; U.uHS.value = this.HS; U.uC.value.copy(this.C); U.uRad.value.copy(this.rad); U.uCrown.value.copy(this.C).y += this.rad.y * .93; this.fine.instanceCount = this.coarse.instanceCount = Math.min(this.nAll, { low: this.nLeast + 1800, medium: this.nLeast + 2700 }[q] ?? this.nAll); for (const m of [this.threads, this.body, this.glowM]) { m.geometry.boundingBox.min.copy(this.C).sub(this.rad); m.geometry.boundingBox.max.copy(this.C).add(this.rad); }
     this.palms = [this.part(12.5, this.HS * .46, { palm: 0 }), this.part(12.5, this.HS * .46, { palm: 1 })]; this.heart = this.part(16, this.H * .42); this.wakeP = this.part(14, this.H * .26); this.wakeP.asleep = true;
@@ -260,8 +260,10 @@ c*=smoothstep(1.,6.,vDepth);` }); this.glowM = new THREE.Mesh(g, this.matG); thi
   }
   // ---------- the fight ----------
   begin() { if (this.state !== 'sleep') return; this.state = 'enter'; this.t = 0; this.phase = 1; this.phaseT = 0; this.loops = [this.G.audio.loop?.('singer-hum', { pos: this.pos, gain: .8 }), this.G.audio.loop?.('warden-hum', { pos: this.pos, gain: .22 })]; this.G.twists?.current?.quiet?.(true); this.enter(); }
+  // What she has already been answered stays answered: after a relight her song goes on from the part it had reached
+  resume(n) { this.won = n; for (const p of this.palms) { p.hp = 0; p.done = true; } if (n > 2) { this.heart.hp = 0; this.heart.done = true; } }
   enter() {
-    const s = this.seq, G = this.G; this.formTo = 1; this.formR = 1.25; this.allTo = this.kTo = 1; this.snd('singer-wake', 'chime-wake', this.pos, 1.2, .7); s.at(1.0, () => { this.tiltTo = 0; this.look = 'listen'; for (const h of this.hand) h.pose = 'rest'; G.gfx.wave?.(this.head, this.gold, { speed: 34, life: 3, strength: .7, wide: 5 }); }); s.at(2.2, () => this.say('one', 'She is listening', 'Each hand will ask you something. Answer, and strike the open palm.')); s.at(3.4, () => { this.state = 'fight'; this.gap = .3; });
+    const s = this.seq, G = this.G; this.formTo = 1; this.formR = 1.25; this.allTo = this.kTo = 1; this.snd('singer-wake', 'chime-wake', this.pos, 1.2, .7); s.at(1.0, () => { this.tiltTo = 0; this.look = 'listen'; for (const h of this.hand) h.pose = 'rest'; G.gfx.wave?.(this.head, this.gold, { speed: 34, life: 3, strength: .7, wide: 5 }); }); s.at(2.2, () => this.won > 1 ? this.say('again', 'She remembers you', 'Her song goes on from where you left it.') : this.say('one', 'She is listening', 'Each hand will ask you something. Answer, and strike the open palm.')); s.at(3.4, () => { this.state = 'fight'; this.gap = .3; if (this.won > 2) this.toStill(); else if (this.won > 1) this.toAnswer(); });
   }
   tick(dt) {
     const st = this.state; if (st === 'sleep') this.kTo = .55 + .2 * Math.sin(this.G.time * .8); if (st === 'fight') { if (this.phase === 1) this.listen(dt); else if (this.phase === 2) this.answer(dt); else this.still(dt); } if (st === 'dying') this.song(dt);
