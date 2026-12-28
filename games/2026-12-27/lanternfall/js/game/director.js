@@ -41,10 +41,10 @@ export function createDirector(G) {
   const dev = (keys, pad, touch) => G.input.touch.active ? touch : G.input.device === 'pad' ? pad : keys(a => bound(G.save.settings, a));
   function teach(dt) { if (lesson < 0 || D.phase !== 'chimes' || (lessonT -= dt) > 0) return; const said = LESSONS[lesson](); if (said) G.events.emit('toast', { text: said[0], sub: said[1], tone: 'info', time: 5.5 }); lessonT = said ? 9 : 0; if (++lesson >= LESSONS.length) lesson = -1; }
   // Spends a threat budget on a mixed group round a point
-  // soft: near the way in of the late hollows only the plainer voices stand, so nobody is met by lances and hushes in the first minute (hard keeps them)
+  // soft: near the way in of the late hollows only the plainer voices stand, so nobody is met by lances and hushes in the first minute (hard keeps them). The share deals the whole hollow anew: at .8 the rooms after the first came out harsher in VIII
   const late = () => G.mode === 'campaign' && (G.run.index || 0) >= 7 && diff() < 2;
   D.muster = (at, spread, budget, awake, soft) => {
-    let cast = (level.spec.cast || CAST[level.id] || CAST.geode).filter(c => G.enemies.types?.includes(c[0])); if (soft) { const s = cast.filter(c => !HARSH.has(c[0])); if (s.length) { cast = s; budget *= .8; } } const got = [], full = awake ? 48 : 38; let guard = 0; const cost = { ...COST, ...(G.enemies.cost || {}) };
+    let cast = (level.spec.cast || CAST[level.id] || CAST.geode).filter(c => G.enemies.types?.includes(c[0])); if (soft) { const s = cast.filter(c => !HARSH.has(c[0])); if (s.length) { cast = s; budget *= .9; } } const got = [], full = awake ? 48 : 38; let guard = 0; const cost = { ...COST, ...(G.enemies.cost || {}) };
     // Late hollows are full of sleepers from the start: a waking chime may go over the limit, or nobody would come
     while (budget > .4 && guard++ < 40 && (G.enemies.list?.length || 0) < full) {
       const pool = cast.filter(c => (cost[c[0]] || 2) <= budget + .3); if (!pool.length) break; let t = r() * pool.reduce((s, c) => s + c[1], 0), type = pool[0][0]; for (const c of pool) if ((t -= c[1]) <= 0) { type = c[0]; break; }
@@ -117,12 +117,13 @@ export function createDirector(G) {
   D.canRetry = () => D.lives > 0 && !!D.checkpoint;
   D.retry = () => {
     if (!D.canRetry()) return false; D.lives--; D.score = Math.round(D.score * .9); D.combo = 1; const c = D.checkpoint, p = G.player; p.reset(); G.weapons.clearShots?.(); if (D.phase === 'chimes') for (const c of D.chimes) if (c.state !== 'singing') c.site.retry?.();
-    if (D.phase === 'warden') { const won = G.wardens.phase; G.wardens.reset?.(); G.wardens.load?.(level); G.wardens.resume?.(won); D.phase = 'gate'; entered = false; gate = 1; const g = level.gate; const q = vec(g.pos).addScaledVector(vec(g.dir), 20); p.place(G.world.sd(q.x, q.y, q.z) > 2.5 ? q : vec(g.pos), vec(g.dir).negate()); }
+    if (D.phase === 'warden') { const won = Math.max(G.wardens.phase, G.wardens.current?.won || 0); /* also when it goes dark again before she has fully woken */ G.wardens.reset?.(); G.wardens.load?.(level); G.wardens.resume?.(won); D.phase = 'gate'; entered = false; gate = 1; const g = level.gate; const q = vec(g.pos).addScaledVector(vec(g.dir), 20); p.place(G.world.sd(q.x, q.y, q.z) > 2.5 ? q : vec(g.pos), vec(g.dir).negate()); }
     else { const to = D.objective.pos || vec(level.chimes[0].pos); if (D.phase === 'fall') { D.fallTime = D.fallMax; D.tide = -60; } const way = c.dir || V.copy((G.world.route(c.pos, to)[2] || to)).sub(c.pos).normalize().clone(); p.place(c.pos, way); for (const e of [...(G.enemies.list || [])]) if (e.pos && e.pos.distanceTo(c.pos) < 26) e.push?.(V.copy(e.pos).sub(c.pos).normalize().multiplyScalar(30)); }
     p.invuln = 3; G.gfx.cut(); G.gfx.post.fade = 1; G.setState('play'); if (!G.demo && !G.test && !G.input.touch.active) G.input.lock(); return true;
   };
   D.rank = () => { const s = D.stats, par = 420 + (level.edges.length * 12); let k = 0; k += s.time < par ? 2 : s.time < par * 1.6 ? 1 : 0; k += s.deaths === 0 ? 2 : s.deaths < 2 ? 1 : 0; k += s.wisps >= s.wispsMax ? 2 : s.wisps >= s.wispsMax / 2 ? 1 : 0; return ['Ember', 'Ember', 'Taper', 'Candle', 'Lantern', 'Beacon', 'Daystar'][k]; };
   // A hollow won is won: the last one is written down as soon as her song begins, so leaving during it loses nothing
+  D.won = () => { if (D.phase === 'warden' && last() && !G.demo) { keep(); G.save.write(); } };
   function keep() { const P = G.save.progress, b = P.best[level.id] || {}, rank = D.rank(); P.best[level.id] = { score: Math.max(b.score || 0, D.score), time: Math.min(b.time || 1e9, D.stats.time), rank: !b.rank || order(rank) > order(b.rank) ? rank : b.rank }; P.unlocked = Math.max(P.unlocked, Math.min(G.hollows.length, (G.run.index || 0) + 2)); if ((G.run.index || 0) === G.hollows.length - 1) P.finished = true; }
   function finish() {
     if (D.phase === 'done') return; D.phase = 'done'; const bonus = Math.round(D.fallTime * 120) + D.stats.wisps * 400; D.score += bonus; const rank = D.rank(), P = G.save.progress, vows = G.vows.settle(); if (G.mode === 'fathoms') D.stats.shards += G.mods.bank(4 + (G.run.depth || 0)); doneT = 2.4; G.setState('complete'); G.player.vel.multiplyScalar(.6); G.gfx.post.fadeColor.copy(WHITE); if (rises() && G.save.settings.reducedFlash) G.gfx.post.fadeColor.setRGB(.62, .47, .30); // as soft as the light the climb begins and ends in

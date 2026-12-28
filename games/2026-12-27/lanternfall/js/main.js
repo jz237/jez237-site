@@ -4,6 +4,8 @@ import { Gfx, QUALITY } from './render/gfx.js'; import { World } from './world/w
 import { createFx } from './render/fx.js'; import { createAudio } from './audio/audio.js'; import { createProps } from './world/props.js'; import { createRooms } from './world/rooms.js'; import { createLandmarks } from './world/landmarks.js'; import { createWeapons } from './game/weapons.js'; import { createPowers } from './game/powers.js'; import { createMods } from './game/mods.js'; import { createSlip } from './game/slip.js'; import { createTwists } from './game/twists.js'; import { createBoons } from './game/boons.js'; import { createVows } from './game/vows.js'; import { createPickups } from './game/pickups.js'; import { createEnemies } from './game/enemies.js'; import { createWardens } from './game/wardens.js'; import { createDirector } from './game/director.js'; import { createShip } from './game/ship.js'; import { createFinale } from './game/finale.js'; import { createBot } from './game/bot.js'; import { createClimb } from './game/climb.js'; import { climbSpec } from './world/climb/index.js'; import { createHud } from './ui/hud.js'; import { createMenu } from './ui/menu.js'; import { createMap } from './ui/map.js';
 const Qs = new URLSearchParams(location.search), $ = id => document.getElementById(id);
 export const VERSION = '1.3.0';
+// How fast it all goes. time: the clock of the whole hollow, machines and shots and all, so a fight stays as fair as it was. cruise: the ship's own thrust without boost (boost is always whole). Looking round is never slowed
+const PACE = [{ time: .76, cruise: .8 }, { time: .88, cruise: .8 }, { time: 1, cruise: 1 }];
 class Game {
   async boot() {
     const G = this; G.version = VERSION; G.params = Qs; G.test = Qs.has('test'); G.THREE = THREE; G.save = loadSave(); G.events = new Events(); G.state = 'boot'; G.mode = null; G.time = 0; G.timeScale = 1; G.slowmo = 0; G.colliders = []; G.targets = []; G.solid = (p, r, v) => { for (const f of G.colliders) f(p, r, v); }; G.level = null; G.hollows = HOLLOWS; { const p = G.save.progress; HOLLOWS.forEach((h, i) => { if (p.best[h.id]) p.unlocked = Math.max(p.unlocked, Math.min(HOLLOWS.length, i + 2)); }); /* new hollows open for whoever had already finished the last one */ }
@@ -16,6 +18,7 @@ class Game {
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); G.menu.fatal?.('The graphics card dropped the connection. Reload the page to fly again.'); });
     G.setState('menu'); if (!G.test) requestAnimationFrame(t => G.frame(t)); return G;
   }
+  get pace() { return PACE[this.params.get('pace') ?? this.save.settings.pace] || PACE[1]; }
   setState(s) { const was = this.state; this.state = s; this.input.enabled = s === 'play' || s === 'photo' || s === 'finale'; if (!this.input.enabled) this.input.unlock(); this.events.emit('state', { state: s, was }); }
   // mode: 'campaign' {index} | 'fathoms' {seed, depth} | 'climb' (the way back up, once the last hollow is done) ; opts.demo lets the autopilot fly
   async start(mode, opts = {}) {
@@ -42,8 +45,8 @@ class Game {
     if (lower && (f < 20 || g.dyn <= floor)) { g.setQuality(lower); g.dyn = .75; g.resize(); } else if (g.dyn > floor) { g.dyn = Math.max(floor, g.dyn - (f < 30 ? .2 : .1)); g.resize(); }
   }
   step(rawDt, draw = true) {
-    const G = this; G.input.poll(); const live = G.state === 'play' || G.state === 'complete' || G.state === 'dead'; if (G.slowmo > 0) G.slowmo -= rawDt; const dt = live ? rawDt * G.timeScale * (G.slowmo > 0 ? .28 : 1) : 0; G.dt = dt; G.rawDt = rawDt;
-    if (live) { G.time += dt; G.gfx.time += dt; const want = G.demo ? G.bot.think(dt) : G.input.read(dt); if (!G.demo) want.boost = G.input.held('boost'); G.want = want; G.player.update(dt, G.state === 'play' ? want : { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0 });
+    const G = this; G.input.poll(); const live = G.state === 'play' || G.state === 'complete' || G.state === 'dead'; if (G.slowmo > 0) G.slowmo -= rawDt; const pace = G.pace, dt = live ? rawDt * pace.time * G.timeScale * (G.slowmo > 0 ? .28 : 1) : 0; G.dt = dt; G.rawDt = rawDt;
+    if (live) { G.time += dt; G.gfx.time += dt; const want = G.demo ? G.bot.think(dt) : G.input.read(dt / pace.time); if (!G.demo) want.boost = G.input.held('boost'); G.want = want; G.player.update(dt, G.state === 'play' ? want : { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0 });
       for (const k of ['mods', 'slip', 'weapons', 'boons', 'powers', 'enemies', 'wardens', 'pickups', 'director', 'climb', 'vows', 'twists', 'props', 'rooms', 'landmarks', 'ship', 'fx']) G[k].update?.(dt); G.world.update(); } else { if (G.state === 'menu') G.gfx.time += rawDt; if (G.state === 'finale') G.finale.fly(rawDt); G.menu.scene?.(rawDt); if (G.state === 'photo') G.ship.update(0); }
     G.audio.update(rawDt); G.map.update(rawDt); G.hud.update(rawDt); G.menu.update(rawDt); const p = G.gfx.post; p.hurt = G.player.hurtT; if (live) p.fade = Math.max(0, p.fade - rawDt * .9); p.blur = G.save.settings.blur; if (draw && G.state !== 'loading') { /* the loading screen covers everything */ G.gfx.frozen = !live && G.state !== 'menu' && G.state !== 'finale'; G.gfx.render(Math.max(rawDt, .001), G.finale.on ? null : G.world); /* the morning has no rock in it */ } G.input.endFrame();
   }
