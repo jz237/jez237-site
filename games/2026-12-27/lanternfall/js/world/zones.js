@@ -44,7 +44,7 @@ export function fathomRooms(base, nodes, seed, forms = GUESTS) {
   for (const n of nodes) { if (gears && n[0] === 'hall') { out.hall = { ...R.dial, from: 'dial', form: { name: 'plain', court: 27 } }; continue; } const L = pool[kind(n[5])]; if (!L?.length) continue; const id = L.shift(); L.push(id); const made = Object.values(out).some(o => o.from === id), src = R[id], q = { ...src, from: id };
     // sizes belong to the hollow's own map; hand-placed stone and machines go where the room is much the same size
     delete q.rad; const was = base.nodes.find(b => b[0] === id)[4], now = n[4], m = v => Array.isArray(v) ? Math.min(...v) : v; if (m(now) < m(was) * .75) { delete q.solids; delete q.carves; }
-    if (made || (guest > 0 && n[5] !== 'warden' && src.form && r() < .4)) { if (!made) guest--; q.form = r.pick(forms); if (made) { delete q.landmark; delete q.name; } delete q.solids; delete q.carves; } out[n[0]] = q; }
+    if (made || (guest > 0 && n[5] !== 'warden' && src.form && r() < .4 && !src.form.mine)) { if (!made) guest--; q.form = r.pick(forms); if (made) { delete q.landmark; delete q.name; } delete q.solids; delete q.carves; } out[n[0]] = q; }
   return out;
 }
 const GUESTS = ['ribs', 'columns', 'terraces', 'honeycomb', 'bubbles', 'slabs', 'blades', 'spiral', 'arches', 'stalactites', 'facets', 'waves', 'islands', 'roots', 'scales', 'crater', 'hall', 'bellows', 'vortex', 'shelves'];

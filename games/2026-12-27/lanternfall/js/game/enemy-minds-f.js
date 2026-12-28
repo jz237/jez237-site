@@ -12,8 +12,8 @@ const lost = (C, o) => { o.alive = false; const i = C.G.targets.indexOf(o); if (
 const body = (col, scale, seed, elite) => ({ type: 'pendle-moon', col, scale, seed, elite, pos: vec(), quat: new THREE.Quaternion(), vel: vec(), pop: 1, a: { open: 0, charge: 0, spin: 0, clock: seed * 30, flash: 0, crack: 0, swx: 0, swz: 0, apart: 0, form: 1, dim: 0 } });
 
 export const TYPES = {
-  pendle: { size: 1.32, r: 1.7, hp: 64, speed: 17, acc: 26, turn: 3, mass: 1.5, wake: 92, score: 260, cost: 2.6, token: 1, cool: 2.3, color: [.84, .58, 1], cap: 10, pitch: .9, lamp: 6, heat: .1, spawn: hangMoons, struck: hitPendle, pose: posePendle, glow: glowPendle },
-  'pendle-moon': { size: 1, r: 1, hp: 1, score: 0, cost: 99, part: true, color: [.84, .58, 1], cap: 34 }
+  pendle: { size: 1.32, r: 1.7, hp: 64, speed: 17, acc: 26, turn: 3, mass: 1.5, wake: 92, score: 260, cost: 2.6, token: 1, cool: 2.3, color: [1, .74, .36], cap: 10, pitch: .9, lamp: 6, heat: .1, spawn: hangMoons, struck: hitPendle, pose: posePendle, glow: glowPendle },
+  'pendle-moon': { size: 1, r: 1, hp: 1, score: 0, cost: 99, part: true, color: [1, .74, .36], cap: 34 }
 };
 
 // ================================================================ its moons

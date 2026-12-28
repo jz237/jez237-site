@@ -48,7 +48,7 @@ export function createThief(G, D, c, i, { level, rnd, threat }) {
     const d = P.pos.distanceTo(T.pos), late = clamp((chase - 60) / 55), view = d < 60 && W.clear(P.pos, T.pos, .2); let want = 0;
     if (mode === 'lurk') { if (P.alive && (d < 30 || d < 48 && view)) bolt(); else { T.vel.multiplyScalar(Math.exp(-3 * dt)); if ((taunt -= dt) <= 0 && d < 130) laugh(.7); A.subVectors(P.pos, T.pos).normalize(); T.f.lerp(A, 1 - Math.exp(-2.5 * dt)).normalize(); } }
     if (mode === 'run') {
-      chase += dt * (d < 140 ? 1 : .3); dash = Math.max(0, dash - dt); if (stun > 0) { stun -= dt; want = 6; } else if (rest > 0) { rest -= dt; want = lerp(TIRED, 9, late); if (rest <= 0) { breath = WIND * (1 - .4 * late); if (d < 60) laugh(); } } else {
+      chase += dt * (d < 140 ? 1 : .8); dash = Math.max(0, dash - dt); if (stun > 0) { stun -= dt; want = 6; } else if (rest > 0) { rest -= dt; want = lerp(TIRED, 9, late); if (rest <= 0) { breath = WIND * (1 - .4 * late); if (d < 60) laugh(); } } else {
         // Far ahead it saves its breath and lets itself be seen; close behind it spends it
         want = lerp(d > 95 ? 14 : d > 62 ? 25 : dash > 0 ? DASH : RUN, 26, late * .8); if (d < 62) breath -= dt * (d < 32 ? 1.35 : 1); if (breath <= 0) { rest = PANT * (1 + .5 * late); G.audio.play('thief-hurt', { pos: T.pos, gain: .5, rate: .7 }); }
         if (d > 190) { mode = 'lurk'; taunt = 4; } if ((mineT -= dt) <= 0 && d < 70 && d > 14) { mineT = 4.2 + rnd() * 2.5; A.copy(T.f).negate(); B.copy(T.pos).addScaledVector(T.f, -4.5); G.weapons.enemyShot?.({ pos: B, dir: A, speed: 5, damage: 11 + threat, kind: 'mine', life: 14, from: T }); G.audio.play('enemy-mine', { pos: T.pos, gain: .6 }); } if ((taunt -= dt) <= 0 && d < 90) laugh(.8);

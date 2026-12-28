@@ -59,7 +59,7 @@ export function createClimb(G) {
     if (K.out) return; K.out = 1; outT = 0; G.events.emit('climb-out', {}); G.audio.play('climb-out', {}); gfx.post.fadeColor.copy(calm() ? new THREE.Color(.62, .47, .30) : WHITE); lights.U.uTop.value = 0;
   }
   function done() {
-    K.out = 2; const P = G.save.progress; if (!G.demo) { P.climbed = 1; if (G.run.result) P.finished = true; G.save.write(); } G.events.emit('climb-done', { taken: K.taken, rings: rings.length }); const was = G.state; if (G.finale?.begin) try { Promise.resolve(G.finale.begin()).catch(e => { console.error('finale', e); ending(); }); } catch (e) { console.error('finale', e); } if (G.state === was) ending();
+    K.out = 2; const P = G.save.progress; if (!G.demo) { P.climbed = 1; ((P.rooms ||= {}).firstbell ||= {}).exit = 1; /* the climb comes out where the Morning is */ if (G.run.result) P.finished = true; G.save.write(); } G.events.emit('climb-done', { taken: K.taken, rings: rings.length }); const was = G.state; if (G.finale?.begin) try { Promise.resolve(G.finale.begin()).catch(e => { console.error('finale', e); ending(); }); } catch (e) { console.error('finale', e); } if (G.state === was) ending();
   }
   const ending = () => { G.setState('complete'); if (G.finale) G.menu.open('ending'); else G.events.emit('level-done', G.run.result || {}); };
   K.update = dt => {

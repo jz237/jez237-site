@@ -19,9 +19,9 @@ export function createBot(G) {
   }
   // What to throw at this one. Changes its mind only every few seconds, so a watcher can see each weapon work
   let pickT = 0; function choose(dt, t, d) {
-    pickT -= dt; const P = G.player, W1 = G.weapons, own = id => W1.list.some(w => w.id === id && w.unlocked), near = G.enemies.count?.(P.pos, 40) || 0; if (P.light < 24 || /^(chime|mirror|bell|prop)$/.test(t.kind) || B.plan?.target === t) { B.pick = 'pulse'; pickT = .5; return; } if (pickT > 0 && !(B.pick === 'auger' && d > 14) && !(B.pick === 'kindle' && d > 32) && !(B.pick === 'arc' && d > 34)) return; pickT = 3.5 + Math.random() * 3;
+    pickT -= dt; const P = G.player, W1 = G.weapons, own = id => W1.list.some(w => w.id === id && w.unlocked), near = G.enemies.count?.(P.pos, 40) || 0; if (P.light < 24 || /^(chime|mirror|bell|prop)$/.test(t.kind) || B.plan?.target === t) { B.pick = 'pulse'; pickT = .5; return; } if (pickT > 0 && !(B.pick === 'auger' && d > (G.tempers?.on('auger') ? 62 : 14)) && !(B.pick === 'kindle' && d > 32) && !(B.pick === 'arc' && d > 34)) return; pickT = 3.5 + Math.random() * 3;
     const o = ['pulse'], add = (id, n = 1) => { if (own(id)) for (let i = 0; i < n; i++) o.push(id); };
-    if (t.armor && d < 13) add('auger', 4); if (d < 28) add('kindle', t.armor ? 4 : 1); if (near > 2) { add('arc', d < 30 ? 3 : 0); add('chorus', 3); add('halo', 2); } if (P.light > 45) add('prism', 3); if (d > 24) add('tidebow', 2); add('halo'); B.pick = o[Math.floor(Math.random() * o.length)];
+    if (t.armor && d < 13 || G.tempers?.on('auger') && d < 60 && P.light > 40) add('auger', t.armor ? 4 : 2); if (d < 28) add('kindle', t.armor ? 4 : 1); if (near > 2) { add('arc', d < 30 ? 3 : 0); add('chorus', 3); add('halo', 2); } if (P.light > 45) add('prism', 3); if (d > 24) add('tidebow', 2); add('halo'); B.pick = o[Math.floor(Math.random() * o.length)];
     const heavy = (W1.alts || []).filter(a => a.unlocked && a.ammo > 0 && a.id !== 'lamp' && a.id !== 'tether'); if (heavy.length) B.pickAlt = heavy[Math.floor(Math.random() * heavy.length)].id;
   }
   // Called instead of the player's hands. Returns the same shape Input.read does.
