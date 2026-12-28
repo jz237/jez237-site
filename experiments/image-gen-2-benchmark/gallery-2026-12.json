@@ -19,6 +19,25 @@
     }
   },
   {
+    "id": "2026-12-28-retro-tech-ad-retro-ad-on-demand-movies-1952",
+    "title": "Retro Ad: On-Demand Movies (1952)",
+    "tests": "; archive_slot=2026-12-28T10:20; concept=parlourbeam-on-demand-movie-drive-in-concession-tray-liner; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: on-demand video streaming — Parlourbeam",
+    "prompt": "Create the finished fictional 1952 American concession-tray liner advertising a modern on-demand movie service, rendered as a single piece of authentic midcentury disposable print. A wide, slightly diagonal overhead view: the pale gray-blue pressed aluminum of a drive-in refreshment tray is just visible beneath the cream paper liner, whose complete ad is big in frame and immediately readable. A paper cola cup partly enters the upper right edge and casts a hard charcoal shadow entirely across the unprinted margin; two kernels of popcorn and a tiny ring of condensation give the paper physical presence. The design itself is asymmetrical, unboxed and drawn in just two spot inks, tomato red and soot black: a fat swooping red beam from a simple black tabletop movie receiver makes an irregular pool of light that contains the entire hero illustration, crossing from lower right to upper middle. Inside the pool a woman in a house dress and her teenage son lean forward in a low-slung living room, one pressing a title key on the receiver while a small rounded TV shows a moonlit western ridge. Work in brisk black brush silhouettes, coarse visible Ben Day dots, the sheen of Bakelite, bent steel antenna, and a few intentional off-register red accents. The receiver has neat mechanical push keys for ordering a particular film instantly, not a schedule or a channel dial; no modern digital interface or modern technological finishes. The other half of the sheet is mostly bare cream with a big hand-lettered upright headline, exactly 'PARLOURBEAM', and beneath it an emphatic line exactly 'PICK A PICTURE TONIGHT'. Give the sales pitch a small typeset line reading exactly 'Your show starts when you say so.' Along the bottom set one modest line exactly '25 CENTS A PICTURE'. Crisp visible print, not extra filler lettering. The humor is a drive-in theater selling the freedom to stay home, played absolutely straight. The artifact is the advertisement, not a collage, infographic, comparative layout, or mood board. No real logos, names, or film titles.",
+    "image": "images/2026-12-28-retro-tech-ad-retro-ad-on-demand-movies-1952.jpg",
+    "thumb": "thumbs/2026-12-28-retro-tech-ad-retro-ad-on-demand-movies-1952.webp",
+    "color": "#bf7e6d",
+    "date": "2026-12-28",
+    "batch": "Daily Prompt",
+    "slot": "retro-tech-ad",
+    "model": "openai/gpt-image-2.6-flare",
+    "size": "1536x1024",
+    "dedup": {
+      "conceptKey": "parlourbeam-on-demand-movie-drive-in-concession-tray-liner",
+      "imageSha256": "70d7b5c5c51d4cb7da8bf84117545dc55face07385b505f4d832b9bcc594a52e",
+      "imageDHash": "338b3cb6b6ee6e3c"
+    }
+  },
+  {
     "id": "2026-12-28-lost-prog-album-lost-prog-album-the-rivet-census-dock-witho",
     "title": "Lost Prog Album: The Rivet Census — Dock Without Down",
     "tests": "; archive_slot=2026-12-28T07:20; concept=rivet-census-impossible-dry-dock-three-gravities-engraved-record-sleeve; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: The Rivet Census — Dock Without Down; cover_artist_style: M. C. Escher",
