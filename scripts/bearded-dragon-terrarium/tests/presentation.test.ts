@@ -165,3 +165,17 @@ test('at a cut the camera stands at its new place at once instead of flying ther
   camera.position.x=6;other.position.x=6;poses.capture();frame();
   assert.deepEqual(shown,[.5,.5,5,3,5.5,5.5]);
 });
+
+test('moments that were kept are shown again, and what goes on meanwhile is untouched',()=>{
+  const bone=new THREE.Bone();bone.matrixAutoUpdate=false;let value=0;const pose=new PoseInterpolation([bone],[{get:()=>value,set:v=>{value=v;}}] as any);
+  const kept=[0,1].map(i=>{bone.matrix.makeTranslation(i,0,0);value=i*10;pose.capture();const m={nodes:[],at:new Float32Array(0),values:[]} as any;pose.keep(m);return m;});
+  bone.matrix.makeTranslation(7,0,0);value=70;pose.play(kept[0],kept[1],.25);pose.cut();pose.capture();
+  const x=()=>{let at=NaN,v=NaN;pose.render(1,()=>{at=bone.matrix.elements[12];v=value;});return [at,v];};
+  let [at,v]=x();assert.ok(Math.abs(at-.25)<1e-6&&Math.abs(v-2.5)<1e-6,`${at} ${v}`);assert.equal(bone.matrix.elements[12],7);assert.equal(value,70);
+  pose.play(null);pose.cut();pose.capture();[at,v]=x();assert.deepEqual([at,v],[7,70]);
+});
+
+test('a replay is slow, and slowest while the tongue is out',async()=>{
+  const {speedAt}=await import('../lib/Replay');for(let t=-1.25;t<1;t+=.01)assert.ok(speedAt(t)>.05&&speedAt(t)<=.45);
+  assert.ok(speedAt(0)<.1&&speedAt(-1)>.4&&speedAt(.6)>.4);let s=0;for(let t=-1.25;t<1;t+=1/600)s+=1/600/speedAt(t);assert.ok(s>6&&s<16,`${s} s`);
+});

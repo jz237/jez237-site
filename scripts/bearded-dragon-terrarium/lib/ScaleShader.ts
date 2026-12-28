@@ -36,6 +36,24 @@ vec3 lzVoronoi(vec3 p, float jitter, out vec3 grad1, out vec3 gradB){
   gradB = -bn;
   return vec3(d1, bd, lzHash1(ip + mg));
 }
+// Plates: the same, but on a lattice whose slices are nearly all five- and
+// six-sided, with rounded corners, so that each scale is one smooth cushion.
+vec3 lzPlates(vec3 p, float jitter, out vec3 grad1, out vec3 gradB){
+  vec3 a = floor(p), b = floor(p + 0.5), mr = vec3(0.0), id = vec3(0.0); float md = 8.0;
+  vec3 seat[16];
+  for(int n=0;n<16;n++){
+    vec3 c = vec3(float(n & 1), float((n >> 1) & 1), float((n >> 2) & 1)); bool mid = n > 7;
+    vec3 g = mid ? b - c : a + c, r = g + (mid ? 0.5 : 0.0) + (lzHash3(g + (mid ? 57.3 : 0.0)) - 0.5) * jitter - p;
+    seat[n] = r; float d = dot(r, r); if(d < md){ md = d; mr = r; id = g + (mid ? 57.3 : 0.0); }
+  }
+  float sum = 0.0; gradB = vec3(0.0);
+  for(int n=0;n<16;n++){
+    vec3 dr = seat[n] - mr; float l2 = dot(dr, dr); if(l2 < 1e-5) continue;
+    vec3 q = dr * inversesqrt(l2); float w = exp(-dot(0.5 * (mr + seat[n]), q) * 22.0); sum += w; gradB -= q * w;
+  }
+  gradB /= max(sum, 1e-6); float d1 = sqrt(md); grad1 = -mr / max(d1, 1e-4);
+  return vec3(d1, max(0.0, -log(max(sum, 1e-6)) / 22.0), lzHash1(id));
+}
 // Domed scale: height and gradient in cell units.
 float lzScale(vec3 p, float jitter, float edge, float dome, out vec3 grad, out vec3 cell){
   vec3 g1, gb;

@@ -92,3 +92,20 @@ test('it drinks with its head bowed over the bowl, the tongue in the water', {ti
     assert.ok(laps >= 8 && wet >= laps * .8, `${wet} of ${laps} laps reached the water`); assert.ok(poolDistance(lizard.tongueShown.x, lizard.tongueShown.z) < -.2, 'over the bowl');
   } finally {Math.random = original;}
 });
+
+test('it goes round the lips to either side and up over the nose, in one piece and outside the mouth', () => {
+  const cm = LIZARD_SCALE, tipOf = (m: ReturnType<typeof model>) => m.tongueShown.clone().applyMatrix4(m.bones[m.bone('head')].matrix.clone().invert());
+  for (const side of [-1, -.6, -.2, 0, .2, .6, 1]) for (const curl of [0, .5, 1]) {
+    const m = model(); m.gape = .13; m.bones[m.bone('jaw')].matrix.multiply(new THREE.Matrix4().makeRotationZ(-m.gape * .55)); m.tongueOut = .85; m.tongueSide = side; m.tongueCurl = curl; m.syncAttachments();
+    const line = rows(m.tongue), name = `${side} ${curl}`; for (let i = 1; i < line.length; i++) assert.ok(line[i].middle.distanceTo(line[i - 1].middle) < .24 * cm, `${name}: a gap at row ${i}`);
+    assert.ok((m.tongue.geometry.attributes.position.array as Float32Array).every(Number.isFinite), name);
+    const tip = tipOf(m); if (side) assert.equal(Math.sign(tip.z), Math.sign(side) * Math.sign(tip.z * side), name); if (Math.abs(side) === 1) assert.ok(Math.abs(tip.z) > .5, `${name}: only ${tip.z} aside`);
+  }
+  const at = (curl: number) => {const m = posed({gape: .13, out: .85}); m.tongueCurl = curl; m.syncAttachments(); return tipOf(m).y;}; assert.ok(at(1) > at(0) + .15, 'curled it reaches higher');
+});
+
+test('after a drink it licks its lips to both sides, and then the tongue is still', {timeout: 120000}, () => {
+  const {brain, rig} = habitat(), b = brain as any, I = rig.inputs; b.heat = 1; b.needs.prey = 0; b.preyT = 1e9; b.setMode('idle', ''); b.boredom = 0; for (let i = 0; i < 90; i++) b.update(1 / 60);
+  b.wipeT = 0; let left = 0, right = 0, up = 0; for (let i = 0; i < 160 && b.mode === 'idle'; i++) {b.update(1 / 60); if (I.tongue > .3) {left = Math.min(left, I.tongueSide); right = Math.max(right, I.tongueSide); up = Math.max(up, I.tongueCurl);}}
+  assert.ok(left < -.6 && right > .6 && up > .7, `${left} ${right} ${up}`); for (let i = 0; i < 90; i++) b.update(1 / 60); assert.ok(I.tongue < .02 && I.tongueSide === 0 && I.tongueCurl === 0);
+});

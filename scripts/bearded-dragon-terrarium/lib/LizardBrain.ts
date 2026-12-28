@@ -727,6 +727,7 @@ export class LizardBrain {
 
   private finishMeal() {
     if (this.meal?.served && this.grazeBites) this.onGrazed?.();
+    if (this.grazeBites) this.wipeT = 0;
     this.meal = null;
     if (!this.grazeBites) this.needs.greens = Math.min(this.needs.greens, .5);
     this.setMode('idle', this.dish?.remaining || !this.grazeBites ? 'Content' : 'The dish is empty');
@@ -1329,6 +1330,19 @@ export class LizardBrain {
     return t > .2 && t < 5 && this.surface.heightAt(I.x, I.z) < .12 && Math.abs(wrap(broad - I.heading)) > .3 ? this.turnToward(broad) : 0;
   }
 
+  /** Seconds since a meal of greens or a drink ended. */
+  private wipeT = Infinity;
+  private wipes = 0;
+  /** The tongue goes round the lips: along the upper one to one side, then back along the lower one, and once up over the nose. */
+  private wipeLips(t: number) {
+    const I = this.rig.inputs, stroke = [{from: 0, long: .85, a: -1, b: 1, up: .75}, {from: .95, long: .7, a: 1, b: -.7, up: 0}, {from: 1.8, long: .5, a: -.2, b: .15, up: 1}].find(s => t >= s.from && t < s.from + s.long);
+    if (t < 1 / 90) this.wipes++;
+    if (!stroke) return;
+    const k = (t - stroke.from) / stroke.long, side = this.wipes % 2 ? 1 : -1;
+    I.tongue = Math.min(1, Math.sin(k * Math.PI) * 1.6) * .85; I.tongueSide = side * (stroke.a + (stroke.b - stroke.a) * smoothstep01(clamp((k - .12) / .76, 0, 1))); I.tongueCurl = stroke.up;
+    I.jaw = Math.max(I.jaw, .13 * I.tongue);
+  }
+
   /** Lowers its head until the mouth meets water at this level, then laps, stopping now and then to swallow. */
   private lapAt(level: number, drinking: boolean, dt: number) {
     const I = this.rig.inputs, lap = this.lap;
@@ -1372,6 +1386,7 @@ export class LizardBrain {
     }
     I.jaw = damp(I.jaw, 0, 6, dt);
     I.tongue = damp(I.tongue, 0, 12, dt);
+    if (I.tongueSide || I.tongueCurl) {I.tongueSide = I.tongue < .02 ? 0 : damp(I.tongueSide, 0, 8, dt); I.tongueCurl = I.tongue < .02 ? 0 : damp(I.tongueCurl, 0, 8, dt);}
     I.lunge = damp(I.lunge, 0, 10, dt);
     I.shake = damp(I.shake, 0, 8, dt);
     if (this.mode !== 'hunt' || this.huntPhase !== 'strike') I.tongueReach = damp(I.tongueReach, 0, 20, dt);
@@ -1402,6 +1417,7 @@ export class LizardBrain {
     const flatGoal = this.mode === 'bask' ? clamp((0.9 - this.bodyTemp) * 2.2, 0.25, 1) * Math.min(1, 0.3 + this.lampOnIt) : this.mode === 'soak' || this.mode === 'sleep' ? 0.25 : 0;
     I.flatten = damp(I.flatten, Math.max(flatGoal, this.guest?.flat ?? 0), 1.2, dt);
 
+    if (this.wipeT < 2.4) {if (this.mode === 'idle' || this.mode === 'bask' || this.mode === 'travel') this.wipeLips(this.wipeT); else this.wipeT = Infinity; this.wipeT += dt;}
     this.guest?.before(dt);
     if (this.mode !== 'display') {this.warning = null; I.sideLean = damp(I.sideLean, 0, 3, dt);}
     // A cricket in the jaws is always finished off, whatever interrupted the meal
@@ -1525,7 +1541,7 @@ export class LizardBrain {
         this.rig.inputs.look = null;
         this.lapAt(WATER_LEVEL, this.modeT > 0.8, dt);
         // A visit is about twenty laps with the head held still.
-        if (this.modeT > 13 + rnd() * 90 * dt) {this.drinkPitch = -0.55; this.setMode('idle', 'Watching');}
+        if (this.modeT > 13 + rnd() * 90 * dt) {this.drinkPitch = -0.55; this.wipeT = 0; this.setMode('idle', 'Watching');}
         break;
       }
       case 'soak': {
@@ -2917,9 +2933,8 @@ export class LizardBrain {
       }
       case 'lick': {
         this.status = 'Licking its lips';
-        const ph = this.phaseT * 3;
-        I.tongue = ph < 2 && ph % 1 < 0.4 ? Math.sin((ph % 1) / 0.4 * Math.PI) * 0.6 : 0;
-        if (this.phaseT > 1.4) {this.prey = null; this.setMode('idle', 'Content');}
+        this.wipeLips(this.phaseT);
+        if (this.phaseT > 2.4) {this.prey = null; this.setMode('idle', 'Content');}
         return {speed: 0, turn: 0};
       }
     }

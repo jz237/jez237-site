@@ -60,7 +60,7 @@ export class Watching implements Feature {
     document.body.append(veil, label);
     view.mayGlide = () => this.clearWay();
     view.onGrab = () => {if (this.mode === 'film') this.leave();};
-    const own = (e: Event) => !!(e.target as Element | null)?.closest?.('#watching,#photo,#clip,#snap');
+    const own = (e: Event) => !!(e.target as Element | null)?.closest?.('#watching,#replay,#photo,#clip,#snap');
     addEventListener('pointerdown', e => {
       if (e.isPrimary) this.down.clear();
       this.down.add(e.pointerId);

@@ -66,6 +66,8 @@ export class View {
   /** On the way back: from where, and how far along (0..1). */
   private left = {position: new THREE.Vector3(), quaternion: new THREE.Quaternion(), fov: LENS};
   private back = 1;
+  /** ...and how long that takes (s). */
+  private took = RETURN;
   /** The picture jumps to another place with this step instead of moving there. */
   onCut?: () => void;
   /** Asked when the picture is given back: may the camera go there through the case, or must it be a cut? */
@@ -86,11 +88,11 @@ export class View {
     this.guest = guest; this.back = 1; this.put(guest); this.onCut?.();
   }
   /** Gives the picture back to the visitor: a soft move, or a cut if there is no clear way or no moves are wanted. */
-  giveBack(softly = !!this.guest && this.mayGlide()) {
+  giveBack(softly = !!this.guest && this.mayGlide(), took = RETURN) {
     if (!this.guest) return;
     const {camera, left} = this;
     left.position.copy(camera.position); left.quaternion.copy(camera.quaternion); left.fov = camera.fov;
-    this.guest = null; this.back = softly ? 0 : 1;
+    this.guest = null; this.back = softly ? 0 : 1; this.took = took;
     if (softly) return;
     camera.position.copy(this.seat); camera.lookAt(this.target); this.zoom(LENS); this.onCut?.();
   }
@@ -108,10 +110,15 @@ export class View {
     camera.position.copy(seat); this.step(dt, focus); orbit(); this.confine(); seat.copy(camera.position);
     if (guest) return this.put(guest);
     camera.lookAt(this.target);
-    this.back = Math.min(1, this.back + dt / RETURN);
-    const k = 1 - (1 - this.back) ** 3 * (1 + 3 * this.back);
+    this.back = Math.min(1, this.back + dt / this.took);
+    let k = 1 - (1 - this.back) ** 3 * (1 + 3 * this.back);
+    // A long way back starts and ends slowly, and what is seen gets smaller evenly.
+    if (this.took > 2) {const far = left.position.distanceTo(this.target), r = Math.max(1.5, seat.distanceTo(this.target) / Math.max(.2, far)), s = THREE.MathUtils.smootherstep(this.back, 0, 1); k = (r ** s - 1) / (r - 1);}
     if (this.back >= 1) return this.zoom(LENS);
-    camera.position.lerpVectors(left.position, seat, k); camera.quaternion.slerpQuaternions(left.quaternion, camera.quaternion.clone(), k);
+    camera.position.lerpVectors(left.position, seat, k);
+    // On a long way what was seen close up stays in the picture until all of it is.
+    if (this.took > 2) camera.lookAt(new THREE.Vector3(0, 0, -left.position.distanceTo(focus)).applyQuaternion(left.quaternion).add(left.position).lerp(this.target, k));
+    else camera.quaternion.slerpQuaternions(left.quaternion, camera.quaternion.clone(), k);
     this.zoom(THREE.MathUtils.lerp(left.fov, LENS, k));
   }
 
@@ -182,8 +189,12 @@ export class View {
   touched() {
     if (this.guest) this.onGrab?.();
     if (this.guest) return;
+    this.hasten();
     this.approach = null; if (this.mode === 'home') this.enter('free');
   }
+
+  /** The visitor does not wait for a long way back to end. */
+  hasten() {if (this.back < 1 && this.took > 1) {this.left.position.copy(this.camera.position); this.left.quaternion.copy(this.camera.quaternion); this.left.fov = this.camera.fov; this.back = 0; this.took = RETURN;}}
 
   private driftTo(x: number) {return THREE.MathUtils.clamp(x, -this.range, this.range);}
 

@@ -31,3 +31,9 @@ test('asked to go while it is climbing on, the hands wait until it has stepped o
   v.run(2); hands.leave(); let under = false;
   assert.ok(v.run(60, () => {under ||= !hands.here && hands.state !== 'away' && hands.manners.aboard; return hands.state === 'away';}), 'gone'); assert.ok(!under); assert.deepEqual(v.sound(), []);
 });
+
+test('lying on the hands it licks them now and then, and says so once', () => {
+  const v = visit(20, .9, log(.18, .26), 3), {hands, I} = v, m = hands.manners as any; hands.come(); assert.ok(v.run(60, () => m.phase === 'rest'), `${v.seen.phases}`);
+  let out = 0; assert.ok(v.run(14, () => {out = Math.max(out, m.lapping > 0 ? I.tongue : 0); return m.lapping > 3;}), 'it licks'); assert.ok(out > .8);
+  v.run(8); assert.equal(v.said.filter((t: string) => /licks your hand/.test(t)).length, 1); assert.deepEqual(v.sound(), []);
+});

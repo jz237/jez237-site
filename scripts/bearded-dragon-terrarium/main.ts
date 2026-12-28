@@ -46,6 +46,8 @@ import {Clip} from './lib/Clip';
 import {Ahead,Shaders} from './lib/Ahead';
 import {Moments} from './lib/Moments';
 import {Arrange} from './lib/Arrange';
+import {Opening} from './lib/Opening';
+import {Replay} from './lib/Replay';
 import {Shed} from './lib/Shed';
 import {Meanwhile} from './lib/Meanwhile';
 
@@ -79,6 +81,8 @@ export class DesertTerrarium {
   private shaders:Shaders;
   treats!:Treats;
   watching!:Watching;
+  private opening!:Opening;
+  replay!:Replay;
   shed!:Shed;
   /** Room for one big thing at a time (a bath, two hands, a mirror), and a place in the queue. */
   readonly stage=new Stage(this);
@@ -92,11 +96,13 @@ export class DesertTerrarium {
   standstill:((dt:number)=>void)|null=null;
   /** Humidity (%) on top of the room's own, from water in the air. */
   damp=0;
-  private lastTime=0;private nextReadout=0;private toastTimer=0;private wasNight=false;private lap=0;
+  private lastTime=0;private nextReadout=0;private toastTimer=0;private wasNight=false;
   // Biological and motion timings use real seconds; only the optional lamp
   // schedule accelerates the day. Rendering interpolates completed contact poses.
   readonly simulationClock = new SimulationClock();
   private poseInterpolation?:PoseInterpolation;
+  /** What is shown between two steps, or of a step long past (see Replay). */
+  get poses(){return this.poseInterpolation!;}
   private orbit!:()=>void;
   private playbackStats=params.has('profile')?new PlaybackStats():undefined;
   private animation?:FrameDriver;
@@ -147,12 +153,13 @@ export class DesertTerrarium {
     this.treads=new Treads(this.rig,this.surface,this.habitat.sand.settle(this.surface,this.trackBudget,this.habitat.stands));this.setSand();
     this.brain.plants=[...this.habitat.roots];this.brain.onDig=(at,dir,strength,count)=>{this.grains.spray(at,dir,strength,count);this.sound.dig(at,strength,count>9);};
     this.poseInterpolation=new PoseInterpolation([...this.lizard.bones,this.camera],this.lizard.channels(),()=>[...this.insects.moving(),...this.dish.group.children.filter(o=>o.name==='mouthful'),...this.features.flatMap(f=>[...f.moving?.()??[]])]);
-    this.brain.onLap=at=>{this.lap=1;this.sound.lap(at);};this.sound.listen(this);
+    this.brain.onLap=at=>this.sound.lap(at);this.sound.listen(this);
     this.addFeatures();this.bind();this.applyClimate(0);this.view.begin(this.rig.inputs.x);
     const sim=Number(params.get('sim')??0);for(let t=0;t<sim;t+=1/30)this.simulate(1/30);
     const c=params.get('cam')?.split(',').map(Number),tg=params.get('target')?.split(',').map(Number);
     if(c?.length===3||tg?.length===3)this.view.touched();if(c?.length===3)this.camera.position.set(c[0],c[1],c[2]);if(tg?.length===3)this.controls.target.set(tg[0],tg[1],tg[2]);this.controls.update();
     if(params.get('follow')==='1')this.setFollow(true);
+    this.opening.begin();
     await Promise.all([this.compile(this.scene),finish]);
     this.draw();document.body.classList.add('ready');Object.assign(window,{desertReady:true});
     const count=Number(params.get('frames')??0);
@@ -174,6 +181,8 @@ export class DesertTerrarium {
     this.features.push(this.shed=new Shed(this));
     this.features.push(this.watching=new Watching(this));this.photo=new Photo(this);
     this.features.push(new Arrange(this));
+    this.features.push(this.opening=new Opening(this));
+    this.features.push(this.replay=new Replay(this));
     this.features.push(new Clip(this,this.photo));
     this.features.push(new Meanwhile(this));
   }
@@ -229,10 +238,9 @@ export class DesertTerrarium {
     this.treads.step(dt);for(const c of this.insects.crickets)this.treads.insect(c);this.habitat.sand.tracks?.relax(dt);if(this.sound.on)this.sound.step(dt);
     // Hollows slump level in time, except where the animal is.
     this.surface.sand.relax(dt,{x:this.rig.inputs.x,z:this.rig.inputs.z,r:.18});this.grains.update(dt);
-    this.lap=Math.max(0,this.lap-dt*.45);this.habitat.ripple(this.lap);
     this.look(dt);this.lizard.root.updateMatrixWorld(true);
     if(this.time>this.nextReadout){this.nextReadout=this.time+.5;this.updateUI();}
-    this.poseInterpolation?.capture(this.rig.gaitPresentation());
+    this.poseInterpolation?.capture(this.rig.gaitPresentation());this.replay?.record();
   }
   /** The camera, and what of the light depends on where it is. */
   private look(dt:number){
@@ -326,7 +334,7 @@ export class DesertTerrarium {
     $('hours').oninput=()=>{this.hours=Number(($('hours') as HTMLInputElement).value);this.applyClimate(0);this.updateUI();};
     $('play').onclick=()=>{this.dayRunning=!this.dayRunning;$('play').textContent=this.dayRunning?'Ⅱ':'▶';$('play').setAttribute('aria-pressed',String(this.dayRunning));};
     // Escape takes one step back at a time, whichever comes first.
-    addEventListener('keydown',e=>{if(e.key!=='Escape')return;e.stopImmediatePropagation();if(!e.repeat&&!this.photo.close()&&!tools.close(true)&&!this.journal.back()&&!this.watching.stop())tools.pick(null);},{capture:true});
+    addEventListener('keydown',e=>{if(e.key!=='Escape')return;e.stopImmediatePropagation();if(!e.repeat&&!this.photo.close()&&!tools.close(true)&&!this.journal.back()&&!this.replay.stop()&&!this.watching.stop())tools.pick(null);},{capture:true});
     // (The slider keeps the arrows; letters and digits mean the same everywhere.)
     addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();if(k.length===1&&k!==' ')tools.close();if(k==='m')morph();if(k==='h')hide();if(k==='s'&&!e.repeat)$('sound').click();if(k==='1')tools.pick(null);if(!e.repeat)tools.key(k);});
     let down={x:0,y:0},ray=new THREE.Raycaster();

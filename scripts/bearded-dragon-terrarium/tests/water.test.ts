@@ -136,3 +136,20 @@ test('too much spray and it walks out; asleep it sleeps on; a wet leaf draws it'
   }
   assert.ok(drank >= 1, 'it drinks from a leaf now and then');
 });
+
+test('laps from the bowl make rings and drops, and the chin drips on for a while and no longer', async () => {
+  const {BowlWater, SECTION, bowlGeometry, OVAL} = await import('../lib/WaterBowl'), {Drinking} = await import('../lib/Drinking'), {POOL, WATER_LEVEL} = await import('../lib/Ground');
+  const bowl = new BowlWater(), scene = new THREE.Scene(), added: any[] = []; let drips = 0, seed = 1, laps = 0; const random = () => {seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296;};
+  const app: any = {brain: {act: 'drink', onLap: () => laps++}, habitat: {water: bowl}, scene, time: 100, lizard: {tongueShown: new THREE.Vector3(POOL.cx, WATER_LEVEL, POOL.cz), chinShown: (o: THREE.Vector3) => o.set(POOL.cx, WATER_LEVEL + .03, POOL.cz)}, rig: {headForward: new THREE.Vector3(1, 0, 0)}, surface: {heightAt: () => .08}, sound: {drip: () => drips++}};
+  const d = new Drinking(app, {random, breathe() {}, air: {add: (p: THREE.Vector3, v: THREE.Vector3, ...r: number[]) => added.push([p.clone(), v.clone(), ...r])}} as any), run = (s: number) => {for (let i = 0; i < s * 60; i++) {app.time += 1 / 60; d.after(1 / 60); d.draw();}};
+  run(1); assert.equal(scene.children.length, 0, 'nothing of it before the first lap');
+  app.brain.onLap(new THREE.Vector3()); assert.equal(laps, 1, 'what was there before is still called'); assert.ok(added.length >= 5); for (const [p, v] of added) assert.ok(v.y > .1 && v.y < .9 && Math.abs(p.y - WATER_LEVEL) < .002);
+  for (let i = 0; i < 12; i++) {app.brain.onLap(new THREE.Vector3()); run(.5);} app.brain.act = 'idle'; drips = 0; run(8); assert.ok(drips >= 2 && drips < 14, `${drips} drips`); run(30); const n = drips; run(20); assert.equal(drips, n); assert.equal(scene.children[0].visible, false);
+  // The bowl that is seen lies where the feet feel the other one.
+  const p = bowlGeometry().attributes.position, line = SECTION; for (let i = 0; i < p.count; i++) {
+    const r = Math.hypot(p.getX(i), p.getZ(i)), y = p.getY(i); if (r < .066) continue; let near = Infinity;
+    for (let k = 1; k < line.length; k++) {const [a, b] = [line[k - 1], line[k]], l = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2, t = Math.max(0, Math.min(1, ((r - a[0]) * (b[0] - a[0]) + (y - a[1]) * (b[1] - a[1])) / l)); near = Math.min(near, Math.hypot(r - a[0] - t * (b[0] - a[0]), y - a[1] - t * (b[1] - a[1])));}
+    assert.ok(near < .0016, `${near} m apart`);
+  }
+  assert.ok(bowl.holds(POOL.cx + .06, POOL.cz) && !bowl.holds(POOL.cx, POOL.cz + .06) && OVAL < 1);
+});
