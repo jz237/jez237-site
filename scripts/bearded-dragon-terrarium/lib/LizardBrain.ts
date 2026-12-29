@@ -216,6 +216,8 @@ export class LizardBrain {
   private lickT = 0;
   private tmp2: [number, number] = [0, 0];
   private ignorePrey = new WeakMap<Prey, number>();
+  /** How often each has got away. */
+  private escapes = new WeakMap<Prey, number>();
   /** When it next compares the crickets it can see, and when it last changed its mind. */
   private preyT = 0;
   private switchedAt = -10;
@@ -991,6 +993,12 @@ export class LizardBrain {
     this.setMode('idle', status);
     this.lookPoint.copy(c.pos); this.looking = true; this.lookT = 2 + rnd() * 2;
     this.boredom = Math.max(this.boredom, 4);
+    if ((status === 'Watching escaped prey' || status === 'Missed') && !NATURE[c.kind].toy) {
+      // It looks after the first that got away and soon tries again; one that keeps escaping
+      // is left alone for longer, and it finds itself something else to do.
+      const n = (this.escapes.get(c) ?? 0) + 1; this.escapes.set(c, n);
+      this.ignorePrey.set(c, this.t + (n === 1 ? 7 : n === 2 ? 14 : 25)); this.holdFor = (n === 1 ? 9 : 5) + rnd() * 3; if (n === 1) this.lookT = 6;
+    }
     return {speed: 0, turn: 0};
   }
 
