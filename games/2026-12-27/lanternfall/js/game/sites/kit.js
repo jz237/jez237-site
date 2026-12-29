@@ -83,7 +83,7 @@ float wv=vD.x<1.4?exp(-pow((h-vD.x*1.9)*7.,2.))*exp(-vD.x*1.6):0.;vec3 irid=.6+.
 vec3 col=bg*mix(vec3(.8),hue,.66)*(.8-.35*fr);col+=giAt(vPos+n*2.)*irid*hue*(.25+1.6*fr);col+=hue*(.03+fr*.34+rib*.10+band*.32+lip*.8)*(.36+.25*uBeat+vD.y*1.8);
 col+=mix(hue,vec3(1.),.3)*lit*(.9+2.2*fr+3.4*smoothstep(.1,1.,h)*(.5+rib)+5.*lip)+mix(hue,vec3(1.),.6)*wv*3.5;float a=mix(.80,1.,fr);c=vec4(col*soft(.3),a*soft(.3));`
 });
-const bellGlass = () => { const p = [[.05, 0], [.20, -.03], [.34, -.14], [.43, -.34], [.48, -.62], [.54, -.92], [.64, -1.2], [.79, -1.44], [.93, -1.58], [.98, -1.62]].map(q => new THREE.Vector2(...q)); return new THREE.LatheGeometry(new THREE.SplineCurve(p).getPoints(26), 40); };
+const bellGlass = low => { const p = [[.05, 0], [.20, -.03], [.34, -.14], [.43, -.34], [.48, -.62], [.54, -.92], [.64, -1.2], [.79, -1.44], [.93, -1.58], [.98, -1.62]].map(q => new THREE.Vector2(...q)); return new THREE.LatheGeometry(new THREE.SplineCurve(p).getPoints(low ? 15 : 26), low ? 26 : 40); };
 const cyl = (a, b, h, n = 10) => new THREE.CylinderGeometry(a, b, h, n), tor = (R, r, a = 6, b = 28) => new THREE.TorusGeometry(R, r, a, b), ico = (r, d = 1) => flat(new THREE.IcosahedronGeometry(r, d)), con = (r, h, n = 5) => flat(new THREE.ConeGeometry(r, h, n)), H = Math.PI / 2;
 const bellBrass = () => build([[cyl(.10, .24, .16, 12), MIX.brass, [0, .02, 0]], [tor(.12, .035, 6, 18), MIX.brass, [0, .2, 0]], [tor(.36, .035, 6, 24), MIX.brass, [0, -.17, 0], [H, 0, 0]], [cyl(.022, .022, 1.3, 5), MIX.steel, [0, -.75, 0]], [ico(.17, 1), MIX.glow, [0, -1.45, 0]], [tor(.19, .03, 5, 16), MIX.brass, [0, -1.45, 0], [H, 0, 0]]]);
 // The hearth a flame waits on: a shallow brass bowl on three bent legs, ringed with coals
@@ -110,6 +110,7 @@ export class Roots {
   constructor() { this.p = []; this.n = []; this.u = []; this.k = []; this.c = []; this.ix = []; }
   // A pipe through pts (Vector3), thickness r(t), group g, moment of death q(t)
   pipe(pts, r, g, q, sides = 7, step = .8, s0 = 0) {
+    if (Roots.low) { sides = Math.max(5, sides - 2); step *= 1.35; }
     const cv = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), L = cv.getLength(), K = Math.max(4, Math.round(L / step)), T = v3(), X = v3(), Y = v3(), P = v3(), W = v3(); cv.arcLengthDivisions = Math.max(200, K); cv.updateArcLengths(); X.set(.3, .2, .9); const base = this.p.length / 3;
     for (let i = 0; i <= K; i++) { const t = i / K; cv.getPointAt(t, P); cv.getTangentAt(t, T); X.addScaledVector(T, -X.dot(T)); if (X.lengthSq() < 1e-4) X.set(T.y, T.z, T.x).addScaledVector(T, -T.dot(X)); X.normalize(); Y.crossVectors(T, X); const R = r(t); for (let j = 0; j <= sides; j++) { const a = j / sides * Math.PI * 2; W.copy(X).multiplyScalar(Math.cos(a)).addScaledVector(Y, Math.sin(a)); this.p.push(P.x + W.x * R, P.y + W.y * R, P.z + W.z * R); this.n.push(W.x, W.y, W.z); this.u.push(j / sides, t); this.k.push(s0 + t * L, q(t), g, R); this.c.push(P.x, P.y, P.z); } }
     for (let i = 0; i < K; i++) for (let j = 0; j < sides; j++) { const a = base + i * (sides + 1) + j, b = a + sides + 1; this.ix.push(a, b, a + 1, a + 1, b, b + 1); } return L;
@@ -119,10 +120,10 @@ export class Roots {
 
 // ---------------------------------------------------------------- the kit itself, one per game
 export function siteKit(G) {
-  if (G._siteKit) return G._siteKit; const gfx = G.gfx, f = gfx.fScene, ball = new THREE.IcosahedronGeometry(1, 3); let lastT = -1, fades = [];
+  Roots.low = G.gfx.quality === 'low'; if (G._siteKit) return G._siteKit; const gfx = G.gfx, f = gfx.fScene, ball = new THREE.IcosahedronGeometry(1, 3); let lastT = -1, fades = [];
   // Farewells: a site stops being updated the moment its chime sings, so what it leaves fades here
   gfx.preRender.push(() => { if (G.time === lastT) return; const dt = clamp(G.time - lastT, 0, .1); lastT = G.time; for (let i = fades.length - 1; i >= 0; i--) { const q = fades[i]; q.t += dt; if (q.t >= q.life) { fades.splice(i, 1); q.done?.(); } else q.f(q.t / q.life, dt); } });
-  const string = new Rows(G, strip(56), stringMaterial(gfx), 40, 4, f, 5), hoop = new Rows(G, strip(110), hoopMaterial(gfx), 40, 4, f, 5), song = new Rows(G, ball, songMaterial(gfx), 3, 3, f, 4), flame = new Rows(G, ball, flameMaterial(gfx), 4, 3, f, 6), bell = new Rows(G, bellGlass(), bellMaterial(gfx), 24, 4, f, 3), heart = new Rows(G, heartGeo(), heartMaterial(gfx), 12, 3, gfx.gScene), rows = [string, hoop, song, flame, bell, heart];
+  const string = new Rows(G, strip(56), stringMaterial(gfx), 40, 4, f, 5), hoop = new Rows(G, strip(110), hoopMaterial(gfx), 40, 4, f, 5), song = new Rows(G, ball, songMaterial(gfx), 3, 3, f, 4), flame = new Rows(G, ball, flameMaterial(gfx), 4, 3, f, 6), bell = new Rows(G, bellGlass(gfx.quality === 'low'), bellMaterial(gfx), 24, 4, f, 3), heart = new Rows(G, heartGeo(), heartMaterial(gfx), 12, 3, gfx.gScene), rows = [string, hoop, song, flame, bell, heart];
   // solid brass and glass borrows the relic material from the weapons
   const mBell = G.weapons.kit.model(bellBrass(), 24), mHearth = G.weapons.kit.model(hearth(), 4);
   gfx.preRender.push(() => { for (const r of rows) r.flush(); });

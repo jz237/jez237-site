@@ -1,7 +1,7 @@
-// The Undersong: five hollows below the Heart. Same format as levels.js; each also carries its own twist (game/twists.js), its cast, and its gifts.
+// The Undersong: five hollows below the Heart. Same format as levels.js; each also carries its own twist (game/twists.js), its cast, and its gifts. The machines of 1.4 join these casts in game/director.js (GUESTS), except the harker of IX, which takes its place from the hush.
 const solid = (a, b, ra, rb = ra, rough = 1) => ({ k: 'cap', a, b, ra, rb, rough }), ringOf = (n, r, y, f, off = 0) => Array.from({ length: n }, (_, i) => { const t = off + i * Math.PI * 2 / n; return f(Math.cos(t) * r, y, Math.sin(t) * r, t, i); });
 export const DEEP = [
-  { id: 'orrery', sites: ['snarl', 'siege', 'thief'], name: 'The Orrery', sub: 'Hollow VI', warden: 'escapement', sculpt: 'orrery', twist: 'gears', seed: 6607, size: [380, 220, 380],
+  { id: 'orrery', sites: ['snarl', 'sleeper', 'thief'], name: 'The Orrery', sub: 'Hollow VI', warden: 'escapement', sculpt: 'orrery', twist: 'gears', seed: 6607, size: [380, 220, 380],
     line: 'Under the Heart, someone was keeping time. They never said for whom.',
     palette: { rockA: [.050, .040, .034], rockB: [.23, .16, .085], rockC: [.060, .095, .115], cover: [.30, .21, .09, .35], cut: [1.0, .74, .34], glow: [1.0, .62, .20], glow2: [.16, .74, 1.0], fog: [.044, .046, .061], fogDensity: .0030, amb: [.013, .010, .008], vein: .6, mats: ['filigree', 'gold', 'strata'], lift: [1.04, 1.0, .95] },
     lamp: [.50, .84, 1], threat: [1, .10, .30], air: [0, 0, .45, .9],
@@ -35,7 +35,7 @@ export const DEEP = [
     palette: { rockA: [.012, .014, .020], rockB: [.070, .076, .092], rockC: [.034, .030, .052], cover: [.16, .17, .20, .25], cut: [.84, .88, 1.0], glow: [.62, .70, 1.0], glow2: [.72, .20, 1.0], fog: [.014, .015, .026], fogDensity: .0050, amb: [.0028, .003, .0055], vein: .22, mats: ['obsidian', 'crystalcut', 'filigree'], lift: [.98, .98, 1.06] },
     lamp: [1, .80, .50], threat: [.20, 1, .86], air: [0, .3, .2, .7],
     gifts: ['temper:auger', 'temper:tether'], voices: [null, null, 'temper:chorus'],
-    cast: [['watcher', 2.3], ['hush', 2.2], ['twin', 1.3], ['mirror', 2], ['stalk', 1.8], ['shrike', 1.1], ['chorister', 1.2], ['mote', 1.6], ['tick', 1.4]],
+    cast: [['watcher', 2.3], ['hush', 1.2], ['harker', 1], ['twin', 1.3], ['mirror', 2], ['stalk', 1.8], ['shrike', 1.1], ['chorister', 1.2], ['mote', 1.6], ['tick', 1.4]],
     nodes: [['start', 96, 146, 96, 19, 'start'], ['land1', 40, 108, 44, [32, 28, 32], 'hub'], ['a', -76, 92, 62, [32, 28, 32], 'chime'], ['shaft', -10, 26, -8, [44, 64, 44], 'hub'], ['b', 100, 32, -52, [32, 28, 32], 'chime'], ['w1', -98, 34, -48, 21, 'well'], ['land2', 2, -82, 18, [36, 27, 36], 'hub'], ['c', 96, -58, 66, [32, 28, 32], 'chime'], ['cache', 116, 96, -100, 13, 'cache'], ['cache2', -112, -44, 84, 13, 'cache'], ['warden', -56, -112, -78, [56, 44, 54], 'warden'], ['exit', 112, -76, -122, 19, 'exit']],
     edges: [['start', 'land1', 10, 6], ['land1', 'a', 10, 12], ['land1', 'shaft', 12, 0], ['a', 'shaft', 10, 14], ['shaft', 'b', 11, 8], ['shaft', 'w1', 9, 10], ['shaft', 'land2', 13, 0], ['b', 'c', 9, 24], ['w1', 'land2', 9, 26], ['land2', 'c', 10, 10], ['land2', 'warden', 12, 0, 'gate'], ['warden', 'exit', 11, 14, 'exit']] },
   still({ id: 'firstbell', sites: ['thief', 'constellation', 'twin'], name: 'The First Bell', sub: 'Hollow X', warden: 'firstsinger', sculpt: 'firstbell', twist: 'stars', seed: 10133, size: [400, 260, 400], scatter: .13,

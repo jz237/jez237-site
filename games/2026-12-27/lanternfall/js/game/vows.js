@@ -5,7 +5,8 @@ export const PAY = 10;
 const TABLE = {
   geode: [['wisps'], ['clean'], ['graze', 5]], nave: [['nodeath'], ['noalts'], ['time', 480]], kiln: [['combo', 4], ['warden', 120], ['wisps']], rime: [['graze', 12], ['whole', 100], ['wisps']], heart: [['nodeath'], ['time', 540], ['combo', 6]],
   orrery: [['time', 600], ['combo', 6], ['wisps']], garden: [['wisps'], ['noalts'], ['whole', 130]], shatter: [['graze', 18], ['nodeath'], ['warden', 170]],
-  stair: [['nodeath'], ['time', 660], ['wisps']], firstbell: [['graze', 20], ['combo', 7], ['wisps']]
+  stair: [['nodeath'], ['time', 660], ['wisps']], firstbell: [['graze', 20], ['combo', 7], ['wisps']],
+  almanac: [['wisps'], ['combo', 5], ['whole', 120]], nightline: [['nodeath'], ['graze', 14], ['time', 660]]
 };
 const GENERAL = [[['wisps'], ['nodeath'], ['graze', 10]], [['time', 600], ['clean'], ['combo', 5]], [['warden', 150], ['noalts'], ['wisps']], [['graze', 15], ['nodeath'], ['time', 600]], [['whole', 120], ['wisps'], ['warden', 180]]];
 const mins = n => n % 60 ? clock(n) : n / 60 + (n === 60 ? ' minute' : ' minutes');
@@ -26,7 +27,7 @@ export function vowsOf(G, hollow, index = G.hollows.indexOf(hollow)) { const don
 export function createVows(G) {
   const W = { list: [], active: false }, r = { clean: false, wardenAt: null, wardenT: null }; let ammo = null, hurtIn = new Map();
   const S = () => G.director.stats;
-  W.load = level => { r.clean = false; r.wardenAt = r.wardenT = null; ammo = null; hurtIn.clear(); W.active = G.mode === 'campaign' && !G.demo; W.list = W.active ? vowsOf(G, level.spec, G.run.index || 0).map(v => ({ ...v, state: 'open', now: '', t: 9 })) : []; };
+  W.load = level => { r.clean = false; r.wardenAt = r.wardenT = null; ammo = null; hurtIn.clear(); W.active = G.mode === 'campaign' && !G.demo && !level.spec.verse; /* a second verse asks for no promises */ W.list = W.active ? vowsOf(G, level.spec, G.run.index || 0).map(v => ({ ...v, state: 'open', now: '', t: 9 })) : []; };
   W.reset = () => { W.active = false; };
   const settle = (v, state) => { if (v.state !== 'open') return; v.state = state; v.t = 0; if (state === 'kept') { G.audio.play('vow'); G.events.emit('vow', { vow: v }); G.events.emit('toast', { text: 'Vow kept', sub: v.text, tone: 'good' }); } else G.audio.play('vow-broken', { gain: .6 }); };
   const E = G.events; E.on('chime-waking', ({ i }) => hurtIn.set(i, 0)); E.on('chime-singing', ({ i }) => { if (hurtIn.get(i) === 0) r.clean = true; hurtIn.delete(i); }); E.on('warden-start', () => { r.wardenAt = S()?.time ?? 0; }); E.on('warden-dead', () => { if (r.wardenAt !== null) r.wardenT = (S()?.time ?? 0) - r.wardenAt; });

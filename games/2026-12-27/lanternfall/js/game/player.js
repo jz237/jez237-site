@@ -24,7 +24,7 @@ export class Player {
     this.camera(dt);
   }
   touch() {
-    const G = this.G, d = G.world.collide(this.pos, this.phasing ? .6 : this.radius, N); if (d > 0) { const into = -this.vel.dot(N); if (into > 0) { this.vel.addScaledVector(N, into * 1.25); if (into > 9) { G.fx.impact(V.copy(this.pos).addScaledVector(N, -this.radius), N, 'rock', clamp(into / 34)); this.shake(clamp(into / 60) * .8); G.audio.play('scrape', { gain: clamp(into / 34) }); if (into > 27 && !this.phasing) this.hurt((into - 27) * .32, null, 'rock'); } } }
+    const G = this.G, d = G.world.collide(this.pos, this.phasing ? .6 : this.radius, N); if (d > 0) { const into = -this.vel.dot(N); if (into > 0) { this.vel.addScaledVector(N, into * 1.25); if (into > 9) { G.fx.impact(V.copy(this.pos).addScaledVector(N, -this.radius), N, 'rock', clamp(into / 34)); this.shake(clamp(into / 60) * .8); G.audio.play('scrape', { gain: clamp(into / 34) }); G.noise?.make('bump', this.pos, .15 * clamp(into / 16, .6, 1)); if (into > 27 && !this.phasing) this.hurt((into - 27) * .32, null, 'rock'); } } }
     for (const f of G.colliders) f(this.pos, this.radius, this.vel); // gates and other solid props push here
   }
   hurt(amount, from, kind = 'shot', quiet) {

@@ -9,7 +9,7 @@ export function createBot(G) {
   const passable = e => e.kind === 'way' || (e.kind === 'gate' && G.director.phase !== 'chimes') || (e.kind === 'exit' && G.director.phase === 'fall');
   function scan() {
     let best = null, bs = 1e9; const P = G.player, ph = G.director.phase; if (ph === 'fall') { B.target = null; return; }
-    for (const t of G.targets) { if (!t.alive || t.kind === 'crystal' || t.kind === 'prop' || t.kind === 'lamp') continue; const chime = t.kind === 'chime'; const c = chime && G.director.chimes[t.i ?? t.index ?? 0]; if (chime && (ph !== 'chimes' || c?.state !== 'asleep' || !/^(chime|siege)$/.test(c.site?.kind))) continue; /* the others cannot be woken by shooting: it would circle one for ever */ const d = t.pos.distanceTo(P.pos); if (d > (t.boss ? 160 : chime ? 48 : 85)) continue; let s = d + (chime ? 60 : 0) + (t === B.target ? -14 : 0) + (t.armor ? 25 : 0); V.copy(t.pos).sub(P.pos).normalize(); s += (1 - V.dot(P.fwd)) * 18; if (s > bs) continue; W.copy(t.pos).addScaledVector(V, -t.radius * .9); if (!G.world.clear(P.pos, W, .3)) continue; bs = s; best = t; } B.target = best;
+    for (const t of G.targets) { if (!t.alive || t.kind === 'crystal' || t.kind === 'prop' || t.kind === 'lamp' || t.friend) continue; const chime = t.kind === 'chime'; const c = chime && G.director.chimes[t.i ?? t.index ?? 0]; if (chime && (ph !== 'chimes' || c?.state !== 'asleep' || !/^(chime|siege)$/.test(c.site?.kind))) continue; /* the others cannot be woken by shooting: it would circle one for ever */ const d = t.pos.distanceTo(P.pos); if (d > (t.boss ? 160 : chime ? 48 : 85)) continue; let s = d + (chime ? 60 : 0) + (t === B.target ? -14 : 0) + (t.armor ? 25 : 0); V.copy(t.pos).sub(P.pos).normalize(); s += (1 - V.dot(P.fwd)) * 18; if (s > bs) continue; W.copy(t.pos).addScaledVector(V, -t.radius * .9); if (!G.world.clear(P.pos, W, .3)) continue; bs = s; best = t; } B.target = best;
   }
   function goalPoint() {
     const D = G.director, P = G.player; if (wellT > 0 || (P.hull < 34 && D.phase === 'chimes') || (P.light < 14 && D.phase === 'chimes')) { let b = null, bd = 1e9; for (const w of G.level.wells) { const d = V.set(...w.pos).distanceTo(P.pos); if (d < bd) { bd = d; b = w; } } if (b && P.hull < P.hullMax * .92) { if (bd < b.r) wellT = 1; return goal.set(...b.pos); } wellT = 0; }
@@ -19,11 +19,12 @@ export function createBot(G) {
     if (D.phase === 'warden') return goal.set(...G.level.warden.pos); return D.objective.pos ? goal.copy(D.objective.pos) : goal.copy(P.pos).add(P.fwd);
   }
   // What to throw at this one. Changes its mind only every few seconds, so a watcher can see each weapon work
+  // A weapon of its own file says itself when it is worth taking: bot(t, d, near, P) on its def gives how many lots it puts in the hat (0: not now)
   let pickT = 0; function choose(dt, t, d) {
     pickT -= dt; const P = G.player, W1 = G.weapons, own = id => W1.list.some(w => w.id === id && w.unlocked), near = G.enemies.count?.(P.pos, 40) || 0; if (P.light < 24 || /^(chime|mirror|bell|prop)$/.test(t.kind) || B.plan?.target === t) { B.pick = 'pulse'; pickT = .5; return; } if (pickT > 0 && !(B.pick === 'auger' && d > (G.tempers?.on('auger') ? 62 : 14)) && !(B.pick === 'kindle' && d > 32) && !(B.pick === 'arc' && d > 34)) return; pickT = 3.5 + Math.random() * 3;
     const o = ['pulse'], add = (id, n = 1) => { if (own(id)) for (let i = 0; i < n; i++) o.push(id); };
-    if (t.armor && d < 13 || G.tempers?.on('auger') && d < 60 && P.light > 40) add('auger', t.armor ? 4 : 2); if (d < 28) add('kindle', t.armor ? 4 : 1); if (near > 2) { add('arc', d < 30 ? 3 : 0); add('chorus', 3); add('halo', 2); } if (P.light > 45) add('prism', 3); if (d > 24) add('tidebow', 2); add('halo'); B.pick = o[Math.floor(Math.random() * o.length)];
-    const heavy = (W1.alts || []).filter(a => a.unlocked && a.ammo > 0 && a.id !== 'lamp' && a.id !== 'tether'); if (heavy.length) B.pickAlt = heavy[Math.floor(Math.random() * heavy.length)].id;
+    if (t.armor && d < 13 || G.tempers?.on('auger') && d < 60 && P.light > 40) add('auger', t.armor ? 4 : 2); if (d < 28) add('kindle', t.armor ? 4 : 1); if (near > 2) { add('arc', d < 30 ? 3 : 0); add('chorus', 3); add('halo', 2); } if (P.light > 45) add('prism', 3); if (d > 24) add('tidebow', 2); add('halo'); for (const w of W1.list) if (w.bot) add(w.id, w.bot(t, d, near, P)); B.pick = o[Math.floor(Math.random() * o.length)];
+    const heavy = (W1.alts || []).filter(a => a.unlocked && a.ammo > 0 && a.id !== 'lamp' && a.id !== 'tether' && (!a.bot || a.bot(t, d, near, P) > 0)); if (heavy.length) B.pickAlt = heavy[Math.floor(Math.random() * heavy.length)].id;
   }
   // Called instead of the player's hands. Returns the same shape Input.read does.
   B.think = dt => {
@@ -54,8 +55,8 @@ export function createBot(G) {
     // No headway for a while: fly for the most open direction
     slowT += dt; if (slowT > 1.6) { slowT = 0; if (!t && D.phase !== 'warden' && slow.distanceTo(P.pos) < 2.5) { loose = 1.1; let far = 0; for (let i = 0; i < 16; i++) { V.set(Math.random() - .5, Math.random() - .5, Math.random() - .5).normalize(); const h = G.world.raycast(P.pos, V, 60, 1.2), q = h < 0 ? 60 : h; if (q > far) { far = q; free.copy(V); } } } slow.copy(P.pos); }
     if (loose > 0) { loose -= dt; mv.copy(free); }
-    if (mv.lengthSq() > 1) mv.normalize(); want.x = mv.dot(P.right); want.y = mv.dot(P.up); want.z = mv.dot(P.fwd);
-    if (t) { W.copy(t.pos).sub(P.pos); const d = W.length(), off = Math.acos(clamp(W.normalize().dot(P.fwd), -1, 1)); B.fire = off < Math.atan2(t.radius * 1.15, d) + .035; altT -= dt; if (altT <= 0 && off < .25 && t.kind !== 'chime') { B.alt = true; altT = t.boss ? 1.6 : 4.5 + Math.random() * 3; } if (G.powers?.dawn >= 1 && ((t.boss && P.pos.distanceTo(t.pos) < 60) || G.enemies.count?.(P.pos, 45) > 3)) B.dawn = true; choose(dt, t, d); } else { B.pick = 'pulse'; if (!t && stuck > 1) B.fire = true; }
+    if (mv.lengthSq() > 1) mv.normalize(); if (B.plan?.gentle) { want.boost = false; B.alt = B.comet = false; mv.clampLength(0, clamp(12 / (P.cruise || 31 * G.pace.cruise), .2, 1)); } /* a site that sleeps: under 12 m/s */ want.x = mv.dot(P.right); want.y = mv.dot(P.up); want.z = mv.dot(P.fwd);
+    if (t) { W.copy(t.pos).sub(P.pos); const d = W.length(), off = Math.acos(clamp(W.normalize().dot(P.fwd), -1, 1)); B.fire = off < Math.atan2(t.radius * 1.15, d) + .035; altT -= dt; if (altT <= 0 && off < .25 && t.kind !== 'chime') { B.alt = true; altT = t.boss ? 1.6 : 4.5 + Math.random() * 3; } if (G.powers?.dawn >= 1 && ((t.boss && P.pos.distanceTo(t.pos) < 60) || G.enemies.count?.(P.pos, 45) > 3) && !B.plan?.gentle) B.dawn = true; choose(dt, t, d); } else { B.pick = 'pulse'; if (!t && stuck > 1) B.fire = true; }
     return want;
   };
   return B;

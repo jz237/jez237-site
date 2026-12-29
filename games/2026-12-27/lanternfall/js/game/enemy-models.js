@@ -6,6 +6,8 @@ import { make as makeC } from './enemy-models-c.js';
 import { make as makeD } from './enemy-models-d.js';
 import { make as makeE } from './enemy-models-e.js';
 import { make as makeF } from './enemy-models-f.js';
+import { make as makeG } from './enemy-models-g.js';
+import { make as makeH } from './enemy-models-h.js';
 const TAU = Math.PI * 2, sin = Math.sin, cos = Math.cos, mix = (a, b, t) => a + (b - a) * t, sat = v => Math.min(1, Math.max(0, v)), step3 = (a, b, v) => { v = sat((v - a) / (b - a)); return v * v * (3 - 2 * v); };
 // surface kinds (solid mesh)
 export const BRASS = 0, CHINA = 1, IRON = 2, WIRE = 3, SILVER = 4, EMBER = 5, PETAL = 6, PIERCED = 7, DRILL = 8, TOOTH = 9, INNER = 10;
@@ -52,7 +54,7 @@ class Model {
   // n copies turned round Z (or another axis)
   round(n, make, axis = 'Z', off = 0) { for (let i = 0; i < n; i++) make(new THREE.Matrix4()['makeRotation' + axis](off + i * TAU / n), i); return this; }
   geo(B, cap) {
-    if (!B.p.length) return null; const g = new THREE.InstancedBufferGeometry(), f = (k, a, n) => g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(a), n)); f('position', B.p, 3); f('normal', B.n, 3); f('uv', B.uv, 2); f('aP1', B.p1, 4); f('aX1', B.x1, 4); f('aP2', B.p2, 4); f('aX2', B.x2, 4); f('aMt', B.mt, 4); g.setIndex(B.p.length / 3 > 65535 ? B.idx : new THREE.BufferAttribute(new Uint16Array(B.idx), 1)); g.instanceCount = 0; return g;
+    if (!B.p.length) return null; const g = new THREE.InstancedBufferGeometry(), f = (k, a, n) => g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(a), n)); f('position', B.p, 3); f('normal', B.n, 3); f('uv', B.uv, 2); f('aP1', B.p1, 4); f('aX1', B.x1, 4); f('aP2', B.p2, 4); f('aX2', B.x2, 4); f('aMt', B.mt, 4); g.userData.parts = ['aP1', 4]; g.setIndex(B.p.length / 3 > 65535 ? B.idx : new THREE.BufferAttribute(new Uint16Array(B.idx), 1)); g.instanceCount = 0; return g;
   }
 }
 const T = (x, y, z) => new THREE.Matrix4().makeTranslation(x, y, z), RX = a => new THREE.Matrix4().makeRotationX(a), RY = a => new THREE.Matrix4().makeRotationY(a), RZ = a => new THREE.Matrix4().makeRotationZ(a), S = (x, y = x, z = x) => new THREE.Matrix4().makeScale(x, y, z), X = (...m) => m.reduce((a, b) => a.multiply(b), new THREE.Matrix4());
@@ -215,7 +217,7 @@ const make = {
 };
 const cache = {};
 // Geometry is built once per kind and kept for the whole session. detail < 1 is the cheap body
-export function bodyOf(type, detail = 1) { const id = type + detail; if (cache[id]) return cache[id]; fine = detail; const M = (make[type] || makeB[type] || makeC[type] || makeD[type] || makeE[type] || makeF[type])(KIT); fine = 1; return cache[id] = { solid: M.geo(M.solid), clear: M.geo(M.clear) }; }
+export function bodyOf(type, detail = 1) { const id = type + detail; if (cache[id]) return cache[id]; fine = detail; const M = (make[type] || makeB[type] || makeC[type] || makeD[type] || makeE[type] || makeF[type] || makeG[type] || makeH[type])(KIT); fine = 1; return cache[id] = { solid: M.geo(M.solid), clear: M.geo(M.clear) }; }
 
 // Handed to the makers in enemy-models-b.js and -c.js
 export const KIT = { THREE, Model, surf, crv, lin, lathe, ball, ringZ, tube, T, RX, RY, RZ, S, X, J, BRASS, CHINA, IRON, WIRE, SILVER, EMBER, PETAL, PIERCED, DRILL, TOOTH, INNER, GLASS, GLOW, FILM, mix, sat, step3, TAU };

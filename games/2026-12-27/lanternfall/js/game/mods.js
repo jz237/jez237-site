@@ -17,7 +17,7 @@ export const UPGRADES = [
   { id: 'dawn', key: 'dawn', name: 'Dawn jar', line: 'Daybreak gathers faster.', at: [1.2, 1.45, 1.75], cost: [14, 30, 52], say: v => v > 1 ? `${pc(v - 1)} faster` : 'as made' },
   { id: 'magnet', key: 'magnet', name: 'Lodestone', line: 'Light, shards and lost things come to you from further off.', at: [1.6, 2.3, 3.2], cost: [8, 18, 34], say: v => `${Math.round(9 * v)} m` }
 ];
-const LAMP = new Set(['prism', 'auger', 'arc', 'tidebow', 'halo', 'kindle', 'chorus']), HEAVY = new Set(['dart', 'darts', 'nova', 'singularity', 'tether', 'vesper', 'seedstone', 'stillwater']);
+const LAMP = new Set(['prism', 'auger', 'arc', 'tidebow', 'halo', 'kindle', 'chorus', 'drawstring', 'parasol']), HEAVY = new Set(['dart', 'darts', 'nova', 'singularity', 'tether', 'vesper', 'seedstone', 'stillwater', 'couplet', 'kinsong']);
 export function createMods(G) {
   const base = { hull: 1, light: 1, regen: 1, speed: 1, boost: 1, guard: 1, damage: 1, cost: 1, ammo: 1, magnet: 1, comet: 1, dawn: 1, slip: 1, score: 1, shards: 1 }, M = { base, now: { ...base }, flags: new Set(), upgrades: UPGRADES }, Pr = () => G.save.progress; let nth = 0, sharp = false, part = 0, dirty = false;
   M.get = k => M.now[k] ?? 1;

@@ -1,7 +1,7 @@
 // Shared by the mirror, the thief and the pilgrim: jointed bodies drawn in one call each, shafts of real light, steps of sung glass, bell speech, and roads through the caves.
 import * as THREE from '../../../vendor/three.module.min.js';
 import { clamp, lerp } from '../../core/noise.js';
-import { inView } from '../../world/props-batch.js';
+import { inView } from '../../world/props-batch.js'; import { shorten } from '../../world/coarse.js';
 import { KIT } from '../enemy-models.js';
 const { surf, lathe, ball, ringZ, tube, crv, T, RX, RY, RZ, S, X, TAU, sat, mix } = KIT, sin = Math.sin, cos = Math.cos;
 export const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = v3(0, 1, 0), WHITE = new THREE.Color(1, .95, .86);
@@ -18,7 +18,7 @@ class Parts {
     for (let i = 0; i < N; i++) { A.fromArray(g.p, i * 3).applyMatrix4(m); D.p.push(A.x, A.y, A.z); A.fromArray(g.n, i * 3).applyMatrix3(nm).normalize(); D.n.push(A.x, A.y, A.z); D.uv.push(g.uv[i * 2], g.uv[i * 2 + 1]); D.b.push(bone, mat, o.al ?? g.uv[i * 2 + 1], ph); }
     for (let i = 0; i < g.idx.length; i += 3) flip ? D.i.push(base + g.idx[i], base + g.idx[i + 2], base + g.idx[i + 1]) : D.i.push(base + g.idx[i], base + g.idx[i + 1], base + g.idx[i + 2]); return this;
   }
-  geo(D) { if (!D.p.length) return null; const g = new THREE.BufferGeometry(), f = (k, a, n) => g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(a), n)); f('position', D.p, 3); f('normal', D.n, 3); f('uv', D.uv, 2); f('aB', D.b, 4); g.setIndex(D.p.length / 3 > 65535 ? D.i : new THREE.BufferAttribute(new Uint16Array(D.i), 1)); return g; }
+  geo(D) { if (!D.p.length) return null; const g = new THREE.BufferGeometry(), f = (k, a, n) => g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(a), n)); f('position', D.p, 3); f('normal', D.n, 3); f('uv', D.uv, 2); f('aB', D.b, 4); g.userData.parts = ['aB', 1]; g.setIndex(D.p.length / 3 > 65535 ? D.i : new THREE.BufferAttribute(new Uint16Array(D.i), 1)); return g; }
 }
 const VERT = 'mat4 bn=uB[int(aB.x+.5)]; pos=(bn*vec4(position,1.)).xyz; mat3 b3=mat3(bn); nrm=b3*(normal/max(vec3(dot(b3[0],b3[0]),dot(b3[1],b3[1]),dot(b3[2],b3[2])),vec3(1e-9))); vB=aB;';
 // uFx: lit 0..1+, flash, wear 0..1, formed 0..1 · uPip: which detent, how many, beam on the glass, spare
@@ -110,7 +110,7 @@ const MAKE = {
   }
 };
 const shapes = {}, spare = {}; let scenes = null;
-const bodyOf = k => shapes[k] ||= (() => { const M = MAKE[k](); return { solid: M.geo(M.solid), clear: M.geo(M.clear) }; })();
+const bodyOf = k => shapes[k] ||= (() => { const M = MAKE[k](); const g = { solid: M.geo(M.solid), clear: M.geo(M.clear) }; for (const q of [g.solid, g.clear]) if (q) { q.computeBoundingSphere(); shorten(q, [q.boundingSphere.radius * .012, q.boundingSphere.radius * .035]); } return g; })();
 // A body on loan from the store: the same few meshes serve every level
 export class Rig {
   constructor(G, kind) {
@@ -120,7 +120,7 @@ export class Rig {
   }
   static take(G, kind) { const L = spare[kind] ||= []; const r = L.pop() || new Rig(G, kind); r.fx.set(0, 0, 0, 1); r.pip.set(0, 0, 0, 0); r.free = false; r.meshes.forEach((m, i) => { m.visible = false; r.homes[i].add(m); }); return r; }
   // where: middle and reach of the whole body, so it is only drawn when it can be seen
-  show(at, rad, on = true) { this.at.copy(at); this.rad = rad; this.on = on; const v = on && at.distanceTo(this.G.gfx.camera.position) < 230 + rad && inView(at, rad + 6); for (const m of this.meshes) m.visible = v; return v; }
+  show(at, rad, on = true) { this.at.copy(at); this.rad = rad; this.on = on; const v = on && at.distanceTo(this.G.gfx.camera.position) < 230 + rad && inView(at, rad + 6); if (v) { const low = this.G.gfx.quality === 'low', far = at.distanceTo(this.G.gfx.camera.position) / rad * (low ? 1 : .4); for (const m of this.meshes) { const L = m.geometry.userData.lists; if (L) { const w = L[Math.min(L.length - 1, (low ? 1 : 0) + (far > 6 ? 1 : 0))]; m.geometry.setDrawRange(w.from, w.n); } } } for (const m of this.meshes) m.visible = v; return v; }
   give() { if (this.free) return; this.free = true; this.meshes.forEach((m, i) => { m.visible = false; this.homes[i].remove(m); }); spare[this.kind].push(this); }
   set(i, pos, quat, s = 1) { this.bones[i].compose(pos, quat, typeof s === 'number' ? C.setScalar(s) : s); return this; }
   // a bone that hangs from another: root is a world matrix already set

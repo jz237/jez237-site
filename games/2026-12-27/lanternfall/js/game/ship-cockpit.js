@@ -2,6 +2,7 @@
 import * as THREE from '../../vendor/three.module.min.js';
 import { clamp, damp, lerp } from '../core/noise.js';
 import { Kit, MAT, V3, curve } from './ship-kit.js';
+import { shorten } from '../world/coarse.js';
 import { rigUniforms, hullMaterial, canopyMaterial, domeMaterial } from './ship-mat.js';
 const P = { dash: 0, gunL: 1, gunR: 2, ball: 3, nSpeed: 4, nHull: 5, nLight: 6, bead: 7, charm: 8, frame: 9 }, PI = Math.PI, TAU = PI * 2, REF = Math.tan(39 * PI / 180);
 const DIAL = [{ p: V3(-.330, -.588, -.80), r: .047 }, { p: V3(-.170, -.578, -.80), r: .055 }, { p: V3(.170, -.578, -.80), r: .055 }], BALL = { p: V3(0, -.582, -.795), r: .060 }, GLOBE = { p: V3(.330, -.582, -.80), r: .044 }, CHARM = V3(.785, .520, -.675);
@@ -58,7 +59,8 @@ export class Cockpit {
     this.body = new THREE.Mesh(build(), this.mat); this.g = { uAsp: { value: 1.78 }, uWet: { value: 0 }, uFrost: { value: 0 }, uSoot: { value: 0 }, uDust: { value: 1 }, uFlow: { value: 0 }, uFlash: { value: 0 }, uCrack: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) } }; this.glass = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), canopyMaterial(gfx, this.g)); this.glass.position.z = -.93; this.glass.renderOrder = -5; this.dome = new THREE.Mesh(buildDomes(), domeMaterial(gfx)); this.dome.renderOrder = 40; for (const m of [this.body, this.glass, this.dome]) m.frustumCulled = false; this.dome.matrixAutoUpdate = false;
     this.group.add(this.body); this.fgroup.add(this.dome); this.gg = new THREE.Group(); this.gg.add(this.glass); gfx.gScene.add(this.group); gfx.fScene.add(this.fgroup, this.gg); this.lag = V3(); this.lagV = V3(); this.sway = V3(); this.ch = { x: 0, z: 0, vx: 0, vz: 0 }; this.nd = [0, 0, 0]; this.gun = [0, 0]; this.charge = [0, 0]; this.side = 0; this.wet = 0; this.rise = 0; this.bead = V3(0, 0, -1); this.rattle = 0; this.reset(); this.show(false);
   }
-  show(on) { this.group.visible = this.fgroup.visible = this.gg.visible = on; }
+  // On low the brass is cut from fewer facets
+  show(on) { if (on) { const g = this.body.geometry, L = this.lists ??= shorten(g, [.004, .008]) || [], w = L[this.G.gfx.quality === 'low' ? L.length - 1 : 0]; if (w && this.worn !== w) { this.worn = w; g.setDrawRange(w.from, w.n); } } this.group.visible = this.fgroup.visible = this.gg.visible = on; }
   reset() { for (const c of this.g.uCrack.value) c.z = 0; this.wet = 0; this.rise = 0; this.air = this.G.level?.spec.air || AIR[this.G.level?.id] || AIR.geode; this.stars = 0; this.rattle = 0; this.gun[0] = this.gun[1] = 0; }
   load(level) { this.reset(); this.air = level.spec.air || AIR[level.id] || AIR.geode; const g = this.g; g.uFrost.value = this.air[1]; g.uSoot.value = this.air[2]; g.uDust.value = this.air[3]; this.u.uFrost.value = this.air[1] * .55; }
   fire(side, k = 1) { for (let i = 0; i < 2; i++) if (side === 0 || (side < 0) === (i === 0)) { this.gun[i] = Math.min(1, this.gun[i] + k); this.charge[i] = 1; } }

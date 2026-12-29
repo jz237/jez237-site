@@ -1,10 +1,15 @@
-// Weapons: the Lantern throws light. Four primaries, four alternates, and the pool of hot shots the choir throws back.
+// Weapons: the Lantern throws light. Ten lamps, ten heavies, and the pool of hot shots the choir throws back.
 // Everything that glows is drawn in immediate mode: each frame the pools are emptied and refilled, so nothing can leak.
 import * as THREE from '../../vendor/three.module.min.js';
 import { clamp, damp, lerp, smooth } from '../core/noise.js';
 import * as ARMS_A from './arms-primary.js';
 import * as ARMS_B from './arms-alt.js';
+import * as ARMS_C from './arms-far.js';
+import * as FRIEND from './friend.js';
 import { createTempers } from './tempers.js';
+import { wear } from '../ui/glasses.js';
+import { createNoise } from './noise.js';
+import { inView } from '../world/props-batch.js';
 const TAU = Math.PI * 2, rnd = Math.random, v3 = () => new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), FWD = new THREE.Vector3(0, 0, -1);
 const A = v3(), B = v3(), C = v3(), D = v3(), E = v3(), N = v3(), NP = v3(), TP = v3(), TV = v3(), AIM = v3(), M = v3(), U = v3(), W2 = v3(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), M4 = new THREE.Matrix4(), S3 = v3(), ZERO = v3();
 const col = (r, g, b) => new THREE.Color(r, g, b), WHITE = col(1, 1, 1), HOT = col(1, .82, .55), EMBER = col(1, .42, .12);
@@ -28,7 +33,7 @@ const HEAD = 'uniform float uFogD; vec3 hue(float x){return sat3(abs(fract(x*.8+
 // Glow: a light capsule between two points (or a round sprite when they coincide), always facing the eye
 export const GLOW = { bolt: 0, orb: 1, needle: 2, star: 3, soft: 4, flame: 5, spot: 6, ring: 7, wisp: 8 };
 const glowMaterial = gfx => gfx.fxMaterial({
-  name: 'light', attributes: 'in vec4 iA,iB,iC,iD;', varyings: 'vec4 vL;vec4 vC;vec4 vD;', head: HEAD,
+  name: 'light', ink: .6, attributes: 'in vec4 iA,iB,iC,iD;', varyings: 'vec4 vL;vec4 vC;vec4 vD;', head: HEAD,
   vertex: /* glsl */`vec3 a=iA.xyz,b=iB.xyz,d=b-a,m=(a+b)*.5; float hw=max(iA.w,distance(uEye,m)*.0055*step(1e-4,iA.w)); vec3 e=position.x<0.?a:b,to=normalize(uEye-e),tm=normalize(uEye-m); vec3 sd=cross(uEye-a,d); float l=length(sd);
 sd=l>1e-4?sd/l:normalize(cross(to,vec3(.013,1.,.017))); vec3 ax=cross(sd,to); float pl=length(d-tm*dot(d,tm)); pos=e+(ax*position.x+sd*position.y)*hw; vL=vec4(position.x<0.?-hw:pl+hw,position.y*hw,pl,hw); vC=iC; vD=vec4(iD.xyz,iB.w);`,
   fragment: /* glsl */`
@@ -43,7 +48,7 @@ else if(K==5){float n=vnoise(vec3(vL.x*2.6+uTime*22.+sd*9.,q.y*2.,sd*40.));float
 else if(K==6){float n=vnoise(vec3(q*4.+sd*10.,uTime*14.));float s=exp(-abs(q.y)*34.)*pow(max(1.-abs(q.x),0.),2.5);c.rgb=(mix(C,vec3(1.),exp(-d*9.))*(exp(-d*d*38.)*7.+pow(e,3.)*(.5+1.1*n))+C*s*1.3)*k;}
 else if(K==7){float r=.92*sqrt(age),f=1.-age;c.rgb=C*(exp(-pow((d-r)/(.02+.07*f),2.))*3.+.35*smoothstep(r,0.,d)*f)*f*f*k;}
 else{float n=vnoise(vec3(vL.x*1.7-uTime*2.4,vL.y*1.7,uTime*1.3+sd*30.)),dd=d+(n-.5)*.35*(1.-t*t);float b=max(1.-dd,0.);float br=.8+.2*sin(uTime*3.+sd*40.);c.rgb=(C*(b*b*1.1+pow(b,5.)*3.)+vec3(1.)*smoothstep(.75,1.,b)*7.*t*t)*mix(.08,1.,t*t)*k*br;}
-c*=(K==1||K==2)?soft(.35):soft(min(w*.6,1.2)); c.rgb*=exp(-vDepth*uFogD*((K==1||K==2)?.25:.55));`
+if(K>2)rimInk*=K==5?.6:.3; c*=(K==1||K==2)?soft(.35):soft(min(w*.6,1.2)); c.rgb*=exp(-vDepth*uFogD*((K==1||K==2)?.25:.55));`
 });
 class Glow extends Pool {
   constructor(G, mat, cap, order) { super(G, quad(), mat, cap, [['iA', 4], ['iB', 4], ['iC', 4], ['iD', 4]], G.gfx.fScene, order); }
@@ -54,7 +59,7 @@ class Glow extends Pool {
 // Ribbons: beams, lightning, hoops and shafts of light
 export const RIB = { prism: 0, auger: 1, arc: 2, hoop: 3, shaft: 4, ray: 5, orbit: 6 };
 const ribbonMaterial = gfx => gfx.fxMaterial({
-  name: 'beam', attributes: 'in vec4 iA,iB,iC,iD;', varyings: 'vec4 vL;vec4 vC;vec4 vD;', head: HEAD,
+  name: 'beam', ink: .6, attributes: 'in vec4 iA,iB,iC,iD;', varyings: 'vec4 vL;vec4 vC;vec4 vD;', head: HEAD,
   vertexHead: /* glsl */`
 vec3 kink(float s,float sd){float i=floor(s);return mix(h33(vec3(i,sd,sd*1.7+3.)),h33(vec3(i+1.,sd,sd*1.7+3.)),fract(s))*2.-1.;}
 vec3 path(float t){if(iB.w>2.5&&iB.w<3.5||iB.w>5.5){vec3 n=iB.xyz,u=normalize(cross(n,abs(n.y)<.9?vec3(0,1,0):vec3(1,0,0))),v=cross(n,u);float a=t*6.2831853+iD.w;return iA.xyz+(u*cos(a)+v*sin(a))*iD.x;}
@@ -133,7 +138,9 @@ s.albedo=mix(s.albedo,T*.40+.02,gs);s.albedo*=1.-gl*.8;s.metal*=1.-gs;s.rough=mi
 float edge=pow(1.-f,3.);s.emissive=T*vT.a*(gl*(2.1+2.*f)+gs*(.16+1.1*edge+.4*pow(f,5.)))+mix(T,vec3(1.),.5)*gl*vT.a*pow(f,8.)*1.1; s.emissive+=T*edge*.12*(1.-gl);`
 });
 export class Models extends Pool {
-  constructor(G, geo, cap) { super(G, geo, modelMaterial(G.gfx), cap, [['iP', 4], ['iQ', 4], ['iT', 4]], G.gfx.gScene); }
+  constructor(G, geo, cap) { super(G, geo, modelMaterial(G.gfx), cap, [['iP', 4], ['iQ', 4], ['iT', 4]], G.gfx.gScene); geo.computeBoundingSphere(); this.r = geo.boundingSphere.center.length() + geo.boundingSphere.radius; this.all = this.d; this.d = this.all.map(a => new Float32Array(a.length)); }
+  // Only what the camera can see goes to the card. Worked out anew for every picture, for in photo mode the camera moves while everything else stands still
+  flush() { const S = this.d, a = S[0], m = this.n; let n = 0; if (m) { for (let i = 0; i < m; i++) { const o = i * 4; TP.set(a[o], a[o + 1], a[o + 2]); if (!inView(TP, this.r * a[o + 3] + .3)) continue; for (let k = 0; k < 3; k++) for (let j = 0; j < 4; j++) this.all[k][n * 4 + j] = S[k][o + j]; n++; } this.dirty = true; } this.n = n; this.d = this.all; super.flush(); this.d = S; this.n = m; }
   put(p, q, s, c, k = 1) { if (this.n >= this.cap) return; const i = this.n++ * 4, [a, b, e] = this.d; a[i] = p.x; a[i + 1] = p.y; a[i + 2] = p.z; a[i + 3] = s; b[i] = q.x; b[i + 1] = q.y; b[i + 2] = q.z; b[i + 3] = q.w; e[i] = c.r; e[i + 1] = c.g; e[i + 2] = c.b; e[i + 3] = k; }
 }
 const cone = (r, h, n = 6) => flat(new THREE.ConeGeometry(r, h, n)), torus = (R, r, a = 6, b = 28) => new THREE.TorusGeometry(R, r, a, b), ico = (r, d = 0) => flat(new THREE.IcosahedronGeometry(r, d)), box = (x, y, z) => new THREE.BoxGeometry(x, y, z), cyl = (a, b, h, n = 8) => new THREE.CylinderGeometry(a, b, h, n), H = Math.PI / 2;
@@ -151,13 +158,13 @@ const PRIMARY = [
 const ALTS = [
   { id: 'darts', name: 'Darts', short: 'DRT', color: col(.52, 1, .86), start: 6, max: 12, wait: .85 }, { id: 'nova', name: 'Nova', short: 'NOV', color: col(1, .47, .14), start: 2, max: 6, wait: 1.1 },
   { id: 'singularity', name: 'Singularity', short: 'SNG', color: col(.66, .36, 1), start: 2, max: 4, wait: 1.4 }, { id: 'lamp', name: 'Glow-lamp', short: 'LMP', color: col(1, .8, .5), start: 12, max: 12, wait: .35 }];
-PRIMARY.push(...ARMS_A.defs); ALTS.push(...ARMS_B.defs);
+PRIMARY.push(...ARMS_A.defs, ...ARMS_C.lamps); ALTS.push(...ARMS_B.defs, ...ARMS_C.heavies, ...FRIEND.heavies);
 const LAMPS = { geode: col(1, .66, .30), nave: col(1, .58, .28), kiln: col(.42, .82, 1), rime: col(1, .60, .28), heart: col(.56, .84, 1) };
 const THREAT = { geode: col(1, .30, .06), nave: col(1, .16, .22), kiln: col(1, .07, .52), rime: col(1, .15, .16), heart: col(.40, 1, .32) };
 const KINDS = { orb: 0, note: 0, needle: 1, bolt: 1, lance: 1, 'ring-wave': 2, ring: 2, wave: 2, mine: 3 }, MAXSHOT = 300;
 
 export function createWeapons(G) {
-  let counted = false;
+  let counted = false; const noise = G.noise = createNoise(G);
   const gfx = G.gfx, P = G.player, glowMat = glowMaterial(gfx), glow = new Glow(G, glowMat, 900, 7), hot = new Glow(G, glowMat, MAXSHOT + 60, 8), rib = new Ribbons(G, 160), core = new Cores(G, 440), shell = new Shells(G, 10), disc = new Discs(G, 3);
   const mDart = new Models(G, shapes.dart(), 48), mNova = new Models(G, shapes.nova(), 6), mLamp = new Models(G, shapes.lamp(), 16), mMine = new Models(G, shapes.mine(), 40), pools = [glow, hot, rib, core, shell, disc, mDart, mNova, mLamp, mMine];
   const list = PRIMARY.map(w => ({ ...w, css: '#' + w.color.getHexString(THREE.SRGBColorSpace), unlocked: false })), alts = ALTS.map(w => ({ ...w, css: '#' + w.color.getHexString(THREE.SRGBColorSpace), ammo: 0, unlocked: false }));
@@ -178,11 +185,11 @@ export function createWeapons(G) {
   function props(o, d, len, r = .25, gap = 1.3) { if (!G.colliders.length) return -1; const n = Math.max(1, Math.ceil(len / gap)); for (let i = 1; i <= n; i++) { const s = len * i / n; TP.copy(o).addScaledVector(d, s); NP.copy(TP); TV.copy(d); G.solid(TP, r, TV); if (TP.distanceToSquared(NP) > 1e-5) { NP.subVectors(TP, NP).normalize(); return Math.max(0, s - gap * .5); } } return -1; }
   function strike(t, amount, point, dir, kind, quiet) {
     amount *= G.mods.dmg(kind);
-    const res = t.hit(amount, point, dir, kind) || 'hurt', st = G.director.stats; if (st && (kind === 'pulse' || (!counted && (kind === 'prism' || kind === 'auger' || kind === 'arc')))) { st.hits++; counted = true; } /* a beam scores one hit a tick, however many it touches */ const h = W.lastHit; h.t = G.time; h.result = res; h.amount = amount; h.pos.copy(point);
+    const res = t.hit(amount, point, dir, kind) || 'hurt', st = G.director.stats; if (st && (kind === 'pulse' || (!counted && (kind === 'prism' || kind === 'auger' || kind === 'arc')))) { st.hits++; counted = true; } /* a beam scores one hit a tick, however many it touches */ noise.make('hit', point); const h = W.lastHit; h.t = G.time; h.result = res; h.amount = amount; h.pos.copy(point);
     if (hitSndT <= 0 && !quiet) { hitSndT = .05; G.audio.play(res === 'dead' ? 'kill' : res === 'armor' || res === 'absorb' ? 'armor' : 'hit', { pos: point, gain: res === 'dead' ? .9 : .55, rate: .92 + rnd() * .16 }); } return res;
   }
   // Everything within R takes damage, less with distance
-  function splash(p, R, amount, kind, inner = 0) { for (const t of [...G.targets]) { if (!t.alive) continue; const d = p.distanceTo(t.pos) - t.radius; if (d > R) continue; const k = 1 - clamp((d - inner) / (R - inner)) * .85; C.subVectors(t.pos, p).normalize(); D.copy(t.pos).addScaledVector(C, -t.radius * .8); strike(t, amount * k, D, C, kind); t.push?.(C.multiplyScalar(26 * k * Math.min(1, amount / 60))); } }
+  function splash(p, R, amount, kind, inner = 0) { const loud = clamp(amount / 540, .05, .5); noise.make('blast', p, loud, 45 + 130 * loud); for (const t of [...G.targets]) { if (!t.alive) continue; const d = p.distanceTo(t.pos) - t.radius; if (d > R) continue; const k = 1 - clamp((d - inner) / (R - inner)) * .85; C.subVectors(t.pos, p).normalize(); D.copy(t.pos).addScaledVector(C, -t.radius * .8); strike(t, amount * k, D, C, kind); t.push?.(C.multiplyScalar(26 * k * Math.min(1, amount / 60))); } }
   // A flash sprite that lives a moment. `local` ones ride with the ship
   function spark(kind, pos, color, w, life, k = 1, local = false) { const s = sparks[sparkI++ % sparks.length]; s.kind = kind; s.pos.copy(pos); s.color.copy(color); s.w = w; s.life = life; s.k = k * (kind === GLOW.star ? calm() : 1); s.age = 0; s.seed = rnd(); s.local = local; return s; }
   // Leaves a cooling mark on the rock by borrowing one of the terrain's heat scars
@@ -194,7 +201,7 @@ export function createWeapons(G) {
     let d = P.aim(260); W.aimTarget = sweep(P.pos, P.fwd, d, .1); if (hitT) d = Math.max(hitD + hitT.radius * .4, 4); AIM.copy(P.pos).addScaledVector(P.fwd, Math.max(d, 7));
     if (!hitT && !G.demo && (G.input.device === 'pad' || G.input.touch.active)) { let best = null, ba = .0265; for (const t of G.targets) { if (!t.alive) continue; A.subVectors(t.pos, P.pos); const L = A.length(); if (L > 140 || L < 2) continue; const an = Math.acos(clamp(A.dot(P.fwd) / L, -1, 1)) - Math.atan(t.radius / L); if (an < ba) { ba = an; best = t; B.copy(A); } } if (best && G.world.clear(P.pos, best.pos, .1)) { const s = B.dot(P.fwd); C.copy(P.pos).addScaledVector(P.fwd, s).sub(best.pos); C.setLength(Math.min(C.length(), best.radius * .55)); AIM.copy(best.pos).add(C); W.aimTarget = best; } }
   }
-  function hitRock(p, n, power, kind = 'rock') { G.fx.impact(p, n, kind, power); }
+  function hitRock(p, n, power, kind = 'rock') { noise.make('hit', p); G.fx.impact(p, n, kind, power); }
   function liquid(p0y, p, dy) { const L = G.level.liquid; if (!L) return false; if ((p0y - L.y) * (p.y - L.y) < 0 && Math.abs(dy) > .001) { E.set(p.x, L.y, p.z); G.fx.impact(E, Y, 'liquid', .4); return L.kind === 'melt'; } return false; }
 
   // ---- PULSE ----
@@ -347,24 +354,32 @@ export function createWeapons(G) {
   // {pos, dir, speed, damage, color, size, homing (rad/s), life, kind, from, gravity, carve, grow}
   W.enemyShot = o => {
     if (nShot >= MAXSHOT) return null; const s = shots[nShot++]; s.kind = typeof o.kind === 'number' ? o.kind : KINDS[o.kind] ?? 0; s.pos.copy(o.pos); s.home.copy(o.pos); s.dir.copy(o.dir).normalize(); s.speed = o.speed ?? 38; s.vel.copy(s.dir).multiplyScalar(s.speed); s.dmg = o.damage ?? 8; const c = o.color; if (c?.isColor || c?.r !== undefined) s.color.setRGB(c.r, c.g, c.b); else if (Array.isArray(c)) s.color.setRGB(...c); else if (c !== undefined && c !== null) s.color.set(c); else s.color.copy(W.threatColor); const mx = Math.max(s.color.r, s.color.g, s.color.b, 1e-3); s.color.multiplyScalar(1 / mx); if (c && !o.raw) s.color.lerp(W.threatColor, .62); // every hot shot shares one alarm colour, tinted by who sent it
-    s.size = o.size ?? (s.kind === 2 ? 2 : s.kind === 1 ? .34 : s.kind === 3 ? .8 : .45); s.homing = o.homing || 0; s.life = o.life ?? (s.kind === 3 ? 22 : 6); s.age = 0; s.from = o.from || null; s.gravity = o.gravity || 0; s.carve = o.carve || 0; s.grow = o.grow ?? 4.5; s.seed = rnd(); s.near = 99; s.whoosh = false; s.fuse = 0; s.hitDone = false; s.R = s.size; s.prev = 0; s.hp = 14; s.q = s.kind === 3 ? new THREE.Quaternion().setFromAxisAngle(A.set(rnd() - .5, rnd() - .5, rnd() - .5).normalize(), rnd() * 6) : null;
+    s.size = o.size ?? (s.kind === 2 ? 2 : s.kind === 1 ? .34 : s.kind === 3 ? .8 : .45); s.homing = o.homing || 0; s.life = o.life ?? (s.kind === 3 ? 22 : 6); s.age = 0; s.from = o.from || null; s.friend = !!o.friend; s.gravity = o.gravity || 0; s.carve = o.carve || 0; s.grow = o.grow ?? 4.5; s.seed = rnd(); s.near = 99; s.whoosh = false; s.fuse = 0; s.hitDone = false; s.R = s.size; s.prev = 0; s.hp = 14; s.q = s.kind === 3 ? new THREE.Quaternion().setFromAxisAngle(A.set(rnd() - .5, rnd() - .5, rnd() - .5).normalize(), rnd() * 6) : null;
     if (s.kind === 3) { const t = s.target = { pos: s.pos, radius: s.size * 1.1, alive: true, kind: 'mine', hit: n => { s.hp -= n; if (s.hp <= 0 && t.alive) { t.alive = false; s.fuse = 1e-3; return 'dead'; } return 'hurt'; }, push: v => s.vel.add(v) }; G.targets.push(t); } else s.target = null; return s;
   };
   function drop(i) { const s = shots[i]; if (s.target) { s.target.alive = false; const k = G.targets.indexOf(s.target); if (k >= 0) G.targets.splice(k, 1); s.target = null; } s.from = null; nShot--; shots[i] = shots[nShot]; shots[nShot] = s; }
   function wipeShots(p, R) { for (let i = nShot - 1; i >= 0; i--) { const s = shots[i]; if (s.pos.distanceTo(p) < R) { spark(GLOW.star, s.pos, s.color, 1.6, .2); if (s.kind === 3) blowMine(s); drop(i); } } }
   W.clearShots = () => { while (nShot) drop(nShot - 1); };
   W.shotCount = () => nShot; W.shots = shots;
-  function blowMine(s) { G.fx.explode(s.pos, { size: 5.5, color: s.color, heat: .8, smoke: .5, debris: 6, light: .7 }); spark(GLOW.star, s.pos, s.color, 7, .25, 1.2); blooms.push({ pos: s.pos.clone(), age: 0, life: .4, r: 8, c: s.color.clone(), k: 1.6 }); G.audio.play('explode-m', { pos: s.pos }); const d = s.pos.distanceTo(P.pos); if (d < 9) P.hurt(s.dmg * (1 - d / 11), s.pos, 'mine'); }
+  function blowMine(s) { noise.make('blast', s.pos, .3, 85); G.fx.explode(s.pos, { size: 5.5, color: s.color, heat: .8, smoke: .5, debris: 6, light: .7 }); spark(GLOW.star, s.pos, s.color, 7, .25, 1.2); blooms.push({ pos: s.pos.clone(), age: 0, life: .4, r: 8, c: s.color.clone(), k: 1.6 }); G.audio.play('explode-m', { pos: s.pos }); if (s.friend) { splash(s.pos, 9, s.dmg, 'kin'); return; } const d = s.pos.distanceTo(P.pos); if (d < 9) P.hurt(s.dmg * (1 - d / 11), s.pos, 'mine'); }
   function hitPlayer(s) { const f = s.from?.pos || (s.from?.isVector3 ? s.from : s.home); P.hurt(s.dmg, f, 'shot'); A.copy(s.vel).normalize(); P.kick.addScaledVector(A, .16); P.vel.addScaledVector(A, 3.5); B.copy(P.pos).addScaledVector(A, -2.2); G.fx.burst(B, s.color, 12, 16); G.fx.flash?.(B, s.color, 160, 16, .18); spark(GLOW.star, B, s.color, 2.6, .16); }
+  // Shots of a machine that sings with the ship (s.friend) pass the ship by and strike the choir and its warden instead
+  const isFoe = t => t.alive && !t.friend && (t.boss || t.T);
+  function hitFoe(s, d, step) {
+    for (const t of G.targets) if (isFoe(t)) { C.subVectors(t.pos, s.pos); const b = C.dot(d), r2 = C.lengthSq(), cl = clamp(b, 0, step);
+      if (s.kind === 2) { if (s.hitDone || b < -t.radius || b > step + t.radius || Math.abs(Math.sqrt(Math.max(0, r2 - b * b)) - s.R) > 1.15 + t.radius) continue; s.hitDone = true; strike(t, s.dmg, C.copy(t.pos), d, 'kin'); return false; }
+      if (r2 - 2 * b * cl + cl * cl > (t.radius + .3 + s.size * .55) ** 2) continue; s.pos.addScaledVector(d, cl); strike(t, s.dmg, s.pos, d, 'kin'); spark(GLOW.star, s.pos, s.color, 2.2, .14); return true; }
+    return false;
+  }
   function stepShots(dt) {
-    let lit = 0; const frame = gfx.frame, alive = P.alive && G.state === 'play'; whooshT -= dt; for (let i = nShot - 1; i >= 0; i--) {
-      const s = shots[i]; s.age += dt; s.life -= dt; let dead = s.life <= 0;
+    let lit = 0; const frame = gfx.frame, here = P.alive && G.state === 'play'; whooshT -= dt; for (let i = nShot - 1; i >= 0; i--) {
+      const s = shots[i], alive = here && !s.friend; s.age += dt; s.life -= dt; let dead = s.life <= 0;
       if (dt > 0) {
         A.subVectors(P.pos, s.pos); const dist = A.length();
         if (s.kind === 3) { // mines hang, listen, and go off
-          s.vel.multiplyScalar(Math.exp(-1.5 * dt)); s.vel.y += Math.sin(s.age * 1.7 + s.seed * 9) * dt * .8; s.pos.addScaledVector(s.vel, dt); const d = G.world.collide(s.pos, s.size * 1.2, N); if (d > 0) s.vel.reflect(N).multiplyScalar(.5); G.solid(s.pos, s.size, s.vel); if (alive && s.age > .6 && !s.fuse && dist < 7.5) { s.fuse = .55; G.audio.play('enemy-mine', { pos: s.pos }); } if (s.fuse && (s.fuse -= dt) <= 0) { blowMine(s); drop(i); continue; } if (dead) { blowMine(s); drop(i); continue; }
+          s.vel.multiplyScalar(Math.exp(-1.5 * dt)); s.vel.y += Math.sin(s.age * 1.7 + s.seed * 9) * dt * .8; if (s.friend && s.age > .6 && !s.fuse && G.targets.some(t => isFoe(t) && t.pos.distanceTo(s.pos) < 6 + t.radius)) s.fuse = .55; s.pos.addScaledVector(s.vel, dt); const d = G.world.collide(s.pos, s.size * 1.2, N); if (d > 0) s.vel.reflect(N).multiplyScalar(.5); G.solid(s.pos, s.size, s.vel); if (alive && s.age > .6 && !s.fuse && dist < 7.5) { s.fuse = .55; G.audio.play('enemy-mine', { pos: s.pos }); } if (s.fuse && (s.fuse -= dt) <= 0) { blowMine(s); drop(i); continue; } if (dead) { blowMine(s); drop(i); continue; }
         } else {
-          if (s.homing && alive && s.age < 5) { D.copy(s.vel).normalize(); A.divideScalar(dist || 1); const an = Math.acos(clamp(D.dot(A), -1, 1)); if (an > .002 && an < 2) { D.lerp(A, Math.min(1, s.homing * dt / an)).normalize(); s.vel.copy(D).multiplyScalar(s.speed); } A.multiplyScalar(dist); } if (s.gravity) s.vel.y -= s.gravity * dt; const sp = s.vel.length(), step = sp * dt; D.copy(s.vel).divideScalar(sp || 1); s.dir.copy(D);
+          if (s.homing && alive && s.age < 5) { D.copy(s.vel).normalize(); A.divideScalar(dist || 1); const an = Math.acos(clamp(D.dot(A), -1, 1)); if (an > .002 && an < 2) { D.lerp(A, Math.min(1, s.homing * dt / an)).normalize(); s.vel.copy(D).multiplyScalar(s.speed); } A.multiplyScalar(dist); } if (s.gravity) s.vel.y -= s.gravity * dt; const sp = s.vel.length(), step = sp * dt; D.copy(s.vel).divideScalar(sp || 1); s.dir.copy(D); if (s.friend && hitFoe(s, D, step)) { drop(i); continue; }
           if (s.kind === 2) { // a hoop of sound: fly through the middle, or well outside it
             s.R += s.grow * dt; const z0 = -A.dot(D), z1 = z0 + step; if (alive && z0 < .9 && z1 > -.9 && !s.hitDone) { const rho = Math.sqrt(Math.max(0, dist * dist - z0 * z0)); if (Math.abs(rho - s.R) < 1.15 + P.radius * .3) { s.hitDone = true; hitPlayer(s); } else if (rho < s.R && !s.whoosh && z1 > 0) { s.whoosh = true; G.audio.play('boost', { gain: .34, rate: 1.7 }); } } s.pos.addScaledVector(D, step); if (G.world.sd(s.pos.x, s.pos.y, s.pos.z) < .3) dead = true; 
           } else {
@@ -389,26 +404,32 @@ export function createWeapons(G) {
 
   // ---------------------------------------------------------------- choosing and firing
   W.current = () => list[W.primary]; W.currentAlt = () => alts[W.secondary];
-  W.select = id => { let i = list.findIndex(w => w.id === id); if (i >= 0) { if (!list[i].unlocked) return false; if (i !== W.primary) { W.primary = i; dry = false; hush(); G.audio.play('switch'); G.events.emit('weapon', { id }); } return true; } i = alts.findIndex(w => w.id === id); if (i < 0 || !alts[i].unlocked) return false; if (i !== W.secondary) { W.secondary = i; G.audio.play('switch', { rate: .85 }); G.events.emit('weapon', { id, alt: true }); } return true; };
+  W.select = id => { let i = list.findIndex(w => w.id === id); if (i >= 0) { if (!list[i].unlocked) return false; if (!G.demo) hand()[slotOf(list, i)] = id; if (i !== W.primary) { W.primary = i; dry = false; hush(); G.audio.play('switch'); G.events.emit('weapon', { id }); } return true; } i = alts.findIndex(w => w.id === id); if (i < 0 || !alts[i].unlocked) return false; if (!G.demo) hand()[slotOf(alts, i)] = id; if (i !== W.secondary) { W.secondary = i; G.audio.play('switch', { rate: .85 }); G.events.emit('weapon', { id, alt: true }); } return true; };
   const cycle = (arr, at, d) => { for (let i = 1; i <= arr.length; i++) { const k = (at + d * i + arr.length * 4) % arr.length; if (arr[k].unlocked) return arr[k].id; } return arr[at].id; };
+  // Three to a number, and each number remembers which of its own was last in hand (in the save: 'w1' or 's3' -> weapon id)
+  const KEYS = 4, hand = () => G.save.progress.hand ||= {}, slotOf = (arr, i) => (arr === alts ? 's' : 'w') + (i % KEYS + 1);
+  // The next one on the same number that is aboard, or null
+  W.mate = (arr, at) => { for (let i = at + KEYS; i !== at; i += KEYS) { if (i >= arr.length) { i = at % KEYS; if (i === at) break; } if (arr[i].unlocked) return arr[i]; } return null; };
+  // Where a weapon is found: { key: 'w1'..'w4' or 's1'..'s4', place: 0..2, of: how many of that number are aboard }
+  W.slot = id => { let arr = list, i = arr.findIndex(w => w.id === id); if (i < 0) { arr = alts; i = arr.findIndex(w => w.id === id); } return i < 0 ? null : { key: slotOf(arr, i), place: Math.floor(i / KEYS), of: arr.reduce((n, w, j) => n + (j % KEYS === i % KEYS && w.unlocked ? 1 : 0), 0) }; };
   W.next = (d = 1) => W.select(cycle(list, W.primary, d)); W.nextAlt = (d = 1) => W.select(cycle(alts, W.secondary, d));
   const byId = id => { const k = id === 'dart' ? 'darts' : id; return list.find(w => w.id === k) || alts.find(w => w.id === k); };
   // quiet = already owned (loading a level): no fanfare, no switching
-  W.unlock = (id, quiet) => { const w = byId(id); if (!w) return false; const fresh = !w.unlocked; w.unlocked = true; if (w.max && fresh) w.ammo = Math.max(w.ammo, w.start); if (!quiet) { if (w.max && !fresh) W.addAmmo(w.id, 2); W.select(w.id); if (fresh) G.events.emit('unlock', { id: w.id, name: w.name }); } return fresh; };
-  W.addAmmo = (id, n = 1) => { const w = byId(id); if (!w || !w.max || w.id === 'lamp') return 0; const was = w.ammo; if (!w.unlocked) W.unlock(w.id); w.ammo = Math.min(Math.round(w.max * G.mods.get('ammo')), w.ammo + n); return w.ammo - was; };
+  W.unlock = (id, quiet) => { const w = byId(id); if (!w || w.stub) return false; const fresh = !w.unlocked; w.unlocked = true; if (w.max && fresh) w.ammo = Math.max(w.ammo, w.start); if (!quiet) { if (w.max && !fresh) W.addAmmo(w.id, 2); W.select(w.id); if (fresh) G.events.emit('unlock', { id: w.id, name: w.name }); } return fresh; };
+  W.addAmmo = (id, n = 1) => { const w = byId(id); if (!w || !w.max || w.stub || w.id === 'lamp') return 0; const was = w.ammo; if (!w.unlocked) W.unlock(w.id); w.ammo = Math.min(Math.round(w.max * G.mods.get('ammo')), w.ammo + n); return w.ammo - was; };
   W.dropLamp = () => { if (lampT > 0) return; lampT = .35; throwLamp(); };
   W.toggleLamp = on => { W.lampOn = on ?? !W.lampOn; G.audio.play('switch', { rate: W.lampOn ? 1.1 : .8 }); };
   function fireAlt() {
     const w = alts[W.secondary], x = ext[w.id]; if (x && x.ready && !x.ready()) return; if (w.id === 'lamp') { throwLamp(); altT = altWait = w.wait; return; } if (w.ammo < 1) { if (emptyT <= 0) { emptyT = .5; G.audio.play('empty'); } const o = w.id === 'tether' ? -1 : alts.findIndex(q => q.unlocked && q.ammo > 0 && q.id !== 'lamp'); /* the tether winds itself again: wait for it */ if (o >= 0) W.select(alts[o].id); altT = .3; return; }
-    w.ammo--; altT = altWait = w.wait; if (w.id === 'darts') fireDarts(); else if (w.id === 'nova') fireNova(); else if (w.id === 'singularity') fireHole(); else if (x.fire() === false) { w.ammo++; altT = .2; }
+    w.ammo--; altT = altWait = w.wait; const had = w.ammo; if (w.id === 'darts') fireDarts(); else if (w.id === 'nova') fireNova(); else if (w.id === 'singularity') fireHole(); else if (x.fire() === false) { w.ammo++; altT = .2; } if (w.ammo <= had) noise.make('heavy', P.pos);
   }
-  // Each number holds two weapons: press it again for the second voice
-  const pair = (arr, i, now) => { const a = arr[i], b = arr[i + 4], to = now === i && b?.unlocked ? b : a.unlocked ? a : b?.unlocked ? b : null; if (!to || !W.select(to.id)) G.audio.play('empty', { gain: .4 }); };
+  // Press a number: the one last used there, or the first aboard; press it again for the next of its three
+  const pair = (arr, i, now) => { let to = null; if (now % KEYS === i) { to = W.mate(arr, now); if (!to) return; } else { const id = hand()[slotOf(arr, i)]; for (let j = i; j < arr.length; j += KEYS) if (arr[j].unlocked && (!to || arr[j].id === id)) to = arr[j]; } if (!to || !W.select(to.id)) G.audio.play('empty', { gain: .4 }); };
   let held = null; const letGo = dt => { if (held) { const x = held; held = null; x.release?.(dt); } };
   function control(dt) {
     const I = G.input; let fire = false, alt = false; if (G.state !== 'play' || !P.alive || !P.control) { hush(); if (held) { held.cancel?.(); held = null; } return; }
     if (G.demo) { const b = G.bot; fire = b.fire; alt = b.alt; if (b.pick) W.select(b.pick); if (b.pickAlt) { W.select(b.pickAlt); b.pickAlt = null; } }
-    else { fire = I.held('fire'); alt = I.held('alt') && (altT <= 0) || I.pressed('alt'); for (let i = 0; i < 4; i++) { if (I.pressed('w' + (i + 1))) pair(list, i, W.primary); if (I.pressed('s' + (i + 1))) pair(alts, i, W.secondary); } if (I.pressed('next')) W.next(); if (I.pressed('nextAlt')) W.nextAlt(); if (I.wheel) W.next(Math.sign(I.wheel)); if (I.pressed('lamp')) W.toggleLamp(); if (I.pressed('drop')) W.dropLamp(); if (alts[W.secondary].id === 'darts' && kit.T.on('darts')) alt = kit.T.paint(dt, I.held('alt'), I.pressed('alt'), altT <= 0); }
+    else { fire = I.held('fire'); alt = I.held('alt') && (altT <= 0) || I.pressed('alt'); for (let i = 0; i < 4; i++) { if (I.pressed('w' + (i + 1))) pair(list, i, W.primary); if (I.pressed('s' + (i + 1))) pair(alts, i, W.secondary); } if (!G.rack?.hands(I) && I.wheel) W.next(Math.sign(I.wheel)); /* a short press steps on when it is let go, a long one opens the rack (ui/rack.js) */ if (I.pressed('lamp')) W.toggleLamp(); if (I.pressed('drop')) W.dropLamp(); if (alts[W.secondary].id === 'darts' && kit.T.on('darts')) alt = kit.T.paint(dt, I.held('alt'), I.pressed('alt'), altT <= 0); }
     if (dt <= 0) return; findAim(); findLock(dt); if (!G.demo && I.pressed('alt') && novas.length && alts[W.secondary].id === 'nova' && novas[0].age > .2) { novas[0].pop = true; altT = Math.max(altT, .25); } else if (!G.demo && I.pressed('alt') && alts[W.secondary].id === 'singularity' && holes[0]?.out && holes[0].t > .5) { holes[0].t = OPEN; altT = Math.max(altT, .4); } else if (alt && altT <= 0) fireAlt(); // a second press sets a flying nova off
     // beams drink light; when it runs low the pulse takes over until there is some again
     let w = list[W.primary]; if (w.cost && fire) { if (dry && P.light > 9) dry = false; if (!dry && !P.spend(w.cost * dt * G.mods.get('cost'))) { dry = true; G.audio.play('empty'); } if (dry) w = list[0]; } if (!fire) dry = false; W.firing = fire; if (!fire || w.id !== beamOn) { const was = beamOn; hush(); W.firing = fire; if (was === 'auger') augerD = 0; }
@@ -418,9 +439,9 @@ export function createWeapons(G) {
   }
 
   // ---------------------------------------------------------------- frame, load, reset
-  function clearAll() { hush(); held = null; for (const k in ext) ext[k].clear?.(); for (const b of bolts) free.bolt.push(b); bolts.length = 0; while (darts.length) endDart(darts.length - 1, false); queue.length = 0; novas.length = holes.length = blooms.length = W.lamps.length = chain.length = mine.length = 0; W.clearShots(); for (const s of sparks) s.age = 9; W.lockTarget = W.aimTarget = null; W.heat = W.charge = W.lock = 0; carves.fill(-9); W.lastHit.t = -9; }
+  function clearAll() { hush(); noise.clear(); held = null; for (const k in ext) ext[k].clear?.(); for (const b of bolts) free.bolt.push(b); bolts.length = 0; while (darts.length) endDart(darts.length - 1, false); queue.length = 0; novas.length = holes.length = blooms.length = W.lamps.length = chain.length = mine.length = 0; W.clearShots(); for (const s of sparks) s.age = 9; W.lockTarget = W.aimTarget = null; W.heat = W.charge = W.lock = 0; carves.fill(-9); W.lastHit.t = -9; }
   W.update = dt => {
-    if (!list[W.primary].unlocked) W.primary = 0; if (!alts[W.secondary].unlocked) W.secondary = 0; for (const p of pools) p.begin(); altT -= dt; emptyT -= dt; hitSndT -= dt; lampT -= dt; W.charge = clamp(1 - altT / altWait); if (beamOn !== 'auger') W.heat = damp(W.heat, 0, 2.5, dt); control(dt); stepBolts(dt); stepDarts(dt); stepNovas(dt); stepHoles(dt); stepLamps(dt); for (const k in ext) ext[k].step?.(dt); stepShots(dt);
+    if (!list[W.primary].unlocked) W.primary = 0; if (!alts[W.secondary].unlocked) W.secondary = 0; for (const p of pools) p.begin(); altT -= dt; emptyT -= dt; hitSndT -= dt; lampT -= dt; W.charge = clamp(1 - altT / altWait); if (beamOn !== 'auger') W.heat = damp(W.heat, 0, 2.5, dt); const st = G.director.stats, thrown = st?.shots; control(dt); stepBolts(dt); stepDarts(dt); stepNovas(dt); stepHoles(dt); stepLamps(dt); for (const k in ext) ext[k].step?.(dt); if (st && st.shots > thrown) noise.make('shot', P.pos); noise.step(); stepShots(dt);
     for (let i = blooms.length - 1; i >= 0; i--) { const b = blooms[i]; b.age += dt; const f = b.age / b.life; if (f >= 1) { blooms.splice(i, 1); continue; } shell.put(b.pos, b.r * (1 - Math.pow(1 - f, 3)), b.c, b.k * (1 - f) * (1 - f)); }
     for (const s of sparks) { if (s.age >= s.life) continue; s.age += dt; const f = Math.min(1, s.age / s.life); if (s.local) A.copy(P.pos).addScaledVector(P.right, s.pos.x).addScaledVector(P.up, s.pos.y).addScaledVector(P.fwd, s.pos.z); else A.copy(s.pos); glow.put(s.kind, A, A, s.w * (s.kind === GLOW.star ? .8 + .4 * f : 1), s.color, s.k, f, s.seed); }
     lampLevel = damp(lampLevel, W.lampOn ? 1 : 0, 12, dt); gfx.lamp.on = lampLevel < .004 ? 0 : lampLevel;
@@ -430,18 +451,18 @@ export function createWeapons(G) {
   W.bloom = (p, c, r, life = .5, k = 1.5) => { if (blooms.length < 9) blooms.push({ pos: p.clone(), age: 0, life, r, c: c.clone(), k }); };
   // ---------------------------------------------------------------- the second voices (arms-primary.js, arms-alt.js)
   const kit = W.kit = {
-    G, gfx, P, W, AIM, GLOW, RIB, MIX, WHITE, HOT, glow, hot, rib, core, shell, disc, Models, build, flat, shapes, spark, strike, splash, scorch, muzzle, hitRock, liquid, mayCarve, wipeShots, calm, blooms,
+    G, gfx, P, W, noise, ext, AIM, GLOW, RIB, MIX, WHITE, HOT, glow, hot, rib, core, shell, disc, Models, build, flat, shapes, spark, strike, splash, scorch, muzzle, hitRock, liquid, mayCarve, wipeShots, calm, blooms,
     def: byId, Pool, quad, strip, HEAD, pool(p) { pools.push(p); return p; }, model(geo, cap) { const m = new Models(G, geo, cap); pools.push(m); return m; },
     // first target along a ray: {t, d}; first solid prop along a ray: {d (-1 none), n}
     sweep(o, d, len, r = .3, skip) { const t = sweep(o, d, len, r, skip); return { t, d: hitD }; }, props(o, d, len, r, gap) { const s = props(o, d, len, r, gap); return { d: s, n: NP }; },
     // the choir's shots in the air: return true to take one away
     eachShot(f) { for (let i = nShot - 1; i >= 0; i--) if (f(shots[i])) drop(i); }
   };
-  Object.assign(ext, ARMS_A.create(kit), ARMS_B.create(kit)); const temper = kit.T = G.tempers = createTempers(kit); ext.temper = { step: temper.step, clear: temper.clear }; // second natures (tempers.js)
-  let lastIndex = -9, lastMode = null;
+  Object.assign(ext, ARMS_A.create(kit), ARMS_B.create(kit), ARMS_C.create(kit), FRIEND.create(kit)); const temper = kit.T = G.tempers = createTempers(kit); ext.temper = { step: temper.step, clear: temper.clear }; // second natures (tempers.js)
+  let lastIndex = -9, lastMode = null; G.events.on('glass', () => wear(G));
   W.load = level => {
-    clearAll(); const on = G.mode === 'campaign' ? G.run.index || 0 : (G.run.depth || 0), carry = on === lastIndex + 1 && G.mode === lastMode; lastIndex = on; lastMode = G.mode; lampColor = level.spec.lamp ? col(...level.spec.lamp) : LAMPS[level.id] || LAMPS.geode; alts[3].color.copy(lampColor); W.threatColor = level.spec.threat ? col(...level.spec.threat) : THREAT[level.id] || THREAT.geode; W.lampOn = true; lampLevel = 1; altT = 0; pulseT = 0; dry = false; carveI = 0;
-    for (const w of [...list, ...alts]) { w.unlocked = ['pulse', 'darts', 'lamp'].includes(w.id) || G.mode === 'fathoms'; if (w.max) w.ammo = carry ? Math.max(w.ammo, w.start) : w.start; if (!w.unlocked && !carry) w.ammo = 0; } countLamps(); if (!carry) W.primary = W.secondary = 0; /* what the pilot owns is given back after this, so W.update looks for locked ones */ for (const p of pools) { p.begin(); p.warm = 4; }
+    clearAll(); const on = G.mode === 'campaign' ? G.run.index || 0 : (G.run.depth || 0), carry = on === lastIndex + 1 && G.mode === lastMode && !level.spec.aside && !level.spec.verse; lastIndex = level.spec.verse ? -9 : on; /* what is left of a second verse goes nowhere */ lastMode = G.mode; lampColor = level.spec.lamp ? col(...level.spec.lamp) : LAMPS[level.id] || LAMPS.geode; alts[3].color.copy(lampColor); W.threatColor = level.spec.threat ? col(...level.spec.threat) : THREAT[level.id] || THREAT.geode; W.lampOn = true; lampLevel = 1; wear(G); altT = 0; pulseT = 0; dry = false; carveI = 0;
+    for (const w of [...list, ...alts]) { w.unlocked = !w.stub && (['pulse', 'darts', 'lamp'].includes(w.id) || G.mode === 'fathoms'); if (w.max) w.ammo = carry ? Math.max(w.ammo, w.start) : w.start; if (!w.unlocked && !carry) w.ammo = 0; } countLamps(); if (!carry) W.primary = W.secondary = 0; /* what the pilot owns is given back after this, so W.update looks for locked ones */ for (const p of pools) { p.begin(); p.warm = 4; }
   };
   W.reset = () => { clearAll(); kit.T.reset(); for (const p of pools) p.begin(); gfx.lamp.on = 1; };
   return W;

@@ -65,6 +65,11 @@ export const FIGURES = [
   { name: 'hand', s: [-88, 14, -34, 92, 9, 102, 70, 62, 34, -92, -34, -92, 0, -12], e: [6, 1, 6, 2, 6, 3, 0, 6, 0, 5, 5, 4, 4, 3], a: [[-34, -92, -38, -60, -48, -36, -72, -10, -96, 10, -91, 23, -78, 20, -56, 4, -40, -2, -40, 30, -46, 76, -38, 98, -26, 92, -22, 58, -16, 34, -10, 42, -4, 86, 6, 108, 19, 100, 16, 62, 15, 36, 22, 38, 34, 74, 45, 90, 53, 82, 46, 48, 41, 24, 50, 30, 64, 58, 76, 66, 79, 52, 64, 16, 51, -20, 42, -54, 34, -92], ring(2, -14, 14, 12), [2, -24, -5, -17, 2, -3, 8, -16, 2, -24], [-34, -24, -22, -2, 4, 10, 40, 8], [-26, -56, -20, -34, 2, -34, 32, -28], [-42, -92, 0, -98, 42, -92], [-42, -101, 0, -107, 42, -101], [-43, 62, -30, 62], [-6, 66, 15, 66], [32, 58, 47, 56], [-40, 30, -24, 32]] }
 ];
 
+// Figures that only come when a hollow's spec asks for one by name (they are not dealt, so the old hollows keep theirs). skater: an eight cut into the ice, for Under the Skaters
+export const ASKED = {
+  skater: { name: 'skater', s: [0, 98, 46, 56, 0, 8, -58, -44, 0, -96, 58, -44, -46, 56], e: [0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 2, 2, 6, 6, 0], a: [ring(0, 53, 45, 20), ring(0, 53, 41, 20), ring(0, -44, 53, 22), ring(0, -44, 49, 22), [-96, 40, -62, 6, 0, 8, 62, 6, 96, 40], [70, 92, 84, 78, 92, 60], [-70, 92, -84, 78, -92, 60], [-30, -98, -8, -106, 30, -98]] }
+};
+
 // A walk that draws every line once (they are all chosen so that there is one), for the autopilot
 const walkOf = F => { const n = F.e.length / 2, used = Array(n).fill(false), at = i => F.e[i]; const go = (s, w) => { if (w.length > n) return w; for (let i = 0; i < n; i++) if (!used[i] && (at(i * 2) === s || at(i * 2 + 1) === s)) { used[i] = true; const r = go(at(i * 2) === s ? at(i * 2 + 1) : at(i * 2), [...w, at(i * 2) === s ? at(i * 2 + 1) : at(i * 2)]); if (r) return r; used[i] = false; } return null; }; for (let s = 0; s < F.s.length / 2; s++) { const r = go(s, [s]); if (r) return r; } return [0]; };
 // Every star has a colour of its own, the same in the room and on the bell
@@ -77,7 +82,8 @@ function gap2(p, q, a, b) { D1.subVectors(q, p); D2.subVectors(b, a); D3.subVect
 export function createConstellation(G, D, c, i, { rnd, threat, level }) {
   const K = siteKit(G), R = threads(G), sky = nights(G), P = G.player, world = G.world, Lq = level.liquid, melt = Lq?.kind === 'melt', ease = G.save.settings.difficulty ?? 1; K.warm(); R.warm(); sky.warm(); const seeds = G._starSeeds ||= G.weapons.kit.model(seedGeo(), 32);
   // ---- where it hangs: a clear upright field somewhere round the chime, as large as the room allows, turned to the way in
-  const F = FIGURES[level.id === 'firstbell' && level.spec.fathom === undefined ? 5 : Math.floor((rnd() * 13 + (level.seed || 0) * .6180339) % 1 * FIGURES.length)], n = F.s.length / 2, m = F.e.length / 2, U = v3(), N = v3(), mid = v3(), local = [], stars = [], edges = []; let S = 0;
+  // the spec may ask for one: siteOpts [{ figure: a name of either list, or a number of the first, or a whole { name, s, e, a } of its own }]
+  const ask = level.chimes[i]?.opts?.figure, F = (typeof ask === 'object' ? ask : typeof ask === 'number' ? FIGURES[ask] : ask && (ASKED[ask] || FIGURES.find(f => f.name === ask))) || FIGURES[level.id === 'firstbell' && level.spec.fathom === undefined ? 5 : Math.floor((rnd() * 13 + (level.seed || 0) * .6180339) % 1 * FIGURES.length)], n = F.s.length / 2, m = F.e.length / 2, U = v3(), N = v3(), mid = v3(), local = [], stars = [], edges = []; let S = 0;
   {
     const near = world.route(v3(...level.start.pos), c.pos, e => e.kind === 'way'), came = near[max(0, near.length - 5)] || P.pos, turn = Math.atan2(came.z - c.pos.z, came.x - c.pos.x), good = (p, r) => world.air(p.x, p.y, p.z) > r && (!melt || p.y > Lq.y + 8), u = v3(), f = v3(), o = v3(), pts = Array.from({ length: n }, () => v3()), loc = Array.from({ length: n }, () => v3()); let best = 0;
     const others = D.chimes.filter(q => q !== c), hub = near.slice(-14), tries = 2400;

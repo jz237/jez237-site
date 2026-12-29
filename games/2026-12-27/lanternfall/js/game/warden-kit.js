@@ -84,7 +84,7 @@ const MAXB = 56;
 class Beams {
   constructor(K) {
     this.K = K; const g = new THREE.CylinderGeometry(1, 1, 1, 14, 1, true).rotateX(Math.PI / 2).translate(0, 0, .5); this.iA = new THREE.InstancedBufferAttribute(new Float32Array(MAXB * 4), 4); this.iC = new THREE.InstancedBufferAttribute(new Float32Array(MAXB * 4), 4); g.setAttribute('iA', this.iA); g.setAttribute('iC', this.iC);
-    this.mat = K.G.gfx.fxMaterial({ name: 'warden-beam', side: THREE.FrontSide, attributes: 'in vec4 iA; in vec4 iC;', varyings: 'vec4 vA; vec4 vB; float vL;', vertex: 'vA=iA; vB=iC; vL=position.z;',
+    this.mat = K.G.gfx.fxMaterial({ name: 'warden-beam', ink: .6, side: THREE.FrontSide, attributes: 'in vec4 iA; in vec4 iC;', varyings: 'vec4 vA; vec4 vB; float vL;', vertex: 'vA=iA; vB=iC; vL=position.z;',
       fragment: /* glsl */`float e=abs(dot(normalize(vNrm),V)),L=vL*vA.z; e=pow(e,1.4); float run=vnoise(vec3(L*.55-uTime*34.,vObj.xy*2.)),fine=vnoise(vec3(L*2.2-uTime*70.,vObj.xy*5.)); vec3 col=vB.rgb; float so=soft(1.6);
  if(vA.x<.5){float d=smoothstep(.35,.65,fract(L*.16-uTime*2.6)); c=vec4(col*(1.1+2.4*vA.y*vA.y)*e*e*(.30+.9*d)*so,0.);}
  else if(vB.a<.5){float core=smoothstep(.55,.95,e); c.rgb=(col*(e*e*(1.2+2.6*run)+.4*e)+(col*.5+.6)*core*(4.+3.*fine))*vA.y*so*1.6; c.a=core*.25*vA.y;}

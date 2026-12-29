@@ -4,13 +4,13 @@ import { clamp, damp } from '../core/noise.js';
 import { bound, reducedMotion } from '../ui/dom.js';
 const V = new THREE.Vector3(), W = new THREE.Vector3(), GOLD = new THREE.Color(1, .74, .36), WHITE = new THREE.Color(1, .93, .8), HOT = new THREE.Color(1, .5, .16);
 export function createPowers(G) {
-  const S = { dawn: 0, dawnState: 'idle', cometT: 0, cometCool: 0, COMET_COST: 30 }; let t = 0, cutT = 0, waveR = 0, struck = new Set(), wave = null, dir = new THREE.Vector3(), trail = null, chaseWas = false, tapT = 9, wasBoost = false, bored = 0, cuts = 0, lampWas = 1;
+  const S = { dawn: 0, dawnState: 'idle', cometT: 0, cometCool: 0, COMET_COST: 30 }; let t = 0, cutT = 0, waveR = 0, struck = new Set(), wave = null, dir = new THREE.Vector3(), trail = null, chaseWas = false, tapT = 9, wasBoost = false, bored = 0, cuts = 0, lampWas = 1, paid = 0;
   const soft = () => G.save.settings.reducedFlash || reducedMotion.matches, dim = c => soft() ? c * .2 : c;
   const gain = n => { const was = S.dawn; S.dawn = clamp(S.dawn + n * G.mods.get('dawn')); if (was < 1 && S.dawn >= 1) { G.events.emit('dawn-ready', {}); G.events.emit('toast', { text: 'Daybreak is ready', sub: G.input.touch.active ? 'Touch the flame to let it go.' : G.input.device === 'pad' ? 'Press the right stick to let it go.' : 'Press ' + bound(G.save.settings, 'dawn') + ' to let it go.', tone: 'good' }); G.audio.play('refill'); } };
   G.events.on('enemy-dead', e => { if (S.dawnState === 'idle') gain((e.type === 'mote' ? .012 : .055) * (1 + (G.director.combo - 1) * .12)); });
-  G.events.on('pickup', e => { if (e.kind === 'wisp') gain(.14); if (e.kind === 'well-core') gain(.3); }); G.events.on('chime-singing', () => gain(.22)); G.events.on('warden-phase', () => gain(.25));
+  G.events.on('pickup', e => { if (e.kind === 'wisp') gain(.14); if (e.kind === 'well-core') gain(.3); }); G.events.on('chime-singing', () => gain(.22)); G.events.on('warden-phase', ({ phase = 1 } = {}) => { if (phase > paid) { paid = phase; gain(.25); } }); // once for each part of a warden, however often a relight walks back into it
   S.gain = gain;
-  S.reset = () => { if (S.dawnState !== 'idle') { G.player.chase = chaseWas; G.gfx.post.exposure = 1; } S.dawnState = 'idle'; S.cometT = 0; S.cometCool = 0; S.dawn = 0; wave = null; trail?.end?.(); trail = null; G.player.phasing = false; };
+  S.reset = () => { if (S.dawnState !== 'idle') { G.player.chase = chaseWas; G.gfx.post.exposure = 1; } S.dawnState = 'idle'; S.cometT = 0; S.cometCool = 0; S.dawn = 0; paid = 0; wave = null; trail?.end?.(); trail = null; G.player.phasing = false; };
   S.load = () => { if (G.run?.carry) S.dawn = G.run.carry.dawn || 0; else if (G.demo) S.dawn = .6; };
   S.comet = () => {
     const P = G.player; if (S.cometT > 0 || S.cometCool > 0 || !P.alive || S.dawnState !== 'idle' || G.state !== 'play') return false; if (!P.spend(S.COMET_COST * G.mods.get('comet'))) { G.audio.play('empty'); return false; }

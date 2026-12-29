@@ -10,9 +10,10 @@ import { Gardener } from './warden-gardener.js';
 import { Tempest } from './warden-tempest.js';
 import { Other } from './warden-other.js';
 import { FirstSinger } from './warden-firstsinger.js';
+import { OldYear } from './warden-oldyear.js'; import { Engine } from './warden-engine.js';
 import * as THREE from '../../vendor/three.module.min.js'; import { inView } from '../world/props-batch.js';
 const BOX = new THREE.Box3(), B1 = new THREE.Box3(), M1 = new THREE.Matrix4(), M2 = new THREE.Matrix4();
-const KINDS = { escapement: Escapement, gardener: Gardener, tempest: Tempest, other: Other, firstsinger: FirstSinger, carillon: Carillon, precentor: Precentor, auger: Auger, organ: Organ, unlit: Unlit };
+const KINDS = { escapement: Escapement, gardener: Gardener, tempest: Tempest, other: Other, firstsinger: FirstSinger, carillon: Carillon, precentor: Precentor, auger: Auger, organ: Organ, unlit: Unlit, oldyear: OldYear, engine: Engine };
 export function createWardens(G) {
   const made = {}; let kit = null, cur = null, announced = false, hid = false, askT = 0; const ball = new THREE.Sphere(), solid = (p, r, v) => { if (cur && cur.state !== 'dead' && cur.state !== 'gone') cur.solid?.(p, r, v); };
   G.events.on('warden-start', () => { announced = true; });

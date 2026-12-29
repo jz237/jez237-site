@@ -4,9 +4,9 @@ import * as THREE from '../../vendor/three.module.min.js';
 import { locate, outside } from './zones.js'; import { clamp, rng } from '../core/noise.js';
 const V = new THREE.Vector3(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), M = new THREE.Matrix4(), S = new THREE.Vector3(), UP = new THREE.Vector3(0, -1, 0), MAX = 24;
 export function createRooms(G) {
-  const gfx = G.gfx, at = { i: 0, w: 0 }, now = new Float32Array(15), want = new Float32Array(15), lamps = [], shafts = [], seen = new Set(); let level = null, airs = null, base = null, here = null, motes = null, moteK = 1, mesh = null, sA, sB, dusk = 0;
-  // 0-2 fog, 3 fog density, 4-6 ambient, 7-9 lift, 10 exposure, 11-13 colour of the water, 14 how thick it is
-  const airOf = (P, a = {}, L = null) => { const t = a.tint || [1, 1, 1], l = a.lift || P.lift || [1, 1, 1]; return new Float32Array([...(a.fog || P.fog), a.fogDensity ?? P.fogDensity, ...(a.amb || P.amb), l[0] * t[0], l[1] * t[1], l[2] * t[2], a.exposure ?? 1, ...(a.water || L?.color || [0, 0, 0]), a.murk ?? .03]); };
+  const gfx = G.gfx, at = { i: 0, w: 0 }, now = new Float32Array(16), want = new Float32Array(16), lamps = [], shafts = [], seen = new Set(); let level = null, airs = null, base = null, here = null, motes = null, moteK = 1, mesh = null, sA, sB, dusk = 0;
+  // 0-2 fog, 3 fog density, 4-6 ambient, 7-9 lift, 10 exposure, 11-13 colour of the water, 14 how thick it is, 15 day: how much the shots and thin lines need a dark edge
+  const airOf = (P, a = {}, L = null) => { const t = a.tint || [1, 1, 1], l = a.lift || P.lift || [1, 1, 1]; return new Float32Array([...(a.fog || P.fog), a.fogDensity ?? P.fogDensity, ...(a.amb || P.amb), l[0] * t[0], l[1] * t[1], l[2] * t[2], a.exposure ?? 1, ...(a.water || L?.color || [0, 0, 0]), a.murk ?? .03, a.day ?? P.day ?? 0]); };
   function build() {
     const g = new THREE.CylinderGeometry(1, 1, 1, 28, 6, true); g.translate(0, .5, 0); g.setAttribute('aS', sA = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 4), 4)); g.setAttribute('aC', sB = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 4), 4));
     // aS: radius where it starts, radius where it lands, length, brightness. aC: colour, softness
@@ -35,8 +35,8 @@ float w=smoothstep(0.,.03,vH)*pow(1.-vH*.86,1.4);c=vec4(vC.rgb*e*ray*dust*w*vS.w
   gfx.preRender.push(dt => {
     const L = gfx.level; if (!L?.zones?.length) return; if (airs !== L) { airs = L; base = airOf(L.palette, {}, L.liquid); for (const z of L.zones) z.airV = z.air ? airOf(L.palette, z.air, L.liquid) : base; now[3] = -1; }
     const c = gfx.camera.position, q = locate(L.zones, c.x, c.y, c.z, at), a = L.zones[q.i].airV, k = now[3] < 0 || gfx.reset ? 1 : 1 - Math.exp(-3.2 * dt); let still = true;
-    for (let i = 0; i < 15; i++) { want[i] = base[i] + (a[i] - base[i]) * q.w; if (Math.abs(want[i] - now[i]) > 1e-6) still = false; now[i] += (want[i] - now[i]) * k; }
-    const night = gfx.dusk || 0; if (!still || night !== dusk) { dusk = night; const U = gfx.U, n = dusk, d = 1 - .78 * n; U.uFog.value.set(now[0] + (.010 - now[0]) * n, now[1] + (.021 - now[1]) * n, now[2] + (.033 - now[2]) * n); U.uFogD.value = now[3] * (1 - .5 * n); U.uAmb.value.set(now[4] * d, now[5] * d, now[6] * d); gfx.P.final.uniforms.uLift.value.set(now[7], now[8], now[9]); gfx.roomExpo = now[10]; if (L.liquid?.kind === 'water') { U.uLiqCol.value.set(now[11], now[12], now[13]); U.uMurk.value = now[14]; } }
+    for (let i = 0; i < 16; i++) { want[i] = base[i] + (a[i] - base[i]) * q.w; if (Math.abs(want[i] - now[i]) > 1e-6) still = false; now[i] += (want[i] - now[i]) * k; }
+    const night = gfx.dusk || 0; if (!still || night !== dusk) { dusk = night; const U = gfx.U, n = dusk, d = 1 - .78 * n; U.uFog.value.set(now[0] + (.010 - now[0]) * n, now[1] + (.021 - now[1]) * n, now[2] + (.033 - now[2]) * n); U.uFogD.value = now[3] * (1 - .5 * n); U.uAmb.value.set(now[4] * d, now[5] * d, now[6] * d); gfx.P.final.uniforms.uLift.value.set(now[7], now[8], now[9]); gfx.roomExpo = now[10]; U.uDay.value = now[15] < .01 ? 0 : now[15]; if (L.liquid?.kind === 'water') { U.uLiqCol.value.set(now[11], now[12], now[13]); U.uMurk.value = now[14]; } }
     if (level !== L) return; const t = gfx.time, U = gfx.U; for (let i = 0; i < lamps.length; i++) { const l = lamps[i], d = l.p.distanceTo(c); if (d > 150 + l.r) continue; gfx.addLight(l.p, l.c, l.k * clamp((150 + l.r - d) / 50) * (1 + l.beat * (U.uBeat.value - .3)) * (1 - l.flicker * (.5 + .5 * Math.sin(t * 11 + l.ph) * Math.sin(t * 6.3 + l.ph * 2))), l.r, l.shadow && d < 90); }
   });
   return {

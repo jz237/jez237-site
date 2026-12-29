@@ -6,7 +6,7 @@ import { VOLUME } from './glsl.js'; import { Pool, strip, quad } from './fx-pool
 // a0 from, width | a1 to, kind (0 beam, 1 arc, 2 twig) | a2 colour, seed | a3 birth, life, where the twig leaves its parent, twig length
 export function boltPool(gfx, noise) {
   const seg = gfx.q.particles <= 64 ? 26 : 44; const mat = gfx.fxMaterial({
-    name: 'fx-bolt', attributes: 'in vec4 a0,a1,a2,a3;', uniforms: { tN: noise, uPx: 0 }, uniformsGLSL: 'uniform highp sampler3D tN; uniform float uPx;', varyings: 'vec2 vQ;vec3 vC;float vT;float vK;float vL;float vS;float vF;',
+    name: 'fx-bolt', ink: .6, attributes: 'in vec4 a0,a1,a2,a3;', uniforms: { tN: noise, uPx: 0 }, uniformsGLSL: 'uniform highp sampler3D tN; uniform float uPx;', varyings: 'vec2 vQ;vec3 vC;float vT;float vK;float vL;float vS;float vF;',
     vertexHead: /* glsl */`
 float tooth(float x,float s){float i=floor(x),f=x-i;return mix(h11(i+s*91.7),h11(i+1.+s*91.7),f)*2.-1.;}
 // The bolt's path: broken at three scales, pinned at both ends, thrown afresh each time its epoch changes
@@ -62,7 +62,7 @@ export class Ribbons {
     this.data = new Float32Array(W * ROWS * 4); this.tex = new THREE.DataTexture(this.data, W, ROWS, THREE.RGBAFormat, THREE.FloatType); this.tex.needsUpdate = true; this.slots = Array.from({ length: ROWS }, () => ({ h: null, dying: 0, idle: 0 })); this.top = 0; this.warm = 0;
     const b = strip(PTS - 1), g = this.geo = new THREE.InstancedBufferGeometry(); g.setIndex(b.index); g.setAttribute('position', b.attributes.position); g.instanceCount = 0;
     const mat = gfx.fxMaterial({
-      name: 'fx-ribbon', uniforms: { tR: this.tex, tN: noise, uPx: 0 }, uniformsGLSL: 'uniform highp sampler2D tR; uniform highp sampler3D tN; uniform float uPx;', varyings: 'vec2 vQ;vec3 vC;float vA;float vS;float vD;',
+      name: 'fx-ribbon', ink: .6, uniforms: { tR: this.tex, tN: noise, uPx: 0 }, uniformsGLSL: 'uniform highp sampler2D tR; uniform highp sampler3D tN; uniform float uPx;', varyings: 'vec2 vQ;vec3 vC;float vA;float vS;float vD;',
       vertexHead: `vec4 rp(int i,int n){return texelFetch(tR,ivec2(${HEAD}+clamp(i,0,n-1),gl_InstanceID),0);}`,
       vertex: /* glsl */`vec4 h0=texelFetch(tR,ivec2(0,gl_InstanceID),0),h1=texelFetch(tR,ivec2(1,gl_InstanceID),0);int n=int(h1.x),i=int(position.y*${PTS - 1}.+.5);vA=0.;vQ=vec2(position.x,0.);vC=h0.rgb;vS=fract(float(gl_InstanceID)*.618);vD=0.;
 if(n>1){vec4 a=rp(i-1,n),b=rp(i,n),d=rp(i+1,n);vec3 ta=normalize(a.xyz-d.xyz+1e-5),to=uEye-b.xyz;float ds=length(to);vec3 s=cross(ta,to/ds);float sl=length(s);s=sl>.02?s/sl:vec3(0.);float back=(h1.y-b.w)/max(h1.z,.01);float w=h0.w*.5*(1.-.7*sat(back))*(.35+.65*smoothstep(0.,.06,back));float ww=max(w,ds*uPx*.6);vA=h1.w*pow(sat(1.-back),1.5)*min(1.,w/ww+.1)*smoothstep(1.,4.,ds);vQ.y=back;vD=b.w;pos=b.xyz+s*position.x*ww*2.;}`,
