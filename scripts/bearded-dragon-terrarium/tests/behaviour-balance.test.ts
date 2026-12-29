@@ -56,6 +56,18 @@ test('prey it cannot get at is let go after one try from another side',()=>{
   }finally{h.done();}
 });
 
+test('one that got away is tried again soon, but one that keeps escaping is left alone for longer',()=>{
+  const h=dragon(5),{b}=h;
+  try{
+    const c=h.around(.3,0),waits:number[]=[];
+    for(let k=0;k<3;k++){
+      b.startHunt(c);b.leavePrey(c);waits.push(b.ignorePrey.get(c)-b.t);
+      assert.equal(b.status,'Watching escaped prey');assert.ok(b.holdFor<=12,`stands ${b.holdFor} s`);assert.ok(!b.canHunt(c));
+    }
+    assert.ok(waits[0]<=8&&waits[1]>waits[0]&&waits[2]>=20,`${waits}`);
+  }finally{h.done();}
+});
+
 test('crickets that hop about by turns do not send it to and fro',()=>{
   const h=dragon(9),{b}=h;
   try{
