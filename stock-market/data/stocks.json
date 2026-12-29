@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-29T00:36:18.329Z",
+  "updatedAt": "2026-12-29T03:20:28.866Z",
   "source": "yahoo-finance-chart",
   "stocks": [
     {
@@ -2364,12 +2364,12 @@
         "Global growth data"
       ],
       "kind": "instrument",
-      "price": 106.422,
-      "change": 0.294,
-      "changeAmount": 0.312,
+      "price": 106.451,
+      "change": 0.3214,
+      "changeAmount": 0.341,
       "prevClose": 106.11,
-      "dayLow": 106.06,
-      "dayHigh": 106.475,
+      "dayLow": 106.336,
+      "dayHigh": 106.454,
       "range52w": [
         95.55,
         106.65
@@ -2378,7 +2378,6 @@
       "currency": "USD",
       "exchange": "ICE Futures",
       "chart": [
-        101.93,
         102.17,
         101.83,
         102.24,
@@ -2437,10 +2436,11 @@
         106.11,
         106.37,
         106.06,
-        106.422
+        106.4,
+        106.451
       ],
       "quoteSource": "yahoo-finance-chart",
-      "quoteUpdatedAt": "2026-12-28T23:04:57.000Z",
+      "quoteUpdatedAt": "2026-12-29T03:10:40.000Z",
       "yahooSymbol": "DX-Y.NYB"
     },
     {
@@ -2464,17 +2464,17 @@
         "Dollar/yield moves"
       ],
       "kind": "instrument",
-      "price": 49012.27,
-      "change": -1.6926,
-      "changeAmount": -843.86,
+      "price": 48912.51,
+      "change": -1.8927,
+      "changeAmount": -943.62,
       "prevClose": 49856.13,
-      "dayLow": 48891.465,
-      "dayHigh": 49030.832,
+      "dayLow": 48678.3,
+      "dayHigh": 49062.47,
       "range52w": [
         40863.93,
         97860.6
       ],
-      "volume": 21095026688,
+      "volume": 19832731648,
       "currency": "USD",
       "exchange": "CCC",
       "chart": [
@@ -2537,10 +2537,10 @@
         49297.6445,
         49236.9883,
         48947.2813,
-        49012.2695
+        48912.5117
       ],
       "quoteSource": "yahoo-finance-chart",
-      "quoteUpdatedAt": "2026-12-29T00:36:24.000Z",
+      "quoteUpdatedAt": "2026-12-29T03:20:39.000Z",
       "yahooSymbol": "BTC-USD"
     },
     {
@@ -2565,17 +2565,17 @@
         "Geopolitics"
       ],
       "kind": "instrument",
-      "price": 80.08,
-      "change": -5.051,
-      "changeAmount": -4.26,
+      "price": 80.76,
+      "change": -4.2447,
+      "changeAmount": -3.58,
       "prevClose": 84.34,
       "dayLow": 79.91,
-      "dayHigh": 80.18,
+      "dayHigh": 80.9,
       "range52w": [
         55.76,
         119.48
       ],
-      "volume": 1093,
+      "volume": 7862,
       "currency": "USD",
       "exchange": "NY Mercantile",
       "chart": [
@@ -2637,11 +2637,11 @@
         84.34,
         81.29,
         80.93,
-        80.14,
-        80.08
+        79.89,
+        80.76
       ],
       "quoteSource": "yahoo-finance-chart",
-      "quoteUpdatedAt": "2026-12-29T00:26:30.000Z",
+      "quoteUpdatedAt": "2026-12-29T03:10:41.000Z",
       "yahooSymbol": "CL=F"
     },
     {
@@ -2666,17 +2666,17 @@
         "Geopolitical risk"
       ],
       "kind": "instrument",
-      "price": 3615.5,
-      "change": 0.2273,
-      "changeAmount": 8.2,
+      "price": 3620.4,
+      "change": 0.3632,
+      "changeAmount": 13.1,
       "prevClose": 3607.3,
       "dayLow": 3605.5,
-      "dayHigh": 3616.8,
+      "dayHigh": 3627.3,
       "range52w": [
         3425.2,
         5586.2
       ],
-      "volume": 2897,
+      "volume": 10441,
       "currency": "USD",
       "exchange": "COMEX",
       "chart": [
@@ -2738,11 +2738,11 @@
         3607.3,
         3618.6001,
         3646.7,
-        3618.2,
-        3615.5
+        3603.1001,
+        3620.3999
       ],
       "quoteSource": "yahoo-finance-chart",
-      "quoteUpdatedAt": "2026-12-29T00:26:28.000Z",
+      "quoteUpdatedAt": "2026-12-29T03:10:29.000Z",
       "yahooSymbol": "GC=F"
     }
   ],
