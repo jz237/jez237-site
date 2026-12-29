@@ -182,8 +182,11 @@ interface Leg {
  * trunk's give: ahead, toward the working side, up (m) and nose-up (rad). */
 const enum D {Along, Out, Height, Pitch, Yaw, Curl, Ahead, Lean, Rise, Tip, Count}
 interface DigKey {t:number; p:number[]; m:number[]}
-/** Work for one paw while three stand: digging with it, or waving it. */
-type DigKind='scoop'|'kick'|'wave';
+/** Work for one paw while three stand: digging with it, or waving it; or a habit: a
+ * hind leg stretched out behind, a hind foot scratching the side, a forepaw rubbing the face. */
+export type HabitKind='stretch'|'scratch'|'wipe';
+type DigKind='scoop'|'kick'|'wave'|HabitKind;
+const HIND:Partial<Record<DigKind,true>>={kick:true,stretch:true,scratch:true},HABIT:Partial<Record<DigKind,true>>={stretch:true,scratch:true,wipe:true};
 export interface DigStroke {kind:DigKind; at:THREE.Vector3; dir:THREE.Vector3; side:number; strength:number}
 interface Dig {
   leg:Leg; kind:DigKind; side:number; strokes:number; stroke:number;
@@ -196,6 +199,42 @@ interface Dig {
   foot:THREE.Vector3; normal:THREE.Vector3;
   /** Sand dug from under the working paw lets it down softly, not in one tick. */
   last:THREE.Vector3; sag:number;
+  /** How high the paw stood: what a habit does up in the air keeps to this, whatever lies beneath. */
+  base:number;
+}
+
+type AirKey=(t:number,u:number,o:number,h:number,pitch:number,yaw:number,curl:number,lean?:number,rise?:number,tip?:number)=>DigKey;
+/** One stroke of a habit: its keys and how long it takes. */
+function habitStroke(kind:HabitKind,stroke:number,strokes:number,start:DigKey,air:AirKey,[a,b,c]:number[]):[DigKey[],number]{
+  const first=stroke===1,last=stroke>=strokes;
+  if(kind==='stretch'){
+    // The foot is drawn up with its toes folded under, then slowly pushed out straight
+    // behind, the sole turning up and the toes spreading; it strains there, trembling
+    // a little, and lets go.
+    const hold=1.6+1.2*a,out=.019+.004*b,keys=[start,
+      air(.30,-.004,.031,.0005,-.30,.05,-.35,-.0024,0,0),
+      air(.55,-.010,.030,.0045,-.45,.04,-1.25,-.0028,0,.002),
+      air(.90,-.030,.026,.0035,-1.20,.02,-1.15,-.0034,0,.004),
+      air(1.60,-.052,out,-.0020,-2.35,-.05,-.50,-.0036,0,.008)];
+    let t=1.6;
+    for(let k=0;t<1.6+hold;k++){t+=.11+.03*((k*7)%3);keys.push(air(t,-.0555-.0006*(k%2),out,-.0012+.0006*(k%2),-2.5+.05*(k%2),-.05,-.62+.08*(k%2),-.0036,0,.010));}
+    keys.push(air(t+.50,-.030,.026,.0035,-1.20,.02,-1.15,-.0030,0,.004),air(t+.80,-.008,.030,.0045,-.42,.04,-1.20,-.0024,0,.002),air(t+1.05,.000,.029,-.0010,-.25,.05,-.25,-.0020));
+    return [keys,t+1.05];
+  }
+  if(kind==='scratch'){
+    // The foot comes forward and up, claws to the skin, and rakes back and down, five or six times a second.
+    const high=[.040+.004*b,.028+.002*c,.005+.003*a],low=[.027+.003*b,.031,-.003];
+    if(first)return [[start,air(.22,.004,.034,-.006,-.2,.2,-.2,-.0028),air(.52,high[0],high[1]+.006,high[2],.75,.75,-.2,-.0036)],.52];
+    if(last)return [[start,air(.26,.016,.042,-.002,.2,.3,-.2,-.0030),air(.60,.003,.034,-.0085,-.25,.08,-.15,-.0020)],.60];
+    const T=.165+.03*a;
+    return [[start,air(T*.42,high[0],high[1],high[2],.80,.80,-.1,-.0036),air(T,low[0],low[1],low[2],.35,.70,-.5,-.0036)],T];
+  }
+  // A forepaw laid against the cheek and drawn forward over eye and snout, again and again.
+  const back=[.022,.012,.017],fore=[.044,.005,.006];
+  if(first)return [[start,air(.25,.010,.026,.000,-.1,.2,-.2,-.0016,-.0016),air(.55,back[0],back[1]+.004,back[2],.55,.6,-.2,-.0030,-.0026)],.55];
+  if(last)return [[start,air(.3,.018,.022,-.006,.1,.3,-.2,-.0024,-.0016),air(.62,.004,.022,-.024,-.25,.08,-.15,-.0010,0)],.62];
+  const T=.50+.12*a;
+  return [[start,air(T*.45,back[0]+.003*b,back[1],back[2]+.003*c,.70,.70,-.15,-.0030,-.0026),air(T,fore[0],fore[1],fore[2],-.10,.75,-.5,-.0030,-.0026)],T];
 }
 
 /** Cubic between keys, C1 and without overshoot past either key. */
@@ -2443,13 +2482,21 @@ export class LizardRig {
    * (as still as it must to go on with it: the last of a turn has died away), on all
    * fours, on level open sand with room for the stroke. */
   canDig(kind:DigKind,side:-1|1):boolean{
-    const leg=this.legs.find(l=>l.front===(kind!=='kick')&&l.side===side),wave=kind==='wave';
+    const leg=this.legs.find(l=>l.front===!HIND[kind]&&l.side===side),wave=kind==='wave';
     if(!leg||this.dig||!this.hasPose||!this.accepted||this.digDisturbed(kind)||this.moving||this.motionSpeed>.01)return false;
     if(this.legs.some(l=>l.swing)||this.climbing||!this.openFooting||this.slope>.12)return false;
     const heights=this.legs.map(l=>l.planted.y);
     if(Math.max(...heights)-Math.min(...heights)>.013)return false;
-    // Room for the whole stroke, toes included: only sand, and clear of the glass.
     const c=Math.cos(leg.plantedYaw),s=Math.sin(leg.plantedYaw),at=new THREE.Vector3();
+    if(HABIT[kind]){
+      // Off the ground it may be on stone as well; it needs room in the air.
+      for(const [ahead,up] of kind==='stretch'?[[-.03,.016],[-.06,.014],[-.075,.014]]:kind==='scratch'?[[.02,.022],[.04,.03]]:[[.02,.03],[.045,.045]]){
+        at.copy(leg.planted).addScaledVector(this.bodyFwd,ahead);at.y+=up;
+        if(this.collision?.overlapsSolid?.(at,.012)||Math.abs(at.x)>TANK.w/2-.03||Math.abs(at.z)>TANK.d/2-.03)return false;
+      }
+      return true;
+    }
+    // Room for the whole stroke, toes included: only sand, and clear of the glass.
     for(const ahead of wave?[0,.028]:[-.050,-.010,.032]){
       at.copy(leg.planted).addScaledVector(this.bodyFwd,ahead);at.y+=.014;
       if(this.collision?.overlapsSolid?.(at,.022))return false;
@@ -2462,14 +2509,14 @@ export class LizardRig {
   }
 
   /** Starts a run of digging strokes with one forepaw ('scoop') or hind foot ('kick'),
-   * or lifts a forepaw and leads it round in slow circles ('wave'). */
+   * or lifts a forepaw and leads it round in slow circles ('wave'); or begins a habit. */
   beginDig(kind:DigKind,side:-1|1,strokes:number):boolean{
     if(!(strokes>=1)||!this.canDig(kind,side))return false;
-    const I=this.inputs,leg=this.legs.find(l=>l.front===(kind!=='kick')&&l.side===side)!;
+    const I=this.inputs,leg=this.legs.find(l=>l.front===!HIND[kind]&&l.side===side)!;
     this.stepSearch=null;
-    const dig:Dig={leg,kind,side,strokes:Math.min(12,Math.floor(strokes)),stroke:0,x:I.x,z:I.z,heading:I.heading,
+    const dig:Dig={leg,kind,side,strokes:Math.min(HABIT[kind]?40:12,Math.floor(strokes)),stroke:0,x:I.x,z:I.z,heading:I.heading,
       keys:[],t:0,length:1,fireAt:Infinity,strength:1,age:0,ending:false,landing:null,
-      now:Array(D.Count).fill(0),rate:Array(D.Count).fill(0),foot:leg.planted.clone(),normal:leg.normal.clone(),last:leg.planted.clone(),sag:0};
+      now:Array(D.Count).fill(0),rate:Array(D.Count).fill(0),foot:leg.planted.clone(),normal:leg.normal.clone(),last:leg.planted.clone(),sag:0,base:leg.planted.y};
     const [along,out]=this.digPlace(dig,leg.planted);
     dig.now[D.Along]=along;dig.now[D.Out]=out;dig.now[D.Yaw]=wrapAngle(leg.plantedYaw-I.heading)*side;
     dig.now[D.Ahead]=this.digShift[0];dig.now[D.Lean]=this.digShift[1]*side;dig.now[D.Rise]=this.digShift[2];dig.now[D.Tip]=this.digShift[3];
@@ -2506,8 +2553,17 @@ export class LizardRig {
       const side=Math.sqrt(Math.max(0,(leg.reach*.93)**2-(along+u-sAlong-ahead)**2-wrist*wrist));
       return {t,p:[along+u,Math.min(o,sOut+lean+side),h,pitch,yaw,curl,ahead,lean,rise,tip],m:Array(D.Count).fill(0)};
     };
+    // The same for a paw held up: the wrist from its shoulder or hip, ahead, outward and up.
+    const top=this.shoulder(leg).y-dig.base,W0=(.12+leg.wristAbove)*K;
+    const air=(t:number,u:number,o:number,h:number,pitch:number,yaw:number,curl:number,lean=0,rise=0,tip=0):DigKey=>{
+      const far=Math.hypot(u,o,h),k=Math.min(1,leg.reach*.965/far);
+      return {t,p:[sAlong+u*k,sOut+o*k,top+h*k+this.digPad(leg)*Math.sin(pitch)-W0*Math.cos(pitch),pitch,yaw,curl,0,lean,rise,tip],m:Array(D.Count).fill(0)};
+    };
     let keys:DigKey[];
-    if(scoop){
+    if(HABIT[dig.kind]){
+      [keys,dig.length]=habitStroke(dig.kind as HabitKind,dig.stroke,dig.strokes,start,air,[a,b,c]);
+      dig.fireAt=Infinity;dig.strength=0;
+    }else if(scoop){
       // Reach out, press the claws in, draw the sand back under the chest with
       // the palm turning inward like a shovel, and swing on just clear of it.
       const T=.43+.10*a,reach=.027+.006*b,back=-.021-.006*c,inner=out*(.52+.05*b);
@@ -2564,7 +2620,7 @@ export class LizardRig {
     const [along,out]=this.digPlace(dig,leg.to),end=Array(D.Count).fill(0);
     end[D.Along]=along;end[D.Out]=out;end[D.Yaw]=wrapAngle(leg.toYaw-dig.heading)*dig.side;
     const travel=Math.hypot(along-dig.now[D.Along],out-dig.now[D.Out]);
-    dig.length=quick?clamp(.13+travel*2,.15,.23):clamp(.18+travel*2.4,.20,.30);
+    dig.length=HABIT[dig.kind]?quick?clamp(.13+travel*3,.15,.30):clamp(.2+travel*6,.22,.6):quick?clamp(.13+travel*2,.15,.23):clamp(.18+travel*2.4,.20,.30);
     dig.keys=[{t:0,p:[...dig.now],m:[...dig.rate]},{t:dig.length,p:end,m:Array(D.Count).fill(0)}];
     dig.landing={hop:Math.min(.008,.003+travel*.15),normal:dig.normal.clone()};dig.fireAt=Infinity;dig.t=0;
   }
@@ -2583,7 +2639,7 @@ export class LizardRig {
       dig.t+=dt;dig.age+=dt;leg.swingElapsed=0;
       if(!dig.landing){
         if(dig.t<dig.length)digTrack(dig.keys,dig.t,dig.now,dig.rate);
-        if(this.digDisturbed()||dig.age>dig.strokes*(dig.kind==='wave'?1.8:.8)+2)this.lowerDiggingPaw(dig,true);
+        if(this.digDisturbed()||dig.age>(dig.kind==='stretch'?8:dig.strokes*(dig.kind==='wave'?1.8:.8)+2))this.lowerDiggingPaw(dig,true);
         else if(dig.t>=dig.length){
           const over=dig.t-dig.length;
           digTrack(dig.keys,dig.length,dig.now,dig.rate);
@@ -2632,14 +2688,22 @@ export class LizardRig {
     const phase=dig.landing?clamp(dig.t/dig.length,0,1):0;
     dig.foot.set(dig.x+c*p[D.Along]+s*out,0,dig.z-s*p[D.Along]+c*out);
     // The sand under the paw can change from stroke to stroke: ask every tick.
-    const pads=this.digPads(dig),floor=this.footSupport(pads.x,pads.z).y;
-    if(dig.age>dt*1.5)dig.sag=(dig.sag+dig.last.y-this.footSupport(dig.last.x,dig.last.z).y)*Math.exp(-18*dt);
+    const pads=this.digPads(dig),under=this.footSupport(pads.x,pads.z).y,floor=HABIT[dig.kind]?dig.base+(under-dig.base)*smooth(phase):under;
+    if(dig.age>dt*1.5&&!HABIT[dig.kind])dig.sag=(dig.sag+dig.last.y-this.footSupport(dig.last.x,dig.last.z).y)*Math.exp(-18*dt);
     dig.last.set(pads.x,floor,pads.z);
     // Pitching turns the hand about its wrist; carry the wrist so that the pads
     // keep the height the stroke asks for.
     const pitch=p[D.Pitch],hop=dig.landing?dig.landing.hop*Math.sin(Math.PI*phase)**2:0;
     dig.foot.y=floor+dig.sag*(1-smooth(phase))+p[D.Height]+hop
       -this.digPad(leg)*Math.sin(pitch)-(.12+leg.wristAbove)*K*(1-Math.cos(pitch));
+    if(HABIT[dig.kind]){
+      // However low the animal lies, knuckles and wrist stay clear of what is under them.
+      // (Toes hang from the hand by its pitch and their own bend.)
+      const w=(.12+leg.wristAbove)*K,hang=leg.toeReach*.88*Math.max(0,-Math.sin(pitch+p[D.Curl])),palm=Math.max(...leg.data.digits.map(d=>Math.hypot(d.base[0]-leg.data.wrist[0],d.base[2]-leg.data.wrist[2])))*K;
+      const low=dig.foot.y+w+Math.min(0,palm*Math.sin(pitch))-Math.max(hang,w*Math.abs(Math.cos(pitch))),short=under+.0012*Math.min(1,Math.abs(pitch)*3)-low;
+      dig.foot.y+=short>.002?short:short>-.002?(short+.002)**2/.008:0;
+      if(dig.landing)dig.foot.y-=short>.002?0:short>-.002?(short+.002)**2/.008*smooth(phase):0;
+    }
     if(dig.landing)dig.normal.copy(dig.landing.normal).lerp(this.solePatch(leg.to.x,leg.to.z,tmpV),smooth(phase)).normalize();
     else dig.normal.lerp(UP,1-Math.exp(-10*dt)).normalize();
   }
@@ -3312,7 +3376,8 @@ const {snout: s, headForward: f} = this, x = s.x + f.x * .006, z = s.z + f.z * .
     if(!leg.swing && stirred===0)(leg.digitHand??=new THREE.Matrix4()).copy(hw);
     else leg.digitHand=null;
     // Digging claws go into the sand by this much instead of lying on it.
-    const sink = dig ? Math.max(0, -dig.now[D.Height]) : 0;
+    const sink = dig && !HABIT[dig.kind] ? Math.max(0, -dig.now[D.Height]) : 0;
+    const held = !!dig && !!HABIT[dig.kind];
     d.bones.digits.forEach((bi, i) => {
       const rel = leg.digitRel[i];
       const base = hw.clone().multiply(rel);
@@ -3326,9 +3391,15 @@ const {snout: s, headForward: f} = this, x = s.x + f.x * .006, z = s.z + f.z * .
         for(const t of [.4,.7,1]) {
           const point=tip.clone().multiplyScalar(t).applyMatrix4(m);
           const support=this.footholds.support(point.x,point.z,point.y+.018);
-          correction=Math.max(correction,Math.atan2(support.y+.0006-sink-point.y,Math.max(.003,tip.length()*K*t)));
+          const far=Math.max(.003,tip.length()*K*t),short=support.y+.0006-sink-point.y;
+          if(!held){correction=Math.max(correction,Math.atan2(short,far));continue;}
+          // Held up, the foot may be turned over: then its toes clear the ground by bending the other way.
+          if(short<=0)continue;
+          const joint=new THREE.Vector3().setFromMatrixPosition(m),bend=new THREE.Vector3().setFromMatrixColumn(m,2).normalize().cross(point.clone().sub(joint)).y/far;
+          const turn=(bend<0?-1:1)*Math.atan2(short,far*Math.max(.35,Math.abs(bend)));
+          if(Math.abs(turn)>Math.abs(correction))correction=turn;
         }
-        curl=clamp(curl+correction,-.3,1.0);
+        curl=clamp(curl+correction,held?-1.4:-.3,1.0);
       }
       const rotation=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),curl);
       const m = base.clone().multiply(new THREE.Matrix4().makeRotationFromQuaternion(rotation));

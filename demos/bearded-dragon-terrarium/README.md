@@ -180,6 +180,26 @@ Two hands, because one is too small for it: the dragon is 22 cm from snout to ve
 - **How.** `ShedSkin` cuts the skin into pieces and holds the shader, `OldSkin` the materials and the loose skin (a second mesh on the same bones, of only those triangles that stand off), `Slough` a fallen piece, cut from the posed skin itself, `ShedCourse` when what happens, `Rubbing` the behaviour. All of it is made shortly before it is needed, and taken off afterwards; otherwise the dragon's own material is in use and nothing is computed but a clock.
 - **Sources.** The Purdue University veterinary hospital describes [shedding in reptiles](https://vet.purdue.edu/hospital/small-animal/articles/shedding-in-reptiles.php): the skin looks dull first, lizards shed in pieces, and some eat what comes off (not shown here). That the skin does not renew itself everywhere at once is from work on lizard epidermis ([PMC5879961](https://pmc.ncbi.nlm.nih.gov/articles/PMC5879961/)), of which only a search summary was read. Rubbing on rough things, the help of warm baths and mist, and toes and tail tip as the places where it sticks are from keepers' guides. A real shed takes days to weeks, and an adult has only a few a year: the times here are compressed so that it can be seen at all, and the order, the number of patches and the pushes are illustrative.
 
+### Small habits, 29 December 2026
+
+`lib/Habits.ts` is what it does while it does nothing: it yawns, stretches a hind leg out behind,
+scratches its side with a hind foot, rubs its face with a forepaw, and sneezes twice after digging.
+The first comes after 9 to 16 seconds of quiet, the next ones about 30 to 70 seconds apart, from a
+shuffled bag. A habit begins only when the animal is calm and has time to finish it, and gives way
+to prey, a walk, a hand or the night. It throws dice of its own: `tools/soak.ts --no-habits` still
+gives the same run as before there were any. The leg work is the digging machinery of
+`LizardRig` (`beginDig('stretch' | 'scratch' | 'wipe', side, strokes)`) on three planted feet, with
+the toes kept clear of the ground. The hind foot of this model ends about 2 cm short of the head,
+so it scratches its flank, and the head is left to the forepaw.
+
+A full gape showed remains of the closed lips at the corners of the mouth; `partLips` leaves them out.
+
+### Scales seen aslant, 29 December 2026
+
+From a low angle one pixel covers a long thin strip of skin. The relief of the scales used to be
+faded out there, which made the crown look like plastic. The skin shader now takes up to seven
+samples along the strip (five on the body), weighted by how much each faces the eye.
+
 ### Life goes on while you are away, 26 December 2026
 
 Whoever comes back after twenty minutes or more finds that time has passed: greens eaten and the rest gone limp, the tracks of its last walks, often a hollow it has dug, and the dragon somewhere else than it was left. It looks up, and one sentence says what happened. After more than a day it is hungry: it comes to the front, or goes straight to the dish once there is something in it, and takes up to twice as many mouthfuls before it has had enough. Nothing worse ever comes of a long absence. At night it is simply asleep in the hide.

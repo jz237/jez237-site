@@ -151,7 +151,7 @@ export class DesertTerrarium {
     this.rig=new LizardRig(this.lizard,this.surface);this.lizard.partLips();this.brain=new LizardBrain(this.rig,this.nav,this.surface,this.insects);this.brain.dish=this.dish;
     this.grains=new SandGrains(this.surface,LOOSE_TOP);this.scene.add(this.grains.mesh);
     this.treads=new Treads(this.rig,this.surface,this.habitat.sand.settle(this.surface,this.trackBudget,this.habitat.stands));this.setSand();
-    this.brain.plants=[...this.habitat.roots];this.brain.onDig=(at,dir,strength,count)=>{this.grains.spray(at,dir,strength,count);this.sound.dig(at,strength,count>9);};
+    this.brain.plants=[...this.habitat.roots];this.brain.onDig=(at,dir,strength,count)=>{this.grains.spray(at,dir,strength,count);this.sound.dig(at,strength,count>9);};this.brain.habits.shuffle(Date.now());this.brain.habits.onSneeze=(at,dir,force)=>this.grains.spray(at,dir,.45*force,Math.round(7*force));
     this.poseInterpolation=new PoseInterpolation([...this.lizard.bones,this.camera],this.lizard.channels(),()=>[...this.insects.moving(),...this.dish.group.children.filter(o=>o.name==='mouthful'),...this.features.flatMap(f=>[...f.moving?.()??[]])]);
     this.brain.onLap=at=>this.sound.lap(at);this.sound.listen(this);
     this.addFeatures();this.bind();this.applyClimate(0);this.view.begin(this.rig.inputs.x);
