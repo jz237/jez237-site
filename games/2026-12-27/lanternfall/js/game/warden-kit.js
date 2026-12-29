@@ -84,7 +84,7 @@ const MAXB = 56;
 class Beams {
   constructor(K) {
     this.K = K; const g = new THREE.CylinderGeometry(1, 1, 1, 14, 1, true).rotateX(Math.PI / 2).translate(0, 0, .5); this.iA = new THREE.InstancedBufferAttribute(new Float32Array(MAXB * 4), 4); this.iC = new THREE.InstancedBufferAttribute(new Float32Array(MAXB * 4), 4); g.setAttribute('iA', this.iA); g.setAttribute('iC', this.iC);
-    this.mat = K.G.gfx.fxMaterial({ name: 'warden-beam', side: THREE.FrontSide, attributes: 'in vec4 iA; in vec4 iC;', varyings: 'vec4 vA; vec4 vB; float vL;', vertex: 'vA=iA; vB=iC; vL=position.z;',
+    this.mat = K.G.gfx.fxMaterial({ name: 'warden-beam', ink: .6, side: THREE.FrontSide, attributes: 'in vec4 iA; in vec4 iC;', varyings: 'vec4 vA; vec4 vB; float vL;', vertex: 'vA=iA; vB=iC; vL=position.z;',
       fragment: /* glsl */`float e=abs(dot(normalize(vNrm),V)),L=vL*vA.z; e=pow(e,1.4); float run=vnoise(vec3(L*.55-uTime*34.,vObj.xy*2.)),fine=vnoise(vec3(L*2.2-uTime*70.,vObj.xy*5.)); vec3 col=vB.rgb; float so=soft(1.6);
  if(vA.x<.5){float d=smoothstep(.35,.65,fract(L*.16-uTime*2.6)); c=vec4(col*(1.1+2.4*vA.y*vA.y)*e*e*(.30+.9*d)*so,0.);}
  else if(vB.a<.5){float core=smoothstep(.55,.95,e); c.rgb=(col*(e*e*(1.2+2.6*run)+.4*e)+(col*.5+.6)*core*(4.+3.*fine))*vA.y*so*1.6; c.a=core*.25*vA.y;}
@@ -151,10 +151,10 @@ export class Seq { constructor() { this.l = []; this.t = 0; } at(t, f) { this.l.
 export class Boss {
   constructor(K) { this.K = K; this.G = K.G; this.g = new THREE.Group(); this.f = new THREE.Group(); K.G.gfx.gScene.add(this.g); K.G.gfx.fScene.add(this.f); this.parts = []; this.seq = new Seq(); this.C = V3(); this.rad = V3(); this.pos = V3(); this.state = 'gone'; this.show(false); this.build(); }
   show(on) { this.g.visible = this.f.visible = on; }
-  load(level) { const w = level.warden; this.level = level; this.C.set(...w.pos); this.rad.set(...w.rad); this.pos.copy(this.C); this.state = 'sleep'; this.t = 0; this.T = 0; this.phase = 0; this.parts.length = 0; this.seq.clear(); this.supplyT = 9; this.hurtSnd = 0; this.r = rng(level.seed + 7); const d = this.G.save.settings.difficulty ?? 1, f = level.spec?.fathom || 0; this.hpK = DPS * [.75, 1, 1.15][d] * Math.min(1.7, 1 + .045 * f); this.pace = [.84, 1, 1.08][d] * Math.min(1.15, 1 + .01 * f); this.dmgK = Math.min(1.35, 1 + .02 * f) * (d === 2 ? .85 : 1); /* the player already takes half as much again on hard */ this.gate = V3(...level.gate.pos); this.show(true); this.place(level); this.K.G.gfx.renderer.setRenderTarget?.(this.G.gfx.g); try { this.G.gfx.renderer.compile(this.G.gfx.gScene, this.G.gfx.camera); } catch { /* first draw compiles instead */ } }
+  load(level) { const w = level.warden; this.level = level; this.C.set(...w.pos); this.rad.set(...w.rad); this.pos.copy(this.C); this.state = 'sleep'; this.t = 0; this.T = 0; this.phase = 0; this.held = this.firm = 0; this.parts.length = 0; this.seq.clear(); this.supplyT = 9; this.hurtSnd = 0; this.r = rng(level.seed + 7); const d = this.G.save.settings.difficulty ?? 1, f = level.spec?.fathom || 0; this.hpK = DPS * [.75, 1, 1.15][d] * Math.min(1.7, 1 + .045 * f); this.pace = [.84, 1, 1.08][d] * Math.min(1.15, 1 + .01 * f); this.dmgK = Math.min(1.35, 1 + .02 * f) * (d === 2 ? .85 : 1); /* the player already takes half as much again on hard */ this.gate = V3(...level.gate.pos); this.show(true); this.place(level); this.K.G.gfx.renderer.setRenderTarget?.(this.G.gfx.g); try { this.G.gfx.renderer.compile(this.G.gfx.gScene, this.G.gfx.camera); } catch { /* first draw compiles instead */ } }
   reset() { for (const p of this.parts) this.disarm(p); this.parts.length = 0; this.seq.clear(); this.state = 'gone'; this.show(false); this.loops?.forEach(l => l?.stop?.(.1)); this.loops = null; this.clean?.(); }
   // seconds: how long steady fire takes to break it
-  part(seconds, radius, o = {}) { const self = this, p = { pos: V3(), vel: V3(), was: V3(), radius, alive: false, boss: true, kind: 'warden', hp: seconds * this.hpK, max: seconds * this.hpK, flash: 0, armed: false, done: false, ...o, hit(n, pt, dir, kind) { return self.hit(p, n, pt, dir, kind); } }; this.parts.push(p); return p; }
+  part(seconds, radius, o = {}) { const self = this, p = { pos: V3(), vel: V3(), was: V3(), radius, alive: false, boss: true, kind: 'warden', hp: seconds * this.hpK, max: seconds * this.hpK, flash: 0, armed: false, done: false, ...o, hit(n, pt, dir, kind) { return self.hit(p, n, pt, dir, kind); }, falter(s) { return self.falter(s); } }; this.parts.push(p); return p; }
   arm(p) { if (p.done || p.armed) return; p.armed = p.alive = true; this.G.targets.push(p); }
   disarm(p) { p.alive = false; if (!p.armed) return; p.armed = false; const i = this.G.targets.indexOf(p); if (i >= 0) this.G.targets.splice(i, 1); }
   hit(p, n, pt, dir, kind) {
@@ -164,10 +164,13 @@ export class Boss {
   get health() { let a = 0, b = 0; for (const p of this.parts) { a += Math.max(0, p.hp); b += p.max; } return this.state === 'dying' || this.state === 'dead' ? 0 : b ? a / b : 1; }
   begin() { if (this.state !== 'sleep') return; this.state = 'enter'; this.t = 0; this.phase = 1; this.G.audio.play?.('warden-roar', { pos: this.pos }); this.loops = [this.G.audio.loop?.('warden-hum', { pos: this.pos, gain: .8 })]; this.enter(); }
   setPhase(n) { if (n <= this.phase) return; this.phase = n; this.phaseT = 0; this.G.events.emit('warden-phase', { phase: n }); this.G.audio.play?.('warden-roar', { pos: this.pos }); this.G.player.shake(.7); this.G.gfx.shock(this.pos, 70, .07, 1.1); this.G.weapons.clearShots?.(); this.supply(true); }
+  // It loses its place: for so many seconds everything it does creeps, the blow it was winding up included. Then it is on its guard for a while. Not used outside the fight itself, where others keep the time
+  falter(s = 1) { if (this.state !== 'fight' || this.firm > 0) return false; this.held = Math.min(1.5, s); this.firm = this.held + 5; return true; }
   update(dt) {
+    const real = dt; if (this.firm > 0) this.firm -= dt; if (this.held > 0) { this.held -= dt; if (this.state === 'fight') dt *= .12; }
     if (this.state === 'gone' || this.state === 'dead') return; this.t += dt; this.T += dt; this.phaseT = (this.phaseT || 0) + dt; this.hurtSnd -= dt; this.seq.update(dt); if (this.state === 'gone' || this.state === 'dead') return;
     for (const p of this.parts) { p.flash = Math.max(0, p.flash - dt * 5); if (p.broke) { p.broke = false; this.disarm(p); this.partDead(p); this.supply(false, p.pos); } }
-    this.tick(dt); for (const p of this.parts) { if (p.moved) A.subVectors(p.pos, p.was).multiplyScalar(1 / dt), p.vel.lerp(A, Math.min(1, dt * 9)); p.was.copy(p.pos); p.moved = true; } this.loops?.forEach(l => l?.set?.({ pos: this.pos })); if (this.state === 'fight') { this.supplyT -= dt; if (this.supplyT <= 0) this.supply(false); }
+    this.tick(dt); for (const p of this.parts) { if (p.moved) A.subVectors(p.pos, p.was).multiplyScalar(1 / real), p.vel.lerp(A, Math.min(1, real * 9)); p.was.copy(p.pos); p.moved = true; } this.loops?.forEach(l => l?.set?.({ pos: this.pos })); if (this.state === 'fight') { this.supplyT -= dt; if (this.supplyT <= 0) this.supply(false); }
   }
   // Nobody is starved: light and hull arrive near the player when they run low, and always at a phase change
   supply(rich, from) {

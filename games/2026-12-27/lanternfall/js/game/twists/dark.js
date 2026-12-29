@@ -111,7 +111,7 @@ export function createDark(G) {
     G.events.emit('long-dark', { on: name === 'fall' || name === 'dark', phase: name });
   }
   function tide(dt) {
-    const d = clamp(Math.round(G.save.settings.difficulty ?? 1), 0, 2), ph = G.director?.phase, h = held ?? (!free && (ph === 'warden' || ph === 'fall' || ph === 'done') ? 0 : null); clock += dt;
+    const d = clamp(Math.round(G.save.settings.difficulty ?? 1), 0, 2), ph = G.director?.phase, h = held ?? (G.director?.calm || !free && (ph === 'warden' || ph === 'fall' || ph === 'done') ? 0 : null); clock += dt;
     if (h !== null) { const to = h <= 0 ? FAR : h >= 1 ? NEAR : 20 - 40 * h, sp = to > R ? Math.max(30, R + 30) : Math.max(22, R - to); R += clamp(to - R, -dt * sp, dt * sp); at = h > .5 ? 'dark' : 'light'; clock = 0; }
     else if (at === 'light') { R = Math.min(FAR, R + dt * 40); if (clock > LIGHT[d] - was) { was = 0; go('fall'); } }
     else if (at === 'fall') { const q = clamp(clock / FALL); R = Math.min(R, NEAR + (FAR - NEAR) * (1 - q) ** 1.6); if (q >= 1) go('dark'); }
@@ -123,6 +123,7 @@ export function createDark(G) {
     load(l) {
       T.reset(); level = l; if (!P) build(); mem = [sheet(), sheet()]; for (const m of mem) { gfx.renderer.setRenderTarget(m); gfx.renderer.setClearColor(0, 0); gfx.renderer.clear(true, false, false); } gfx.renderer.setRenderTarget(null); U.tMem.value = mem[0].texture; base = null; lastT = gfx.time;
       seed = new Set(); held = null; free = false; at = 'light'; clock = 0; was = 5; R = FAR; T.k = 0; on = true; ship.copy(G.player.pos); gfx.other = P.map; gfx.paint = paint; U.uDark.value.set(ship.x, ship.y, ship.z, FAR); U.uDarkK.value.set(1, 1, 0);
+      if (l.spec.evening) { at = 'dark'; clock = DARK[clamp(Math.round(G.save.settings.difficulty ?? 1), 0, 2)] - 10; R = NEAR; T.k = 1; U.uDark.value.w = R; U.uDarkK.value.set(1, .3, 0); } // a second verse begins in the dark: ten seconds with nothing but the lamp, then the first room comes up out of it
       const undo = [dimmed(G.props, .24), dimmed(G.landmarks, .15)]; unwrap = () => { for (const f of undo) f(); };
       // The rooms place their shafts of light after this, or before: whichever, they are looked up when first needed
       shafts = shaft0 = null; live = 0;

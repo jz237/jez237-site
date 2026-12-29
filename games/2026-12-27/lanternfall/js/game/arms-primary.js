@@ -31,7 +31,7 @@ const ringShape = () => build([[torus(1, .062, 6, 44), MIX.brass], [torus(1.075,
 const TH = { limb: 0, string: 1, lattice: 2, chord: 3 };
 function threads(kit) {
   const mat = kit.gfx.fxMaterial({
-    name: 'thread', attributes: 'in vec4 iA,iB,iC,iD,iE;', varyings: 'vec4 vL;vec4 vC;vec4 vD;', head: kit.HEAD,
+    name: 'thread', ink: .6, attributes: 'in vec4 iA,iB,iC,iD,iE;', varyings: 'vec4 vL;vec4 vC;vec4 vD;', head: kit.HEAD,
     vertexHead: 'vec3 bz(float t){float s=1.-t;vec3 p=iA.xyz*s*s+iC.xyz*2.*s*t+iB.xyz*t*t;if(iE.y>0.){vec3 d=iB.xyz-iA.xyz,x=normalize(cross(d,vec3(.13,1.,.21))),y=normalize(cross(d,x));float e=4.*t*(1.-t);p+=(x*sin(uTime*iE.z+t*9.+iC.w*20.)+y*cos(uTime*iE.z*.83+t*13.+iC.w*31.))*iE.y*e;}return p;}',
     vertex: 'float t=position.x;vec3 p=bz(t),q=bz(t+.015);vec3 T=normalize(q-p+1e-6),e=uEye-p,sd=cross(T,e);sd/=max(length(sd),1e-4);int K=int(iB.w+.5);float hw=iA.w;if(K==0)hw*=mix(1.25,.28,t*t);hw=max(hw,length(e)*.0032*step(1e-4,hw));pos=p+sd*position.y*hw;vL=vec4(t,position.y,distance(iA.xyz,iB.xyz),iC.w);vC=iD;vD=vec4(iE.x,iB.w,0.,0.);',
     fragment: /* glsl */`int K=int(vD.y+.5);float t=vL.x,y=vL.y,yy=y*y,u=t*vL.z,k=vC.a,v=vD.x,sd=vL.w,ed=1.-smoothstep(.7,1.,abs(y));vec3 C=vC.rgb;
@@ -48,7 +48,7 @@ c*=ed*soft(.35)*smoothstep(K<2?.25:.6,K<2?1.:3.,vDepth);c.rgb*=exp(-vDepth*uFogD
 const MK = { lock: 0, draw: 1, heat: 2, sweep: 3 };
 function marks(kit) {
   const mat = kit.gfx.fxMaterial({
-    name: 'mark', attributes: 'in vec4 iA,iB,iC;', varyings: 'vec4 vC;vec4 vD;', depthTest: true,
+    name: 'mark', ink: .6, attributes: 'in vec4 iA,iB,iC;', varyings: 'vec4 vC;vec4 vD;', depthTest: true,
     vertex: 'vec3 to=uEye-iA.xyz;float ds=length(to);to/=max(ds,.01);vec3 r=normalize(cross(vec3(.01,1.,.02),to)),u=cross(to,r);float z=min(iC.w,ds*.6),l=ds-z,s=max(iA.w*l/ds,l*.013*step(1e-4,iA.w));pos=iA.xyz+to*z+(r*position.x+u*position.y)*s;vC=iB;vD=iC;',
     fragment: /* glsl */`int K=int(vD.x+.5);vec2 p=vUv*2.-1.;float r=length(p),an=atan(p.x,p.y),v=vD.y,sd=vD.z,g=0.,ink=0.;vec3 C=vC.rgb;if(r>1.)discard;float aa=max(fwidth(r),.012);
 if(K==0){ // four petals close round the marked one
@@ -65,7 +65,7 @@ c.rgb=C*g*vC.a;c.a=sat(ink*vC.a);`
 // The blur of a spinning blade: an oriented disc whose teeth leave streaks behind them
 function blurs(kit) {
   const mat = kit.gfx.fxMaterial({
-    name: 'blade', attributes: 'in vec4 iA,iB,iC;', varyings: 'vec4 vC;float vT;', vertex: 'vec3 n=iB.xyz,u=normalize(cross(n,vec3(.31,.2,.93))),v=cross(n,u);pos=iA.xyz+(u*position.x+v*position.y)*iA.w;nrm=n;vC=iC;vT=iB.w;',
+    name: 'blade', ink: .6, attributes: 'in vec4 iA,iB,iC;', varyings: 'vec4 vC;float vT;', vertex: 'vec3 n=iB.xyz,u=normalize(cross(n,vec3(.31,.2,.93))),v=cross(n,u);pos=iA.xyz+(u*position.x+v*position.y)*iA.w;nrm=n;vC=iC;vT=iB.w;',
     fragment: /* glsl */`vec2 p=vUv*2.-1.;float r=length(p);if(r>1.)discard;float a=atan(p.y,p.x);vec3 C=vC.rgb;float s1=fract((a-vT)/6.2832*3.),s2=fract((a+vT*.6)/6.2832*5.);float band=smoothstep(.60,.80,r)*smoothstep(1.,.90,r),edge=exp(-pow((r-.86)/.026,2.)),inner=exp(-pow((r-.66)/.05,2.));
 c.rgb=C*(band*pow(s1,3.)*2.6+edge*(1.1+2.6*s1)+inner*pow(s2,4.)*.8+.05*smoothstep(.2,.8,r))*vC.a+vec3(1.)*edge*pow(s1,7.)*5.*vC.a;c.a=band*.10*sat(vC.a);c*=soft(.5)*smoothstep(.5,2.,vDepth);`
   }), p = kit.pool(new kit.Pool(kit.G, kit.quad(), mat, 8, [['iA', 4], ['iB', 4], ['iC', 4]], kit.gfx.fScene, 6));
@@ -85,7 +85,7 @@ s.albedo=vec3(.045,.022,.012);s.rough=mix(.62,.22,ht);s.normal=normalize(s.norma
 // Tongues of flame: they stand on their base, lean with it, and are torn off at the top
 function tongues(kit) {
   const mat = kit.gfx.fxMaterial({
-    name: 'tongue', attributes: 'in vec4 iA,iB;in vec2 iC;', varyings: 'vec2 vK;', head: kit.HEAD,
+    name: 'tongue', ink: .6, attributes: 'in vec4 iA,iB;in vec2 iC;', varyings: 'vec2 vK;', head: kit.HEAD,
     vertex: 'vec3 up=iB.xyz;float h=length(up);vec3 b=iA.xyz,e=uEye-b,r=normalize(cross(up,e)+vec3(1e-5));pos=b+r*position.x*iA.w+up*(position.y*.5+.42);vK=iC;',
     fragment: /* glsl */`float x=vUv.x*2.-1.,y=vUv.y,sd=vK.y;float n=vfbm(vec3(x*1.3+sd*31.,y*2.1-uTime*2.3,sd*17.+uTime*.35)),n2=vnoise(vec3(x*3.1,y*5.-uTime*5.2,sd*50.));x+=(n-.47)*1.5*y;float wd=.62*pow(sat(y*5.),.5)*pow(max(1.-y,0.),.62);float d=sat((wd-abs(x))*2.4+(n2-.5)*.55*y)*smoothstep(1.,.55,y+(n-.47));float ht=d*(1.12-.62*y);
 c.rgb=(vec3(1.,.13,.01)*smoothstep(0.,.35,ht)*.9+vec3(1.,.46,.06)*ht*ht*2.6+vec3(1.,.80,.40)*pow(ht,5.)*3.4)*vK.x;c.a=.42*smoothstep(0.,.5,ht)*sat(vK.x);c*=soft(.45)*smoothstep(.8,3.5,vDepth);c.rgb*=exp(-vDepth*uFogD*.4);`

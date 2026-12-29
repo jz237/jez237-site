@@ -10,10 +10,30 @@ const NIGHT = [.016, .019, .052, .0026, .010, .012, .028, 1], ROSE = [.075, .036
 // Where the eye goes in each slice while nobody steers: its great thing, from the middle of the room (and how strongly it draws the eye)
 const GAZE = { shatter: [2, -16, 8, .8], garden: [0, 10, 0], orrery: [22, -14, 0, .9], heart: [-1, 9, -12], rime: [-4, 1, 21], kiln: [-22, 6, -4], nave: [1, 8, -3], geode: [0, 0, 0] };
 export function createClimb(G) {
-  const gfx = G.gfx, lights = new Lights(G), singers = new Singers(G), echoes = new Echoes(G), veil = createVeil(G), K = { active: false, s: 0, song: 0, gust: 0, taken: 0, voices: 0, freed: 0, out: 0 };
+  const gfx = G.gfx, lights = new Lights(G), singers = new Singers(G), echoes = new Echoes(G), veil = createVeil(G), K = { active: false, s: 0, song: 0, gust: 0, taken: 0, voices: 0, freed: 0, out: 0, ahead: null, late: 0 };
   let level = null, way = null, rings = [], slices = [], rnd = Math.random, near = -1, idle = 0, seen = 0, wind = null, outT = 0, air = null, told = 0, room = 0, missed = 0;
   // Nothing of a slice is drawn before the way comes near it, nor once it lies behind
-  gfx.preRender.push(() => { if (!K.active || G.level !== gfx.level) return; for (const L of G.landmarks.live) { const q = slices.find(q => q.zone === L.z); if (q && (K.s < q.s0 - 95 || K.s > q.s1 + 70)) L.group.visible = L.fx.visible = false; } });
+  gfx.preRender.push(() => { if (!K.active || G.level !== gfx.level) return; stream(); for (const L of G.landmarks.live) { const q = slices.find(q => q.zone === L.z); if (q && !(q.parts && spot) && (K.s < q.s0 - 95 || K.s > q.s1 + 70)) L.group.visible = L.fx.visible = false; } });
+  // ---- what is still on its way
+  // Every great thing and every chime is shaped before the start, for the way and the rings swing clear of them. But their shaders and their weight on the card, which is most of the wait, come for the first three slices only;
+  // the others follow in flight, two slices ahead, a few thousandths of a second in each drawn frame. K.ahead: null = where the driver can build shaders on the side (elsewhere everything comes first, as it used to); true or false to force it
+  const FIRST = 3, MS = 4; let work = null, spot = null, masks = null; const both = g => [[g.group, gfx.gScene], [g.fx, gfx.fScene]], able = () => K.ahead ?? gfx.renderer.extensions.has('KHR_parallel_shader_compile');
+  function hold(q) { q.parts = []; const take = (o, s, own) => { if (o.parent === s) { s.remove(o); q.parts.push({ o, s, own }); } }; for (const L of G.landmarks.live) if (L.z === q.zone) for (const [o, s] of both(L)) take(o, s, false); if (q.chime) for (const b of [q.chime.C.body, q.chime.C.ring, q.chime.C.heart, q.chime.C.mote]) for (const w of [b.near, b.away]) if (w) take(w.mesh, b.scene, true); }
+  const meshes = q => { const M = []; for (const { o, s } of q.parts) o.traverse(m => { if (m.material && m.geometry) M.push([m, s]); }); return M; };
+  function* bring(q) {
+    const r = gfx.renderer, was = new Set(r.info.programs), M = meshes(q); for (const [m, s] of M) { r.setRenderTarget(s === gfx.gScene ? gfx.g : gfx.hdr); r.compile(m, gfx.camera, s); r.setRenderTarget(null); yield true; }
+    for (const p of r.info.programs.filter(p => !was.has(p))) { while (!p.isReady()) yield false; p.getUniforms(); yield true; }
+    // then the points: each piece is drawn once where nobody can see it, some forty thousand points a frame
+    masks = new Map(); for (const [m] of M) { masks.set(m, m.frustumCulled); m.layers.mask = 0; } for (const { o, s } of q.parts) s.add(o); let n = 0; spot = []; for (const [m] of M) { spot.push(m); if ((n += m.geometry.attributes.position?.count || 0) > 4e4) { yield false; n = 0; } } yield false;
+  }
+  function show(q, late) { if (masks) for (const [m, f] of masks) { m.layers.mask = 1; m.frustumCulled = f; } masks = spot = null; for (const { o, s } of q.parts) if (o.parent !== s) s.add(o); q.parts = null; work = null; if (late) K.late++; }
+  function stream() {
+    const q = slices.find(q => q.parts); if (!q) return; if (masks) for (const [m, f] of masks) { m.frustumCulled = f; m.layers.mask = 0; } // put back what the last frame borrowed
+    const L = G.landmarks.live.filter(L => L.z === q.zone), close = K.s > q.s0 - 95; if (close && (K.s > q.s0 - 30 || L.some(L => L.group.visible))) return show(q, true); /* it could be seen: never a hole, sooner a pause */
+    let at = 0; while (at < slices.length - 1 && K.s > slices[at + 1].s0 - 95) at++; if (q.n > at + 2) return; work ||= bring(q); spot = spot && []; const t = performance.now(), most = close ? MS * 3 : MS; try { do { const n = work.next(); if (n.done) return show(q); if (!n.value) break; } while (performance.now() - t < most); } catch (e) { console.warn('climb, slice ' + q.id, e); gfx.renderer.setRenderTarget(null); return show(q, true); }
+    if (spot) { for (const l of L) l.group.visible = l.fx.visible = true; for (const m of spot) { m.layers.mask = 1; m.frustumCulled = false; } }
+  }
+  function drop() { for (const q of slices) if (q.parts) { for (const [m] of meshes(q)) m.layers.mask = 1; for (const { o, s, own } of q.parts) if (own) { if (o.parent !== s) s.add(o); } else o.parent?.remove(o); } work = masks = spot = null; }
   const calm = () => !!G.save.settings.reducedFlash;
   // Each great thing is built by the hollow it comes from, with the rule that keeps a landmark off the line of flight (the one the Fathoms use)
   async function greats(rest) {
@@ -26,7 +46,7 @@ export function createClimb(G) {
     if (!l.spec.slices) return; level = l; const low = gfx.quality === 'low'; rnd = rng(l.seed ^ 0x51); way = makeWay(l.spec.path, p => G.world.sd(p.x, p.y, p.z));
     slices = l.spec.slices.map((q, i) => { const z = l.zones.find(z => z.id === q.id), glow = new THREE.Color(...(z.look?.glow || l.palette.glow)), c = V().set(...q.pos); let s0 = way.len, s1 = 0; for (let k = 0; k < way.n; k++) { const p = way.pos[k], e = Math.hypot((p.x - c.x) / q.rad[0], (p.y - c.y) / q.rad[1], (p.z - c.z) / q.rad[2]); if (e < 1.02) { s0 = Math.min(s0, k * 4); s1 = Math.max(s1, k * 4); } } return { ...q, n: i, zone: z, glow, c, s0, s1, sung: false, chime: null, name: G.hollows.find(h => h.id === q.of)?.name || '' }; });
     await greats(rest); if (level !== l) return; way.tex.dispose(); way = makeWay(l.spec.path, p => Math.min(G.world.sd(p.x, p.y, p.z), G.world.things?.(p.x, p.y, p.z) ?? 40)); // again, now that the great things stand: the rings swing clear of them too
-    for (const q of slices.slice(0, 10)) { const at = q.n ? stand(q, rnd) : null; if (at) q.chime = singers.add(q.of, at.pos, at.size, q.glow.clone().lerp(WHITE, .22), 2 * (q.zone.i + 1), q.n); if (rest && await rest()) return; } G.colliders.push(singers.solid);
+    for (const q of slices.slice(0, 10)) { const at = q.n ? stand(q, rnd) : null; if (at) q.chime = singers.add(q.of, at.pos, at.size, q.glow.clone().lerp(WHITE, .22), 2 * (q.zone.i + 1), q.n); if (rest && await rest()) return; } G.colliders.push(singers.solid); K.late = 0; if (able()) for (const q of slices) if (q.n >= FIRST) hold(q);
     // ---- the rings: near enough together to feel like a tune, and coloured by the hollow they lead to
     rings = []; for (let s = 44; s < way.len - 46;) { const next = slices.find(q => q.s1 > s + 6) || slices[10], into = slices.some(q => s > q.s0 - 4 && s < q.s1 + 4); rings.push({ s, c: next.glow.clone(), p: way.line(s, V()), t: way.dir(s, V()), hit: false }); s += into ? 34 : 46; }
     lights.load(way, rings, rnd, low); for (const r of rings) gfx.addGlow(r.p, tint(r.c), .55); for (let s = 20; s < way.len - 30; s += 22) gfx.addGlow(way.at(s, A), GOLD, .10);
@@ -89,7 +109,7 @@ export function createClimb(G) {
     if (told === 0 && G.time > 2.2) { told = 1; G.events.emit('toast', { text: 'Nothing here will hurt you now', sub: 'A wind is going up. Fly through the rings and it carries you faster.', tone: 'good', time: 6.5 }); } if (told === 1 && h > .5) { told = 2; G.finale?.prepare?.()?.catch?.(e => console.warn('finale prepare', e)); }
     if (K.s > way.len - 22) leave();
   };
-  K.reset = () => { if (level) G.player.god = false; K.active = false; level = way = air = null; rings = []; slices = []; lights.reset(); singers.reset(); echoes.reset(); wind?.stop?.(.6); wind = null; };
+  K.reset = () => { if (level) G.player.god = false; drop(); K.active = false; level = way = air = null; rings = []; slices = []; lights.reset(); singers.reset(); echoes.reset(); wind?.stop?.(.6); wind = null; };
   G.events.on('state', ({ state }) => { if (state === 'loading' && G.mode === 'climb') veil.show(); else veil.hide(); }); G.events.on('level-start', ({ mode }) => { if (mode === 'climb' && K.active) { K.settle(); gfx.cut(); gfx.post.fadeColor.copy(calm() ? SOFT : WHITE); gfx.post.fade = 1; } });
   for (const [k, get] of Object.entries({ way: () => way, rings: () => rings, slices: () => slices })) Object.defineProperty(K, k, { get });
   Object.assign(K, { lights, singers, echoes, veil, leave,

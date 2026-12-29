@@ -259,7 +259,8 @@ c*=smoothstep(1.,6.,vDepth);` }); this.glowM = new THREE.Mesh(g, this.matG); thi
     if (k > .55 && !this.st0) { this.st0 = U.tStatic.value; U.tStatic.value = this.dim3; } else if (k <= .55 && this.st0) { U.tStatic.value = this.st0; this.st0 = null; }
   }
   // ---------- the fight ----------
-  begin() { if (this.state !== 'sleep') return; this.state = 'enter'; this.t = 0; this.phase = 1; this.phaseT = 0; this.loops = [this.G.audio.loop?.('singer-hum', { pos: this.pos, gain: .8 }), this.G.audio.loop?.('warden-hum', { pos: this.pos, gain: .22 })]; this.G.twists?.current?.quiet?.(true); this.enter(); }
+  // Whoever has been relit twice in this fight finds her a tenth softer, and again each time after that, down to three tenths; and by the way in lie a hull and a light at each part. Not on the hardest setting
+  begin() { if (this.state !== 'sleep') return; const run = this.G.director.stats; if (this.run !== run) { this.run = run; this.relit = 0; } else this.relit++; this.soft = (this.G.save.settings.difficulty ?? 1) > 1 ? 0 : clamp(this.relit * .1 - .1, 0, .3); this.dmgK *= 1 - this.soft; this.state = 'enter'; this.t = 0; this.phase = 1; this.phaseT = 0; this.loops = [this.G.audio.loop?.('singer-hum', { pos: this.pos, gain: .8 }), this.G.audio.loop?.('warden-hum', { pos: this.pos, gain: .22 })]; this.G.twists?.current?.quiet?.(true); this.enter(); }
   // What she has already been answered stays answered: after a relight her song goes on from the part it had reached
   resume(n) { this.won = n; for (const p of this.palms) { p.hp = 0; p.done = true; } if (n > 2) { this.heart.hp = 0; this.heart.done = true; } }
   enter() {
@@ -304,7 +305,8 @@ c*=smoothstep(1.,6.,vDepth);` }); this.glowM = new THREE.Mesh(g, this.matG); thi
   // ---------- phase two ---------- chords on threads
   toAnswer() { this.setPhase(2); this.K.clear(); this.look = 'sing'; this.singTo = .8; this.ch = null; this.gap = 2.0; for (const h of this.hand) h.pose = 'hold'; this.seq.at(.5, () => this.say('two', 'She answers', 'Strike the notes as they brighten, and her song turns. All of them, before they fall.', 6)); }
   // No roar when she changes: a chord, and the bell hums with it
-  setPhase(n) { if (n <= this.phase) return; const G = this.G; this.phase = n; this.phaseT = 0; G.events.emit('warden-phase', { phase: n }); this.snd('singer-turn', 'chime-wake', this.pos, 1.2, n === 3 ? .5 : .8); G.weapons.clearShots?.(); this.supply(true); G.gfx.wave?.(this.head, this.pale, { speed: 46, life: 2.4, strength: .9, wide: 6 }); }
+  setPhase(n) { if (n <= this.phase) return; const G = this.G; this.phase = n; this.phaseT = 0; G.events.emit('warden-phase', { phase: n }); this.snd('singer-turn', 'chime-wake', this.pos, 1.2, n === 3 ? .5 : .8); G.weapons.clearShots?.(); this.supply(true); if (this.soft > 0) this.alms(); G.gfx.wave?.(this.head, this.pale, { speed: 46, life: 2.4, strength: .9, wide: 6 }); }
+  alms() { ['hull', 'light'].forEach((k, i) => { A.subVectors(this.gate, this.C); A.multiplyScalar(.62 - .05 * i).add(this.C); E.crossVectors(this.F, UP).multiplyScalar(i ? 6 : -6); A.add(E); if (this.G.world.sd(A.x, A.y, A.z) < 3) A.sub(E); this.G.pickups.drop(k, A.clone(), V3()); }); }
   answer(dt) {
     const G = this.G, c = this.ch; if (this.stag > 0) { this.stag -= dt; if (this.stag <= 0 && !this.heart.done) { this.disarm(this.heart); this.heartTo = 0; this.look = 'sing'; this.singTo = .8; this.gap = .5; for (const h of this.hand) h.pose = 'hold'; } return; }
     const a = this.ask; if (a) { a.t += dt * this.pace; this.voice(a, dt); if (a.t > a.T * .8) this.endAsk(); return; }
@@ -332,7 +334,7 @@ c*=smoothstep(1.,6.,vDepth);` }); this.glowM = new THREE.Mesh(g, this.matG); thi
   // How much of her is awake; k = what to add everywhere
   paint(k) { let s = 0; for (let i = 0; i < WX * WY; i++) { const w = this.wt[i]; if (k) this.wk[i] = Math.min(1, this.wk[i] + k); s += w * this.wk[i]; const v = Math.round(255 * this.wk[i]); this.wake[i * 4] = v; } this.wakeT.needsUpdate = true; this.mean = s / this.wsum; const p = this.wakeP; if (p) p.hp = p.max * (1 - clamp(this.mean / .93)); return this.mean; }
   hit(p, n, pt, dir, kind) {
-    if (p !== this.wakeP) { { const hard = (this.G.save.settings.difficulty ?? 1) > 1; n *= 1 + (hard ? .8 : 1.4) * clamp((this.phaseT - (hard ? 65 : 48)) / 45); } /* she grows kinder to one who has been at it a long time */ const was = p.floor || 0, res = super.hit(p, n, pt, dir, kind); if (was > 0 && p.hp <= was) { p.hp = was; p.alive = p.armed; p.done = p.broke = false; if (!p.shut) { p.shut = true; this.seq.at(0, () => this.enough(p)); } return 'hurt'; } return res; }
+    if (p !== this.wakeP) { n /= 1 - (this.soft || 0); { const hard = (this.G.save.settings.difficulty ?? 1) > 1; n *= 1 + (hard ? .8 : 1.4) * clamp((this.phaseT - (hard ? 65 : 48)) / 45); } /* she grows kinder to one who has been at it a long time */ const was = p.floor || 0, res = super.hit(p, n, pt, dir, kind); if (was > 0 && p.hp <= was) { p.hp = was; p.alive = p.armed; p.done = p.broke = false; if (!p.shut) { p.shut = true; this.seq.at(0, () => this.enough(p)); } return 'hurt'; } return res; }
     if (!p.alive || this.state !== 'fight') return 'absorb'; p.flash = Math.min(1, p.flash + .3); this.paint(Math.min(.02, n * .00012)); return 'absorb'; }
   still(dt) {
     const G = this.G, P = G.player, gfx = G.gfx, L = gfx.lamp; if (this.step === 'find') {

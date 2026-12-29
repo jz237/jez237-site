@@ -63,7 +63,7 @@ class Extra {
     // position: turn 0..1, across, part (0 the wall, 1 the ripples it leaves in its plane)
     const SEG = 144, P = [], I = []; for (let part = 0; part < 2; part++) { const b = P.length / 3; for (let i = 0; i <= SEG; i++) P.push(i / SEG, part ? 0 : -1, part, i / SEG, 1, part); for (let i = 0; i < SEG; i++) I.push(b + i * 2, b + i * 2 + 1, b + i * 2 + 2, b + i * 2 + 1, b + i * 2 + 3, b + i * 2 + 2); }
     const wg = new THREE.BufferGeometry(), n = P.length / 3; wg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); wg.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); wg.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n * 2), 2)); wg.setIndex(I); this.wA = { iC: dyn(this.WC, 4), iU: dyn(this.WC, 4), iV: dyn(this.WC, 4), iK: dyn(this.WC, 4), iS: dyn(this.WC, 2) }; for (const k in this.wA) wg.setAttribute(k, this.wA[k]);
-    this.waves = mk(wg, g.fxMaterial({ name: 'gong-wave', uniformsGLSL: 'uniform float uFogD;', attributes: 'in vec4 iC,iU,iV,iK; in vec2 iS;', varyings: 'vec4 vT; vec4 vK; vec4 vG;',
+    this.waves = mk(wg, g.fxMaterial({ name: 'gong-wave', ink: .5, uniformsGLSL: 'uniform float uFogD;', attributes: 'in vec4 iC,iU,iV,iK; in vec2 iS;', varyings: 'vec4 vT; vec4 vK; vec4 vG;',
       vertex: 'float a=position.x*6.2831853;vec3 nn=cross(iU.xyz,iV.xyz),d=iU.xyz*cos(a)+iV.xyz*sin(a);float R=iC.w;if(position.z<.5){pos=iC.xyz+d*R+nn*position.y*iU.w;nrm=d;}else{pos=iC.xyz+d*(R-position.y*min(R,9.));nrm=nn;}vT=vec4(a,position.y,position.z,R);vK=iK;vG=vec4(iV.w,iS.x,iS.y,iU.w);M=mat4(1.);',
       fragment: /* glsl */`
 float a=vT.x,R=vT.w,q=(abs(mod(a-vG.x+3.14159265,6.2831853)-3.14159265)-vK.w)*R;if(q<0.)discard;float arc=a*R,fog=exp(-vDepth*uFogD*.55),post=exp(-q*.55),g=0.;vec3 col=vK.rgb;
@@ -137,9 +137,9 @@ function pick(e, C) { // the dearest three within reach that nobody is singing f
 function chorister(e, C, dt) {
   const P = C.P, T = e.T, n = e.links.length; if (e.state === 'cover') go(e, 'hunt'); level(C, e, e.dir, 1);
   // keep the strongest friend between herself and the lantern
-  let f = null; for (const q of e.links) if (!f || q.to.r > f.r) f = q.to; if (!f && e.friend?.alive) f = e.friend;
+  let f = null; for (const q of e.links) if (!f || q.to.r > f.r) f = q.to; if (!f && e.mate?.alive) f = e.mate;
   if (f) { W.subVectors(f.pos, P.pos).normalize(); A.copy(f.pos).addScaledVector(W, f.r + 7).addScaledVector(UP, 1.5); C.go(e, A, T.speed); if (e.d < 20) e.want.addScaledVector(e.dir, -(20 - e.d) * 1.6); } else if (e.d < 30 && e.see) { e.want.copy(e.dir).multiplyScalar(-T.speed); V.copy(e.dir).cross(UP).multiplyScalar(e.lat * 6); e.want.add(V); if (e.bump > .5) e.lat = -e.lat; } else orbit(e, C, 32, 46, T.speed * .7);
-  if ((e.lookT -= dt) <= 0) { e.lookT = .7 + C.rnd() * .3; e.can = n < 3 ? pick(e, C) : null; e.friend = e.can?.[0]?.[1] || null; }
+  if ((e.lookT -= dt) <= 0) { e.lookT = .7 + C.rnd() * .3; e.can = n < 3 ? pick(e, C) : null; e.mate = e.can?.[0]?.[1] || null; }
   const want = e.can?.length && n < 3; if (n || want) e.alone = 0; else e.alone += dt;
   if (e.state === 'hunt') { e.open = n ? .75 + .2 * Math.sin(C.time * 1.6 + e.seed * 9) : .15; e.charge = n ? .35 : 0; if (want && e.cool <= 0) { go(e, 'wind'); e.solo = false; C.snd('chorister-sing', e, 1, .97 + C.rnd() * .06); } else if (!n && e.alone > 2.5 && e.see && e.d < 60 && C.mayStrike(e)) { go(e, 'wind'); e.solo = true; C.snd('chorister-sing', e, .8, 1.25); }
     if (n && C.time > e.sang + 5.5) { e.sang = C.time; C.snd('chorister-sing', e, .55, 1.0); } }

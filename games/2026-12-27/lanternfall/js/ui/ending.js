@@ -8,7 +8,8 @@ const FULL = { ...SPAN }, GAP = 5.4;
 // One line for each warden, now that nobody has to fear it
 const EPITAPH = {
   carillon: 'It rang the hours for no one. The valley keeps them now.', precentor: 'It led a drowned choir. The water sings by itself today.', auger: 'It dug for nine thousand years and never once looked up.', organ: 'Every pipe held a breath. You let them all go.', unlit: 'It drank the light because it was cold.',
-  escapement: 'It counted every moment except this one.', gardener: 'It planted in the dark, and hoped.', tempest: 'Even the storm kept one quiet place inside.', other: 'It knew the way as well as you did. It let you go first.', firstsinger: 'It asked, and it waited. You came all this way to answer.'
+  escapement: 'It counted every moment except this one.', gardener: 'It planted in the dark, and hoped.', tempest: 'Even the storm kept one quiet place inside.', other: 'It knew the way as well as you did. It let you go first.', firstsinger: 'It asked, and it waited. You came all this way to answer.',
+  oldyear: 'It stayed up to see the new one in. Then it went home.', engine: 'It kept to its timetable for nine thousand years. Today it is allowed to be late.'
 };
 const LAST = ['It was never asleep.', 'It was listening for someone who would come all this way to ask.', 'It is morning. You can put the lamp out now.'];
 const long = t => { const m = Math.round(t / 60), q = Math.floor(m / 60); return m < 1 ? 'Under a minute' : q ? `${q} h ${m % 60} min` : `${m} min`; };
@@ -18,12 +19,13 @@ export function createEnding(G, { flyOn, account, choosing }) {
   const place = (L, i) => h('section.wokenplace' + (L.woken ? '' : '.asleep'), { style: `--g:${hue(L.glow, .34)}` }, h('p.over', {}, L.sub), h('h2', {}, L.name), L.woken ? h('ul', {}, L.chimes.map((c, k) => h('li', { style: `--i:${k}` }, c))) : h('p.not', {}, 'Not yet woken'));
   const keeper = L => h('div', { style: `--g:${hue(L.glow, .34)}` }, h('dt', {}, WARDEN[L.warden]?.[0] || ''), h('dd', {}, EPITAPH[L.warden] || ''));
   // ---- the cards that pass over the picture. Each is added when its moment comes, so a screen reader hears it then
+  // Only the ten of the way down pass by, each under its own bell; a side door that was opened stands with them on the page afterwards
   function lay(a) {
-    const T = SPAN, C = [], add = (from, to, make) => C.push({ from, to, make }), shift = a.natures.length ? 0 : GAP; Object.assign(SPAN, FULL); T.wardens -= shift; T.last -= shift; T.end -= shift; add(T.title, T.names - 1, () => h('h1.spoken', {}, 'Lanternfall'));
-    for (let i = 0; i < a.hollows.length; i++) { const at = T.names + Math.floor(i / 2) * T.pair + (i % 2) * T.pair * .5, end = T.names + Math.floor(i / 2) * T.pair + T.pair - .4 + (i % 2) * .15; add(at, end, () => h('div.passing.' + (i % 2 ? 'low' : 'high'), {}, place(a.hollows[i], i))); }
+    a = { ...a, ten: a.hollows.filter(L => !L.aside) }; const T = SPAN, C = [], add = (from, to, make) => C.push({ from, to, make }), shift = a.natures.length ? 0 : GAP; Object.assign(SPAN, FULL); T.wardens -= shift; T.last -= shift; T.end -= shift; add(T.title, T.names - 1, () => h('h1.spoken', {}, 'Lanternfall'));
+    for (let i = 0; i < a.ten.length; i++) { const at = T.names + Math.floor(i / 2) * T.pair + (i % 2) * T.pair * .5, end = T.names + Math.floor(i / 2) * T.pair + T.pair - .4 + (i % 2) * .15; add(at, end, () => h('div.passing.' + (i % 2 ? 'low' : 'high'), {}, place(a.ten[i], i))); }
     add(T.sum, T.natures - .5, () => h('div.passing.mid.sums', {}, h('h2', {}, 'What you carried up'), h('dl', {}, facts(a).slice(0, 5).map(([k, v], i) => h('div', { style: `--i:${i}` }, h('dt', {}, k), h('dd', {}, v))))));
     if (a.natures.length) add(T.natures, T.wardens - .5, () => h('div.passing.mid.natures', {}, h('h2', {}, 'Second natures'), h('ul', {}, a.natures.map((id, i) => h('li', { style: `--i:${i}` }, SECOND[id][0])))));
-    const half = Math.ceil(a.hollows.length / 2), page = (T.last - T.wardens) / 2; for (const p of [0, 1]) add(T.wardens + p * page, T.wardens + (p + 1) * page - .5, () => h('div.passing.mid.keepers', {}, h('h2', {}, p ? 'And those below them' : 'Those who kept the dark'), h('dl', {}, a.hollows.slice(p * half, (p + 1) * half).filter(L => L.woken).map(keeper))));
+    const half = Math.ceil(a.ten.length / 2), page = (T.last - T.wardens) / 2; for (const p of [0, 1]) add(T.wardens + p * page, T.wardens + (p + 1) * page - .5, () => h('div.passing.mid.keepers', {}, h('h2', {}, p ? 'And those below them' : 'Those who kept the dark'), h('dl', {}, a.ten.slice(p * half, (p + 1) * half).filter(L => L.woken).map(keeper))));
     LAST.forEach((s, i) => add(T.last + [0, 1.9, 5][i], T.end + 9, () => h('p.lastline.l' + i, {}, s))); return C.sort((p, q) => p.from - q.from);
   }
   const drop = c => { c.el.classList.remove('in'); c.el.classList.add('gone'); const e = c.el; setTimeout(() => e.remove(), 1100); };

@@ -1,11 +1,11 @@
 // The hollows. Each is a hand-placed graph of chambers and tunnels; compileLevel turns it into shapes for the world worker.
-import { DEEP } from './levels-deep.js'; import { dress } from './dress/index.js';
+import { DEEP } from './levels-deep.js'; import { ASIDES } from './levels-asides.js'; import { railOf, railClear } from './rail.js'; import { dress } from './dress/index.js';
 import { rng, clamp } from '../core/noise.js';
 import { compileZones, roomSize, roomAir, roomPrims, outside, fathomRooms, turned } from './zones.js';
 // node: [id, x, y, z, radius | [rx,ry,rz], role]   roles: start hub chime warden exit cache well
 // edge: [a, b, tunnelRadius, bow]                  bow bends the tunnel sideways, in metres
 export const HOLLOWS = [
-  { id: 'geode', sites: ['chime', 'chime', 'echo'], name: 'The Geode Mouth', sub: 'Hollow I', warden: 'carillon', sculpt: 'geode', seed: 1101, size: [360, 200, 360],
+  { id: 'geode', sites: ['chime', 'align', 'echo'], siteOpts: [null, { figures: 1 }], name: 'The Geode Mouth', sub: 'Hollow I', warden: 'carillon', sculpt: 'geode', seed: 1101, size: [360, 200, 360],
     line: 'Every wall down here is a throat, and something is humming.',
     palette: { rockA: [.085, .075, .13], rockB: [.30, .25, .33], rockC: [.52, .29, .20], cover: [.36, .33, .38, .5], cut: [.62, .38, .85], glow: [.52, .20, 1.0], glow2: [1.0, .50, .14], fog: [.060, .050, .115], fogDensity: 0.0034, amb: [.010, .009, .018], mats: ['strata', 'geodeskin', 'crystalcut'], lift: [.96, .98, 1.06] },
     nodes: [['start', -144, 38, -130, 20, 'start'], ['fork', -78, 40, -84, [30, 22, 30], 'hub'], ['gallery', -20, 6, -20, [52, 36, 48], 'hub'], ['a', -128, -14, 6, 27, 'chime'], ['b', 66, 46, -110, [30, 26, 34], 'chime'], ['c', 98, -34, 4, [30, 32, 28], 'chime'], ['w1', -84, -52, 88, 22, 'well'], ['cache', 20, -66, -88, 14, 'cache'], ['cache2', 136, 36, 70, 13, 'cache'], ['warden', 26, -14, 112, [50, 44, 46], 'warden'], ['exit', 146, 66, 146, 20, 'exit']],
@@ -31,9 +31,19 @@ export const HOLLOWS = [
     nodes: [['start', -24, 74, 156, 20, 'start'], ['nar', 0, 40, 108, [34, 30, 34], 'hub'], ['ring1', -92, 10, 62, [33, 31, 33], 'hub'], ['ring2', 92, 10, 62, [33, 42, 33], 'hub'], ['a', -138, -36, -34, [38, 36, 38], 'chime'], ['b', 138, -36, -34, [38, 36, 38], 'chime'], ['c', 0, -72, 84, [44, 28, 42], 'chime'], ['w1', 0, 56, 22, 23, 'well'], ['cache', -140, 62, 110, 13, 'cache'], ['cache2', 140, 62, 110, 13, 'cache'], ['ante', 0, -20, 23, [32, 27, 30], 'hub'], ['warden', 0, -10, -84, [62, 58, 58], 'warden'], ['exit', 0, 50, -159, 20, 'exit']],
     edges: [['start', 'nar', 11, 0], ['nar', 'ring1', 10, 12], ['nar', 'ring2', 10, -12], ['ring1', 'a', 10, 10], ['ring2', 'b', 10, -10], ['ring1', 'c', 9, -12], ['ring2', 'c', 9, 12], ['nar', 'w1', 9, 0], ['w1', 'ante', 9, 0], ['ring1', 'ante', 9, 0], ['ring2', 'ante', 9, 0], ['ante', 'warden', 12, 0, 'gate'], ['warden', 'exit', 11, 10, 'exit']] }
 ];
-HOLLOWS.push(...DEEP); dress(HOLLOWS);
+HOLLOWS.push(...DEEP, ...ASIDES); dress(HOLLOWS);
+// The ten on the way down, in order; the asides stand after them in HOLLOWS and have no place in that order
+export const MAIN = HOLLOWS.filter(h => !h.aside);
+// How deep a hollow stands for threat and all that goes by it: 0 for the first
+export const rankOf = spec => spec.rank ?? Math.max(0, MAIN.findIndex(h => h.id === spec.id));
+// Is this the hollow the story ends in? Not in a Fathom of it, and not in its second verse
+export const isLast = spec => spec?.id === 'firstbell' && !spec.verse && !spec.fathom;
+// Has this pilot's way led past this door? P: save.progress
+export const opened = (P, h) => { const i = MAIN.indexOf(h); return i >= 0 ? i < P.unlocked : !!(P.best[h.after] || P.best.firstbell || P.morning || P.finished) || P.unlocked > MAIN.findIndex(q => q.id === h.after) + 1; };
 const R3 = r => Array.isArray(r) ? r : [r, r, r];
 const add = (a, b, s = 1) => [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s], sub = (a, b) => add(a, b, -1), len = a => Math.hypot(...a), nrm = a => { const l = len(a) || 1; return a.map(v => v / l); };
+// Where the gift of a hidden room lies: in its middle, or  gift: [on, up, right]  metres from there as one comes in, so that it does not stand in front of what the room is about
+const giftAt = (N, rooms) => { const g = rooms[N.id]?.gift, e = N.links[0]; if (!g || !e) return N.pos; const P = e.a === N.id ? e.pts : [...e.pts].reverse(), q = P[Math.min(3, P.length - 1)], x = N.pos[0] - q[0], z = N.pos[2] - q[2], l = Math.hypot(x, z) || 1, o = [(x * g[0] - z * g[2]) / l, g[1], (z * g[0] + x * g[2]) / l], k = Math.min(1, .6 / Math.max(.01, Math.hypot(...o.map((v, a) => v / N.rad[a])))); return add(N.pos, o, k); };
 export function compileLevel(spec, quality = {}) {
   const r = rng(spec.seed), vox = quality.vox || 1.6, n = spec.size.map(s => Math.ceil(s / vox) + 1), origin = spec.size.map(s => -s / 2);
   const nodes = {}, prims = [], edges = [], rooms = spec.rooms || {}, TF = spec.tunnel?.form ? spec.tunnel : null;
@@ -68,24 +78,26 @@ export function compileLevel(spec, quality = {}) {
   for (const z of zones) if (z.form) for (const e of nodes[z.id].links) for (let i = 0; i < e.pts.length - 1; i++) if (outside(z, ...e.pts[i]) < 6 || outside(z, ...e.pts[i + 1]) < 6) clear.push({ k: 'cap', a: e.pts[i], b: e.pts[i + 1], ra: z.form.lane, rb: z.form.lane });
   for (const N of list) clear.push({ k: 'ell', c: N.pos, r: [6, 6, 6] });
   for (const p of prims) if (p.last) clear.push(p); // a carve that has to hold against the stone of the room next door
+  const rail = spec.twist === 'rails' && !quality.plain && !spec.slices ? railOf({ spec, nodes, nodeList: list, edges }) : null; if (rail) clear.push(...railClear(rail)); // the slot of the train, open from end to end
   // The way in, and the way home: a shaft that climbs from the first chamber toward the day
   { const p = spec.mouth ? nodes[spec.mouth].pos : by('start')[0].pos, top = Math.min(p[1] + 44, spec.size[1] / 2 - 12), mid = [p[0] + 2.5, (p[1] + top) / 2, p[2] - 2]; if (top > p[1] + 8) clear.push({ k: 'cap', a: p, b: mid, ra: 11, rb: 9 }, { k: 'cap', a: mid, b: [p[0] - 1, top, p[2] + 1], ra: 9, rb: 7.5 }); }
   // The gate stands where its tunnel meets the warden's chamber
   const ge = edges.find(e => e.kind === 'gate'), xe = edges.find(e => e.kind === 'exit'), stand = (e, from) => { if (!e) return null; const p = e.a === from.id ? e.pts : [...e.pts].reverse(); for (let i = 1; i < p.length; i++) if (Math.hypot(...[0, 1, 2].map(a => (p[i][a] - from.pos[a]) / from.rad[a])) > 1.12) return { pos: p[i], dir: nrm(sub(p[Math.min(i + 1, p.length - 1)], p[i - 1])), r: e.r * 1.25 }; };
-  return { spec, id: spec.id, name: spec.name, seed: spec.seed, sculpt: spec.sculpt, sculptAmp: spec.sculptAmp ?? 1.35, vox, n, origin, size: spec.size, prims, clear, scatter: spec.scatter ?? .16, palette: spec.palette, liquid: spec.liquid || null, zones, tunnel: TF,
-    nodes, nodeList: list, edges, start: { pos: s.pos, dir: way }, wayIn, chimes: by('chime').map((q, i) => ({ pos: q.pos, r: q.r, node: q.id, kind: spec.sites?.[i] || 'chime' })), wells: by('well').map(q => ({ pos: q.pos, r: q.r, node: q.id })), caches: by('cache').map(q => ({ pos: q.pos, r: q.r, node: q.id })),
+  return { spec, id: spec.id, name: spec.name, seed: spec.seed, sculpt: spec.sculpt, sculptAmp: spec.sculptAmp ?? 1.35, vox, n, origin, size: spec.size, prims, clear, scatter: spec.scatter ?? .16, palette: spec.palette, liquid: spec.liquid || null, zones, tunnel: TF, rail,
+    nodes, nodeList: list, edges, start: { pos: s.pos, dir: way }, wayIn, chimes: by('chime').map((q, i) => ({ pos: q.pos, r: q.r, node: q.id, kind: spec.sites?.[i] || 'chime', opts: spec.siteOpts?.[i] || null })), wells: by('well').map(q => ({ pos: q.pos, r: q.r, node: q.id })), caches: by('cache').map(q => ({ pos: giftAt(q, rooms), r: q.r, node: q.id })),
     warden: { kind: spec.warden, pos: Q.pos, rad: Q.rad, r: Q.r, node: Q.id }, gate: stand(ge, W), exitGate: stand(xe, W), exit: { pos: ex.pos, r: ex.r, node: ex.id, path: !xe ? spec.path : xe.a === 'warden' ? xe.pts : [...xe.pts].reverse() }, protect: W ? [{ x: W.pos[0], y: W.pos[1], z: W.pos[2], r: Math.max(...W.rad) + 14 }] : [] };
 }
-// Endless "Fathoms": the same machinery with a generated graph.
+// Endless "Fathoms": the same machinery with a generated graph. BASES: whose looks they borrow, in turn. A seed is there to be shared, so this list and the one of the troubles only grow with a new version
+const BASES = ['geode', 'nave', 'kiln', 'almanac', 'rime', 'heart', 'nightline', 'orrery', 'garden', 'shatter', 'stair', 'firstbell'];
 export function fathomSpec(seed, depth) {
-  const r = rng((seed ^ Math.imul(depth + 1, 0x9E3779B1)) >>> 0), base = HOLLOWS[(depth + Math.floor(r() * 2)) % HOLLOWS.length], size = [360, 210, 360], nodes = [], edges = [], ang = r() * 6.28;
+  const r = rng((seed ^ Math.imul(depth + 1, 0x9E3779B1)) >>> 0), from = BASES[(depth + Math.floor(r() * 2)) % BASES.length], base = HOLLOWS.find(h => h.id === from), size = [360, 210, 360], nodes = [], edges = [], ang = r() * 6.28;
   const at = (t, d, y) => [Math.cos(t) * d, y, Math.sin(t) * d];
   const S = at(ang, 142, 60), W = at(ang + Math.PI + r.range(-.2, .2), 110, r.range(-24, 8)), X = at(ang + Math.PI + r.range(.75, 1.0) * r.sign(), 152, 72);
   nodes.push(['start', ...S, 19, 'start'], ['fork', ...at(ang + .1, 82, 30), 24, 'hub'], ['hall', r.range(-14, 14), r.range(-14, 6), r.range(-14, 14), [r.range(30, 36), r.range(30, 40), r.range(30, 36)], 'hub']);
   [['a', ang + 1.15], ['b', ang - 1.15], ['c', ang + 1.95 * r.sign()]].forEach(([id, t], i) => nodes.push([id, ...at(t + r.range(-.12, .12), r.range(106, 128), [r.range(-50, -20), r.range(20, 50), r.range(-12, 12)][i]), r.range(26, 32), 'chime']));
   nodes.push(['warden', ...W, [48, 44, 48], 'warden'], ['exit', ...X, 19, 'exit'], ['cache', ...at(ang + r.range(-.5, .5), 60, base.id === 'garden' ? -42 : -66), 13, 'cache']);
   edges.push(['start', 'fork', 10, 8], ['fork', 'hall', 12, r.range(-12, 12)], ['fork', 'a', 9, 14], ['fork', 'b', 9, -14], ['hall', 'a', 10, 8], ['hall', 'b', 10, -8], ['hall', 'c', 10, r.range(-14, 14)], ['hall', 'warden', 12, 0, 'gate'], ['warden', 'exit', 11, 10, 'exit']);
-  const kinds = ['chime', 'siege', 'ember', 'snarl', 'mirror', 'echo', 'thief', 'pilgrim', 'twin', 'constellation'], sites = []; while (sites.length < 3) { const k = kinds.splice(Math.floor(r() * kinds.length), 1)[0]; sites.push(k); }
-  const B = compileLevel(base), laid = { start: B.start.dir, exit: B.wayIn }; // the first and the last room were laid out for the way on and the way in of the hollow's own map
-  return { ...base, sites, seed: seed ^ (depth * 7919), size, nodes, edges, name: 'Fathom ' + (depth + 1), sub: base.name, fathom: depth + 1, laid, solids: null, rooms: fathomRooms(base, nodes, seed + depth * 131) };
+  const kinds = ['chime', 'siege', 'ember', 'snarl', 'mirror', 'echo', 'thief', 'pilgrim', 'twin', 'constellation', 'align', 'sleeper', 'maypole', 'shunt'], sites = []; while (sites.length < 3) { const k = kinds.splice(Math.floor(r() * kinds.length), 1)[0]; sites.push(k); }
+  const B = compileLevel(base, { plain: true }), laid = { start: B.start.dir, exit: B.wayIn }; // the first and the last room were laid out for the way on and the way in of the hollow's own map
+  return { ...base, aside: undefined, rank: undefined, home: undefined, rail: undefined, captain: depth % 4 === 3 ? 'bellwether' : undefined, siteOpts: undefined, opening: undefined, sites, seed: seed ^ (depth * 7919), size, nodes, edges, name: 'Fathom ' + (depth + 1), sub: base.name, fathom: depth + 1, laid, solids: null, rooms: fathomRooms(base, nodes, seed + depth * 131) };
 }

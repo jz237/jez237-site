@@ -9,4 +9,5 @@ import { createThief } from './thief.js';
 import { createPilgrim } from './pilgrim.js';
 import { createTwin } from './twin.js';
 import { createConstellation } from './constellation.js';
-export const SITES = { chime: createChime, siege: createSiege, ember: createEmber, snarl: createSnarl, mirror: createMirror, echo: createEcho, thief: createThief, pilgrim: createPilgrim, twin: createTwin, constellation: createConstellation };
+import { createAlign } from './align.js'; import { createSleeper } from './sleeper.js'; import { createMaypole } from './maypole.js'; import { createShunt } from './shunt.js';
+export const SITES = { chime: createChime, siege: createSiege, ember: createEmber, snarl: createSnarl, mirror: createMirror, echo: createEcho, thief: createThief, pilgrim: createPilgrim, twin: createTwin, constellation: createConstellation, align: createAlign, sleeper: createSleeper, maypole: createMaypole, shunt: createShunt };

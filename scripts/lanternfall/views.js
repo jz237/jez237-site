@@ -1,0 +1,12 @@
+// What every view of a hollow sends to the card: each room from its middle in eight directions. Nothing is drawn, only counted, so it is quick. Run it with shot.cjs:
+//   BASE=http://127.0.0.1:8124/SNAP node shot.cjs "q=low&scale=0.2&levels=5,6" out "$(cat views.js)" 640 360
+// levels: numbers of the hollows, or climb · ways=1: along the ways too · top=N: how many owners to name. Gives [{lv, q, res: [{id, k, t: triangles, d: draws, v: vertices, m: ['landmark#mesh material 53k', ...]}]}]. Goal: under 400k on low, 700k on medium, 190 draws.
+const Q=new URLSearchParams(location.search),V3=G.THREE.Vector3,r=G.gfx.renderer,out=[];let bag=null;const real=r.renderBufferDirect;
+const own=new Map();const owner=o=>{if(own.has(o))return own.get(o);let n='';for(let p=o;p;p=p.parent){const L=G.landmarks.live.find(L=>L.group===p||L.fx===p);if(L){let k=-1,c=0;p.traverse(m=>{if(m===o)k=c;if(m.geometry)c++;});n=L.o.use+'#'+k;break;}if(p===G.world.group){n='rock';break;}}n=(n?n+' ':'')+(o.material?.name||o.name||'?');own.set(o,n);return n;};
+r.renderBufferDirect=(cam,scene,geo,mat,o)=>{if(!bag||cam!==G.gfx.camera)return;const g=geo,c=(g.index?Math.min(g.index.count,g.drawRange.count):Math.min(g.attributes.position.count,g.drawRange.count))/3,n=o.isInstancedMesh?o.count:g.isInstancedBufferGeometry?g.instanceCount:1,t=c*n;if(!n)return;bag.t+=t;bag.d++;bag.v+=g.attributes.position.count*n;const k=owner(o);bag.m[k]=(bag.m[k]||0)+t;};
+for(const lv of (Q.get('levels')||'0').split(',')){if(lv==='climb')await G.start('climb',{demo:true});else await G.start('campaign',{index:+lv,demo:true});own.clear();G.gfx.post.fade=0;G.player.god=true;for(let i=0;i<6;i++)G.step(1/30,false);
+ for(let i=0;i<24;i++)G.gfx.render(.016,G.world);G.step(1/30,false);/* the pools' empty first copies are gone after that */
+ const L=G.level,eyes=[];for(const n of L.nodeList)eyes.push([n.id,n.pos]);if(Q.get('ways'))for(const e of L.edges)for(let i=2;i<e.pts.length-2;i+=5)eyes.push([e.a+'>'+e.b+'.'+i,e.pts[i]]);
+ const res=[];for(const [id,p] of eyes)for(let k=0;k<8;k++){const a=k/8*Math.PI*2;G.player.place(new V3(...p),new V3(Math.cos(a),0,Math.sin(a)));G.player.camera(.016);G.gfx.cut();bag={t:0,d:0,v:0,m:{}};G.gfx.reset=false;G.gfx.render(.016,G.world);res.push({id,k,t:Math.round(bag.t),d:bag.d,v:bag.v,m:Object.entries(bag.m).sort((a,b)=>b[1]-a[1]).slice(0,+(Q.get('top')||9)).map(e=>e[0]+' '+Math.round(e[1]/1000)+'k')});bag=null;}
+ out.push({lv,q:G.gfx.quality,res});await new Promise(f=>setTimeout(f,0));}
+return out;

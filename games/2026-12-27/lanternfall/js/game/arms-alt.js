@@ -97,7 +97,7 @@ export function create(kit) {
   function stepHolds(dt) {
     for (const h of holds.values()) {
       const t = h.t; if (!t.alive) { unhold(h); continue; } h.stun -= dt; h.slow -= dt; h.mulT -= dt; t.pace = h.stun > 0 ? .03 : Math.min(h.slow > 0 ? .3 : 1, h.sea ? STILL : 1); if (h.stun <= 0 && h.slow <= 0 && h.mulT <= 0 && !h.sea && !h.sum) { unhold(h); continue; }
-      if (h.stun > 0) { if (t.a) t.a.open = Math.max(t.a.open, .9); /* yanked open: shells and mirrors have nothing left to hide behind */ const c = hue('tether'), k = Math.min(1, h.stun * 2.5), r = t.radius * 1.25 + .5; for (let i = 0; i < 3; i++) { const a = gfx.time * 5.5 + i * TAU / 3 + h.seed * 9; A.copy(t.pos).addScaledVector(P.right, Math.cos(a) * r).addScaledVector(P.up, Math.sin(a) * r); B.copy(t.pos).addScaledVector(P.right, Math.cos(a - .45) * r).addScaledVector(P.up, Math.sin(a - .45) * r); glow.put(GLOW.bolt, B, A, .26, c, 1.5 * k); } A.copy(P.fwd).negate(); rib.put(RIB.orbit, t.pos, A, .07, c, 1.1 * k, r, h.seed, (gfx.time * .9) % 1); }
+      if (h.stun > 0) { if (inChoir(t)) t.a.open = Math.max(t.a.open, .9); /* yanked open: shells and mirrors have nothing left to hide behind */ const c = hue('tether'), k = Math.min(1, h.stun * 2.5), r = t.radius * 1.25 + .5; for (let i = 0; i < 3; i++) { const a = gfx.time * 5.5 + i * TAU / 3 + h.seed * 9; A.copy(t.pos).addScaledVector(P.right, Math.cos(a) * r).addScaledVector(P.up, Math.sin(a) * r); B.copy(t.pos).addScaledVector(P.right, Math.cos(a - .45) * r).addScaledVector(P.up, Math.sin(a - .45) * r); glow.put(GLOW.bolt, B, A, .26, c, 1.5 * k); } A.copy(P.fwd).negate(); rib.put(RIB.orbit, t.pos, A, .07, c, 1.1 * k, r, h.seed, (gfx.time * .9) % 1); }
     }
   }
   // Teaches the choir to run each machine on its own clock. Done once, from outside, the first time something is held
@@ -107,7 +107,7 @@ export function create(kit) {
     for (const k of ['patrol', 'fly', 'pose']) wrap(Ch, k, f => function (e, dt) { return f.call(this, e, dt * R(e)); }); wrap(Ch, 'turn', f => function (e, d, rate, dt) { return f.call(this, e, d, rate, dt * R(e)); });
     for (const k of Object.keys(MINDS)) wrap(MINDS, k, f => (e, Q, dt) => f.call(MINDS, e, Q, dt * R(e)));
   }
-  const inChoir = t => !!t.T && !!t.a, mass = t => (t.T?.mass ?? 3) * (t.elite ? 1.3 : 1);
+  const inChoir = t => !t.boss && !!t.T && !!t.a, mass = t => (t.T?.mass ?? 3) * (t.elite ? 1.3 : 1);
 
   // ---------------------------------------------------------------- TETHER
   // Hold to reel, let go to fly on with everything you gained. A tap stays hooked until it arrives, or until the next tap.

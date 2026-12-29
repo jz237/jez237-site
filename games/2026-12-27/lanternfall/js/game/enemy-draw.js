@@ -1,6 +1,6 @@
 // Draws the Choir: one instanced solid pass and one see-through pass per kind, the Hush's darkness, and pooled threads and glints of light.
 import * as THREE from '../../vendor/three.module.min.js';
-import { bodyOf } from './enemy-models.js'; import { inView } from '../world/props-batch.js';
+import { bodyOf } from './enemy-models.js'; import { inView } from '../world/props-batch.js'; import { shorter } from '../world/coarse.js';
 const dyn = (n, k) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * k), k); a.setUsage(THREE.DynamicDrawUsage); return a; };
 // ---- the joints ---- iA: open, charge, spin, clock · iB: flash, crack, gilded, seed · iC: swing x, swing z, apart, formed · iD: velocity in body space, dimness
 const ATTR = 'in vec4 aP1,aX1,aP2,aX2,aMt,iA,iB,iC,iD;', VARY = 'vec4 vMt; vec4 vA; vec4 vB; vec2 vC;';
@@ -95,6 +95,8 @@ const V1 = new THREE.Vector3(), Qi = new THREE.Quaternion(), M4 = new THREE.Matr
 const reach = m => { const g = m?.geometry; if (!g) return 0; g.boundingSphere || g.computeBoundingSphere(); return g.boundingSphere.center.length() + g.boundingSphere.radius; }, FACTS = ['iA', 'iB', 'iC', 'iD'];
 const HEAVY = 8500, NEAR = { low: 6, medium: 10, high: 16, ultra: 28 }; // facets that make a body heavy; metres, for a body of size 1, within which it keeps them all
 const put4 = (A, o, x, y, z, w) => { A[o] = x; A[o + 1] = y; A[o + 2] = z; A[o + 3] = w; };
+// A third body for low and medium, worn far off: the same points, fewer triangles. metres for size 1 from which it is worn; the size of the grid it is joined on, as a share of the body's reach
+const FAR = { low: 18, medium: 38, high: 1e9, ultra: 1e9 }, GRID = .066;
 export class ChoirArt {
   constructor(G, types) {
     this.G = G; this.kinds = {}; this.sets = []; const g = G.gfx, U = g.U, lamp = { uLampPos: U.uLampPos, uLampDir: U.uLampDir, uLampCol: U.uLampCol };
@@ -106,7 +108,7 @@ export class ChoirArt {
         if (clear) { clear.instanceMatrix = solid.instanceMatrix; clear.renderOrder = 1; } solid.instanceMatrix.setUsage(THREE.DynamicDrawUsage); const K = { solid, clear, A, cap, n: 0, lo: null, r: Math.max(reach(solid), reach(clear)), ball: new Float32Array(cap * 4), M: new Float32Array(cap * 16), S: Object.fromEntries(FACTS.map(n => [n, new Float32Array(cap * 4)])) }; this.sets.push(K); return K;
       };
       // The heavy bodies have a second one with a third of the facets, worn when they are small on the screen
-      const K = this.kinds[k] = set(b); if (b.solid.index.count > HEAVY * 3) K.lo = set(bodyOf(k, .58));
+      const K = this.kinds[k] = set(b); if (b.solid.index.count > HEAVY * 3) K.lo = set(bodyOf(k, .58)); { const q = K.lo || K; K.thin = () => { K.thin = null; if (q.solid.geometry.index.count < 2400 * 3) return; const cell = K.r * (T.part ? .15 : GRID), s = shorter(q.solid.geometry, cell); if (s) K.far = set({ solid: s, clear: q.clear && (shorter(q.clear.geometry, cell) || q.clear.geometry.clone()) }); }; }
     }
     // the dark
     const box = new THREE.IcosahedronGeometry(1.18, 1), DC = 40; this.darkA = dyn(DC, 4); this.darkB = dyn(DC, 2); box.setAttribute('iE', this.darkA); box.setAttribute('iF', this.darkB);
@@ -114,16 +116,18 @@ export class ChoirArt {
     // threads
     const tg = new THREE.BufferGeometry(), SEG = 20, P = [], I = []; for (let i = 0; i <= SEG; i++) { P.push(i / SEG, -1, 0, i / SEG, 1, 0); if (i < SEG) I.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); } const flat = (geo, P, I) => { geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(P), 3)); geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(P.length), 3)); geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(P.length / 3 * 2), 2)); geo.setIndex(I); return geo; }; flat(tg, P, I);
     this.TC = 64; this.tA = dyn(this.TC, 4); this.tB = dyn(this.TC, 4); this.tK = dyn(this.TC, 4); this.tF = dyn(this.TC, 3); tg.setAttribute('iPA', this.tA); tg.setAttribute('iPB', this.tB); tg.setAttribute('iK', this.tK); tg.setAttribute('iF', this.tF);
-    this.threads = new THREE.InstancedMesh(tg, g.fxMaterial({ name: 'threads', uniformsGLSL: 'uniform float uFogD;', attributes: 'in vec4 iPA,iPB,iK; in vec3 iF;', varyings: 'vec4 vT; vec4 vK; float vFade;', vertex: THREAD_V + 'M=mat4(1.);', fragment: THREAD_F }), this.TC); this.threads.frustumCulled = false; this.threads.count = 0; this.threads.visible = false; this.threads.renderOrder = 3; g.fScene.add(this.threads);
+    this.threads = new THREE.InstancedMesh(tg, g.fxMaterial({ name: 'threads', ink: .6, uniformsGLSL: 'uniform float uFogD;', attributes: 'in vec4 iPA,iPB,iK; in vec3 iF;', varyings: 'vec4 vT; vec4 vK; float vFade;', vertex: THREAD_V + 'M=mat4(1.);', fragment: THREAD_F }), this.TC); this.threads.frustumCulled = false; this.threads.count = 0; this.threads.visible = false; this.threads.renderOrder = 3; g.fScene.add(this.threads);
     // glints
     const gg = flat(new THREE.BufferGeometry(), [-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], [0, 1, 2, 0, 2, 3]); this.GC = 96; this.gA = dyn(this.GC, 4); this.gK = dyn(this.GC, 4); this.gH = dyn(this.GC, 3); gg.setAttribute('iG', this.gA); gg.setAttribute('iK', this.gK); gg.setAttribute('iH', this.gH);
-    this.glints = new THREE.InstancedMesh(gg, g.fxMaterial({ name: 'glints', uniformsGLSL: 'uniform float uFogD;', attributes: 'in vec4 iG,iK; in vec3 iH;', varyings: 'vec4 vT; vec4 vK;', vertex: GLINT_V + 'M=mat4(1.);', fragment: GLINT_F }), this.GC); this.glints.frustumCulled = false; this.glints.count = 0; this.glints.visible = false; this.glints.renderOrder = 4; g.fScene.add(this.glints);
+    this.glints = new THREE.InstancedMesh(gg, g.fxMaterial({ name: 'glints', ink: .3, uniformsGLSL: 'uniform float uFogD;', attributes: 'in vec4 iG,iK; in vec3 iH;', varyings: 'vec4 vT; vec4 vK;', vertex: GLINT_V + 'M=mat4(1.);', fragment: GLINT_F }), this.GC); this.glints.frustumCulled = false; this.glints.count = 0; this.glints.visible = false; this.glints.renderOrder = 4; g.fScene.add(this.glints);
     this.nd = this.nt = this.ng = 0;
   }
+  // Before a hollow opens: the far bodies of whoever may stand in it (made once, about 5 ms each), and of what is part of them (a pendle's moons, a winder's key)
+  ready(types) { if (FAR[this.G.gfx.quality] < 1e6) for (const k in this.kinds) if (types.some(t => k === t || k.startsWith(t + '-'))) this.kinds[k].thin?.(); }
   begin() { for (const K of this.sets) K.n = 0; this.nd = this.nt = this.ng = 0; }
   // Queues one machine for this frame
   body(e) {
-    let K = this.kinds[e.type]; const a = e.a, s = e.scale * (e.pop || 1); if (K.lo) { const g = this.G.gfx, d = NEAR[g.quality] * s * (e.lo ? .92 : 1); e.lo = e.pos.distanceToSquared(g.camera.position) > d * d; if (e.lo) K = K.lo; } if (K.n >= K.cap) return; const i = K.n++, A = K.S, o = i * 4; M4.compose(e.pos, e.quat, Sc.set(s, s, s)); if (e.model) M4.multiply(e.model); M4.toArray(K.M, i * 16); V1.setFromMatrixPosition(M4); K.ball[o] = V1.x; K.ball[o + 1] = V1.y; K.ball[o + 2] = V1.z; K.ball[o + 3] = M4.getMaxScaleOnAxis() * (K.r * 1.25 + 8 * (a.apart || 0));
+    let K = this.kinds[e.type]; const a = e.a, s = e.scale * (e.pop || 1); if (K.lo) { const g = this.G.gfx, d = NEAR[g.quality] * s * (e.lo ? .92 : 1); e.lo = e.pos.distanceToSquared(g.camera.position) > d * d; if (e.lo) K = K.lo; } { const T = this.kinds[e.type]; if (T.far) { const g = this.G.gfx, d = FAR[g.quality] * s * (e.afar ? .92 : 1); if (e.afar = e.pos.distanceToSquared(g.camera.position) > d * d) K = T.far; } } if (K.n >= K.cap) return; const i = K.n++, A = K.S, o = i * 4; M4.compose(e.pos, e.quat, Sc.set(s, s, s)); if (e.model) M4.multiply(e.model); M4.toArray(K.M, i * 16); V1.setFromMatrixPosition(M4); K.ball[o] = V1.x; K.ball[o + 1] = V1.y; K.ball[o + 2] = V1.z; K.ball[o + 3] = M4.getMaxScaleOnAxis() * (K.r * 1.25 + 8 * (a.apart || 0));
     put4(A.iA, o, a.open, a.charge, a.spin, a.clock); put4(A.iB, o, a.flash, a.crack, e.elite ? 1 : 0, e.seed); put4(A.iC, o, a.swx, a.swz, a.apart, a.form); V1.copy(e.vel).applyQuaternion(Qi.copy(e.quat).invert()); put4(A.iD, o, V1.x, V1.y, V1.z, a.dim);
   }
   darkness(p, r, power, seed) { if (this.nd >= 40 || power < .02) return; const i = this.nd++; this.darkA.setXYZW(i, p.x, p.y, p.z, r); this.darkB.setXY(i, seed, power); }
