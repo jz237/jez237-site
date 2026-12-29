@@ -1,12 +1,24 @@
 // The rack: hold `next` or `nextAlt` (or a weapon's name on glass) and every weapon of that kind lies open on a board while the world runs slow.
 // Slide to one and let go. A short press still steps on by one, when it is let go.
-// The board stands as the number keys do: a column for a key, up to three weapons under it. The looks are plain for now; the handling is what others may build on.
+// The board stands as the number keys do: a column for a key, up to three weapons strung under it like bells on a wire.
+// Where it stands is in style.css; how it looks is LOOK below.
 import { clamp } from '../core/noise.js';
 import { h, text, flag, bound } from './dom.js';
-import { glyph } from './lore.js';
+import { glyph, LIGHTS, HEAVY } from './lore.js';
 const HOLD = .24, KEYS = 4, NONE = -1, BOTH = ['next', 'nextAlt'];
+const LOOK = `
+.rack-board{border-radius:18px;background:radial-gradient(130% 80% at 50% 0,rgba(58,36,24,.94),rgba(17,12,18,.95) 58%,rgba(9,7,12,.96));box-shadow:0 0 0 1px rgba(255,210,142,.42),0 0 0 4px rgba(9,7,11,.82),0 0 0 5px rgba(255,210,142,.16),0 20px 54px -14px #000;transition:scale .16s cubic-bezier(.2,1.3,.5,1);scale:.95} .rack.on .rack-board{scale:1}
+.rack-name{position:relative;height:auto;padding:0 2px 8px;margin-bottom:8px;text-shadow:0 1px 2px #000} .rack-name::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,210,142,.7) 22%,var(--c) 50%,rgba(255,210,142,.7) 78%,transparent)} .rack-name b{font-size:23px;text-shadow:0 0 18px color-mix(in srgb,var(--c) 45%,transparent),0 1px 2px #000}
+.rack-grid{gap:9px;background:repeating-linear-gradient(90deg,transparent 0 calc(var(--cell)/2 - .5px),rgba(255,210,142,.30) 0 calc(var(--cell)/2 + .5px),transparent 0 calc(var(--cell) + 9px)) 0 0/100% calc(100% - var(--cell)/2) no-repeat} .rack-key{justify-self:center;align-self:center;min-width:20px;height:20px;border-radius:50%;font-style:normal;color:#ffe2ae;background:#1a1217;box-shadow:inset 0 0 0 1px rgba(255,210,142,.45)}
+.rack-cell{border-radius:50%;background:radial-gradient(circle at 50% 34%,color-mix(in srgb,var(--c) 26%,#1c151d),#0d0a10 74%);box-shadow:inset 0 0 0 1px rgba(255,210,142,.34),inset 0 -7px 12px -8px var(--c),0 3px 8px -2px rgba(0,0,0,.8);transition:scale .13s,box-shadow .13s,background .13s} .rack-cell small{right:auto;left:50%;bottom:-5px;translate:-50% 0;min-width:18px;padding:1px 5px 2px;border-radius:9px;text-align:center;background:#0d0a10;box-shadow:0 0 0 1px rgba(255,210,142,.38)}
+.rack-cell.locked{scale:.3;opacity:.7;background:#0d0a10;box-shadow:inset 0 0 0 3px rgba(255,210,142,.5)} .rack-cell.out{opacity:.62;filter:saturate(.35)} .rack-cell.at{scale:1.13;z-index:1;filter:none;color:color-mix(in srgb,var(--c) 62%,#fff);background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--c) 62%,#20161f),color-mix(in srgb,var(--c) 14%,#0d0a10) 78%);box-shadow:inset 0 0 0 2px var(--c),0 0 0 3px rgba(9,7,11,.9),0 0 26px 0 color-mix(in srgb,var(--c) 62%,transparent)}
+.rack-how{margin:12px 2px 0;height:60px;width:calc(var(--cell)*4 + 27px);font-size:14px;line-height:20px;color:var(--soft)}
+.touch{transition:opacity .15s} body:has(.rack.on) .touch{opacity:.16}
+@media (max-height:480px){.rack-board{padding:8px 12px 12px;--cell:52px} .rack-name{padding-bottom:5px;margin-bottom:6px} .rack-name b{font-size:20px} .rack-grid{gap:7px;background-size:100% calc(100% - var(--cell)/2);background-image:repeating-linear-gradient(90deg,transparent 0 calc(var(--cell)/2 - .5px),rgba(255,210,142,.30) 0 calc(var(--cell)/2 + .5px),transparent 0 calc(var(--cell) + 7px))} .rack-how{display:none}}
+@media (prefers-reduced-motion:reduce){.rack-board,.rack-cell{transition:none}}`;
 export function createRack(G) {
-  const S = G.save.settings, name = h('b'), note = h('span'), grid = h('div.rack-grid'), heads = Array.from({ length: KEYS }, () => h('i.rack-key')), dot = h('i.rack-dot'), board = h('div.rack-board', {}, h('p.rack-name', {}, name, note), grid, dot), root = h('section.rack', {}, board);
+  const S = G.save.settings, name = h('b'), note = h('span'), grid = h('div.rack-grid'), heads = Array.from({ length: KEYS }, () => h('i.rack-key')), how = h('p.rack-how'), dot = h('i.rack-dot'), board = h('div.rack-board', {}, h('p.rack-name', {}, name, note), grid, how, dot), root = h('section.rack', {}, board);
+  document.head.append(h('style', {}, LOOK));
   const press = { next: NONE, nextAlt: NONE }, cells = [], R = { root, board, cells, open: '', at: 0, t: 0, HOLD };
   let fed = false, x = 0, y = 0, x0 = 0, y0 = 0, finger = false, slid = false, wait = 0, rect = null, base = null;
   const arr = () => R.open === 'nextAlt' ? G.weapons.alts : G.weapons.list, now = () => R.open === 'nextAlt' ? G.weapons.secondary : G.weapons.primary;
@@ -21,7 +33,7 @@ export function createRack(G) {
     flag(root, 'thumb', finger); board.style.left = board.style.top = ''; if (finger) { const b = board.getBoundingClientRect(), W = innerWidth, H = innerHeight, m = 8; board.style.left = clamp(x0 - b.width / 2, m, Math.max(m, W - b.width - m)) + 'px'; board.style.top = clamp(y0 - b.height - 30, m, Math.max(m, H - b.height - m)) + 'px'; }
     for (const c of cells) { const b = c.el.getBoundingClientRect(); c.x = b.left + b.width / 2; c.y = b.top + b.height / 2; } rect = grid.getBoundingClientRect(); const c = cells.find(q => q.i === R.at); if (!finger && c) { x = c.x; y = c.y; }
   }
-  function mark(first) { for (const c of cells) flag(c.el, 'at', c.i === R.at); const w = arr()[R.at]; text(name, w.name); text(note, w.max ? `${w.ammo} left` : ''); board.style.setProperty('--c', w.css); if (!first) G.audio.play('ui-move', { gain: .5 }); }
+  function mark(first) { for (const c of cells) flag(c.el, 'at', c.i === R.at); const w = arr()[R.at]; text(name, w.name); text(note, w.max ? `${w.ammo} left` : ''); text(how, (R.open === 'nextAlt' ? HEAVY : LIGHTS)[w.id]?.[1] || ''); board.style.setProperty('--c', w.css); if (!first) G.audio.play('ui-move', { gain: .5 }); }
   const go = i => { if (i !== R.at) { R.at = i; mark(); } };
   // The nearest one that is aboard
   const nearest = () => { let b = null, bd = 1e9; for (const c of cells) { if (!c.w.unlocked) continue; const d = Math.hypot(c.x - x, c.y - y); if (d < bd) { bd = d; b = c; } } return b; };
