@@ -81,11 +81,13 @@ vec3 aw=w.xyz-uShip.xyz;float dd=length(aw);w.xyz+=aw/max(dd,.1)*smoothstep(6.5,
     });
   }
   // ---- setting out ---- list: [{ z: zone, q: its season, i }]. Copies stand round every point, a few to each, so a floor is covered and not dotted
+  // A landmark with a lining of its own in front of the rock says `bare` in its row: true, nothing grows in its room. 'roof', nothing above the middle of it
+  const bareOf = z => { let b = null; for (const o of [z.landmark || []].flat()) if (o.bare === true) return true; else if (o.bare) b = o.bare; return b; };
   function load(l, list) {
-    if (!sets) build(); clear(); level = l; const P = G.world.points, r = rng((l.seed ^ 0x6a09) >>> 0), lines = l.edges.flatMap(e => e.pts.slice(1).map((q, i) => [e.pts[i], q])), liquid = l.liquid; rooms = list.map(o => ({ ...o, m: [], g: [], b: [], n: 0, big: Math.max(...o.z.rad) + 6 })); if (!rooms.length) return;
+    if (!sets) build(); clear(); level = l; const P = G.world.points, r = rng((l.seed ^ 0x6a09) >>> 0), lines = l.edges.flatMap(e => e.pts.slice(1).map((q, i) => [e.pts[i], q])), liquid = l.liquid; rooms = list.map(o => ({ ...o, m: [], g: [], b: [], n: 0, big: Math.max(...o.z.rad) + 6, bare: bareOf(o.z) })); if (!rooms.length) return;
     const line = (x, y, z) => { let b = 1e9; for (const [p, q] of lines) { const u = q[0] - p[0], v = q[1] - p[1], w = q[2] - p[2], t = clamp(((x - p[0]) * u + (y - p[1]) * v + (z - p[2]) * w) / (u * u + v * v + w * w || 1)), d = Math.hypot(x - p[0] - u * t, y - p[1] - v * t, z - p[2] - w * t); if (d < b) b = d; } return b; };
     for (let k = 0; k < P.length; k += 8) {
-      const x = P[k], y = P[k + 1], z = P[k + 2]; let R = null; for (const o of rooms) if (outside(o.z, x, y, z) < 5) { R = o; break; } if (!R) continue; const ny0 = P[k + 4], most = ny0 > .35 ? 3 : ny0 < -.35 ? 2 : r() < .55 ? 1 : 0;
+      const x = P[k], y = P[k + 1], z = P[k + 2]; let R = null; for (const o of rooms) if (outside(o.z, x, y, z) < 5) { R = o; break; } if (!R || (R.bare === true || R.bare === 'roof' && y > R.z.pos[1])) continue; const ny0 = P[k + 4], most = ny0 > .35 ? 3 : ny0 < -.35 ? 2 : r() < .55 ? 1 : 0;
       for (let c = 0; c < most; c++) {
         V.set(x, y, z); if (c) { N.set(P[k + 3], ny0, P[k + 5]); T.set(r() - .5, r() - .5, r() - .5).cross(N).normalize().multiplyScalar(1.6 + r() * 3.2); V.add(T).addScaledVector(N, .8); const d = G.world.sd(V.x, V.y, V.z); if (Math.abs(d) > 2.2) continue; G.world.normal(V, N); V.addScaledVector(N, -d); }
         G.world.normal(V, N); const up = N.y, hang = up < .28; if (liquid && V.y < liquid.y + .4) continue; W.copy(V).addScaledVector(N, 1.2); if (G.world.things && G.world.things(W.x, W.y, W.z) < .9) continue; if (G.world.sd(W.x, W.y, W.z) < .55) continue; const L = line(V.x, V.y, V.z); if (L < 4.5) continue;

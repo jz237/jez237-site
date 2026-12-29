@@ -96,12 +96,17 @@ export function createRails(G) {
     if (wake > .02) for (let i = 0; i < STREAKS; i++) { const h1 = i * .618 % 1, h2 = i * .377 % 1, l = ((i * 3.7 + gfx.time * 62) % 46) - 18, s = rail.wrap(near.s + dir * l), a = h1 * 6.283, q = (2.4 + 2.2 * h2) * z; rail.at(s, A); rail.dir(s, D); N.set(D.z, 0, -D.x).normalize(); A.addScaledVector(N, Math.cos(a) * q); A.y += (3 * z) + Math.sin(a) * q; if (G.world.sd(A.x, A.y, A.z) < .2) continue; S.subVectors(gfx.camera.position, A).cross(D).normalize(); N.crossVectors(S, D); M.makeBasis(S.multiplyScalar(.035), C.copy(D).multiplyScalar(3.2), N).setPosition(A); halo.setMatrixAt(n, M); const p = wake * .8 * smooth(-18, -8, l) * smooth(28, 12, l); H[n * 4] = p; H[n * 4 + 1] = p * .92; H[n * 4 + 2] = p * .8; H[n * 4 + 3] = 1; n++; }
     halo.count = n; halo.visible = n > 0; if (n) { halo.instanceMatrix.needsUpdate = true; halo.geometry.attributes.iH.needsUpdate = true; }
   }
+  // Where a Fathom is a little too narrow for it, or a flight line comes too near, the train (and its track, which is laid afterwards) is made a little smaller; and where a corner of it still meets the rock, the rock gives way
+  function fit() {
+    for (let q = 0; q < 5; q++) { T.resize(rail.size); let rock = 9, line = 99; const dig = []; for (let s = 0; s < rail.length; s += 2) for (let i = 0; i < 3; i += 2) { if (!rail.loop && (s < 8 || s > rail.length - 8)) continue; T.place(i, s, 0); const h = LEN[T.cars[i].kind] / 2 - .05; for (const x of [-2.1, 2.1]) for (const y of [.3, 2.7, 4.6]) for (const z of [-h, 0, h]) { T.point(i, x * (y > 4 ? .7 : 1), y, z, A); const d = G.world.sd(A.x, A.y, A.z); rock = Math.min(rock, d); if (d < .4 && level.spec?.fathom && !dig.some(o => o.distanceTo(A) < 1.2)) dig.push(A.clone()); } T.point(i, 0, 5.4, 0, A); line = Math.min(line, toLines(A.x, A.y, A.z)); }
+      api.fits = { size: rail.size, rock, line, dug: dig.length }; if (rock > -1 && line > 7 || q > 3) { for (const p of dig) G.world.carve(p, 2.4, { heat: 0, rough: 0 }); break; } rail.size *= .95; }
+  }
   const W2 = new THREE.Quaternion(), ZED = v3(0, 0, 1);
   const api = {
     get train() { return T; }, get signals() { return signals; }, get rail() { return rail; }, get laps() { return laps; }, get speed() { return speed; }, get dir() { return dir; }, get stand() { return stand; }, get wake() { return wake; }, get trestles() { return one; }, solid, ask, toLines,
     load(l) {
       api.reset(); level = l; rail = l.rail; if (!rail) return; make(); lines = l.edges.flatMap(e => e.pts.slice(1).map((q, i) => [...e.pts[i], ...q])); const one1 = (LEN.engine + LEN.tender + GAP * 2) * rail.size, each = (LEN.coach + GAP) * rail.size, cars = clamp(Math.floor((rail.length * (rail.loop ? .30 : .34) - one1) / each), 2, 6), key = cars + ':' + rail.size.toFixed(3);
-      if (!trains.has(key)) { for (const t of trains.values()) t.dispose(); trains.clear(); trains.set(key, createTrain(G, { scale: rail.size, cars })); } T = trains.get(key); T.line = rail; T.show(true); T.steam = 1; T.stoke = 0; dir = 1; limit = pace(); stake(); lay();
+      if (!trains.has(key)) { for (const t of trains.values()) t.dispose(); trains.clear(); trains.set(key, createTrain(G, { scale: rail.size, cars })); } T = trains.get(key); T.line = rail; T.show(true); fit(); T.steam = 1; T.stoke = 0; dir = 1; limit = pace(); stake(); lay();
       // it starts well away from where the ship comes in, so that the first one is heard before it is seen
       const h = rail.near(...l.start.pos); T.s = rail.loop ? rail.wrap(h.s + rail.length * .45) : T.length + 2; speed = SPEED * .8; G.colliders.push(solid); T.pose(0); laps = 0;
     },

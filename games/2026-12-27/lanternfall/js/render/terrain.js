@@ -43,15 +43,18 @@ export function bakeMaterials(renderer, size) {
 }
 export function terrainMaterial(gfx) {
   const m = gfx.gMaterial({
-    name: 'terrain', attributes: 'in vec4 aData;', varyings: 'vec4 vDat;float vNew;', vertex: 'vDat=aData;vNew=step(.4,aData.y)*step(aData.y,.6);', uniformsGLSL: 'uniform sampler2DArray tMatA,tMatB; uniform vec3 uKinds,uRockA,uRockB,uRockC,uCut; uniform vec4 uCover,uScars[24]; uniform vec2 uScarT[24]; uniform int uScarN; uniform float uVein; uniform vec4 uLiquid,uLampPos,uLampDir; uniform vec3 uLampCol; uniform vec4 uTide; uniform sampler2D tRooms;',
-    uniforms: { tMatA: null, tMatB: null, uKinds: new THREE.Vector3(), uRockA: new THREE.Color(), uRockB: new THREE.Color(), uRockC: new THREE.Color(), uCover: new THREE.Vector4(), uCut: new THREE.Color(), uScars: { value: Array.from({ length: 24 }, () => new THREE.Vector4()) }, uScarT: { value: Array.from({ length: 24 }, () => new THREE.Vector2()) }, uScarN: 0, uVein: 1, uLiquid: gfx.U.uLiquid, uLampPos: gfx.U.uLampPos, uLampDir: gfx.U.uLampDir, uLampCol: gfx.U.uLampCol, uTide: gfx.U.uTide, tRooms: null },
+    name: 'terrain', attributes: 'in vec4 aData;', varyings: 'vec4 vDat;float vNew;', vertex: 'vDat=aData;vNew=step(.4,aData.y)*step(aData.y,.6);', uniformsGLSL: 'uniform sampler2DArray tMatA,tMatB; uniform vec3 uKinds,uRockA,uRockB,uRockC,uCut; uniform vec4 uCover,uScars[24]; uniform vec2 uScarT[24]; uniform int uScarN; uniform float uVein; uniform vec4 uLiquid,uLampPos,uLampDir; uniform vec3 uLampCol; uniform vec4 uTide; uniform sampler2D tRooms; uniform vec4 uTurnA,uTurnB; uniform vec3 uTurnC;',
+    uniforms: { tMatA: null, tMatB: null, uKinds: new THREE.Vector3(), uRockA: new THREE.Color(), uRockB: new THREE.Color(), uRockC: new THREE.Color(), uCover: new THREE.Vector4(), uCut: new THREE.Color(), uScars: { value: Array.from({ length: 24 }, () => new THREE.Vector4()) }, uScarT: { value: Array.from({ length: 24 }, () => new THREE.Vector2()) }, uScarN: 0, uVein: 1, uLiquid: gfx.U.uLiquid, uLampPos: gfx.U.uLampPos, uLampDir: gfx.U.uLampDir, uLampCol: gfx.U.uLampCol, uTide: gfx.U.uTide, tRooms: null, uTurnA: new THREE.Vector4(), uTurnB: new THREE.Vector4(-1, 0, 1, 0), uTurnC: new THREE.Color(0, 0, 0) },
     head: /* glsl */`
 #if ROOMS==1
 // Rooms with a character: every vertex knows its room (vDat.w) and how much it belongs to it (vDat.z), so a pixel only ever looks up one. From here on the old names mean the
 // blended values, which is why the rest of this shader, and every hollow's own surface, need not know about rooms.
-vec3 zKinds,zRockA,zRockB,zRockC,zCut,zGlow,zGlow2;vec4 zCover,zMore=vec4(1.,1.,1.,0.);float zVein,zBand=9.,zW=0.;
+vec3 zKinds,zRockA,zRockB,zRockC,zCut,zGlow,zGlow2;vec4 zCover,zMore=vec4(1.,1.,1.,0.);float zVein,zBand=9.,zW=0.,zTurn=99.;
 void roomIn(vec3 p){zKinds=uKinds;zRockA=uRockA;zRockB=uRockB;zRockC=uRockC;zCut=uCut;zGlow=uGlow;zGlow2=uGlow2;zCover=uCover;zVein=uVein;float w=vDat.z;if(w<.02)return;
- int z=int(vDat.w*255.+.5);if(w<.98)w=sat(w+(vnoise(p*.34)-.5)*2.6*w*(1.-w)*2.);w=smoothstep(.12,.88,w);zW=w;vec4 a=texelFetch(tRooms,ivec2(0,z),0),b=texelFetch(tRooms,ivec2(1,z),0),c=texelFetch(tRooms,ivec2(2,z),0),d=texelFetch(tRooms,ivec2(3,z),0),g=texelFetch(tRooms,ivec2(5,z),0),h=texelFetch(tRooms,ivec2(6,z),0);
+ int z=int(vDat.w*255.+.5);if(w<.98)w=sat(w+(vnoise(p*.34)-.5)*2.6*w*(1.-w)*2.);w=smoothstep(.12,.88,w);zW=w;
+ // a room whose season is turning (twists/year-engine.js): behind the front it is what its row says, ahead of it what the last row remembers. uTurnA: where from, how far. uTurnB: which room, first angle, way round, 1 = the hand of a clock
+ if(z==int(uTurnB.x)){vec3 q=p-uTurnA.xyz;zTurn=(uTurnB.w>.5?(uTurnA.w-mod((atan(q.z,q.x)-uTurnB.y)*uTurnB.z,6.28318))*max(length(q.xz),6.):uTurnA.w-length(q))+(vnoise(p*.33)-.5)*6.+(vnoise(p*2.1)-.5)*1.6;if(zTurn<0.)z=textureSize(tRooms,0).y-1;}
+ vec4 a=texelFetch(tRooms,ivec2(0,z),0),b=texelFetch(tRooms,ivec2(1,z),0),c=texelFetch(tRooms,ivec2(2,z),0),d=texelFetch(tRooms,ivec2(3,z),0),g=texelFetch(tRooms,ivec2(5,z),0),h=texelFetch(tRooms,ivec2(6,z),0);
  zRockA=mix(uRockA,a.rgb,w);zRockB=mix(uRockB,b.rgb,w);zRockC=mix(uRockC,c.rgb,w);if(w>.5)zKinds=vec3(a.a,b.a,c.a);zCut=mix(uCut,d.rgb,w);zVein=mix(uVein,d.a,w);zCover=mix(uCover,texelFetch(tRooms,ivec2(4,z),0),w);zGlow=mix(uGlow,g.rgb,w);zGlow2=mix(uGlow2,h.rgb,w);zMore=mix(zMore,texelFetch(tRooms,ivec2(7,z),0),w);zBand=h.a;}
 #define uKinds zKinds
 #define uRockA zRockA
@@ -144,6 +147,9 @@ if(grown>.01){vec3 gn=normalize(cross(dFdx(p),dFdy(p)));if(dot(gn,V)<0.)gn=-gn; 
 // the tide: rock it has reached is on its way to becoming light
 if(uTide.w>0.){float td=distance(p,uTide.xyz)-uTide.w+(vnoise(p*.14+uTime*.4)-.5)*18.; if(td<40.){float c1=1.-abs(vnoise(p*.19+(A.g-.5)*.5)*2.-1.),c2=1.-abs(vnoise(p*.55+7.+(A.r-.5)*.6)*2.-1.); float near=smoothstep(38.,0.,td),hot=smoothstep(8.,-14.,td); float ck=smoothstep(.985-.10*near,1.,c1)+.6*smoothstep(.99-.12*near*near,1.,c2)*near;
  vec3 ember=mix(vec3(1.,.16,.02),vec3(1.,.55,.16),near); s.emissive+=ember*ck*(.5+4.5*near*near)*(.75+.25*sin(uTime*7.+p.y*.6)); s.emissive+=mix(vec3(1.,.42,.10),vec3(1.,.86,.62),hot)*hot*hot*5.; s.albedo*=1.-.75*near*(1.-hot);}}
+#if ROOMS==1
+if(abs(zTurn)<9.)s.emissive+=uTurnC*zW*(exp(-zTurn*zTurn*1.6)*.9+.16*exp(-abs(zTurn)*.55))*(.4+.9*A.r);
+#endif
 // rock that has just been blasted glows and cools
 if(uScarN>0){float heat=0.;for(int i=0;i<uScarN;i++){vec4 c=uScars[i];float a=uTime-uScarT[i].x;if(a>14.)continue;float d=distance(p,c.xyz)-c.w;heat+=uScarT[i].y*exp(-a*.42)*smoothstep(1.7,-.6,abs(d)-.4)*(.5+A.r);}
  heat*=.55+.9*vnoise(p*1.7+uTime*.15); s.emissive+=blackbody(min(heat,1.05))*1.5*(.35+A.r); s.albedo*=1.-.6*sat(heat);}
@@ -160,6 +166,6 @@ export function setBiome(m, level) {
 // glint: sparkle, wet: running water, bands: broad stripes of the third rock, one every `band` metres
 export const lookOf = (z, P) => { const l = z.look || {}; return { rockA: P.rockA, rockB: P.rockB, rockC: P.rockC || P.rockB, cover: P.cover || [0, 0, 0, 0], cut: P.cut, glow: P.glow, glow2: P.glow2, vein: P.vein ?? 1, mats: P.mats, own: 1, glint: 1, wet: 1, bands: 0, band: 9, ...l }; };
 function roomTexture(zones, P) {
-  const d = new Float32Array(8 * 4 * zones.length); zones.forEach((z, i) => { const l = lookOf(z, P), k = l.mats.map(q => Math.max(0, MATS.indexOf(q))), o = i * 32; d.set([...l.rockA, k[0], ...l.rockB, k[1], ...l.rockC, k[2], ...l.cut, l.vein, ...l.cover, ...l.glow, 0, ...l.glow2, l.band, l.own, l.glint, l.wet, l.bands], o); });
-  const t = new THREE.DataTexture(d, 8, zones.length, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t;
+  const d = new Float32Array(8 * 4 * (zones.length + 1)); zones.forEach((z, i) => { const l = lookOf(z, P), k = l.mats.map(q => Math.max(0, MATS.indexOf(q))), o = i * 32; d.set([...l.rockA, k[0], ...l.rockB, k[1], ...l.rockC, k[2], ...l.cut, l.vein, ...l.cover, ...l.glow, 0, ...l.glow2, l.band, l.own, l.glint, l.wet, l.bands], o); });
+  const t = new THREE.DataTexture(d, 8, zones.length + 1, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t;
 }

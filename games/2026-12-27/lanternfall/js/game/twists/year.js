@@ -56,7 +56,7 @@ export function createYear(G) {
   function ship(dt) {
     const P = G.player, k = at.k = seasonAt(P.pos), up = P.boost - boostWas; if (!P.alive) return; if (k === 0 && !P.boosting && up > 0 && up <= dt / 4.2 * 1.05) P.boost -= up * BOOST; boostWas = P.boost;
     if (k === 1 && P.light < (G.mods.has('patient') ? P.lightMax : P.lightMax * .6)) P.refuel(5 * G.mods.get('regen') * dt);
-    if (k === 3 && !G.ride?.on) { const w = wind(P.pos, T); if (w) P.vel.addScaledVector(T, w * 2.35 * dt * .85); }
+    if (k === 3 && !G.ride?.on) { const w = wind(P.pos, T); if (w) P.vel.addScaledVector(T, w * 2.35 * dt * .85 * (1 + .6 * (G.weapons.sail || 0)) /* an open Parasol is a sail */); }
     if (k === 1 && G.state === 'play') { if ((budT -= dt) <= 0) { budT = BUD; if (buds.length < BUDS && G.director.phase !== 'fall') sprout(); } } else budT = Math.min(BUD, Math.max(budT, 3));
   }
   return {

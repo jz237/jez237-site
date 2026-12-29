@@ -415,8 +415,8 @@ export function createWeapons(G) {
   W.next = (d = 1) => W.select(cycle(list, W.primary, d)); W.nextAlt = (d = 1) => W.select(cycle(alts, W.secondary, d));
   const byId = id => { const k = id === 'dart' ? 'darts' : id; return list.find(w => w.id === k) || alts.find(w => w.id === k); };
   // quiet = already owned (loading a level): no fanfare, no switching
-  W.unlock = (id, quiet) => { const w = byId(id); if (!w || w.stub) return false; const fresh = !w.unlocked; w.unlocked = true; if (w.max && fresh) w.ammo = Math.max(w.ammo, w.start); if (!quiet) { if (w.max && !fresh) W.addAmmo(w.id, 2); W.select(w.id); if (fresh) G.events.emit('unlock', { id: w.id, name: w.name }); } return fresh; };
-  W.addAmmo = (id, n = 1) => { const w = byId(id); if (!w || !w.max || w.stub || w.id === 'lamp') return 0; const was = w.ammo; if (!w.unlocked) W.unlock(w.id); w.ammo = Math.min(Math.round(w.max * G.mods.get('ammo')), w.ammo + n); return w.ammo - was; };
+  W.unlock = (id, quiet) => { const w = byId(id); if (!w) return false; const fresh = !w.unlocked; w.unlocked = true; if (w.max && fresh) w.ammo = Math.max(w.ammo, w.start); if (!quiet) { if (w.max && !fresh) W.addAmmo(w.id, 2); W.select(w.id); if (fresh) G.events.emit('unlock', { id: w.id, name: w.name }); } return fresh; };
+  W.addAmmo = (id, n = 1) => { const w = byId(id); if (!w || !w.max || w.id === 'lamp') return 0; const was = w.ammo; if (!w.unlocked) W.unlock(w.id); w.ammo = Math.min(Math.round(w.max * G.mods.get('ammo')), w.ammo + n); return w.ammo - was; };
   W.dropLamp = () => { if (lampT > 0) return; lampT = .35; throwLamp(); };
   W.toggleLamp = on => { W.lampOn = on ?? !W.lampOn; G.audio.play('switch', { rate: W.lampOn ? 1.1 : .8 }); };
   function fireAlt() {
@@ -461,8 +461,8 @@ export function createWeapons(G) {
   Object.assign(ext, ARMS_A.create(kit), ARMS_B.create(kit), ARMS_C.create(kit), FRIEND.create(kit)); const temper = kit.T = G.tempers = createTempers(kit); ext.temper = { step: temper.step, clear: temper.clear }; // second natures (tempers.js)
   let lastIndex = -9, lastMode = null; G.events.on('glass', () => wear(G));
   W.load = level => {
-    clearAll(); const on = G.mode === 'campaign' ? G.run.index || 0 : (G.run.depth || 0), carry = on === lastIndex + 1 && G.mode === lastMode && !level.spec.aside && !level.spec.verse; lastIndex = level.spec.verse ? -9 : on; /* what is left of a second verse goes nowhere */ lastMode = G.mode; lampColor = level.spec.lamp ? col(...level.spec.lamp) : LAMPS[level.id] || LAMPS.geode; alts[3].color.copy(lampColor); W.threatColor = level.spec.threat ? col(...level.spec.threat) : THREAT[level.id] || THREAT.geode; W.lampOn = true; lampLevel = 1; wear(G); altT = 0; pulseT = 0; dry = false; carveI = 0;
-    for (const w of [...list, ...alts]) { w.unlocked = !w.stub && (['pulse', 'darts', 'lamp'].includes(w.id) || G.mode === 'fathoms'); if (w.max) w.ammo = carry ? Math.max(w.ammo, w.start) : w.start; if (!w.unlocked && !carry) w.ammo = 0; } countLamps(); if (!carry) W.primary = W.secondary = 0; /* what the pilot owns is given back after this, so W.update looks for locked ones */ for (const p of pools) { p.begin(); p.warm = 4; }
+    clearAll(); const on = G.mode === 'campaign' ? G.run.index || 0 : (G.run.depth || 0), carry = on === lastIndex + 1 && G.mode === lastMode && !level.spec.aside && !level.spec.verse; lastIndex = level.spec.verse || G.demo ? -9 : on; /* what is left of a second verse, or of the flight behind the title, goes nowhere */ lastMode = G.mode; lampColor = level.spec.lamp ? col(...level.spec.lamp) : LAMPS[level.id] || LAMPS.geode; alts[3].color.copy(lampColor); W.threatColor = level.spec.threat ? col(...level.spec.threat) : THREAT[level.id] || THREAT.geode; W.lampOn = true; lampLevel = 1; wear(G); altT = 0; pulseT = 0; dry = false; carveI = 0;
+    for (const w of [...list, ...alts]) { w.unlocked = ['pulse', 'darts', 'lamp'].includes(w.id) || G.mode === 'fathoms'; if (w.max) w.ammo = carry ? Math.max(w.ammo, w.start) : w.start; if (!w.unlocked && !carry) w.ammo = 0; } countLamps(); if (!carry) W.primary = W.secondary = 0; /* what the pilot owns is given back after this, so W.update looks for locked ones */ for (const p of pools) { p.begin(); p.warm = 4; }
   };
   W.reset = () => { clearAll(); kit.T.reset(); for (const p of pools) p.begin(); gfx.lamp.on = 1; };
   return W;

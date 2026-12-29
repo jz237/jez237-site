@@ -38,7 +38,7 @@ export function createBot(G) {
     cometT -= dt; if (cometT <= 0) { cometT = 2; if (D.phase === 'chimes' && !B.target && P.light > 60 && G.powers?.cometCool <= 0 && path.length) { V.copy(path[0]).sub(P.pos).normalize(); const straight = V.copy(g).sub(P.pos), L = straight.length(); straight.normalize(); if (L > 45 && P.fwd.dot(straight) > .5 && Math.random() < .5) { const h = G.world.raycast(P.pos, P.fwd, 24); if (h > 0) { B.comet = true; cometT = 14; } } } }
     // furthest visible waypoint
     let k = 0; for (let i = Math.min(path.length - 1, 9); i > 0; i--) if (G.world.clear(P.pos, path[i], 1.9, true)) { k = i; break; } if (k > 0) path.splice(0, k); while (path.length > 1 && path[0].distanceTo(P.pos) < 5) path.shift(); const way = path[0] || g;
-    const fighting = t && (t.boss || t.kind !== 'chime' || t.pos.distanceTo(P.pos) < 46); strafeT -= dt; if (strafeT <= 0) { strafeT = .9 + Math.random() * 1.4; strafe = Math.random() < .5 ? -1 : 1; }
+    const fighting = t && (t.boss || t.kind !== 'chime' || t.pos.distanceTo(P.pos) < 46); strafeT -= dt; if (B.pick === 'drawstring') strafeT = Math.max(strafeT, .5); /* a loop only closes if one goes on round */ if (strafeT <= 0) { strafeT = .9 + Math.random() * 1.4; strafe = Math.random() < .5 ? -1 : 1; }
     A.copy(way).sub(P.pos); const dw = A.length(); A.normalize(); let aimAt = A;
     // Rock between it and the next step for a good while (it burned itself into a pocket): burn on through, as a person would
     blind = !fighting && !back && dw > 4 && !G.world.clear(P.pos, way, .4) ? blind + dt : Math.max(0, blind - dt * 2); if (blind > 4 && P.fwd.dot(A) > .95 && P.light > 45 && G.powers?.cometCool <= 0) { B.comet = true; blind = 0; }

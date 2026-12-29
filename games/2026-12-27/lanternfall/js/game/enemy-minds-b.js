@@ -137,9 +137,9 @@ function pick(e, C) { // the dearest three within reach that nobody is singing f
 function chorister(e, C, dt) {
   const P = C.P, T = e.T, n = e.links.length; if (e.state === 'cover') go(e, 'hunt'); level(C, e, e.dir, 1);
   // keep the strongest friend between herself and the lantern
-  let f = null; for (const q of e.links) if (!f || q.to.r > f.r) f = q.to; if (!f && e.friend?.alive) f = e.friend;
+  let f = null; for (const q of e.links) if (!f || q.to.r > f.r) f = q.to; if (!f && e.mate?.alive) f = e.mate;
   if (f) { W.subVectors(f.pos, P.pos).normalize(); A.copy(f.pos).addScaledVector(W, f.r + 7).addScaledVector(UP, 1.5); C.go(e, A, T.speed); if (e.d < 20) e.want.addScaledVector(e.dir, -(20 - e.d) * 1.6); } else if (e.d < 30 && e.see) { e.want.copy(e.dir).multiplyScalar(-T.speed); V.copy(e.dir).cross(UP).multiplyScalar(e.lat * 6); e.want.add(V); if (e.bump > .5) e.lat = -e.lat; } else orbit(e, C, 32, 46, T.speed * .7);
-  if ((e.lookT -= dt) <= 0) { e.lookT = .7 + C.rnd() * .3; e.can = n < 3 ? pick(e, C) : null; e.friend = e.can?.[0]?.[1] || null; }
+  if ((e.lookT -= dt) <= 0) { e.lookT = .7 + C.rnd() * .3; e.can = n < 3 ? pick(e, C) : null; e.mate = e.can?.[0]?.[1] || null; }
   const want = e.can?.length && n < 3; if (n || want) e.alone = 0; else e.alone += dt;
   if (e.state === 'hunt') { e.open = n ? .75 + .2 * Math.sin(C.time * 1.6 + e.seed * 9) : .15; e.charge = n ? .35 : 0; if (want && e.cool <= 0) { go(e, 'wind'); e.solo = false; C.snd('chorister-sing', e, 1, .97 + C.rnd() * .06); } else if (!n && e.alone > 2.5 && e.see && e.d < 60 && C.mayStrike(e)) { go(e, 'wind'); e.solo = true; C.snd('chorister-sing', e, .8, 1.25); }
     if (n && C.time > e.sang + 5.5) { e.sang = C.time; C.snd('chorister-sing', e, .55, 1.0); } }

@@ -25,7 +25,7 @@ export function createRack(G) {
   function show(a) {
     R.open = a; R.at = now(); R.t = 0; wait = -1; base = null; slid = false; G.input.aside = { x: 0, y: 0, sx: 0, sy: 0, dx: 0, dy: 0 }; grid.replaceChildren(...heads); cells.length = 0; const L = arr(), P = G.input.touch.active || G.input.device === 'pad';
     heads.forEach((e, i) => text(e, P ? '' : bound(S, (a === 'nextAlt' ? 's' : 'w') + (i + 1))));
-    L.forEach((w, i) => { if (w.stub) return; const el = h('span.rack-cell' + (w.unlocked ? '' : '.locked') + (w.max && !w.ammo ? '.out' : ''), { style: `--c:${w.css};grid-column:${i % KEYS + 1};grid-row:${Math.floor(i / KEYS) + 2}`, html: w.unlocked ? glyph(w.id) : '' }, w.unlocked && w.max ? h('small', {}, String(w.ammo)) : null); grid.append(el); cells.push({ el, i, w, x: 0, y: 0 }); });
+    L.forEach((w, i) => { const el = h('span.rack-cell' + (w.unlocked ? '' : '.locked') + (w.max && !w.ammo ? '.out' : ''), { style: `--c:${w.css};grid-column:${i % KEYS + 1};grid-row:${Math.floor(i / KEYS) + 2}`, html: w.unlocked ? glyph(w.id) : '' }, w.unlocked && w.max ? h('small', {}, String(w.ammo)) : null); grid.append(el); cells.push({ el, i, w, x: 0, y: 0 }); });
     flag(root, 'on', true); flag(root, 'heavy', a === 'nextAlt'); place(); mark(true); G.audio.play('rack', { gain: .7 }); G.events.emit('rack', { open: true, alt: a === 'nextAlt' });
   }
   // Under a thumb the board stands just above it; otherwise beside the sight, lamps left and heavies right (style.css)

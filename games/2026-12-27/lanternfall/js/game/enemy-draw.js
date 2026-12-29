@@ -108,7 +108,7 @@ export class ChoirArt {
         if (clear) { clear.instanceMatrix = solid.instanceMatrix; clear.renderOrder = 1; } solid.instanceMatrix.setUsage(THREE.DynamicDrawUsage); const K = { solid, clear, A, cap, n: 0, lo: null, r: Math.max(reach(solid), reach(clear)), ball: new Float32Array(cap * 4), M: new Float32Array(cap * 16), S: Object.fromEntries(FACTS.map(n => [n, new Float32Array(cap * 4)])) }; this.sets.push(K); return K;
       };
       // The heavy bodies have a second one with a third of the facets, worn when they are small on the screen
-      const K = this.kinds[k] = set(b); if (b.solid.index.count > HEAVY * 3) K.lo = set(bodyOf(k, .58)); { const q = K.lo || K; K.thin = () => { K.thin = null; if (q.solid.geometry.index.count < 2400 * 3) return; const cell = K.r * GRID, s = shorter(q.solid.geometry, cell); if (s) K.far = set({ solid: s, clear: q.clear && (shorter(q.clear.geometry, cell) || q.clear.geometry.clone()) }); }; }
+      const K = this.kinds[k] = set(b); if (b.solid.index.count > HEAVY * 3) K.lo = set(bodyOf(k, .58)); { const q = K.lo || K; K.thin = () => { K.thin = null; if (q.solid.geometry.index.count < 2400 * 3) return; const cell = K.r * (T.part ? .15 : GRID), s = shorter(q.solid.geometry, cell); if (s) K.far = set({ solid: s, clear: q.clear && (shorter(q.clear.geometry, cell) || q.clear.geometry.clone()) }); }; }
     }
     // the dark
     const box = new THREE.IcosahedronGeometry(1.18, 1), DC = 40; this.darkA = dyn(DC, 4); this.darkB = dyn(DC, 2); box.setAttribute('iE', this.darkA); box.setAttribute('iF', this.darkB);
@@ -122,8 +122,8 @@ export class ChoirArt {
     this.glints = new THREE.InstancedMesh(gg, g.fxMaterial({ name: 'glints', ink: .3, uniformsGLSL: 'uniform float uFogD;', attributes: 'in vec4 iG,iK; in vec3 iH;', varyings: 'vec4 vT; vec4 vK;', vertex: GLINT_V + 'M=mat4(1.);', fragment: GLINT_F }), this.GC); this.glints.frustumCulled = false; this.glints.count = 0; this.glints.visible = false; this.glints.renderOrder = 4; g.fScene.add(this.glints);
     this.nd = this.nt = this.ng = 0;
   }
-  // Before a hollow opens: the far bodies of whoever may stand in it (made once, about 5 ms each)
-  ready(types) { if (FAR[this.G.gfx.quality] < 1e6) for (const k of types) this.kinds[k]?.thin?.(); }
+  // Before a hollow opens: the far bodies of whoever may stand in it (made once, about 5 ms each), and of what is part of them (a pendle's moons, a winder's key)
+  ready(types) { if (FAR[this.G.gfx.quality] < 1e6) for (const k in this.kinds) if (types.some(t => k === t || k.startsWith(t + '-'))) this.kinds[k].thin?.(); }
   begin() { for (const K of this.sets) K.n = 0; this.nd = this.nt = this.ng = 0; }
   // Queues one machine for this frame
   body(e) {
