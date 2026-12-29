@@ -42,6 +42,8 @@ export const isLast = spec => spec?.id === 'firstbell' && !spec.verse && !spec.f
 export const opened = (P, h) => { const i = MAIN.indexOf(h); return i >= 0 ? i < P.unlocked : !!(P.best[h.after] || P.best.firstbell || P.morning || P.finished) || P.unlocked > MAIN.findIndex(q => q.id === h.after) + 1; };
 const R3 = r => Array.isArray(r) ? r : [r, r, r];
 const add = (a, b, s = 1) => [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s], sub = (a, b) => add(a, b, -1), len = a => Math.hypot(...a), nrm = a => { const l = len(a) || 1; return a.map(v => v / l); };
+// Where the gift of a hidden room lies: in its middle, or  gift: [on, up, right]  metres from there as one comes in, so that it does not stand in front of what the room is about
+const giftAt = (N, rooms) => { const g = rooms[N.id]?.gift, e = N.links[0]; if (!g || !e) return N.pos; const P = e.a === N.id ? e.pts : [...e.pts].reverse(), q = P[Math.min(3, P.length - 1)], x = N.pos[0] - q[0], z = N.pos[2] - q[2], l = Math.hypot(x, z) || 1, o = [(x * g[0] - z * g[2]) / l, g[1], (z * g[0] + x * g[2]) / l], k = Math.min(1, .6 / Math.max(.01, Math.hypot(...o.map((v, a) => v / N.rad[a])))); return add(N.pos, o, k); };
 export function compileLevel(spec, quality = {}) {
   const r = rng(spec.seed), vox = quality.vox || 1.6, n = spec.size.map(s => Math.ceil(s / vox) + 1), origin = spec.size.map(s => -s / 2);
   const nodes = {}, prims = [], edges = [], rooms = spec.rooms || {}, TF = spec.tunnel?.form ? spec.tunnel : null;
@@ -82,7 +84,7 @@ export function compileLevel(spec, quality = {}) {
   // The gate stands where its tunnel meets the warden's chamber
   const ge = edges.find(e => e.kind === 'gate'), xe = edges.find(e => e.kind === 'exit'), stand = (e, from) => { if (!e) return null; const p = e.a === from.id ? e.pts : [...e.pts].reverse(); for (let i = 1; i < p.length; i++) if (Math.hypot(...[0, 1, 2].map(a => (p[i][a] - from.pos[a]) / from.rad[a])) > 1.12) return { pos: p[i], dir: nrm(sub(p[Math.min(i + 1, p.length - 1)], p[i - 1])), r: e.r * 1.25 }; };
   return { spec, id: spec.id, name: spec.name, seed: spec.seed, sculpt: spec.sculpt, sculptAmp: spec.sculptAmp ?? 1.35, vox, n, origin, size: spec.size, prims, clear, scatter: spec.scatter ?? .16, palette: spec.palette, liquid: spec.liquid || null, zones, tunnel: TF, rail,
-    nodes, nodeList: list, edges, start: { pos: s.pos, dir: way }, wayIn, chimes: by('chime').map((q, i) => ({ pos: q.pos, r: q.r, node: q.id, kind: spec.sites?.[i] || 'chime', opts: spec.siteOpts?.[i] || null })), wells: by('well').map(q => ({ pos: q.pos, r: q.r, node: q.id })), caches: by('cache').map(q => ({ pos: q.pos, r: q.r, node: q.id })),
+    nodes, nodeList: list, edges, start: { pos: s.pos, dir: way }, wayIn, chimes: by('chime').map((q, i) => ({ pos: q.pos, r: q.r, node: q.id, kind: spec.sites?.[i] || 'chime', opts: spec.siteOpts?.[i] || null })), wells: by('well').map(q => ({ pos: q.pos, r: q.r, node: q.id })), caches: by('cache').map(q => ({ pos: giftAt(q, rooms), r: q.r, node: q.id })),
     warden: { kind: spec.warden, pos: Q.pos, rad: Q.rad, r: Q.r, node: Q.id }, gate: stand(ge, W), exitGate: stand(xe, W), exit: { pos: ex.pos, r: ex.r, node: ex.id, path: !xe ? spec.path : xe.a === 'warden' ? xe.pts : [...xe.pts].reverse() }, protect: W ? [{ x: W.pos[0], y: W.pos[1], z: W.pos[2], r: Math.max(...W.rad) + 14 }] : [] };
 }
 // Endless "Fathoms": the same machinery with a generated graph. BASES: whose looks they borrow, in turn. A seed is there to be shared, so this list and the one of the troubles only grow with a new version

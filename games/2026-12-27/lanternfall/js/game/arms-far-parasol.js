@@ -6,7 +6,7 @@ import { build, flat, MIX } from './weapons.js'; // only used inside functions
 const TAU = Math.PI * 2, H = Math.PI / 2, rnd = Math.random, v3 = () => new THREE.Vector3(), col = (r, g, b) => new THREE.Color(r, g, b);
 const A = v3(), B = v3(), C = v3(), D = v3(), E = v3(), N = v3(), M = v3(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), Z = new THREE.Vector3(0, 0, 1), GOLD = col(1, .74, .24), FIRE = col(1, .40, .14);
 const LEAVES = 8, R = 2.75, AHEAD = 3.5, CONE = Math.cos(75 * Math.PI / 180), CLEAN = .25, WORTH = 26, FAST = 160, BURST = 7;
-export const parasolDef = { id: 'parasol', name: 'Parasol', short: 'PSL', color: col(1, .80, .62), cost: 6, bot: (t, d, near, P) => { const W = P.G.weapons, n = W.shotCount(); let m = 0; for (let i = 0; i < n; i++) { const s = W.shots[i]; if (!s.friend && s.kind !== 3 && s.pos.distanceToSquared(P.pos) < 2500) m++; } return m > 2 ? 4 : m ? 1 : 0; } };
+export const parasolDef = { id: 'parasol', name: 'Parasol', short: 'PSL', color: col(1, .80, .62), cost: 6, bot: (t, d, near, P) => { const W = P.G.weapons, n = W.shotCount(); let m = 0; for (let i = 0; i < n; i++) { const s = W.shots[i]; if (!s.friend && s.kind !== 3 && s.pos.distanceToSquared(P.pos) < 2500) m++; } return m > 2 ? (t.boss ? 1 : 4) : m && !t.boss ? 1 : 0; /* before a warden there is always something in the air, and a flower wins no fight by itself */ } };
 
 const torus = (r, w, a = 6, b = 28, arc = TAU) => new THREE.TorusGeometry(r, w, a, b, arc), ico = (r, d = 0) => flat(new THREE.IcosahedronGeometry(r, d)), cyl = (a, b, h, n = 8) => new THREE.CylinderGeometry(a, b, h, n), around = (n, f) => Array.from({ length: n }, (_, i) => f(i / n * TAU, i));
 // One petal as a bent sheet, thick enough to be seen from its edge

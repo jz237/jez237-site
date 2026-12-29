@@ -307,3 +307,7 @@ kbd{display:inline-block;font:500 14px/1 var(--text);padding:5px 8px 5px;margin:
   .finger .item,.finger .item.minor,.finger .item.quiet,.finger .tallyscreen .item{min-height:40px;padding-top:0;padding-bottom:0} .finger .item.minor:not(.minor~.minor){margin-top:0} .finger .hang .item small{display:none} .finger .hollows .descend,.finger .hollows .door{min-height:40px}
   .finger .side .hang,.finger .tallyscreen .hang{display:grid;grid-template-columns:repeat(2,max-content);gap:0 34px;align-items:center;justify-content:start} .finger .tallyscreen .hang{gap:0 20px} .finger .side .hang>.minors{grid-column:1/-1} .finger .title .hang{margin-top:-4px}
 }
+/* ---- the tally on a small screen: all the ways on, and Leave, are to be seen without scrolling. Where it is wide the figures stand in two columns, where it is narrow the lesser ones stay away, and the last lines share a row ---- */
+@media (max-height:480px) and (min-width:700px){.tallyscreen .stats{display:grid;grid-template-columns:1fr 1fr;gap:0 22px} .tally-in{gap:clamp(20px,3.4vw,60px)}}
+@media (max-height:480px) and (max-width:699px),(max-width:760px) and (orientation:portrait){.stats .less{display:none}}
+@media (max-height:480px),(max-width:760px) and (orientation:portrait){.tallyscreen .hang,.finger .tallyscreen .hang{display:grid;grid-template-columns:repeat(2,max-content);gap:0 28px;align-items:center;justify-content:start} .tallyscreen .hang>.item:nth-of-type(-n+2):not(.minor){grid-column:1/-1} .tallyscreen .item.minor:not(.minor~.minor){margin-top:0}}

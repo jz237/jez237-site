@@ -118,7 +118,7 @@ const captain = {
       const sung = D0.chimes.some(c => c.state === 'singing'); if (K.calm > 5 && (sung || (D0.stats?.time ?? 0) > 100) && C.list.length < 50 && G.player.invuln <= 0 && (K.wait -= dt) <= 0) { K.wait = 2.5; K.at = entry(C); if (K.at) { K.t = 0; K.n = 0; } } return; }
     if (!quiet && K.n < 3) { K.t = -1; K.wait = 6; return; } /* something woke in the middle of it: another time */ K.t += dt;
     if (K.n < 2 && K.t > K.n * 1.75) { K.n++; G.audio.play('wether-bell', { gain: .85, rate: K.n === 1 ? 1 : .94 }); G.gfx.wave?.(K.at, TYPES.bellwether.col, { speed: 70, life: 3.4, strength: 1.2, wide: 5 }); for (const o of C.list) if (o.awake && !o.friend) { o.cool = Math.max(o.cool, 1.6); if (o.state === 'hunt') o.a.flash = Math.max(o.a.flash, .12); } if (K.n === 2) G.events.emit('room', { id: '', name: 'The Bellwether' }); }
-    if (K.t > 3.6) { const e = C.spawn('bellwether', K.at, { awake: true }); if (e) { K.due = false; K.e = e; K.n = 3; e.state = 'hunt'; e.t = 0; e.lost = 0; } else { K.t = -1; K.wait = 4; } }
+    if (K.t > 3.6) { G.world.look?.(G.gfx.camera.position); const far = H.copy(K.at).distanceTo(G.player.pos); if (far < 40 || far < 235 && G.world.sees?.(H, 8)) { const q = entry(C); if (!q) { K.t = -1; K.n = 0; K.wait = 4; return; } K.at = q; } /* the ship has flown on meanwhile: it never comes out of nothing before your eyes */ const e = C.spawn('bellwether', K.at, { awake: true }); if (e) { K.due = false; K.e = e; K.n = 3; e.state = 'hunt'; e.t = 0; e.lost = 0; } else { K.t = -1; K.wait = 4; } }
   }
 };
 export const MINDS = { gleaner: gleaning, bellwether: ramMind };

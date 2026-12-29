@@ -27,6 +27,7 @@ vec3 P=vPos,n=s.normal;float g=vfbm(vObj*.7+vSeed*9.),f=vnoise(vObj*7.),drip=vno
   function make(level, z, o, fn) {
     const L = { z, o, group: new THREE.Group(), fx: new THREE.Group(), solids: [], lights: [], targets: [], detail: [], own: [], fills: [], thin: [], worn: [], fresh: new Set(), far: o.far ?? 190, wide: Math.max(...z.rad) + 4, rad: o.reach ?? z.r, api: null }, at = new THREE.Vector3(...(o.at || [0, 0, 0]).map((v, a) => z.pos[a] + v * z.rad[a])), yaw = (o.yaw || 0) * Math.PI / 180, size = (o.size ?? 1) * clamp(z.r / 30, .55, 1.7);
     for (const g of [L.group, L.fx]) { g.position.copy(at); g.rotation.y = yaw; g.updateMatrixWorld(); } L.at = at; const turn = v => v.applyAxisAngle(Y, yaw), look = lookOf(z, level.palette), ray = (x, y, k, dx, dy, dz, max = 120) => { turn(V.set(x, y, k)).add(at); const t = G.world.raycast(V, turn(W.set(dx, dy, dz)).normalize(), max); return t < 0 ? max : t; };
+    const dusk = c => { const q = new THREE.Color(...c); if (o.dusk) q.setRGB(q.r * o.dusk[0], q.g * o.dusk[1], q.b * o.dusk[2]); return q; }; // the same thing at another hour: its lights and its painted sky times this (a second verse, game/evenings.js)
     // ---- THE KIT ---- places are metres from the landmark's own middle (o.at in room sizes, -1..1); everything made through it is removed by itself
     const K = {
       G, THREE, gfx, level, zone: z, p: o, size, look, rnd: rng(level.seed * 7 + z.i * 331 + 5), at, mat: (key, f) => kept(level.id + ':' + o.use + ':' + key, f, L.fresh), stone, metal, glow,
@@ -43,8 +44,8 @@ vec3 P=vPos,n=s.normal;float g=vfbm(vObj*.7+vSeed*9.),f=vnoise(vObj*7.),drip=vno
       // something to shoot. hit(amount, point, target) is your answer; with hp it breaks once and calls broken()
       target(x, y, k, radius, { hp = 0, hit, broken } = {}) { const t = { pos: turn(new THREE.Vector3(x, y, k)).add(at), radius, alive: true, kind: 'prop', prop: true, landmark: true, hp0: hp, left: hp, hit(amount, point, dir, kind) { if (!t.alive) return 'absorb'; hit?.(amount, point, t, dir, kind); if (hp && (t.left -= amount) <= 0) { t.alive = false; broken?.(t); return 'dead'; } return hp ? 'hurt' : 'armor'; } }; L.targets.push(t); G.targets.push(t); return t; },
       // a light that burns while anyone can see it (power 1 = a room lamp); change .power, .pos, .color freely
-      light(x, y, k, color, power = 1, r = 34, shadow = false) { const l = { pos: turn(new THREE.Vector3(x, y, k)).add(at), color: new THREE.Color(...color), power, r, shadow }; L.lights.push(l); return l; },
-      fill(x, y, k, color, amount = .4) { L.fills.push([turn(new THREE.Vector3(x, y, k)).add(at), new THREE.Color(...color), amount]); },
+      light(x, y, k, color, power = 1, r = 34, shadow = false) { const l = { pos: turn(new THREE.Vector3(x, y, k)).add(at), color: dusk(color), power, r, shadow }; L.lights.push(l); return l; },
+      fill(x, y, k, color, amount = .4) { L.fills.push([turn(new THREE.Vector3(x, y, k)).add(at), dusk(color), amount]); },
       floor: (x = 0, k = 0, y = 0) => y - ray(x, y, k, 0, -1, 0), roof: (x = 0, k = 0, y = 0) => y + ray(x, y, k, 0, 1, 0), wall: (dx, dz, y = 0) => ray(0, y, 0, dx, 0, dz),
       // metres from a place to the nearest flight line: keep solid things 7 m or more off it
       lane(x, y, k) { turn(V.set(x, y, k)).add(at); let b = 1e9; for (const e of level.edges) for (let i = 1; i < e.pts.length; i++) { const p = e.pts[i - 1], q = e.pts[i], ax = q[0] - p[0], ay = q[1] - p[1], az = q[2] - p[2], t = clamp(((V.x - p[0]) * ax + (V.y - p[1]) * ay + (V.z - p[2]) * az) / (ax * ax + ay * ay + az * az)); b = Math.min(b, Math.hypot(V.x - p[0] - ax * t, V.y - p[1] - ay * t, V.z - p[2] - az * t)); } return b; },

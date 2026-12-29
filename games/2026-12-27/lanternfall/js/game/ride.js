@@ -31,7 +31,7 @@ else{vec2 q=vec2((vUv.x-.5)*2.,vUv.y);float w=sin(pow(q.y,.74)*3.1416)*(k==3?.72
   const free = p => { const q = G.world.sd(p.x, p.y, p.z); if (q < R0 + .6) return false; for (const f of G.colliders) { A.copy(p); f(A, 4.2, W.set(0, 0, 0)); if (A.distanceToSquared(p) > .01) return false; } return true; };
   function round(z, a, b, more) {
     const c = z.pos, ax = a.x - c[0], az = a.z - c[2], bx = b.x - c[0], bz = b.z - c[2], ta = Math.atan2(az, ax), tb = Math.atan2(bz, bx), ra = Math.hypot(ax, az), rb = Math.hypot(bx, bz), straight = a.distanceTo(b), T = Math.PI * 2; let best = null, bs = 1e9;
-    for (const way of [1, -1]) for (const turn of [0, 1]) for (const k of [.40, .48, .56, .64]) for (const lift of [0, .14, .28]) {
+    for (const way of [1, -1]) for (const turn of [0, 1]) for (const k of [.40, .48, .56, .64]) for (const lift of [-.15, 0] /* round the trunk under the crowns, never up among the leaves */) {
       const sw = way * ((((tb - ta) * way) % T + T) % T + turn * T); if (Math.abs(sw) < 2.6 || Math.abs(sw) > 9.9) continue; const n = Math.ceil(Math.abs(sw) / .16), L = []; let bad = 0, l = 0; for (let i = 0; i <= n; i++) { const t = i / n, w = Math.sin(Math.min(1, Math.min(t, 1 - t) * 5) * Math.PI / 2), an = ta + sw * t, q = new THREE.Vector3(c[0] + Math.cos(an) * ((1 - w) * (ra + (rb - ra) * t) + w * k * z.rad[0]), a.y + (b.y - a.y) * (t * t * (3 - 2 * t)) + z.rad[1] * (lift * w + .10 * Math.sin(t * T)), c[2] + Math.sin(an) * ((1 - w) * (ra + (rb - ra) * t) + w * k * z.rad[2])); if (i) l += q.distanceTo(L[i - 1]); L.push(q); if (w > .5 && !free(q)) bad++; }
       const s = bad * 90 + Math.abs(l - straight - more); if (bad <= n * .08 && s < bs) { bs = s; best = { L, more: l - straight }; } }
     return best;

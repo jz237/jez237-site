@@ -46,7 +46,7 @@ export function wires(K, p) {
     note.w *= Math.exp(-2.2 * dt); bell.power = note.w * (winter > .5 ? .5 : .8); bell.color.setRGB(winter > .5 ? .6 : 1, .82, winter > .5 ? 1 : .42);
     const E = mesh.instanceMatrix.array, I = state.array; for (let i = 0; i < FLOCK; i++) {
       const q = B[i], here = i < NOTES ? 1 - winter : autumn; q.out += (here - q.out) * (1 - Math.exp(-3 * dt)); q.lit *= Math.exp(-2.6 * dt); C.copy(q.p); let up = 0;
-      if (fly >= 0) { const u = clamp((fly - hash(i, 4) * .35) / (AWAY - .4)), a = i * 2.4 + u * 7.5 * (i % 3 ? 1 : -1), r = R[0] * (.36 + .16 * hash(i, 6)); X.set(Math.cos(a) * r, 1.5 + 3 * Math.sin(u * 5 + i), Math.sin(a) * r); q.p.lerpVectors(q.a, X, smooth(0, .3, u)).lerp(q.b, smooth(.66, 1, u)); up = smooth(0, .06, u) * smooth(1, .93, u); }
+      if (fly >= 0) { const u = clamp((fly - hash(i, 4) * .35) / (AWAY - .4)), a = i * 2.4 + u * 7.5 * (i % 3 ? 1 : -1), r = R[0] * (.36 + .16 * hash(i, 6)); X.set(Math.cos(a) * r, 1.5 + 3 * Math.sin(u * 5 + i), Math.sin(a) * r); q.p.lerpVectors(q.a, X, smooth(0, .3, u)).lerp(q.b, smooth(.66, 1, u)); X.subVectors(q.p, ship); const near = X.length(); if (near < 7) q.p.addScaledVector(X, (7 - near) / Math.max(near, .05)); /* they part round the ship */ up = smooth(0, .06, u) * smooth(1, .93, u); }
       else { q.p.copy(q.b); q.p.y += .5 * q.lit * (still ? .3 : 1) * GAP * .6; up = q.lit * .55; }
       q.open += (up - q.open) * (1 - Math.exp(-9 * dt)); q.ph += dt * (6 + 11 * q.open); q.v.subVectors(q.p, C).divideScalar(Math.max(dt, .004)); if (dt <= 0) q.v.set(0, 0, 0);
       // sitting: upright, breast to the room, tail down like the stem of a note

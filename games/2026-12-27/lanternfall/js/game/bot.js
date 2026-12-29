@@ -4,8 +4,9 @@ import { clamp, damp } from '../core/noise.js';
 const V = new THREE.Vector3(), W = new THREE.Vector3(), A = new THREE.Vector3(), Q = new THREE.Quaternion(), N = new THREE.Vector3();
 export function createBot(G) {
   const B = { fire: false, alt: false, pick: null, pickAlt: null, skill: 1, target: null }; let path = [], pathT = 0, goal = new THREE.Vector3(), strafe = 1, strafeT = 0, stuck = 0, last = new THREE.Vector3(), yawV = 0, pitchV = 0, scanT = 0, altT = 3, wellT = 0, deadT = 0, cometT = 8, crumbs = [], back = 0, watchT = 0, slowT = 0, loose = 0, blind = 0; const watch = new THREE.Vector3(), slow = new THREE.Vector3(), free = new THREE.Vector3();
+  const spot = new THREE.Vector3(), aimed = new THREE.Vector3(); let nearest = 1e9, lostT = 0;
   const want = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, boost: false };
-  B.reset = () => { crumbs = []; back = 0; watchT = slowT = loose = blind = 0; path = []; B.target = null; B.fire = B.alt = false; stuck = 0; pathT = 0; altT = 3; yawV = pitchV = 0; };
+  B.reset = () => { nearest = 1e9; lostT = 0; crumbs = []; back = 0; watchT = slowT = loose = blind = 0; path = []; B.target = null; B.fire = B.alt = false; stuck = 0; pathT = 0; altT = 3; yawV = pitchV = 0; };
   const passable = e => e.kind === 'way' || (e.kind === 'gate' && G.director.phase !== 'chimes') || (e.kind === 'exit' && G.director.phase === 'fall');
   function scan() {
     let best = null, bs = 1e9; const P = G.player, ph = G.director.phase; if (ph === 'fall') { B.target = null; return; }
@@ -34,6 +35,8 @@ export function createBot(G) {
     if (!back && (!crumbs.length || crumbs[crumbs.length - 1].distanceTo(P.pos) > 3.5)) { crumbs.push(P.pos.clone()); if (crumbs.length > 60) crumbs.shift(); }
     watchT += dt; if (watchT > 5) { watchT = 0; if (!t && D.phase !== 'warden' && watch.distanceTo(P.pos) < 6) back = Math.min(crumbs.length, 16); watch.copy(P.pos); }
     if (back > 0) { while (back > 0 && crumbs.length && crumbs[crumbs.length - 1].distanceTo(P.pos) < 3) { crumbs.pop(); back--; } if (back > 0 && crumbs.length) { path = [crumbs[crumbs.length - 1]]; pathT = 0; } else { back = 0; pathT = 0; } }
+    // Forty seconds in one corner and no nearer to where it wants to be: it has burned itself into a pocket it cannot find out of. It is put back into the middle of the nearest room
+    { const d = P.pos.distanceTo(g); if (t && (t.boss || t.pos.distanceTo(P.pos) < 46) || d < 10 || D.phase !== 'chimes' && D.phase !== 'gate' || aimed.distanceTo(g) > 12 || spot.distanceTo(P.pos) > 35) { if (aimed.distanceTo(g) > 12 || spot.distanceTo(P.pos) > 35) { aimed.copy(g); spot.copy(P.pos); nearest = d; } lostT = 0; } else if (d < nearest - 2) { nearest = d; lostT = 0; } else if ((lostT += dt) > 40) { lostT = 0; nearest = 1e9; const n = G.world.nearestNode(P.pos); W.set(...n.pos); P.place(G.world.freeSpot(W, n.r * .5, 5), V.subVectors(g, W).normalize().clone()); G.gfx.cut?.(); crumbs = []; back = 0; path = []; pathT = 0; B.lost = (B.lost || 0) + 1; return want; } }
     // now and then, take the short way: straight through the wall
     cometT -= dt; if (cometT <= 0) { cometT = 2; if (D.phase === 'chimes' && !B.target && P.light > 60 && G.powers?.cometCool <= 0 && path.length) { V.copy(path[0]).sub(P.pos).normalize(); const straight = V.copy(g).sub(P.pos), L = straight.length(); straight.normalize(); if (L > 45 && P.fwd.dot(straight) > .5 && Math.random() < .5) { const h = G.world.raycast(P.pos, P.fwd, 24); if (h > 0) { B.comet = true; cometT = 14; } } } }
     // furthest visible waypoint

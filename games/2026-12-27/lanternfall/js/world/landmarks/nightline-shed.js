@@ -2,7 +2,7 @@
 // the air belongs to the coil of rails and to what comes down it. The coil itself is the warden's (game/warden-engine.js), so a room without her is only a shed.
 import { Toy, V, TAU, clamp, lerp, hash, place, ink, bar, globe, portal, waysOut, steam, slabs, halos, works, live, strike, IRON, STEEL, BRICK, PANE, COAL, BLACK, WARM, COLD } from './nightline-kit.js';
 export function engineshed(K) {
-  const rad = K.zone.rad, R = Math.min(rad[0], rad[2]), k = clamp(R / 54, .7, 1.1), A = V(), B = V(), N = V(), U = V(), glow = [], rays = [], m = works(K, 'shed', { pane: [1.15, 1.9], smoke: 1 }), t = new Toy(), low = new Toy(), glass = new Toy();
+  const rad = K.zone.rad, R = Math.min(rad[0], rad[2]), k = clamp(R / 54, .7, 1.1), A = V(), B = V(), N = V(), U = V(), glow = [], rays = [], m = works(K, 'shed', { pane: [1.15, 1.9], smoke: 1 }), t = new Toy(), low = new Toy(), glass = new Toy(); let pit = null, fog = null, beam = null, stir = 0;
   const hit = (a, e) => { const c = Math.cos(e), d = [Math.cos(a) * c, Math.sin(e), Math.sin(a) * c]; K.world(0, 0, 0, A); K.world(d[0], d[1], d[2], B).sub(A).normalize(); const h = K.G.world.raycast(A, B, 120, 0); return V(...d).multiplyScalar(h < 0 ? 0 : h); }, lane = p => K.lane(p.x, p.y, p.z);
   // the ribs: two chords and the crossed bars between them, from the skirting to the ring of the eye
   const n = 12, eye = 1.24, ribs = []; for (let i = 0; i < n; i++) {
@@ -28,9 +28,10 @@ export function engineshed(K) {
   { const y = K.floor(0, 0, 0), r = 11 * k; if (Number.isFinite(y) && K.lane(0, y + 1, 0) > 12) { const Y = y + .4;
     ink(low, [.075, .070, .072], BRICK, 0, 0, .2); low.at(place(0, Y, 0)); low.lathe([[r, -1.6], [r, .75], [r + .2, .95], [r + 1.7, .95], [r + 1.9, .6], [r + 1.9, -5]], 44); ink(low, [.9, .20, .045], COAL, .75); low.at(null); low.sheet(20, 8, (u, v, o) => { const a = u * TAU, q = v * r; o.set(Math.cos(a) * q, Y - .5 + (1 - v * v) * 1.0 + hash(u * 20, v * 8) * .25, Math.sin(a) * q); }, { wrap: true, uv: (u, v) => [u * 40, v * 10], f: (u, v) => [COAL, .10 + .75 * hash(Math.floor(u * 20), Math.floor(v * 8) + 3) ** 3 * (1.2 - v), 0, .3] });
     ink(t, BLACK, IRON); for (let i = -5; i <= 5; i++) { const x = i * r / 6, z = Math.sqrt(r * r - x * x); bar(t, [x, Y + .8, -z], [x, Y + .8, z], .14 * k, 5); } for (const z of [-1, 1]) { ink(t, [.35, .35, .37], STEEL); t.box(0, Y + 1.0, z * 1.4 * k, r * 2.3, .28, .20, .02); }
-    K.light(0, Y + 5 * k, 0, [1, .20, .06], 1.5, 34 * k); glow.push([0, Y + 1, 0, r * 1.1, [1, .16, .04], .16]); steam(K, [0, 1, 2, 3].map(i => [Math.cos(i * 1.57 + .5) * r * .7, Y + 1, Math.sin(i * 1.57 + .5) * r * .7, 3.6 * k, 15 * k, 9 + hash(i, 4) * 3, 1, 1]), { each: 6, thick: .10, key: 'shed' }); K.target(0, Y + 1, 0, 5 * k, { hit(q, p) { strike([m], p); } }); } }
+    pit = K.light(0, Y + 5 * k, 0, [1, .20, .06], .5, 34 * k); glow.push([0, Y + 1, 0, r * 1.1, [1, .16, .04], .16]); fog = steam(K, [0, 1, 2, 3].map(i => [Math.cos(i * 1.57 + .5) * r * .7, Y + 1, Math.sin(i * 1.57 + .5) * r * .7, 3.6 * k, 15 * k, 9 + hash(i, 4) * 3, 1, 1]), { each: 6, thick: .10, key: 'shed' }); K.target(0, Y + 1, 0, 5 * k, { hit(q, p) { strike([m], p); } }); } }
   // its two ways: the gate you came by, and the way home with its name in enamel
   for (const e of waysOut(K, rad[0] * .97, rad[1] * .97, rad[2] * .97)) { portal(t, e, { c: [.10, .095, .095], kind: BRICK, name: true, lit: 1.1, deep: 2.2, glow }); }
-  K.mesh(t.build(), m); if (glass.size) K.mesh(glass.build(), m); if (low.size) K.mesh(low.build(), m); if (rays.length) slabs(K, rays, { key: 'shed', bars: 4 }); if (glow.length) halos(K, glow, { key: 'shed' });
-  return { update(dt) { live(K, [m], dt); }, dispose() {} };
+  K.mesh(t.build(), m); if (glass.size) K.mesh(glass.build(), m); if (low.size) K.mesh(low.build(), m); if (rays.length) beam = slabs(K, rays, { key: 'shed', bars: 4 }); if (glow.length) halos(K, glow, { key: 'shed' });
+  // while she sleeps the air is clear and the pit is low; both come up with her
+  return { update(dt) { live(K, [m], dt); const w = K.G.wardens?.current, on = w && w.kind === 'engine' && w.state === 'sleep' ? 0 : 1; stir += (on - stir) * Math.min(1, dt * .9); if (beam) beam.mat.uniforms.uPow.value.x = .32 + .55 * stir; if (pit) pit.power = .45 + .95 * stir; if (fog) fog.mat.uniforms.uPuff.value.x = .03 + .07 * stir; }, dispose() {} };
 }
