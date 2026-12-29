@@ -42,3 +42,4 @@ body.reading:has(#toast.on) .brand{opacity:0;visibility:hidden;transition:opacit
 .reading #snap{top:calc(202px + env(safe-area-inset-top));left:calc(14px + env(safe-area-inset-left));right:auto}.reading #snap :is(img,video){height:52px;max-width:24vw}
 .one{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}.one h3{margin-top:0!important}.one nav{grid-column:1/3}}
 @media(prefers-reduced-motion:reduce){#field-journal,.picture img{transition:none!important}}
+.reading #replay{display:none}

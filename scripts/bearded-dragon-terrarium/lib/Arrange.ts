@@ -8,17 +8,20 @@ import {tubeOver} from './Habitat';
 import {PLANTS} from './DesertPlants';
 import {TANK} from './Case';
 import {FRONT, HIDE, HOME, KEPT, LAYOUT, LEDGE, MOVED, TRIED} from './Layout';
+import {Tasting} from './Tasting';
 import {PIECES, STEP, copyOf, extras, outcropAt, roomFor, same, written, type Arrangement, type Piece, type Spot} from './Places';
 
 const NAMES: Record<Piece, string> = {ledge: 'The warm ledge', hide: 'The cool hide', log: 'The driftwood', greens: 'The dish of greens', water: 'The water bowl'};
 /** What the page has to know when it opens anew with another arrangement; the picture is shown by index.html before anything else is there. */
 const STILL = 'bearded-dragon-still', RETURN = 'bearded-dragon-return';
-interface Return {back?: true; failed?: true; hours: number; running: boolean; morph: string; needs: Record<string, number | boolean>; temp: number; eaten: number[]; sound?: boolean}
+interface Return {back?: true; failed?: true; hours: number; running: boolean; morph: string; needs: Record<string, number | boolean>; temp: number; eaten: number[]; sound?: boolean; moved?: Piece}
 const session = {
   get(key: string) {try {return sessionStorage.getItem(key);} catch {return null;}},
   set(key: string, text: string) {try {sessionStorage.setItem(key, text); return true;} catch {return false;}},
   drop(key: string) {try {sessionStorage.removeItem(key);} catch {/* There was none. */}},
 };
+/** The piece that has been moved the farthest. */
+const farthest = (a: Arrangement, b: Arrangement) => PIECES.map(p => ({p, far: Math.hypot(a[p].x - b[p].x, a[p].z - b[p].z)})).filter(m => m.far > .05).sort((m, n) => n.far - m.far)[0]?.p;
 const ease = (t: number) => t * t * (3 - 2 * t);
 
 /**
@@ -74,6 +77,8 @@ export class Arrange implements Feature, Big {
   /** Where it stood when it was back in a changed case, until it has gone out from there. */
   private start: Spot | null = null;
   private tastes = false; private told = false;
+  /** What it is on its way to, or busy with. */
+  private tasting: Tasting | null = null;
   /** Chosen with the keyboard: it stays lifted, so that one sees which it is. */
   private keys = false;
 
@@ -166,7 +171,7 @@ export class Arrange implements Feature, Big {
   private reopen() {
     const {app} = this, {brain, dish} = app;
     this.standstillPicture();
-    const state: Return = {back: true, hours: app.hours, running: app.dayRunning, morph: app.lizard.morph, needs: {...brain.needs} as never, temp: brain['bodyTemp'], eaten: dish.eaten, sound: app.sound.on};
+    const state: Return = {back: true, hours: app.hours, running: app.dayRunning, morph: app.lizard.morph, needs: {...brain.needs} as never, temp: brain['bodyTemp'], eaten: dish.eaten, sound: app.sound.on, moved: farthest(this.plan, LAYOUT)};
     session.set(RETURN, JSON.stringify(state));
     const kept = !TRIED && (same(this.plan, HOME) ? (KEPT.forget(), true) : KEPT.write(this.plan));
     if (kept) return location.reload();
@@ -211,13 +216,21 @@ export class Arrange implements Feature, Big {
   /** It is back in: once it has been seen there, it goes to find its new ways. */
   after(dt: number) {
     const {back, app} = this;
-    if (this.start) this.explores(dt);
+    if (this.tasting) {if (!this.tasting.update()) this.tasting = null;}
+    else if (this.start) this.explores(dt);
     if (!back || !document.body.classList.contains('ready') || (this.seen += dt) < 1.4) return;
     const {brain} = app;
     if (this.seen - dt < 1.4) app.say(back.failed ? 'There was no way through for the dragon, so the furniture stands as it did at first.' : MOVED ? 'The dragon is back in, and finds its case changed.' : 'The dragon is back in, and everything is as it was at first.');
     if (this.seen < 4.5) return;
     this.back = null; document.querySelector('#veil.still')?.replaceChildren(); if (!back.back) return;
     if (MOVED) this.start = {x: brain.rig.inputs.x, z: brain.rig.inputs.z};
+    // First to what the visitor has moved: it wants to know what that is.
+    const {moved} = back, calm = !brain.night && (brain.act === 'bask' || brain.act === 'idle');
+    if (calm && moved && PIECES.includes(moved)) {
+      const {habitat, dish} = app, name = NAMES[moved][0].toLowerCase() + NAMES[moved].slice(1);
+      const it = new Tasting(brain, moved === 'greens' ? [dish.group] : habitat.parts[moved], LAYOUT[moved], name, () => {if (this.told) return; this.told = true; this.start = null; app.moments.happened('moved'); app.say(`It tastes ${name} you moved, to find out what it is.`);});
+      if (it.begin()) {this.tasting = it; return;}
+    }
     // It tastes its way through a case that is no longer as it knew it.
     if (!brain.night && (brain.act === 'bask' || brain.act === 'idle') && brain.goTo(HIDE.x + (HIDE.x > 0 ? -.13 : .13), HIDE.z + .33, 'idle')) brain['faceHeading'] = null;
   }

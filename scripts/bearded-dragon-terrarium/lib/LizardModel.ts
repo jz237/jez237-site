@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import type {Channel} from './PoseInterpolation';
+import {Tongue} from './Tongue';
 import {voronoiChunk} from './ScaleShader';
 import {foliageUniforms} from './Foliage';
 import {plantLightStrength} from './DesertPlants';
 import {gunzip, unpackMesh} from './MeshFile';
-import {inMouth, mouthLining} from './Mouth';
+import {inMouth, mouthLining, spansMouth} from './Mouth';
 import {makeLids} from './Eyelids';
 import {beardChunk, beardMove, beardShadow} from './Beard';
 
@@ -87,6 +88,8 @@ export interface SkinUniforms {
   uTone: {value: number};
   /** 0..1 the beard blackens under stress, without being puffed. */
   uBeardDark: {value: number};
+  /** 0..1 the lips are apart, and light falls on their inner side. */
+  uPart: {value: number};
   uPal: {value: THREE.Color[]};
   uWet: {value: number};
   /** Which parts are wet (see WetSkin): above, below, and drops on them; a single dry texel while none is. */
@@ -105,7 +108,7 @@ function skinMaterial(profileTex: THREE.DataTexture, scaleDirs: THREE.Vector3[],
     specularIntensity: 0.55,
   });
   const uniforms: SkinUniforms = {
-    uProfile: {value: profileTex}, uDisplay: {value: 0}, uTone: {value: 0}, uBeardDark: {value: 0}, uPal: {value: MORPHS.normal.map((c) => new THREE.Color(...c))}, uWet: {value: 0}, uWetMap: {value: null}, uWetPlace: {value: new THREE.Vector4(0, 0, 1, 1)}, uDust: {value: 0.08},
+    uProfile: {value: profileTex}, uDisplay: {value: 0}, uTone: {value: 0}, uBeardDark: {value: 0}, uPart: {value: 0}, uPal: {value: MORPHS.normal.map((c) => new THREE.Color(...c))}, uWet: {value: 0}, uWetMap: {value: null}, uWetPlace: {value: new THREE.Vector4(0, 0, 1, 1)}, uDust: {value: 0.08},
     uScaleMeters: {value: LIZARD_SCALE},
     uScaleDir: {value: scaleDirs},
     uEye: {value: eye},
@@ -149,7 +152,7 @@ vScaleK = 1.0;
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
 uniform vec3 uKeyDirView; uniform vec3 uKeyColor; uniform float uLamp; uniform vec3 uNostril;
-uniform sampler2D uProfile; uniform vec3 uEye; uniform float uDisplay; varying vec3 vPuffN; uniform float uTone; uniform float uBeardDark; uniform vec3 uPal[8]; uniform float uWet; uniform sampler2D uWetMap; uniform vec4 uWetPlace; uniform float uDust; uniform float uScaleMeters;
+uniform sampler2D uProfile; uniform vec3 uEye; uniform float uDisplay; varying vec3 vPuffN; uniform float uTone; uniform float uBeardDark; uniform float uPart; uniform vec3 uPal[8]; uniform float uWet; uniform sampler2D uWetMap; uniform vec4 uWetPlace; uniform float uDust; uniform float uScaleMeters;
 varying vec3 vRest; varying vec3 vRestN; varying vec4 vAux; varying mat3 vSkinN; varying vec3 vScaleDir; varying float vScaleK;
 ${voronoiChunk}
 float lzNoise(vec3 p){
@@ -232,23 +235,41 @@ vec3 sGrad = gEdge * (M + keelG) + edgeS * (gM + gKeel);
 // back from scale space to the body (cm)
 sGrad = freq * (sGrad + (elong - 1.0) * sdir * dot(sdir, sGrad));
 vec3 sCell = vc;
+// The head wears plates of its own: largest on the snout, smaller towards the
+// nape, flat and in rows above the lips, and small in rings around the eye.
+float headF = 15.0;
+if (headK > 0.001) {
+  vec3 fromEye = P - vec3(uEye.x, uEye.y, sign(P.z) * uEye.z); float er2 = dot(fromEye, fromEye) / 0.30, ek = max(0.0, exp(-er2) - 0.045) * 2.1;
+  vec3 hp = P + fromEye * ek;
+  float hx = hp.x - 10.5, ht = clamp(hx / 1.9, 0.0, 1.0), hf = 12.6 - 7.0 * ht, hd = hx > 0.0 && hx < 1.9 ? -7.0 / 1.9 : 0.0, low = hp.y < 2.72 ? 1.5 : 1.0;
+  float ax = clamp(hx, 0.0, 1.9), hu = 12.6 * min(hx, 0.0) + 12.6 * ax - 1.8421 * ax * ax + 5.6 * max(hx - 1.9, 0.0), hy = (hp.y - 2.72) * low;
+  const mat3 turn = mat3(0.80, 0.36, -0.48, 0.0, 0.80, 0.60, 0.60, -0.48, 0.64);
+  vec3 g1, gb, c = lzPlates(turn * vec3(hu, hy * hf, hp.z * hf) + 31.7, 0.46, g1, gb);
+  float ht1 = clamp(c.y / 0.115, 0.0, 1.0), wall = ht1 * (2.0 - ht1), top = 1.0 - 0.75 * c.x * c.x;
+  vec3 g = (gb * (2.0 * (1.0 - ht1) / 0.115) * top - wall * 1.5 * c.x * g1) * turn;
+  // back through the map to the body
+  vec3 gp = vec3(hf * g.x + hd * (hy * g.y + hp.z * g.z), hf * low * g.y, hf * g.z);
+  gp = gp * (1.0 + ek) - fromEye * dot(fromEye, gp) * (2.0 / 0.30) * (ek + 0.0945) * step(0.0001, ek);
+  sH = mix(sH, wall * top, headK); sGrad = mix(sGrad, gp * 0.55, headK); if (headK > 0.5) sCell = c;
+  headF = hf * low * (1.0 + ek);
+}
 // aux.w: 0 skin, 0.02..0.45 a tubercle (base..tip), 0.55..1 a spine (base..tip)
 float isSpike = step(0.5, vAux.w);
 float isTuber = step(0.005, vAux.w) * (1.0 - isSpike);
 float spikeT = isSpike > 0.5 ? (vAux.w - 0.55) / 0.45 : (vAux.w - 0.02) / 0.43;
-float pix = length(fwidth(P)) * freq;
+float pix = length(fwidth(P)) * mix(freq, headF, headK);
 float detail = (1.0 - smoothstep(0.5, 1.6, pix)) * (1.0 - max(isSpike, isTuber) * smoothstep(0.02, 0.15, spikeT));
 // the mouth line and the labial plates either side of it
 float mY = pr.w - 0.04 - 0.24 * (1.0 - smoothstep(10.0, 12.7, P.x)) + 0.1 * exp(-(((P.x - 10.3) / 0.45) * ((P.x - 10.3) / 0.45)));
 float dyM = P.y - mY;
-float lipW = dyM > 0.0 ? 0.085 : 0.1;
-float lipBand = headW * smoothstep(0.8, 0.93, zn) * smoothstep(0.02, 0.04, abs(dyM)) * (1.0 - smoothstep(lipW - 0.03, lipW, abs(dyM))) * smoothstep(10.2, 10.45, P.x);
-float lcOff = dyM > 0.0 ? 0.0 : 0.5;
-float lc = fract(P.x * 5.6 + lcOff), lc2 = fract((P.x + 0.004) * 5.6 + lcOff);
-float plate = smoothstep(0.0, 0.12, lc) * (1.0 - smoothstep(0.88, 1.0, lc));
-float plate2 = smoothstep(0.0, 0.12, lc2) * (1.0 - smoothstep(0.88, 1.0, lc2));
-sH = mix(sH, plate * 0.9, lipBand);
-sGrad = mix(sGrad, vec3((plate2 - plate) / 0.004 * 0.9, 0.0, 0.0), lipBand);
+float lipW = dyM > 0.0 ? 0.12 : 0.13;
+float lipBand = headW * max(smoothstep(0.8, 0.93, zn), smoothstep(12.25, 12.4, P.x)) * smoothstep(0.02, 0.04, abs(dyM)) * (1.0 - smoothstep(lipW - 0.03, lipW, abs(dyM))) * smoothstep(10.2, 10.45, P.x);
+// (counted along the lip, round the front of the snout, where one stands in the middle)
+float lipS = (12.6 - P.x + abs(P.z)) * 6.4 + 0.5, lc = fract(lipS) - 0.5, lipE = clamp((0.5 - abs(lc)) / 0.16, 0.0, 1.0);
+float plate = lipE * (2.0 - lipE), lipV = clamp((abs(dyM) - 0.02) / lipW, 0.0, 1.0) * 2.0 - 1.0, lipT = 1.0 - 0.35 * lipV * lipV;
+sH = mix(sH, plate * lipT, lipBand);
+sGrad = mix(sGrad, vec3(-1.0, 0.0, sign(P.z)) * (-sign(lc) * 2.0 * (1.0 - lipE) / 0.16 * 6.4 * 0.45 * lipT) + vec3(0.0, -sign(dyM) * 1.4 * lipV / lipW * plate * 0.45, 0.0), lipBand);
+if (lipBand > 0.5) sCell = vec3(abs(lc), 0.0, lzHash1(vec3(floor(lipS), sign(P.z), sign(dyM))));
 // the ear: a deep, dark opening behind the corner of the mouth
 vec3 earC = vec3(9.92, pr.w + 0.04, sign(P.z) * (pr.x + 0.02));
 float earD = length((P - earC) / vec3(0.2, 0.27, 0.24));
@@ -349,9 +370,17 @@ col = mix(col, col * vec3(0.4, 0.37, 0.36), max(uTone, 0.0) * 0.8 * toneK);
 col = mix(col, col * 1.28 + vec3(0.03, 0.022, 0.01), max(-uTone, 0.0) * 0.55 * toneK);
 // Per-scale tint and crevices.
 float tint = 0.93 + 0.14 * sCell.z;
+// The plates of the head: here and there brown or yellow ones, each mottled in its middle and paler along its rim.
+if (headK > 0.001) {
+  float c1 = fract(sCell.z * 31.7), c2 = fract(sCell.z * 11.3), m2 = lzFbm(P * 13.0 + sCell.z * 9.0), rim = 1.0 - smoothstep(0.55, 1.0, sH);
+  vec3 plateC = col * mix(vec3(1.0), c1 < 0.22 ? vec3(0.72, 0.60, 0.50) : c1 > 0.74 ? vec3(1.22, 1.10, 0.86) : vec3(1.0), 0.8);
+  plateC = mix(plateC, cOrange * 1.15, (0.10 + 0.22 * step(0.6, c2)) * (1.0 - 0.6 * lipBand));
+  plateC *= 0.80 + 0.40 * m2; plateC = mix(plateC, cLight * 1.05, 0.20 * rim * smoothstep(0.35, 0.65, m2));
+  col = mix(col, plateC, headK * detail * (1.0 - beardBlack));
+}
 // salt-and-pepper: occasional dark and pale scales
 float sp1 = fract(sCell.z * 17.31);
-tint *= sp1 < mix(0.07, 0.16, headW * up) ? 0.6 : (sp1 > 0.92 ? 1.3 : 1.0);
+tint *= sp1 < 0.07 ? mix(0.6, 0.85, headK) : (sp1 > 0.92 ? mix(1.3, 1.1, headK) : 1.0);
 col *= mix(1.0, tint, detail);
 // keeled limb and tail scales: darker at the base, pale at the free tip, so a leg
 // reads as a pinecone of overlapping scales
@@ -375,8 +404,10 @@ col = mix(col, vec3(0.025, 0.016, 0.012), ear * 0.92);
 // Claws and mouth.
 vec3 claw = uPal[7];
 col = mix(col, claw, smoothstep(0.25, 0.6, vAux.y));
-float deep = (1.0 - smoothstep(0.15, 0.4, zn));
-col = mix(col, mix(vec3(0.24, 0.10, 0.08), vec3(0.5, 0.19, 0.16), deep), vAux.z);
+col = mix(col, mix(vec3(0.13, 0.065, 0.05), vec3(0.62, 0.36, 0.29), uPart), vAux.z); // (gum: the line between the lips)
+// The inner side of the lips, bare and pink; with the mouth shut they are lips like the rest.
+float bare = uPart * smoothstep(0.02, 0.18, vAux.y) * step(10.6, vRest.x);
+col = mix(col, vec3(0.62, 0.36, 0.29), bare);
 // Dust on the dry skin.
 vec3 wetHere = texture2D(uWetMap, (P.xz - uWetPlace.xy) / uWetPlace.zw).rgb;
 // (what the light scales shed runs into the seams between them and stays there longest)
@@ -404,7 +435,7 @@ diffuseColor.rgb = col;
 float roughnessFactor = mix(0.66, 0.5, smoothstep(0.3, 0.9, sH) * detail);
 roughnessFactor = mix(roughnessFactor, 0.78, (1.0 - smoothstep(0.0, 0.25, sH)) * detail);
 roughnessFactor = mix(roughnessFactor, 0.4, smoothstep(0.25, 0.6, vAux.y));
-roughnessFactor = mix(roughnessFactor, 0.28, vAux.z);
+roughnessFactor = mix(roughnessFactor, mix(0.7, 0.3, uPart), vAux.z); roughnessFactor = mix(roughnessFactor, 0.3, bare);
 roughnessFactor = mix(roughnessFactor, 0.48, isSpike);
 roughnessFactor = mix(roughnessFactor, 0.55, isTuber);
 roughnessFactor = mix(roughnessFactor, 0.24, wet * 0.85);
@@ -417,7 +448,7 @@ roughnessFactor = mix(roughnessFactor, 0.07, bead);
   // bump from the scale height field's gradient (rest space, cm)
   vec3 nRest = normalize(vRestN + vPuffN);
   float amp = mix(0.011, 0.022, max(limb, tailW)) * mix(1.0, 0.7, belly * (1.0 - headK)) * mix(1.0, 1.5, headK) * mix(1.0, 0.8, lipBand);
-  vec3 g = sGrad * amp * detail * (1.0 - clawK) * (1.0 - vAux.z) * (1.0 - ear);
+  vec3 g = sGrad * amp * detail * (1.0 - clawK) * (1.0 - vAux.z) * (1.0 - bare) * (1.0 - ear);
   // Water lies level across the smallest scales and rounds up into drops.
   // A nostril is a hole in one smooth scale, with a raised rim that falls into it.
   g = mix(g, nosV / max(nosD, 0.01) * (0.38 - 0.65 * smoothstep(0.95, 1.35, nosD)), 1.0 - smoothstep(1.4, 1.75, nosD));
@@ -446,8 +477,15 @@ roughnessFactor = mix(roughnessFactor, 0.07, bead);
 }
 `);
   };
-  material.customProgramCacheKey = () => 'lizard-skin-v12';
+  material.customProgramCacheKey = () => 'lizard-skin-v14';
   return {material, uniforms};
+}
+
+/** Height of the line between the closed lips, which the sculpt gives from the snout backward. */
+function lipLine(line: number[][], x: number) {
+  let i = 1; while (i < line.length - 1 && x < line[i][0]) i++;
+  const [a, b] = [line[i - 1], line[i]];
+  return a[1] + (b[1] - a[1]) * THREE.MathUtils.clamp((x - a[0]) / (b[0] - a[0]), 0, 1);
 }
 
 export interface EyeRig {
@@ -467,10 +505,22 @@ export class LizardModel {
   tongueOut = 0;
   /** 0..1 a full prey-catching flick: the tongue shoots out well past the snout. */
   tongueReach = 0;
+  /** Put out to one side (-1..1), and curled up over the upper lip (0..1). */
+  tongueSide = 0;
+  tongueCurl = 0;
   /** Prey location for bounded muscular prehension, in scene metres. */
   tongueTarget: THREE.Vector3 | null = null;
   /** World position of the tongue's tip, updated with the attachments. */
   readonly tongueTip = new THREE.Vector3();
+  /** Where the prey is that the tongue goes for or carries, from where the tip would be (m). */
+  readonly tongueAim = new THREE.Vector3();
+  /** Height of the ground before the mouth, which the tongue lies on and does not enter. */
+  tongueFloor = -Infinity;
+  /** Height of the water it is lapping at. */
+  tongueWater = -Infinity;
+  /** World position of the tip as it is seen. */
+  get tongueShown() {return this.fleshy.end;}
+  private fleshy: Tongue;
   private tongueRest = new THREE.Matrix4();
   private tmp = new THREE.Matrix4();
   private tmp2 = new THREE.Matrix4();
@@ -542,12 +592,8 @@ export class LizardModel {
       this.eyes.push({group, eyeball, lid, open, rest, side, look: new THREE.Euler()});
     }
     // A thick, fleshy agamid tongue resting on the floor of the mouth.
-    const tg = new THREE.CapsuleGeometry(0.14, 0.62, 6, 16);
-    tg.rotateZ(Math.PI / 2);
-    tg.scale(1, 0.55, 1);
-    const tongueMat = new THREE.MeshPhysicalMaterial({color: new THREE.Color(0.62, 0.24, 0.22), roughness: 0.25, clearcoat: 0.6, clearcoatRoughness: 0.2, sheen: 0.4, sheenColor: new THREE.Color(0.9, 0.5, 0.5)});
-    this.tongue = new THREE.Mesh(tg, tongueMat);
-    this.tongue.matrixAutoUpdate = false;
+    this.fleshy = new Tongue((x) => lipLine(data.mouth, x));
+    this.tongue = this.fleshy.mesh;
     const mouthY = data.mouth.find((m) => m[0] <= 11.8)![1];
     this.tongueRest.makeTranslation(10.95, mouthY - 0.1, 0);
     this.root.add(this.tongue);
@@ -582,6 +628,8 @@ export class LizardModel {
   channels(): Channel[] {
     return [
       {get: () => this.tongueOut, set: (v) => {this.tongueOut = v;}}, {get: () => this.tongueReach, set: (v) => {this.tongueReach = v;}},
+      {get: () => this.tongueSide, set: (v) => {this.tongueSide = v;}}, {get: () => this.tongueCurl, set: (v) => {this.tongueCurl = v;}},
+      ...(['x', 'y', 'z'] as const).map((k): Channel => ({get: () => this.tongueAim[k], set: (v) => {this.tongueAim[k] = v;}})), {get: () => this.gape, set: (v) => {this.gape = v;}},
       ...this.eyes.flatMap(({look, open}): Channel[] => [
         {get: () => look.x, set: (v) => {look.x = v;}}, {get: () => look.y, set: (v) => {look.y = v;}}, {get: () => look.z, set: (v) => {look.z = v;}},
         {get: () => open.value, set: (v) => {open.value = v;}},
@@ -609,22 +657,28 @@ export class LizardModel {
       const own = THREE.MathUtils.clamp((x.getX(i) - 10.55) / .4, 0, 1), to = THREE.MathUtils.lerp(wj, wj > wh ? wh + wj : 0, own);
       w.setComponent(i, j, to); w.setComponent(i, h, wh + wj - to);
     }
-    const line = [...this.data.mouth].reverse(), inside = (i: number) => aux.getZ(i) > .12 || inMouth(line, x.getX(i), x.getY(i), x.getZ(i));
+    const line = [...this.data.mouth].reverse(), sunk = Array.from({length: x.count}, (_, i) => aux.getZ(i) > .12), inside = (i: number) => sunk[i] || inMouth(line, x.getX(i), x.getY(i), x.getZ(i));
+    // The inner side of the lips is bare and pink like the gums.
+    const n = g.attributes.normal as THREE.BufferAttribute;
+    for (let i = 0; i < x.count; i++) if (side[i] && x.getX(i) > 10.7 && Math.abs(x.getY(i) - lipLine(this.data.mouth, x.getX(i))) < .09) aux.setY(i, Math.max(aux.getY(i), .2 * THREE.MathUtils.smoothstep(side[i] === 2 ? n.getY(i) : -n.getY(i), .55, .85)));
     const kept: number[] = [], bridges: number[] = [];
     for (let t = 0; t < index.length; t += 3) {
       const a = index[t], b = index[t + 1], c = index[t + 2], sides = side[a] | side[b] | side[c];
-      (Math.min(x.getX(a), x.getX(b), x.getX(c)) > 10.75 && (sides === 3 || inside(a) && inside(b) && inside(c)) ? bridges : kept).push(a, b, c);
+      // (Behind the corners only what lies well inside: there the lips are one skin.)
+      const deep = Math.min(x.getX(a), x.getX(b), x.getX(c)) > 9.85 && [a, b, c].every(i => inMouth(line, x.getX(i), x.getY(i), x.getZ(i), -.06));
+      (deep || Math.min(x.getX(a), x.getX(b), x.getX(c)) > 10.75 && (sides === 3 || inside(a) && inside(b) && inside(c) || spansMouth(line, [a, b, c].map(i => [x.getX(i), x.getY(i), x.getZ(i)]))) ? bridges : kept).push(a, b, c);
     }
     index.set(kept); index.set(bridges, kept.length);
-    g.index!.needsUpdate = w.needsUpdate = true; this.skins = [index.length, kept.length];
+    g.index!.needsUpdate = w.needsUpdate = aux.needsUpdate = true; this.skins = [index.length, kept.length];
     this.mesh.add(this.mouth = mouthLining(this, head, jaw)); // (With the skin, wherever that is shown: see HandVisit.draw.)
   }
   private mouth?: THREE.Mesh;
   private shadow?: THREE.Material;
   /** What the skin shows of a gape and of a puffed beard. */
   private showFace() {
-    const open = this.gape > .03;
-    if (this.skins) {this.mesh.geometry.setDrawRange(0, this.skins[open ? 1 : 0]); this.mouth!.visible = open;}
+    // (Hardly parted, the lips show a dark line and nothing of what is behind it.)
+    const open = this.gape > .03, k = THREE.MathUtils.smoothstep(this.gape, .035, .16); this.skin.uPart.value = k;
+    if (this.skins) {this.mesh.geometry.setDrawRange(0, this.skins[open ? 1 : 0]); this.mouth!.visible = open; const m = this.mouth!.material as THREE.MeshPhysicalMaterial; m.color.setRGB(.20 + .80 * k, .14 + .86 * k, .10 + .90 * k); m.roughness = .85 - .55 * k; m.clearcoat = .24 * k; m.envMapIntensity = .08 + .18 * k; this.mouth!.morphTargetInfluences![0] = 1 - k;}
     if (this.skin.uDisplay.value > .01) this.mesh.customDepthMaterial = this.beard;
     else if (this.shadow) this.mesh.customDepthMaterial = undefined;
   }
@@ -633,6 +687,24 @@ export class LizardModel {
   withBeard<T>(what: () => T): T {const {mesh} = this, own = mesh.customDepthMaterial; mesh.customDepthMaterial = this.beard; try {return what();} finally {mesh.customDepthMaterial = own;}}
   /** How far the jaws are apart, 0..1. */
   gape = 0;
+
+  /** Whether the tongue gets there (scene) out of the open mouth. */
+  tongueReaches(p: THREE.Vector3) {
+    const jaw = this.bone('jaw'), M = new THREE.Matrix4().copy(this.bones[jaw].matrix).multiply(new THREE.Matrix4().copy(this.bind[jaw]).invert());
+    return this.fleshy.reaches(p.clone().applyMatrix4(M.invert()), this.gape * .55);
+  }
+
+  /** Where water gathers under the front of the lower jaw (scene), as shown. */
+  chinShown(out: THREE.Vector3) {return out.set(2.2, -.385, 0).applyMatrix4(this.bones[this.bone('jaw')].matrix);}
+
+  /** In the shown pose the jaws make room for the tongue between them, as far as the ground under the chin lets them. */
+  partForTongue() {
+    const jaw = this.bones[this.bone('jaw')].matrix, more = .24 * THREE.MathUtils.smoothstep(this.tongueOut, .08, .5) - this.gape;
+    if (more <= 0) return;
+    const chin = new THREE.Vector3(2.3, -.45, 0).applyMatrix4(jaw), room = (chin.y - this.tongueFloor - .001) / (2.3 * LIZARD_SCALE * .55);
+    const part = Math.min(more, Math.max(0, room));
+    jaw.multiply(new THREE.Matrix4().makeRotationZ(-part * .55)); this.gape += part;
+  }
 
   /** Call after bone matrices change: follows the eyes, lids and tongue. */
   syncAttachments() {
@@ -661,9 +733,10 @@ export class LizardModel {
     const right=new THREE.Vector3().crossVectors(direction,up).normalize();
     up.crossVectors(right,direction).normalize();
     const position=base.addScaledVector(direction,(ext*.95+reach*2.5)*LIZARD_SCALE);
-    this.tongue.matrix.makeBasis(direction,up,right).setPosition(position)
+    const grip=new THREE.Matrix4().makeBasis(direction,up,right).setPosition(position)
       .multiply(new THREE.Matrix4().makeScale(LIZARD_SCALE*(1+ext*.3+reach),LIZARD_SCALE*(1-reach*.15),LIZARD_SCALE*(1-ext*.15)));
-    this.tongueTip.set(0.46, 0, 0).applyMatrix4(this.tongue.matrix);
-    this.tongue.visible = true;
+    this.tongueTip.set(0.46, 0, 0).applyMatrix4(grip);
+    const tip=this.tongueTip.clone().add(this.tongueAim).applyMatrix4(this.tmp2.copy(jawM).invert());
+    this.fleshy.update(jawM,{out:ext,reach,side:this.tongueSide,curl:this.tongueCurl,tip,gape:this.gape*.55,floor:this.tongueFloor,water:this.tongueWater});
   }
 }

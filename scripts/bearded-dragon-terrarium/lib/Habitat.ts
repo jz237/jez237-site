@@ -4,7 +4,8 @@ import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeomet
 import {TANK} from './Case';
 import {BACK, FRONT, SIDE, HIDE, LAYOUT, LEDGE, LOG} from './Layout';
 import {extras, type Piece} from './Places';
-import {groundHeight, BASK, POOL, WATER_LEVEL} from './Ground';
+import {groundHeight, BASK, POOL} from './Ground';
+import {BowlWater, OVAL, SECTION, bowlGeometry, bowlStone} from './WaterBowl';
 import {SurfaceKind} from './Surface';
 import {mulberry32} from './Textures';
 import {loadPicture} from './Pictures';
@@ -127,12 +128,11 @@ export class Habitat {
   readonly daylight: THREE.SpotLight;
   readonly bulbs: THREE.MeshStandardMaterial[] = [];
   readonly readout: {canvas: HTMLCanvasElement; texture: THREE.CanvasTexture};
-  readonly water: THREE.Mesh;
+  readonly water: BowlWater;
   readonly stonePhoto: THREE.Texture;
   readonly ready: Promise<void>;
   /** The plain table and wall round the case, as the visitor sees them. */
   readonly outside: THREE.Mesh[] = [];
-  private ripples: THREE.Mesh[] = [];
   /** What goes along when a piece of furniture is moved: its stones, and the lamp over it. */
   readonly parts: Record<Piece, THREE.Object3D[]> = {ledge: [], hide: [], log: [], water: [], greens: []};
   /** The small stones and the rock in the wall, which make way for it. */
@@ -223,12 +223,10 @@ export class Habitat {
     }
 
     // Low stone water dish at the cool end, separated from the food and lamp.
-    const profile:THREE.Vector2[]=[];
-    for(const [r,y] of [[0,.075],[.078,.075],[.086,.082],[.088,.099],[.078,.105],[.071,.096],[.068,.085],[0,.085]]) profile.push(new THREE.Vector2(r,y));
-    own();const bowl=new THREE.Mesh(new THREE.LatheGeometry(profile,64),rock);bowl.position.set(POOL.cx,0,POOL.cz);bowl.scale.z=.72;bowl.castShadow=bowl.receiveShadow=true;g.add(bowl);
-    this.hard.push({mesh:bowl,kind:SurfaceKind.Rock});
-    this.water=new THREE.Mesh(new THREE.CircleGeometry(.071,64),new THREE.MeshPhysicalMaterial({color:0x4c726a,transparent:true,opacity:.68,roughness:.12,metalness:.1,clearcoat:1}));this.water.rotation.x=-Math.PI/2;this.water.scale.y=.72;this.water.position.set(POOL.cx,WATER_LEVEL,POOL.cz);g.add(this.water);
-    for(let i=0;i<4;i++){const m=new THREE.Mesh(new THREE.RingGeometry(.018,.019,64),new THREE.MeshBasicMaterial({color:0xe2e5c5,transparent:true,opacity:.1,depthWrite:false,side:THREE.DoubleSide,forceSinglePass:true}));m.rotation.x=-Math.PI/2;m.scale.y=.72;m.position.set(POOL.cx,WATER_LEVEL+.0003,POOL.cz);m.visible=false;g.add(m);this.ripples.push(m);}own('water');
+    // The feet feel a plainer one than is seen.
+    own();const felt=new THREE.Mesh(new THREE.LatheGeometry(SECTION.map(([r,y])=>new THREE.Vector2(r,y)),64),new THREE.MeshBasicMaterial({side:THREE.DoubleSide}));felt.position.set(POOL.cx,0,POOL.cz);felt.scale.z=OVAL;felt.updateMatrixWorld(true);this.hard.push({mesh:felt,kind:SurfaceKind.Rock});
+    const bowl=new THREE.Mesh(bowlGeometry(),bowlStone(rock));bowl.position.copy(felt.position);bowl.scale.z=OVAL;bowl.castShadow=bowl.receiveShadow=true;g.add(bowl);
+    this.water=new BowlWater();g.add(this.water.mesh);own('water');
 
     this.warm=this.lamp(BASK.x,BASK.z+.010,0xffc37d,true);own('ledge');
     this.daylight=this.lamp(HIDE.x+.045,HIDE.z+.125,0xcfeaff,false);own('hide');
@@ -267,5 +265,4 @@ export class Habitat {
   drawReadout(warm:number,cool:number,rh:number) {
     const c=this.readout.canvas.getContext('2d')!;c.fillStyle='#071117';c.fillRect(0,0,256,256);c.textAlign='center';c.fillStyle='#aed8ee';c.font='62px monospace';c.fillText(`${warm.toFixed(1)}°`,128,92);c.font='65px monospace';c.fillText(`${rh.toFixed(0)}%`,128,191);c.font='15px monospace';c.fillText(`COOL ${cool.toFixed(0)}°`,128,232);this.readout.texture.needsUpdate=true;
   }
-  ripple(amount:number) {for(let i=0;i<this.ripples.length;i++){this.ripples[i].visible=amount>0;this.ripples[i].scale.set(1+i*.63,.72*(1+i*.63),1);(this.ripples[i].material as THREE.MeshBasicMaterial).opacity=amount*.19/(i+1);}}
 }

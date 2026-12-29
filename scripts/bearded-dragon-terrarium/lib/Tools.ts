@@ -54,7 +54,7 @@ export interface Feature {
 }
 
 /** What stands where in the menus, whichever feature adds it. */
-const ORDER = ['follow', 'film', 'eye', 'reset', 'cricket', 'hornworm', 'roach', 'blueberry', 'greens', 'hand', 'knock', 'mist', 'bath', 'mirror', 'ball', 'roll', 'arrange'];
+const ORDER = ['follow', 'film', 'eye', 'replay', 'reset', 'cricket', 'hornworm', 'roach', 'blueberry', 'greens', 'hand', 'knock', 'mist', 'bath', 'mirror', 'ball', 'roll', 'arrange'];
 const place = (t: Tool) => {const i = ORDER.indexOf(t.id); return i < 0 ? ORDER.length : i;};
 
 /** It stays in hand or on, as against one that is done at once. */

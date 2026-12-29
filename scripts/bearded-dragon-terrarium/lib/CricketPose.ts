@@ -119,7 +119,7 @@ export class CricketPose {
 
   private attitude(dt: number, surface?: Surface) {
     const {of} = this, {group} = of;
-    if (of.caught) {if (of.jaws === null) group.rotation.set(.5 * Math.sin(this.t * 9), of.heading, .4 + .3 * Math.sin(this.t * 11), 'YZX'); return;}
+    if (of.caught) {if (of.jaws === null) group.rotation.set(.16 * Math.sin(this.t * 19), of.heading, .10 + .12 * Math.sin(this.t * 23), 'YZX'); return;}
     if (of.airborne) {
       if (!this.wasAirborne) {this.roll = 0; this.spin = (this.dice() - .5) * 5;}
       const along = Math.hypot(of.vel.x, of.vel.z);

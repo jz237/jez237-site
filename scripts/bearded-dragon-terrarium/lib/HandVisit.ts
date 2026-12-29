@@ -85,6 +85,8 @@ export class HandVisit implements Feature, Big {
   private clock = 0;
   private hovering = 0;
   private torn = false;
+  /** That has been said. */
+  private licked = false;
   private lying = new THREE.Matrix4();
   private told = false;
   /** When they were asked for, and what of them has yet to go to the graphics card. */
@@ -99,6 +101,7 @@ export class HandVisit implements Feature, Big {
     this.manners.onWay = open => this.reserve(open);
     this.manners.onEvent = what => {
       if (what === 'mounts') app.say('Hold still. It is climbing onto your hands.');
+      if (what === 'licks' && !this.licked) {this.licked = true; app.say('It licks your hand. That is how it gets to know you.');}
       if (what === 'chin') app.say('It rests its chin on your fingers. A little more trust and it will climb on.');
       if (what === 'off') {this.t = 0; if (!this.wanted) this.goal = null;}
     };

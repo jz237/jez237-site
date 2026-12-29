@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type {DesertTerrarium} from '../main';
 import {Bath} from './Bath';
+import {Drinking} from './Drinking';
 import {Mist} from './Mist';
 import {Drops, Spray} from './Spray';
 import {CASE_LIGHT, caseLight} from './Tub';
@@ -41,14 +42,17 @@ export class Moisture implements Feature {
       this.sand = new DampSand(); const u = app.habitat.ground.material as {userData?: {sand?: SandUniforms}};
       if (u.userData?.sand) {u.userData.sand.uDamp.value = this.sand.texture; u.userData.sand.uDampSize.value = this.sand.size;}
     }
-    if (!this.air) {
-      this.air = new Spray(app); this.view = new THREE.Scene(); this.lens = new Drops(330, caseLight, CASE_LIGHT); this.view.add(this.lens.mesh, this.air.mesh);
-      void within(app.compile?.(this.view, this.view), 6).then(() => {this.ready = true;});
-    }
+    this.breathe();
     if (!this.skin) {
       this.skin = new WetSkin(app.lizard);
       app.lizard.skin.uWetMap.value = this.skin.texture; app.lizard.skin.uWetPlace.value.copy(WetSkin.place);
     }
+  }
+  /** Called before the first drop that is only in the air. */
+  breathe() {
+    const {app} = this; if (this.air) return;
+    this.air = new Spray(app); this.view = new THREE.Scene(); this.lens = new Drops(330, caseLight, CASE_LIGHT); this.view.add(this.lens.mesh, this.air.mesh);
+    void within(app.compile?.(this.view, this.view), 6).then(() => {this.ready = true;});
   }
   after(dt: number) {
     const {app, skin, sand} = this;
@@ -91,5 +95,5 @@ export class Moisture implements Feature {
 /** Everything a visitor can do with water. */
 export function waterFeatures(app: DesertTerrarium): Feature[] {
   const wet = new Moisture(app), mist = wet.mist = new Mist(app, wet);
-  return [mist, new Bath(app, wet), wet];
+  return [mist, new Bath(app, wet), wet, new Drinking(app, wet)];
 }

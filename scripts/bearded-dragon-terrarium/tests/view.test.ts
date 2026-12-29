@@ -160,3 +160,15 @@ test('taking hold ends the film, but not a picture that only looks aside; reset 
   a.view.onGrab=()=>a.view.giveBack(true);a.view.touched();assert.equal(a.view.guest,null);assert.equal(a.view.mode,'free');
   for(const act of [(v:View)=>v.reset(),(v:View)=>v.follow(true)]){const b=set(1280,800);b.view.lend(guest);act(b.view);assert.equal(b.view.guest,null);}
 });
+
+test('a long way back is even, keeps in the picture what was seen close up, and is cut short by the visitor',()=>{
+  const {camera,view,pixel}=set(1280,800),focus=at(-.7,-.2,.12),guest={position:at(-.6,.15,.22),quaternion:new THREE.Quaternion(),fov:30},eye=new THREE.PerspectiveCamera();
+  eye.position.copy(guest.position);eye.lookAt(focus);guest.quaternion.copy(eye.quaternion);const move=()=>view.move(DT,focus,()=>{});
+  view.lend(guest);for(let i=0;i<5;i++)move();view.giveBack(true,4);
+  const was=camera.position.clone();let most=0,last=was.clone();
+  for(let i=0;i<4/DT;i++){move();most=Math.max(most,camera.position.distanceTo(last));last.copy(camera.position);
+    camera.updateMatrixWorld(true);const q=focus.clone().project(camera);assert.ok(Math.abs(q.x)<1&&Math.abs(q.y)<1,`out of the picture at ${i*DT}`);}
+  assert.ok(most<.05,`${most} m in one step`);move();const home=camera.position.clone();for(let i=0;i<30;i++)move();assert.ok(camera.position.distanceTo(home)<1e-3,'it has arrived');
+  view.lend(guest);move();view.giveBack(true,4);for(let i=0;i<30;i++)move();const from=camera.position.clone();view.hasten();move();assert.ok(camera.position.distanceTo(from)<.08,'no jump');
+  for(let i=0;i<70;i++)move();assert.ok(camera.position.distanceTo(home)<.02,'soon there');void pixel;
+});

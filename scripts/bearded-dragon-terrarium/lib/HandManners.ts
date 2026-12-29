@@ -29,7 +29,7 @@ export class HandManners {
   /** Asked to go: the hands are down again. */
   release = false;
   /** Something worth telling the visitor. */
-  onEvent?: (what: 'tastes' | 'chin' | 'mounts' | 'off') => void;
+  onEvent?: (what: 'tastes' | 'licks' | 'chin' | 'mounts' | 'off') => void;
   /** Lets it over the hands, or closes the way again. */
   onWay?: (open: boolean) => void;
   private offer: Offer | null = null;
@@ -49,6 +49,8 @@ export class HandManners {
   private flick = 0;
   private lids = 0;
   private stroked = 0;
+  /** Seconds until it licks the palm it lies on, and into that. */
+  private thirst = 0; private lapping = 0;
   /** How often it has tried to get down from them. */
   private tries = 0;
   /** Going back the way it came. */
@@ -266,7 +268,7 @@ export class HandManners {
     const e = wrap(facing - I.heading), end = this.phase === 'mount' ? -.004 : BESIDE + .02;
     b['posePreset']('walk'); this.regard(null);
     if (this.phase === 'mount') {
-      if (u > end || u > -.04 && this.stuck > 1.2) {this.enter('rest', 'Settling on your hands', 'held'); this.wait = 0; return STILL;}
+      if (u > end || u > -.04 && this.stuck > 1.2) {this.enter('rest', 'Settling on your hands', 'held'); this.wait = 0; this.thirst = 5 + this.rnd() * 3; this.lapping = 0; return STILL;}
       // Asked to go it does not lie down first: hardly on them it backs down again, else it walks on and off.
       if (this.release) {
         if (u > -.09 && !this.backing) {this.enter('off', 'Stepping off your hands'); this.best = -1; return STILL;}
@@ -292,7 +294,7 @@ export class HandManners {
     if (this.slips > 5 && this.phase === 'mount') {
       this.slips = 0;
       if (u < -.11) return this.enough();
-      this.enter('rest', 'Settling on your hands', 'held'); return STILL;
+      this.enter('rest', 'Settling on your hands', 'held'); this.thirst = 5 + this.rnd() * 3; this.lapping = 0; return STILL;
     }
     const back = this.stuck < 0;
     b['lateralRequest'] = clamp((o.wrist + this.lane - I.z) * 2 * this.way, -.02, .02);
@@ -310,6 +312,14 @@ export class HandManners {
     this.lids = seesYou ? this.lids + dt : 0;
     this.stroked -= dt;
     b['poseGoal'].lid = this.stroked > 0 ? .04 : this.t < 4 ? 1 : seesYou && this.lids > 1.2 && this.lids < 4 ? .18 : .62;
+    // Now and then it bows its head and licks the hand it lies on.
+    if (!this.release && (this.thirst -= dt) < 0) {
+      const t = this.lapping += dt, every = .95, k = (t - .9) % every;
+      b.status = 'Licking your hand'; b['poseGoal'].headPitch = -.92; b['poseGoal'].chestLift = .7; b['poseGoal'].lid = .8; this.regard(null);
+      if (t > .9 && k < .46) {this.I.tongue = Math.max(this.I.tongue, Math.sin(k / .46 * Math.PI) * .95); this.I.jaw = Math.max(this.I.jaw, this.I.tongue * .15);}
+      if (t > 1.1 && t - dt <= 1.1) this.onEvent?.('licks');
+      if (t > .9 + every * 4) {this.thirst = 16 + this.rnd() * 14; this.lapping = 0;}
+    }
     this.settled = this.t > 1.6 && !b.rig.motion.transferring && Math.abs(b.rig.motion.speed) < .002;
     if (this.release && this.t > .8) {this.enter('off', 'Stepping off your hands'); this.best = -1; this.slips = 0;}
     return STILL;
