@@ -1,0 +1,2 @@
+// The Covered House (biome 12): how the rock is shaped, what covers it, what grows there. No three.js in this file: the rock worker reads it too. (Plain until it is built: sculpt, surface as GLSL, eco, motes. See CONTRACT.md, 1.2.)
+export default { sculpt: ({ fbm }) => (x, y, z, a) => fbm(x * .05, y * .05, z * .05, 3) * .4 * a, surface: '', eco: [], motes: { style: 0, count: .7, share: .2, drift: [.03, -.10, .02], sway: .7, size: .013, rare: .02, lit: 1.2, color: [.95, .94, .90], self: [.9, .9, .9], self2: [.9, .9, .9] } };

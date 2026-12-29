@@ -36,8 +36,8 @@ HOLLOWS.push(...DEEP, ...ASIDES); dress(HOLLOWS);
 export const MAIN = HOLLOWS.filter(h => !h.aside);
 // How deep a hollow stands for threat and all that goes by it: 0 for the first
 export const rankOf = spec => spec.rank ?? Math.max(0, MAIN.findIndex(h => h.id === spec.id));
-// Is this the hollow the story ends in? Not in a Fathom of it, and not in its second verse
-export const isLast = spec => spec?.id === 'firstbell' && !spec.verse && !spec.fathom;
+// Is this the hollow the story ends in? Not in a Fathom of it, not in its second verse, not in another night
+export const isLast = spec => spec?.id === 'firstbell' && !spec.verse && !spec.fathom && !spec.night;
 // Has this pilot's way led past this door? P: save.progress
 export const opened = (P, h) => { const i = MAIN.indexOf(h); return i >= 0 ? i < P.unlocked : !!(P.best[h.after] || P.best.firstbell || P.morning || P.finished) || P.unlocked > MAIN.findIndex(q => q.id === h.after) + 1; };
 const R3 = r => Array.isArray(r) ? r : [r, r, r];
@@ -88,9 +88,11 @@ export function compileLevel(spec, quality = {}) {
     warden: { kind: spec.warden, pos: Q.pos, rad: Q.rad, r: Q.r, node: Q.id }, gate: stand(ge, W), exitGate: stand(xe, W), exit: { pos: ex.pos, r: ex.r, node: ex.id, path: !xe ? spec.path : xe.a === 'warden' ? xe.pts : [...xe.pts].reverse() }, protect: W ? [{ x: W.pos[0], y: W.pos[1], z: W.pos[2], r: Math.max(...W.rad) + 14 }] : [] };
 }
 // Endless "Fathoms": the same machinery with a generated graph. BASES: whose looks they borrow, in turn. A seed is there to be shared, so this list and the one of the troubles only grow with a new version
-const BASES = ['geode', 'nave', 'kiln', 'almanac', 'rime', 'heart', 'nightline', 'orrery', 'garden', 'shatter', 'stair', 'firstbell'];
+const BASES = ['geode', 'nave', 'kiln', 'almanac', 'rime', 'heart', 'nightline', 'orrery', 'garden', 'shatter', 'stair', 'firstbell', 'covered', 'table'];
+// What came with 1.5: troubles and guests, dealt with dice of their own, so that the old draws stay what they were
+const NEWER = ['tilt', 'parlour', 'drip', 'sleepless', 'model'], GUEST = ['poppet', 'drape', 'snuffer', 'turncoat'];
 export function fathomSpec(seed, depth) {
-  const r = rng((seed ^ Math.imul(depth + 1, 0x9E3779B1)) >>> 0), from = BASES[(depth + Math.floor(r() * 2)) % BASES.length], base = HOLLOWS.find(h => h.id === from), size = [360, 210, 360], nodes = [], edges = [], ang = r() * 6.28;
+  const r = rng((seed ^ Math.imul(depth + 1, 0x9E3779B1)) >>> 0), from = BASES[(depth + Math.floor(r() * 2)) % (depth < 12 ? 12 /* a seed handed on before 1.5 keeps the looks of its first twelve */ : BASES.length)], base = HOLLOWS.find(h => h.id === from), size = [360, 210, 360], nodes = [], edges = [], ang = r() * 6.28;
   const at = (t, d, y) => [Math.cos(t) * d, y, Math.sin(t) * d];
   const S = at(ang, 142, 60), W = at(ang + Math.PI + r.range(-.2, .2), 110, r.range(-24, 8)), X = at(ang + Math.PI + r.range(.75, 1.0) * r.sign(), 152, 72);
   nodes.push(['start', ...S, 19, 'start'], ['fork', ...at(ang + .1, 82, 30), 24, 'hub'], ['hall', r.range(-14, 14), r.range(-14, 6), r.range(-14, 14), [r.range(30, 36), r.range(30, 40), r.range(30, 36)], 'hub']);
@@ -98,6 +100,7 @@ export function fathomSpec(seed, depth) {
   nodes.push(['warden', ...W, [48, 44, 48], 'warden'], ['exit', ...X, 19, 'exit'], ['cache', ...at(ang + r.range(-.5, .5), 60, base.id === 'garden' ? -42 : -66), 13, 'cache']);
   edges.push(['start', 'fork', 10, 8], ['fork', 'hall', 12, r.range(-12, 12)], ['fork', 'a', 9, 14], ['fork', 'b', 9, -14], ['hall', 'a', 10, 8], ['hall', 'b', 10, -8], ['hall', 'c', 10, r.range(-14, 14)], ['hall', 'warden', 12, 0, 'gate'], ['warden', 'exit', 11, 10, 'exit']);
   const kinds = ['chime', 'siege', 'ember', 'snarl', 'mirror', 'echo', 'thief', 'pilgrim', 'twin', 'constellation', 'align', 'sleeper', 'maypole', 'shunt'], sites = []; while (sites.length < 3) { const k = kinds.splice(Math.floor(r() * kinds.length), 1)[0]; sites.push(k); }
+  const late = rng((seed ^ Math.imul(depth, 7919) ^ 1500) >>> 0), [d0, d1, d2, d3] = [late(), late(), late(), late()]; if (depth >= 1 && d0 < .55) sites[Math.floor(d1 * 3)] = NEWER[Math.floor(d2 * NEWER.length)]; // from the second Fathom on: one new trouble in place of an old one
   const B = compileLevel(base, { plain: true }), laid = { start: B.start.dir, exit: B.wayIn }; // the first and the last room were laid out for the way on and the way in of the hollow's own map
-  return { ...base, aside: undefined, rank: undefined, home: undefined, rail: undefined, captain: depth % 4 === 3 ? 'bellwether' : undefined, siteOpts: undefined, opening: undefined, sites, seed: seed ^ (depth * 7919), size, nodes, edges, name: 'Fathom ' + (depth + 1), sub: base.name, fathom: depth + 1, laid, solids: null, rooms: fathomRooms(base, nodes, seed + depth * 131) };
+  return { ...base, aside: undefined, rank: undefined, home: undefined, rail: undefined, captain: depth % 4 === 3 ? 'bellwether' : depth % 4 === 1 ? 'ragpicker' : undefined, plus: depth >= 2 ? [[GUEST[Math.floor(d3 * GUEST.length)], 1.2]] : undefined, twist: base.id === 'table' ? undefined /* in a hall of this size the small hollow would be a toy */ : base.twist, owe: undefined, lines: undefined, hush: undefined, noPatrol: undefined, doors: undefined, still: undefined, wardenHull: undefined, siteOpts: undefined, opening: undefined, sites, seed: seed ^ (depth * 7919), size, nodes, edges, name: 'Fathom ' + (depth + 1), sub: base.name, fathom: depth + 1, laid, solids: null, rooms: fathomRooms(base, nodes, seed + depth * 131) };
 }

@@ -1,10 +1,10 @@
 // Draws a hollow as a small constellation of its real chambers and tunnels.
 const cache = new Map();
-export function emblem(spec, w = 200, hgt = 240) {
-  const id = spec.id + spec.seed + w; if (cache.has(id)) return cache.get(id); const a = .62, ca = Math.cos(a), sa = Math.sin(a), pt = p => [p[1] * ca - p[3] * sa, -(p[2] * 1.25) + (p[1] * sa + p[3] * ca) * .42], at = {}; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+export function emblem(spec, w = 200, hgt = 240, here = '') { // here: a room that is marked
+  const id = spec.id + spec.seed + w + here; if (cache.has(id)) return cache.get(id); const a = .62, ca = Math.cos(a), sa = Math.sin(a), pt = p => [p[1] * ca - p[3] * sa, -(p[2] * 1.25) + (p[1] * sa + p[3] * ca) * .42], at = {}; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
   for (const n of spec.nodes) { const [x, y] = pt(n), r = Math.max(...[].concat(n[4])) * .62; at[n[0]] = [x, y, r]; x0 = Math.min(x0, x - r); x1 = Math.max(x1, x + r); y0 = Math.min(y0, y - r); y1 = Math.max(y1, y + r); } const s = Math.min((w - 14) / (x1 - x0), (hgt - 14) / (y1 - y0)), X = x => (w / 2 + (x - (x0 + x1) / 2) * s).toFixed(1), Y = y => (hgt / 2 + (y - (y0 + y1) / 2) * s).toFixed(1); let o = '';
   for (const [p, q, , bow = 0] of spec.edges) { const A = at[p], B = at[q], dx = B[0] - A[0], dy = B[1] - A[1], l = Math.hypot(dx, dy) || 1, f = Math.min(.45, A[2] / l), g = Math.min(.45, B[2] / l), ax = A[0] + dx * f, ay = A[1] + dy * f, bx = B[0] - dx * g, by = B[1] - dy * g, mx = (ax + bx) / 2 - dy / l * bow, my = (ay + by) / 2 + dx / l * bow; o += `<path class="way" d="M${X(ax)} ${Y(ay)}Q${X(mx)} ${Y(my)} ${X(bx)} ${Y(by)}"/>`; }
-  for (const n of spec.nodes) { const [x, y, r] = at[n[0]], role = n[5]; o += `<circle class="room ${role}" cx="${X(x)}" cy="${Y(y)}" r="${(r * s).toFixed(1)}"/>`; if (role === 'chime') o += `<circle class="dot" cx="${X(x)}" cy="${Y(y)}" r="2.2"/>`; if (role === 'warden') o += `<circle class="room core" cx="${X(x)}" cy="${Y(y)}" r="${(r * s * .45).toFixed(1)}"/>`; if (role === 'start') o += `<circle class="dot" cx="${X(x)}" cy="${Y(y)}" r="1.4"/>`; }
+  for (const n of spec.nodes) { const [x, y, r] = at[n[0]], role = n[5]; o += `<circle class="room ${role}${n[0] === here ? ' here' : ''}" cx="${X(x)}" cy="${Y(y)}" r="${(r * s).toFixed(1)}"/>`; if (role === 'chime') o += `<circle class="dot" cx="${X(x)}" cy="${Y(y)}" r="2.2"/>`; if (role === 'warden') o += `<circle class="room core" cx="${X(x)}" cy="${Y(y)}" r="${(r * s * .45).toFixed(1)}"/>`; if (role === 'start') o += `<circle class="dot" cx="${X(x)}" cy="${Y(y)}" r="1.4"/>`; }
   const out = `<svg class="emblem" viewBox="0 0 ${w} ${hgt}" aria-hidden="true">${o}</svg>`; cache.set(id, out); return out;
 }
 // Linear palette colour to a CSS colour, lifted so it reads on black
@@ -117,6 +117,43 @@ const SLIDES = {
     B.fill('M72 111V95Q72 88 80 88H100Q108 88 109 96L112 111z', '#050506'); B.rect(75, 82, 4.500, 8, '#050506'); B.disc(103, 99, 3.600, '#fffdf2'); B.glow(106, 99, 20, '#fff6da', .95); for (const x of [80, 90, 101]) { B.disc(x, 109, 4.200, '#050506'); B.line(`M${x - 2.500} 109H${x + 2.500}M${x} 106.500V111.500`, '#6a655a', .8); }
     for (const x of [6, 39]) { B.rect(x, 92, 30, 17, '#0a0a0c', 'rx="2"'); B.fill(`M${x + 1} 92Q${x + 15} 84 ${x + 29} 92z`, '#ffdf9e'); B.line(`M${x + 8} 88.500V92M${x + 15} 87.500V92M${x + 22} 88.500V92`, '#1b1714', .7); for (let i = 0; i < 4; i++) B.rect(x + 3 + i * 6.600, 95.500, 4.600, 6, '#ffcf82'); for (const q of [7, 23]) B.disc(x + q, 110, 2.600, '#050506'); } B.line('M34 106H42M68 106H74', '#0a0a0c', 1.800);
     B.line('M113 112V66', '#0b0b0d', 1.800); B.rect(109.500, 58, 7, 15, '#0b0b0d', 'rx="2"'); B.glow(113, 62.500, 13, '#ff2416', .95); B.disc(113, 62.500, 2.600, '#ff5a45'); B.disc(113, 69, 1.900, '#0f3a20'); B.ship(54, 54, 1.200, '#ffe0b0', '#fffaf0');
+  },
+  // The great hall put to bed under its sheets, black and white, and one ring of colour where the ship has made a sound
+  covered(B) {
+    B.rect(0, 0, 120, 150, B.down([0, '#121214'], [.5, '#2d2c2d'], [1, '#0b0b0c'])); for (let i = 0; i < 13; i++) B.rect(i * 10 - 3, 0, 4.500, 98, '#ffffff', 'opacity=".045"'); // the striped wall
+    const room = (tone, sheet, fold, wood, gold) => { B.fill('M44 98V46A16 16 0 0 1 76 46V98z', tone); B.line('M44 98V46A16 16 0 0 1 76 46V98M60 30V98M44 58H76M44 78H76', wood, 1.100); B.fill('M0 98H120V150H0z', wood); for (let i = -3; i < 10; i++) B.line(`M${60 + (i - 3) * 9} 98L${60 + (i - 3) * 27} 150`, '#000', .7, 'opacity=".5"');
+      B.line('M60 0V8', gold, 1); B.fill('M60 7C50 9 41 16 42 25Q51 33 60 32Q69 33 78 25C79 16 70 9 60 7z', sheet); B.line('M60 8C53 14 51 24 53 31M60 8C67 14 69 24 67 31M46 19Q51 26 48 28M74 19Q69 26 72 28', fold, .8); // the chandelier in its bag
+      B.fill('M3 128C2 108 8 92 15 88Q18 74 24 74Q31 74 33 90C40 96 41 112 43 130L36 127 30 131 22 127 13 131z', sheet); B.line('M15 88C13 100 12 114 13 130M24 75C23 92 23 110 22 126M33 90C33 104 31 116 30 130', fold, .9); // an armchair
+      B.fill('M78 126C78 108 80 101 84 98H108C113 101 116 110 117 128L110 125 103 129 95 125 87 129z', sheet); B.fill('M90 98C90 86 94 82 99 82S107 88 106 98z', sheet); B.line('M88 100C86 110 87 120 87 128M99 83C98 98 96 112 95 125M108 100C110 110 111 118 110 125', fold, .9); };
+    room('#b9b6ae', '#d8d5cc', '#77746e', '#1c1b1b', '#5a5854'); const ring = `M60 88m-34 0a34 34 0 1 0 68 0a34 34 0 1 0 -68 0`; B.raw(`<g ${B.clip(ring)}>`); B.rect(0, 0, 120, 150, '#4a1d18'); for (let i = 0; i < 13; i++) B.rect(i * 10 - 3, 0, 4.500, 98, '#c98d3c', 'opacity=".4"'); room('#8fc3ea', '#f3e6c4', '#b98d4e', '#4c2a16', '#f0c065'); B.glow(60, 62, 30, '#a8d4f2', .5); B.raw('</g>');
+    B.line(ring, '#ffd27a', 1.600); B.line(`M60 88m-37 0a37 37 0 1 0 74 0a37 37 0 1 0 -74 0`, '#ffd27a', .5, 'opacity=".6"'); B.fill('M0 136Q60 128 120 136V150H0z', '#050505', 'opacity=".55"'); B.ship(60, 90, 1.200, '#ffb84e', '#fff4d8');
+  },
+  // A lamp over a cutting table, and on the table the hollow you are in, cut out of card
+  table(B) {
+    B.rect(0, 0, 120, 150, B.down([0, '#0c1230'], [.5, '#1b2450'], [1, '#080a18'])); const r = rnd(71); for (let i = 0; i < 6; i++) B.poly([[i * 22 - 10, 0], [i * 22 + 12, 0], [i * 22 + 6 - r() * 6, 16 + r() * 16], [i * 22 - 4 + r() * 4, 12 + r() * 12]], i % 2 ? '#141b3c' : '#0d1330'); // the rock overhead
+    B.poly([[54, 0], [66, 0], [106, 92], [14, 92]], B.down([0, '#ffe08a', .5], [1, '#ffd25a', .04])); B.fill('M46 0H74L70 9H50z', '#06070d'); B.disc(60, 9, 5, '#fff3cf'); B.glow(60, 10, 22, '#ffcb4a', .9);
+    B.poly([[14, 86], [106, 86], [120, 112], [0, 112]], '#1d6b52'); for (let i = 1; i < 12; i++) B.line(`M${14 + i * 7.700} 86L${i * 10} 112`, '#7fd0a8', .45, 'opacity=".55"'); for (const y of [89.500, 94, 99.500, 106]) B.line(`M${n1(14 - (y - 86) * .54)} ${y}H${n1(106 + (y - 86) * .54)}`, '#7fd0a8', .45, 'opacity=".55"'); B.rect(0, 112, 120, 6, '#5c3b1c'); B.rect(0, 118, 120, 32, '#130c08'); B.line('M0 112H120', '#e2ab62', .8);
+    // the small hollow: a box of card, open in front, with rooms and tunnels in it
+    B.fill('M30 104V58L42 46H82L92 58V104z', '#c79a5e'); B.fill('M30 58L42 46H82L92 58z', '#efcf98'); B.line('M30 58H92M36 104V58M86 104V58', '#7b552c', .8); B.fill('M36 62H86V101H36z', '#121a45'); B.fill('M36 62H86V68Q78 73 70 68T54 69T36 71zM36 101V93Q46 88 55 94T74 93T86 96V101z', '#e4c48e'); B.line('M44 78Q54 72 62 80T80 78', '#5f86ff', 3.200, 'opacity=".55"'); for (const [x, y, q, c] of [[44, 79, 4.500, '#6f9bff'], [62, 81, 6, '#ffc83c'], [79, 78, 4, '#6f9bff']]) { B.disc(x, y, q, c, 'opacity=".75"'); B.glow(x, y, q * 2.400, c, .7); }
+    B.line('M62 84.500V88M59 88H65', '#fff1c8', 1); B.disc(62, 81, 1.300, '#fff'); // the table in the small one
+    B.line('M100 105L112 74', '#e4b23c', 3); B.line('M112 74L113.500 70', '#2a1b10', 2); B.poly([[8, 108], [24, 100], [27, 103], [11, 111]], '#b8c3d6'); B.disc(11, 107, 3.200, 'none', 'stroke="#d8483c" stroke-width="1.600"'); // pencil, scissors
+    B.glow(28, 40, 12, '#5f86ff', .5); B.ship(28, 40, 1.100, '#ffc24a', '#fff4d8');
   }
 };
+// ---- the mornings of a night ----
+// The valley of the ending, 160 by 90, in the light each guest leaves in it, with the one thing that is seen nowhere else
+const MORNING = {
+  almanac(B) { ['#dff0f7', '#bfe3a0', '#f0b45a', '#c9d6ea'].forEach((c, i) => B.rect(i * 40, 0, 40.500, 90, c, 'opacity=".5"')); const r = rnd(5); for (let i = 0; i < 34; i++) B.disc(121 + r() * 38, 4 + r() * 80, .6 + r() * .6, '#fff'); },
+  shatter(B) { B.fill('M0 0H160V34Q130 42 104 34T48 37T0 32z', '#10141d'); B.glow(118, 50, 42, '#ffb35c', .9, .5); B.line('M34 34L30 43 35 43 31 55', '#fff6e0', 1.300); },
+  stair(B, hill) { B.disc(26, 16, .7, '#fff'); B.disc(60, 10, .6, '#fff'); B.disc(138, 14, .8, '#fff'); hill(); const r = rnd(9); for (let i = 0; i < 46; i++) { const x = r() * 160, y = 64 + r() * r() * 26; B.glow(x, y, 4.500, i % 3 ? '#ffd27a' : '#9fc4ff', .8); B.disc(x, y, .8, '#fff'); } return true; },
+  firstbell(B) { for (let i = 0; i < 7; i++) { const x = 14 + i * 22, y = 40 - Math.sin(i / 6 * Math.PI) * 26; B.glow(x, y, 9, '#fff', .5); B.disc(x, y, 3.800 - i * .2, '#fdfdff'); B.disc(x + 1, y - .6, 3 - i * .2, '#cfd9ee'); } },
+  geode(B, hill) { hill(); for (let i = 0; i < 40; i++) { const x = i * 4.100, h = 9 + (i * 17 % 13); B.poly([[x, 90], [x + 1.800, 90 - h], [x + 3.600, 90]], i % 3 ? '#cba4ff' : '#ffe0f2', 'opacity=".8"'); } return true; },
+  kiln(B, hill) { hill(); for (let i = 0; i < 11; i++) { const x = 10 + i * 53 % 144, y = 14 + (i * 31 % 54), s = .6 + y / 70; B.glow(x, y, 10 * s, '#ff9a3c', .7); B.rect(x - 2.200 * s, y - 3 * s, 4.400 * s, 6 * s, '#ffe0a0', `rx="${n1(1.400 * s)}"`); } return true; },
+  orrery(B) { B.line('M80 -6L112 38', '#ffe6ae', .7); for (let i = 0; i < 6; i++) B.disc(48 + i * 11, 38 + Math.sin(i / 5 * Math.PI) * 7, 8, '#ffd67a', `opacity="${n1(.1 + i * .04)}"`); B.glow(112, 38, 26, '#ffd67a', .9); B.disc(112, 38, 8, '#fff3cf'); },
+  nightline(B, hill) { hill(); B.glow(80, 52, 70, '#ffcf82', .35, .16); B.line('M0 55H160', '#0a1420', .8); for (let i = 0; i < 9; i++) { B.rect(22 + i * 12, 49, 11, 5.500, '#0c1826', 'rx="1"'); for (let k = 0; k < 3; k++) B.rect(23.500 + i * 12 + k * 3, 50.300, 2, 2, '#ffd98e'); } B.glow(133, 52, 9, '#fff1cc', .95); return true; }
+};
+const mornings = new Map(); export function morningSlide(id, sky = ['#24324a', '#e2a765']) {
+  if (mornings.has(id)) return mornings.get(id); const B = brush('mo-' + id); let done = false; B.rect(0, 0, 160, 90, B.down([0, sky[0]], [.62, sky[1]], [1, sky[1]])); const hill = () => { if (done) return; done = true; B.fill('M0 56Q22 40 46 52T94 48T132 50T160 42V90H0z', sky[0], 'opacity=".55"'); B.fill('M0 66Q34 52 70 63T160 57V90H0z', sky[0], 'opacity=".8"'); B.fill('M0 78Q40 66 86 75T160 72V90H0z', '#0b0e12', 'opacity=".72"'); B.fill('M96 60Q82 68 92 73T84 90H104Q102 78 100 73T100 60z', sky[1], 'opacity=".75"'); };
+  if (!MORNING[id]?.(B, hill)) hill(); const out = B.end().replace('class="slide" viewBox="0 0 120 150"', 'class="slide wide" viewBox="0 0 160 90"'); mornings.set(id, out); return out;
+}
 const slides = new Map(); export const slide = id => { if (!slides.has(id)) { const f = SLIDES[id]; if (!f) return ''; const B = brush(id); f(B); slides.set(id, B.end()); } return slides.get(id); };

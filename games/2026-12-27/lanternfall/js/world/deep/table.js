@@ -1,0 +1,2 @@
+// The Hollow on the Table (biome 13): how the rock is shaped, what covers it, what grows there. No three.js in this file: the rock worker reads it too. (Plain until it is built: sculpt, surface as GLSL, eco, motes. See CONTRACT.md, 1.2.)
+export default { sculpt: ({ fbm }) => (x, y, z, a) => fbm(x * .05, y * .05, z * .05, 3) * .5 * a, surface: '', eco: [], motes: { style: 0, count: .8, share: .3, drift: [.04, -.12, .03], sway: .8, size: .014, rare: .03, lit: 1.4, color: [1, .92, .78], self: [1, .8, .4], self2: [.4, .6, 1] } };

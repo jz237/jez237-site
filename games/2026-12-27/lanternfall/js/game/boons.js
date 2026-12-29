@@ -26,7 +26,7 @@ export const BOON = Object.fromEntries(BOONS.map(b => [b.id, b]));
 const V = new THREE.Vector3(), A = new THREE.Vector3(), GOLD = new THREE.Color(1, .74, .36), EMBER = new THREE.Color(1, .42, .12), STORM = new THREE.Color(.55, .56, 1), ROSE = new THREE.Color(1, .55, .42);
 export function createBoons(G) {
   const P = G.player, B = { pick: null }, queue = [], road = [], lampT = new WeakMap(), rammed = new WeakMap(); let pulses = 0, nova = false, ammoWas = null, roadT = 0, burnT = 0, ramT = 0, luck = Math.random;
-  const mine = () => G.mode === 'fathoms' ? G.run?.carry?.boons : null, n = id => mine()?.[id] || 0; B.count = n; const kit = () => G.weapons.kit;
+  const mine = () => G.mode === 'fathoms' || G.mode === 'night' ? G.run?.carry?.boons : null, n = id => mine()?.[id] || 0; B.count = n; const kit = () => G.weapons.kit;
   // What is carried, in the order it was taken: [{boon, n}]
   B.held = () => Object.entries(mine() || {}).filter(([id]) => BOON[id] && !BOON[id].once).map(([id, k]) => ({ boon: BOON[id], n: k }));
   // Three to choose from. The seed and the depth decide, so the same way down always offers the same three to the same ship

@@ -1,0 +1,2 @@
+// The State Bedroom, the warden's chamber of the Covered House. (Plain rock until it is built.)
+export default { warden: { name: 'The State Bedroom', shape: 'box', form: { name: 'plain', mine: true, grain: .1 }, look: { rockA: [.05, .04, .055], rockB: [.46, .30, .60], rockC: [.70, .54, .20], own: 0, vein: 0, mats: ['pale', 'pale', 'pale'], bands: .8, band: 5 }, light: [{ kind: 'lamp', at: [0, .6, 0], color: [1, .86, .62], power: 1.8, r: 64 }] } };

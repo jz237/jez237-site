@@ -6,7 +6,8 @@ import { clamp } from '../core/noise.js';
 // gap: the same kind is not written down again sooner than this, so a stream of shots is a row of ticks and not a flood
 export const KIND = {
   shot: { r: 55, k: .05, gap: .08 }, hit: { r: 62, k: .02, gap: .08 }, heavy: { r: 75, k: .2, gap: .1 }, boost: { r: 60, k: .07, gap: .2 },
-  bump: { r: 45, k: .15, gap: .35 }, carve: { r: 60, k: .1, gap: .2 }, comet: { r: 90, k: .15, gap: .3 }, blast: { r: 110, k: .5, gap: .04 }
+  bump: { r: 45, k: .15, gap: .35 }, carve: { r: 60, k: .1, gap: .2 }, comet: { r: 90, k: .15, gap: .3 }, blast: { r: 110, k: .5, gap: .04 },
+  voice: { r: 60, k: .05, gap: .2 }, bell: { r: 110, k: .5, gap: .2 } // for whatever speaks somewhere else than the ship (the lamp Elsewhere), and for a telephone or a bell on the wall
 };
 const SIZE = 64, LIFE = 2.5;
 export function createNoise(G) {

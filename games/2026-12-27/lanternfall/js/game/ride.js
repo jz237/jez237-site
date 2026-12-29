@@ -7,7 +7,7 @@ import { inView } from '../world/props-batch.js';
 import { outside } from '../world/zones.js';
 import { reducedMotion } from '../ui/dom.js';
 import { yearEngine } from './twists/year-engine.js';
-import { TINT } from './twists/year-vane.js';
+import { TINT } from './twists/year-vane.js'; import { NEAR_LEAF } from '../world/landmarks/almanac-near-leaves.js';
 const RINGS = 24, LEAVES = 46, WIND = .94, LONG = 560, R0 = 5.2, NOTE = [0, 2, 4, 7, 9]; const V = new THREE.Vector3(), W = new THREE.Vector3(), A = new THREE.Vector3(), Q = new THREE.Quaternion(), M = new THREE.Matrix4(), S = new THREE.Vector3(), Z = new THREE.Vector3(0, 0, 1), C = new THREE.Color();
 // A wreath: leaves laid one over the other round a hoop of bent twigs
 function wreath() {
@@ -22,7 +22,9 @@ export function createRide(G) {
   function build() {
     const g = wreath(); g.setAttribute('aI', I = new THREE.InstancedBufferAttribute(new Float32Array(RINGS * 4), 4)); I.setUsage(THREE.DynamicDrawUsage);
     const mat = gfx.gMaterial({ name: 'ride-ring', side: THREE.DoubleSide, attributes: 'in vec4 aK,aI;', varyings: 'vec4 vK; vec4 vI;', uniformsGLSL: 'uniform vec3 uT[4];', uniforms: { uT: { value: TINT.map(c => new THREE.Vector3(c.r, c.g, c.b)) } }, // aI: season, how long ago it was flown through (0..1), how awake, dice
-      vertex: /* glsl */`vK=aK;vI=aI;float b=aI.y,sp=uTime*.22+aI.w*6.;float c=cos(sp),s=sin(sp);pos.xy=vec2(pos.x*c-pos.y*s,pos.x*s+pos.y*c);nrm.xy=vec2(nrm.x*c-nrm.y*s,nrm.x*s+nrm.y*c);if(b>0.){vec2 d=normalize(pos.xy+1e-4);float f=1.-pow(1.-b,2.5);pos.xy+=d*f*(.35+aK.x*1.5);pos.z+=(fract(aK.x*7.3)-.25)*f*3.2;pos.y-=b*b*.5;if(aK.z>.5)pos=vec3(0.);}pos*=smoothstep(0.,.6,aI.z)*(1.+.02*sin(uTime*2.+aK.y*3.));`,
+      vertexHead: /* glsl */`${NEAR_LEAF} mat2 spun(){float sp=uTime*.22+aI.w*6.;return mat2(cos(sp),sin(sp),-sin(sp),cos(sp));}
+vec3 blown(vec3 p){float b=aI.y;p.xy=spun()*p.xy;if(b>0.){vec2 d=normalize(p.xy+1e-4);float f=1.-pow(1.-b,2.5);p.xy+=d*f*(.35+aK.x*1.5);p.z+=(fract(aK.x*7.3)-.25)*f*3.2;p.y-=b*b*.5;}return p*smoothstep(0.,.6,aI.z)*(1.+.02*sin(uTime*2.+aK.y*3.));}`,
+      vertex: /* glsl */`vK=aK;vI=aI;pos=blown(pos);nrm.xy=spun()*nrm.xy;vec3 mid=blown(vec3(cos(aK.y),sin(aK.y),0.));pos=mix(mid,pos,nearLeaf((M*vec4(mid,1.)).xyz,.24));if(aI.y>0.&&aK.z>.5)pos=vec3(0.);`,
       surface: /* glsl */`int k=int(vI.x+.5);vec3 t=uT[k],a;if(vK.z>.5){a=mix(vec3(.16,.09,.05),vec3(.36,.23,.13),vnoise(vPos*8.));s.rough=.8;}
 else{vec2 q=vec2((vUv.x-.5)*2.,vUv.y);float w=sin(pow(q.y,.74)*3.1416)*(k==3?.72+.28*abs(sin(q.y*9.)):.95);if(abs(q.x)>w||vI.y>.55+.4*vK.x)discard;float mid=smoothstep(.10,.02,abs(q.x));vec3 u=k==0?vec3(.80,.87,.95):k==1?mix(vec3(.36,.62,.16),vec3(.94,.66,.76),step(.45,vK.x)):k==2?mix(vec3(.26,.40,.09),vec3(.92,.68,.20),step(.4,vK.x)):mix(vec3(.60,.12,.04),vec3(.90,.46,.09),vK.x);a=u*(1.-.3*mid);s.rough=.55;s.sss=.9;s.emissive+=t*(.16+.18*uBeat+.35*pow(.5+.5*sin(vK.y*3.-uTime*2.4),4.)+1.6*vI.y*(1.-vI.y))*vI.z;}s.albedo=a;` });
     mesh = new THREE.InstancedMesh(g, mat, RINGS); mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.frustumCulled = false; mesh.count = 0; mesh.visible = false; mesh.userData.keep = true; gfx.gScene.add(mesh);

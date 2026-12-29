@@ -1,15 +1,18 @@
 // The words of the morning after. While the ship drifts they come and go by themselves, two hollows at a time; afterwards the same account stands still, for as long as you want to read it.
 import { h, flag, num, LANTERN } from './dom.js';
-import { SECOND, WARDEN } from './lore.js';
+import { SECOND, WARDEN, GUEST, withGuest } from './lore.js';
 import { hue } from './emblem.js';
 // When each part begins, in seconds. pair: how long two hollows stay. last and end move up when there are no second natures to name
 export const SPAN = { title: 7.4, names: 19, pair: 5, sum: 44.2, natures: 50, wardens: 55.4, last: 67.6, end: 77.5 };
 const FULL = { ...SPAN }, GAP = 5.4;
+// The short morning after a night: its name, the descents one after another, then what the last guest made of the sky
+export const NIGHT = { title: .8, way: 5, last: 17.2, end: 24 }, NTH = ['First', 'Second', 'Third', 'Last'];
 // One line for each warden, now that nobody has to fear it
 const EPITAPH = {
   carillon: 'It rang the hours for no one. The valley keeps them now.', precentor: 'It led a drowned choir. The water sings by itself today.', auger: 'It dug for nine thousand years and never once looked up.', organ: 'Every pipe held a breath. You let them all go.', unlit: 'It drank the light because it was cold.',
   escapement: 'It counted every moment except this one.', gardener: 'It planted in the dark, and hoped.', tempest: 'Even the storm kept one quiet place inside.', other: 'It knew the way as well as you did. It let you go first.', firstsinger: 'It asked, and it waited. You came all this way to answer.',
-  oldyear: 'It stayed up to see the new one in. Then it went home.', engine: 'It kept to its timetable for nine thousand years. Today it is allowed to be late.'
+  oldyear: 'It stayed up to see the new one in. Then it went home.', engine: 'It kept to its timetable for nine thousand years. Today it is allowed to be late.',
+  housekeeper: 'It took the sheets off by itself. It wanted to see the windows.', layfigure: 'It put the last piece where it belonged and sat down beside it.'
 };
 const LAST = ['It was never asleep.', 'It was listening for someone who would come all this way to ask.', 'It is morning. You can put the lamp out now.'];
 const long = t => { const m = Math.round(t / 60), q = Math.floor(m / 60); return m < 1 ? 'Under a minute' : q ? `${q} h ${m % 60} min` : `${m} min`; };
@@ -33,6 +36,12 @@ export function createEnding(G, { flyOn, account, choosing }) {
   const touching = () => G.input.touch.active || G.input.device === 'touch', say = demo => demo ? 'Any key returns to the title' : touching() ? 'Drag to steer. Tap to go on.' : 'Steer if you like, or let the ship drift. Enter goes on.';
   const api = {
     begin(a, demo) { A = a; clean(); cues = lay(a); if (hint) { hint.textContent = say(demo); flag(hint, 'on', false); } },
+    // { guest, lines: [{ host, guest }], title }
+    night({ guest, lines, title }, demo) {
+      clean(); const n = lines.length, each = (NIGHT.last - .4 - NIGHT.way) / Math.max(1, n), L = GUEST[guest] || {}, of = { 2: 'two', 4: 'four' }[n] || n, name = id => G.hollows.find(q => q.id === id); cues = [{ from: NIGHT.title, to: NIGHT.way - .3, make: () => h('div.passing.mid', {}, h('h2', {}, title)) }];
+      lines.forEach((l, i) => { const H = name(l.host); cues.push({ from: NIGHT.way + i * each, to: Math.min(NIGHT.last - .3, NIGHT.way + (i + 2) * each - .5), make: () => h('div.passing.' + (i % 2 ? 'low' : 'high'), {}, h('section.wokenplace', { style: `--g:${hue(H.palette.glow, .34)}` }, h('p.over', {}, `${i === n - 1 ? 'Last' : NTH[i]} of ${of}`), h('h2', {}, H.name), h('ul', {}, h('li', { style: '--i:0' }, withGuest(l.guest))))) }); });
+      cues.push({ from: NIGHT.last, to: 1e9, make: () => h('div.passing.mid.nightword', {}, h('h2', {}, L.morning || 'Morning'), h('p', {}, L.say || '')) }); if (hint) { hint.textContent = say(demo); flag(hint, 'on', false); }
+    },
     // Shows what belongs to second t. After a jump, only what is still on the screen at that moment
     at(t) {
       if (!el || choosing()) { if (bar) { if (t < bar._t) bar._t = t; flag(bar, 'on', t - (bar._t ??= t) < 7); } return; }

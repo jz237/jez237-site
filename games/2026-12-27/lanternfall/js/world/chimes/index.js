@@ -2,8 +2,8 @@
 // Only what the open hollow needs is built, once; it is kept for the next time.
 import * as THREE from '../../../vendor/three.module.min.js';
 import { Batch } from '../props-batch.js'; import { coarsely } from '../props-geo.js'; import { chimeMaterial, filmMaterial } from './matter.js';
-import geode from './geode.js'; import nave from './nave.js'; import kiln from './kiln.js'; import rime from './rime.js'; import heart from './heart.js'; import orrery from './orrery.js'; import garden from './garden.js'; import shatter from './shatter.js'; import stair from './stair.js'; import firstbell from './firstbell.js'; import almanac from './almanac.js'; import nightline from './nightline.js';
-export const FAMILIES = { geode, nave, kiln, rime, heart, orrery, garden, shatter, stair, firstbell }; for (const [id, f] of Object.entries({ almanac, nightline })) if (f) FAMILIES[id] = f; // null: not built yet
+import geode from './geode.js'; import nave from './nave.js'; import kiln from './kiln.js'; import rime from './rime.js'; import heart from './heart.js'; import orrery from './orrery.js'; import garden from './garden.js'; import shatter from './shatter.js'; import stair from './stair.js'; import firstbell from './firstbell.js'; import almanac from './almanac.js'; import nightline from './nightline.js'; import covered from './covered.js'; import table from './table.js';
+export const FAMILIES = { geode, nave, kiln, rime, heart, orrery, garden, shatter, stair, firstbell }; for (const [id, f] of Object.entries({ almanac, nightline, covered, table })) if (f) FAMILIES[id] = f; // null: not built yet
 export const bodyOf = (spec, key) => { const id = spec?.[key]; return id === 'brass' || FAMILIES[id] ? id : FAMILIES[spec?.id] ? spec.id : 'brass'; };
 const disc = () => { const g = new THREE.CircleGeometry(1, 64).rotateX(-Math.PI / 2); g.setAttribute('aM', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 4), 4)); return g; };
 const kits = new Map();

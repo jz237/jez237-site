@@ -10,6 +10,8 @@ export function createProps(G) {
     update(dt) { if (!level) return; scatter.update(dt); sets.update(dt); liquid.update(dt); },
     reset() { level = null; scatter.reset(); sets.reset(); liquid.reset(); },
     setChime: (i, s) => sets.setChime(i, s), setGate: v => sets.setGate(0, v), setExitGate: v => sets.setGate(1, v), setExit: on => sets.setExit(on),
+    // Turns chime i by an angle about an axis, round a point pivotY metres above its middle: body, light, what is hit and what is bumped into. Stays so until told otherwise, 0 puts it straight. moveChime(i, v) hangs it somewhere else, moveChime(i, null) back at home
+    leanChime: (i, angle, axis, pivotY = 8) => sets.leanChime(i, angle, axis, pivotY), moveChime: (i, v) => sets.moveChime(i, v),
     // Touch the liquid at a place: power 0..1.5
     ripple: (pos, power) => liquid.ripple(pos, power),
     get chimeTargets() { return sets.targets; }

@@ -440,14 +440,14 @@ Stubs that load for every file named below stand on the first day, so that nobod
 ## Mends of 1.4
 | Weak point | Mend, and how it is known to be done |
 |---|---|
-| Rock over the roof of the Kiosk and in the arch of the Mail Van | Kiosk: a carve `cap` from (0,6,0) to (0,13,0), r 13, in the dress. Mail Van: its box from (0,.8,0) half 8.3 to (0,2.0,0) half 9.6, zone height 7.8 to 9.4. Measured at 24 points over each roof with `world.sd`: .4 m of air at least; both rooms looked at from their door |
+| Rock over the roof of the Kiosk and in the arch of the Mail Van | Kiosk: a carve `cap` from (0,6,0) to (0,13,0), r 13, in the dress, and a second one over its far corner, (11.6,5.5,.8) r 6.2 to (11.2,10,.8) r 5.6, blend 2: with the first alone rock stayed there. Mail Van: its box from (0,.8,0) half 8.3 to (0,2.0,0) half 9.6, zone height 7.8 to 9.4. Measured at 24 points over each roof with `world.sd`: .4 m of air at least; both rooms looked at from their door |
 | The autopilot of `shunt` stands on the bell | A place counts only if it is 9 m or more from the bell and 5 m from the track; the last resort is above the far side of the ring at (R + 9, 5), not above the middle. Ten runs |
 | `align`: the line of text flickers at the right place | Two thresholds for each state: `This is the place` on at .93, off at .86; `Hold still` on at .02, off after .5 s without; no line stands for less than .8 s |
-| `align`: help comes late for the second and third picture | `helpT` starts at 24 for them (today 0), and at 52 for whoever needed help with the last one (today 40); the first is unchanged. Somebody who does nothing: 80 s, then about 30, then about 30 |
+| `align`: help comes late for the second and third picture | `helpT` starts at 24 for them (today 0), and for whoever needed help with the last one at 52 or later, by how late the help came; the first is unchanged. Somebody who does nothing, measured in the Almanac: 107 s, then 25, then 31 |
 | Tally on small screens | 10 px at least between heading, ranks, figures and buttons, buttons 44 px, nothing over anything. 360 x 740, 390 x 844, 740 x 360, 844 x 390 |
 | `The Lantern is flying itself` lies on the weapon row | `.demo` above the row (`bottom: max(112px, 21vh)`), away while a title or card is up |
 | Leaves in your face on the ride home | Leaves, wreaths and wind of `ride.js` and of the Waiting Leaves shrink to nothing between 6 and 3 m from the eye; nothing of them crosses the middle third of the view within 5 m |
-| The cockpit goes white when the lens is exactly at the water line in II | The camera never stands within .28 m of the surface: it is put to the side it came from (`player.camera`, after everything else), and the water's sheet fades within .4 m of the eye. Fly slowly through it twenty times |
+| The cockpit goes white when the lens is exactly at the water line in II | The camera never stands within .28 m of the surface: it is put to the side it came from (`player.camera`, after everything else), and the water's sheet fades within .4 m of the eye. Half of the white was foam drawn on the dash: foam now begins about 2 m from the eye. Fly slowly through it twenty times |
 
 ---
 ## Sounds

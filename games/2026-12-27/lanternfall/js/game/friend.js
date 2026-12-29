@@ -8,8 +8,10 @@ import { strands, ST } from './arms-far.js';
 const TAU = Math.PI * 2, H = Math.PI / 2, rnd = Math.random, v3 = () => new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0);
 const A = v3(), B = v3(), C = v3(), D = v3(), E = v3(), N = v3(), U = v3(), M = v3(), Q = new THREE.Quaternion();
 const FIT = new Set(['shrike', 'cantor', 'mirror', 'lithic', 'burr', 'gong', 'swell', 'harker', 'skein']);
-const COURT = 1.8, SONG = 30, REACH = 45, LOSE = 54, CONE = Math.cos(12 * Math.PI / 180), WIDE = Math.cos(21 * Math.PI / 180), WHOLE = .6, STRONG = 2.5, NOTES = 6, KEEN = { shrike: 1.9, lithic: 2.4, burr: 1.6, cantor: 1.3, harker: 1.7, skein: 2.2 }; // the ones who strike seldom strike harder
+const COURT = 1.8, SONG = 30, HALF = 15 /* the song it passes on */, REACH = 45, LOSE = 54, CONE = Math.cos(12 * Math.PI / 180), WIDE = Math.cos(21 * Math.PI / 180), WHOLE = .6, STRONG = 2.5, NOTES = 6, KEEN = { shrike: 1.9, lithic: 2.4, burr: 1.6, cantor: 1.3, harker: 1.7, skein: 2.2 }; // the ones who strike seldom strike harder
 export const KIN = new THREE.Color(1, .80, .26); // candle gold
+// A ship-shaped nothing: everything a machine asks of the ship it hunts (C.P in enemies.js), with nobody in it. Put pos and vel where it should be. hurt() is told what would have hit it
+export const standIn = (o = {}) => ({ pos: v3(), vel: v3(), fwd: new THREE.Vector3(0, 0, -1), right: new THREE.Vector3(1, 0, 0), up: new THREE.Vector3(0, 1, 0), quat: new THREE.Quaternion(), kick: v3(), radius: 2, alive: true, control: true, invuln: 0, boosting: false, hull: 100, hullMax: 100, light: 60, lightMax: 100, speed: 0, slow: 0, recoil: 0, sinceHit: 9, shake() { }, push() { }, refuel() { }, heal() { }, spend() { return true; }, hurt() { }, ...o });
 
 // One that sings along is a paper lantern: porcelain and glass turn to lit paper with the flame behind it, brass and iron stay as its frame
 const PAPER = /* glsl */`if(uKin>0.){float w=.55+.45*vnoise(q*1.3-vec3(0.,uTime*.7,0.)),inn=pow(nv,1.5),fl=.93+.07*sin(uTime*6.3+sin(uTime*2.1)*3.);bool sheet=id==1||id==4||id==6||id==9;float seam=sheet?s.metal:0.;
@@ -35,7 +37,7 @@ export function create(kit) {
   let court = null, pal = null, hintT = 0, told = -9, deaf = false; /* one press asks once */ const shy = []; // the one being sung to, the one that sings along, those who shook their heads
   G.events.on('unlock', e => { if (e.id === 'kinsong' && !G.demo) hintT = 1.6; });
   const say = (text, sub) => { if (!G.demo && G.time - told > 6) { told = G.time; G.events.emit('toast', { text, sub, tone: 'info', time: 5 }); } };
-  const foeOf = t => t.alive && !t.ghost && !t.friend?.P && (t.boss || !!t.T), left = () => pal ? clamp(1 - pal.t / SONG) : 0;
+  const foeOf = t => t.alive && !t.ghost && !t.friend?.P && (t.boss || !!t.T), left = () => pal ? clamp(1 - pal.t / pal.song) : 0;
 
   // ---------------------------------------------------------------- its body in your colour
   // A second pair of materials per kind, made the first time one joins: the same shader, the same shape, another uAcc. The choir's own drawing does the rest
@@ -84,17 +86,30 @@ export function create(kit) {
   }
 
   // ---------------------------------------------------------------- the stand-in
-  const ghost = { pos: v3(), vel: v3(), fwd: v3(), right: v3(), up: v3(), quat: new THREE.Quaternion(), kick: v3(), radius: 2, alive: false, control: true, invuln: 0, boosting: false, hull: 100, hullMax: 100, light: 60, lightMax: 100, speed: 0, slow: 0, recoil: 0, sinceHit: 9, foe: null, shake() { }, push() { }, refuel() { }, spend() { return true; },
-    hurt(n, from) { const f = ghost.foe; if (!pal || !f || !f.alive || !(n > 0)) return; C.copy(from?.isVector3 ? from : pal.e.pos); D.subVectors(f.pos, C).normalize(); C.copy(f.pos).addScaledVector(D, -f.radius * .8); land(f, n, C, D); } };
+  const ghost = standIn({ alive: false, foe: null,
+    hurt(n, from) { const f = ghost.foe; if (!pal || !f || !f.alive || !(n > 0)) return; C.copy(from?.isVector3 ? from : pal.e.pos); D.subVectors(f.pos, C).normalize(); C.copy(f.pos).addScaledVector(D, -f.radius * .8); land(f, n, C, D); } });
   function land(f, n, at, d) { strike(f, n, at, d, 'kin'); if (pal) pal.beat = 1; spark(GLOW.star, at, KIN, 2.6, .18, 1); G.fx.sparks(at, M.copy(d).negate(), 8, { color: KIN, speed: 13, spread: .9, life: .45, size: .05 }); }
   function choose(e) { let best = null, bd = 1e9; for (const t of G.targets) { if (!foeOf(t) || t === e) continue; const a = t.pos.distanceTo(e.pos), b = t.pos.distanceTo(P.pos); if (a > 62 || b > 72) continue; const v = a + b * .35 - (t === ghost.foe ? 9 : 0) - (W.aimTarget === t ? 14 : 0) + (world.clear(e.pos, t.pos, .1) ? 0 : 40); if (v < bd) { bd = v; best = t; } } return best; }
 
   // ---------------------------------------------------------------- singing along
-  function join(e) {
-    if (pal) part(true); const Ch = G.enemies; Ch.release?.(e); const i = G.targets.indexOf(e); if (i >= 0) G.targets.splice(i, 1); pal = { e, t: 0, out: 0, beat: 1, pick: 0, lost: 0, trade: 1.2, trail: new Float32Array(16 * 3), wave: null, step: 0, side: P.right.dot(A.subVectors(e.pos, P.pos)) < 0 ? -1 : 1 };
+  function join(e, song = SONG) {
+    if (pal) part(true); const Ch = G.enemies; Ch.release?.(e); const i = G.targets.indexOf(e); if (i >= 0) G.targets.splice(i, 1); pal = { e, t: 0, song, out: 0, beat: 1, pick: 0, lost: 0, trade: 1.2, trail: new Float32Array(16 * 3), wave: null, step: 0, side: P.right.dot(A.subVectors(e.pos, P.pos)) < 0 ? -1 : 1 };
     for (let k = 0; k < 16; k++) e.pos.toArray(pal.trail, k * 3); e.friend = { P: ghost }; e.dmg *= STRONG * (KEEN[e.type] || 1); e.col = KIN; if (e.sk) for (const q of e.sk.birds) q.b.col = KIN; e.ward = 0; if (e.fill !== undefined) e.fill = 0; e.state = 'hunt'; e.t = 0; e.cool = .3; e.awake = true; e.flare = 1; ghost.foe = null; ghost.alive = false;
     snd('kinsong-join', { pos: e.pos, gain: 1.1 }); snd('kinsong-join', { gain: .35 }); spark(GLOW.star, e.pos, KIN, e.r * 3.4, .3, 1.2); G.fx.ring(e.pos, null, KIN, e.r * 3, .5); G.fx.burst(e.pos, KIN, 46, 15, { life: 1.2 }); G.fx.flash(e.pos, KIN, 160 * kit.calm(), 26, .4); gfx.wave?.(e.pos, KIN, { speed: 34, life: 1.2, strength: .9, wide: 4 });
-    const s = G.director.stats; if (s) s.hits++; say('It sings with you', 'Half a minute, and then it sleeps for good.');
+    const s = G.director.stats; if (s) s.hits++; if (song < SONG) say('It has passed the song on', 'A quarter of a minute, and then it is over.'); else say('It sings with you', 'Half a minute, and then it sleeps for good.');
+  }
+  // PASSING ON, its second nature: when its time is over the nearest who knows the song and can be seen from here takes it up, for half as long, and does not hand it further
+  function heir(e) { let best = null, bd = 48; for (const t of G.targets) { if (t === e || !foeOf(t) || !able(t) || t.fixed || t.state === 'dive' || t.a.form < 1) continue; const d = t.pos.distanceTo(e.pos) + (whole(t) ? 0 : 20); if (d < bd && world.clear(e.pos, t.pos, .1)) { bd = d; best = t; } } return best; }
+  function passOn() {
+    const e = pal.e, t = pal.song === SONG && kit.T?.on('kinsong') ? heir(e) : null; if (!t) return false; const a = e.pos.clone(), b = t.pos.clone(); snd('kinsong-part', { pos: a, gain: .6, rate: 1.25 }); end(); join(t, HALF); gifts.push({ a, b, t: 0, to: t }); return true;
+  }
+  // The song on its way: six notes in a bow from the one to the other
+  const gifts = []; function stepGifts(dt) {
+    for (let i = gifts.length - 1; i >= 0; i--) {
+      const g = gifts[i]; g.t += dt; if (g.t > 1.5) { gifts.splice(i, 1); continue; } if (g.to.alive) g.b.copy(g.to.pos); const L = g.a.distanceTo(g.b), hi = 2 + L * .16; const at = (f, o) => { o.lerpVectors(g.a, g.b, f); o.y += Math.sin(f * Math.PI) * hi; return o; };
+      for (let j = 0; j < SN; j++) { const f = j / (SN - 1); at(f, M).toArray(sp, j * 3); su[j] = f * L; sk[j] = 2.6 * Math.exp(-(((f - g.t * .95) / .30) ** 2)) * smooth(1.5, 1.0, g.t); } strand.run(sp, su, sk, SN, false, .22, KIN, ST.cord, .5, 2.2, 0);
+      for (let j = 0; j < NOTES; j++) { const f = g.t * 1.25 - j * .07; if (f <= 0 || f >= 1) continue; at(f, M); mNote.put(M, gfx.camera.quaternion, 1.5 * smooth(0, .12, f) * smooth(1, .88, f), KIN, 2.6); if (!j) gfx.addLight(M, KIN, 60, 18); }
+    }
   }
   // It has given what it had. It goes out like a lamp, not like a machine
   function part(now) { if (!pal || pal.out) { if (now && pal) end(); return; } pal.out = 1e-3; ghost.alive = false; ghost.foe = null; snd('kinsong-part', { pos: pal.e.pos, gain: 1 }); if (now) end(); }
@@ -105,7 +120,7 @@ export function create(kit) {
   function stepPal(dt) {
     if (!pal) return; const p = pal, e = p.e, Ch = G.enemies; if (!e.alive || Ch.list.indexOf(e) < 0) { for (let k = 0; k < NOTES; k++) spark(GLOW.star, A.copy(e.pos).add(B.set(rnd() - .5, rnd() - .5, rnd() - .5).multiplyScalar(4)), KIN, 1.6, .3); pal = null; ghost.alive = false; ghost.foe = null; return; }
     if (dt > 0) {
-      p.t += dt; p.beat = damp(p.beat, 0, 5, dt); const j = G.targets.indexOf(e); if (j >= 0) G.targets.splice(j, 1); /* the drill puts itself back when it comes out of the rock */ if (p.t > SONG && !p.out && !e.ghost) part();
+      p.t += dt; p.beat = damp(p.beat, 0, 5, dt); const j = G.targets.indexOf(e); if (j >= 0) G.targets.splice(j, 1); /* the drill puts itself back when it comes out of the rock */ if (p.t > p.song && !p.out && !e.ghost) { if (passOn()) return; part(); }
       if (p.out) { p.out += dt; const k = 1 - p.out / 1.3; e.a.form = clamp(k) - dt / .9; e.state = 'patrol'; e.wp.copy(e.pos).addScaledVector(Y, 5); e.wpT = 9; e.awake = false; e.aware = 0; if (k <= 0) { end(); return; } }
       else {
         const f = ghost.foe; if ((p.pick -= dt) <= 0 || f && !foeOf(f)) { p.pick = .4; ghost.foe = choose(e); } const foe = ghost.foe, far = e.pos.distanceTo(P.pos), seen = world.clear(e.pos, P.pos, .2); ghost.alive = !!foe && far < 78; e.aware = 0; e.awake = true; e.lost = Math.min(e.lost, 1); e.token = 0; e.cool -= dt * .7;
@@ -131,7 +146,7 @@ export function create(kit) {
   // A crown of six notes, and one goes out every five seconds. A ribbon shows the way it came
   const tp = new Float32Array(16 * 3), tu = new Float32Array(16), tk = new Float32Array(16);
   function crown(p, e) {
-    const T = gfx.time, k = p.out ? clamp(1 - p.out / 1.3) : Math.min(1, p.t * 3), n = left() * NOTES, R = e.r * 1.25 + .9, up = e.r * 1.15 + 1.3 + .15 * Math.sin(T * 2.1), late = p.t > SONG - 4 ? .6 + .4 * Math.sin(T * 12) : 1; if (e.ghost) return;
+    const T = gfx.time, k = p.out ? clamp(1 - p.out / 1.3) : Math.min(1, p.t * 3), n = left() * NOTES, R = e.r * 1.25 + .9, up = e.r * 1.15 + 1.3 + .15 * Math.sin(T * 2.1), late = p.t > p.song - 4 ? .6 + .4 * Math.sin(T * 12) : 1; if (e.ghost) return;
     for (let i = 0; i < NOTES; i++) { const life = clamp((n - i) * 6); if (life <= 0) continue; const a = i / NOTES * TAU + T * .9; M.copy(e.pos); M.x += Math.cos(a) * R; M.z += Math.sin(a) * R; M.y += up + .22 * Math.sin(T * 3 + i * 2) + .5 * p.beat; Q.copy(gfx.camera.quaternion); mNote.put(M, Q, (.75 + .42 * e.r + .35 * p.beat) * life * k, KIN, 2.6 * late); }
     A.copy(e.pos).setY(e.pos.y + up); rib.put(RIB.orbit, A, Y, .16, KIN, (1.6 + p.beat) * k * late, R, .2, (T * .5) % 1); rib.put(RIB.orbit, A, Y, .05, KC, .8 * k, R * .72, .6, (1 - T * .35 % 1)); gfx.addLight(A, KIN, (26 + 40 * p.beat * kit.calm()) * k, 16); glow.put(GLOW.soft, e.pos, e.pos, e.r * 2.1, KIN, .22 * k); if (rnd() < G.dt * 9 && k > .5) G.fx.burst(M.copy(e.pos).add(B.set(rnd() - .5, rnd(), rnd() - .5).multiplyScalar(e.r * 1.6)), KIN, 1, 1.5, { life: 1.3 });
     e.pos.toArray(p.trail, 0); let u = 0; for (let i = 0; i < 16; i++) { const o = i * 3; for (let c = 0; c < 3; c++) tp[o + c] = p.trail[o + c]; if (i) u += Math.hypot(tp[o] - tp[o - 3], tp[o + 1] - tp[o - 2], tp[o + 2] - tp[o - 1]); tu[i] = u; tk[i] = k * 1.7 * (1 - i / 15) * smooth(e.r * .6, e.r * 1.6, u); } if (u > 1.5) strand.run(tp, tu, tk, 16, false, .30, KIN, ST.cord, .25 + .4 * p.beat, 1.7, .03);
@@ -142,9 +157,9 @@ export function create(kit) {
     fire() { if (court) return false; const t = seek(CONE, REACH); if (!t) { if (!G.demo) snd('kinsong-no', { gain: .6 }); return false; } deaf = !G.demo; if (lord(t)) return falter(t); if (!able(t) || !whole(t)) { refuse(t, able(t)); return false; } begin(t); return true; },
     step(dt) {
       dress(); if (deaf && !G.input.held('alt')) deaf = false; if (hintT > 0 && (hintT -= dt) <= 0) G.events.emit('toast', { text: 'Hold one in your light', sub: 'Keep a whole machine in your sights until its colour turns. Then it sings with you.', tone: 'info', time: 6 });
-      stepCourt(dt); stepPal(dt); if (pal) for (let i = W.shotCount() - 1; i >= 0; i--) { const s = W.shots[i]; if (s.friend) s.color.copy(KC); } /* and its shots are not the colour of danger */ for (let i = shy.length - 1; i >= 0; i--) { const s = shy[i], t = s.t; s.k += dt; if (s.k > .6 || !t.alive) { shy.splice(i, 1); continue; } if (dt > 0 && t.vel && t.T) { D.subVectors(t.pos, P.pos); N.crossVectors(D, Y).normalize(); t.pos.addScaledVector(N, Math.cos(s.k / .6 * TAU * 2) * 7 * dt * (1 - s.k / .6)); } }
+      stepCourt(dt); stepPal(dt); stepGifts(dt); if (pal) for (let i = W.shotCount() - 1; i >= 0; i--) { const s = W.shots[i]; if (s.friend && s.as === 'kin' && !s.lean) s.color.copy(KC); } /* and its shots are not the colour of danger */ for (let i = shy.length - 1; i >= 0; i--) { const s = shy[i], t = s.t; s.k += dt; if (s.k > .6 || !t.alive) { shy.splice(i, 1); continue; } if (dt > 0 && t.vel && t.T) { D.subVectors(t.pos, P.pos); N.crossVectors(D, Y).normalize(); t.pos.addScaledVector(N, Math.cos(s.k / .6 * TAU * 2) * 7 * dt * (1 - s.k / .6)); } }
     },
-    clear() { quit(false); shy.length = 0; if (pal) { const e = pal.e, Ch = G.enemies, i = Ch?.list.indexOf(e) ?? -1; pal = null; e.friend = null; if (i >= 0) { e.alive = false; Ch.list.splice(i, 1); } } ghost.foe = null; ghost.alive = false; },
+    clear() { quit(false); shy.length = gifts.length = 0; if (pal) { const e = pal.e, Ch = G.enemies, i = Ch?.list.indexOf(e) ?? -1; pal = null; e.friend = null; if (i >= 0) { e.alive = false; Ch.list.splice(i, 1); } } ghost.foe = null; ghost.alive = false; },
     reticle(pen) { // while you ask: how far its colour has turned. After: how much song is left. Otherwise: whether the one in the sights would come
       const { x, y, K, c } = pen; if (court) { const k = clamp(court.t / COURT), r = 34 * K; pen.arc(x, y, r, 0, TAU); pen.stroke(pen.color, 1.2, .3); pen.arc(x, y, r, -H, -H + TAU * k); pen.stroke(pen.color, 3.4, 1); for (let i = 0; i < NOTES; i++) { const a = -H + (i + 1) / NOTES * TAU, on = k * NOTES > i + 1 - .02; pen.arc(x + Math.cos(a) * r, y + Math.sin(a) * r, (on ? 3.4 : 2) * K, 0, TAU); c.fillStyle = pen.color; c.globalAlpha = on ? 1 : .45; c.fill(); } c.globalAlpha = 1; return; }
       const dy = pen.gap + 17 * K; if (pal && !pal.out) { const n = left() * NOTES; for (let i = 0; i < NOTES; i++) { const px = x + (i - (NOTES - 1) / 2) * 7.5 * K; pen.arc(px, y + dy, 2.4 * K, 0, TAU); if (n > i) { c.fillStyle = pen.color; c.fill(); } else pen.stroke(pen.color, 1, .4); } return; }

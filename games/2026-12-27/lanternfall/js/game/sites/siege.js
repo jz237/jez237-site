@@ -27,7 +27,7 @@ export function createSiege(G, D, c, i, { rnd, threat }) {
     D.sing(i);
   }
   const S = {
-    kind: 'siege', busy: false, get progress() { return on ? prog : c.charge; }, goal: () => on ? pos : c.pos,
+    kind: 'siege', busy: false, get progress() { return on ? prog : c.charge; }, goal: () => on ? pos : c.pos, get thirds() { return thirds; }, /* 0..2, for a landmark that keeps step with it */
     text() { return !on ? 'Strike the chime' : `${inside > .5 ? 'Stay inside the song' : prog ? 'Get back inside the song' : 'Fly into the song'}, ${Math.floor(prog * 100)}%`; },
     hit(amount) {
       if (c.state !== 'asleep') return; if (c.charge === 0) G.enemies.alarm?.(c.pos, 60); c.charge = Math.min(1, c.charge + amount / 260); c.t = 0; S.busy = true; if (c.charge < 1) return;

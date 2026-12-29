@@ -1,0 +1,3 @@
+// Three rooms of the Covered House: the Parlour (a), the Bath (b), the Nursery (c). (Plain rock until they are built.)
+const plain = { name: 'plain', mine: true, grain: .1 }, room = (name, shape, rockB, rockC) => ({ name, shape, form: plain, look: { rockA: [.05, .045, .04], rockB, rockC, own: 0, vein: 0, mats: ['pale', 'pale', 'pale'], bands: .8, band: 5 }, light: [{ kind: 'lamp', at: [0, .55, 0], color: [1, .86, .62], power: 1.3, r: 46 }] });
+export default { a: room('The Parlour', 'bell', [.74, .58, .16], [.34, .12, .28]), b: room('The Bath', 'box', [.52, .62, .70], [.14, .28, .56]), c: room('The Nursery', 'box', [.74, .46, .52], [.42, .60, .76]) };

@@ -11,10 +11,14 @@ import * as KIND_E from './enemy-minds-e.js';
 import * as KIND_F from './enemy-minds-f.js';
 import * as KIND_G from './enemy-minds-g.js';
 import * as KIND_H from './enemy-minds-h.js';
-Object.assign(TYPES, KIND_B.TYPES, KIND_C.TYPES, KIND_D.TYPES, KIND_E.TYPES, KIND_F.TYPES, KIND_G.TYPES, KIND_H.TYPES); Object.assign(MINDS, KIND_B.MINDS, KIND_C.MINDS, KIND_D.MINDS, KIND_E.MINDS, KIND_F.MINDS, KIND_G.MINDS, KIND_H.MINDS); const SYSTEMS = [...KIND_B.systems, ...KIND_C.systems, ...KIND_D.systems, ...KIND_E.systems, ...KIND_F.systems, ...KIND_G.systems, ...KIND_H.systems];
+import * as KIND_I from './enemy-minds-i.js';
+import * as KIND_J from './enemy-minds-j.js';
+import * as KIND_K from './enemy-minds-k.js';
+Object.assign(TYPES, KIND_B.TYPES, KIND_C.TYPES, KIND_D.TYPES, KIND_E.TYPES, KIND_F.TYPES, KIND_G.TYPES, KIND_H.TYPES, KIND_I.TYPES, KIND_J.TYPES, KIND_K.TYPES); Object.assign(MINDS, KIND_B.MINDS, KIND_C.MINDS, KIND_D.MINDS, KIND_E.MINDS, KIND_F.MINDS, KIND_G.MINDS, KIND_H.MINDS, KIND_I.MINDS, KIND_J.MINDS, KIND_K.MINDS); const SYSTEMS = [...KIND_B.systems, ...KIND_C.systems, ...KIND_D.systems, ...KIND_E.systems, ...KIND_F.systems, ...KIND_G.systems, ...KIND_H.systems, ...KIND_I.systems, ...KIND_J.systems, ...KIND_K.systems];
 const V = new THREE.Vector3(), W = new THREE.Vector3(), N = new THREE.Vector3(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), H = new THREE.Vector3(), Q = new THREE.Quaternion(), M4 = new THREE.Matrix4(), UP = new THREE.Vector3(0, 1, 0), vec = () => new THREE.Vector3();
 const SLEEP = 140, CAP = 60, BEADS = 6, WEBS = 9, TAIL = 4, GOLD = new THREE.Color(1, .72, .3), DUST = new THREE.Color(.30, .27, .25);
 const HARD = { nova: .5, singularity: .6, auger: .35 }; // weapons that part-ignore armour
+const STRAY = [40 * Math.PI / 180, 2], TRIPLE = 3; // a shot at something that is not there: how far off its line it finds one of its own, how fast it turns (rad/s), how much harder it strikes
 
 class Choir {
   constructor(G) {
@@ -26,24 +30,26 @@ class Choir {
     // Noise of falling rock wakes sleepers
     G.events.on('carve', ({ op }) => { if (op && !op.fill && op.r > 1.4 && !this.quiet) this.alarm(op, 22 + op.r * 6, .5, true); });
   }
-  // Whom the machine being updated is after. For all of them it is the ship; for one that sings with it (e.friend, see friend.js) it is a stand-in where its own foe is
+  // Whom the machine being updated is after. For all of them it is the ship; for one that sings with it (e.friend, see friend.js) it is a stand-in where its own foe is.
+  // C.lure = e => a stand-in (standIn() in friend.js) or null fools the others: asked for each machine and each frame, and while it gives one that machine is e.lured. Whoever sets it takes it away again
+  // C.rouse: how much of its alarm a waking machine passes on to each sleeper within 30 m (null: .5). e.fixed: one that stays where e.anchor is, is in no count, and is never dealt by the director
   get P() { return this.standIn || this.G.player; }
   load(level) { this.clear(); this.time = 0; this.gap = 2; for (const s of SYSTEMS) s.load?.(this, level); }
   reset() { this.clear(); }
-  clear() { this.standIn = this.beat = null; const T = this.G.targets; for (const e of this.list) { e.alive = false; const i = T.indexOf(e); if (i >= 0) T.splice(i, 1); } this.list.length = this.wrecks.length = 0; for (const w of this.webs) this.unweb(w); this.hush = 0; this.used = 0; this.hum?.stop?.(.4); this.hum = null; for (const s of SYSTEMS) s.clear?.(this); this.art.clear(); }
-  count(pos, r = 1e9) { if (!pos) return this.list.length; let n = 0; for (const e of this.list) if (!e.friend && e.pos.distanceToSquared(pos) < r * r) n++; return n; }
+  clear() { this.standIn = this.beat = this.lure = this.rouse = null; const T = this.G.targets; for (const e of this.list) { e.alive = false; const i = T.indexOf(e); if (i >= 0) T.splice(i, 1); } this.list.length = this.wrecks.length = 0; for (const w of this.webs) this.unweb(w); this.hush = 0; this.used = 0; this.hum?.stop?.(.4); this.hum = null; for (const s of SYSTEMS) s.clear?.(this); this.art.clear(); }
+  count(pos, r = 1e9) { let n = 0; if (!pos) { for (const e of this.list) if (!e.fixed) n++; return n; } for (const e of this.list) if (!e.friend && !e.fixed && e.pos.distanceToSquared(pos) < r * r) n++; return n; }
   // Something loud happened here. In the still minute of a late hollow machines do not pass it on; what the ship breaks they still hear (rock)
   alarm(pos, r, amount = 1, rock = false) { if (!rock && this.G.director.still) return; for (const e of this.list) if (!e.awake) { const d = Math.hypot(e.pos.x - pos.x, e.pos.y - pos.y, e.pos.z - pos.z); if (d < r) { e.aware += amount * (1.15 - .6 * d / r); e.wp.set(pos.x, pos.y, pos.z); e.wpT = 8; } } }
-  spawn(type, pos, { awake = false, elite = false, home = null } = {}) {
+  spawn(type, pos, { awake = false, elite = false, home = null, fixed = false } = {}) {
     if (!MINDS[type]) return null; // some types are only parts of another machine's body
     const T = TYPES[type], G = this.G; if (!T || !pos || !G.world.field || this.list.length >= CAP) return null; const scale = T.size * (elite ? 1.28 : 1), r = T.r * scale, p = Array.isArray(pos) ? new THREE.Vector3(...pos) : new THREE.Vector3(pos.x, pos.y, pos.z), P = this.P;
-    if (G.world.sd(p.x, p.y, p.z) < r + .4 && this.makeRoom(p, r) < r * .6) { let bd = 1e9; Z.copy(p); for (const E of G.level.edges) if (E.kind === 'way') for (const q of E.pts) { const d = Z.distanceToSquared(H.set(...q)); if (d < bd) { bd = d; p.copy(H); } } this.makeRoom(p, r); }
-    if (p.distanceTo(P.pos) < 26 && G.state === 'play') { let best = null, bd = 0; for (let i = 0; i < 8; i++) { const q = G.world.freeSpot(p, 30, r + .6), d = q.distanceTo(P.pos); if (d > bd) { bd = d; best = q; } if (d > 30) break; } if (best && bd > p.distanceTo(P.pos)) p.copy(best); }
+    if (!fixed && G.world.sd(p.x, p.y, p.z) < r + .4 && this.makeRoom(p, r) < r * .6) { let bd = 1e9; Z.copy(p); for (const E of G.level.edges) if (E.kind === 'way') for (const q of E.pts) { const d = Z.distanceToSquared(H.set(...q)); if (d < bd) { bd = d; p.copy(H); } } this.makeRoom(p, r); }
+    if (!fixed && p.distanceTo(P.pos) < 26 && G.state === 'play') { let best = null, bd = 0; for (let i = 0; i < 8; i++) { const q = G.world.freeSpot(p, 30, r + .6), d = q.distanceTo(P.pos); if (d > bd) { bd = d; best = q; } if (d > 30) break; } if (best && bd > p.distanceTo(P.pos)) p.copy(best); }
     const seed = this.rnd(), e = {
       id: ++this.id, type, T, kind: type, name: type, pos: p, vel: vec(), quat: new THREE.Quaternion(), fwd: new THREE.Vector3(0, 0, 1), up: new THREE.Vector3(0, 1, 0), heading: V.set(seed - .5, 0, (seed * 7 % 1) - .5).normalize().clone(), radius: r, r, scale, elite, col: T.col, seed, alive: true, awake: false, aware: 0, hpMax: T.hp * (elite ? 2.5 : 1), hp: T.hp * (elite ? 2.5 : 1), dmg: elite ? 1.25 : 1,
       state: 'patrol', t: 0, n: 0, age: 0, cool: T.cool * (.4 + seed * .8), token: 0, lat: seed < .5 ? -1 : 1, lift: 0, turnT: 0, see: false, lost: 99, seeT: seed * .2, d: 1e3, dir: new THREE.Vector3(0, 0, 1), want: vec(), wp: p.clone(), wpT: 0, home: home ? (Array.isArray(home) ? new THREE.Vector3(...home) : new THREE.Vector3(home.x, home.y, home.z)) : p.clone(), aim: new THREE.Vector3(0, 0, 1), path: null, pi: 0, pathAge: 9, pathGoal: vec(), navT: seed * .3, direct: true, come: 0,
       open: 0, charge: 0, flare: 0, drill: 1, bump: 0, boostAcc: 1, pump: 0, smokeT: seed * .2, touchT: 0, hitSnd: 0, ghost: false, shrink: 0, pop: 1, drawn: false, reflT: 0,
-      a: { open: 0, charge: 0, spin: seed * 6, clock: seed * 30, flash: 0, crack: 0, swx: 0, swz: 0, vx: 0, vz: 0, apart: 0, form: awake ? 0 : 1, dim: 0 }, lastVel: vec(), hit: null, push: null
+      a: { open: 0, charge: 0, spin: seed * 6, clock: seed * 30, flash: 0, crack: 0, swx: 0, swz: 0, vx: 0, vz: 0, apart: 0, form: awake ? 0 : 1, dim: 0 }, lastVel: vec(), hit: null, push: null, lured: null, fixed, anchor: fixed ? p.clone() : null
     };
     e.hit = (n, pt, dir, kind) => this.struck(e, n, pt, dir, kind); e.push = v => { if (!e.alive || e.ghost) return; e.vel.addScaledVector(v, 1 / e.T.mass); if (e.type === 'hush' && v.lengthSq() > .04) { e.scareT = .8; e.scare.copy(v).normalize().negate(); this.wake(e, true); } };
     if (type === 'hush') { e.scare = vec(); e.scareT = 0; e.tail = []; for (let i = 0; i < TAIL; i++) e.tail.push(p.clone()); } if (type === 'lithic') { e.bz = [vec(), vec(), vec(), vec()]; e.exitN = vec(); } if (type === 'weaver') { e.ta = vec(); e.tb = vec(); e.wall = new THREE.Vector3(0, 1, 0); }
@@ -95,7 +101,7 @@ class Choir {
     const B = this.beating(e); if (e.cool > 0 || !B && !e.friend && this.gap > 0) return false; if (B && !B.open) return false; const P = this.P, G = this.G; if (e.friend) return P.alive && G.state === 'play' && e.a.form >= 1; if (!P.alive || G.state !== 'play' || this.time < 3 || P.invuln > 0 || e.age < 1.6 || e.a.form < 1) return false;
     const behind = e.dir.dot(P.fwd) > .25; if (behind && !blind && !B && this.rnd() < .65) { e.cool = .5; return false; } // mostly let those in view go first
     if (!blind && G.weapons.kit.props(e.pos, e.dir, e.d - 2, .1, 1.8).d >= 0) { e.cool = .35; return false; } // a landmark or a great gear stands between
-    const c = e.T.token, D = G.director, full = [1.5, 2.5, G.mode === 'campaign' && G.level.id === 'heart' ? 3.2 : 4][this.diff] + Math.min(1.5, (G.level.spec?.fathom || 0) * .2), lim = (D.still && this.used ? full * .6 : full) /* in the still minute one may always strike, hardly ever two */ + (B ? B.extra ?? 3 : 0); if (this.used + c > lim + 1e-3) { e.cool = .25 + this.rnd() * .3; return false; } e.token = c; this.used += c; if (!B) this.gap = [.8, .45, .2][this.diff] * (e.type === 'mote' ? .45 : 1); return true;
+    const c = e.T.token, D = G.director, full = [1.5, 2.5, G.mode === 'campaign' && G.level.id === 'heart' ? 3.2 : 4][this.diff] + Math.min(1.5, (G.level.spec?.fathom || G.mode === 'night' && G.level.spec?.night?.step || 0) * .2), lim = (D.still && this.used ? full * .6 : full) /* in the still minute one may always strike, hardly ever two */ + (B ? B.extra ?? 3 : 0); if (this.used + c > lim + 1e-3) { e.cool = .25 + this.rnd() * .3; return false; } e.token = c; this.used += c; if (!B) this.gap = [.8, .45, .2][this.diff] * (e.type === 'mote' ? .45 : 1); return true;
   }
   // The captain whose beat this one keeps, or null. C.beat = { by: the captain, r: metres round it (45), open: true while the stroke rings, extra: attack tokens on top of the usual while it does (3) }
   beating(e) { const B = this.beat; return B && B.by?.alive && B.by !== e && !e.friend && e.pos.distanceToSquared(B.by.pos) < (B.r ?? 45) ** 2 ? B : null; }
@@ -103,7 +109,7 @@ class Choir {
   rest(e) { this.release(e); e.state = 'rest'; e.t = 0; e.n = 0; e.cool = e.T.cool * [1.45, 1, .75][this.diff] * (.8 + this.rnd() * .5) * (e.elite ? .8 : 1); }
   // Where to shoot: leads the ship, but never perfectly
   aim(e, speed, out, spread) { const P = this.P, d = Math.max(1, P.pos.distanceTo(e.pos)), k = [.3, .6, .85][this.diff] * Math.min(1.1, d / speed); out.copy(P.pos).addScaledVector(P.vel, k * (spread ? .75 + this.rnd() * .4 : 1)); const m = spread * [2.6, 1.6, .9][this.diff] * Math.min(1, d / 40); out.x += (this.rnd() - .5) * m * 2; out.y += (this.rnd() - .5) * m * 2; out.z += (this.rnd() - .5) * m * 2; return out.sub(e.pos).normalize(); }
-  shoot(e, pos, dir, o) { this.G.weapons.enemyShot?.({ pos: pos.clone(), dir: dir.clone(), color: e.col, from: e, friend: !!e.friend, ...o, damage: o.damage * e.dmg, gravity: 0, carve: 0 }); if (o.knock) e.vel.addScaledVector(dir, -o.knock / e.T.mass); }
+  shoot(e, pos, dir, o) { const L = !!e.lured; this.G.weapons.enemyShot?.({ pos: pos.clone(), dir: dir.clone(), color: e.col, from: e, friend: L || !!e.friend, lean: L ? STRAY : null, ...o, damage: o.damage * e.dmg * (L ? TRIPLE : 1), gravity: 0, carve: 0 }); if (o.knock) e.vel.addScaledVector(dir, -o.knock / e.T.mass); }
   touch(e, dmg, knock) { const P = this.P; if (e.touchT > 0 || !P.alive) return false; e.touchT = .9; P.hurt(dmg * e.dmg, e.pos, e.type); P.vel.addScaledVector(V.subVectors(P.pos, e.pos).normalize(), knock); W.copy(P.pos).addScaledVector(V, -2.4); if (e.type === 'mote') this.G.fx.flash(W, e.col, 30, 9, .15); else this.G.fx.impact(W, V, 'metal', .25); return true; }
   // How far a lance goes: to the rock, or to whatever solid thing stands in the room before the ship or just behind it
   reach(o, d) { const G = this.G, h = G.world.raycast(o, d, 170, 0), far = h < 0 ? 170 : h, p = G.weapons.kit.props(o, d, Math.min(far, this.P.pos.distanceTo(o) + 8), .1, 1.5).d; return p < 0 ? far : Math.max(.5, p); }
@@ -115,7 +121,7 @@ class Choir {
   carve(p, r, o) { if (this.carveFuel < 1) return false; this.carveFuel -= 1; this.quiet = true; this.G.world.carve(p, r, o); this.quiet = false; return true; }
 
   // ---- senses ----
-  wake(e, now) { if (e.awake) return; e.awake = true; e.aware = 1; e.lost = 0; e.state = 'notice'; e.t = now ? .35 : 0; e.cool = .35 + this.rnd() * (e.type === 'mote' ? 2.2 : 1.1); if (e.type !== 'hush') { this.snd('enemy-alert', e, .8, e.T.pitch); e.pop = 1.18; } if (!this.G.director.still) for (const o of this.list) if (o !== e && !o.awake && o.pos.distanceToSquared(e.pos) < 30 * 30) o.aware += .5; }
+  wake(e, now) { if (e.awake) return; e.awake = true; e.aware = 1; e.lost = 0; e.state = 'notice'; e.t = now ? .35 : 0; e.cool = .35 + this.rnd() * (e.type === 'mote' ? 2.2 : 1.1); if (e.type !== 'hush') { this.snd('enemy-alert', e, .8, e.T.pitch); e.pop = 1.18; } if (!this.G.director.still) for (const o of this.list) if (o !== e && !o.awake && o.pos.distanceToSquared(e.pos) < 30 * 30) o.aware += this.rouse ?? .5; }
   sense(e, dt) {
     const P = this.P, w = this.G.world; e.dir.subVectors(P.pos, e.pos); e.d = e.dir.length(); e.dir.multiplyScalar(1 / Math.max(e.d, .01)); if ((e.seeT -= dt) <= 0) { e.seeT = .16 + this.rnd() * .1; e.see = P.alive && e.d < 130 && w.clear(e.pos, P.pos, .15); } e.lost = e.see ? 0 : e.lost + dt;
     if (e.awake) { if (e.ghost) return; if (e.lost > 15 && e.d > 60 || !P.alive && e.t > 2 && e.state === 'hunt') { e.awake = false; e.aware = 0; e.state = 'patrol'; e.wpT = 0; this.release(e); } return; }
@@ -214,10 +220,10 @@ class Choir {
     const G = this.G; if (!G.world.field || !G.level) return; this.dt = dt; this.time += dt; this.diff = clamp(Math.round(G.save.settings.difficulty ?? 1), 0, 2); this.windK = [1.35, 1, .82][this.diff]; this.gap -= dt; let used = 0; for (const e of this.list) used += e.token; this.used = used; this.carveFuel = Math.min(3, this.carveFuel + dt * 3.2); this.routes = 1; const D = G.director; this.open = this.openFn || (this.openFn = E => E.kind === 'way' || E.kind === 'gate' && !['chimes', undefined].includes(G.director?.phase)); void D;
     const art = this.art, P = G.player; art.begin(); let hush = 0, hum = null, humD = 70;
     for (let i = this.list.length - 1; i >= 0; i--) {
-      const e = this.list[i]; if (!e) continue; this.standIn = e.friend?.P || null; e.age += dt; const far = e.pos.distanceTo(P.pos); if (far > SLEEP && !e.awake && !(this.G.time < e.come)) { e.drawn = false; e.d = far; continue; }
+      const e = this.list[i]; if (!e) continue; e.lured = e.friend ? null : this.lure?.(e) || null; this.standIn = e.friend?.P || e.lured; e.age += dt; const far = e.pos.distanceTo(P.pos); if (far > SLEEP && !e.awake && !(this.G.time < e.come)) { e.drawn = false; e.d = far; continue; }
       e.t += dt; e.cool -= dt; e.touchT -= dt; e.charge = e.open = 0; e.boostAcc = 1; e.pump = 0; e.shrink = 0; e.drill = 1; e.want.set(0, 0, 0); this.sense(e, dt);
       if (e.state === 'patrol') this.patrol(e, dt); else if (e.state === 'notice') { this.notice(e); } else { if (e.state === 'cover' && e.type !== 'shrike') e.want.set(0, 0, 0); MINDS[e.type](e, this, dt); if (!e.alive) continue; }
-      if (dt > 0) { if (!e.ghost) this.fly(e, dt); this.turn(e, e.heading, e.T.turn * (e.turnK || 1), dt); } this.pose(e, dt); e.lastVel.copy(e.vel);
+      if (e.fixed) { e.pos.copy(e.anchor ||= e.pos.clone()); e.vel.set(0, 0, 0); } if (dt > 0) { if (!e.ghost && !e.fixed) this.fly(e, dt); this.turn(e, e.heading, e.T.turn * (e.turnK || 1), dt); } this.pose(e, dt); e.lastVel.copy(e.vel);
       e.drawn = true; if (far < 230 && !(e.ghost && G.world.sd(e.pos.x, e.pos.y, e.pos.z) < -9)) art.body(e); this.glow(e, dt, far);
       if (e.type === 'hush') { hush = Math.max(hush, smooth(34, 9, e.d) * (1 - e.a.dim) * (1 - e.shrink * .6) * (e.see ? 1 : .55)); if (e.d < humD) { humD = e.d; hum = e; } }
     } this.standIn = null;
