@@ -47937,5 +47937,24 @@
       "imageSha256": "78778162597319905e53b7c9b443a5223f39896faf727ff5383b1e696c25eafc",
       "imageDHash": "98933d2d2d712326"
     }
+  },
+  {
+    "id": "2026-12-30-retro-tech-ad-retro-ad-smart-thermostat-1969",
+    "title": "Retro Ad: Smart Thermostat (1969)",
+    "tests": "; archive_slot=2026-12-30T16:20; concept=sundial-sentry-thermostat-learns-family-shifts-newspaper-supplement; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: smart thermostat — Sundial Sentry",
+    "prompt": "Make the finished full-bleed artwork of one fictional 1969 American Sunday newspaper color-supplement ad for a learning thermostat. Show the printed page directly, upright and edge to edge, not a mockup with a frame, tabletop around the sheet, or folded magazine. One striking overhead color photograph dominates: an oval walnut-backed thermostat with a smoked amber glass face, brushed aluminum rim and tactile ivory thumbwheel rests on a cream paper household shift roster, with a blue grease-pencil circle, a ring of two brass keys and the scalloped edge of a factory timecard partly tucked underneath. The roster lies diagonally and is cropped hard by the left edge; it is a prop, not a chart for the reader. In the smoked glass, a tiny amber temperature readout says \"68\" and a row of seven warm little indicator slots suggests the appliance has learned a whole week's routine. A short cloth-covered wire peeks out of the back for a plausible wall installation. No touchscreen, phone, modern app graphics, or external logos.\n\nUse the asymmetry of a late-sixties art-directed newspaper ad: a narrow rust stripe down the right margin, a substantial cream upper-left area, then the photograph swinging down and across the page, anchored at the bottom by a modest warm-avocado copy block. Put the exact dominant headline \"IT KEEPS YOUR HOURS.\" in large heavy black grotesk capitals on cream, stacked if needed, with a little irregular space between words. In the bottom block set the exact product line \"SUNDIAL SENTRY\" in cream capitals and the exact copy \"Set it for a week. It learns when you come home.\" in readable period serif. A small line below reads \"Ask your heating dealer.\" No more prominent copy, badges or price burst. Use the dry, entirely sincere voice of a 1969 household-appliance campaign: the conceit is the night-shift family coming home to a warm kitchen without touching a switch. Amber reflections from a single studio lamp, convincing dense shadows under the keys, soft offset dot rosettes in the photo shadows, slight color bleed in rust and avocado and warm porous paper with no fake distress. Make the photographic surfaces exceptionally tactile and the headline immediately legible. No panels, product comparison, timeline or contemporary design flourishes. Fictional brand only.",
+    "image": "images/2026-12-30-retro-tech-ad-retro-ad-smart-thermostat-1969.jpg",
+    "thumb": "thumbs/2026-12-30-retro-tech-ad-retro-ad-smart-thermostat-1969.webp",
+    "color": "#a17a56",
+    "date": "2026-12-30",
+    "batch": "Daily Prompt",
+    "slot": "retro-tech-ad",
+    "model": "openai/gpt-image-2.6-flare",
+    "size": "1086x1448",
+    "dedup": {
+      "conceptKey": "sundial-sentry-thermostat-learns-family-shifts-newspaper-supplement",
+      "imageSha256": "0de9b152026ef078ffe6f0522810573122bde4e65ce03e2bc6d49b5d44a9c19e",
+      "imageDHash": "51d878e96eb7315d"
+    }
   }
 ]
