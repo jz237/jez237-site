@@ -9,9 +9,9 @@ export function createEcho(G, D, c, i, { rnd, threat }) {
   const K = siteKit(G), P = G.player, count = threat < 1.8 ? 5 : 6, head = c.pos.clone().setY(c.pos.y + 7.4), front = new THREE.Vector3(), stand = new THREE.Vector3(); K.warm();
   // Something to shoot at may be wider than what it stops a ship with (a coral, a loom): a bell behind its edge would be in full view, and no shot from here would reach it
   const caught = (from, p) => { V.subVectors(p, from); V.y -= 1.3; const L = V.length(); V.divideScalar(L || 1); return G.targets.some(t => t.landmark && t.alive && W.copy(from).addScaledVector(V, clamp(N.subVectors(t.pos, from).dot(V), 0, L)).distanceTo(t.pos) < t.radius + .5); };
-  // They hang in a fan on the side with the most room, so that all of them can be seen from one place: the five roomiest sides are tried, and the first that hides none is taken
+  // They hang in a fan on the side with the most room, so that all of them can be seen from one place: the roomiest sides are tried in turn, and the first that hides none is taken
   const spots = []; { const sides = [], S1 = new THREE.Vector3(); let least = 1e9; const level = G.level, near = G.world.route(new THREE.Vector3(...level.start.pos), c.pos, e => e.kind === 'way'), came = near[Math.max(0, near.length - 5)] || P.pos; for (let k = 0; k < 24; k++) { const a = k / 24 * 6.283; V.set(Math.cos(a), 0, Math.sin(a)); const h = G.world.raycast(c.pos, V, 44, 2, true), open = h < 0 ? 44 : h, s = open + 9 * V.dot(W.subVectors(came, c.pos).normalize()); sides.push({ s, f: V.clone(), at: c.pos.clone().addScaledVector(V, Math.min(open - 2, 28)) }); }
-    sides.sort((a, b) => b.s - a.s); for (const q of sides.slice(0, 5)) { S1.crossVectors(UP, q.f).normalize(); const set = []; let bad = 0; for (let b = 0; b < count; b++) { const p = hang(b, q.f, S1, q.at); set.push(p); bad += (G.world.clear(q.at, p, .4, true) && !caught(q.at, p) ? 0 : 3) + (G.world.sd(p.x, p.y - 1.5, p.z) < 2 ? 1 : 0); } if (bad < least) { least = bad; front.copy(q.f); stand.copy(q.at); spots.splice(0, 9, ...set); } if (!bad) break; } }
+    sides.sort((a, b) => b.s - a.s); const more = []; for (const k of [.7, .5]) for (const q of sides.slice(0, 12)) more.push({ f: q.f, at: q.at.clone().sub(c.pos).multiplyScalar(k).add(c.pos) }); for (const q of [...sides.slice(0, 5), /* no such luck: then every other side, and nearer to the chime */ ...sides.slice(5, 14), ...more]) { S1.crossVectors(UP, q.f).normalize(); const set = []; let bad = 0; for (let b = 0; b < count; b++) { const p = hang(b, q.f, S1, q.at); set.push(p); bad += (G.world.clear(q.at, p, .4, true) && G.world.clear(q.at, W.copy(p).setY(p.y - 1.4), .4, true) && !caught(q.at, p) ? 0 : 3) + (G.world.sd(p.x, p.y - 1.5, p.z) < 2 ? 1 : 0); } if (bad < least) { least = bad; front.copy(q.f); stand.copy(q.at); spots.splice(0, 9, ...set); } if (!bad) break; } }
   const bells = [], seq = [];
   for (let b = 0; b < count; b++) {
     const pos = spots[b];
@@ -20,7 +20,7 @@ export function createEcho(G, D, c, i, { rnd, threat }) {
   }
   // A clear place near where a bell ought to hang
   function hang(b, front, side, from) {
-    const f = count > 1 ? b / (count - 1) * 2 - 1 : 0, a = f * 1.15, pos = new THREE.Vector3(); let room = -9;
+    const f = count > 1 ? b / (count - 1) * 2 - 1 : 0, a = f * 1.15, pos = new THREE.Vector3(); let room = -1e9;
     for (let j = 0; j < 100; j++) { const k = Math.min(j, 30) + (j % 7) * .3, d = 14 + (j % 5) * .9 * (j & 1 ? 1 : -1), y = 3.6 - Math.abs(f) * 2.2 + (b & 1 ? 2.4 : -1.4) + ((j * .37) % 1 - .5) * k * .28, q = a + ((j * .61) % 1 - .5) * k * .012; V.copy(c.pos).addScaledVector(front, Math.cos(q) * d).addScaledVector(side, Math.sin(q) * d); V.y += y; const s = Math.min(G.world.air(V.x, V.y, V.z), 3.4) - k * .05 - (G.world.clear(from, V, .8, true) ? 0 : 3); if (s > room) { room = s; pos.copy(V); } if (s > 3) break; }
     return pos;
   }

@@ -5,7 +5,7 @@ const NS = 23, GAP = 2.62, NECK = 4.6, KS = NS * 2 + 2, NODES = [3, 7, 11, 15, 5
 const girth = i => i < 5 ? lerp(1.75, 2.35, i / 5) : lerp(2.35, .62, Math.pow((i - 5) / (NS - 6), 1.25));
 const VC = 44, VR = 4, STRIPS = 4;
 export class Precentor extends Boss {
-  get kind() { return 'precentor'; } get name() { return 'The Precentor'; } get title() { return 'It sings the first line, and the water answers'; }
+  get deepest() { return [1.45, 1.45, 1.2]; } /* how much more hull the deepest fathom may give it: it is long as it is */ get kind() { return 'precentor'; } get name() { return 'The Precentor'; } get title() { return 'It sings the first line, and the water answers'; }
   build() {
     const { K, G } = this, gfx = G.gfx, look = { glow: [.04, .85, .60], glow2: [.95, .70, .25], metal: [1, .66, .28], glass: [.05, .30, .26], tarnish: [.03, .13, .11], cell: 1.3 };
     this.teal = C3([.10, .95, .68]); this.gold = C3([1, .62, .18]); this.pale = C3([.65, 1, .85]); this.matS = choir(gfx, { ...look, detail: 1.4 }); this.matN = choir(gfx, { ...look, glow: [1, .50, .10], glow2: [1, .85, .5], glass: [.42, .17, .04], detail: 1.4 }); this.matH = choir(gfx, look); this.matP = choir(gfx, { ...look, side: THREE.DoubleSide, detail: 1.2, surface: /* glsl */`
@@ -39,6 +39,7 @@ if(k>1.5&&k<2.5){ // stained glass: brass leading, light running out from the th
     this.spine = new Spine(NECK + NS * GAP + 6, .8); this.sp = Array.from({ length: KS }, () => V3()); this.sd = Array.from({ length: KS }, () => V3()); this.su = Array.from({ length: KS }, () => V3()); this.up = V3(); this.dir = V3(); this.goal = V3(); this.lock = V3(); this.headQ = new THREE.Quaternion(); this.mouth = V3();
   }
   place(level) {
+    this.won = 0;
     const L = level.liquid; this.water = L && L.kind === 'water' && L.y > this.C.y - this.rad.y * .75 && L.y < this.C.y + this.rad.y * .3 ? L.y : null; const y = this.water !== null ? this.water - 7 : this.C.y - this.rad.y * .5, R = 15; // asleep in a coil on the drowned floor
     this.pos.set(this.C.x + R, y, this.C.z); this.dir.set(0, 0, 1); this.spine.reset(this.pos, this.dir); for (let i = 1; i < 130; i++) { const a = i * .045; this.pos.set(this.C.x + Math.cos(a) * R, y + Math.sin(a * 2.3) * 1.2 - (130 - i) * .03, this.C.z + Math.sin(a) * R); this.dir.set(-Math.sin(a), 0, Math.cos(a)); this.spine.move(this.pos); }
     this.up.set(0, 1, 0); this.speed = 0; this.open = 0; this.openTo = 0; this.lit = .08; this.live = NS; this.mode = 'sleep'; this.modeT = 0; this.goal.copy(this.C); this.touchT = 0; this.wasUnder = true; this.next = 0; this.step = 0; this.tailT = 0; this.wave = 0; this.beam = null; for (const m of [this.matS, this.matN, this.matH, this.matP, this.matT]) m.uniforms.uGone.value = 0; this.matV.uniforms.uK.value = .1; this.dark = new Float32Array(NS);
@@ -67,6 +68,8 @@ if(k>1.5&&k<2.5){ // stained glass: brass leading, light running out from the th
     else if (this.mode === 'mark') { this.goal.set(this.lock.x, this.pos.y - 4, this.lock.z); const y = this.water ?? this.pos.y; this.G.gfx.addLight(A.set(this.lock.x, y + 1, this.lock.z), this.gold, 60 + 160 * T, 26); if (T > 1.15) { this.mode = 'leap'; this.modeT = 0; this.goal.set(this.lock.x, this.C.y + this.rad.y * .42, this.lock.z); this.openTo = .7; this.G.audio.play?.('warden-roar', { pos: this.pos, rate: 1.35, gain: .8 }); } }
     else if (this.mode === 'leap') { if (this.pos.y > this.goal.y - 6 || T > 2.2) { this.openTo = this.phase > 2 ? .55 : 0; this.cruise(); } }
   }
+  // In a fathom a relight finds it as far undone as it was, like the wardens that came after it. In its own hollow it begins again, as it always has
+  resume(n) { if (!this.level.spec?.fathom) return; this.won = n; for (const p of this.nodes) if (n > 2 || p.i < FIRST) { p.hp = 0; p.done = true; this.dark[p.seg] = 1; } }
   partDead(p) { const G = this.G; if (p === this.voice) return; this.dark[p.seg] = 1; this.boom(p.pos, 8, this.gold, { smoke: .4 }); G.fx.shards?.(p.pos, 40, this.gold, 26); G.audio.play?.('shatter', { pos: p.pos }); this.mode === 'sing' || (this.speed = 30); for (let i = 0; i < 3; i++) { const q = this.r() * TAU; A.copy(p.pos).add(B.set(Math.cos(q) * 9, 5, Math.sin(q) * 9)); G.fx.arc?.(p.pos, A, this.gold, .4, .4); } }
   steer(dt) {
     const T = this.mode, turn = { rise: 1.5, sing: this.beam?.fired ? .44 : 2.0, dive: 2.4, mark: 2.8, leap: 5, cruise: 1.25, die: .8, sleep: 0 }[T] ?? 1.2, sp = { rise: 15, sing: 4.5, dive: 30, mark: 9, leap: 40, cruise: this.phase > 2 ? 20 : 14.5, die: 9, sleep: 0 }[T] ?? 14; this.speed = damp(this.speed, sp, T === 'leap' ? 6 : 1.6, dt); if (T === 'sleep') return;

@@ -5,7 +5,7 @@ import { knife } from '../../world/likeness-mesh.js'; import { outside } from '.
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), A = V(), B = V(), D = V(), N = V(), W = V(), UP = V(0, 1, 0), DOWN = V(0, -1, 0), COMET = new THREE.Color(1, .84, .52), HOT = new THREE.Color(1, .62, .26), EMBER = new THREE.Color(1, .30, .05), PAPER = [.42, .36, .28];
 const FALL = .8, FALL_YOU = 1.1, GAP = .5, BACK = 6, SHEET = 27;
 export function createPlay(G, L) {
-  const K = siteKit(G), kit = G.weapons.kit, gfx = G.gfx, inside = createIn(G, L, K), comets = [], targets = [], o = { cut: 0, room: 0, w: 0 }; let level = null, at = null, gapT = 0, dryT = 0, rouse = 0, first = true, greeted = false, saidStrike = false, cupT = 0, boxed = null;
+  const K = siteKit(G), kit = G.weapons.kit, gfx = G.gfx, inside = createIn(G, L, K), comets = [], targets = [], o = { cut: 0, room: 0, w: 0 }; let level = null, at = null, gapT = 0, dryT = 0, rouse = 0, first = true, greeted = false, saidStrike = false, cupT = 0, boxed = null, view = null;
   const heavy = kind => kind !== 'lamp' && G.weapons.alts.some(a => a.id === kind || a.id === kind + 's'), soft = () => kit.calm();
   // ---- where a shot into the small hollow comes to rest: first the air under the knife, then the first rock behind it. All in great metres. False when it only grazes the air over it
   function land(p, dir, room, out) {
@@ -21,6 +21,12 @@ export function createPlay(G, L) {
   function cups() {
     for (const e of L.cups) if (!e.alive || e.awake || L.rooms[e._cup]?.been) { L.cups.delete(e); if (e.alive) L.pop.set(L.toSmall(e.pos, V()), 0); e._cup = -1; }
     for (const r of L.rooms) { if (r.been) continue; let all = 0, has = 0; for (const e of G.enemies.list) { if (!e.alive || e.awake || e.friend || !isIn(r.node, e.pos)) continue; all++; if (L.cups.has(e)) has++; } const need = Math.ceil((all + r.gone) * .4); if (has < need) for (const e of G.enemies.list) { if (has >= need) break; if (!e.alive || e.awake || e.friend || L.cups.has(e) || !isIn(r.node, e.pos)) continue; e._cup = r.i; L.cups.add(e); has++; } }
+  }
+  // The first sight of the model belongs to the model: until the ship has looked at it for a while, nobody who sleeps in the great room hangs between the door and it, or over it. Unseen they are put to one side, seen they stroll there
+  function clearView(dt) {
+    const P = G.player; if (G.rooms.here?.id === 'table' && ((view.t += dt) > 9 || P.pos.distanceTo(view.to) < 36)) { view = null; return; } if ((view.wait -= dt) > 0) return; view.wait = .4; const n = view.n;
+    const inWay = p => { D.subVectors(p, view.from); const l = D.length(), h = Math.hypot(D.x, D.z), v = view.dir; return l > 4 && (D.dot(v) / l > .87 || h > 4 && (D.x * v.x + D.z * v.z) / h / Math.hypot(v.x, v.z) > .90 /* and not in the beam of the lamp over it */); };
+    for (const e of G.enemies.list) { if (!e.alive || e.awake || e.friend || e.anchor || !isIn(n, e.pos)) continue; const far = G.time < e.come, on = !far && inWay(e.pos); if (!on && !inWay(e.wp)) continue; let to = null; for (let i = 0; i < 18 && !to; i++) { const q = G.world.freeSpot(A.set(...n.pos), n.r * .8, e.r + 2); if (!inWay(q)) to = q; } if (!to) continue; e.wp.copy(to); e.wpT = Math.max(e.wpT, 14); if (on && !G.world.sees(e.pos, e.r + 2) && !G.world.sees(to, e.r + 2)) { e.pos.copy(to); e.home.copy(to); } }
   }
   // What stands in the great room catches it: it bursts on the tray, the table or the page, where one sees it, and not on the rock under them
   function onTop(p) { const from = G.world.raycast(p, UP, 19, .2), h = from > 0 ? from - 1.5 : 18; for (let y = h; y > .6; y -= .45) { A.set(p.x, p.y + y, p.z); W.copy(A); B.set(0, 0, 0); G.solid?.(W, .35, B); if (W.distanceToSquared(A) > .0025) { p.y += Math.min(y + .3, h); return; } } }
@@ -71,11 +77,13 @@ export function createPlay(G, L) {
       level = l; at = knife(l); zones.clear(); comets.length = 0; targets.length = 0; gapT = dryT = rouse = cupT = 0; L.waitT = 0; first = true; greeted = saidStrike = false; L.most = (G.save.settings.difficulty ?? 1) === 0 ? 4 : 3; L.pins = L.most; for (const r of L.rooms) r.gone = 0; K.warm();
       for (const r of L.rooms) { const t = { pos: r.pos, radius: r.r * .9, alive: true, kind: 'prop', hp: 1, hpMax: 1, room: r, hit(amount, point, dir, kind) { if (kind === 'comet' || L.turn) return 'absorb'; for (const c of G.director.chimes) if (c.site?.far && c.state === 'asleep' && point && dir && c.site.touch(point, dir, amount)) return 'hurt'; /* the small bell of the Fallen chime lies in there */ if (gapT > 0) return 'absorb'; return strike(point || r.pos, dir || DOWN, heavy(kind) ? 2 : 1, r) ? 'hurt' : 'armor'; } }; targets.push(t); G.targets.push(t); }
       inside.load(l); const n = l.nodes?.start; boxed = n ? { at: V(...n.pos), r: n.r + 7, t: 75 } : null;
+      view = null; const big = l.nodes?.table, way = big && l.edges.find(e => e.a === 'plan' && e.b === 'table'); if (way) { const from = V(...way.pts.reduce((b, p) => Math.abs(Math.hypot(p[0] - big.pos[0], p[1] - big.pos[1], p[2] - big.pos[2]) - 62) < Math.abs(Math.hypot(b[0] - big.pos[0], b[1] - big.pos[1], b[2] - big.pos[2]) - 62) ? p : b)), to = L.toSmall(A.set(0, 0, 0), V()); view = { n: big, from, to, dir: to.clone().sub(from).normalize(), t: 0, wait: 0 }; }
     },
     update(dt) {
       if (!level || G.level !== level) return; const P = G.player;
       // Under the lid nobody has seen you yet. A flock in the Blueprint looked down the passage and came with everything that sings there, before the lid was open
       if (boxed) { if ((boxed.t -= dt) < 0 || P.pos.distanceTo(boxed.at) > boxed.r) boxed = null; else if (G.director.phase === 'chimes') for (const e of G.enemies.list) if (!e.awake && !e.friend) e.aware = 0; }
+      if (view && G.director.phase === 'chimes') clearView(dt);
       gapT -= dt; dryT -= dt; L.waitT -= dt; L.pins = Math.min(L.most, L.pins + dt / BACK); for (const r of L.rooms) if (!r.been && G.rooms.seen.has(r.id)) { r.been = true; if (P.alive && G.time > 1.5) G.audio.play('room-paint', { gain: .55 }); if (r.id === 'table') r.wash = 1; }
       if (!greeted && G.rooms.here?.id === 'table' && P.alive) { greeted = true; K.say('A small hollow stands in the hollow', 'The small light is you.', 'info', 6); } if ((cupT -= dt) < 0 && G.rooms.here?.id === 'table') { cupT = .7; cups(); }
       const live = !L.turn; for (const t of targets) t.alive = live;

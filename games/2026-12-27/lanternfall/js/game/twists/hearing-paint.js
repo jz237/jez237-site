@@ -25,8 +25,8 @@ const light = () => put(PASS.LIGHT, [['in vec2 vUv;', READ + 'in vec2 vUv;'],
   for(int i=0;i<${SEEN};i++){if(float(i)>=uHearN.y)break;pa=max(pa,smoothstep(uSeen[i].w,uSeen[i].w*.8,distance(P,uSeen[i].xyz)));}
   float pb=backOf(al),wet=pa*(1.-pa)*4.*(1.-pb);pa=max(pa,pb);front*=.16+.85*max(al.r,max(al.g,al.b));al=mix(inkOf(al),al,pa);al*=mix(vec3(1.),hue*.55/max(dot(hue,LUMA),.12),wet*.45)*(1.-.30*wet);}`] /* the edge of the paint is wet: darker, and in the colour of the sound, but dry where the colour is back for good. min(d,0.): exp of a far distance is infinite, and that times nothing is white */,
   // light on what is not painted is grey too, unless it burns
-  ['o0=vec4(min(col,vec3(200.)),1.);}', /* glsl */`if(far2>.5){float own=max(c.r,max(c.g,c.b));col=mix(inkTone(Lt)*dot(col,LUMA),col,max(pa,smoothstep(1.2,1.6,own)));col+=front+vec3(.95,.98,1.05)*(1.-pa)*.016*pow(1.-nv,2.5);}o0=vec4(min(col,vec3(200.)),1.);}`]]);
-const mist = () => put(PASS.VOL, [['in vec2 vUv;', READ + 'in vec2 vUv;'], ['o0=vec4(min(S,vec3(60.)),T);}', /* glsl */`float air=max(dot(uBack,vec3(.3334)),max(paintMem(uEye+rd*min(mx*.5,7.)).a,paintMem(uEye+rd*min(mx*.8,26.)).a));S=mix(vec3(dot(S,LUMA)),S,max(.12,max(smoothstep(.15,.6,air),smoothstep(.5,1.2,max(S.r,max(S.g,S.b))))));o0=vec4(min(S,vec3(60.)),T);}`]]);
+  ['o0=vec4(min(sane(col),vec3(200.)),1.);}', /* glsl */`if(far2>.5){float own=max(c.r,max(c.g,c.b));col=mix(inkTone(Lt)*dot(col,LUMA),col,max(pa,smoothstep(1.2,1.6,own)));col+=front+vec3(.95,.98,1.05)*(1.-pa)*.016*pow(1.-nv,2.5);}o0=vec4(min(sane(col),vec3(200.)),1.);}`]]);
+const mist = () => put(PASS.VOL, [['in vec2 vUv;', READ + 'in vec2 vUv;'], ['o0=vec4(min(sane(S),vec3(60.)),sane(T));}', /* glsl */`float air=max(dot(uBack,vec3(.3334)),max(paintMem(uEye+rd*min(mx*.5,7.)).a,paintMem(uEye+rd*min(mx*.8,26.)).a));S=mix(vec3(dot(S,LUMA)),S,max(.12,max(smoothstep(.15,.6,air),smoothstep(.5,1.2,max(S.r,max(S.g,S.b))))));o0=vec4(min(sane(S),vec3(60.)),sane(T));}`]]);
 const MEMO = COMMON + VOLUME + /* glsl */`
 in vec2 vUv; layout(location=0) out vec4 o0; uniform sampler2D tPaint; uniform vec4 uInk[${INK}],uKeep[${KEEP}],uWipe[${WIPE}]; uniform vec3 uInkC[${INK}]; uniform vec4 uMemN;
 void main(){vec2 px=floor(gl_FragCoord.xy),t=floor(px/uGiN.xz);vec3 c=vec3(px.x-t.x*uGiN.x,t.x+t.y*uGiT.x,px.y-t.y*uGiN.z);if(c.y>=uGiN.y){o0=vec4(0.);return;}
@@ -34,7 +34,7 @@ void main(){vec2 px=floor(gl_FragCoord.xy),t=floor(px/uGiN.xz);vec3 c=vec3(px.x-
  for(int i=0;i<${WIPE};i++){if(float(i)>=uMemN.w)break;m.a=min(m.a,smoothstep(uWipe[i].w*.7,uWipe[i].w+2.8,distance(p,uWipe[i].xyz)));}
  for(int i=0;i<${INK};i++){if(float(i)>=uMemN.y)break;float k=smoothstep(2.8,-2.8,distance(p,uInk[i].xyz)-uInk[i].w);m.a=max(m.a,k);m.rgb=mix(m.rgb,uInkC[i],k*.4);}
  for(int i=0;i<${KEEP};i++){if(float(i)>=uMemN.z)break;m.a=max(m.a,smoothstep(2.8,-2.8,distance(p,uKeep[i].xyz)-uKeep[i].w));}
- o0=m;}`;
+ o0=sane(m);}`;
 
 // What each noise of the ship paints (G.noise): metres, colour, seconds until the same kind paints again
 export const PAINT = { shot: [14, 'ivory', .35], hit: [16, 'ivory', .35], voice: [16, 'ivory', .35], boost: [12, 'green', .35], bump: [18, 'brown', .35], carve: [20, 'clay', .25], heavy: [26, 'blue', .1], comet: [24, 'gold', .35], blast: [45, 'vermilion', .12] };

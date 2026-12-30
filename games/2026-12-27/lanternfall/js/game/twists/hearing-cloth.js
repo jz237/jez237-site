@@ -63,7 +63,7 @@ float nv=sat(dot(s.normal,V)); if(vC.z>.003){float in1=smoothstep(.30,.75,vnoise
   const uncover = (s, wait = 0) => { if (s.off < 0 && s.wait < 0) s.wait = wait; };
   const stir = s => { s.turn = 1; };
   // ---- bed ---- the place on the floor nearest to where the director put it. Those that cling to a wall or hang from the roof sleep where they are, under a sheet that hangs free
-  const LOFT = new Set(['cantor', 'weaver']);
+  const LOFT = new Set(['weaver']); // not the cantor: its sheet is a tent as wide as the great things of the rooms, and hung in front of them
   // How large somebody really is, measured on the body and once for a kind: low and high, how high it still is at its rim, and how wide a sheet has to be that falls outward a little
   const sizes = new Map();
   function sizeOf(e) {

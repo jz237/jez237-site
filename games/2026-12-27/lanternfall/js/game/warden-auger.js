@@ -4,7 +4,7 @@ import { THREE, clamp, damp, lerp, smooth, V3, C3, TAU, UP, TMP, BRASS, IRON, GL
 const NS = 15, GAP = 3.85, NECK = 5.2, VENTS = [1, 3, 5, 7, 9, 11], { A, B, C, D, E, F, Q, Q2, M, S, col } = TMP, X = g => g.rotateX(Math.PI / 2);
 const girth = i => i < 9 ? lerp(1, .92, i / 9) : lerp(.92, .42, (i - 9) / (NS - 10)), LEN = NECK + NS * GAP;
 export class Auger extends Boss {
-  get kind() { return 'auger'; } get name() { return 'The Auger'; } get title() { return 'Nine thousand years of digging, and never once a way out'; }
+  get deepest() { return [1.4, 1.4, 1.15]; } /* how much more hull the deepest fathom may give it: it is long as it is */ get kind() { return 'auger'; } get name() { return 'The Auger'; } get title() { return 'Nine thousand years of digging, and never once a way out'; }
   build() {
     const { K, G } = this, gfx = G.gfx, look = { glow: [1, .30, .04], glow2: [1, .78, .35], metal: [.85, .50, .26], glass: [.5, .14, .03], tarnish: [.05, .035, .03] };
     this.fire = C3([1, .34, .06]); this.hotc = C3([1, .62, .22]); this.matB = choir(gfx, look); this.matV = choir(gfx, look); this.matJ = choir(gfx, { ...look, side: THREE.DoubleSide, uniformsGLSL: '', surface: 'if(k>3.5&&vUv.y>0.&&q<.05){float rg=pow(.5+.5*cos(TAUJ*vUv.x*2.-vUv.y*11.),3.);float t=smoothstep(.45,1.,vUv.y);s.emissive+=blackbody(sat(uHeat*(.10+rg*.42+t*.4)))*4.*uHeat*(.3+rg);s.rough=mix(.45,.22,rg);} if(k>3.5&&q>.4){float cr=smoothstep(.42,.60,vfbm(p*.7)); s.emissive=mix(vec3(1.,.34,.05),vec3(1.,.10,.01),sat(vUv.y*1.5))*uHeat*uHeat*mix(3.4,.10,cr)*(1.15-vUv.y)*(.7+.5*uBeat);s.rough=.6;}' }); this.matJ.defines.TAUJ = '6.2831853';
@@ -25,6 +25,7 @@ export class Auger extends Boss {
     this.spine = new Spine(LEN + 8, 1); this.sp = Array.from({ length: NS }, () => V3()); this.sd = Array.from({ length: NS }, () => V3()); this.su = Array.from({ length: NS }, () => V3()); this.dir = V3(0, 0, 1); this.up = V3(0, 1, 0); this.goal = V3(); this.W1 = V3(); this.S1 = V3(); this.headQ = new THREE.Quaternion(); this.H = V3();
   }
   place(level) {
+    this.won = 0;
     this.G.world.setProtect?.(level.protect); this.exitP = V3(...level.exitGate.pos); this.mode = 'asleep'; this.modeT = 0; this.speed = 0; this.heat = .15; this.open = 0; this.openTo = 0; this.spin = 0; this.spinA = 0; this.carveT = 0; this.passes = 0; this.touchT = 0; this.live = NS; this.next = 2; this.ember = 0; this.lastDir = V3(); this.meshes(false); for (const u of [this.matB, this.matV, this.matJ, this.matH, this.matB2]) { u.uniforms.uGone.value = 0; u.uniforms.uHeat.value = .1; }
     this.vents = VENTS.map((s, i) => { const p = this.part(8.6, 4.9, { scale: () => this.vent() }); p.seg = s; p.i = i; return p; }); this.heart = this.part(29, 5.2, { scale: () => this.mode === 'stall' ? 1 : .5 }); this.pos.copy(this.C).add(A.set(0, -400, 0)); this.spine.reset(this.pos, this.dir);
   }
@@ -67,6 +68,8 @@ export class Auger extends Boss {
     this.pos.addScaledVector(this.dir, this.speed * dt); this.spine.move(this.pos); this.carveT -= dt; if (this.carveT <= 0) { const s = G.world.sd(this.pos.x, this.pos.y, this.pos.z), q = B.subVectors(this.pos, this.C).divide(this.rad).length(); if (s < 5.5 && q < 1.75) { this.carveT = .27; G.world.carve(this.pos, 6.4, { heat: 1, rough: .2 }); G.fx.debris?.(this.pos, 5, 14); if (this.r() < .4) G.audio.play?.('carve', { pos: this.pos }); } }
   }
   turn(to, rate, dt) { const an = Math.acos(clamp(this.dir.dot(to), -1, 1)); this.dir.lerp(to, an < 1e-3 ? 1 : Math.min(1, rate * dt / an)).normalize(); }
+  // In a fathom a relight finds it as far undone as it was, like the wardens that came after it. In its own hollow it begins again, as it always has
+  resume(n) { if (!this.level.spec?.fathom) return; this.won = n; for (const p of this.vents) if (n > 2 || p.i < 3) { p.hp = 0; p.done = true; } }
   partDead(p) { const G = this.G; if (p === this.heart) return; this.boom(p.pos, 10, this.fire, { debris: 6 }); G.fx.burst?.(p.pos, this.hotc, 60, 26); G.player.shake(.3); }
   pose(dt) {
     const w = this.mode === 'stall' ? 1 : .25; F.copy(this.up); for (let i = 0; i < NS; i++) { this.spine.at(NECK + i * GAP, this.sp[i]); this.spine.at(NECK + i * GAP - 1.4, A); this.spine.at(NECK + i * GAP + 1.4, B); this.sd[i].subVectors(A, B).normalize(); F.addScaledVector(this.sd[i], -F.dot(this.sd[i])).normalize(); this.su[i].copy(F); if (!i) this.up.copy(F); C.crossVectors(F, this.sd[i]); this.sp[i].addScaledVector(C, Math.sin(this.T * 1.7 - i * .7) * w * .7).addScaledVector(F, Math.cos(this.T * 1.3 - i * .6) * w * .6); }

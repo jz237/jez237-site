@@ -43,7 +43,7 @@ export function createDrip(G, D, c, i, { level, rnd, threat }) {
     goal() { const o = taps[min(2, now)]; return knows || inT > 6 ? AIM.copy(o.pos) : AIM.copy(now ? taps[now - 1].pos : c.pos); },
     text: () => 'Go to the middle of the rings', hit() { tell(); },
     update(dt) {
-      if (dt <= 0) return; const d = P.pos.distanceTo(c.pos); if (d > 230) { body.mesh.visible = false; return; } t += dt; const here = d < c.r + 16 && P.alive; if (here && d < c.r + 5 && t > .6) tell(); if (here && over < 0 && wait <= 0) inT += dt; site.busy = here && now > 0 && over < 0; wait -= dt;
+      if (dt <= 0) return; const d = P.pos.distanceTo(c.pos); if (d > 230) { body.mesh.visible = false; G.peace.release(site); return; } t += dt; const here = d < c.r + 16 && P.alive; if (here && d < c.r + 5 && t > .6) tell(); if (here && over < 0 && wait <= 0) inT += dt; site.busy = here && now > 0 && over < 0; wait -= dt;
       const o = taps[now]; if (o && over < 0) {
         if (wait <= 0) { o.t += dt; dripT -= dt; if (dripT <= 0) { dripT += EV(); drip(o); } } else dripT = .5; if (!knows && o.seen > 0 && G.hear.reach(P.pos, 1, 'drip')) knows = 1; if (now && !knows && o.t > 3) knows = 1;
         const q = o.pos.distanceTo(P.pos), r = (G.input.touch?.active ? 6.5 : NEAR) + (big - 1) * 3, slow = P.speed < 9; if (q < r + 5 && P.alive) G.peace.claim(site); else G.peace.release(site);

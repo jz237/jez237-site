@@ -81,6 +81,7 @@ vec3 P=vPos,n=s.normal;float g=vfbm(vObj*.7+vSeed*9.),f=vnoise(vObj*7.),drip=vno
   }
   function put(level, z, o, fn, lines) {
     if (lines && !level.spec.slices) { const g = ground(z, o); if (g !== o) o = z.landmark[z.landmark.indexOf(o)] = g; } let L = make(level, z, o, fn); if (!lines) { settle(L); return L; } if (z.role !== 'start' && z.role !== 'exit' && room(L, lines) < 5.5) { const b = berth(level, z, o, L, lines); if (b) { live.pop(); drop(L); L = make(level, z, b.o, fn); z.landmark[z.landmark.indexOf(o)] = b.o; if (z.light && z.landmark.length === 1) { const c = Math.cos(b.a), s = Math.sin(b.a), rot = v => [v[0] * c + v[2] * s, v[1], v[2] * c - v[0] * s]; z.light = z.light.map(l => ({ ...l, ...(l.at && { at: rot(l.at) }), ...(l.dir && { dir: rot(l.dir) }) })); } } }
+    if (z.role === 'chime') for (const t of L.targets) t.radius = Math.min(t.radius, Math.max(2, Math.hypot(t.pos.x - z.pos[0], t.pos.y - z.pos[1], t.pos.z - z.pos[2]) - 6)); // what may be shot at must not close over the chime: no shot would reach it
     for (const s of L.solids) if (!s.off && balls(s, L.at).some(b => toLine(lines, b[0] + L.at.x, b[1] + L.at.y, b[2] + L.at.z) - b[3] < 2.6)) s.off = true; settle(L); return L;
   }
   function drop(L) { try { L.api.dispose?.(); } catch (e) { console.error('landmark ' + L.o.use, e); } gfx.gScene.remove(L.group); gfx.fScene.remove(L.fx); for (const m of L.own) { m.geometry.dispose(); m.dispose?.(); } for (const t of L.targets) { t.alive = false; const i = G.targets.indexOf(t); if (i >= 0) G.targets.splice(i, 1); } }

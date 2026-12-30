@@ -51,9 +51,9 @@ export class Housekeeper extends Boss {
   get tf() { return [1.25, 1, .85][this.d] * (this.G.pace.time < .8 ? 1.25 : 1); }
   get health() { if (this.state === 'dying' || this.state === 'dead') return 0; let a = 0, b = 0; for (const p of this.hp3) { a += Math.max(0, p.hp); b += p.max; } return b ? a / b : 1; }
   get goal() {
-    if (this.state !== 'fight') return null; const g = this.goalO; if (this.mode === 'hide') { if (this.outT > 0) g.pos.copy(this.body[1].pos); else g.pos.copy(this.hump.pos); g.text = 'Make a ring and strike what blushes.'; return g; }
-    if (this.phase === 3) { if (this.bareT > 0) g.pos.copy(this.body[1].pos); else g.pos.copy((this.nextBell() || this.body[1]).pos); g.text = 'Keep three of them ringing.'; return g; }
-    const b = this.colourT > .5 ? null : this.nearBell(); g.pos.copy(b ? b.pos : this.body[1].pos); g.text = 'Ring a bell: colour is what you can hurt.'; return g;
+    if (this.state !== 'fight') return null; const g = this.goalO; if (this.mode === 'hide') { const out = this.outT > 0; g.pos.copy(out ? this.body[1].pos : this.hump.pos); g.text = out ? 'Strike the colour' : this.blush > .2 ? 'Strike what blushes' : 'Ring a bell near her'; return g; }
+    if (this.phase === 3) { const out = this.bareT > 0; g.pos.copy(out ? this.body[1].pos : (this.nextBell() || this.body[1]).pos); g.text = out ? 'Strike the colour' : 'Keep three bells ringing'; return g; }
+    const b = this.colourT > .5 ? null : this.nearBell(); g.pos.copy(b ? b.pos : this.body[1].pos); g.text = b ? 'Ring a bell' : 'Strike the colour'; return g;
   }
   // ---- being struck ----
   struckHer(o, n, pt, kind) {
@@ -146,7 +146,7 @@ export class Housekeeper extends Boss {
     this.setHump();
   }
   within(p, k) { const x = (p.x - this.C.x) / (this.rad.x * k), z = (p.z - this.C.z) / (this.rad.z * k), l = Math.hypot(x, z); if (l > 1) { p.x = this.C.x + x / l * this.rad.x * k; p.z = this.C.z + z / l * this.rad.z * k; } return p; }
-  setHump() { const r = this.run, H = this.hump, y = this.sheetY(r.p.x, r.p.z); r.y = r.y === undefined ? y : lerp(r.y, y, .2); H.vel.subVectors(T3.set(r.p.x, r.y + 3.4, r.p.z), H.pos).multiplyScalar(1 / Math.max(this.G.dt, .005)).clampLength(0, 20); H.pos.copy(T3); }
+  setHump() { const r = this.run, H = this.hump, y = this.sheetY(r.p.x, r.p.z); r.y = r.y === undefined ? y : lerp(r.y, y, 1 - Math.exp(-13 * this.G.dt)); H.vel.subVectors(T3.set(r.p.x, r.y + 3.4, r.p.z), H.pos).multiplyScalar(1 / Math.max(this.G.dt, .005)).clampLength(0, 20); H.pos.copy(T3); }
   // ---- the bells covered ----
   third_(dt) {
     const G = this.G; this.spread = Math.max(this.spread, 90); if (this.floor.mesh.visible) { const u = this.floor.U.uGone; u.value += dt * .8; if (u.value >= 1) { u.value = 0; this.floor.mesh.visible = false; } } this.sink = Math.max(0, this.sink - dt * 1.4); this.bareT = Math.max(0, this.bareT - dt); this.sinceBare += dt; if (this.bareT > 0) { this.want.copy(this.pos); this.coverT = 2.5; this.restT = Math.max(this.restT, 1.4); return; }

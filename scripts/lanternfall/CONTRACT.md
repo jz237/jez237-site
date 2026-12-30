@@ -262,6 +262,8 @@ Shared and closed: `twists/hearing-paint.js`, `hear.js`, `peace.js`, `sites/kit*
 
 **Peace** `G.peace`, one owner of holding still. `claim(who, rank = 3)` -> true if it is theirs (3 a trouble or warden, 2 a small room of the likeness), `release(who)`, `still(seconds, who)` (under 3 m/s for so long, and meant for `who`; without `who`: and nobody has claimed it), `owner`, `calm`, `slow`. A trouble claims as itself, `G.peace.claim(site)`, and is released when its chime sings; everything is dropped with the hollow.
 
+**Arrival** `G.arrive` (`game/arrive.js`): from the opening of a hollow, and after a relight at its start, nothing notices the ship and nothing hurts it until the pilot has flown 12 m or used a weapon, then 2.5 s of grace. `waiting`: nothing done yet, `on`: that or the grace, `stir()` ends it, `begin()` starts one. What moves by itself and could finish a trouble or send something out asks `G.arrive.waiting` first. A test that hurts the ship at once calls `G.arrive.reset()` before. `siteOpts[i].crowd` (Table .7): how large the crowds of a siege are.
+
 **Director**: `D.sing(i, { still, far })`: `still` a soft note and `The chime sleeps` (do not play `bell-sleep` yourself), `far` pays at the ship. `D.say(key, tone)` reads `spec.lines`. `D.calm` is true for `ride` and `tiptoe` (no clock, `phase` stays `fall`, event `fall-start { calm: true }`, music `silence` for `tiptoe`). For `tiptoe` nothing else happens yet: `game/ride.js` wakes only for `ride`, the walk home is B5's. `lid` is the ordinary fall: `D.tideShown = false`, `D.fallAt(s, out)`, `D.fallTime`, `D.tide`. Events new in 1.5: `chime-singing { i, left, still, far }`, `doors-open`.
 Night: the director leaves a descent by `D.leave({ color, time })`; `G.night.doors.take` and `pick(side)` are for doors and tests only.
 
@@ -280,12 +282,12 @@ Night: the director leaves a descent by `D.leave({ color, time })`; `G.night.doo
 **Machines**: `G.enemies.lure = e => standIn | null` (`standIn(o)` in `friend.js`): who gets one hunts it, `e.lured` is set, its shots lean and do three times the harm to its own. `G.enemies.rouse` 0..1, how much alarm a waker passes on (null: .5). **Both belong to whoever sets them and are cleared with the hollow: set them each frame, give them back.** `spawn(type, pos, { fixed: true })`: stays at `e.anchor`, is in no count, is never dealt. Ragpicker: `C.rags = { due, e, heaps }`, nothing calls it yet, B8 does; the bellwether has `C.captain`. `G.run.heaps` is carried from descent to descent as it stands. Bodies wake with `C.art.ready([types])`.
 
 **Sound**: all 75 names of 1.5 are recorded and ruled (`sfx-list.json` has them with their lengths). Loops through `G.audio.loop(name, { pos, gain })`. `paint-ring` is played by `hearing.js`.
-**Sketchbook**: a room gets a page when it has a `name` and a `landmark` whose build gives a place: an entry of `G.landmarks.live` with `at` and `rad`. Every room of both hollows needs one.
+**Sketchbook**: a room gets a page when it has a `name` and a `landmark` whose build gives a place: an entry of `G.landmarks.live` with `at` and `rad`. Every room of both hollows needs one. A look counts when nine of fifteen rays spread over the page end inside the room and beyond its near side. A warden's room is drawn from inside its open gate, before she wakes, and the last room is drawn on the way home, also where a clock runs.
 **Words** are in `ui/lore.js` as the design has them. Say nothing else on the screen.
 
 **Moths** (`game/moths.js`): at most three sit on the ship, one under fingers, at the edge of the glass. They are gone within a quarter of a second when it moves or fires or something wakes, and none nearer than nine metres is drawn over the ring, its numbers or the words. In the night two hull a second while any sits, twenty a room.
 
-**Words** (`toast`): a note with tone `info` waits until the one before it has gone (three in line, twelve seconds at most). `good warn danger` and anything with `time` under 3 come at once.
+**Words** (`toast`): a note with tone `info` waits until the one before it has gone (up to eight in line, forty seconds at most; one pushed away before it could be read goes back to the front). `good warn danger` and anything with `time` under 3 come at once.
 
 **Starting**: `load(level, rest)` of every module is awaited. Whatever takes longer than a few milliseconds goes piece by piece, with `if (await rest()) return;` between them. The director makes the bodies of the choir and the three troubles that way.
 

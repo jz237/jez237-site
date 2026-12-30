@@ -66,7 +66,7 @@ function come(e, C, lead) {
 }
 // One of them comes on purpose. Only in the deep of the dark, only when little else is going on, and never twice in a short while
 function haunt(C, dt) {
-  const G = C.G, P = C.P, T = night(C), d = C.diff, ph = G.director?.phase; if (!T || T.k < .8 || !P.alive || P.invuln > 0 || G.state !== 'play' || (ph !== 'chimes' && ph !== 'gate') || C.time < (C.watchT || 0)) return; if ((C.hauntT -= dt) > 0) return; C.hauntT = 1.2;
+  const G = C.G, P = C.P, T = night(C), d = C.diff, ph = G.director?.phase; if (!T || T.k < .8 || !P.alive || P.invuln > 0 || G.state !== 'play' || G.arrive.waiting || (ph !== 'chimes' && ph !== 'gate') || C.time < (C.watchT || 0)) return; if ((C.hauntT -= dt) > 0) return; C.hauntT = 1.2;
   let who = null, best = 130, near = 0; for (const e of C.list) { if (e.type !== 'watcher') { if (e.awake && e.see && e.d < 45) near += e.T.small || e.type === 'mote' ? .34 : 1; continue; } if (!e.alive || e.state === 'wind' || e.state === 'rest' || e.shown || e.a.form < 1 || e.d > best) continue; best = e.d; who = e; } if (!who || near > 3 + d * .6 || !come(who, C, .25)) return;
   if (!who.awake) { C.wake(who, true); } who.haunt = 1; C.hauntT = HAUNT[d] * (.8 + .5 * C.rnd()); C.gap = Math.max(C.gap, .8); C.watchT = C.time + BREATH[d] + DREAD * C.windK; go(who, 'wind'); who.n = -1; C.snd('watcher-wind', who, 1, .8 / C.windK); C.came = (C.came || 0) + 1;
 }

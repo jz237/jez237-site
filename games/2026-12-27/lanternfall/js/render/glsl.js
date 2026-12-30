@@ -6,6 +6,21 @@ float sat(float v){return clamp(v,0.,1.);} vec3 sat3(vec3 v){return clamp(v,0.,1
 // pow of a negative number is undefined, and some phones answer NaN, which bloom then spreads over the picture: every pow here is of the size of a number
 float powA(float a,float b){return pow(abs(a),b);} vec2 powA(vec2 a,vec2 b){return pow(abs(a),b);} vec3 powA(vec3 a,vec3 b){return pow(abs(a),b);} vec4 powA(vec4 a,vec4 b){return pow(abs(a),b);}
 #define pow(a,b) powA(a,b)
+// The same for the rest of what a card may answer with "not a number" or with infinity: a root of less than nothing, the direction of a vector with no length, the angle at (0,0), a step of no width (and GLSL leaves a step
+// from high to low undefined as well), e to a large power. Where the plain functions are defined these give the same. They keep their names, so write them as usual
+float sqrtA(float v){return sqrt(max(v,0.));} vec2 sqrtA(vec2 v){return sqrt(max(v,0.));} vec3 sqrtA(vec3 v){return sqrt(max(v,0.));} vec4 sqrtA(vec4 v){return sqrt(max(v,0.));}
+float expA(float v){return exp(min(v,80.));} vec2 expA(vec2 v){return exp(min(v,80.));} vec3 expA(vec3 v){return exp(min(v,80.));} vec4 expA(vec4 v){return exp(min(v,80.));}
+vec2 normA(vec2 v){return dot(v,v)>1e-30?normalize(v):vec2(1.,0.);} vec3 normA(vec3 v){return dot(v,v)>1e-30?normalize(v):vec3(0.,0.,1.);} vec4 normA(vec4 v){return dot(v,v)>1e-30?normalize(v):vec4(0.,0.,0.,1.);}
+float atanA(float v){return atan(v);} vec2 atanA(vec2 v){return atan(v);} vec3 atanA(vec3 v){return atan(v);} vec4 atanA(vec4 v){return atan(v);} float atanA(float y,float x){return atan(y,abs(x)+abs(y)>0.?x:1.);} vec2 atanA(vec2 y,vec2 x){return vec2(atanA(y.x,x.x),atanA(y.y,x.y));}
+float stepA(float a,float b,float x){float w=b-a;x=clamp((x-a)/(w+step(abs(w),float(0.))*1e-9),0.,1.);return x*x*(3.-2.*x);} vec2 stepA(vec2 a,vec2 b,vec2 x){vec2 w=b-a;x=clamp((x-a)/(w+step(abs(w),vec2(0.))*1e-9),0.,1.);return x*x*(3.-2.*x);} vec3 stepA(vec3 a,vec3 b,vec3 x){vec3 w=b-a;x=clamp((x-a)/(w+step(abs(w),vec3(0.))*1e-9),0.,1.);return x*x*(3.-2.*x);} vec4 stepA(vec4 a,vec4 b,vec4 x){vec4 w=b-a;x=clamp((x-a)/(w+step(abs(w),vec4(0.))*1e-9),0.,1.);return x*x*(3.-2.*x);} vec2 stepA(float a,float b,vec2 x){return stepA(vec2(a),vec2(b),x);} vec3 stepA(float a,float b,vec3 x){return stepA(vec3(a),vec3(b),x);} vec4 stepA(float a,float b,vec4 x){return stepA(vec4(a),vec4(b),x);}
+#define sqrt sqrtA
+#define exp expA
+#define normalize normA
+#define atan atanA
+#define smoothstep stepA
+// The last guard: what is still not a number becomes nothing, and what has no end gets one, before it can spread. It reads the bits, for some drivers take isnan() out. Ask before min and max: a card may answer min(NaN,60.) with 60
+bool nanA(vec4 c){return any(greaterThan(floatBitsToUint(c)&uvec4(0x7fffffffu),uvec4(0x7f800000u)));}
+vec4 sane(vec4 c){return nanA(c)?vec4(0.):clamp(c,-3e4,3e4);} vec3 sane(vec3 c){return sane(c.rgbb).rgb;} float sane(float c){return sane(vec4(c)).r;}
 float h11(float p){p=fract(p*.1031);p*=p+33.33;p*=p+p;return fract(p);}
 float h12(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float h13(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
@@ -45,5 +60,5 @@ export const FULLVERT = /* glsl */`out vec2 vUv;void main(){vec2 p=vec2(float((g
 export const GOUT = /* glsl */`
 layout(location=0) out vec4 g0; layout(location=1) out vec4 g1; layout(location=2) out vec4 g2;
 struct Surface{vec3 albedo;float metal;vec3 normal;float rough;vec3 emissive;float sss;};
-void writeG(Surface s,float dist){g0=vec4(sqrt(sat3(s.albedo)),s.metal);g1=vec4(octE(normalize(s.normal)),clamp(s.rough,.045,1.),s.sss);g2=vec4(min(s.emissive,vec3(120.)),dist);}
+void writeG(Surface s,float dist){g0=vec4(sqrt(sat3(s.albedo)),s.metal);g1=sane(vec4(octE(normalize(s.normal)),clamp(s.rough,.045,1.),s.sss));g2=vec4(min(sane(s.emissive),vec3(120.)),dist);}
 `;

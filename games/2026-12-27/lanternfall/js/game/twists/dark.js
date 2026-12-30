@@ -57,7 +57,7 @@ void main(){vec2 px=floor(gl_FragCoord.xy),t=floor(px/${N}.);vec3 c=vec3(px.x-t.
  m=max(m*exp(-uAge*vec4(.36,.31,.235,.42))-uAge*vec4(.018,.018,.014,.03),0.); // warm light cools as it fades: gold, then rose, then violet
  vec3 I=vec3(0.);float air=0.;{vec3 l=uLampPos.xyz-p;float d2=dot(l,l),d=sqrt(d2);l/=max(d,.01);float lc=lampCone(l),at=falloff(d2,uLampPos.w)*lc*smoothstep(.10,.75,lc)*(d2+1.)/(d2*.6+130.);if(at>2e-5){float sh=1.,k=2.;for(int i=0;i<7;i++){if(k>d-1.)break;float h=sdf(p+l*k);if(h<-.3){sh=0.;break;}k+=max(h,2.);}I+=uLampCol*at*sh*.040;}}
  for(int i=0;i<uLightN;i++){vec4 a=texelFetch(tLights,ivec2(i,0),0);vec3 d=p-a.xyz;float d2=dot(d,d);if(d2>a.w*a.w)continue;vec4 b=texelFetch(tLights,ivec2(i,1),0);if(b.a<-.5||b.a>1.5)continue;float f=falloff(d2+3.,a.w);if(s<1.&&d2>9.&&sdf(p-d*.4)<-.5)continue;vec3 g=b.rgb*f*.80*smoothstep(2.5,13.,distance(a.xyz,uLampPos.xyz));I+=g;air=max(air,max(g.r,max(g.g,g.b)));}
- I/=1.+max(I.r,max(I.g,I.b))*.75;o0=max(m,vec4(I,air/(1.+air*.75)));}`; // alpha: light that hung in the air itself, without the lamp's
+ I/=1.+max(I.r,max(I.g,I.b))*.75;o0=sane(max(m,vec4(I,air/(1.+air*.75))));}`; // alpha: light that hung in the air itself, without the lamp's
 const put = (src, pairs) => { for (const [a, b] of pairs) { if (!src.includes(a)) throw new Error('dark: the passes have changed at ' + a); src = src.replace(a, () => b); } return src; };
 const head = src => put(beam(src), [['+uAmb;}', '+uAmb*uDarkK.y;}'], ['vec3 giAt(vec3 p){', UNI + '\nvec3 giAt(vec3 p){'], ['in vec2 vUv;', READ + 'in vec2 vUv;']]);
 const SRC = {
@@ -77,7 +77,7 @@ const SRC = {
 };
 
 export function createDark(G) {
-  const gfx = G.gfx; let on = false, level = null, clock = 0, at = 'light', R = FAR, turn = 0, wait = 0, seed = null, free = false, loop = null, held = null, lampK = 1, was = 0, told = 0;
+  const gfx = G.gfx; let on = false, level = null, clock = 0, at = 'light', R = FAR, turn = 0, wait = 0, seed = null, free = false, loop = null, held = null, lampK = 1, was = 0, told = 0, pale = false, glim = 0;
   let P = null, mem = null, base = null, unwrap = null, shafts = null, shaft0 = null, lastT = 0, live = 0; const U = { tMem: { value: null }, uMemO: { value: v3() }, uDark: { value: new THREE.Vector4(0, 0, 0, FAR) }, uDarkK: { value: new THREE.Vector3(1, 1, 0) }, uShift: { value: v3() }, uAge: { value: 0 } };
   const book = bookOf(G), LV = [new THREE.Color(1, .82, .55)], O = v3(), ship = v3();
   const T = {
@@ -124,13 +124,14 @@ export function createDark(G) {
       T.reset(); level = l; if (!P) build(); mem = [sheet(), sheet()]; for (const m of mem) { gfx.renderer.setRenderTarget(m); gfx.renderer.setClearColor(0, 0); gfx.renderer.clear(true, false, false); } gfx.renderer.setRenderTarget(null); U.tMem.value = mem[0].texture; base = null; lastT = gfx.time;
       seed = new Set(); held = null; free = false; at = 'light'; clock = 0; was = 5; R = FAR; T.k = 0; on = true; ship.copy(G.player.pos); gfx.other = P.map; gfx.paint = paint; U.uDark.value.set(ship.x, ship.y, ship.z, FAR); U.uDarkK.value.set(1, 1, 0);
       if (l.spec.evening) { at = 'dark'; clock = DARK[clamp(Math.round(G.save.settings.difficulty ?? 1), 0, 2)] - 10; R = NEAR; T.k = 1; U.uDark.value.w = R; U.uDarkK.value.set(1, .3, 0); } // a second verse begins in the dark: ten seconds with nothing but the lamp, then the first room comes up out of it
-      const undo = [dimmed(G.props, .24), dimmed(G.landmarks, .15)]; unwrap = () => { for (const f of undo) f(); };
+      pale = !!l.spec.night && l.id === 'rime'; glim = pale ? 1 : 0; const undo = [dimmed(G.props, .24), dimmed(G.landmarks, pale ? .42 : .15)]; unwrap = () => { for (const f of undo) f(); };
       // The rooms place their shafts of light after this, or before: whichever, they are looked up when first needed
       shafts = shaft0 = null; live = 0;
     },
     update(dt) {
       if (!on || !(dt > 0)) return; if (!live) { live = 1; shafts = gfx.fScene.children.find(m => m.material?.name === 'room-shaft' && m.count > 0) || null; shaft0 = shafts && Float32Array.from({ length: shafts.count }, (_, i) => shafts.geometry.attributes.aS.array[i * 4 + 3]); }
-      ship.copy(G.player.pos); tide(dt); book.step(dt, false); rooms(); const k = T.k, calm = G.save.settings.reducedFlash; U.uDark.value.set(ship.x, ship.y, ship.z, R); U.uDarkK.value.set(1, 1 - .7 * k, damp(U.uDarkK.value.z, T.moving > 0 ? 1 : T.moving < 0 ? .5 : 0, 2.5, dt));
+      ship.copy(G.player.pos); tide(dt); book.step(dt, false); rooms(); const k = T.k, calm = G.save.settings.reducedFlash; if (pale) glim = damp(glim, (G.rooms.here?.id || 'pipes') === 'pipes' ? 1 : 0, 1.2, dt); // as a guest in the Rime Organ: the great pipes are dark slate, and in their hall the dark is a little thinner, or nobody would know that they stand there
+       U.uDark.value.set(ship.x, ship.y, ship.z, R); U.uDarkK.value.set(1 - .28 * glim, 1 - (.7 - .15 * glim) * k, damp(U.uDarkK.value.z, T.moving > 0 ? 1 : T.moving < 0 ? .5 : 0, 2.5, dt));
       // the lamp draws in: a narrower, quieter beam, so that what it leaves unlit is truly unlit
       gfx.lamp.cone = .80 + .115 * k; gfx.lamp.on *= 1 - .16 * k;
       if (T.moving > 0 && R < 60 && !calm) gfx.lamp.on *= 1 - .22 * smooth(60, 0, R) * Math.max(0, Math.sin(gfx.time * 23) * Math.sin(gfx.time * 7.7)); // the lamp gutters as the edge goes by

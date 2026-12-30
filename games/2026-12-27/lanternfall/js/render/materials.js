@@ -71,12 +71,12 @@ vec4 w=M*vec4(pos,1.); ${strip(opts.world)} vPos=w.xyz; vNrm=normalize(mat3(M)*n
       fragmentShader: `${COMMON}${VOLUME}
 layout(location=0) out vec4 o0; uniform float uTime,uBeat,uBass; uniform vec3 uGlow,uGlow2,uEye; uniform vec2 uRes; uniform sampler2D tG2,tScene; ${opts.ink ? 'uniform float uDay; ' : ''}${strip(opts.uniformsGLSL)} ${vary.map(v => 'in ' + v + ';').join('')}
 in vec3 vPos,vNrm,vObj,vCol; in vec2 vUv; in float vSeed; in float vDepth; vec2 suv;
-float sceneDist(vec2 u){float d=texture(tG2,u).a;return d<=0.?1e4:d;} float soft(float m){return sat((sceneDist(suv)-vDepth)/m);} vec3 sceneAt(vec2 u){return texture(tScene,clamp(u,.001,.999)).rgb;}
+float sceneDist(vec2 u){float d=texture(tG2,u).a;return d<=0.?1e4:d;} float soft(float m){return sat((sceneDist(suv)-vDepth)/m);} vec3 sceneAt(vec2 u){return sane(texture(tScene,clamp(u,.001,.999)).rgb);}
 ${strip(opts.head)}
 void main(){ suv=gl_FragCoord.xy/uRes; vec3 V=normalize(uEye-vPos); vec4 c=vec4(0.);${opts.ink ? ` float rimInk=${(+opts.ink).toFixed(2)};` : ''}
 ${strip(opts.fragment)}
 ${opts.ink ? `if(uDay>0.)c.a=max(c.a,uDay*rimInk*smoothstep(.006,.12,max(c.r,max(c.g,c.b))));
-` : ''}o0=vec4(min(max(c.rgb,0.),vec3(150.)),c.a); }`
+` : ''}c=sane(c);o0=vec4(min(max(c.rgb,0.),vec3(150.)),c.a); }`
     });
   }
   return { gMaterial, fxMaterial };

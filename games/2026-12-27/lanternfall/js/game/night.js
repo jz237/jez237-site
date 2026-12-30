@@ -6,7 +6,7 @@ import { nightSpec, descent, length, lent, HOSTS, GUESTS } from './night-deal.js
 import { GUEST as WORDS, withGuest } from '../ui/lore.js';
 export { nightSpec };
 const MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-const dateOf = seed => { const y = Math.floor(seed / 1e4), m = Math.floor(seed / 100) % 100, d = seed % 100; return y >= 2020 && y < 2100 && m > 0 && m < 13 && d > 0 && d < 32 ? seed : 0; }, day = t => t.getFullYear() * 1e4 + (t.getMonth() + 1) * 100 + t.getDate();
+const dateOf = seed => { const y = Math.floor(seed / 1e4), m = Math.floor(seed / 100) % 100, d = seed % 100; return y >= 2020 && y < 2100 && m > 0 && m < 13 && d > 0 && d <= new Date(y, m, 0).getDate() ? seed : 0; }, day = t => t.getFullYear() * 1e4 + (t.getMonth() + 1) * 100 + t.getDate();
 const spoken = date => `${date % 100} ${MONTH[Math.floor(date / 100) % 100 - 1]}`, today = () => day(new Date());
 export function createNight(G) {
   const doors = createDoors(G), book = () => G.save.progress.night, on = () => G.mode === 'night' && !!G.run, quiet = () => !!G.run?.demo; let result = null, thro = null;
@@ -56,6 +56,8 @@ export function createNight(G) {
   const DARK = G.THREE ? new G.THREE.Color(.05, .055, .07) : null;
   // Saved the moment both doors stand open: whoever closes the page here goes on from here
   G.events.on('doors-open', () => { if (!on() || quiet()) return; const r = G.run, D = G.director, P = G.player; book().now = clean({ seed: r.seed, known: r.known, mine: r.mine, free: r.free, used: used(), path: r.path, hall: true, carry: here({ score: D.score, lives: D.lives, hull: P.hull, light: P.light, dawn: G.powers?.dawn || 0, boons: { ...(r.carry?.boons || {}) }, winds: r.carry?.winds || 0, heaps: r.heaps }) }); G.save.write(); });
+  // A night of one's own has no date to find it by again, so it is kept from its first descent on
+  G.events.on('level-start', () => { const r = G.run; if (!on() || quiet() || !r.free || r.path || r.hall) return; book().now = clean({ seed: r.seed, known: r.known, mine: r.mine, free: true, used: used(), path: '', hall: false, carry: null }); G.save.write(); });
   // Relights are counted for the whole night, also for whoever leaves this descent half way and goes on later
   const tally = () => { const n = book().now; if (!on() || quiet() || !n || n.hall || n.seed !== G.run.seed || n.path !== G.run.path) return; n.used = used(); G.save.write(); };
   G.events.on('state', ({ state, was }) => { if (state === 'play' && (was === 'dead' || was === 'loading')) tally(); });

@@ -67,7 +67,7 @@ export function createCases(G) {
   // It is yours: the one before it goes back to wherever such things wait
   function give(c) {
     const A = G.weapons, w = A.kit.def(c.id); if (!w) return; const own = w.unlocked && R.mine !== c.id; /* on a night of one's own it may be one of the pilot's: that is filled, and nobody takes it away again */ if (R.mine && R.mine !== c.id) { const o = A.kit.def(R.mine), was = A.current().id === o.id || A.currentAlt().id === o.id; if (o) { o.unlocked = false; if (o.max) o.ammo = 0; if (was) A.select(o.max ? 'darts' : 'pulse'); } } c.given = true; R.mine = own ? null : c.id; R.opened++; R.idle = 0; w.unlocked = false; A.unlock(c.id, true); A.select(c.id);
-    G.events.emit('guest-rule', { id: 'nightline', what: c.id }); G.events.emit('toast', { text: w.name, sub: own ? '' : 'It is yours till the next case.', tone: 'good', time: 5 }); G.audio.play('pickup-big', { pos: c.mid }); G.fx.burst(c.mid, w.color, 26, 11, { life: 1 }); G.fx.ring(c.mid, Y, w.color, 9, .7);
+    G.events.emit('guest-rule', { id: 'nightline', what: c.id }); G.events.emit('toast', { text: w.name, sub: own ? '' : 'It is yours till the next suitcase.', tone: 'good', time: 5 }); G.audio.play('pickup-big', { pos: c.mid }); G.fx.burst(c.mid, w.color, 26, 11, { life: 1 }); G.fx.ring(c.mid, Y, w.color, 9, .7);
   }
   R.update = dt => {
     R.idle += dt; const eye = gfx.camera.position, t = gfx.time;

@@ -12,10 +12,10 @@ export const GUESTS = {
   shatter: { name: 'The storm', line: 'Lightning marks its place first.', twist: 'storm', warden: 'tempest', plus: [['fulgur', 1.2], ['harker', 1.3]], opening: ['harker', ['mote', 4]] },
   stair: { name: 'The long dark', line: 'Bring your own light.', twist: 'dark', warden: 'other', plus: [['gleaner', 1.2], ['watcher', 1.4]], opening: ['gleaner', ['mote', 4]] },
   firstbell: { name: 'The small moons', line: 'Shots bend round a moon.', twist: 'stars', warden: 'firstsinger', plus: [['pendle', 1.5], ['skein', 1.2]], opening: ['pendle', ['mote', 4]] },
-  geode: { name: 'Ringing glass', line: 'What falls leaves a crystal. Strike it.', rule: 'glass', warden: 'carillon', plus: [['mote', 1.8], ['cantor', 1.6]], opening: [['mote', 3], 'cantor', ['mote', 3]] },
-  kiln: { name: 'Embers', line: 'Broken rock stays hot. Lead them through it.', rule: 'embers', warden: 'auger', plus: [['swell', 1.6], ['mote', 1.8]], opening: ['swell', ['mote', 5]] },
-  orrery: { name: 'The stroke', line: 'When the ticking ends, they stand still.', rule: 'stroke', warden: 'escapement', plus: [['pendle', 1.3], ['gleaner', 1.2]], opening: ['pendle', ['mote', 4]] },
-  nightline: { name: 'Lost property', line: 'Strike a strap: it is yours till the next.', rule: 'cases', warden: 'engine', plus: [['watcher', 1.3], ['shrike', 1.3]], opening: ['shrike', ['mote', 4]] }
+  geode: { name: 'Ringing glass', line: 'What falls leaves a crystal. Strike it beside the others.', rule: 'glass', warden: 'carillon', plus: [['mote', 1.8], ['cantor', 1.6]], opening: [['mote', 3], 'cantor', ['mote', 3]] },
+  kiln: { name: 'Embers', line: 'Broken rock stays hot. Lead machines through it.', rule: 'embers', warden: 'auger', plus: [['swell', 1.6], ['mote', 1.8]], opening: ['swell', ['mote', 5]] },
+  orrery: { name: 'The stroke', line: 'When the ticking ends, the machines stand still.', rule: 'stroke', warden: 'escapement', plus: [['pendle', 1.3], ['gleaner', 1.2]], opening: ['pendle', ['mote', 4]] },
+  nightline: { name: 'Lost property', line: 'Strike a suitcase. What it holds is yours till the next.', rule: 'cases', warden: 'engine', plus: [['watcher', 1.3], ['shrike', 1.3]], opening: ['shrike', ['mote', 4]] }
 };
 const NEVER = new Set(['heart+stair']);
 // Pairs the autopilot has flown to the end with their guest's light, bells, machines and rule (host: guests). Only these are dealt. ANY is for the scripts alone: on deals the others too, kind puts that trouble into every descent, the only one where there is one
