@@ -42,7 +42,7 @@ export class Field {
       let guarded = false; for (const g of this.protect) { const dx = px - g.x, dy = py - g.y, dz = pz - g.z; if (dx * dx + dy * dy + dz * dz < g.r * g.r) { guarded = true; break; } }
       if (guarded) continue;
       const D = Math.hypot(px - x, py - y, pz - z), w = rough * r * (noise(px * .23, py * .23, pz * .23) * .7 + (hash3(i, j, k) - .5) * .35);
-      const q = this.idx(i, j, k), was = this.d[q], now = fill ? Math.min(was, D - r - w) : Math.max(was, r + w - D);
+      const q = this.idx(i, j, k), was = this.d[q], hard = !fill && this.core ? this.core(px, py, pz) : 99, now = fill ? Math.min(was, D - r - w) : Math.max(was, Math.min(r + w - D, hard));
       if (now !== was) { this.d[q] = now; if (Math.abs(now) < v * 2.5 && this.cut) this.cut[q] = op.cut ?? (fill ? 128 : 255); if (Math.abs(now) < 6 || was < 0 !== now < 0) touched = true; if (was < 0 && now >= 0) volume++; if (fill && was >= 0 && now < 0) volume++; }
     }
     return touched ? { lo, hi, volume: volume * v * v * v } : null;

@@ -8,7 +8,7 @@ import { capture } from './capture.js';
 import { SITE_NAME, inkPath } from './lore.js';
 const CELL = 6, FOV = 46 * Math.PI / 180, V = new THREE.Vector3(), D = new THREE.Vector3(), P = new THREE.Vector3();
 const TRACE = COMMON + /* glsl */`
-in vec2 vUv; layout(location=0) out vec4 o0; uniform sampler3D tSdf,tSeen; uniform vec3 uVolO,uVolN,uSeenN,uGlow,uGlow2,uCam,uShip; uniform float uVox,uCell,uAsp,uFoc,uOpen,uClock,uSteps,uLiqY; uniform mat3 uRot;
+in vec2 vUv; layout(location=0) out vec4 o0; uniform sampler3D tSdf,tSeen; uniform vec3 uVolO,uVolN,uSeenN,uGlow,uGlow2,uCam,uShip; uniform sampler3D tSky; uniform vec4 uSkyN,uSunE; uniform float uLand; uniform float uVox,uCell,uAsp,uFoc,uOpen,uClock,uSteps,uLiqY; uniform mat3 uRot;
 float sdf(vec3 p){return texture(tSdf,((p-uVolO)/uVox+.5)/uVolN).r;}
 float seen(vec3 p){return texture(tSeen,((p-uVolO)/uCell)/uSeenN).r;}
 vec3 grad(vec3 p){float e=uVox*1.1;return normalize(vec3(sdf(p+vec3(e,0,0))-sdf(p-vec3(e,0,0)),sdf(p+vec3(0,e,0))-sdf(p-vec3(0,e,0)),sdf(p+vec3(0,0,e))-sdf(p-vec3(0,0,e)))+1e-5);}
@@ -17,12 +17,13 @@ void main(){vec2 q=(vUv*2.-1.)*vec2(uAsp,1.);vec3 d=normalize(uRot*vec3(q,-uFoc)
  vec3 col=vec3(0.);float open=1.;vec3 g1=uGlow/max(max(uGlow.r,uGlow.g),uGlow.b),g2=uGlow2/max(max(uGlow2.r,uGlow2.g),uGlow2.b);
  if(end>t){t+=ign(gl_FragCoord.xy)*2.;float was=sdf(o+d*t),wt=t;
   for(float i=0.;i<uSteps;i++){t+=clamp(abs(was)*.82,1.35,16.);if(t>end||open<.04)break;float s=sdf(o+d*t);
-   if(s*was<0.){float h=mix(wt,t,was/(was-s));vec3 p=o+d*h;float v=seen(p);v=smoothstep(.06,.6,v);
+   if(s*was<0.){float h=mix(wt,t,was/(was-s));vec3 p=o+d*h;float v=seen(p);v=smoothstep(.06,.6,v);if(uLand>.5&&s>0.)v=0.;
     if(v>.004){vec3 n=grad(p);float f=1.-abs(dot(n,d)),rim=pow(f,2.6);float px=h*.0011;float con=line(p.y/5.,.035+px*.05)*.55+line(p.y/25.,.012+px*.012)*.8;con*=smoothstep(.95,.35,abs(n.y));
      float far=length(p-uShip),ring=exp(-pow((far-mod(uClock*46.,260.))/3.2,2.))*exp(-far*.007);float hgt=sat(.5+(p.y-uShip.y)/110.);vec3 c=mix(g2*.75,mix(g1,vec3(1.,.8,.5),.25),hgt);
      float front=s<0.?1.:.55;float e=(rim*.95+con*.34+.022+ring*.9)*v*front;c=mix(c,vec3(1.,.9,.72),sat(ring*.7+rim*.25));
      float edge=smoothstep(.02,.35,v)*(1.-smoothstep(.35,.95,v));c+=vec3(1.,.66,.3)*edge*.25;
-     col+=c*e*open*mix(1.,.42,sat((h-90.)/420.));open*=1.-sat(e*.55+.10*v);}}
+     if(uLand>.5){vec4 q4=texture(tSky,((p+n*3.-uVolO)/uSkyN.w+.5)/uSkyN.xyz);vec3 sn=smoothstep(q4.rgb-uSunE.y,q4.rgb+uSunE.y,uSunE.xxx);float lit=sat(sn.x-sn.y+sn.z)*step(.004,uSunE.x);float c5=line(p.y/5.,.05+px*.06)*smoothstep(1.,.985,abs(n.y))*.5+line(p.y/25.,.02+px*.02)*.6;e=(rim*.6+c5*.8+.08+lit*.26+ring*.6)*v;c=mix(vec3(.34,.42,.80),vec3(1.,.70,.40),lit);c=mix(c,vec3(1.,.9,.72),sat(ring*.7));}
+     col+=c*e*open*mix(1.,uLand>.5?.85:.42,sat((h-90.)/420.));open*=1.-sat(e*.55+.10*v+uLand*v*.55);}}
    was=s;wt=t;}
   if(uLiqY>-900.&&abs(d.y)>1e-4){float h=(uLiqY-o.y)/d.y;vec3 p=o+d*h;if(h>0.&&h<end&&sdf(p)>0.){float v=smoothstep(.1,.7,seen(p));col+=g1*v*(.05+.12*line(length(p.xz)/9.-uClock*.15,.05));}}
  }
@@ -33,7 +34,7 @@ export function createMap(G) {
   const gfx = G.gfx, cap = capture(G), cam = { yaw: .6, pitch: .62, dist: 190, tDist: 190, focus: new THREE.Vector3(), pos: new THREE.Vector3(), rot: new THREE.Matrix3() };
   let open = false, k = 0, seen = null, n = [1, 1, 1], tex = null, dirty = false, rt = null, spin = 0, route = [], routeT = 0, tick = 0, visited = new Set(), known = 0, clock = 0, loaded = false, ray = 0;
   const dummy = new THREE.Data3DTexture(new Uint8Array(1), 1, 1, 1); dummy.format = THREE.RedFormat; dummy.needsUpdate = true; const u = v => ({ value: v }), U = gfx.U;
-  const mat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: FULLVERT, fragmentShader: TRACE, depthTest: false, depthWrite: false, blending: THREE.NoBlending, uniforms: { tSdf: U.tSdf, uVolO: U.uVolO, uVolN: U.uVolN, uVox: U.uVox, uGlow: U.uGlow, uGlow2: U.uGlow2, tSeen: u(dummy), uSeenN: u(new THREE.Vector3(1, 1, 1)), uCam: u(cam.pos), uShip: u(G.player.pos), uCell: u(CELL), uAsp: u(1), uFoc: u(1 / Math.tan(FOV / 2)), uOpen: u(0), uClock: u(0), uSteps: u(110), uLiqY: u(-999), uRot: u(cam.rot) } });
+  const mat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: FULLVERT, fragmentShader: TRACE, depthTest: false, depthWrite: false, blending: THREE.NoBlending, uniforms: { tSdf: U.tSdf, uVolO: U.uVolO, uVolN: U.uVolN, uVox: U.uVox, uGlow: U.uGlow, uGlow2: U.uGlow2, tSeen: u(dummy), uLand: u(0), tSky: u(dummy), uSkyN: u(new THREE.Vector4(1, 1, 1, 1)), uSunE: u(new THREE.Vector4()), uSeenN: u(new THREE.Vector3(1, 1, 1)), uCam: u(cam.pos), uShip: u(G.player.pos), uCell: u(CELL), uAsp: u(1), uFoc: u(1 / Math.tan(FOV / 2)), uOpen: u(0), uClock: u(0), uSteps: u(110), uLiqY: u(-999), uRot: u(cam.rot) } });
   const ink = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: FULLVERT, fragmentShader: INK, depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { tMap: u(null), uPx: u(new THREE.Vector2()), uOpen: u(0) } });
   // Drawn after the finished picture, so the game's exposure and smoothing never touch the map
   const render = gfx.render; gfx.render = function (dt, world) { render.call(gfx, dt, world); if (k > .01 && loaded) draw(); };
@@ -42,7 +43,7 @@ export function createMap(G) {
   function draw() {
     const c = gfx.canvas, s = Math.min(1, (gfx.quality === 'low' ? 760 : 1280) / Math.max(c.width, c.height)) * (gfx.forceScale || 1), w = Math.max(2, Math.round(c.width * s)), hh = Math.max(2, Math.round(c.height * s));
     if (!rt) rt = new THREE.WebGLRenderTarget(w, hh, { type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: false }); if (rt.width !== w || rt.height !== hh) rt.setSize(w, hh);
-    if (dirty && tex) { tex.needsUpdate = true; dirty = false; } const m = mat.uniforms; m.uAsp.value = c.width / c.height; m.uOpen.value = k; m.uClock.value = clock; m.uSteps.value = gfx.quality === 'low' ? 80 : 120; m.uLiqY.value = G.level?.liquid ? G.level.liquid.y : -999;
+    if (dirty && tex) { tex.needsUpdate = true; dirty = false; } const m = mat.uniforms, op = G.open?.on ? G.open.passes.U : null; m.uLand.value = op ? 1 : 0; if (op) { m.tSky.value = op.tSky.value; m.uSkyN.value = op.uSkyN.value; m.uSunE.value = op.uSunE.value; } m.uAsp.value = c.width / c.height; m.uOpen.value = k; m.uClock.value = clock; m.uSteps.value = gfx.quality === 'low' ? 80 : 120; m.uLiqY.value = G.level?.liquid ? G.level.liquid.y : -999;
     gfx.run(mat, rt); ink.uniforms.tMap.value = rt.texture; ink.uniforms.uPx.value.set(1 / w, 1 / hh); ink.uniforms.uOpen.value = k; gfx.run(ink, null);
   }
   // ---- fog of war: a coarse grid lit by rays cast from the ship ----
@@ -53,9 +54,9 @@ export function createMap(G) {
     }
   }
   function look(count) {
-    const p = G.player.pos; for (let i = 0; i < count; i++) {
+    const p = G.player.pos, far = G.open?.on && G.open.skyAt(p) > .2 ? 300 : 95; if (far > 95) count *= 7; for (let i = 0; i < count; i++) {
       ray++; const y = 1 - ((ray * .618034) % 1) * 2, a = ray * 2.399963, s = Math.sqrt(1 - y * y); D.set(Math.cos(a) * s, y, Math.sin(a) * s); if (ray % 3 === 0) D.multiplyScalar(.45).add(G.player.fwd).normalize();
-      let t = G.world.raycast(p, D, 95); if (t < 0) t = 95; for (let q = 0; q <= t; q += 9) stamp(p.x + D.x * q, p.y + D.y * q, p.z + D.z * q, 11); stamp(p.x + D.x * t, p.y + D.y * t, p.z + D.z * t, 13);
+      if (far > 95) D.set(D.x, D.y * .5 - .22, D.z).normalize(); let t = G.world.raycast(p, D, far); if (t < 0) t = far; if (far > 95) { if (D.y > .12) continue; stamp(p.x + D.x * t, p.y + D.y * t, p.z + D.z * t, 15 + t * .09); continue; } for (let q = 0; q <= t; q += 9) stamp(p.x + D.x * q, p.y + D.y * q, p.z + D.z * q, 11); stamp(p.x + D.x * t, p.y + D.y * t, p.z + D.z * t, 13);
     }
   }
   const project = (p, out) => { V.copy(p).sub(cam.pos); const e = cam.rot.elements, x = V.x * e[0] + V.y * e[1] + V.z * e[2], y = V.x * e[3] + V.y * e[4] + V.z * e[5], z = -(V.x * e[6] + V.y * e[7] + V.z * e[8]); const W = canvas.clientWidth || innerWidth, H = canvas.clientHeight || innerHeight, f = H * .5 / Math.tan(FOV / 2) / Math.max(z, .1); out.x = W / 2 + x * f; out.y = H / 2 - y * f; out.z = z; return out; };
@@ -87,8 +88,8 @@ export function createMap(G) {
   let drag = null, pinch = 0; const pts = new Map();
   canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture?.(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); drag = true; pinch = 0; }); const up = e => { pts.delete(e.pointerId); pinch = 0; drag = pts.size > 0; }; canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
   canvas.addEventListener('pointermove', e => { const p = pts.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; p[0] = e.clientX; p[1] = e.clientY; if (pts.size === 1) turn(dx * .006, dy * .006); else { const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoom(pinch / d); pinch = d; turn(dx * .003, dy * .003); } }); canvas.addEventListener('wheel', e => { e.preventDefault(); if (!G.input.locked) zoom(e.deltaY > 0 ? 1.14 : .88); }, { passive: false });
-  const turn = (a, b) => { cam.yaw -= a; cam.pitch = clamp(cam.pitch + b, -1.35, 1.35); spin = 0; }, zoom = f => { cam.tDist = clamp(cam.tDist * f, 45, 460); };
-  const api = {
+  const turn = (a, b) => { cam.yaw -= a; cam.pitch = clamp(cam.pitch + b, -1.35, 1.35); spin = 0; }, zoom = f => { cam.tDist = clamp(cam.tDist * f, 45, G.open?.on ? 820 : 460); };
+  const api = { cam,
     get open() { return open; }, get amount() { return k; }, visited, get explored() { return known; },
     load(level) { n = level.size.map(s => Math.ceil(s / CELL)); seen = new Uint8Array(n[0] * n[1] * n[2]); tex?.dispose(); tex = new THREE.Data3DTexture(seen, ...n); tex.format = THREE.RedFormat; tex.type = THREE.UnsignedByteType; tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.unpackAlignment = 1; tex.needsUpdate = true; mat.uniforms.tSeen.value = tex; mat.uniforms.uSeenN.value.set(...n); visited.clear(); known = 0; loaded = true; ray = 0; route = []; look(160); },
     reset() { api.toggle(false); k = 0; loaded = false; route = []; root.hidden = true; },

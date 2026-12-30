@@ -2,8 +2,9 @@
 import { noise, fbm, ridged, worley, hash3, seedNoise, rng, clamp, smooth } from '../core/noise.js';
 import { Field } from './field.js';
 import { LOOK } from './deep/index.js';
-import { makeForm, section } from './forms.js'; import { locate, outside } from './zones.js';
-const CH = 32; let F, L, cn, keep = null; // keep: how much of the hollow's own sculpting a voxel gets (0..255), made only when rooms or passages have forms of their own
+import { landOf } from './land/index.js'; import { Land, OpenField, farMesh, lightVolume } from './land.js'; import { makeForm, section } from './forms.js'; import { locate, outside } from './zones.js';
+const CH = 32; let F, L, cn, Q = null, keep = null; // Q: the open ground of this hollow, if it has any: { def, land, h: height of each column, k: how rough its rock is }
+ // keep: how much of the hollow's own sculpting a voxel gets (0..255), made only when rooms or passages have forms of their own
 const say = (t, p) => postMessage({ type: 'progress', text: t, p });
 
 function smax(a, b, k) { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.max(a, b) + h * h * k * .25; }
@@ -63,7 +64,7 @@ const SCULPT = {
 const TOOLS = { noise, fbm, ridged, worley, hash3, smooth, clamp };
 function sculpt() {
   const f = LOOK[L.sculpt]?.sculpt?.(TOOLS, L) || SCULPT[L.sculpt] || SCULPT.rock, amp = L.sculptAmp ?? 1, v = F.vox, o = F.o, d = F.d, lim = 12 * amp + 3; let q = 0;
-  for (let z = 0; z < F.nz; z++) { if (!(z % 24)) say('Growing the rock', .3 + .25 * z / F.nz); for (let y = 0; y < F.ny; y++) for (let x = 0; x < F.nx; x++, q++) { const s = d[q]; if (s > -lim && s < lim) { const own = keep ? keep[q] / 255 : 1; if (own > .02) d[q] = s + f(o[0] + x * v, o[1] + y * v, o[2] + z * v, 1) * amp * own * (1 - Math.abs(s) / (lim * 1.6)); } } }
+  for (let z = 0; z < F.nz; z++) { if (!(z % 24)) say('Growing the rock', .3 + .25 * z / F.nz); for (let y = 0; y < F.ny; y++) for (let x = 0; x < F.nx; x++, q++) { const s = d[q]; if (s > -lim && s < lim) { const own = (keep ? keep[q] / 255 : 1) * (Q ? roughAt(x, y, z) : 1); if (own > .02) d[q] = s + f(o[0] + x * v, o[1] + y * v, o[2] + z * v, 1) * amp * own * (1 - Math.abs(s) / (lim * 1.6)); } } }
 }
 // Rooms with a form of their own: worked out before the hollow's sculpting, which then keeps off them
 function shapeRooms() {
@@ -73,7 +74,18 @@ function shapeRooms() {
     for (let k = lo[2]; k <= hi[2]; k++) for (let j = lo[1]; j <= hi[1]; j++) { let q = F.idx(lo[0], j, k); for (let i = lo[0]; i <= hi[0]; i++, q++) { const s = d[q]; if (s < -20) continue; const x = o[0] + i * v, y = o[1] + j * v, w = o[2] + k * v, out = outside(z, x, y, w); if (out > REACH) continue; const m = 1 - smooth(6, REACH, out), g = f(s, x - z.pos[0], y - z.pos[1], w - z.pos[2], out); d[q] = s + (g - s) * m; keep[q] = Math.min(keep[q], 255 * (1 - m * (1 - z.form.rough))); } }
   }
 }
-function seal() { const d = F.d; for (let z = 0; z < F.nz; z++) for (let y = 0; y < F.ny; y++) for (let x = 0; x < F.nx; x++) { const e = Math.min(x, y, z, F.nx - 1 - x, F.ny - 1 - y, F.nz - 1 - z); if (e < 4) { const q = F.idx(x, y, z); d[q] = Math.min(d[q], (e - 4.5) * F.vox); } } }
+// Open ground: the volume starts as what lies under a height, not as solid rock
+function openGround() {
+  const { nx, ny, nz, vox: v, o, d } = F, H = Q.h = new Float32Array(nx * nz), K = Q.k = new Uint8Array(nx * nz), f = (x, z) => Q.def.height(x, z); for (let z = 0; z < nz; z++) { if (!(z % 40)) say('Laying out the land', .02 + .1 * z / nz); for (let x = 0; x < nx; x++) H[x + nx * z] = f(o[0] + x * v, o[2] + z * v); }
+  for (let z = 0; z < nz; z++) for (let x = 0; x < nx; x++) { const a = H[Math.min(nx - 1, x + 1) + nx * z] - H[Math.max(0, x - 1) + nx * z], b = H[x + nx * Math.min(nz - 1, z + 1)] - H[x + nx * Math.max(0, z - 1)], g = Math.hypot(a, b) / (2 * v), e = Math.min(x, z, nx - 1 - x, nz - 1 - z) * v, w = 1 / Math.sqrt(1 + g * g), h = H[x + nx * z]; K[x + nx * z] = 255 * smooth(6, 60, e) * (.22 + .78 * smooth(.45, 1.3, g)); for (let y = 0; y < ny; y++) d[x + nx * (y + ny * z)] = (o[1] + y * v - h) * w; }
+  // what no height can say: a plate with a hall under it, a wall with a hole in it. def.shape gets the distance so far and gives the new one, metres, + air
+  if (Q.def.shape) { const [a0, b0, c0, a1, b1, c1] = Q.def.box, at = (q, a) => Math.max(0, Math.min([nx, ny, nz][a] - 1, Math.round((q - o[a]) / v))); for (let z = at(c0, 2); z <= at(c1, 2); z++) { if (!(z % 40)) say('Laying out the land', .12); for (let x = at(a0, 0); x <= at(a1, 0); x++) { const col = Q.def.column?.(o[0] + x * v, o[2] + z * v); /* far from everything a step may be as long as what is free: the numbers between are filled in, for only their sign and their neighbourhood of the surface are kept (redistance) */ for (let y = at(b0, 1), y1 = at(b1, 1); y <= y1;) { const q = x + nx * (y + ny * z), s = Q.def.shape(o[0] + x * v, o[1] + y * v, o[2] + z * v, d[q], col), n = Math.max(1, Math.min(y1 - y + 1, Math.floor(Math.abs(s) * .8 / v) - 1)); for (let i = 0; i < n; i++) d[q + i * nx] = s > 0 ? Math.max(v, s - i * v) : Math.min(-v, s + i * v); if (n === 1) d[q] = s; y += n; } } } }
+}
+// Loose dust lies smooth, a cliff is craggy, and toward the border all of it eases into the plain far ground. Deep under the surface it is a cave like any other
+const roughAt = (x, y, z) => { const own = Q.def.rough?.(F.o[0] + x * F.vox, F.o[1] + y * F.vox, F.o[2] + z * F.vox); if (own != null) return own; const c = x + F.nx * z, k = Q.k[c] / 255, deep = smooth(9, 20, Q.h[c] - F.o[1] - y * F.vox); return deep > 0 ? k + (1 - k) * deep * smooth(6, 40, Math.min(x, z, F.nx - 1 - x, F.nz - 1 - z) * F.vox) : k; };
+// The outermost voxels are never measured by redistance(): they take what stands beside them, or the last strip of ground would be torn
+function hem() { const { nx, ny, nz, d } = F; for (const [n, w, A, B] of [[nx, 1, [ny, nx], [nz, nx * ny]], [ny, nx, [nx, 1], [nz, nx * ny]], [nz, nx * ny, [nx, 1], [ny, nx]]]) for (let b = 0; b < B[0]; b++) for (let a = 0; a < A[0]; a++) { const q = a * A[1] + b * B[1]; d[q] = d[q + w]; d[q + (n - 1) * w] = d[q + (n - 2) * w]; } }
+function seal() { const d = F.d; if (Q) { for (let z = 0; z < F.nz; z++) for (let y = 0; y < 4; y++) for (let x = 0; x < F.nx; x++) { const q = F.idx(x, y, z); d[q] = Math.min(d[q], (y - 4.5) * F.vox); } return; } for (let z = 0; z < F.nz; z++) for (let y = 0; y < F.ny; y++) for (let x = 0; x < F.nx; x++) { const e = Math.min(x, y, z, F.nx - 1 - x, F.ny - 1 - y, F.nz - 1 - z); if (e < 4) { const q = F.idx(x, y, z); d[q] = Math.min(d[q], (e - 4.5) * F.vox); } } }
 // Two-pass chamfer transform, keeping the sculpted values next to the surface so the mesh stays smooth.
 function redistance() {
   const { nx, ny, nz, d, vox: v } = F, X = nx, XY = nx * ny, near = new Uint8Array(d.length), CAP = 60;
@@ -98,6 +110,12 @@ function connect() {
   const st = [q0]; seen[q0] = 1; const off = [1, -1, nx, -nx, nx * ny, -nx * ny];
   while (st.length) { const q = st.pop(); for (const e of off) { const n = q + e; if (!seen[n] && d[n] > 0) { seen[n] = 1; st.push(n); } } }
   let air = 0; for (let q = 0; q < d.length; q++) if (d[q] > 0) { if (seen[q]) air++; else d[q] = -.8; } return air;
+}
+// A second list of triangles for a chunk seen from far away: the corners of each block of 2 x 2 x 2 cells are drawn together into one of them. The rim of the chunk keeps all of its own, so nothing gapes beside a neighbour with the full list
+const hold = new Int32Array(17 ** 3); let same = new Int32Array(0);
+function fewer(ind, n) {
+  const S = CH + 2; if (same.length < n) same = new Int32Array(n * 2); hold.fill(-1); for (let k = 0; k < S; k++) for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const g = grid[i + S * (j + S * k)]; if (g < 0) continue; if (i < 2 || j < 2 || k < 2 || i > CH - 1 || j > CH - 1 || k > CH - 1) { same[g] = g; continue; } const h = (i >> 1) + 17 * ((j >> 1) + 17 * (k >> 1)); if (hold[h] < 0) hold[h] = g; same[g] = hold[h]; }
+  const out = []; for (let i = 0; i < ind.length; i += 3) { const a = same[ind[i]], b = same[ind[i + 1]], c = same[ind[i + 2]]; if (a !== b && b !== c && a !== c) out.push(a, b, c); } return out;
 }
 // Naive surface nets for one 32-cell chunk.
 const grid = new Int32Array((CH + 2) ** 3);
@@ -126,17 +144,18 @@ function meshChunk(cx, cy, cz) {
     if (j < CH && i > 0 && k > 0 && d[q + X] < 0 !== s) Q(grid[g - 1 - S * S], grid[g - S * S], grid[g - 1], grid[g], s);
     if (k < CH && i > 0 && j > 0 && d[q + XY] < 0 !== s) Q(grid[g - 1 - S], grid[g - S], grid[g - 1], grid[g], !s);
   }
-  return ind.length ? { pos: new Float32Array(pos), nor: new Int8Array(nor), dat: new Uint8Array(dat.map(Math.round)), ind: new Uint32Array(ind) } : null;
+  const full = ind.length; if (L.land && full > 900) { const few = fewer(ind, pos.length / 3); for (const v of few) ind.push(v); }
+  return ind.length ? { full, pos: new Float32Array(pos), nor: new Int8Array(nor), dat: new Uint8Array(dat.map(Math.round)), ind: new Uint32Array(ind) } : null;
 }
 function sendChunk(cx, cy, cz) { const m = meshChunk(cx, cy, cz), key = cx + ',' + cy + ',' + cz; if (!m) postMessage({ type: 'chunk', key, empty: true }); else postMessage({ type: 'chunk', key, ...m }, [m.pos.buffer, m.nor.buffer, m.dat.buffer, m.ind.buffer]); return m; }
 
 onmessage = e => {
   const m = e.data;
   if (m.type === 'build') {
-    L = m.level; seedNoise(L.seed); F = new Field(L.n, L.vox, L.origin); cn = L.n.map(n => Math.ceil((n - 1) / CH)); L0.tunnel = L.tunnel; L0.rough = 255 * (L.tunnel?.rough ?? .22); keep = L.tunnel || L.zones?.some(z => z.form) ? new Uint8Array(F.d.length).fill(255) : null;
-    say('Opening the caverns', .02); const air = L.prims.filter(p => !p.solid), sol = L.prims.filter(p => p.solid);
+    L = m.level; seedNoise(L.seed); Q = null; if (L.land) { const def = landOf(L); Q = { def, land: new Land().fill(def) }; } F = Q ? new OpenField(L.n, L.vox, L.origin, null, null, Q.land) : new Field(L.n, L.vox, L.origin); if (Q?.def.core) F.core = Q.def.core; const T0 = performance.now(), T = [], tick = n => T.push(n + ' ' + (performance.now() - T0 | 0)); if (Q) { openGround(); tick('land'); } cn = L.n.map(n => Math.ceil((n - 1) / CH)); L0.tunnel = L.tunnel; L0.rough = 255 * (L.tunnel?.rough ?? .22); keep = L.tunnel || L.zones?.some(z => z.form) ? new Uint8Array(F.d.length).fill(255) : null;
+    say('Opening the caverns', .02); const air = L.prims.filter(p => !p.solid), sol = L.prims.filter(p => p.solid); 
     air.forEach((p, i) => { raster(p, false); if (!(i % 8)) say('Opening the caverns', .02 + .26 * i / air.length); });
-    if (keep) shapeRooms(); sculpt(); for (const p of sol) raster(p, true); for (const p of L.clear || []) raster({ ...p, blend: 2, bore: 1 }, false); keep = null; seal(); connect(); redistance();
+    tick('caves'); if (keep) shapeRooms(); sculpt(); tick('sculpt'); for (const p of sol) raster(p, true); for (const p of L.clear || []) raster({ ...p, blend: 2, bore: 1 }, false); keep = null; seal(); connect(); redistance(); if (Q) hem(); tick('distance');
     F.cut = new Uint8Array(F.d.length);
     const r = rng(L.seed ^ 0x5eed), pts = []; let i = 0; const total = cn[0] * cn[1] * cn[2];
     for (let z = 0; z < cn[2]; z++) for (let y = 0; y < cn[1]; y++) for (let x = 0; x < cn[0]; x++) {
@@ -144,7 +163,7 @@ onmessage = e => {
       const nv = M.pos.length / 3; for (let q = 0; q < nv; q++) if (r() < (L.scatter ?? .06)) pts.push(M.pos[q * 3], M.pos[q * 3 + 1], M.pos[q * 3 + 2], M.nor[q * 4] / 127, M.nor[q * 4 + 1] / 127, M.nor[q * 4 + 2] / 127, M.dat[q * 4] / 255, r());
       postMessage({ type: 'chunk', key: x + ',' + y + ',' + z, ...M }, [M.pos.buffer, M.nor.buffer, M.dat.buffer, M.ind.buffer]);
     }
-    const copy = F.d.slice(), P = new Float32Array(pts); postMessage({ type: 'ready', field: copy, points: P }, [copy.buffer, P.buffer]);
+    tick('mesh'); let open = null; if (Q) { say('Letting the sun in', .97); const light = lightVolume(F, Q.land, Q.def), far = farMesh(Q.def, Q.def.half, L.vox > 2.2); tick('light'); open = { light, far, grid: Q.land.g.slice(), times: T }; } const copy = F.d.slice(), P = new Float32Array(pts); postMessage({ type: 'ready', field: copy, points: P, open }, [copy.buffer, P.buffer, ...(open ? [open.light.d.buffer, open.grid.buffer] : [])]);
   } else if (m.type === 'edit') {
     const set = new Set(); for (const op of m.ops) { const b = F.edit(op); if (!b) continue; for (let z = Math.floor((b.lo[2] - 2) / CH); z <= Math.floor((b.hi[2] + 1) / CH); z++) for (let y = Math.floor((b.lo[1] - 2) / CH); y <= Math.floor((b.hi[1] + 1) / CH); y++) for (let x = Math.floor((b.lo[0] - 2) / CH); x <= Math.floor((b.hi[0] + 1) / CH); x++) if (x >= 0 && y >= 0 && z >= 0 && x < cn[0] && y < cn[1] && z < cn[2]) set.add(x + ',' + y + ',' + z); }
     for (const k of set) sendChunk(...k.split(',').map(Number)); postMessage({ type: 'edited', id: m.id });

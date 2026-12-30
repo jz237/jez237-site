@@ -1,6 +1,6 @@
 // The hollows. Each is a hand-placed graph of chambers and tunnels; compileLevel turns it into shapes for the world worker.
 import { DEEP } from './levels-deep.js'; import { ASIDES } from './levels-asides.js'; import { railOf, railClear } from './rail.js'; import { dress } from './dress/index.js';
-import { rng, clamp } from '../core/noise.js';
+import { landOf } from './land/index.js'; import { rng, clamp, seedNoise } from '../core/noise.js';
 import { compileZones, roomSize, roomAir, roomPrims, outside, fathomRooms, turned } from './zones.js';
 // node: [id, x, y, z, radius | [rx,ry,rz], role]   roles: start hub chime warden exit cache well
 // edge: [a, b, tunnelRadius, bow]                  bow bends the tunnel sideways, in metres
@@ -40,23 +40,25 @@ export const rankOf = spec => spec.rank ?? Math.max(0, MAIN.findIndex(h => h.id 
 export const isLast = spec => spec?.id === 'firstbell' && !spec.verse && !spec.fathom && !spec.night;
 // Has this pilot's way led past this door? P: save.progress
 export const opened = (P, h) => { const i = MAIN.indexOf(h); return i >= 0 ? i < P.unlocked : !!(P.best[h.after] || P.best.firstbell || P.morning || P.finished) || P.unlocked > MAIN.findIndex(q => q.id === h.after) + 1; };
+const ajar0 = (g, e) => { if (g && e?.over) g.open = true; return g; }; // under an open sky there is no door to shut: the place of it is still known
+const norm = v => { const l = Math.hypot(...v); return v.map(q => q / l); };
 const R3 = r => Array.isArray(r) ? r : [r, r, r];
 const add = (a, b, s = 1) => [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s], sub = (a, b) => add(a, b, -1), len = a => Math.hypot(...a), nrm = a => { const l = len(a) || 1; return a.map(v => v / l); };
 // Where the gift of a hidden room lies: in its middle, or  gift: [on, up, right]  metres from there as one comes in, so that it does not stand in front of what the room is about
 const giftAt = (N, rooms) => { const g = rooms[N.id]?.gift, e = N.links[0]; if (!g || !e) return N.pos; const P = e.a === N.id ? e.pts : [...e.pts].reverse(), q = P[Math.min(3, P.length - 1)], x = N.pos[0] - q[0], z = N.pos[2] - q[2], l = Math.hypot(x, z) || 1, o = [(x * g[0] - z * g[2]) / l, g[1], (z * g[0] + x * g[2]) / l], k = Math.min(1, .6 / Math.max(.01, Math.hypot(...o.map((v, a) => v / N.rad[a])))); return add(N.pos, o, k); };
 export function compileLevel(spec, quality = {}) {
-  const r = rng(spec.seed), vox = quality.vox || 1.6, n = spec.size.map(s => Math.ceil(s / vox) + 1), origin = spec.size.map(s => -s / 2);
-  const nodes = {}, prims = [], edges = [], rooms = spec.rooms || {}, TF = spec.tunnel?.form ? spec.tunnel : null;
-  for (const [id, x, y, z, rad, role] of spec.nodes) {
-    const size = roomSize(rooms[id], R3(rad)).map((v, a) => rooms[id] ? Math.min(v, spec.size[a] / 2 - Math.abs([x, y, z][a]) - 9) : v), N = nodes[id] = { id, pos: [x, y, z], r: Math.min(...size), rad: size, role, links: [] }, own = roomAir(rooms[id], N.pos, size); if (own) N.formed = true; // a room with a character brings its own outline and its own stone
+  const r = rng(spec.seed), vox = quality.vox || 1.6, n = spec.size.map(s => Math.ceil(s / vox) + 1), origin = spec.size.map((s, a) => -s / 2 + (a === 1 ? spec.rise || 0 : 0));
+  const nodes = {}, prims = [], edges = [], land = landOf(spec), G0 = (x, z) => land.height(x, z); if (land) seedNoise(spec.seed); const rooms = spec.rooms || {}, TF = spec.tunnel?.form ? spec.tunnel : null;
+  for (const [id, x, y0, z, rad, role, open] of spec.nodes) { const y = open === 1 ? G0(x, z) + y0 : y0; // open: a place in the air, y0 metres above the ground. No hole is dug for it
+    const size = roomSize(rooms[id], R3(rad)).map((v, a) => rooms[id] ? Math.min(v, spec.size[a] / 2 - Math.abs([x, y, z][a]) - 9) : v), N = nodes[id] = { id, pos: [x, y, z], r: Math.min(...size), rad: size, role, links: [], ...(open ? { open: true } : {}) }, own = roomAir(rooms[id], N.pos, size); if (own || open) N.formed = true; if (open) continue; // a room with a character brings its own outline and its own stone
     if (own) prims.push(...own.map(p => ({ ...p, of: id }))); else prims.push({ k: 'ell', c: N.pos, r: N.rad, blend: 9 });
     if (role !== 'start' && role !== 'exit') for (let i = 0; i < (N.r > 34 ? 6 : 3); i++) { const d = r.dir(), q = r.range(.3, .5), yaw = r() * 6; if (!own) prims.push({ k: 'ell', c: [0, 1, 2].map(a => N.pos[a] + d[a] * N.rad[a] * .72), r: N.rad.map(v => v * q), yaw, blend: 8 }); }
   }
-  for (const [a, b, tr, bow = 0, kind, by] of spec.edges) { // by: the way itself, point by point, where a map lays it down (the climb)
+  for (const [a, b, tr, bow = 0, kind, by, over] of spec.edges) { // over: a flight line that keeps so many metres above the ground // by: the way itself, point by point, where a map lays it down (the climb)
     const A = nodes[a], B = nodes[b], d = sub(B.pos, A.pos), L = len(d), side = nrm([-d[2], (r() - .5) * L * .3, d[0]]), pts = [], K = Math.max(6, Math.ceil(L / 11));
     if (by) pts.push(...by.map(p => p.slice())); else for (let i = 0; i <= K; i++) { const t = i / K, w = Math.sin(t * Math.PI); pts.push(add(add(A.pos, d, t), side, bow * w + (kind ? 0 : Math.sin(t * 9 + r() * .4) * 1.6 * w))); }
-    const cut = TF && (!kind || by); let run = 0; for (let i = 0; i < pts.length - 1; i++) { prims.push({ k: cut ? 'tub' : 'cap', a: pts[i], b: pts[i + 1], ra: tr * (1 + .12 * Math.sin(i * 1.7)), rb: tr * (1 + .12 * Math.sin((i + 1) * 1.7)), blend: 6, ...(cut ? { at: run, r: tr, blend: 2 } : {}) }); run += len(sub(pts[i + 1], pts[i])); }
-    const e = { a, b, r: tr, kind: kind || 'way', pts, len: 0 }; for (let i = 1; i < pts.length; i++) e.len += len(sub(pts[i], pts[i - 1])); edges.push(e); A.links.push(e); B.links.push(e);
+    if (over > 0) { for (let i = 1; i < pts.length - 1; i++) { let t = -1e9; for (let u = -1; u <= 1; u += .5) { const p = pts[i], q = pts[i + (u < 0 ? -1 : 1)], w = Math.abs(u); t = Math.max(t, G0(p[0] + (q[0] - p[0]) * w, p[2] + (q[2] - p[2]) * w)); } pts[i][1] = Math.max(t + over, Math.min(pts[i][1], t + over * 2.2)); } } const cut = TF && (!kind || by); let run = 0; for (let i = 0; i < pts.length - 1 && !over; i++) { prims.push({ k: cut ? 'tub' : 'cap', a: pts[i], b: pts[i + 1], ra: tr * (1 + .12 * Math.sin(i * 1.7)), rb: tr * (1 + .12 * Math.sin((i + 1) * 1.7)), blend: 6, ...(cut ? { at: run, r: tr, blend: 2 } : {}) }); run += len(sub(pts[i + 1], pts[i])); }
+    const e = { a, b, r: tr, kind: kind || 'way', pts, len: 0, ...(over ? { over } : {}) }; for (let i = 1; i < pts.length; i++) e.len += len(sub(pts[i], pts[i - 1])); edges.push(e); A.links.push(e); B.links.push(e);
   }
   // Side pockets that no tunnel names get a crawlway of their own to the nearest room, clear of the warden's chamber
   const r2 = rng(spec.seed ^ 0xCAC4E), W0 = Object.values(nodes).find(n => n.role === 'warden'); for (const N of Object.values(nodes)) if (!N.links.length) {
@@ -74,18 +76,18 @@ export function compileLevel(spec, quality = {}) {
   if (spec.laid) for (const [id, d] of [['start', way], ['exit', wayIn]]) if (rooms[id]) rooms[id] = turned(rooms[id], az(d) - az(spec.laid[id])); // see fathomSpec
   const zones = compileZones(spec, nodes); if (spec.rooms) prims.push(...roomPrims(spec, nodes));
   // Keep the flight line of every tunnel open whatever the sculpting did
-  const clear = []; for (const e of edges) for (let i = 0; i < e.pts.length - 1; i++) clear.push({ k: 'cap', a: e.pts[i], b: e.pts[i + 1], ra: TF && e.kind === 'way' ? 5.7 : 4.6, rb: TF && e.kind === 'way' ? 5.7 : 4.6 });
+  const clear = []; for (const e of edges) if (!e.over) for (let i = 0; i < e.pts.length - 1; i++) clear.push({ k: 'cap', a: e.pts[i], b: e.pts[i + 1], ra: TF && e.kind === 'way' ? 5.7 : 4.6, rb: TF && e.kind === 'way' ? 5.7 : 4.6 });
   for (const z of zones) if (z.form) for (const e of nodes[z.id].links) for (let i = 0; i < e.pts.length - 1; i++) if (outside(z, ...e.pts[i]) < 6 || outside(z, ...e.pts[i + 1]) < 6) clear.push({ k: 'cap', a: e.pts[i], b: e.pts[i + 1], ra: z.form.lane, rb: z.form.lane });
-  for (const N of list) clear.push({ k: 'ell', c: N.pos, r: [6, 6, 6] });
+  for (const N of list) if (!N.open) clear.push({ k: 'ell', c: N.pos, r: [6, 6, 6] });
   for (const p of prims) if (p.last) clear.push(p); // a carve that has to hold against the stone of the room next door
   const rail = spec.twist === 'rails' && !quality.plain && !spec.slices ? railOf({ spec, nodes, nodeList: list, edges }) : null; if (rail) clear.push(...railClear(rail)); // the slot of the train, open from end to end
   // The way in, and the way home: a shaft that climbs from the first chamber toward the day
-  { const p = spec.mouth ? nodes[spec.mouth].pos : by('start')[0].pos, top = Math.min(p[1] + 44, spec.size[1] / 2 - 12), mid = [p[0] + 2.5, (p[1] + top) / 2, p[2] - 2]; if (top > p[1] + 8) clear.push({ k: 'cap', a: p, b: mid, ra: 11, rb: 9 }, { k: 'cap', a: mid, b: [p[0] - 1, top, p[2] + 1], ra: 9, rb: 7.5 }); }
+  if (!land) { const p = spec.mouth ? nodes[spec.mouth].pos : by('start')[0].pos, top = Math.min(p[1] + 44, spec.size[1] / 2 - 12), mid = [p[0] + 2.5, (p[1] + top) / 2, p[2] - 2]; if (top > p[1] + 8) clear.push({ k: 'cap', a: p, b: mid, ra: 11, rb: 9 }, { k: 'cap', a: mid, b: [p[0] - 1, top, p[2] + 1], ra: 9, rb: 7.5 }); }
   // The gate stands where its tunnel meets the warden's chamber
   const ge = edges.find(e => e.kind === 'gate'), xe = edges.find(e => e.kind === 'exit'), stand = (e, from) => { if (!e) return null; const p = e.a === from.id ? e.pts : [...e.pts].reverse(); for (let i = 1; i < p.length; i++) if (Math.hypot(...[0, 1, 2].map(a => (p[i][a] - from.pos[a]) / from.rad[a])) > 1.12) return { pos: p[i], dir: nrm(sub(p[Math.min(i + 1, p.length - 1)], p[i - 1])), r: e.r * 1.25 }; };
-  return { spec, id: spec.id, name: spec.name, seed: spec.seed, sculpt: spec.sculpt, sculptAmp: spec.sculptAmp ?? 1.35, vox, n, origin, size: spec.size, prims, clear, scatter: spec.scatter ?? .16, palette: spec.palette, liquid: spec.liquid || null, zones, tunnel: TF, rail,
+  return { spec, id: spec.id, name: spec.name, seed: spec.seed, sculpt: spec.sculpt, sculptAmp: spec.sculptAmp ?? 1.35, vox, n, origin, size: spec.size, prims, clear, ...(land ? { land: spec.land, open: land } : {}), scatter: spec.scatter ?? .16, palette: spec.palette, liquid: spec.liquid || null, zones, tunnel: TF, rail,
     nodes, nodeList: list, edges, start: { pos: s.pos, dir: way }, wayIn, chimes: by('chime').map((q, i) => ({ pos: q.pos, r: q.r, node: q.id, kind: spec.sites?.[i] || 'chime', opts: spec.siteOpts?.[i] || null })), wells: by('well').map(q => ({ pos: q.pos, r: q.r, node: q.id })), caches: by('cache').map(q => ({ pos: giftAt(q, rooms), r: q.r, node: q.id })),
-    warden: { kind: spec.warden, pos: Q.pos, rad: Q.rad, r: Q.r, node: Q.id }, gate: stand(ge, W), exitGate: stand(xe, W), exit: { pos: ex.pos, r: ex.r, node: ex.id, path: !xe ? spec.path : xe.a === 'warden' ? xe.pts : [...xe.pts].reverse() }, protect: W ? [{ x: W.pos[0], y: W.pos[1], z: W.pos[2], r: Math.max(...W.rad) + 14 }] : [] };
+    warden: { kind: spec.warden, pos: Q.pos, rad: Q.rad, r: Q.r, node: Q.id }, gate: ajar0(stand(ge, W), ge), exitGate: ajar0(stand(xe, W), xe), exit: { pos: ex.pos, r: ex.r, node: ex.id, path: !xe ? spec.path : xe.a === 'warden' ? xe.pts : [...xe.pts].reverse() }, protect: W ? [{ x: W.pos[0], y: W.pos[1], z: W.pos[2], r: Math.max(...W.rad) + 14 }] : [] };
 }
 // Endless "Fathoms": the same machinery with a generated graph. BASES: whose looks they borrow, in turn. A seed is there to be shared, so this list and the one of the troubles only grow with a new version
 const BASES = ['geode', 'nave', 'kiln', 'almanac', 'rime', 'heart', 'nightline', 'orrery', 'garden', 'shatter', 'stair', 'firstbell', 'covered', 'table'];
