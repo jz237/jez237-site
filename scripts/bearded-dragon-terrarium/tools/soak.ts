@@ -35,6 +35,8 @@ let state=seed>>>0,eventState=(seed^0x9e3779b9)>>>0;
 const original=Math.random;Math.random=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};
 const visitor=()=>{eventState=(Math.imul(eventState,1664525)+1013904223)>>>0;return eventState/4294967296;};
 const a=habitat(),b=a.brain as any,r=a.rig as any,I=r.inputs;
+// Without its habits everything else must go as it did before there were any.
+if(process.argv.includes('--no-habits'))b.habits.on=false;
 const audit=new Audit(),skin=new SkinAudit(a.lizard,true);
 let crickets:Cricket[]=[];
 b.insects.available=()=>crickets.filter(c=>!c.eaten&&!c.caught&&(!c.airborne||c.pos.y<.4));

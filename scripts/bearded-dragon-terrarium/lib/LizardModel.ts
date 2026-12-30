@@ -171,6 +171,56 @@ vec2 lzDrop(vec3 p, out vec3 g){
   md = sqrt(md); g /= max(md, 1e-4); return vec2(md, lzHash1(m));
 }
 float lzFbm(vec3 p){ return 0.55*lzNoise(p) + 0.3*lzNoise(p*2.03+7.1) + 0.15*lzNoise(p*4.1+3.3); }
+// A scale of the trunk, limbs and tail: its height, slope (per cm), cell, and how far along it this is.
+void lzBodyScale(vec3 P, vec3 sdir, float freq, float elong, float limb, float headK, float keelK, float overlap, out float sH, out vec3 sGrad, out vec3 vc, out float alongS){
+vec3 sp = P * freq;
+sp += sdir * dot(sp, sdir) * (elong - 1.0);
+vec3 vg1, vgb;
+// (limb scales lie in fairly regular diagonal rows; the body's are more irregular)
+vc = lzVoronoi(sp, mix(mix(0.55, 0.3, limb), 0.9, headK), vg1, vgb);
+vec3 rel = vg1 * vc.x; // from the scale's centre to here, in cell units
+alongS = dot(rel, sdir);
+float ew = mix(0.12, 0.3, headK);
+float et = clamp(vc.y / ew, 0.0, 1.0);
+float edgeS = et * et * (3.0 - 2.0 * et);
+vec3 gEdge = vgb * (6.0 * et * (1.0 - et) / ew);
+// imbricate scales rise toward their free edge and drop onto the next one
+float rampR = 0.5 + alongS * 1.15;
+float ramp = clamp(rampR, 0.0, 1.0);
+vec3 gRamp = sdir * (rampR > 0.0 && rampR < 1.0 ? 1.15 : 0.0);
+float dk = mix(1.3, 2.2, headK); // granular beads are round
+float domeS = 1.0 - clamp(vc.x * vc.x * dk, 0.0, 1.0);
+vec3 gDome = vg1 * (vc.x * vc.x * dk < 1.0 ? -2.0 * dk * vc.x : 0.0);
+vec3 perp = rel - sdir * alongS;
+float keelG = keelK * exp(-dot(perp, perp) / 0.0144) * smoothstep(-0.45, 0.25, alongS);
+vec3 gKeel = perp * (-2.0 / 0.0144) * keelG;
+float M = mix(domeS, ramp * 0.8 + 0.2 * domeS, overlap);
+vec3 gM = mix(gDome, gRamp * 0.8 + gDome * 0.2, overlap);
+sH = edgeS * (M + keelG);
+sGrad = gEdge * (M + keelG) + edgeS * (gM + gKeel);
+// back from scale space to the body (cm)
+sGrad = freq * (sGrad + (elong - 1.0) * sdir * dot(sdir, sGrad));
+}
+// Salt and pepper: here and there a dark scale and a pale one.
+float lzSalt(float id){ float a = fract(id * 17.31); return a < 0.07 ? -0.4 : (a > 0.92 ? 0.3 : 0.0); }
+// The head's plates: largest on the snout, smaller towards the nape, flat and in rows
+// above the lips, and small in rings around the eye. Gives how many there are to a cm.
+float lzHeadPlates(vec3 P, vec3 eye, out float h, out vec3 grad, out vec3 c){
+  vec3 fromEye = P - vec3(eye.x, eye.y, sign(P.z) * eye.z); float er2 = dot(fromEye, fromEye) / 0.30, ek = max(0.0, exp(-er2) - 0.045) * 2.1;
+  vec3 hp = P + fromEye * ek;
+  float hx = hp.x - 10.5, ht = clamp(hx / 1.9, 0.0, 1.0), hf = 12.6 - 7.0 * ht, hd = hx > 0.0 && hx < 1.9 ? -7.0 / 1.9 : 0.0, low = hp.y < 2.72 ? 1.5 : 1.0;
+  float ax = clamp(hx, 0.0, 1.9), hu = 12.6 * min(hx, 0.0) + 12.6 * ax - 1.8421 * ax * ax + 5.6 * max(hx - 1.9, 0.0), hy = (hp.y - 2.72) * low;
+  const mat3 turn = mat3(0.80, 0.36, -0.48, 0.0, 0.80, 0.60, 0.60, -0.48, 0.64);
+  vec3 g1, gb; c = lzPlates(turn * vec3(hu, hy * hf, hp.z * hf) + 31.7, 0.46, g1, gb);
+  float ht1 = clamp(c.y / 0.115, 0.0, 1.0), wall = ht1 * (2.0 - ht1), top = 1.0 - 0.75 * c.x * c.x;
+  vec3 g = (gb * (2.0 * (1.0 - ht1) / 0.115) * top - wall * 1.5 * c.x * g1) * turn;
+  // back through the map to the body
+  vec3 gp = vec3(hf * g.x + hd * (hy * g.y + hp.z * g.z), hf * low * g.y, hf * g.z);
+  gp = gp * (1.0 + ek) - fromEye * dot(fromEye, gp) * (2.0 / 0.30) * (ek + 0.0945) * step(0.0001, ek);
+  h = wall * top; grad = gp * 0.55; return hf * low * (1.0 + ek);
+}
+// What colour a plate is: brown, yellow, orange, and how light.
+vec4 lzPlateTone(float id){ float a = fract(id * 31.7); return vec4(step(a, 0.22), step(0.74, a), step(0.6, fract(id * 11.3)), id); }
 vec4 lzProfile(float x){ float u = ((clamp(x, -17.2, 13.3) + 17.2) / 0.5 + 0.5) / 62.0; return texture2D(uProfile, vec2(u, 0.5)); }
 `)
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -207,57 +257,57 @@ elong = mix(elong, 1.0, headK);
 elong = mix(1.0, elong, smoothstep(0.6, 0.9, vScaleK));
 float keelK = mix(0.25, 0.8, max(limb, tailW)) * (1.0 - belly) * (1.0 - headK);
 float overlap = mix(0.7, 1.0, max(limb, max(tailW, belly))) * (1.0 - headK);
-vec3 sp = P * freq;
-sp += sdir * dot(sp, sdir) * (elong - 1.0);
-vec3 vg1, vgb;
-// (limb scales lie in fairly regular diagonal rows; the body's are more irregular)
-vec3 vc = lzVoronoi(sp, mix(mix(0.55, 0.3, limb), 0.9, headK), vg1, vgb);
-vec3 rel = vg1 * vc.x; // from the scale's centre to here, in cell units
-float alongS = dot(rel, sdir);
-float ew = mix(0.12, 0.3, headK);
-float et = clamp(vc.y / ew, 0.0, 1.0);
-float edgeS = et * et * (3.0 - 2.0 * et);
-vec3 gEdge = vgb * (6.0 * et * (1.0 - et) / ew);
-// imbricate scales rise toward their free edge and drop onto the next one
-float rampR = 0.5 + alongS * 1.15;
-float ramp = clamp(rampR, 0.0, 1.0);
-vec3 gRamp = sdir * (rampR > 0.0 && rampR < 1.0 ? 1.15 : 0.0);
-float dk = mix(1.3, 2.2, headK); // granular beads are round
-float domeS = 1.0 - clamp(vc.x * vc.x * dk, 0.0, 1.0);
-vec3 gDome = vg1 * (vc.x * vc.x * dk < 1.0 ? -2.0 * dk * vc.x : 0.0);
-vec3 perp = rel - sdir * alongS;
-float keelG = keelK * exp(-dot(perp, perp) / 0.0144) * smoothstep(-0.45, 0.25, alongS);
-vec3 gKeel = perp * (-2.0 / 0.0144) * keelG;
-float M = mix(domeS, ramp * 0.8 + 0.2 * domeS, overlap);
-vec3 gM = mix(gDome, gRamp * 0.8 + gDome * 0.2, overlap);
-float sH = edgeS * (M + keelG);
-vec3 sGrad = gEdge * (M + keelG) + edgeS * (gM + gKeel);
-// back from scale space to the body (cm)
-sGrad = freq * (sGrad + (elong - 1.0) * sdir * dot(sdir, sGrad));
-vec3 sCell = vc;
-// The head wears plates of its own: largest on the snout, smaller towards the
-// nape, flat and in rows above the lips, and small in rings around the eye.
-float headF = 15.0;
+// Seen aslant a pixel is a long thin strip over many scales: then several places along
+// the strip are looked at, those that face the eye counting most, as the front of each
+// scale hides the back of the one before. (Else the skin turns smooth towards its outline.)
+vec3 stepX = dFdx(P), stepY = dFdy(P), toEye = normalize(normalize(vViewPosition) * vSkinN);
+float jxx = dot(stepX, stepX), jyy = dot(stepY, stepY), jxy = dot(stepX, stepY), half2 = 0.5 * (jxx - jyy), l1 = 0.5 * (jxx + jyy) + sqrt(half2 * half2 + jxy * jxy);
+vec2 way = jxx > jyy ? vec2(l1 - jyy, jxy) : vec2(jxy, l1 - jxx);
+vec3 strip = stepX * way.x + stepY * way.y; l1 = sqrt(l1); strip *= l1 / max(length(strip), 1e-6);
+float across = sqrt(max(jxx + jyy - l1 * l1, 0.0));
+float sH, alongS; vec3 sGrad, sCell;
+lzBodyScale(P, sdir, freq, elong, limb, headK, keelK, overlap, sH, sGrad, sCell, alongS);
+float bodyPix = length(fwidth(P)) * freq, salt = lzSalt(sCell.z);
+if (headK < 0.999 && onLoft > 0.01 && bodyPix > 0.6 && across * freq < 0.9) {
+  float taps = clamp(ceil(l1 * freq * 2.2), 1.0, 5.0);
+  if (taps > 1.5) {
+    float h1, a1, sum = 0.0, h0 = 0.0, a0 = 0.0, s0 = 0.0; vec3 g1, c1, gg = vec3(0.0), cc = vec3(0.0);
+    for (int k = 0; k < 5; k++) {
+      if (float(k) >= taps) break;
+      lzBodyScale(P + strip * ((float(k) + 0.5) / taps - 0.5), sdir, freq, elong, limb, headK, keelK, overlap, h1, g1, c1, a1);
+      vec3 tilt = g1 * 0.011; float w = max(0.04, dot(normalize(nR - (tilt - dot(tilt, nR) * nR)), toEye)) * (0.35 + 0.65 * h1);
+      sum += w; h0 += w * h1; a0 += w * a1; gg += w * g1; cc += w * c1; s0 += w * lzSalt(c1.z);
+    }
+    sH = h0 / sum; alongS = a0 / sum; sGrad = gg / sum; sCell = cc / sum; salt = s0 / sum;
+    bodyPix = max(across, l1 / taps) * 1.42 * freq;
+  }
+}
+// The head wears plates of its own.
+float headF = 15.0, headPix = 0.0;
+vec4 tone = vec4(0.0);
 if (headK > 0.001) {
-  vec3 fromEye = P - vec3(uEye.x, uEye.y, sign(P.z) * uEye.z); float er2 = dot(fromEye, fromEye) / 0.30, ek = max(0.0, exp(-er2) - 0.045) * 2.1;
-  vec3 hp = P + fromEye * ek;
-  float hx = hp.x - 10.5, ht = clamp(hx / 1.9, 0.0, 1.0), hf = 12.6 - 7.0 * ht, hd = hx > 0.0 && hx < 1.9 ? -7.0 / 1.9 : 0.0, low = hp.y < 2.72 ? 1.5 : 1.0;
-  float ax = clamp(hx, 0.0, 1.9), hu = 12.6 * min(hx, 0.0) + 12.6 * ax - 1.8421 * ax * ax + 5.6 * max(hx - 1.9, 0.0), hy = (hp.y - 2.72) * low;
-  const mat3 turn = mat3(0.80, 0.36, -0.48, 0.0, 0.80, 0.60, 0.60, -0.48, 0.64);
-  vec3 g1, gb, c = lzPlates(turn * vec3(hu, hy * hf, hp.z * hf) + 31.7, 0.46, g1, gb);
-  float ht1 = clamp(c.y / 0.115, 0.0, 1.0), wall = ht1 * (2.0 - ht1), top = 1.0 - 0.75 * c.x * c.x;
-  vec3 g = (gb * (2.0 * (1.0 - ht1) / 0.115) * top - wall * 1.5 * c.x * g1) * turn;
-  // back through the map to the body
-  vec3 gp = vec3(hf * g.x + hd * (hy * g.y + hp.z * g.z), hf * low * g.y, hf * g.z);
-  gp = gp * (1.0 + ek) - fromEye * dot(fromEye, gp) * (2.0 / 0.30) * (ek + 0.0945) * step(0.0001, ek);
-  sH = mix(sH, wall * top, headK); sGrad = mix(sGrad, gp * 0.55, headK); if (headK > 0.5) sCell = c;
-  headF = hf * low * (1.0 + ek);
+  float hh; vec3 hg, hc;
+  headF = lzHeadPlates(P, uEye, hh, hg, hc);
+  float taps = clamp(ceil(l1 * headF * 2.6), 1.0, 7.0);
+  if (taps < 1.5) tone = lzPlateTone(hc.z);
+  else {
+    vec3 g1, c1; float h1, sum = 0.0; hh = 0.0; hg = vec3(0.0); float amp1 = 0.0165;
+    for (int k = 0; k < 7; k++) {
+      if (float(k) >= taps) break;
+      lzHeadPlates(P + strip * ((float(k) + 0.5) / taps - 0.5), uEye, h1, g1, c1);
+      vec3 tilt = g1 * amp1; float w = max(0.04, dot(normalize(nR - (tilt - dot(tilt, nR) * nR)), toEye)); w *= 0.35 + 0.65 * h1;
+      sum += w; hh += w * h1; hg += w * g1; tone += w * lzPlateTone(c1.z);
+    }
+    hh /= sum; hg /= sum; tone /= sum;
+  }
+  sH = mix(sH, hh, headK); sGrad = mix(sGrad, hg, headK); if (headK > 0.5) sCell = hc;
+  headPix = max(across, l1 / taps) * 1.42;
 }
 // aux.w: 0 skin, 0.02..0.45 a tubercle (base..tip), 0.55..1 a spine (base..tip)
 float isSpike = step(0.5, vAux.w);
 float isTuber = step(0.005, vAux.w) * (1.0 - isSpike);
 float spikeT = isSpike > 0.5 ? (vAux.w - 0.55) / 0.45 : (vAux.w - 0.02) / 0.43;
-float pix = length(fwidth(P)) * mix(freq, headF, headK);
+float pix = mix(bodyPix, headPix * headF, headK);
 float detail = (1.0 - smoothstep(0.5, 1.6, pix)) * (1.0 - max(isSpike, isTuber) * smoothstep(0.02, 0.15, spikeT));
 // the mouth line and the labial plates either side of it
 float mY = pr.w - 0.04 - 0.24 * (1.0 - smoothstep(10.0, 12.7, P.x)) + 0.1 * exp(-(((P.x - 10.3) / 0.45) * ((P.x - 10.3) / 0.45)));
@@ -372,15 +422,14 @@ col = mix(col, col * 1.28 + vec3(0.03, 0.022, 0.01), max(-uTone, 0.0) * 0.55 * t
 float tint = 0.93 + 0.14 * sCell.z;
 // The plates of the head: here and there brown or yellow ones, each mottled in its middle and paler along its rim.
 if (headK > 0.001) {
-  float c1 = fract(sCell.z * 31.7), c2 = fract(sCell.z * 11.3), m2 = lzFbm(P * 13.0 + sCell.z * 9.0), rim = 1.0 - smoothstep(0.55, 1.0, sH);
-  vec3 plateC = col * mix(vec3(1.0), c1 < 0.22 ? vec3(0.72, 0.60, 0.50) : c1 > 0.74 ? vec3(1.22, 1.10, 0.86) : vec3(1.0), 0.8);
-  plateC = mix(plateC, cOrange * 1.15, (0.10 + 0.22 * step(0.6, c2)) * (1.0 - 0.6 * lipBand));
+  float m2 = lzFbm(P * 13.0 + sCell.z * 9.0 * (1.0 - smoothstep(0.25, 0.6, headPix * headF))), rim = 1.0 - smoothstep(0.55, 1.0, sH);
+  vec3 plateC = col * mix(vec3(1.0), vec3(1.0) - tone.x * vec3(0.28, 0.40, 0.50) + tone.y * vec3(0.22, 0.10, -0.14), 0.8);
+  plateC = mix(plateC, cOrange * 1.15, (0.10 + 0.22 * tone.z) * (1.0 - 0.6 * lipBand));
   plateC *= 0.80 + 0.40 * m2; plateC = mix(plateC, cLight * 1.05, 0.20 * rim * smoothstep(0.35, 0.65, m2));
-  col = mix(col, plateC, headK * detail * (1.0 - beardBlack));
+  col = mix(col, plateC, headK * detail * (1.0 - beardBlack)); tint = mix(tint, 0.93 + 0.14 * tone.w, headK * (1.0 - lipBand));
 }
 // salt-and-pepper: occasional dark and pale scales
-float sp1 = fract(sCell.z * 17.31);
-tint *= sp1 < 0.07 ? mix(0.6, 0.85, headK) : (sp1 > 0.92 ? mix(1.3, 1.1, headK) : 1.0);
+tint *= 1.0 + mix(salt, 0.35 * lzSalt(sCell.z), headK);
 col *= mix(1.0, tint, detail);
 // keeled limb and tail scales: darker at the base, pale at the free tip, so a leg
 // reads as a pinecone of overlapping scales
@@ -477,7 +526,7 @@ roughnessFactor = mix(roughnessFactor, 0.07, bead);
 }
 `);
   };
-  material.customProgramCacheKey = () => 'lizard-skin-v14';
+  material.customProgramCacheKey = () => 'lizard-skin-v15';
   return {material, uniforms};
 }
 
@@ -665,8 +714,8 @@ export class LizardModel {
     for (let t = 0; t < index.length; t += 3) {
       const a = index[t], b = index[t + 1], c = index[t + 2], sides = side[a] | side[b] | side[c];
       // (Behind the corners only what lies well inside: there the lips are one skin.)
-      const deep = Math.min(x.getX(a), x.getX(b), x.getX(c)) > 9.85 && [a, b, c].every(i => inMouth(line, x.getX(i), x.getY(i), x.getZ(i), -.06));
-      (deep || Math.min(x.getX(a), x.getX(b), x.getX(c)) > 10.75 && (sides === 3 || inside(a) && inside(b) && inside(c) || spansMouth(line, [a, b, c].map(i => [x.getX(i), x.getY(i), x.getZ(i)]))) ? bridges : kept).push(a, b, c);
+      const deep = Math.min(x.getX(a), x.getX(b), x.getX(c)) > 9.7 && Math.max(x.getX(a), x.getX(b), x.getX(c)) < 11 && ([a, b, c].every(i => inMouth(line, x.getX(i), x.getY(i), x.getZ(i), -.03, .11)) || [a, b, c].every(i => inMouth(line, x.getX(i), x.getY(i), x.getZ(i), .05, .11)) && [a, b, c].some(i => inMouth(line, x.getX(i), x.getY(i), x.getZ(i), -.13, .11)));
+      (deep || Math.min(x.getX(a), x.getX(b), x.getX(c)) > 10.7 && (sides === 3 || inside(a) && inside(b) && inside(c) || spansMouth(line, [a, b, c].map(i => [x.getX(i), x.getY(i), x.getZ(i)]))) ? bridges : kept).push(a, b, c);
     }
     index.set(kept); index.set(bridges, kept.length);
     g.index!.needsUpdate = w.needsUpdate = aux.needsUpdate = true; this.skins = [index.length, kept.length];

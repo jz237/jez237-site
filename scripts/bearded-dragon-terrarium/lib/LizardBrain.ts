@@ -13,6 +13,7 @@ import {touchesPrey} from './PreyContact';
 import {DragonNeeds} from './DragonNeeds';
 import {RestTransition} from './RestTransition';
 import {PreyObservation} from './PreyObservation';
+import {Habits} from './Habits';
 import type {Attention} from './Attention';
 import type {Rival} from './Rival';
 
@@ -293,6 +294,8 @@ export class LizardBrain {
   cameraPos = new THREE.Vector3();
   /** The visitor as it sees them, while somebody is about. */
   guest: Attention | null = null;
+  /** What it does while it does nothing. */
+  readonly habits = new Habits(this);
   private baskSpot: [number, number, number] = [LEDGE.x + .06, LEDGE.z + .085, 0];
   private sleepSpot: [number, number, number] = [HIDE.x, DEN.z, Math.PI / 2];
   onLap?: (p: THREE.Vector3) => void;
@@ -1255,6 +1258,13 @@ export class LizardBrain {
     if (this.mode === 'idle') this.holdFor = Math.max(this.holdFor, this.modeT + seconds);
     else if (this.mode === 'bask' && this.bodyTemp < .76) this.baskFor = Math.max(this.baskFor, this.modeT + seconds);
   }
+  /** Seconds until it gets up of its own accord. */
+  get rests() {
+    const {needs} = this;
+    if (this.mode === 'idle') return (this.meal ? Math.min(this.holdFor, 2) : needs.wantsGreens ? Math.min(this.holdFor, 18) : this.holdFor) - this.modeT;
+    if (this.mode === 'bask') return (this.bodyTemp <= .5 ? 150 : needs.wantsGreens || needs.wantsWater ? 30 : this.baskFor) - this.modeT;
+    return 0;
+  }
   /** Changes how it holds itself, for this step. */
   hold(part: Partial<Pose>) {Object.assign(this.poseGoal, part);}
   blink() {this.pose.lid = .1;}
@@ -1683,6 +1693,7 @@ export class LizardBrain {
       }
     }
     this.guest?.after(dt);
+    this.habits.after(dt);
     const sand=this.throwing;
     if(sand){
       // Moved and thrown over the same few ticks, so that no hollow or heap pops up at once.
@@ -1690,7 +1701,7 @@ export class LizardBrain {
       this.onDig?.(sand.at,sand.dir,sand.strength,sand.count);sand.at.addScaledVector(sand.dir,sand.strength*.007);if(--sand.left<=0)this.throwing=null;
     }
     // Whatever calls it away, the working paw goes down first.
-    if(this.mode!=='dig'&&this.mode!=='display'&&this.rig.digging)this.rig.endDig();
+    if(this.mode!=='dig'&&this.mode!=='display'&&this.rig.digging&&!this.habits.busy)this.rig.endDig();
     // Losing interest in prey does not cancel an unfinished physical recovery.
     // Keep the supported withdrawal active through a resting activity, and
     // defer new prey until the paw has landed. Otherwise idle froze the root

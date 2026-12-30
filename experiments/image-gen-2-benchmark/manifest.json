@@ -1,11 +1,15 @@
 {
-  "total": 1067,
+  "total": 1069,
   "months": [
     {
       "key": "2026-12",
       "file": "gallery-2026-12.json",
-      "count": 145,
+      "count": 147,
       "dates": [
+        {
+          "date": "2026-12-30",
+          "count": 2
+        },
         {
           "date": "2026-12-28",
           "count": 5

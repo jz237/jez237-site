@@ -3,7 +3,7 @@ import type {LizardModel} from './LizardModel';
 import {LIPS, PEBBLES, WIDTH, alongLine as along} from './Tongue';
 
 /** Whether a point of the closed sculpt lies on the folded skin between the lips, which the lining replaces. */
-export const inMouth = (line: number[][], x: number, y: number, z: number, more = .05) => Math.abs(z) < along(WIDTH, x) + more && Math.abs(y - along(line, x)) < .05;
+export const inMouth = (line: number[][], x: number, y: number, z: number, more = .05, thick = .05) => Math.abs(z) < along(WIDTH, x) + more && Math.abs(y - along(line, x)) < thick;
 
 /** Whether a flat triangle at the very front, where the fold ends in a few long points, spans that skin too. */
 export const spansMouth = (line: number[][], p: number[][]) => p.every(([x, y]) => x > 12.2 && Math.abs(y - along(line, x)) < .03) && p.some(([x, , z]) => Math.abs(z) < along(WIDTH, x) - .06);
