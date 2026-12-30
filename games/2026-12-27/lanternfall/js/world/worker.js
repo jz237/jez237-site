@@ -78,11 +78,12 @@ function shapeRooms() {
 function openGround() {
   const { nx, ny, nz, vox: v, o, d } = F, H = Q.h = new Float32Array(nx * nz), K = Q.k = new Uint8Array(nx * nz), f = (x, z) => Q.def.height(x, z); for (let z = 0; z < nz; z++) { if (!(z % 40)) say('Laying out the land', .02 + .1 * z / nz); for (let x = 0; x < nx; x++) H[x + nx * z] = f(o[0] + x * v, o[2] + z * v); }
   for (let z = 0; z < nz; z++) for (let x = 0; x < nx; x++) { const a = H[Math.min(nx - 1, x + 1) + nx * z] - H[Math.max(0, x - 1) + nx * z], b = H[x + nx * Math.min(nz - 1, z + 1)] - H[x + nx * Math.max(0, z - 1)], g = Math.hypot(a, b) / (2 * v), e = Math.min(x, z, nx - 1 - x, nz - 1 - z) * v, w = 1 / Math.sqrt(1 + g * g), h = H[x + nx * z]; K[x + nx * z] = 255 * smooth(6, 60, e) * (.22 + .78 * smooth(.45, 1.3, g)); for (let y = 0; y < ny; y++) d[x + nx * (y + ny * z)] = (o[1] + y * v - h) * w; }
+  if (Q.def.rim) { const B = Q.b = new Float32Array(nx * nz); for (let z = 0; z < nz; z++) for (let x = 0; x < nx; x++) B[x + nx * z] = Q.def.rim(o[0] + x * v, o[2] + z * v); }
   // what no height can say: a plate with a hall under it, a wall with a hole in it. def.shape gets the distance so far and gives the new one, metres, + air
   if (Q.def.shape) { const [a0, b0, c0, a1, b1, c1] = Q.def.box, at = (q, a) => Math.max(0, Math.min([nx, ny, nz][a] - 1, Math.round((q - o[a]) / v))); for (let z = at(c0, 2); z <= at(c1, 2); z++) { if (!(z % 40)) say('Laying out the land', .12); for (let x = at(a0, 0); x <= at(a1, 0); x++) { const col = Q.def.column?.(o[0] + x * v, o[2] + z * v); /* far from everything a step may be as long as what is free: the numbers between are filled in, for only their sign and their neighbourhood of the surface are kept (redistance) */ for (let y = at(b0, 1), y1 = at(b1, 1); y <= y1;) { const q = x + nx * (y + ny * z), s = Q.def.shape(o[0] + x * v, o[1] + y * v, o[2] + z * v, d[q], col), n = Math.max(1, Math.min(y1 - y + 1, Math.floor(Math.abs(s) * .8 / v) - 1)); for (let i = 0; i < n; i++) d[q + i * nx] = s > 0 ? Math.max(v, s - i * v) : Math.min(-v, s + i * v); if (n === 1) d[q] = s; y += n; } } } }
 }
 // Loose dust lies smooth, a cliff is craggy, and toward the border all of it eases into the plain far ground. Deep under the surface it is a cave like any other
-const roughAt = (x, y, z) => { const own = Q.def.rough?.(F.o[0] + x * F.vox, F.o[1] + y * F.vox, F.o[2] + z * F.vox); if (own != null) return own; const c = x + F.nx * z, k = Q.k[c] / 255, deep = smooth(9, 20, Q.h[c] - F.o[1] - y * F.vox); return deep > 0 ? k + (1 - k) * deep * smooth(6, 40, Math.min(x, z, F.nx - 1 - x, F.nz - 1 - z) * F.vox) : k; };
+const roughAt = (x, y, z) => { const own = Q.def.rough?.(F.o[0] + x * F.vox, F.o[1] + y * F.vox, F.o[2] + z * F.vox, Q.b ? Q.b[x + F.nx * z] : undefined); if (own != null) return own; const c = x + F.nx * z, k = Q.k[c] / 255, deep = smooth(9, 20, Q.h[c] - F.o[1] - y * F.vox); return deep > 0 ? k + (1 - k) * deep * smooth(6, 40, Math.min(x, z, F.nx - 1 - x, F.nz - 1 - z) * F.vox) : k; };
 // The outermost voxels are never measured by redistance(): they take what stands beside them, or the last strip of ground would be torn
 function hem() { const { nx, ny, nz, d } = F; for (const [n, w, A, B] of [[nx, 1, [ny, nx], [nz, nx * ny]], [ny, nx, [nx, 1], [nz, nx * ny]], [nz, nx * ny, [nx, 1], [ny, nx]]]) for (let b = 0; b < B[0]; b++) for (let a = 0; a < A[0]; a++) { const q = a * A[1] + b * B[1]; d[q] = d[q + w]; d[q + (n - 1) * w] = d[q + (n - 2) * w]; } }
 function seal() { const d = F.d; if (Q) { for (let z = 0; z < F.nz; z++) for (let y = 0; y < 4; y++) for (let x = 0; x < F.nx; x++) { const q = F.idx(x, y, z); d[q] = Math.min(d[q], (y - 4.5) * F.vox); } return; } for (let z = 0; z < F.nz; z++) for (let y = 0; y < F.ny; y++) for (let x = 0; x < F.nx; x++) { const e = Math.min(x, y, z, F.nx - 1 - x, F.ny - 1 - y, F.nz - 1 - z); if (e < 4) { const q = F.idx(x, y, z); d[q] = Math.min(d[q], (e - 4.5) * F.vox); } } }
@@ -92,14 +93,20 @@ function redistance() {
   for (let z = 1; z < nz - 1; z++) for (let y = 1; y < ny - 1; y++) { let q = F.idx(1, y, z); for (let x = 1; x < nx - 1; x++, q++) { const s = d[q] >= 0; if (d[q + 1] >= 0 !== s || d[q - 1] >= 0 !== s || d[q + X] >= 0 !== s || d[q - X] >= 0 !== s || d[q + XY] >= 0 !== s || d[q - XY] >= 0 !== s) near[q] = 1; } }
   for (let z = 1; z < nz - 1; z++) for (let y = 1; y < ny - 1; y++) { let q = F.idx(1, y, z); for (let x = 1; x < nx - 1; x++, q++) if (near[q]) { const g = Math.hypot(d[q + 1] - d[q - 1], d[q + X] - d[q - X], d[q + XY] - d[q - XY]) / (2 * v); if (g > 1) d[q] /= g; const c = v * 1.2; d[q] = clamp(d[q], -c, c); } }
   for (let q = 0; q < d.length; q++) if (!near[q]) d[q] = d[q] >= 0 ? CAP : -CAP;
-  const A = .93 * v, B = 1.34 * v, C = 1.65 * v, N = [];
-  for (let k = -1; k <= 0; k++) for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) if (k < 0 || j < 0 || (j === 0 && i < 0)) N.push([i + X * j + XY * k, [0, A, B, C][Math.abs(i) + Math.abs(j) + Math.abs(k)]]);
+  const A = .93 * v, B = 1.34 * v, C = 1.65 * v;
   for (const s of [1, -1]) {
-    say('Measuring the dark', s > 0 ? .56 : .62);
+    say('Measuring the dark', s > 0 ? .56 : .62); const a1 = s, a2 = s * X, a3 = s * XY; // the thirteen that were measured before: three beside it, six over an edge, four over a corner
     for (let z0 = 1; z0 < nz - 1; z0++) { const z = s > 0 ? z0 : nz - 1 - z0; for (let y0 = 1; y0 < ny - 1; y0++) { const y = s > 0 ? y0 : ny - 1 - y0; for (let x0 = 1; x0 < nx - 1; x0++) {
-      const q = F.idx(s > 0 ? x0 : nx - 1 - x0, y, z); if (near[q]) continue; let b = d[q];
-      if (b >= 0) { for (let n = 0; n < 13; n++) { const e = d[q + s * N[n][0]]; const t = (e > 0 ? e : 0) + N[n][1]; if (t < b) b = t; } }
-      else for (let n = 0; n < 13; n++) { const e = d[q + s * N[n][0]]; const t = (e < 0 ? e : 0) - N[n][1]; if (t > b) b = t; }
+      const q = F.idx(s > 0 ? x0 : nx - 1 - x0, y, z); if (near[q]) continue; let b = d[q]; const u = q - a2, w = q - a3, wu = w - a2, wo = w + a2;
+      if (b >= 0) {
+        let m = d[q - a1], e = d[u]; if (e < m) m = e; e = d[w]; if (e < m) m = e; m = (m > 0 ? m : 0) + A; if (m < b) b = m;
+        m = d[u - a1]; e = d[u + a1]; if (e < m) m = e; e = d[wu]; if (e < m) m = e; e = d[wo]; if (e < m) m = e; e = d[w - a1]; if (e < m) m = e; e = d[w + a1]; if (e < m) m = e; m = (m > 0 ? m : 0) + B; if (m < b) b = m;
+        m = d[wu - a1]; e = d[wu + a1]; if (e < m) m = e; e = d[wo - a1]; if (e < m) m = e; e = d[wo + a1]; if (e < m) m = e; m = (m > 0 ? m : 0) + C; if (m < b) b = m;
+      } else {
+        let m = d[q - a1], e = d[u]; if (e > m) m = e; e = d[w]; if (e > m) m = e; m = (m < 0 ? m : 0) - A; if (m > b) b = m;
+        m = d[u - a1]; e = d[u + a1]; if (e > m) m = e; e = d[wu]; if (e > m) m = e; e = d[wo]; if (e > m) m = e; e = d[w - a1]; if (e > m) m = e; e = d[w + a1]; if (e > m) m = e; m = (m < 0 ? m : 0) - B; if (m > b) b = m;
+        m = d[wu - a1]; e = d[wu + a1]; if (e > m) m = e; e = d[wo - a1]; if (e > m) m = e; e = d[wo + a1]; if (e > m) m = e; m = (m < 0 ? m : 0) - C; if (m > b) b = m;
+      }
       d[q] = b;
     } } }
   }
@@ -107,14 +114,18 @@ function redistance() {
 // Drops sealed pockets the player could never reach: everything not connected to the start becomes rock.
 function connect() {
   const { nx, ny, nz, d } = F, seen = new Uint8Array(d.length), S = L.start.pos, v = F.vox; const q0 = F.idx(Math.round((S[0] - F.o[0]) / v), Math.round((S[1] - F.o[1]) / v), Math.round((S[2] - F.o[2]) / v));
-  const st = [q0]; seen[q0] = 1; const off = [1, -1, nx, -nx, nx * ny, -nx * ny];
-  while (st.length) { const q = st.pop(); for (const e of off) { const n = q + e; if (!seen[n] && d[n] > 0) { seen[n] = 1; st.push(n); } } }
+  // whole rows at a time: along the row as far as there is air, then the first of every stretch of air beside it
+  let st = new Int32Array(1 << 16), m = 0; const XY = nx * ny; st[m++] = q0; while (m) {
+    const q = st[--m]; if (seen[q] && q !== q0 || d[q] <= 0 && q !== q0) continue; const r = q - q % nx, e = r + nx; let a = q, b = q; while (a > r && d[a - 1] > 0 && !seen[a - 1]) a--; while (b + 1 < e && d[b + 1] > 0 && !seen[b + 1]) b++;
+    for (let i = a; i <= b; i++) seen[i] = 1; if (m + 4 * nx > st.length) { const w = new Int32Array(st.length * 2 + 4 * nx); w.set(st); st = w; }
+    for (const o of [nx, -nx, XY, -XY]) { let on = false; for (let i = a + o; i <= b + o; i++) { const f = !seen[i] && d[i] > 0; if (f && !on) st[m++] = i; on = f; } }
+  }
   let air = 0; for (let q = 0; q < d.length; q++) if (d[q] > 0) { if (seen[q]) air++; else d[q] = -.8; } return air;
 }
 // A second list of triangles for a chunk seen from far away: the corners of each block of 2 x 2 x 2 cells are drawn together into one of them. The rim of the chunk keeps all of its own, so nothing gapes beside a neighbour with the full list
 const hold = new Int32Array(17 ** 3); let same = new Int32Array(0);
 function fewer(ind, n) {
-  const S = CH + 2; if (same.length < n) same = new Int32Array(n * 2); hold.fill(-1); for (let k = 0; k < S; k++) for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const g = grid[i + S * (j + S * k)]; if (g < 0) continue; if (i < 2 || j < 2 || k < 2 || i > CH - 1 || j > CH - 1 || k > CH - 1) { same[g] = g; continue; } const h = (i >> 1) + 17 * ((j >> 1) + 17 * (k >> 1)); if (hold[h] < 0) hold[h] = g; same[g] = hold[h]; }
+  const S = CH + 2; if (same.length < n) same = new Int32Array(n * 2); hold.fill(-1); for (let k = 0; k < S; k++) for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const g = grid[i + S * (j + S * k)]; if (g < 0) continue; if (!i || !j || !k || i > CH - 1 || j > CH - 1 || k > CH - 1) { same[g] = g; continue; } const h = (i >> 1) + 17 * ((j >> 1) + 17 * (k >> 1)); if (hold[h] < 0) hold[h] = g; same[g] = hold[h]; }
   const out = []; for (let i = 0; i < ind.length; i += 3) { const a = same[ind[i]], b = same[ind[i + 1]], c = same[ind[i + 2]]; if (a !== b && b !== c && a !== c) out.push(a, b, c); } return out;
 }
 // Naive surface nets for one 32-cell chunk.
@@ -149,13 +160,19 @@ function meshChunk(cx, cy, cz) {
 }
 function sendChunk(cx, cy, cz) { const m = meshChunk(cx, cy, cz), key = cx + ',' + cy + ',' + cz; if (!m) postMessage({ type: 'chunk', key, empty: true }); else postMessage({ type: 'chunk', key, ...m }, [m.pos.buffer, m.nor.buffer, m.dat.buffer, m.ind.buffer]); return m; }
 
+// The light of open ground takes as long as everything before it, so where there are hands two more workers of this same file share it while the rock is cut. Without them, or if one fails, it is done here
+function hire() { if (typeof Worker === 'undefined' || !(self.navigator?.hardwareConcurrency > 3)) return null; try { return [0, 1].map(() => { const w = new Worker(import.meta.url, { type: 'module' }), done = new Promise((res, rej) => { w.onmessage = e => res(e.data.d); w.onerror = e => { e.preventDefault?.(); rej(e); }; }); done.catch(() => 0); return { w, done }; }); } catch { return null; } }
+function send(crew) { const N = Math.ceil(L.n[2] / 2), half = Math.ceil(N / 4) * 2; crew.forEach((c, i) => { const field = F.d.slice(), grid = Q.land.g.slice(); c.w.postMessage({ type: 'light', field, grid, n: L.n, vox: L.vox, origin: L.origin, land: L.land, from: i * half, to: i ? 1e9 : half }, [field.buffer, grid.buffer]); }); }
+async function gather(crew) { try { const D = await Promise.all(crew.map(c => c.done)), n = L.n.map(v => Math.ceil(v / 2)), d = new Uint8Array(4 * n[0] * n[1] * n[2]); d.set(D[0]); d.set(D[1], D[0].length); return { n, s: F.vox * 2, d }; } catch { return lightVolume(F, Q.land, Q.def); } finally { for (const c of crew) c.w.terminate(); } }
+
 onmessage = e => {
   const m = e.data;
+  if (m.type === 'light') { const land = new Land(m.grid), r = lightVolume(new OpenField(m.n, m.vox, m.origin, m.field, null, land), land, landOf(m), 2, m.from, m.to); postMessage({ type: 'light', d: r.d }, [r.d.buffer]); return; }
   if (m.type === 'build') {
-    L = m.level; seedNoise(L.seed); Q = null; if (L.land) { const def = landOf(L); Q = { def, land: new Land().fill(def) }; } F = Q ? new OpenField(L.n, L.vox, L.origin, null, null, Q.land) : new Field(L.n, L.vox, L.origin); if (Q?.def.core) F.core = Q.def.core; const T0 = performance.now(), T = [], tick = n => T.push(n + ' ' + (performance.now() - T0 | 0)); if (Q) { openGround(); tick('land'); } cn = L.n.map(n => Math.ceil((n - 1) / CH)); L0.tunnel = L.tunnel; L0.rough = 255 * (L.tunnel?.rough ?? .22); keep = L.tunnel || L.zones?.some(z => z.form) ? new Uint8Array(F.d.length).fill(255) : null;
+    L = m.level; seedNoise(L.seed); Q = null; const crew = L.land ? hire() : null; if (L.land) { const def = landOf(L); Q = { def, land: new Land().fill(def) }; } F = Q ? new OpenField(L.n, L.vox, L.origin, null, null, Q.land) : new Field(L.n, L.vox, L.origin); if (Q?.def.core) F.core = Q.def.core; const T0 = performance.now(), T = [], tick = n => T.push(n + ' ' + (performance.now() - T0 | 0)); if (Q) { openGround(); tick('land'); } cn = L.n.map(n => Math.ceil((n - 1) / CH)); L0.tunnel = L.tunnel; L0.rough = 255 * (L.tunnel?.rough ?? .22); keep = L.tunnel || L.zones?.some(z => z.form) ? new Uint8Array(F.d.length).fill(255) : null;
     say('Opening the caverns', .02); const air = L.prims.filter(p => !p.solid), sol = L.prims.filter(p => p.solid); 
     air.forEach((p, i) => { raster(p, false); if (!(i % 8)) say('Opening the caverns', .02 + .26 * i / air.length); });
-    tick('caves'); if (keep) shapeRooms(); sculpt(); tick('sculpt'); for (const p of sol) raster(p, true); for (const p of L.clear || []) raster({ ...p, blend: 2, bore: 1 }, false); keep = null; seal(); connect(); redistance(); if (Q) hem(); tick('distance');
+    tick('caves'); if (keep) shapeRooms(); sculpt(); tick('sculpt'); for (const p of sol) raster(p, true); for (const p of L.clear || []) raster({ ...p, blend: 2, bore: 1 }, false); keep = null; seal(); connect(); redistance(); if (Q) hem(); if (crew) send(crew); tick('distance');
     F.cut = new Uint8Array(F.d.length);
     const r = rng(L.seed ^ 0x5eed), pts = []; let i = 0; const total = cn[0] * cn[1] * cn[2];
     for (let z = 0; z < cn[2]; z++) for (let y = 0; y < cn[1]; y++) for (let x = 0; x < cn[0]; x++) {
@@ -163,7 +180,8 @@ onmessage = e => {
       const nv = M.pos.length / 3; for (let q = 0; q < nv; q++) if (r() < (L.scatter ?? .06)) pts.push(M.pos[q * 3], M.pos[q * 3 + 1], M.pos[q * 3 + 2], M.nor[q * 4] / 127, M.nor[q * 4 + 1] / 127, M.nor[q * 4 + 2] / 127, M.dat[q * 4] / 255, r());
       postMessage({ type: 'chunk', key: x + ',' + y + ',' + z, ...M }, [M.pos.buffer, M.nor.buffer, M.dat.buffer, M.ind.buffer]);
     }
-    tick('mesh'); let open = null; if (Q) { say('Letting the sun in', .97); const light = lightVolume(F, Q.land, Q.def), far = farMesh(Q.def, Q.def.half, L.vox > 2.2); tick('light'); open = { light, far, grid: Q.land.g.slice(), times: T }; } const copy = F.d.slice(), P = new Float32Array(pts); postMessage({ type: 'ready', field: copy, points: P, open }, [copy.buffer, P.buffer, ...(open ? [open.light.d.buffer, open.grid.buffer] : [])]);
+    tick('mesh'); const ready = open => { const copy = F.d.slice(), P = new Float32Array(pts); postMessage({ type: 'ready', field: copy, points: P, open }, [copy.buffer, P.buffer, ...(open ? [open.light.d.buffer, open.grid.buffer, ...open.far.flatMap(f => [f.pos.buffer, f.nor.buffer, f.dat.buffer, f.ind.buffer])] : [])]); };
+    if (!Q) return ready(null); say('Letting the sun in', .97); const far = farMesh(Q.def, Q.def.half, L.vox > 2.2); tick('far'); const last = light => { tick('light'); const grid = Q.land.g.slice(); Q.h = Q.k = Q.b = null; same = new Int32Array(0); ready({ light, far, grid, times: T }); }; if (crew) gather(crew).then(last); else last(lightVolume(F, Q.land, Q.def));
   } else if (m.type === 'edit') {
     const set = new Set(); for (const op of m.ops) { const b = F.edit(op); if (!b) continue; for (let z = Math.floor((b.lo[2] - 2) / CH); z <= Math.floor((b.hi[2] + 1) / CH); z++) for (let y = Math.floor((b.lo[1] - 2) / CH); y <= Math.floor((b.hi[1] + 1) / CH); y++) for (let x = Math.floor((b.lo[0] - 2) / CH); x <= Math.floor((b.hi[0] + 1) / CH); x++) if (x >= 0 && y >= 0 && z >= 0 && x < cn[0] && y < cn[1] && z < cn[2]) set.add(x + ',' + y + ',' + z); }
     for (const k of set) sendChunk(...k.split(',').map(Number)); postMessage({ type: 'edited', id: m.id });

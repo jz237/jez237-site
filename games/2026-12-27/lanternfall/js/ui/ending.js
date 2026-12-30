@@ -12,7 +12,8 @@ const EPITAPH = {
   carillon: 'It rang the hours for no one. The valley keeps them now.', precentor: 'It led a drowned choir. The water sings by itself today.', auger: 'It dug for nine thousand years and never once looked up.', organ: 'Every pipe held a breath. You let them all go.', unlit: 'It drank the light because it was cold.',
   escapement: 'It counted every moment except this one.', gardener: 'It planted in the dark, and hoped.', tempest: 'Even the storm kept one quiet place inside.', other: 'It knew the way as well as you did. It let you go first.', firstsinger: 'It asked, and it waited. You came all this way to answer.',
   oldyear: 'It stayed up to see the new one in. Then it went home.', engine: 'It kept to its timetable for nine thousand years. Today it is allowed to be late.',
-  housekeeper: 'It took the sheets off by itself. It wanted to see the windows.', layfigure: 'It put the last piece where it belonged and sat down beside it.'
+  housekeeper: 'It took the sheets off by itself. It wanted to see the windows.', layfigure: 'It put the last piece where it belonged and sat down beside it.',
+  nocturne: 'It kept its children out of the light. Now they fly in it.'
 };
 const LAST = ['It was never asleep.', 'It was listening for someone who would come all this way to ask.', 'It is morning. You can put the lamp out now.'];
 const long = t => { const m = Math.round(t / 60), q = Math.floor(m / 60); return m < 1 ? 'Under a minute' : q ? `${q} h ${m % 60} min` : `${m} min`; };

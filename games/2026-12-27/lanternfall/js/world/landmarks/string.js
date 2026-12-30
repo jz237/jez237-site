@@ -1,0 +1,2 @@
+// The landmarks of the Open String. Each build function by the name it has in dress/string.js; the files are shared out like this: body and strings (the instrument itself), near and far (places and horizon), grove, lives and stone (what grows, flies and lies about).
+export * from './string-body.js'; export * from './string-strings.js'; export * from './string-near.js'; export * from './string-far.js'; export * from './string-grove.js'; export * from './string-lives.js'; export * from './string-stone.js';

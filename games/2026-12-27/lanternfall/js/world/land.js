@@ -26,31 +26,42 @@ export class Land {
 // The volume, and beyond its sides and its top the far ground
 export class OpenField extends Field {
   constructor(n, vox, origin, data, cut, land) { super(n, vox, origin, data, cut); this.land = land; this.hi = n.map((v, a) => origin[a] + (v - 1.001) * vox); }
-  sample(x, y, z) { const o = this.o, h = this.hi; return x < o[0] || z < o[2] || x > h[0] || z > h[2] || y > h[1] ? this.land.sd(x, y, z) : super.sample(x, y, z); }
+  // Above its top the solids in it still count (render/outdoors.js says the same line), or a ray from the sky would go through the bridge
+  sample(x, y, z) { const o = this.o, h = this.hi; if (x < o[0] || z < o[2] || x > h[0] || z > h[2]) return this.land.sd(x, y, z); return y > h[1] ? Math.min(this.land.sd(x, y, z), y - h[1] + super.sample(x, h[1], z)) : super.sample(x, y, z); }
 }
-// The far ground as one sheet in eight pieces: it begins ten metres inside the volume, a little below its rock, and ends behind the horizon
+// The far ground as one sheet in eight pieces: it begins ten metres inside the volume, a little below its rock, and ends behind the horizon.
+// Every spoke has the same number of corners, but lays them where its own ground bends: they lie close at a crest and wide on a slope, and as the crest wanders from spoke to spoke they wander with it
 export function farMesh(def, half, low) {
-  const U = low ? 256 : 512, P = 8, first = low ? 7 : 4.5, grow = low ? 1.12 : 1.085, rows = []; let d = -10, st = first; while (half + d < 2640) { rows.push(d); d += st; if (d > 8) st *= grow; } rows.push(2650 - half);
-  const V = rows.length, H = (x, z) => def.height(x, z), out = [];
+  const U = low ? 224 : 384, V = low ? 26 : 39, P = 8, K = low ? 110 : 180, SEAM = low ? [-10, -3, 5] : [-10, -5, 0, 6], S = SEAM.length, END = 2650 - half, from = SEAM[S - 1], out = [], H = (x, z) => def.height(x, z);
   // a square at the seam that becomes a circle further out
-  const place = (a, d) => { const c = Math.cos(a), s = Math.sin(a), sq = half / Math.max(Math.abs(c), Math.abs(s)), k = smooth(0, 700, d), r = (sq * (1 - k) + half * 1.2 * k) + d * (1 + (1 - k) * (sq / half - 1)); return [c * r, s * r]; };
+  const place = (a, d) => { const c = Math.cos(a), s = Math.sin(a), sq = half / Math.max(Math.abs(c), Math.abs(s)), k = smooth(0, 700, d), r = (sq * (1 - k) + half * 1.2 * k) + d * (1 + (1 - k) * (sq / half - 1)); return [c * r, s * r]; }, ang = i => i / U * Math.PI * 2 + Math.PI / 4;
+  const T = new Float32Array(K), base = new Float32Array(K); for (let k = 0; k < K; k++) T[k] = from + 60 * (Math.exp(k / (K - 1) * Math.log(1 + (END - from) / 60)) - 1);
+  for (let k = 1; k < K; k++) base[k] = (T[k] - T[k - 1]) / (7 + (T[k] + T[k - 1]) * .05); // how close they lie with nothing to see there
+  const B = new Float32Array(U * K), y = new Float32Array(K); for (let i = 0; i < U; i++) { for (let k = 0; k < K; k++) { const [x, z] = place(ang(i), T[k]); y[k] = H(x, z); } for (let k = 1; k < K - 1; k++) { const l = T[k] - T[k - 1], m = T[k + 1] - T[k]; B[i * K + k] = Math.min(1, Math.abs((y[k + 1] - y[k]) / m - (y[k] - y[k - 1]) / l)) * smooth(2300, 900, T[k]); } }
+  const D = new Float32Array(U * V), sum = new Float32Array(K), bend = low ? .5 : .85; for (let i = 0; i < U; i++) {
+    sum[0] = 0; for (let k = 1; k < K; k++) { let c = 0; for (let a = -4; a <= 4; a++) for (let b = -1; b <= 1; b++) { const q = Math.min(K - 1, Math.max(0, k + b)); c += B[((i + a + U) % U) * K + q] * (5 - Math.abs(a)) * (2 - Math.abs(b)); } sum[k] = sum[k - 1] + base[k] + bend * c / 100; }
+    for (let j = 0; j < V; j++) { if (j < S) { D[i * V + j] = SEAM[j]; continue; } const w = (j - S + 1) / (V - S) * sum[K - 1]; let k = 1; while (k < K - 1 && sum[k] < w) k++; D[i * V + j] = j === V - 1 ? END : T[k - 1] + (T[k] - T[k - 1]) * (w - sum[k - 1]) / (sum[k] - sum[k - 1]); }
+  }
   for (let p = 0; p < P; p++) {
     const n = U / P + 1, pos = new Float32Array(n * V * 3), nor = new Int8Array(n * V * 4), dat = new Uint8Array(n * V * 4), ind = new Uint32Array((n - 1) * (V - 1) * 6);
     for (let j = 0; j < V; j++) for (let i = 0; i < n; i++) {
-      const a = (p * U / P + i) / U * Math.PI * 2 + Math.PI / 4, [x, z] = place(a, rows[j]), q = i + n * j, e = Math.max(2, (j ? rows[j] - rows[j - 1] : first) * .55), X0 = H(x - e, z), X1 = H(x + e, z), Z0 = H(x, z - e), Z1 = H(x, z + e), hx = (X1 - X0) / (2 * e), hz = (Z1 - Z0) / (2 * e), l = Math.hypot(hx, 1, hz), round = smooth(4, 60, rows[j]) * .8 /* a crest narrower than the net is drawn round, or it would be a saw */, y = H(x, z) * (1 - round) + (X0 + X1 + Z0 + Z1) / 4 * round - (rows[j] < -5 ? 1.6 : rows[j] < 0 ? .5 : 0);
-      pos.set([x, y, z], q * 3); nor.set([-hx / l * 127, 127 / l, -hz / l * 127, 0], q * 4); const wide = e * 5, bowl = (H(x + wide, z) + H(x - wide, z) + H(x, z + wide) + H(x, z - wide)) / 4 - y; dat.set([255 * clamp(1 - Math.max(0, bowl) / (wide * .7), .3, 1), 0, 0, 0], q * 4);
+      const u = (p * U / P + i) % U, R = u * V, d = D[R + j], [x, z] = place(ang(u), d), q = i + n * j, e = Math.max(2.5, Math.min(j ? d - D[R + j - 1] : 9, j < V - 1 ? D[R + j + 1] - d : 1e9) * .5), X0 = H(x - e, z), X1 = H(x + e, z), Z0 = H(x, z - e), Z1 = H(x, z + e), hx = (X1 - X0) / (2 * e), hz = (Z1 - Z0) / (2 * e), l = Math.hypot(hx, 1, hz), round = smooth(4, 60, d) * .5 /* a crest narrower than the net is drawn round, or it would be a saw */, y = H(x, z) * (1 - round) + (X0 + X1 + Z0 + Z1) / 4 * round - (d < -4 ? 1.6 : d < 1 ? .5 : 0);
+      pos.set([x, y, z], q * 3); nor.set([-hx / l * 127, 127 / l, -hz / l * 127, 0], q * 4); const wide = Math.min(60, e * 5), bowl = (H(x + wide, z) + H(x - wide, z) + H(x, z + wide) + H(x, z - wide)) / 4 - y; dat.set([255 * clamp(1 - Math.max(0, bowl) / (wide * .7), .3, 1), 0, 0, 0], q * 4);
     }
-    let k = 0; for (let j = 0; j < V - 1; j++) for (let i = 0; i < n - 1; i++) { const a = i + n * j, b = a + 1, c = a + n, e = c + 1; ind[k++] = a; ind[k++] = b; ind[k++] = c; ind[k++] = b; ind[k++] = e; ind[k++] = c; }
+    // each four corners are split along the shorter way over the ground, so that the edge follows the crest
+    const Y = q => pos[q * 3 + 1]; let k = 0; for (let j = 0; j < V - 1; j++) for (let i = 0; i < n - 1; i++) { const a = i + n * j, b = a + 1, c = a + n, e = c + 1; if (Math.abs(Y(b) - Y(c)) <= Math.abs(Y(a) - Y(e))) { ind[k++] = a; ind[k++] = b; ind[k++] = c; ind[k++] = b; ind[k++] = e; ind[k++] = c; } else { ind[k++] = a; ind[k++] = b; ind[k++] = e; ind[k++] = a; ind[k++] = e; ind[k++] = c; } }
     out.push({ pos, nor, dat, ind });
   }
   return out;
 }
-// What of the sun and what of the sky reaches each place of the volume, on a grid twice as coarse as the rock. Four bytes: the sun is seen from a up to b and again from c on (b = c = 255: no gap), and how much of the sky is open
-export function lightVolume(F, land, def, step = 2) {
+// What of the sun and what of the sky reaches each place of the volume, on a grid twice as coarse as the rock. Four bytes: the sun is seen from a up to b and again from c on (b = c = 255: no gap), and how much of the sky is open. from, to: only these layers of it (even numbers), so that two workers can share it
+export function lightVolume(F, land, def, step = 2, from = 0, to = 1e9) {
   const n = F.n.map(v => Math.ceil(v / step)), s = F.vox * step, o = F.o, D = new Uint8Array(n[0] * n[1] * n[2] * 4), X = n[0], XY = n[0] * n[1], out = (x, y, z) => y > F.hi[1] || x < o[0] || z < o[2] || x > F.hi[0] || z > F.hi[2] || y < o[1];
   const N0 = F.nx, N1 = F.nx * F.ny, iv = 1 / F.vox, DD = F.d, pick = (x, y, z) => DD[((x - o[0]) * iv + .5 | 0) + N0 * ((y - o[1]) * iv + .5 | 0) + N1 * ((z - o[2]) * iv + .5 | 0)]; // the nearest voxel is near enough for a grid twice as coarse
   const sky = (x, y, z, d) => { let t = 1, r = 1; for (let i = 0; i < 40 && t < 130; i++) { const px = x + d[0] * t, py = y + d[1] * t, pz = z + d[2] * t; if (out(px, py, pz)) return r; const h = pick(px, py, pz); if (h < .05) return 0; r = Math.min(r, 5 * h / t); t += h < 2 ? 2 : h; } return r; };
-  const sees = (x, y, z, d, tan) => { let t = 1; for (let i = 0; i < 90; i++) { const px = x + d[0] * t, py = y + d[1] * t, pz = z + d[2] * t; if (out(px, py, pz)) return tan > land.low(px, py, pz); const h = pick(px, py, pz); if (h < .05) return false; t += h < 2 ? 2 : h; } return true; };
+  const o0 = o[0], o1 = o[1], o2 = o[2], ex = (F.hi[0] - o0) * iv + .5, ey = (F.hi[1] - o1) * iv + .5, ez = (F.hi[2] - o2) * iv + .5; // the same walk for the sun, reckoned in voxels, for it is asked some millions of times. Far from rock it reads a small copy, a byte for each eight voxels, which stays at hand; near it the volume
+  const c0 = F.nx + 1 >> 1, c1 = c0 * (F.ny + 1 >> 1), SM = new Uint8Array(c1 * (F.nz + 1 >> 1)); for (let k = 0, q = 0; k < F.nz; k += 2) for (let j = 0; j < F.ny; j += 2) for (let i = 0, r = N0 * j + N1 * k; i < F.nx; i += 2) SM[q++] = Math.max(0, Math.min(255, DD[r + i] * 4 - 2 * F.vox * 4));
+  const sees = (x, y, z, d, tan) => { const ax = (x - o0) * iv + .5, ay = (y - o1) * iv + .5, az = (z - o2) * iv + .5, dx = d[0] * iv, dy = d[1] * iv, dz = d[2] * iv; let t = 1; for (let i = 0; i < 120; i++) { const px = ax + dx * t, py = ay + dy * t, pz = az + dz * t; if (py > ey || px < .5 || pz < .5 || px > ex || pz > ez || py < .5) return tan > land.low(x + d[0] * t, y + d[1] * t, z + d[2] * t); const f = SM[(px >> 1) + c0 * (py >> 1) + c1 * (pz >> 1)]; if (f > 16) { t += f * .25; continue; } const h = DD[(px | 0) + N0 * (py | 0) + N1 * (pz | 0)]; if (h < .05) return false; t += h < 2 ? 2 : h; } return true; };
   const UPS = []; for (let i = 0; i < 9; i++) { const u = Math.sqrt(1 - (i + .5) / 9 * .93), a = i * 2.39996, r = Math.sqrt(1 - u * u); UPS.push([Math.cos(a) * r, u, Math.sin(a) * r]); } const sum = UPS.reduce((a, d) => a + d[1], 0), E = Array.from({ length: STEPS }, (_, i) => 2 + 2 * i), SD = E.map(e => sunDir(def.az, e)), TN = E.map(e => Math.tan(e * Math.PI / 180));
   // the highest rock of every column, and the slope up to it: above the steepest of those nothing can stand before the sun, so most of the air is done with one look
   const { nx, ny, nz, d: R } = F, TOP = new Float32Array(X * n[2]).fill(-999); for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) { let y = ny - 1; while (y > 0 && R[i + nx * (y + ny * k)] > 0) y--; const c = (i / step | 0) + X * (k / step | 0), v = o[1] + (y + 1) * F.vox; if (v > TOP[c]) TOP[c] = v; }
@@ -58,7 +69,7 @@ export function lightVolume(F, land, def, step = 2) {
   const p = [0, 0, 0], place = (i, j, k) => { let x = o[0] + i * s, y = o[1] + j * s, z = o[2] + k * s; const d = F.sample(x, y, z); if (d < -s * 1.9) return -99; if (d < 2.2) { /* just inside the rock: what stands in front of it counts */ const h = F.vox; let gx = F.sample(x + h, y, z) - F.sample(x - h, y, z), gy = F.sample(x, y + h, z) - F.sample(x, y - h, z), gz = F.sample(x, y, z + h) - F.sample(x, y, z - h); const g = Math.hypot(gx, gy, gz) || 1, m = 2.4 - d; x += gx / g * m; y += gy / g * m; z += gz / g * m; } p[0] = x; p[1] = y; p[2] = z; return d; };
   let sureT = 9; const cut = (lo, hi, was) => { /* where between two heights does it change */ for (let i = 0; i < 2; i++) { const m = (lo + hi) / 2, v = Math.tan(m * Math.PI / 180) > sureT || sees(p[0], p[1], p[2], sunDir(def.az, m), Math.tan(m * Math.PI / 180)); if (v === was) lo = m; else hi = m; } return clamp((lo + hi) / 2 / DEG * 255, 0, 250); };
   // every second place first; one between them is only asked if those around it do not agree
-  const near = [0, 0, 0, 0, 0, 0, 0, 0]; for (let turn = 0; turn < 2; turn++) for (let k = 0; k < n[2]; k++) for (let j = 0; j < n[1]; j++) for (let i = 0; i < n[0]; i++) {
+  const near = [0, 0, 0, 0, 0, 0, 0, 0]; const end = Math.min(n[2], to + 1); for (let turn = 0; turn < 2; turn++) for (let k = from; k < end; k++) for (let j = 0; j < n[1]; j++) for (let i = 0; i < n[0]; i++) {
     const even = !(i & 1 || j & 1 || k & 1); if (even === !!turn) continue; const q = 4 * (i + X * j + XY * k);
     if (turn) { let c = 0, lo = 999, hi = -1, same = true; for (let z = k & ~1; z <= k + (k & 1); z += 2) for (let y = j & ~1; y <= j + (j & 1); y += 2) for (let x = i & ~1; x <= i + (i & 1); x += 2) { if (x >= n[0] || y >= n[1] || z >= n[2]) { same = false; continue; } const b = 4 * (x + X * y + XY * z), v = D[b]; if (D[b + 1] < 255) same = false; if (v === 255 && D[b + 3] === 1) same = false; lo = Math.min(lo, v); hi = Math.max(hi, v); c += v; near[0]++; } if (same && hi - lo < 9) { D[q] = (lo + hi) >> 1; D[q + 1] = D[q + 2] = 255; continue; } }
     const d = place(i, j, k); D[q] = D[q + 1] = D[q + 2] = 255; if (d < -90) { D[q + 3] = 1; continue; }
@@ -66,6 +77,6 @@ export function lightVolume(F, land, def, step = 2) {
     if (!(i & 1) && !(j & 1) && !(k & 1)) { if (d >= 59.5) { D[q + 3] = 250; continue; } let v = 0; for (const u of UPS) v += u[1] * sky(p[0], p[1], p[2], u); D[q + 3] = 255 * v / sum; }
   }
   // the sky was asked at every second place; fill in the ones between
-  for (const [a, w] of [[0, 1], [1, X], [2, XY]]) for (let k = 0; k < n[2]; k++) for (let j = 0; j < n[1]; j++) for (let i = 0; i < n[0]; i++) { const c = [i, j, k]; if (!(c[a] & 1)) continue; if (c.some((v, b) => b > a && v & 1)) continue; const q = 4 * (i + X * j + XY * k) + 3, u = D[q - 4 * w], v = c[a] + 1 < n[a] ? D[q + 4 * w] : u; D[q] = (u + v) >> 1; }
-  return { n, s, d: D };
+  for (const [a, w] of [[0, 1], [1, X], [2, XY]]) for (let k = from; k < end; k++) for (let j = 0; j < n[1]; j++) for (let i = 0; i < n[0]; i++) { const c = [i, j, k]; if (!(c[a] & 1)) continue; if (c.some((v, b) => b > a && v & 1)) continue; const q = 4 * (i + X * j + XY * k) + 3, u = D[q - 4 * w], v = c[a] + 1 < n[a] ? D[q + 4 * w] : u; D[q] = (u + v) >> 1; }
+  return { n, s, d: from || to < n[2] ? D.slice(4 * XY * from, 4 * XY * Math.min(to, n[2])) : D };
 }

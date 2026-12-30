@@ -59,17 +59,18 @@ export function createSketch(G) {
       const c = document.createElement('canvas'); c.width = W; c.height = H; const y = c.getContext('2d', { alpha: false }); y.imageSmoothingQuality = 'high'; y.translate(0, H); y.scale(1, -1); y.drawImage(big, 0, 0, W, H); await idle(); return { canvas: c, blob: await blobOf(c) };
     } catch (e) { console.warn('sketch', e); return null; } finally { busy = false; }
   }
-  const keyOf = z => G.level.id + '/' + z.id, wants = key => again.has(key) || !pages.has(key);
+  const keyOf = z => G.level.id + '/' + z.id, wants = key => (pages.listed?.(key) ?? true) && (again.has(key) || !pages.has(key));
   // Does the page show the room, or the wall and the doorway one stands before? Fifteen looks spread over the page: nine of them have to end inside the room, and not on the near side of it, where the walls of the way in still stand. Whoever is not in the room yet has to see deeper into it
   const E1 = new THREE.Vector3(), E2 = new THREE.Vector3(), E3 = new THREE.Vector3();
   function shows(L, eye, d) {
-    if (sure === L && G.time < sureT) return enough; sure = L; sureT = G.time + .25; const cam = gfx.camera, f = Math.tan(cam.fov * Math.PI / 360), far = d + L.rad, past = d - L.rad * (outside(L.z, eye.x, eye.y, eye.z) > 0 ? .5 : .8); let n = 0; cam.getWorldDirection(E1); E2.set(1, 0, 0).applyQuaternion(cam.quaternion); E3.set(0, 1, 0).applyQuaternion(cam.quaternion);
-    for (let i = 0; i < 15; i++) { V.copy(E1).addScaledVector(E2, (i % 5 - 2) * .31 * f * Math.min(cam.aspect, W / H)).addScaledVector(E3, (Math.floor(i / 5) - 1) * .55 * f).normalize(); const h = G.world.raycast(eye, V, far), t = h < 0 ? far : h; if (t > past && outside(L.z, eye.x + V.x * t, eye.y + V.y * t, eye.z + V.z * t) < 5) n++; } return enough = n >= 9;
+    if (sure === L && G.time < sureT) return enough; sure = L; sureT = G.time + .25; const Z = L.o?.seen ? { ...L.z, boxy: false, pos: [L.at.x, L.at.y, L.at.z], rad: L.o.seen, r: Math.max(...L.o.seen) } : L.z /* under an open sky the room is only a mark in the air: what stands there has a size of its own */, cam = gfx.camera, f = Math.tan(cam.fov * Math.PI / 360), far = d + L.rad, past = d - L.rad * (outside(Z, eye.x, eye.y, eye.z) > 0 ? .5 : .8); let n = 0; cam.getWorldDirection(E1); E2.set(1, 0, 0).applyQuaternion(cam.quaternion); E3.set(0, 1, 0).applyQuaternion(cam.quaternion);
+    for (let i = 0; i < 15; i++) { V.copy(E1).addScaledVector(E2, (i % 5 - 2) * .31 * f * Math.min(cam.aspect, W / H)).addScaledVector(E3, (Math.floor(i / 5) - 1) * .55 * f).normalize(); const h = G.world.raycast(eye, V, far), t = h < 0 ? far : h; if (t > past && outside(Z, eye.x + V.x * t, eye.y + V.y * t, eye.z + V.z * t) < 5) n++; } return enough = n >= (L.o?.seen ? 2 : 9);
   }
   const within = eye => { const w = G.level.warden?.pos, g = G.level.gate?.pos; return !w || !g || Math.hypot(eye.x - w[0], eye.y - w[1], eye.z - w[2]) < Math.hypot(g[0] - w[0], g[1] - w[1], g[2] - w[2]); };
   // What is being looked at: the great thing of a room that has no page yet. A warden's room waits until its gate has swung open, for the gate is no rock, and until one is through it: hangings and hedges stand round some of these rooms, and they are no rock either. She wakes a good way further in. The last room of a hollow is only ever seen on the way home, clock or no clock
   function seen() {
     const cam = gfx.camera, eye = cam.position; cam.getWorldDirection(V); const fx = V.x, fy = V.y, fz = V.z; for (const L of G.landmarks.live) {
+      if (L.o?.page === false) continue;
       const dx = L.at.x - eye.x, dy = L.at.y - eye.y, dz = L.at.z - eye.z, d = Math.hypot(dx, dy, dz); if (d < L.rad * NEAR || d > L.rad * FAR || !L.z?.name || L.z.role === 'warden' && (ajar < 1.5 || G.director.phase === 'gate' && !within(eye)) || G.director.phase === 'fall' && !G.director.calm && L.z.role !== 'exit' || (dx * fx + dy * fy + dz * fz) / d < CONE || !wants(keyOf(L.z))) continue;
       V.set(dx / d, dy / d, dz / d); const b = G.world.raycast(eye, V, d); if (b >= 0 && b < d - L.rad * .8 || !shows(L, eye, d)) continue; return L; } return null;
   }

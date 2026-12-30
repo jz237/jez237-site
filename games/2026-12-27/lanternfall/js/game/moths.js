@@ -1,5 +1,5 @@
 // Paper moths, five to nine, cut from old music. They dance round lamps and wells. Hold the ship still for two seconds in peace and up to three of them come and settle on the struts at the edge of the glass; in the night they mend a little while they sit.
-// They are gone at once when the ship moves or fires, or when something wakes, and none that is near is ever drawn over the ring, its numbers or the words. One draw. In the House they are white and make no sound.
+// They are gone at once when the ship moves or fires, or when something wakes, and none that is near is ever drawn over the ring, its numbers or the words. One draw. In the House they are white and make no sound; under the open sky they are white too, but their notes are still on them.
 // createMoths(G): load(level), update(dt), reset(); sitting: how many are on the ship; list: [{ pos, mode: 'dance' | 'come' | 'sit' | 'away', at }]
 import * as THREE from '../../vendor/three.module.min.js';
 import { clamp, damp, smooth, rng } from '../core/noise.js';
@@ -18,13 +18,13 @@ function shape() { // a wing is two sheets, fore and hind, each creased once; th
 }
 export function createMoths(G) {
   const gfx = G.gfx, geo = shape(), aP = new THREE.InstancedBufferAttribute(new Float32Array(MOST * 4), 4), aQ = new THREE.InstancedBufferAttribute(new Float32Array(MOST * 4), 4), aS = new THREE.InstancedBufferAttribute(new Float32Array(MOST * 4), 4); for (const a of [aP, aQ, aS]) a.setUsage(THREE.DynamicDrawUsage); geo.setAttribute('aP', aP); geo.setAttribute('aQ', aQ); geo.setAttribute('aS', aS); geo.instanceCount = 0;
-  const mat = gfx.gMaterial({ name: 'paper-moth', side: THREE.DoubleSide, defines: { HAS_COLOR: 1 }, attributes: 'in vec4 aP,aQ,aS;', varyings: 'vec4 vS', uniforms: { uWhite: 0 }, uniformsGLSL: 'uniform float uWhite;', vertexHead: 'vec3 qr(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}',
+  const mat = gfx.gMaterial({ name: 'paper-moth', side: THREE.DoubleSide, defines: { HAS_COLOR: 1 }, attributes: 'in vec4 aP,aQ,aS;', varyings: 'vec4 vS', uniforms: { uWhite: 0, uPale: 0 }, uniformsGLSL: 'uniform float uWhite,uPale;', vertexHead: 'vec3 qr(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}',
     // aS: how far the wings are up, seed, size of the tremble, brightness
     vertex: `{float s=color.r*2.-1.,w=abs(s)>.5?1.:0.;float a=aS.x-(color.g>.5&&color.g<1.5?.16:0.),r=abs(pos.x);if(w>0.){float bend=a+.22*r*sin(aS.x*2.);float ca=cos(bend),sa=sin(bend);nrm=normalize(vec3(-s*sa,ca,0.)+vec3(0.,0.,.25*sin(uv.y*6.28)));pos=vec3(s*r*ca-0.*pos.y,r*sa+pos.y,pos.z);}else nrm=color.b>.5?normalize(vec3(pos.x,pos.y,.0)+1e-4):vec3(0.,1.,0.);pos=qr(aQ,pos*aP.w)+aP.xyz;nrm=qr(aQ,nrm);vS=aS;}`,
     surface: `float wing=step(vCol.g,1.5),f=step(vCol.g,.5);vec2 q=vObj.xz;float n=vnoise(vec3(q*9.,vS.y*9.)),fib=vnoise(vec3(q*vec2(70.,24.),vS.y*5.));vec3 pap=mix(vec3(.58,.49,.34),vec3(.74,.67,.53),n)*(.90+.16*fib);
 float d=q.y*.8+q.x*.18*sign(q.x)+vS.y;float st=fract(d*1.9),ln=0.;if(st<.62){float g=fract(st/.62*5.);ln=smoothstep(.30,.12,abs(g-.5));vec2 no=vec2(floor(abs(q.x)*13.)+vS.y*37.,floor(d*1.9));float h=h13(vec3(no,vS.y*7.));vec2 c=vec2(fract(abs(q.x)*13.)-.5,(st/.62-.15-.7*fract(h*7.))*5.);float nt=step(.45,h)*smoothstep(.34,.24,length(c*vec2(1.,.75)));float stem=step(.45,h)*smoothstep(.10,.04,abs(c.x-.27))*step(0.,c.y)*step(c.y,2.2);ln=max(ln*.75,max(nt,stem));}
 float r=length((vUv-vec2(.62,.45))*vec2(1.,.8)),eye=f*smoothstep(.17,.15,r)*(1.-smoothstep(.10,.085,r)*.9),edge=smoothstep(.90,1.,vUv.x)+smoothstep(.06,.0,min(vUv.y,1.-vUv.y))*.6;
-vec3 ink=mix(vec3(.10,.075,.06),vec3(.45,.15,.07),step(.7,fract(vS.y*5.)));pap=mix(pap,ink,wing*ln*.92*(1.-uWhite));pap=mix(pap,vec3(.62,.24,.08),(eye*.9+edge*.35)*wing*(1.-uWhite*.92));if(wing<.5)pap*=vec3(.62,.50,.38)*mix(1.,1.5,uWhite);pap=mix(pap,vec3(.80,.80,.79),uWhite*.8);
+vec3 ink=mix(vec3(.10,.075,.06),vec3(.45,.15,.07),step(.7,fract(vS.y*5.)));pap=mix(pap,ink,wing*ln*.92*(1.-uWhite));pap=mix(pap,vec3(.62,.24,.08),(eye*.9+edge*.35)*wing*(1.-uWhite*.92));if(wing<.5)pap*=vec3(.62,.50,.38)*mix(1.,1.5,uWhite);pap=mix(pap,vec3(.80,.80,.79),uWhite*.8);if(uPale>0.){float g=wing*ln*(.55+.45*n);pap=mix(vec3(.86,.85,.82)*(.90+.14*fib),vec3(.13,.115,.11),g*.86)*mix(.80,1.,wing);pap=mix(pap,vec3(.40,.33,.28),(eye*.75+edge*.12)*wing);}
 s.albedo=pap;s.rough=.86;s.sss=.75;s.emissive=pap*vec3(1.,.72,.42)*.05*vS.w;s.normal=normalize(s.normal+(vec3(n,fib,vnoise(vec3(q*30.,3.)))-.5)*.25);` });
   const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.visible = false; gfx.gScene.add(mesh);
   const homes = [], list = []; let level = null, lookT = 0, quiet = false, lift = 0, mended = new Map(), told = 0, r = Math.random, k0 = 0; const cam = gfx.camera;
@@ -32,7 +32,7 @@ s.albedo=pap;s.rough=.86;s.sss=.75;s.emissive=pap*vec3(1.,.72,.42)*.05*vS.w;s.no
   const N = {
     list, get sitting() { let n = 0; for (const m of list) if (m.mode === 'sit') n++; return n; },
     load(l) {
-      N.reset(); if (l.spec.noMoths || G.mode === 'climb' || G.mode === 'title') return; level = l; r = rng((l.seed ^ 0x3107) >>> 0); mat.uniforms.uWhite.value = l.id === 'covered' ? 1 : 0;
+      N.reset(); if (l.spec.noMoths || G.mode === 'climb' || G.mode === 'title') return; level = l; r = rng((l.seed ^ 0x3107) >>> 0); mat.uniforms.uWhite.value = l.id === 'covered' ? 1 : 0; mat.uniforms.uPale.value = l.id === 'string' ? 1 : 0;
       for (const w of l.wells || []) homes.push({ p: V(...w.pos), r: Math.min(3.4, (w.r || 5) * .55), glow: 1 }); for (const id of l.spec.still || []) { const n = l.nodes[id]; if (n) homes.push({ p: V(...n.pos), r: 3.6, glow: .6 }); }
       const n = (5 + Math.floor(r() * 5)) * (gfx.quality === 'low' ? .5 : 1); for (let i = 0; i < Math.max(3, Math.round(n)); i++) list.push({ i, pos: V(0, -999, 0), was: V(), q: new THREE.Quaternion(), home: null, mode: 'dance', seed: r(), age: 9, t: 0, dur: 2, from: V(), wing: .4, flap: r() * 9, size: .30 + r() * .12, at: PERCH[i % PERCH.length], loc: V(), pace: .7 + r() * .6 }); mesh.visible = list.length > 0;
     },

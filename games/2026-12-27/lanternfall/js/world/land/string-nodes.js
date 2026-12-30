@@ -26,3 +26,17 @@ export const EDGES=[
 ['cache2','bridge',9,[[-212,8,110],[-164,12,72],[-104,20,58],[-60,34,34],[-26,42,20],[0,42,22]]],
 ['bridge','warden',11,[[0,42,22],[34,40,-12],[56,36,-44],[66,44,-94]],'gate'],
 ['warden','exit',9,[[66,44,-94],[62,34,-170],[50,32,-232],[34,30,-282],[0,26,-291]],'exit']];
+
+// The patch in the mended side: thin new wood, held by three pegs. n: into the hall
+const pn=[.37,0,-.929];
+export const PATCH={pos:[-83.8,-32,259],n:pn,w:12,h:13,thick:2.6,pegs:[[-4.3,4],[4.3,4],[0,-4.3]].map(([u,v])=>[-83.8+u*pn[2]+pn[0]*1.6,-32+v,259-u*pn[0]+pn[2]*1.6])};
+// Who stands here: [kind, x, y, z, from which step of the sun]. All of the old ones in the shade, in turn from place to place, so that however few are taken every place has its own. Those of the grove stand behind the first thirty firs, which low has too
+export const POSTS=[
+['mote',8,-30,-20,0],['drape',-222,-36,22,0],['shrike',-54,-24,-148,0],['mote',44,-5,-282,0],['cantor',20,20,34,0],['mote',-61,-13,186,0],
+['cantor',20,-40,108,0],['drape',-206,-34,148,0],['mote',-78,3.5,-76,0],['shrike',36,-6,-270,0],['mote',36,20,40,0],['cantor',-70,-20,190,0],
+['mote',24,-44,4,0],['hush',-214,-38,120,0],['shrike',-83,3,-62,0],['mote',56,-5,-290,0],['swell',52,16,-22,0],['mote',-49,-14,194,0],
+['cantor',30,-44,-70,0],['weaver',40,-42,-30,0],['drape',-208,-30,140,0],['mote',-49,2,-100,0],['mote',50,-36,160,0],['mote',-60,-44,20,0],
+['shrike',-94,-1,-30,0],['mote',4,-48,172,0],['mote',30,-50,60,0],['mote',-24,-26,-160,0],
+// the three of the open: each stands where one sees it from afar
+['heliotrope',-206,-4,142,0],['heliotrope',0,58,-291,2],['heliotrope',176,1,178,3],['fermata',60,64,20,0],['fermata',-120,60,-40,2],['cutpurse',-128,-20,-108,2],['cutpurse',150,-35,70,3]
+];

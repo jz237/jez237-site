@@ -263,7 +263,7 @@ export function create(kit) {
     gfx.updateVolume(lo, hi);
   }
   function unmake(s) {
-    if (!s.k || field !== w.field) return; const F = field, [lo, hi] = boxOf(s);
+    if (!s.k || field !== w.field) return; const F = field, [lo, hi] = boxOf(s); if (lo.some((v, i) => v > hi[i])) { s.k = 0; return; } /* it stands wholly outside the grid: nothing was put there */
     for (let k = lo[2]; k <= hi[2]; k++) for (let j = lo[1]; j <= hi[1]; j++) for (let i = lo[0], q = F.idx(i, j, k); i <= hi[0]; i++, q++) { const e = air.get(q); if (!e) continue; const d = F.d[q]; F.d[q] = d > e[1] ? Math.max(e[0], d) : d < e[1] ? Math.min(e[0], d) : e[0]; air.delete(q); }
     s.k = 0; for (const g of walls) for (const o of g.spires) if (o !== s && !o.dead && o.k) { const [l2, h2] = boxOf(o); if (l2.every((v, i) => v <= hi[i]) && h2.every((v, i) => v >= lo[i])) solid(o, o.len1); } gfx.updateVolume(lo, hi);
   }

@@ -138,6 +138,19 @@ const SLIDES = {
     B.line('M62 84.500V88M59 88H65', '#fff1c8', 1); B.disc(62, 81, 1.300, '#fff'); // the table in the small one
     B.line('M100 105L112 74', '#e4b23c', 3); B.line('M112 74L113.500 70', '#2a1b10', 2); B.poly([[8, 108], [24, 100], [27, 103], [11, 111]], '#b8c3d6'); B.disc(11, 107, 3.200, 'none', 'stroke="#d8483c" stroke-width="1.600"'); // pencil, scissors
     B.glow(28, 40, 12, '#5f86ff', .5); B.ship(28, 40, 1.100, '#ffc24a', '#fff4d8');
+  },
+  // Out of the crack, in the last sun: a cello as large as a country, the bridge with a heart in it, and the planet behind
+  string(B) {
+    B.rect(0, 0, 120, 150, B.down([0, '#0b0f2c'], [.28, '#2b2a55'], [.46, '#a2555a'], [.585, '#ffb565'], [.60, '#ffdd9a'], [1, '#ffdd9a'])); const r = rnd(29); for (let i = 0; i < 26; i++) B.disc(r() * 120, r() * 46, .3 + r() * .45, '#fff', `opacity="${n1(.3 + r() * .6)}"`); B.glow(6, 88, 58, '#ffd68a', .95, .6);
+    const ring = 'M44 41A39 9.500 -18 0 1 118.200 16.900A39 9.500 -18 0 1 44 41'; B.disc(81, 29, 20, B.across([0, '#ffe6bd'], [.45, '#c68a86'], [1, '#3a3060'])); for (const [y, w] of [[21, 18], [27, 20], [34, 19]]) B.line(`M${81 - w * .95} ${y + 5}Q81 ${y + 1} ${81 + w * .95} ${y - 6}`, '#ffd9a8', .7, 'opacity=".35"'); B.line(ring, '#ffe2b4', 1.300, 'opacity=".85"'); B.raw(`<g ${B.clip('M58 0H104V26L58 38z')}>`); B.disc(81, 29, 20, B.across([0, '#ffe6bd'], [.45, '#c68a86'], [1, '#3a3060'])); B.raw('</g>'); // the ring goes round behind it
+    B.fill('M0 91L10 84 22 86 30 80 41 87 58 88 74 84 88 88 101 82 120 87V104H0z', '#7a3a44'); B.fill('M0 96Q30 90 60 92T120 93V110H0z', '#b0685a', 'opacity=".9"'); // red stone and dust
+    B.fill('M-6 152C-8 126 14 100 38 96Q60 92 82 96C106 100 128 126 126 152z', B.down([0, '#ffb45c'], [.35, '#c4662b'], [1, '#4a1c10'])); B.line('M2 152C2 128 18 105 40 100Q60 96.500 80 100C102 105 118 128 118 152', '#3a130b', 1.200); for (let i = 0; i < 15; i++) { const x = 60 + (i - 7) * 2.800, X = 60 + (i - 7) * 15; B.line(`M${n1(x)} 98Q${n1((x + X) / 2 - 1)} 120 ${n1(X)} 152`, '#2c0f08', .5, 'opacity=".32"'); } // the wood, and its grain
+    for (const s of [-1, 1]) { const x = q => n1(60 + s * q); B.line(`M${x(33)} 119C${x(27)} 120 ${x(29)} 127 ${x(35)} 131S${x(45)} 141 ${x(38)} 144`, '#1c0805', 3.200); B.disc(+x(32), 121.500, 2.300, '#1c0805'); B.disc(+x(40), 142, 3, '#1c0805'); }
+    B.fill('M40 113L29 152H84L72 113z', '#2a0e0a', 'opacity=".5"'); // the shade of the bridge comes towards you
+    B.poly([[56.500, 60], [63.500, 60], [70, 99], [50, 99]], '#150c12'); B.line('M50.300 98L56.600 60', '#ffcf86', .8); B.fill('M54 60Q53 52 59 51.500Q65 51 64.500 56Q64 59 60.500 58.500', '#150c12'); // the board and the scroll at its end
+    const br = 'M37 115L40 103Q34 95 38 88Q43 80 52 79Q60 76.500 68 79Q77 80 82 88Q86 95 80 103L83 115H72Q70 107 60 107T48 115z', heart = 'M60 101C52 95 50.500 89.500 54.500 87.700Q58 86.500 60 90Q62 86.500 65.500 87.700C69.500 89.500 68 95 60 101z'; B.fill(br + heart, B.across([0, '#ffdf9a'], [.3, '#e2a055'], [1, '#6e3520']), 'fill-rule="evenodd"'); B.fill(heart, '#ffe9b8', 'opacity=".75"'); B.glow(60, 94, 15, '#ffd883', .95); B.line(br, '#fff0c8', .6, 'opacity=".7"'); B.fill('M42 97Q38 92 43 88.500Q47 92 45 98zM78 97Q82 92 77 88.500Q73 92 75 98z', '#8c4a36');
+    for (const [i, q, c] of [[-1.500, 3, '#ffd99a'], [-.5, 1, '#fff0cc'], [.5, 1, '#fff0cc'], [1.500, 3, '#ffd99a']]) { B.line(`M${n1(60 + i * 2)} 60L${n1(60 + i * 8)} 79.500L${n1(60 + i * 22)} 152`, c, .95 - Math.abs(i) * .12); }
+    B.poly([[66, 92], [120, 118], [120, 140], [60, 98]], '#ffd883', 'opacity=".16"'); B.ship(88, 106, 1.050, '#ffb54e', '#fff6de');
   }
 };
 // ---- the mornings of a night ----

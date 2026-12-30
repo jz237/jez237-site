@@ -1,0 +1,3 @@
+// Second natures of the burning glass (FROM GLASS TO GLASS) and of the silhouette (SHADOW PLAY), the last part of tempers.js. STUB that loads: package B5 owns this file.
+// They work from outside: kit.ext.burningglass and kit.ext.silhouette are the weapons (arms-night-glass.js, arms-night-shade.js), T.on(id) is true while the pilot has the second nature and has not put it to sleep. step runs every frame, clear between hollows and at a relight. What others should be able to ask goes into live.
+export function create(kit, T) { void kit; void T; return { step(dt) { void dt; }, clear() { }, live: {} }; }

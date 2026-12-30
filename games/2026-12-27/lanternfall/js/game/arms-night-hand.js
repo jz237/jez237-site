@@ -162,6 +162,11 @@ export function create(kit) {
         if (a.age < DARKT) for (const t of G.targets) if (soft(t) && t.pos.distanceToSquared(a.pos) < DARKR * DARKR) { A.copy(t.pos).addScaledVector(P.up, t.radius + .8); for (let i = 0; i < 3; i++) { const w = gfx.time * 2.4 + i * 2.1; B.copy(A).addScaledVector(P.right, Math.cos(w) * .5).addScaledVector(P.fwd, Math.sin(w) * .5); glow.put(GLOW.soft, B, B, .20, a.tint, .9 * out); } }
       }
     },
+    // THE OPEN STRING: a ball of rosin dust, and whoever is in it is in the shade
+    dust: {
+      go(a) { a.life = 8; if (a.t) a.pos.addScaledVector(a.dir, -1); else a.pos.addScaledVector(a.n, 2); G.open?.dust?.(a.pos, 9, 8); for (let i = 0; i < 10; i++) G.fx.smoke(A.copy(a.pos).addScaledVector(B.randomDirection(), 2.5), B.multiplyScalar(6), 4, 2.2, [.62, .40, .18]); },
+      step() { }
+    },
     // ORRERY: up on its rim and away, from one to the next
     roll: {
       go(a, t) { a.life = 6; a.vel.copy(a.dir).multiplyScalar(34); a.k = 0; a.next = 0; a.lit = 0; a.hp = a.seed * 6; if (t) ram(a, t); else { const d = a.vel.dot(a.n); a.vel.addScaledVector(a.n, -d * 1.1 + 4); a.pos.addScaledVector(a.n, 1.2); } snd('hand-wheel', { pos: a.pos, gain: 1 }); },

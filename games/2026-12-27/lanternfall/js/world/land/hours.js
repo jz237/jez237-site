@@ -1,10 +1,13 @@
-// The hours of the open ground. e: height of the sun in degrees. sunC: its strength. top belt rim rimS: the sky overhead, half way up, at the ground, at the ground under the sun. stars. dust: how thick the far air is. amb: how strongly the sky lights. expo: exposure. Between two of them everything is blended
+// The hours of the open ground. e: height of the sun in degrees. sunC: its strength. top belt rim rimS: the sky overhead, half way up, at the ground, at the ground under the sun. back: the belt of gold that stands opposite the sun.
+// shade: the light in a place the sun does not reach. globe: how brightly the ringed world shines. stars. dust: how thick the far air is. amb: how strongly the sky lights. expo: exposure. Between two of them everything is blended
 export const HOURS = [
-  { e: 24, sunC: [7.0, 5.0, 3.0], top: [.014, .040, .120], belt: [.060, .105, .22], rim: [.26, .24, .33], rimS: [.86, .56, .32], stars: .5, dust: .00024, amb: 1.0, expo: .95 },
-  { e: 14, sunC: [5.6, 3.3, 1.62], top: [.010, .020, .058], belt: [.085, .062, .135], rim: [.23, .135, .20], rimS: [.95, .44, .17], stars: 1, dust: .00036, amb: 1.25, expo: 1.0 },
-  { e: 5, sunC: [4.6, 1.65, .52], top: [.008, .012, .040], belt: [.075, .035, .085], rim: [.20, .075, .115], rimS: [1.15, .34, .08], stars: 1.2, dust: .00046, amb: 1.45, expo: 1.05 },
-  { e: 0, sunC: [1.2, .30, .10], top: [.006, .009, .032], belt: [.045, .024, .070], rim: [.13, .045, .085], rimS: [.70, .16, .05], stars: 1.4, dust: .00046, amb: 1.6, expo: 1.15 },
-  { e: -6, sunC: [.34, .46, .80], top: [.0035, .007, .020], belt: [.012, .020, .050], rim: [.030, .045, .085], rimS: [.075, .062, .095], stars: 1.6, dust: .00036, amb: 1.6, expo: 1.4 }
+  { e: 24, sunC: [7.6, 5.3, 2.9], top: [.012, .024, .085], belt: [.110, .068, .250], rim: [.195, .108, .230], rimS: [.95, .52, .24], back: [.80, .375, .175], shade: [.105, .150, .330], globe: 1.45, stars: .6, dust: .00030, amb: 1.0, expo: 1.0 },
+  { e: 20, sunC: [7.4, 4.7, 2.25], top: [.011, .021, .076], belt: [.115, .058, .250], rim: [.200, .088, .215], rimS: [1.0, .48, .19], back: [.92, .385, .165], shade: [.098, .140, .320], globe: 1.45, stars: .75, dust: .00034, amb: 1.0, expo: 1.0 },
+  { e: 15, sunC: [6.6, 3.7, 1.52], top: [.010, .018, .064], belt: [.120, .058, .230], rim: [.185, .083, .200], rimS: [1.08, .45, .15], back: [.92, .350, .150], shade: [.090, .125, .300], globe: 1.35, stars: .9, dust: .00038, amb: 1.05, expo: 1.0 },
+  { e: 9.6, sunC: [5.9, 2.65, .88], top: [.009, .015, .054], belt: [.125, .058, .200], rim: [.165, .080, .175], rimS: [1.20, .39, .10], back: [.86, .310, .140], shade: [.082, .108, .270], globe: 1.2, stars: 1.05, dust: .00042, amb: 1.1, expo: 1.0 },
+  { e: 4.5, sunC: [4.9, 1.55, .42], top: [.007, .011, .044], belt: [.100, .042, .165], rim: [.140, .058, .150], rimS: [1.25, .30, .065], back: [.62, .160, .150], shade: [.070, .088, .235], globe: .95, stars: 1.2, dust: .00046, amb: 1.15, expo: 1.05 },
+  { e: 0, sunC: [1.4, .32, .10], top: [.0055, .009, .036], belt: [.062, .030, .115], rim: [.098, .038, .110], rimS: [.78, .16, .06], back: [.27, .066, .115], shade: [.050, .064, .180], globe: .72, stars: 1.4, dust: .00046, amb: 1.25, expo: 1.1 },
+  { e: -6, sunC: [.40, .52, .86], top: [.0030, .0060, .020], belt: [.0105, .018, .050], rim: [.026, .038, .080], rimS: [.070, .050, .090], back: [.012, .020, .045], shade: [.018, .030, .072], globe: .52, stars: 1.7, dust: .00034, amb: 1.2, expo: 1.25 }
 ];
 const KEYS = Object.keys(HOURS[0]);
 export function hourAt(e, out = {}, H = HOURS) { let i = 0; while (i < H.length - 2 && e < H[i + 1].e) i++; const a = H[i], b = H[i + 1], t = Math.max(0, Math.min(1, (a.e - e) / (a.e - b.e))); for (const k of KEYS) out[k] = Array.isArray(a[k]) ? a[k].map((v, j) => v + (b[k][j] - v) * t) : a[k] + (b[k] - a[k]) * t; out.e = e; return out; }

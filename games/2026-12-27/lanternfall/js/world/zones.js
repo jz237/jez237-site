@@ -1,7 +1,7 @@
 // Rooms with a character: turns `rooms` and `tunnel` of a hollow's spec into zones, and says how much any point belongs to one. Worker safe, no three.js.
 import { rng, clamp, smooth } from '../core/noise.js';
 import { FORMS, SHAPES } from './forms.js';
-export const MAX_ZONES = 12;
+export const MAX_ZONES = 12, OPEN_ZONES = 13; // the second where there is a sky: rooms out there are names and marks, and no look of theirs goes into the rock. No more than 13: the lists of glow colours (gfx.roomGlow, uRoomA) have 14 places, the first for no room
 const add = (a, b) => a.map((v, i) => v + b[i]);
 // The size and the outline of a room, asked for by compileLevel while it lays the room out
 export const roomSize = (room, rad) => room?.rad ? room.rad.slice() : room?.shape ? SHAPES[room.shape]?.rad(rad) || rad : rad;
@@ -9,8 +9,8 @@ export const roomSize = (room, rad) => room?.rad ? room.rad.slice() : room?.shap
 export const roomAir = (room, pos, rad) => room && (room.shape || room.form) ? (SHAPES[room.shape || 'plain'] || SHAPES.plain).air(pos, rad) : null;
 const formOf = f => !f ? null : typeof f === 'string' ? { name: f } : f;
 export function compileZones(spec, nodes) {
-  const zones = [], rooms = spec.rooms || {};
-  for (const id in rooms) { const N = nodes[id], R = rooms[id]; if (!N || !R) continue; if (zones.length >= MAX_ZONES) { console.warn('rooms: only ' + MAX_ZONES + ' can have a character; left out: ' + id); break; }
+  const zones = [], rooms = spec.rooms || {}, most = spec.land ? OPEN_ZONES : MAX_ZONES;
+  for (const id in rooms) { const N = nodes[id], R = rooms[id]; if (!N || !R) continue; if (zones.length >= most) { console.warn('rooms: only ' + most + ' can have a character; left out: ' + id); break; }
     const f = formOf(R.form) || (R.shape ? { name: 'plain' } : null); if (f && !FORMS[f.name]) { console.warn('rooms: no form called ' + f.name); f.name = 'plain'; }
     // the machinery of a chime, a well or a gate needs clear space round the middle
     const court = N.role === 'chime' || N.role === 'well' ? 13 : Math.min(N.r > 34 ? 12 : 10, N.r * .42);

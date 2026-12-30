@@ -1,0 +1,8 @@
+// The stone country: what has fallen from the walls of the canyon, and the breath of the crater. STAND-IN for package B3: blocks of the layered stone where they would lie.
+// Bounds: x -342..-112, z -205..345, y -58..-10. G.places.stone: breath(k) the crater breathes out
+import { M, put, wood, Cut, stub, offer, hash, STONE, NONE } from './string-kit.js';
+export const stone = stub('string-stone', [1, 3000], (K, o) => {
+  const c = new Cut(); let n = 0; for (let i = 0; i < 400 && n < 44; i++) { const a = Math.floor(hash(i, 1) * (M.CANYON.length - 1)), t = hash(i, 2), p = M.CANYON[a], q = M.CANYON[a + 1], l = Math.hypot(q[0] - p[0], q[1] - p[1]), s = hash(i, 3) > .5 ? 1 : -1, off = s * (10.5 + 4 * hash(i, 4)), x = p[0] + (q[0] - p[0]) * t - (q[1] - p[1]) / l * off, z = p[1] + (q[1] - p[1]) * t + (q[0] - p[0]) / l * off, y = K.G.world.raycast({ x, y: -25, z }, { x: 0, y: -1, z: 0 }, 45); if (y < 26) continue; n++; const R = .9 + 2.6 * hash(i, 5) ** 3, Y = -25 - y + R * .25, w = hash(i, 6) * 6.28, P = [-1, 1].map(h => [0, 1, 2, 3, 4].map(k => { const b = w + k / 5 * 6.28318, r = R * (.75 + .5 * hash(i * 7 + k, h + 9)) * (h > 0 ? .8 : 1); return [x + Math.cos(b) * r, Y + h * R * (.45 + .2 * hash(i + k, h + 3)), z + Math.sin(b) * r]; }));
+    for (let k = 0; k < 5; k++) { const m = (k + 1) % 5; c.quad(P[0][k], P[1][k], P[1][m], P[0][m], [STONE, 0, 0, NONE]); if (k > 1) c.tri(P[1][0], P[1][k], P[1][k - 1], [STONE, 0, 0, NONE]); } if (R > 1.7) K.ball(x - K.at.x, Y - K.at.y, z - K.at.z, R * .8); }
+  if (c.i.length) put(K, c.build(), wood(K)); const A = { k: 0, breath(k) { A.k = k; } }, off = offer(K, o.use, A); return { dispose: off };
+});
