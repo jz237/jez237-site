@@ -169,5 +169,24 @@
       "imageSha256": "70d7b5c5c51d4cb7da8bf84117545dc55face07385b505f4d832b9bcc594a52e",
       "imageDHash": "338b3cb6b6ee6e3c"
     }
+  },
+  {
+    "id": "2026-12-30-retro-tech-ad-retro-ad-tap-to-pay-1928",
+    "title": "Retro Ad: Tap-to-Pay (1928)",
+    "tests": "; archive_slot=2026-12-30T00:20; concept=copper-wink-lunch-counter-tap-to-pay-lithograph; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: contactless payments — Copper Wink",
+    "prompt": "Make the finished artwork of one wide 1928 American electric streetcar advertising card, edge to edge, in original four-color stone-lithographic commercial illustration on warm ivory card stock. No wall, real streetcar interior, frame, mockup or hands holding the print. This is a fictional paid advertisement for a modern contactless charge system, translated into the physical form and everyday salesmanship of 1928. Not a poster about the past: it's an ad from that imagined year.\n\nAt left, big, very legible vermilion geometric capitals read exactly \"ONE TAP PAYS\". Below the headline the fictional brand reads \"COPPER WINK\", in heavy ink-black. Keep this tall lettering strongly anchored in the left third by a jade-green block and parallel cream pinstripes; no centered upper masthead. The right two thirds are one uninterrupted diagonal lunch-counter scene at the noon rush, built up from overlapping offset flats and fine lithographic crayon. In the near foreground a dark-skinned woman in a cobalt wool walking coat and ocher felt cloche touches a little octagonal brass charge token flat against a jade enamel contact plate set into the veined creamy marble counter. Let the position of her gloved fingers and the flat face of the token make the single touch unmistakeable. The plate has three short copper inlay arcs around a small translucent green confirmation jewel that glows, and a small domed bell at the back. The entire reader is plausibly made from cast metal and ceramic, with no screen, keypad, visible cards slot, phone, stylus, QR codes, or other contemporary props. A compact white enamel label alongside the plate reads exactly \"TAP HERE\". The cook, a broad older woman with rolled shirt sleeves and a clean apron, crosses the upper corner with a white plate of pie as the bell rings. Layer the background with upturned diner cups drying in a rack, a chrome napkin holder, ribbed milk glass pendants, round-backed stools receding almost in silhouette, and late sun through reeded glass. Rich specific materials but disciplined 1928 linework: angular facial planes, broad ink islands, delicate hatch lines in warm shadows, a hair of color misregistration, and modest edge wear. The reader and the gesture are the focal point; the bustle behind them is secondary. Palette of jade oxide, vermilion, midnight blue, and butter ocher over warm stock.\n\nSet a small but readable two-line selling point in the open cream area below the brand, exactly \"Touch your token to the plate.\" and \"The bell tells you it is paid.\" Include a small period-style dealer imprint \"Ask at your lunch counter.\" near the lower left. Lettering should be convincingly drawn and printed, not modern vector overlay. Use only this copy and the small plate label; do not add a price, date, or a real trademark. Dry joke, absolutely sincere salesmanship: the sandwich, the afternoon streetcar and the customer's account can all keep moving without a hunt for nickels.",
+    "image": "images/2026-12-30-retro-tech-ad-retro-ad-tap-to-pay-1928.jpg",
+    "thumb": "thumbs/2026-12-30-retro-tech-ad-retro-ad-tap-to-pay-1928.webp",
+    "color": "#9b7658",
+    "date": "2026-12-30",
+    "batch": "Daily Prompt",
+    "slot": "retro-tech-ad",
+    "model": "openai/gpt-image-2.6-flare",
+    "size": "1942x809",
+    "dedup": {
+      "conceptKey": "copper-wink-lunch-counter-tap-to-pay-lithograph",
+      "imageSha256": "5d49f03caeeae1d5e788efa1757ee2dc3169bd9ebc7f6f6b2f04310c55b05264",
+      "imageDHash": "c99b1971f3727272"
+    }
   }
 ]
