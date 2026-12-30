@@ -1,0 +1,14 @@
+// What lies about in the Hollow on the Table: glass-headed pins, shavings, tacks, clips. Same form as S in ../props-geo.js. Colours: [stone, worn edge, light]. Handed to the list of shapes when this file is read.
+import * as THREE from '../../../vendor/three.module.min.js';
+import { rng } from '../../core/noise.js'; import { Shape } from '../props-geo.js'; import { shapes } from '../deep/shapes.js';
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2, STEEL = [0, .95, 0], DARK = [0, .25, 0], LIGHT = [0, 0, 1], CURL = [0, .35, .035], RIM = [0, .1, .16];
+const turn = (s, prof, n, col) => s.lathe(prof, n, { ab: () => ({ c: col }) }), sub = (s, M, f) => { const o = new Shape(); f(o); return s.add(o, M); };
+const at = (x, y, z, rx = 0, ry = 0, rz = 0) => new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), V(1, 1, 1));
+Object.assign(shapes, {
+  // a steel pin pushed in aslant, and on it a drop of glass that glows. One in three stands with a small one beside it
+  glasspin(seed) { const s = new Shape(), r = rng(seed * 7), one = (x, z, L, k) => sub(s, at(x, 0, z, (r() - .5) * .5, 0, (r() - .5) * .5), o => { turn(o, [[.012, -.06], [.012, L - k * 1.6]], 6, STEEL); turn(o, [[.012, L - k * 1.9], [.030, L - k * 1.8], [.028, L - k * 1.5], [.012, L - k * 1.4]], 8, DARK); turn(o, seed % 3 === 1 ? [[0, L - k * 1.7], [k * .5, L - k * 1.5], [k * .62, L - k], [k * .5, L - k * .3], [k * .9, L], [k * .7, L + k * .22], [0, L + k * .28]] : [[0, L - k * 1.7], [k * .66, L - k * 1.4], [k, L - k * .7], [k * .66, L], [0, L + k * .28]], 12, LIGHT); }); one(0, 0, .84, .11); if (seed % 3 === 2) one(.16, .10, .52, .075); return s; },
+  // what a sharpener leaves: a curl of thin wood, wound out like a shell, with the paint along its rim
+  shaving(seed) { const s = new Shape(), r = rng(seed * 5), T = 1.6 + r() * 1.3, w = .16 + .08 * r(), lean = .5 + r() * .5; s.grid(22, 3, (u, v) => { const a = u * T * TAU, R = .10 + .19 * u + v * w * lean, j = 1 + .07 * Math.sin(a * 9) * v; return { p: V(Math.cos(a) * R * j + .10 * u, .01 + v * w * (1.1 - .4 * u) + .16 * u * (1 - v) + .02 * Math.sin(a * 5), Math.sin(a) * R * j), c: v > .8 ? RIM : CURL }; }); return s; },
+  tack() { const s = new Shape(); turn(s, [[.36, -.01], [.38, .03], [.30, .10], [.14, .15], [0, .165]], 18, [0, .8, 0]); return s; },
+  clip(seed) { const s = new Shape(), w = .11, P = [[-w, .02], [-w, .74], [w, .74], [w, -.10], [-w * .62, -.10], [-w * .62, .62], [w * .6, .62], [w * .6, .10]], q = []; P.forEach(([x, y], i) => { const n = P[i + 1]; q.push(V(x * 1.5, .03 + .012 * i, y - .35)); if (n && Math.abs(n[0] - x) > .05) { const m = (x + n[0]) / 2, o = y > .3 ? .10 : -.10; q.push(V(m * 1.5, .035 + .012 * i, y - .35 + o)); } }); s.tube(q, () => .017, 6, { ab: () => ({ c: seed % 2 ? STEEL : [0, .7, .06] }) }); return s; }
+});
