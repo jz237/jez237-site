@@ -14,14 +14,14 @@ if(over>uOpen.x*85.)discard;
 float gone=0.; if(uOpen.z>0.){float n=vfbm(vPos*.16)*.75+.25*vnoise(vPos*.9);gone=n-uOpen.z*1.25+.12;if(gone<0.)discard;}
 bool outer=!gl_FrontFacing; float grain=vfbm(q*vec3(.5,1.6,.5)),nv=sat(dot(s.normal,V));
 if(lip>.2){ // the cut edge: two sheets with the wave of the filling between them
- float fl=.5+.5*sin((q.x+q.z)*2.4)*sin((q.x-q.z)*2.4); s.albedo=mix(vec3(.60,.47,.30),vec3(.93,.82,.62),sat(lip*1.2)*(.75+.25*fl)); s.rough=.8; s.emissive=vec3(1.,.66,.28)*(lip>.8?1.7:.22*lip)*(1.-uOpen.x);
+ float fl=.5+.5*sin((q.x+q.z)*2.4)*sin((q.x-q.z)*2.4); s.albedo=mix(vec3(.60,.47,.30),vec3(.93,.82,.62),sat(lip*1.2)*(.75+.25*fl)); s.rough=.8; s.emissive=vec3(1.,.44,.10)*(lip>.8?mix(1.9,3.6,smoothstep(12.,58.,vDepth)):.30*lip)*(1.-uOpen.x); // from the door it is a line of light, near by a lit edge
 }else if(outer){ // bare card from outside: sheet upon sheet, each a little further in than the last
- float ly=fract(q.y/2.),k=smoothstep(.0,.16,ly)*smoothstep(1.,.90,ly); s.albedo=mix(vec3(.17,.105,.055),vec3(.47,.345,.205),k)*(.72+.5*grain); s.albedo*=.86+.28*vnoise(vec3(q.x*.5,floor(q.y/2.)*3.7,q.z*.5)); s.rough=.88; s.normal=normalize(s.normal+vec3(0.,(ly-.5)*.55*step(.01,k),0.)); s.emissive=s.albedo*.012;
+ float ly=fract(q.y/2.),k=smoothstep(.0,.16,ly)*smoothstep(1.,.90,ly); s.albedo=mix(vec3(.105,.058,.028),vec3(.335,.215,.110),k)*(.72+.5*grain); s.albedo*=.86+.28*vnoise(vec3(q.x*.5,floor(q.y/2.)*3.7,q.z*.5)); s.rough=.88; s.normal=normalize(s.normal+vec3(0.,(ly-.5)*.55*step(.01,k),0.)); s.emissive=s.albedo*.012;
 }else{ float w=vCut.z+(vfbm(q*.21)-.5)*.42,paint=smoothstep(.46,.54,w); float drip=vnoise(vec3(q.x*.42,1.,q.z*.42))*9.+vnoise(vec3(q.x*1.3,4.,q.z*1.3))*3.,front=mix(M.x+3.,M.y-14.,M.z)+drip*(1.-M.z),wash=smoothstep(front-.4,front+.4,q.y); wash=M.z>=1.?1.:M.z<=0.?0.:wash; float wet=M.z<1.&&M.z>0.?smoothstep(front+5.,front,q.y)*wash:0.;
- vec3 bare=vec3(.45,.335,.205)*(.78+.42*grain),col=uPaint[R]; float str=vfbm(vec3(q.x*.9,q.y*.16,q.z*.9)); col*=.74+.52*str; float pool=smoothstep(.4,-.4,q.y-mix(M.y,M.x,.34)-drip*.45)*paint; /* nobody has been here yet: a little paint has run together on its floor */ vec3 c=mix(bare,col,max(paint*wash,pool*.85));
+ vec3 bare=vec3(.36,.245,.132)*(.78+.42*grain),col=uPaint[R]; float str=vfbm(vec3(q.x*.9,q.y*.16,q.z*.9)); col*=.74+.52*str; float pool=smoothstep(.4,-.4,q.y-mix(M.y,M.x,.52)-drip*.45)*paint; /* nobody has been here yet: a little paint has run together on its floor */ vec3 c=mix(bare,col,max(paint*wash,pool*.85));
  float ln=q.y/4.,fr=fract(ln),flat_=smoothstep(.93,.99,abs(vNrm.y)); float groove=smoothstep(.16,.03,min(fr,1.-fr))*(1.-flat_),ledge=smoothstep(.10,.20,fr)*smoothstep(.42,.20,fr)*(1.-flat_);
- c*=1.-.62*groove; c+=c*ledge*.45; s.albedo=c; s.rough=mix(.82,.46,paint*wash*(.5+.5*wet)); s.normal=normalize(s.normal+vec3(0.,(ledge-groove)*.5,0.)); s.sss=.12; s.emissive=c*(.030+.030*paint*wash)+col*wet*.8;
- s.emissive+=mix(uPaint[R],vec3(1.,.8,.5),.4)*M.w*.55*sat(vCut.z);
+ c*=1.-.62*groove; c+=c*ledge*.45; s.albedo=c; s.rough=mix(.82,.46,paint*wash*(.5+.5*wet)); s.normal=normalize(s.normal+vec3(0.,(ledge-groove)*.5,0.)); s.sss=.12; s.emissive=c*(.030+.030*paint*wash)+col*wet*.8; { float dp=sat((M.x-q.y)/max(M.x-M.y,1.)); s.emissive+=uPaint[R]*paint*mix(.16,.95,smoothstep(16.,60.,vDepth))*(.18+dp*dp)*(1.-uOpen.x); } // every small room keeps a little light of its own on its floor: from far off eleven lit bowls
+ s.emissive+=mix(uPaint[R],vec3(1.,.30,.05),.7)*(M.w*.6+M.w*M.w*2.6)*sat(vCut.z+.25); // a comet has come down in here: the whole small room is a lamp for a moment
  for(int i=0;i<4;i++){vec4 b=uBlow[i];if(b.w<=0.)continue;float d=length(q-b.xyz)+(vnoise(q*.9)-.5)*3.;s.albedo*=1.-.8*smoothstep(9.,3.,d)*min(1.,b.w*4.);s.emissive+=vec3(1.,.55,.16)*smoothstep(9.*b.w+1.,0.,d)*b.w*b.w*14.;}
 }
 #ifdef ROOF
@@ -29,7 +29,7 @@ s.emissive+=vec3(1.,.72,.36)*smoothstep(3.2,.0,uOpen.x*85.-over)*step(uOpen.x,.9
 #endif
 if(gone>0.&&uOpen.z>0.)s.emissive+=vec3(1.,.70,.32)*smoothstep(.05,.0,gone)*1.2;` });
 // the light of the lamp in the dust over the table
-const coneMaterial = gfx => gfx.fxMaterial({ name: 'like-cone', uniforms: { uK: 1 }, uniformsGLSL: 'uniform float uK;', fragment: /* glsl */`float h=sat((vPos.y+59.)/66.),f=pow(abs(dot(vNrm,V)),2.2); float n=.6+.55*vfbm(vec3(vPos.xz*.07,vPos.y*.03-uTime*.05)); c.rgb=vec3(1.,.66,.30)*.13*uK*f*n*(.18+.82*h*h)*smoothstep(0.,.10,h)*soft(9.)*smoothstep(6.,34.,vDepth);` });
+const coneMaterial = gfx => gfx.fxMaterial({ name: 'like-cone', uniforms: { uK: 1 }, uniformsGLSL: 'uniform float uK;', fragment: /* glsl */`float h=sat((vPos.y+59.)/84.),fr=abs(dot(vNrm,V)),f=pow(fr,1.7)+.55*smoothstep(.0,.16,fr)*smoothstep(.42,.14,fr); float n=.6+.55*vfbm(vec3(vPos.xz*.07,vPos.y*.03-uTime*.05)); c.rgb=vec3(1.,.64,.27)*.30*uK*f*n*(.03+.97*h*sqrt(h))*smoothstep(0.,.10,h)*soft(9.)*smoothstep(6.,34.,vDepth);` });
 export function createLook(G, L) {
   const gfx = G.gfx; let level = null, on = false, S = null, token = 0, solid = null, turnT = 0; const trail = [], blows = Array.from({ length: 4 }, () => V()), heat = [0, 0, 0, 0]; let blowI = 0, burnI = 0;
   L.rooms = []; L.roof = 0; L.turn = null; L.pins = 3; L.cups = new Set(); L.pop = new Map(); L.goal = null; L.fold = 0; L.bells = [null, null, null];
@@ -38,12 +38,12 @@ export function createLook(G, L) {
   // a dry mark on the wood of the table
   L.scorch = (x, z, r = 1.6) => { if (S) S.table.material.uniforms.uBurn.value[burnI++ % 6].set(x, z, r, 1); };
   L.hole = (x, z, r) => { if (S) S.sheet.material.uniforms.uHole.value.set(x, z, r, 1); };
-  L.lit = i => { const r = L.rooms[i]; if (r) r.flash = 1; };
+  L.lit = (i, k = 1) => { const r = L.rooms[i]; if (r) r.flash = Math.max(r.flash, k * (G.save.settings.reducedFlash ? .5 : 1)); };
   const mesh = (g, m, scene = gfx.gScene) => { const o = new THREE.Mesh(g, m); o.matrixAutoUpdate = false; o.userData.keep = true; scene.add(o); return o; };
   function make() {
     const u = { uRoom: { value: Array.from({ length: ROOMS }, () => new THREE.Vector4()) }, uBlow: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) }, uPaint: { value: Array.from({ length: ROOMS }, () => V(.42, .31, .19)) }, uOpen: { value: V(0, 1.6, 0) } };
     const none = new THREE.BufferGeometry(); for (const [k, n] of [['position', 3], ['normal', 3], ['uv', 2], ['color', 3], ['aCut', 4]]) none.setAttribute(k, new THREE.BufferAttribute(new Float32Array(3 * n), n)); // stands in until the small hollow is cut, so that the shaders are ready before the flight
-    const low = gfx.quality === 'low', pins = createPins(gfx, low ? 24 : 48), few = createFew(gfx), cone = new THREE.CylinderGeometry(5, 31, 66, 40, 1, true).translate(0, -26, 0);
+    const low = gfx.quality === 'low', pins = createPins(gfx, low ? 24 : 48), few = createFew(gfx), cone = new THREE.CylinderGeometry(2.2, 31, 84, 40, 1, true).translate(0, -17, 0);
     S = { u, none, pins, few, body: mesh(none, modelMaterial(gfx, u, false)), roof: mesh(none, modelMaterial(gfx, u, true)), table: mesh(tableGeometry([]), tableMaterial(gfx)), sheet: mesh(sheetGeometry(), sheetMaterial(gfx)), cone: mesh(cone, coneMaterial(gfx), gfx.fScene), toys: null, geo: null }; S.cone.renderOrder = 4; S.roof.visible = false; gfx.gScene.add(pins.mesh, few.mesh);
   }
   function drop() {
@@ -73,7 +73,7 @@ export function createLook(G, L) {
       for (const r of L.rooms) { if (r.i >= ROOMS) break; if (r.been && r.wash < 1) r.wash = Math.min(1, r.wash + dt / 1.3); r.flash = Math.max(0, r.flash - dt * 1.7); u.uRoom.value[r.i].set(r.cut, r.floor, r.wash, r.flash); }
       for (let i = 0; i < 4; i++) if (heat[i] > 0) { heat[i] = Math.max(.001, heat[i] - dt * .9); u.uBlow.value[i].w = Math.max(.12, heat[i]); }
       const burn = S.table.material.uniforms.uBurn.value; for (const b of burn) if (b.w > .02) b.w = Math.max(.02, b.w - dt * .8);
-      if (near < 110 && !L.turn) gfx.addLight(A.set(3, -20, 5), GLOWS, 520, 46); u.uOpen.value.x = L.roof; S.roof.visible = L.roof > .001; const T = L.turn, k = T ? T.k : L.scale; L.draw(S.body, k, T ? T.at : L.pos); L.draw(S.roof, k, T ? T.at : L.pos); u.uOpen.value.y = T ? .25 : 1.6; u.uOpen.value.z = T?.gone || 0; const hid = !!T; if (S.toys) S.toys.visible = !hid; S.table.visible = S.sheet.visible = S.cone.visible = !hid; S.few.mesh.visible = !hid; if (hid) { S.pins.mesh.visible = false; return; }
+      if (near < 110 && !L.turn) gfx.addLight(A.set(3, -22, 5), GLOWS, 600, 46); u.uOpen.value.x = L.roof; S.roof.visible = L.roof > .001; const T = L.turn, k = T ? T.k : L.scale; L.draw(S.body, k, T ? T.at : L.pos); L.draw(S.roof, k, T ? T.at : L.pos); u.uOpen.value.y = T ? .25 : 1.6; u.uOpen.value.z = T?.gone || 0; const hid = !!T; if (S.toys) S.toys.visible = !hid; S.table.visible = S.sheet.visible = S.cone.visible = !hid; S.few.mesh.visible = !hid; if (hid) { S.pins.mesh.visible = false; return; }
       // ---- the shadow of something very large with a lamp
       A.copy(P.pos).sub(L.pos); const h = clamp((P.pos.y + 45) / 62), d = Math.hypot(A.x, A.z), m = d * 1.0 > 15 ? 15 / d : 1; D.set(0, 0, -1).applyQuaternion(P.quat); const f = Math.hypot(D.x, D.z) || 1, U = S.sheet.material.uniforms; U.uG.value.set(A.x * m, A.z * m, 1.55 - .45 * h, .45 + 2.6 * h * h); U.uFw.value.set(D.x / f, D.z / f, 0, damp(U.uFw.value.w, G.rooms?.here?.id === 'table' || near < 75 ? 1 : 0, 2, dt)); if (U.uHole.value.z > 0) U.uHole.value.w = Math.max(.10, U.uHole.value.w - dt * .12);
       // ---- the pins

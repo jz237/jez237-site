@@ -12,7 +12,7 @@ const READ = UNI + /* glsl */`
 const vec3 LUMA=vec3(.30,.59,.11);
 vec4 paintMem(vec3 p){vec3 u=clamp((p-uVolO)/uGiS-.5,vec3(0.),uGiN-1.);float y=floor(u.y);return mix(texture(tPaint,giUV(u.xz,y)),texture(tPaint,giUV(u.xz,min(y+1.,uGiN.y-1.))),u.y-y);}
 vec3 inkTone(float L){return mix(vec3(.94,.97,1.06),vec3(1.,.985,.95),smoothstep(.10,.30,L));}
-vec3 inkOf(vec3 al){float L=dot(al,LUMA);return inkTone(L)*mix(.012+.22*L,.20+.62*L,smoothstep(.10,.30,L));}
+vec3 inkOf(vec3 al){float L=dot(al,LUMA);L-=min(.25*sat(al.b-max(al.r,al.g))+.18*sat(al.g-max(al.r,al.b)),L*.4)/* blue and green paper are a darker wash, as the eye sees them */;return inkTone(L)*mix(.012+.22*L,.20+.62*L,smoothstep(.10,.30,L));}
 // which of the three colours a surface wears: red, blue, yellow. Green needs the last two, violet the first two
 float backOf(vec3 al){float mx=max(al.r,max(al.g,al.b)),mn=min(al.r,min(al.g,al.b));vec3 h=(al-mn)/max(mx-mn,1e-3);float ch=smoothstep(.12,.45,(mx-mn)/max(mx,1e-3)),gr=sat(h.g-max(h.r,h.b))*.5;vec3 w=vec3(sat(h.r-h.g),h.b*(1.-.5*h.r)+gr,min(h.r,h.g)+gr);w/=w.r+w.g+w.b+1e-3;return max(dot(w,uBack)*ch,uBack.r*uBack.g*uBack.b);}
 `;
@@ -21,9 +21,9 @@ const light = () => put(PASS.LIGHT, [['in vec2 vUv;', READ + 'in vec2 vUv;'],
   ['vec3 al=a.rgb*a.rgb;', /* glsl */`vec3 al=a.rgb*a.rgb,front=vec3(0.);float far2=step(2.2,dist),pa=1.,Lt=dot(al,LUMA);
  if(far2>.5){float n1=vnoise(P*.55),n2=vnoise(P*1.9+3.),wob=(n1-.5)*2.6,g=n1*.60+n2*.40;if(uHearN.z>.5){wob+=(vnoise(P*2.3)-.5)*.9;g=g*.85+vnoise(P*7.)*.15;}
   vec4 pm=paintMem(P);vec3 hue=pm.rgb;pa=smoothstep(g*.55,g*.55+.16,pm.a);
-  for(int i=0;i<${SHARP};i++){if(float(i)>=uHearN.x)break;float d=distance(P,uHear[i].xyz)-uHear[i].w+wob;pa=max(pa,smoothstep(.5,-.5,d)*smoothstep(g*.8,g*.8+.2,uHearC[i].a));front+=uHearC[i].rgb*(exp(-d*d*1.3)+.35*step(d,0.)*exp(d*.45));}
+  for(int i=0;i<${SHARP};i++){if(float(i)>=uHearN.x)break;float d=distance(P,uHear[i].xyz)-uHear[i].w+wob;pa=max(pa,smoothstep(.5,-.5,d)*smoothstep(g*.8,g*.8+.2,uHearC[i].a));front+=uHearC[i].rgb*(exp(-d*d*1.3)+.35*step(d,0.)*exp(min(d,0.)*.45));}
   for(int i=0;i<${SEEN};i++){if(float(i)>=uHearN.y)break;pa=max(pa,smoothstep(uSeen[i].w,uSeen[i].w*.8,distance(P,uSeen[i].xyz)));}
-  float wet=pa*(1.-pa)*4.;pa=max(pa,backOf(al));front*=.16+.85*max(al.r,max(al.g,al.b));al=mix(inkOf(al),al,pa);al*=mix(vec3(1.),hue*.55/max(dot(hue,LUMA),.12),wet*.45)*(1.-.30*wet);}`] /* the edge of the paint is wet: darker, and in the colour of the sound */,
+  float pb=backOf(al),wet=pa*(1.-pa)*4.*(1.-pb);pa=max(pa,pb);front*=.16+.85*max(al.r,max(al.g,al.b));al=mix(inkOf(al),al,pa);al*=mix(vec3(1.),hue*.55/max(dot(hue,LUMA),.12),wet*.45)*(1.-.30*wet);}`] /* the edge of the paint is wet: darker, and in the colour of the sound, but dry where the colour is back for good. min(d,0.): exp of a far distance is infinite, and that times nothing is white */,
   // light on what is not painted is grey too, unless it burns
   ['o0=vec4(min(col,vec3(200.)),1.);}', /* glsl */`if(far2>.5){float own=max(c.r,max(c.g,c.b));col=mix(inkTone(Lt)*dot(col,LUMA),col,max(pa,smoothstep(1.2,1.6,own)));col+=front+vec3(.95,.98,1.05)*(1.-pa)*.016*pow(1.-nv,2.5);}o0=vec4(min(col,vec3(200.)),1.);}`]]);
 const mist = () => put(PASS.VOL, [['in vec2 vUv;', READ + 'in vec2 vUv;'], ['o0=vec4(min(S,vec3(60.)),T);}', /* glsl */`float air=max(dot(uBack,vec3(.3334)),max(paintMem(uEye+rd*min(mx*.5,7.)).a,paintMem(uEye+rd*min(mx*.8,26.)).a));S=mix(vec3(dot(S,LUMA)),S,max(.12,max(smoothstep(.15,.6,air),smoothstep(.5,1.2,max(S.r,max(S.g,S.b))))));o0=vec4(min(S,vec3(60.)),T);}`]]);

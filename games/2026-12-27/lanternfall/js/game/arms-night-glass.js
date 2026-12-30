@@ -26,29 +26,32 @@ export const relics = {
     [ico(.10, 1), MIX.glow, [0, 0, -.88]], ...around(3, a => { const q = new THREE.Quaternion().setFromUnitVectors(Y, new THREE.Vector3(Math.cos(a + .5) * .46, Math.sin(a + .5) * .46, .86).normalize()), e = new THREE.Euler().setFromQuaternion(q); return [cyl(.010, .010, .98, 5), MIX.glow, [Math.cos(a + .5) * .23, Math.sin(a + .5) * .23, -.45], [e.x, e.y, e.z]]; })])
 };
 
-// Everything of glass and light in one draw: kind 0 the pane (what is behind it, seen larger), 1 the cone from the rim to the point, 2 one thin ray from the light to the rim
+// Everything of glass and light in one draw: kind 0 the pane (what is behind it, seen larger), 1 the cone from the rim to the point, 2 one thin ray from the light to the rim, 3 the point: white, in a ring of shade, as a lens really makes it (it takes the light from round about), so that it stands out of a pale wall as well as a dark one
 function panes(kit) {
   const P = [], I = [], uv = [], add = (n, m, f) => { const o = P.length / 3; for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { P.push(...f(i / n, j / m)); uv.push(i / n, j / m); } for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const q = o + j * (n + 1) + i; I.push(q, q + 1, q + n + 2, q, q + n + 2, q + n + 1); } };
-  add(40, 5, (a, r) => [Math.cos(a * TAU) * r, Math.sin(a * TAU) * r, 0]); add(36, 6, (a, r) => [Math.cos(a * TAU), Math.sin(a * TAU), 1 + r * .99]); add(1, 10, (a, r) => [a * 2 - 1, r, 3]);
+  add(40, 5, (a, r) => [Math.cos(a * TAU) * r, Math.sin(a * TAU) * r, 0]); add(36, 6, (a, r) => [Math.cos(a * TAU), Math.sin(a * TAU), 1 + r * .99]); add(1, 10, (a, r) => [a * 2 - 1, r, 3]); add(28, 4, (a, r) => [Math.cos(a * TAU) * r, Math.sin(a * TAU) * r, 4]);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(P.length), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(I);
   const mat = kit.gfx.fxMaterial({
     name: 'burning-glass', ink: .5, attributes: 'in vec4 iA,iB,iC,iD;', varyings: 'vec4 vL;vec4 vC;vec4 vD;vec4 vS;', head: kit.HEAD,
-    vertex: /* glsl */`float z=position.z;int part=z<.5?0:z<2.5?1:2,K=int(iB.w+.5);vL=vec4(position.xy,z,0.);vC=iC;vD=iD;vS=vec4(0.);
+    vertex: /* glsl */`float z=position.z;int part=z<.5?0:z<2.5?1:z<3.5?2:3,K=int(iB.w+.5);vL=vec4(position.xy,z,0.);vC=iC;vD=iD;vS=vec4(0.);
 if(part!=K){pos=vec3(0.,-9e4,0.);}
 else if(K==0){vec3 n=iB.xyz,u=normalize(cross(n,abs(n.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))),v=cross(n,u);float r2=dot(position.xy,position.xy);pos=iA.xyz+(u*position.x+v*position.y)*iA.w;nrm=normalize(n+(u*position.x+v*position.y)*.55);vec4 q=projectionMatrix*viewMatrix*vec4(iA.xyz,1.);vS=vec4(q.xy/max(q.w,.01)*.5+.5,iA.w/max(distance(uEye,iA.xyz),.1),step(.05,q.w));}
 else if(K==1){vec3 d=iB.xyz-iA.xyz;float L=length(d);d/=max(L,1e-3);vec3 u=normalize(cross(d,abs(d.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))),v=cross(d,u);float r=(z-1.)/.99;vec3 o=(u*position.x+v*position.y);pos=iA.xyz+d*L*r+o*iA.w*mix(1.,.05,r);nrm=normalize(o+d*iA.w/max(L,.1));vL=vec4(position.xy,r,L);}
+else if(K==3){vec3 e=normalize(uEye-iA.xyz),u=normalize(cross(e,vec3(0.,1.,.01))),v=cross(e,u);pos=iA.xyz+(u*position.x+v*position.y)*iA.w;nrm=e;vL=vec4(position.xy,4.,0.);}
 else{vec3 d=iB.xyz-iA.xyz,p=iA.xyz+d*position.y,e=uEye-p;vec3 sd=normalize(cross(d,e)+1e-5);float hw=max(iA.w,length(e)*.0016);pos=p+sd*position.x*hw;nrm=normalize(e);vL=vec4(position.x,position.y,3.,length(d));}`,
-    fragment: /* glsl */`int K=vL.z>2.5?2:vD.w>.5?1:0;float k=vC.a,near=smoothstep(.25,1.2,vDepth);vec3 C=vC.rgb;
+    fragment: /* glsl */`int K=vL.z>3.5?3:vL.z>2.5?2:vD.w>.5?1:0;float k=vC.a,near=smoothstep(.25,1.2,vDepth);vec3 C=vC.rgb;
 if(K==0){ // a lens: larger inside, squeezed and coloured at the rim, a sheen that slides over it, and light standing in it when it burns
  float r=length(vL.xy),hot=vD.x,fl=vD.y;vec2 cs=vS.xy,o=suv-cs;float w=mix(1.,mix(.52,1.18,pow(r,5.)),vS.w);vec3 b=vec3(sceneAt(cs+o*(w-.016*r*r)).r,sceneAt(cs+o*w).g,sceneAt(cs+o*(w+.018*r*r)).b);
  vec3 n=normalize(vNrm);float nv=abs(dot(n,V)),fr=pow(1.-nv,3.);vec3 env=giAt(vPos+reflect(-V,n)*6.);float edge=smoothstep(.80,.985,r);float bow=exp(-pow((r-.93)/.045,2.));vec3 sp=hue(atan(vL.y,vL.x)/6.2832+uTime*.03)*.5+.5;
  float arc=smoothstep(.035,0.,abs(length(vL.xy-vec2(.16,-.20))-.78))*smoothstep(.1,.7,vL.y-vL.x*.6);float ca=pow(1.-abs(2.*vnoise(vec3(vL.xy*3.4,uTime*.35))-1.),7.);
- c.rgb=b*mix(vec3(.985,.99,.97),C,.16*edge)+env*(.10+1.1*fr)*.7+(sp*bow*.16+C*edge*.10+vec3(1.)*arc*.16)*(1.+1.4*hot)+C*(hot*(.02+.12*ca*(1.-r))+fl*(.05+.9*edge));c.a=1.;c*=smoothstep(1.,.985,r)*k*near;rimInk=0.;}
+ float dim=mix(.90,.34,smoothstep(.62,.99,r))-.16*hot*smoothstep(.25,.8,r);c.rgb=b*dim*mix(vec3(.985,.99,.97),C,.30*edge)+env*(.10+1.1*fr)*.7+(sp*bow*.16+C*edge*.10+vec3(1.)*arc*.16)*(1.+1.4*hot)+C*(hot*(.02+.12*ca*(1.-r))+fl*(.05+.9*edge));c.a=1.;c*=smoothstep(1.,.985,r)*k*near;rimInk=0.;}
 else if(K==1){float r=vL.z,n=vnoise(vec3(vPos*1.3-vec3(0.,uTime*.5,0.))),fr=1.-abs(dot(normalize(vNrm),V));float st=pow(.5+.5*sin(atan(vL.y,vL.x)*9.+uTime*.6+r*2.),5.);
- c.rgb=mix(C,vec3(1.),.30)*(.050+.24*r*r+.26*pow(fr,2.)*(.35+r))*(.45+.9*n+.7*st)*k*(1.+4.*pow(r,7.));c*=near*soft(.7)*smoothstep(1.,4.,vDepth);rimInk*=.12;}
+ c.rgb=mix(C,vec3(1.),.30)*(.050+.24*r*r+.26*pow(fr,2.)*(.35+r))*(.45+.9*n+.7*st)*k*(1.+4.*pow(r,7.));c.a=sat(.62*pow(fr,2.2)*(.4+.6*r)*(.6+.8*n))*k*.62;c*=near*soft(.7)*smoothstep(1.,4.,vDepth);rimInk*=.12;}
+else if(K==3){float r=length(vL.xy),an=atan(vL.y,vL.x);float sh=smoothstep(1.,.30,r)*smoothstep(.02,.20,r);c.a=sat(sh*.80)*k;if(vD.y>.5){ // the same, round the hoop: a dark band with a bright thread in it, so that the glass is found on any ground
+ c.a=.66*smoothstep(1.,.90,r)*smoothstep(.61,.67,r)*k;c.rgb=C*C*(3.2+2.4*vD.x)*(exp(-pow((r-.80)/.022,2.))+.35*exp(-pow((r-.80)/.07,2.)))*k;}else c.rgb=(vec3(1.,.96,.84)*7.*exp(-r*r*260.)+C*2.4*exp(-r*r*42.)+C*.9*exp(-pow((r-.30)/.030,2.))*(.6+.4*sin(an*7.+uTime*3.)))*k;rimInk=0.;}
 else{float y=abs(vL.x),t=vL.y;c.rgb=mix(C,vec3(1.),.45)*(exp(-y*y*9.)*.9+.18*(1.-y))*k*smoothstep(0.,.18,t)*(.75+.35*sin(t*vL.w*1.6-uTime*9.))*smoothstep(1.2,4.,vDepth)*soft(.2);rimInk*=.5;}
-if(K>0)c.rgb*=exp(-vDepth*uFogD*.45);`
-  }), p = kit.pool(new kit.Pool(kit.G, g, mat, 26, [['iA', 4], ['iB', 4], ['iC', 4], ['iD', 4]], kit.gfx.fScene, 5));
+if(K>0&&K<3)c.rgb*=exp(-vDepth*uFogD*.45);`
+  }), p = kit.pool(new kit.Pool(kit.G, g, mat, 32, [['iA', 4], ['iB', 4], ['iC', 4], ['iD', 4]], kit.gfx.fScene, 5));
   // kind 0: a middle, b normal. 1: a middle of the rim, b the point. 2: a light, b a place on the rim
   p.put = (kind, a, b, r, c, k, heat = 0, flash = 0) => { if (p.n >= p.cap) return; const i = p.n++ * 4, [q, e, f, g2] = p.d; q[i] = a.x; q[i + 1] = a.y; q[i + 2] = a.z; q[i + 3] = r; e[i] = b.x; e[i + 1] = b.y; e[i + 2] = b.z; e[i + 3] = kind; f[i] = c.r; f[i + 1] = c.g; f[i + 2] = c.b; f[i + 3] = k; g2[i] = heat; g2[i + 1] = flash; g2[i + 2] = 0; g2[i + 3] = kind; }; return p;
 }
@@ -112,9 +115,9 @@ export function create(kit) {
     spark(GLOW.star, b.pos, LC, 1.5, .10, .8); if (!L.rang) { L.rang = true; snd('glass-turn', { pos: L.pos, gain: .8, rate: 1.7 }); spark(GLOW.ring, L.pos, LC, 3.4, .45, 1); }
   }
   function draw(L, k, hot, spin) {
-    const calm = kit.calm(), r = R * (.25 + .75 * k); Q.setFromUnitVectors(Z, L.n); Q2.setFromAxisAngle(Z, L.spin + spin); Q.multiply(Q2); mHoop.put(L.pos, Q, r, LC, (.5 + 1.1 * hot + L.flash * .8 * calm) * k); pane.put(0, L.pos, L.n, r, LC, k, hot, L.flash * calm); gfx.addLight(L.pos, WARM, (10 + 16 * hot) * k, 13);
+    const calm = kit.calm(), r = R * (.25 + .75 * k); Q.setFromUnitVectors(Z, L.n); Q2.setFromAxisAngle(Z, L.spin + spin); Q.multiply(Q2); mHoop.put(L.pos, Q, r, LC, (.5 + 1.1 * hot + L.flash * .8 * calm) * k); pane.put(3, L.pos, L.pos, r * 1.72, LC, k, hot, 1); pane.put(0, L.pos, L.n, r, LC, k, hot, L.flash * calm); gfx.addLight(L.pos, WARM, (10 + 16 * hot) * k, 13);
     if (hot < .02) return; pane.put(1, L.pos, L.at, r * .97, LC, hot * k * 1.6); U.crossVectors(L.way, Math.abs(L.way.y) < .9 ? Y : X).normalize(); U2.crossVectors(L.way, U); for (let i = 0; i < 3; i++) { const a = i * TAU / 3 + .5 + L.spin, s = Math.sin(a) * r * .95, c = Math.cos(a) * r * .95; M.copy(L.pos).addScaledVector(U, c).addScaledVector(U2, s); if (L.kind === 1) A.copy(L.src).addScaledVector(U, c).addScaledVector(U2, s); else A.copy(L.src); pane.put(2, A, M, .045, LC, 1.5 * hot * k); pane.put(2, L.at, M, .045, LC, 2.6 * hot * k); }
-    const f = .88 + .12 * Math.sin(gfx.time * 31 + L.spin); B.copy(L.at).addScaledVector(L.way, -(L.front || 1)); glow.put(GLOW.soft, B, B, 4.0, HALO, 5.0 * hot * k * f); glow.put(GLOW.soft, B, B, 1.0, WARM, 6.0 * hot * k * f); glow.put(GLOW.star, B, B, 4.6, FIRE, 3.0 * hot * k * f * (calm < 1 ? .5 : 1), 0, .3); A.copy(L.at).addScaledVector(L.way, -.8); gfx.addLight(A, WARM, 62 * hot * k * f, 17, true);
+    const f = .88 + .12 * Math.sin(gfx.time * 31 + L.spin); B.copy(L.at).addScaledVector(L.way, -(L.front || 1)); pane.put(3, B, B, Math.max(2.3, Math.min(4, B.distanceTo(gfx.camera.position) * .105)), LC, hot * k * f); glow.put(GLOW.soft, B, B, 4.0, HALO, 1.6 * hot * k * f); glow.put(GLOW.soft, B, B, 1.0, WARM, 6.0 * hot * k * f); glow.put(GLOW.star, B, B, 4.6, FIRE, 3.0 * hot * k * f * (calm < 1 ? .5 : 1), 0, .3); A.copy(L.at).addScaledVector(L.way, -.8); gfx.addLight(A, WARM, 62 * hot * k * f, 17, true);
   }
   // The two small rings under the nose: a lorgnette, folded. While a lens hangs, one of them is empty
   function dress(dt) {

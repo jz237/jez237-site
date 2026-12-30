@@ -3,7 +3,7 @@
 import * as THREE from '../../vendor/three.module.min.js';
 import { outside } from './zones.js';
 // The colours of the small rooms. The great ones are painted the same, all but the Table's own, which has to be dark or its table drowns in it
-export const PAINT = { start: [.46, .33, .20], plan: [.045, .15, .42], table: [.50, .37, .20], a: [.60, .24, .12], b: [.62, .36, .36], c: [.12, .36, .34], w1: [.34, .20, .46], cache: [.36, .40, .45], cache2: [.62, .60, .54], warden: [.045, .25, .16], exit: [.62, .34, .18] };
+export const PAINT = { start: [.46, .33, .20], plan: [.045, .15, .42], table: [.040, .105, .115], a: [.60, .24, .12], b: [.62, .36, .36], c: [.12, .36, .34], w1: [.34, .20, .46], cache: [.36, .40, .45], cache2: [.62, .60, .54], warden: [.045, .25, .16], exit: [.62, .34, .18] };
 const CARD = [.42, .31, .19], RIM = 1.25, smooth = (a, b, x) => { x = (x - a) / (b - a); x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); };
 // Where the knife goes through a room, in great metres
 export const cutOf = n => n.pos[1] + n.rad[1] * (n.id === 'table' ? -.35 : .30);

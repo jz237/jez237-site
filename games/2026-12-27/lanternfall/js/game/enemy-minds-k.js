@@ -11,7 +11,10 @@ import { coats } from './enemy-minds-i-coat.js';
 import { showCoat } from './enemy-minds-i.js';
 import { freeStand } from './sites/kit2.js';
 const vec = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), V = vec(), W = vec(), N = vec(), D = vec(), H = vec(), A = vec(), B = vec(), X = vec(), Y = vec(), Z = vec(), Q = new THREE.Quaternion(), M4 = new THREE.Matrix4(), UP = vec(0, 1, 0), DOWN = vec(0, -1, 0), TAU = Math.PI * 2;
-const AMBER = new THREE.Color(1, .66, .30), GOLD = new THREE.Color(1, .78, .40), HOT = new THREE.Color(1, .36, .14);
+const AMBER = new THREE.Color(1, .66, .30), GOLD = new THREE.Color(1, .78, .40), HOT = new THREE.Color(1, .36, .14), SEA = new THREE.Color(.34, .84, 1), LIT = new THREE.Color(1, .78, .40);
+// His lantern is amber where the stone is grey or cold, and a cold sea light where everything is amber already: an amber man in an amber haze is nobody. Which it is, the hollow's own light says
+function lampOf(C, level) { const g = level?.palette?.glow || [1, 1, 1], warm = level?.id !== 'covered' && g[0] > g[2] * 1.4, c = warm ? SEA : AMBER; TYPES.ragpicker.col?.copy(c); C.art.kinds.ragpicker?.solid?.material.uniforms.uAcc?.value.copy(c); WORN.tint.copy(c); LIT.copy(c).lerp(WHITE, .35); }
+const WHITE = new THREE.Color(1, 1, 1);
 const go = (e, s) => { e.state = s; e.t = 0; e.n = 0; }, mode = (e, m) => { e.mode = m; e.mt = 0; };
 const once = new Set(), teach = (C, id, text, sub) => { if (once.has(id) || C.G.demo || C.G.state !== 'play') return; once.add(id); C.G.events.emit('toast', { text, sub, tone: 'info', time: 5 }); };
 const cruise = C => C.G.pace?.cruise ?? 1;
@@ -19,7 +22,7 @@ const cruise = C => C.G.pace?.cruise ?? 1;
 // ---- what each of them was good for ----
 const TRADE = {}; for (const [k, l] of Object.entries({ lance: 'shrike stalk twin fulgur harker weaver', hoop: 'cantor chorister canticle toller winder', mines: 'thurible sower reliquary swell gleaner', plate: 'gong mirror lithic watcher turncoat' })) for (const t of l.split(' ')) TRADE[t] = k;
 export const tradeOf = type => TRADE[type] || 'swarm';
-const MOST = 12, FIFTH = 5, WANTED = 5, HP = 95, PLATE = 130, HELP = 90 /* seconds of a fight after which it no longer stoops for anything */, GAP = [4.6, 3.5, 2.4] /* on paper 2.9, 2.2, 1.6: a ship that only sat there lost its hull four times as fast as to the Bellwether */, KIDS = 3, NOBODY = new Set(['ragpicker', 'bellwether']);
+const MOST = 12, FIFTH = 5, WANTED = 5, HP = 95, PLATE = 130, HELP = 90 /* seconds of a fight after which it no longer stoops for anything */, GAP = [4.6, 3.5, 2.9] /* on paper 2.9, 2.2, 1.6: a ship that only sat there lost its hull four times as fast as to the Bellwether */, MILD = 2.1 /* and as many times longer for a ship that has not struck him these nine seconds: who leaves him alone he only warns */, TAKES = 34 /* what all his clothes together take in a second at the full. Beyond it a quarter */, HELD = 1.5 /* when one is torn off he holds the others close for so long */, UNDER = [1, .35, .20, .15, .12] /* and what gets through to himself under so many of them */, BARE = 32 /* hull a second he himself takes with nothing on, at the full */, BOW = .24 /* of his hull, at most, for one stooping */, KIDS = 3, NOBODY = new Set(['ragpicker', 'bellwether']);
 const LEGS = 2.36; // from its middle to the floor, for a body of size 1
 
 export const TYPES = {
@@ -66,14 +69,17 @@ export function wear(e, C, type, from) {
   C.art.ready([type]); b.pos.copy(from); p.last.copy(from); b.quat.copy(e.quat); b.pop = .25; b.a.flash = .6; p.target = { pos: b.pos, vel: b.vel, radius: clamp(R * (plate ? .72 : .52), 1.15, 2.6), alive: true, kind: 'rag-piece', name: 'ragpicker', owner: e, hpMax: p.max, get hp() { return p.hp; }, hit: (n, pt, dir) => hitPiece(e, C, p, n, pt, dir), push() { } };
   C.G.targets.push(p.target); e.pieces.push(p); C.snd('rag-wear', e, 1, plate ? .8 : 1.05); C.G.fx.sparks(from, UP, 12, { color: p.col, speed: 9, spread: 1, life: .5, size: .05 }); return p;
 }
+const gap = (e, C) => GAP[C.diff] * (C.time - e.hurtAt > 9 ? MILD : 1);
+// So much of a blow counts: `rate` hull a second at the full and a quarter beyond, so that no single great burst has him
+function soaked(e, C, n, rate, top, a, at) { e[a] = Math.min(top, e[a] + Math.max(0, C.time - e[at]) * rate); e[at] = C.time; const full = Math.min(n, Math.max(0, e[a])); e[a] -= full; return full + (n - full) * .25; }
 function dropPiece(e, C, p) { pull(e.pieces, p); e.rolling = 0; p.target.alive = false; pull(C.G.targets, p.target); if (e.busy === p) { e.busy = null; C.release(e); go(e, 'hunt'); e.cool = Math.max(e.cool, 1); } }
 function hitPiece(e, C, p, n, pt, dir) {
-  if (!e.alive || !(n > 0)) return 'absorb'; const G = C.G, b = p.body; e.met = true; e.hurtAt = C.time; if (e.pieces.length) e.angry = true; let turned = false; if (p.trade === 'plate' && dir) { V.set(0, 0, 1).applyQuaternion(b.quat); if (-V.dot(dir) > .3) { n *= .6; turned = true; } } n *= 1 + 1.5 * worn(e); p.hp -= n; b.a.flash = Math.min(1, b.a.flash + .25 + n / p.max * 1.4); if (turned && C.time > e.hitSnd) { e.hitSnd = C.time + .08; C.snd('gong-block', e, .5, 1.2); }
+  if (!e.alive || !(n > 0)) return 'absorb'; const G = C.G, b = p.body; e.met = true; e.hurtAt = C.time; if (e.pieces.length) e.angry = true; let turned = false; if (p.trade === 'plate' && dir) { V.set(0, 0, 1).applyQuaternion(b.quat); if (-V.dot(dir) > .3) { n *= .6; turned = true; } } n *= 1 + 1.5 * worn(e); if (C.time < e.heldT) { n *= .2; turned = true; } n = soaked(e, C, n, TAKES * (1 + worn(e)), 44, 'cloth', 'clothAt'); p.hp -= n; b.a.flash = Math.min(1, b.a.flash + .25 + n / p.max * 1.4); if (turned && C.time > e.hitSnd) { e.hitSnd = C.time + .08; C.snd('gong-block', e, .5, 1.2); }
   if (p.hp > 0) return turned ? 'armor' : 'hurt'; dropPiece(e, C, p); K_off(e, C, p); return 'dead';
 }
 // Off it comes: the body falls, and lies there as a heap again, and that it cannot bear
 function K_off(e, C, p) {
-  const G = C.G, K = C.rags; G.fx.shards(p.body.pos, 18, p.col, 15); G.fx.flash(p.body.pos, p.col, 80, 18, .25); G.audio.play('shatter', { pos: p.body.pos, gain: .9, rate: .85 }); e.a.flash = .5; e.vel.addScaledVector(e.fwd, -5); K.falls.push({ body: p.body, t: 0, vel: vec((C.rnd() - .5) * 6, 5, (C.rnd() - .5) * 6), ax: vec(C.rnd() - .5, C.rnd() - .5, C.rnd() - .5).normalize() });
+  const G = C.G, K = C.rags; G.fx.shards(p.body.pos, 18, p.col, 15); G.fx.flash(p.body.pos, p.col, 80, 18, .25); G.audio.play('shatter', { pos: p.body.pos, gain: .9, rate: .85 }); e.a.flash = .5; e.heldT = C.time + HELD; e.vel.addScaledVector(e.fwd, -5); K.falls.push({ body: p.body, t: 0, vel: vec((C.rnd() - .5) * 6, 5, (C.rnd() - .5) * 6), ax: vec(C.rnd() - .5, C.rnd() - .5, C.rnd() - .5).normalize() });
   if (e.fight > HELP) return; const h = addHeap(C, p.type, p.body.pos, { wanted: true, wait: .7, quiet: true }); e.goal = h; if (e.mode !== 'stoop') { C.release(e); e.busy = null; go(e, 'hunt'); mode(e, 'fetch'); }
 }
 // Where a hook is just now, in the world: the same bend the shader makes
@@ -100,15 +106,14 @@ function carry(e, C, dt) {
   }
 }
 
-const WORN = { arms: .5, wide: .5, bare: false, vel: vec(), tint: AMBER, dyed: 0, proof: 0, flash: 0, gone: 0 };
+const WORN = { arms: .5, wide: .5, bare: false, vel: vec(), tint: AMBER.clone(), dyed: 0, proof: 0, flash: 0, gone: 0 };
 
 // ================================================================ the ragpicker
-function raise(e, C) { e.mode = 'dress'; e.mt = 0; e.pieces = []; e.goal = null; e.stoops = 0; e.fight = 0; e.dressT = 0; e.busy = null; e.dur = 2.5; e.met = e.angry = false; e.turnI = 0; e.floor = 99; e.floorT = 0; e.farT = 0; e.hand = 0; e.loop = null; e.swv = 0; e.bent = 0; e.hurtAt = -99; e.soak = 70; e.soakAt = 0; e.clap = 0; e.ram = vec(); e.limit = C.rags?.limit ?? 4; e.lampAt = vec(); e.wheel = 0; }
+function raise(e, C) { e.mode = 'dress'; e.mt = 0; e.pieces = []; e.goal = null; e.stoops = 0; e.fight = 0; e.dressT = 0; e.busy = null; e.dur = 2.5; e.met = e.angry = false; e.turnI = 0; e.floor = 99; e.floorT = 0; e.farT = 0; e.hand = 0; e.loop = null; e.swv = 0; e.bent = 0; e.hurtAt = -99; e.soak = 60; e.soakAt = 0; e.cloth = 50; e.clothAt = 0; e.heldT = -1; e.clap = 0; e.ram = vec(); e.limit = C.rags?.limit ?? 4; e.lampAt = vec(); e.wheel = 0; }
 // The slow help: after a minute and a half he mends nothing any more, and in the next three quarters of one his clothes wear through
 const worn = e => clamp((e.fight - HELP) / 45);
-function hitRag(e, C, { dir, amount }) { // bent it takes double, but no more than a third of itself at one stooping: then it has had enough and comes up
-  e.met = true; e.angry = true; e.hurtAt = C.time; if (e.mode === 'stoop' && e.a.open > .35 && e.bent < e.hpMax * .34) { const m = dir.y > .55 ? 1 : 2, n = Math.min(amount * m, e.hpMax * .34 - e.bent + 1); e.bent += n; if (e.bent >= e.hpMax * .34) { e.mt = Math.max(e.mt, e.dur * .72); C.snd('gong-block', e, .7, .7); } return { mul: n / amount }; } const w = worn(e); if (e.pieces.length > 1) return { mul: .25 + .75 * w, armour: w < .5 };
-  e.soak = Math.min(70, e.soak + (C.time - e.soakAt) * 60); e.soakAt = C.time; const full = Math.min(amount, Math.max(0, e.soak)); e.soak -= full; return { mul: (full + (amount - full) * .25) / amount }; } // sixty hull a second at the full, and a quarter beyond: a captain is not gone in one great burst, and no ordinary gun notices
+function hitRag(e, C, { dir, amount }) { // bent it takes double, but no more than a quarter of itself at one stooping: then it has had enough and comes up
+  e.met = true; e.angry = true; e.hurtAt = C.time; if (e.mode === 'stoop' && e.a.open > .35 && e.bent < e.hpMax * BOW) { const m = dir.y > .55 ? 1 : 2, n = Math.min(amount * m, e.hpMax * BOW - e.bent + 1); e.bent += n; if (e.bent >= e.hpMax * BOW) { e.mt = Math.max(e.mt, e.dur * .72); C.snd('gong-block', e, .7, .7); } return { mul: n / amount }; } const w = worn(e), n = e.pieces.length, k = lerp(UNDER[Math.min(4, n)], 1, w); return { mul: soaked(e, C, amount * k, BARE * k, 44, 'soak', 'soakAt') / amount, armour: n > 0 && w < .5 }; }
 function hush(e) { e.loop?.stop?.(.4); e.loop = null; }
 function undone(e, C) {
   const K = C.rags, G = C.G; hush(e); for (const p of e.pieces.slice()) { dropPiece(e, C, p); K.falls.push({ body: p.body, t: -.15 * p.slot, vel: vec(0, 4, 0).addScaledVector(V.subVectors(p.body.pos, e.pos).normalize(), 7), ax: vec(C.rnd() - .5, C.rnd() - .5, C.rnd() - .5).normalize() }); }
@@ -148,7 +153,7 @@ function handAt(e, out) { return hook(e, PALM, out); }
 const askew = e => { V.copy(e.dir).cross(UP).normalize(); return D.copy(e.dir).setY(e.dir.y * .15).addScaledVector(V, (e.lat || 1) * .75); };
 function fight(e, C, dt, sp) {
   const G = C.G, P = C.P, w = G.world;
-  if (e.state === 'wind') { attack(e, C, dt); return; } if (e.state === 'act' && e.rolling > 0) { e.rolling -= dt; e.boostAcc = 3; e.want.copy(e.ram).multiplyScalar(27 * cruise(C)); stand(e, C, dt); C.look(e, e.ram, 2); if (!e.struckYou && e.d < e.r + P.radius + 1.6 && P.alive) { e.struckYou = true; P.hurt(14, e.pos, 'ram'); P.vel.addScaledVector(e.ram, 16); } if (e.rolling <= 0 || e.bump > 5) { e.rolling = 0; e.busy = null; C.rest(e); e.cool = GAP[C.diff] * 1.3; } return; } if (e.state === 'act') { e.want.multiplyScalar(0); C.look(e, askew(e), 1.2); stand(e, C, dt); if (e.t > .35) { e.busy = null; C.rest(e); e.cool = GAP[C.diff] * (.9 + .2 * C.rnd()); } return; } if (e.state === 'rest') { e.busy = null; if (e.t > .5) go(e, 'hunt'); }
+  if (e.state === 'wind') { attack(e, C, dt); return; } if (e.state === 'act' && e.rolling > 0) { e.rolling -= dt; e.boostAcc = 3; e.want.copy(e.ram).multiplyScalar(27 * cruise(C)); stand(e, C, dt); C.look(e, e.ram, 2); if (!e.struckYou && e.d < e.r + P.radius + 1.6 && P.alive) { e.struckYou = true; P.hurt(14, e.pos, 'ram'); P.vel.addScaledVector(e.ram, 16); } if (e.rolling <= 0 || e.bump > 5) { e.rolling = 0; e.busy = null; C.rest(e); e.cool = gap(e, C) * 1.3; } return; } if (e.state === 'act') { e.want.multiplyScalar(0); C.look(e, askew(e), 1.2); stand(e, C, dt); if (e.t > .35) { e.busy = null; C.rest(e); e.cool = gap(e, C) * (.9 + .2 * C.rnd()); } return; } if (e.state === 'rest') { e.busy = null; if (e.t > .5) go(e, 'hunt'); }
   // it has lost you: back to dressing. It stands naked: back to dressing
   if (canDress(e, C) && (e.lost > 5 || !e.pieces.length)) { const h = choose(e, C); if (h) { e.angry = false; e.goal = h; mode(e, 'dress'); e.dressT = 0; return; } }
   const polite = C.time - e.hurtAt > 8 && busy(C) /* while a chime is waking it stands off, unless you strike it */, naked = !e.pieces.length || polite; if (!e.see && e.lost > 1 || e.d > (polite ? 70 : 48)) { C.go(e, P.pos, sp * (e.d > 90 ? 1.5 : 1)); e.farT += dt; } else { e.farT = 0; e.turnT -= dt; if (e.turnT <= 0) { e.turnT = 3 + C.rnd() * 3; e.lat = C.rnd() < .5 ? -1 : 1; } V.copy(e.dir).cross(UP).normalize(); const mid = polite ? 46 : naked ? 36 : 24, k = clamp((e.d - mid) / 8, -1, 1); e.want.copy(V).multiplyScalar(e.lat * sp * .42).addScaledVector(e.dir, k * sp * .75); e.want.y *= .5; D.copy(e.dir).multiplyScalar(5).addScaledVector(V, e.lat * 8); /* it rides round you, side on, with the whole wheel to be seen */ }
@@ -162,7 +167,7 @@ function attack(e, C, dt) {
   if (p.trade === 'plate') { C.art.glint(b.pos, 3.6, p.col, 1.5 * k, 2, k, .7, b.seed); if (e.n < 3 && e.t > e.n * .4) { e.n++; C.snd('gong-block', e, .5, .7 + .12 * e.n); } if (k < .75) e.ram.copy(e.dir); if (k >= 1) { go(e, 'act'); e.rolling = 1.1; e.struckYou = false; C.snd('tether-yank', e, .9, .6); } return; }
   if (p.trade === 'lance') { // the piece levels itself at you, and a line is drawn. Its last third stands still
     if (k < .7) { C.aim(e, 160, A, .3); V.subVectors(P.pos, b.pos).normalize(); A.subVectors(A, e.dir).add(V).normalize(); p.aim.lerp(A, 1 - Math.exp(-7 * dt)).normalize(); } else if (!e.n) { e.n = 1; C.snd('lock', e, .6, 1.1); } W.copy(b.pos).addScaledVector(p.aim, p.R * .6); const far = C.reach(W, p.aim); H.copy(W).addScaledVector(p.aim, Math.min(far, 120)); LINE.seed = k > .7 ? 1 : .3; C.art.thread(W, H, .07 + .10 * k, HOT, .5 + 1.9 * k, 1, LINE); C.art.glint(W, 2.4 + k, HOT, 1.2 * k, 2, k, .4, b.seed);
-    if (k >= 1) { e.aim.copy(p.aim); C.lance(e, W.clone(), H.copy(W).addScaledVector(p.aim, far).clone(), far); e.vel.addScaledVector(e.aim, 17); b.a.flash = .5; e.busy = p; p.act = 0; e.cool = GAP[C.diff] * (.9 + .2 * C.rnd()); } return; }
+    if (k >= 1) { e.aim.copy(p.aim); C.lance(e, W.clone(), H.copy(W).addScaledVector(p.aim, far).clone(), far); e.vel.addScaledVector(e.aim, 17); b.a.flash = .5; e.busy = p; p.act = 0; e.cool = gap(e, C) * (.9 + .2 * C.rnd()); } return; }
   if (p.trade === 'hoop') { C.aim(e, 26, A, 0); V.subVectors(P.pos, b.pos).normalize(); p.aim.lerp(V, .5).lerp(A, .3).normalize(); W.copy(b.pos).addScaledVector(p.aim, p.R * .55); C.art.glint(W, 4.2, p.col, 1.5 * k, 2, k, .5, b.seed); if (k >= 1) { C.shoot(e, W, p.aim, SHOT); C.snd('chorister-sing', e, .8, .9); b.a.flash = .5; p.act = 0; go(e, 'act'); C.G.fx.ring?.(W, p.aim, HOT, 4, .35); } return; }
   if (p.trade === 'mines') { C.art.glint(W.copy(b.pos), 3.4, p.col, 1.3 * k, 2, k, .5, b.seed); if (k >= 1) { for (let i = 0; i < 3; i++) { A.copy(P.pos).addScaledVector(P.vel, .75).addScaledVector(P.fwd, 7).addScaledVector(P.right, (i - 1) * 9).addScaledVector(P.up, i === 1 ? 4 : -1).sub(b.pos); const d = A.length(); A.divideScalar(d || 1); A.y += .12; POT.speed = clamp(d * 1.3, 12, 46); C.shoot(e, b.pos, A.normalize(), POT); } C.snd('enemy-mine', e, .9, .8); p.act = 0; go(e, 'act'); } return; }
   C.art.glint(b.pos, 3, p.col, 1.2 * k, 2, k, .5, b.seed); if (e.n < 3 && e.t > e.n * .28) { e.n++; C.snd('button-rattle', e, .6, 1 + .1 * e.n); }
@@ -177,7 +182,7 @@ function poseRag(e, C, dt) {
 }
 function glowRag(e, C, dt, far) {
   if (C.rags) carry(e, C, dt); const G = C.G, a = e.a; hook(e, TIP, H); V.set(0, -.62 * Math.cos(a.swx), -.62 * Math.sin(a.swx)); { const t = BEND * a.open, y = V.y, z = V.z; V.y = y * Math.cos(t) - z * Math.sin(t); V.z = y * Math.sin(t) + z * Math.cos(t); } e.lampAt.copy(V.multiplyScalar(e.scale).applyQuaternion(e.quat)).add(H); const dimK = e.snuffed > C.time ? .12 : 1;
-  G.gfx.addLight(e.lampAt, e.col, (30 + 5 * Math.sin(C.time * 9 + e.seed * 7)) * dimK * a.form, 15); C.art.glint(e.lampAt, 3.0 * (1 + smooth(18, 90, far)), e.col, 2.3 * dimK * a.form, 0, 0, .5, e.seed); C.art.glint(e.lampAt, 1.1, GOLD, 2.4 * dimK * a.form, 0, 0, .1, e.seed);
+  G.gfx.addLight(e.lampAt, e.col, (30 + 5 * Math.sin(C.time * 9 + e.seed * 7)) * dimK * a.form, 12); if (far < 90) { /* two lamps behind him, from where you look: an edge on him and on all he wears */ D.subVectors(e.pos, G.gfx.camera.position).normalize(); X.crossVectors(D, UP).normalize(); for (const s of [1, -1]) G.gfx.addLight(V.copy(e.pos).addScaledVector(D, 2.6 * e.scale).addScaledVector(X, s * 2.4 * e.scale).addScaledVector(UP, 1.6 * e.scale), e.col, 150 * dimK * a.form, 9 * e.scale / 1.9 + 3); } C.art.glint(e.lampAt, 2.0 * (1 + 1.6 * smooth(26, 100, far)), e.col, 1.7 * dimK * a.form, 0, 0, .5, e.seed); C.art.glint(e.lampAt, .8, LIT, 2.4 * dimK * a.form, 0, 0, .1, e.seed);
   if (a.open > .15) { hook(e, SACK, W); C.art.glint(W, 3.2 + 1.8 * a.open, GOLD, 1.7 * a.open, 0, 0, .8, e.seed); C.art.glint(W, 4.6, GOLD, .8 * a.open, 2, (C.time * .8) % 1, .8, e.seed); G.gfx.addLight(W, GOLD, 90 * a.open, 17); } return false;
 }
 
@@ -205,7 +210,7 @@ const captain = {
   load(C, level) {
     const G = C.G, S = level?.spec || {}, due = S.captain === 'ragpicker', N0 = G.mode === 'night' ? S.night : null, K = C.rags = { due, keep: due || !!N0 && N0.steps === 4 && N0.step < 2, limit: S.fathom && S.fathom <= 2 ? 2 : 4, e: null, heaps: [], falls: [], kids: [], bell: null, motes: 0, t: -1, n: 0, wait: 4, calm: 0, at: null, done: false, own: false, cloth: null, tries: 0 };
     if (!C.ragEar) { C.ragEar = true; G.events.on('enemy-dead', ev => fallen(C, ev)); }
-    if (!K.keep) return; C.art.ready?.(['ragpicker']); const held = N0 ? G.run.heaps || G.run.carry?.heaps /* a night taken up again at a door */ : null; if (held?.length) { C.art.ready?.([...new Set(held.map(h => h.type))].filter(t => C.art.kinds[t])); strew(C, held); }
+    lampOf(C, level); if (!K.keep) return; C.art.ready?.(['ragpicker']); const held = N0 ? G.run.heaps || G.run.carry?.heaps /* a night taken up again at a door */ : null; if (held?.length) { C.art.ready?.([...new Set(held.map(h => h.type))].filter(t => C.art.kinds[t])); strew(C, held); }
     if (due && level.id === 'covered') { const s = freeStand(G, level, 'hall', 3, { lane: 6, tall: 10, solid: false }); if (s) K.cloth = { pos: s.pos.clone(), yaw: s.yaw, dir: vec(Math.sin(s.yaw + 1.3), 0, Math.cos(s.yaw + 1.3)), off: false, t: 0, s: { ...COVER, a: vec(), b: vec(), c: vec(), d: vec(), m: vec() } }; const c = K.cloth?.s; if (c) c.four = [c.a, c.b, c.c, c.d]; }
   },
   clear(C) { const K = C.rags; if (!K) return; const T = C.G.targets; for (const h of K.heaps) { h.target.alive = false; h.gone = true; pull(T, h.target); } if (K.e) { hush(K.e); for (const p of K.e.pieces) { p.target.alive = false; pull(T, p.target); } K.e.pieces.length = 0; } K.e = null; K.heaps.length = K.falls.length = K.kids.length = 0; K.bell = K.cloth = null; sheets(C.G).clear(); },

@@ -3,7 +3,7 @@
 import * as THREE from '../../../vendor/three.module.min.js';
 import { createPaint } from './hearing-paint.js'; import { createCloth } from './hearing-cloth.js'; import { createLamps } from './hearing-lamps.js'; import { createHome } from './hearing-home.js';
 export const BACK = ['red', 'blue', 'yellow']; // first, second, third, whichever chime is stilled
-const SOFT = Object.freeze({ gentle: true, peace: true }), WARM = new THREE.Color(1, .84, .60);
+const SOFT = { gentle: true, peace: true, only: true, goal: null }, WARM = new THREE.Color(1, .84, .60);
 export function createHearing(G) {
   const paint = createPaint(G), taken = new Set(), great = new Map(); let level = null, count = 0, called = false;
   const T = {
@@ -11,7 +11,7 @@ export function createHearing(G) {
     load(l) { T.reset(); level = l; if (G.twists && !G.twists.bot) G.twists.bot = () => G.twists.current?.bot?.() || null; paint.load(); for (const w of l.wells || []) G.hear.keep(w.pos, 13); T.cloth.load(l); T.lamps.load(l); T.home.load(l); },
     update(dt) { if (!level) return; paint.update(dt); if (!T.home.on) T.lamps.update(dt); if (!T.lamps.busy) T.cloth.update(dt); T.home.update(dt); if (T.home.on) T.lamps.update(dt); things(dt); staff(); },
     // Whoever flies by itself goes home on tiptoe too
-    bot() { return T.home.on ? SOFT : null; },
+    bot() { if (!T.home.on) return null; SOFT.goal = T.home.lead; return SOFT; },
     reset() { level = null; count = 0; called = false; taken.clear(); great.clear(); paint.reset(); T.cloth.reset(); T.lamps.reset(); T.home.reset(); }
   };
   T.cloth = createCloth(G, T); T.lamps = createLamps(G, T.cloth); T.home = createHome(G, T);

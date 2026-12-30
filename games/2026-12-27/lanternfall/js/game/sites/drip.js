@@ -6,7 +6,7 @@ import { siteKit, WHITE, UP } from './kit.js';
 import { Body, perch, v3 } from './parlour-stand.js';
 import { tapGeometry, PER, DROP, PARTS, STALK, WHEEL } from './drip-tap.js';
 const V = v3(), W = v3(), A = v3(), S3 = v3(), Q = new THREE.Quaternion(), X = v3(1, 0, 0), BLUE = new THREE.Color(.18, .50, 1), PALE = new THREE.Color(.62, .82, 1), { sin, PI, min, max, floor } = Math;
-const EVERY = 2.6, HELP = 9, SELF = 17.5, NEAR = 5, HOLD = 1, SEEN = 1.5, NOTE = [0, 4, 7], MOUTH = 1.25;
+const EVERY = 2.6, HELP = 7, SELF = 12.4, NEAR = 5, HOLD = 1, SEEN = 1.5, NOTE = [0, 4, 7], MOUTH = 1.25;
 
 export function createDrip(G, D, c, i, { level, rnd, threat }) {
   const K = siteKit(G), P = G.player, kk = G.weapons.kit, house = level.id === 'covered' && !level.spec.fathom, big = house ? 1.25 : 1; K.warm(); const body = Body.take(G, 'taps', tapGeometry, PARTS, [.25, .55, 1]);

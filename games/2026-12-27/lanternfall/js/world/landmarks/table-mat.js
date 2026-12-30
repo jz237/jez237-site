@@ -2,6 +2,7 @@
 // Everything stands outside the ring the figure walks, and nothing is nearer than nine metres to a flight line.
 import * as THREE from '../../../vendor/three.module.min.js';
 import { Turner, wood, WOOD, BRASS, KNOB, STEEL, FELT, WAX, CARD } from '../../game/warden-layfigure-wood.js';
+import { walls } from './table-mat-walls.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z), at = (x, y, z, rx = 0, ry = 0, rz = 0) => new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), V(1, 1, 1)), TAU = Math.PI * 2;
 export function cuttingmat(K) {
   const F = K.floor(0, 0), hx = K.wall(1, 0, F + 3), lx = K.wall(-1, 0, F + 3), hz = K.wall(0, 1, F + 3), lz = K.wall(0, -1, F + 3), X = Math.min(hx, lx) - 1.6, Z = Math.min(hz, lz) - 1.6, s = Math.min(1, X / 52);
@@ -40,5 +41,5 @@ s.albedo=a; s.rough=.62-.14*g3+.10*ink; s.sss=0.; s.normal=normalize(s.normal+(v
 if(k>2.5&&k<3.5&&dark>.5){ // engraved: one long, four short
  float al=vL.z,ed=6.3-abs((vL.y+(${(-F - 6.7).toFixed(2)}))); float c=abs(fract(al/8.+.5)-.5)*8.,c2=abs(fract(al/1.6+.5)-.5)*1.6,h=c<.12?3.4:1.7; float tk=smoothstep(.10,.05,min(c,c2))*step(ed,h)*step(0.,ed); s.albedo=mix(vec3(.50,.52,.55),vec3(.015),tk*.95); s.metal=1.-tk; float br=vnoise(vec3(vL.y*24.,vL.z*.4,1.)); s.rough=.24+.18*br; s.normal=normalize(s.normal+vec3(0.,br-.5,0.)*.10); float ru=smoothstep(.60,.80,vfbm(vL*.35)); s.albedo=mix(s.albedo,vec3(.18,.075,.03),ru*.6); s.metal*=1.-ru*.6; s.rough=mix(s.rough,.8,ru);}` }); return w; }); K.mesh(t.build(90, [0, F + 30, 0]), m, { keep: true });
   K.post([rx + .6, F + 2, -L / 2], [rx + .6, F + 2, L / 2], 2); K.post([rx + 1.6, F + 10, -L / 2], [rx + 1.6, F + 10, L / 2], 2); K.post([kx, F + 1.9, kz - 16], [kx, F + 1.9, kz + 18], 2); K.post([px - 22, F + 1.8, pz], [px + 22, F + 1.8, pz], 1.9); void s;
-  return { update() { if (L1) L1.power = 3.4; } };
+  const round = walls(K, F); return { update(dt) { if (L1) L1.power = 3.4; round.update(dt); } };
 }

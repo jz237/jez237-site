@@ -22,5 +22,5 @@ export function chairs(K) {
   const o = stirred(K, [A, C], K.world(CX, 8, 0), 24); joinery(K, { floor: 0, tall: 5.6, skirt: 1.7, wood: [.020, .055, .028], panel: [.44, .56, .36], rail: [.70, .56, .20], pitch: 5.2, key: 'table' });
   K.post([-HALF, 3.4, 0], [HALF, 3.4, 0], 4.2); for (let i = 0; i < N; i++) if (ok[i]) K.post([S[i][0], 1.5, S[i][1]], [S[i][0], 7.6, S[i][1]], 1.7); K.post([CX, TOP, 0], [CX, TOP + h, 0], 1.0);
   const lamp = K.light(CX, TOP + 13.2, 0, [1, .74, .40], 0, 46, true); let lit = 0, on = false; K.target(CX, TOP + 8, 0, 2.6, { hit: (n, p) => { on = true; if (p) strike([hard], p); K.sound('echo-right', .16, 1.1); } });
-  return { update(dt, T) { live(K, [hard], dt); o.update(dt); if (!on && (o.rung || o.off > .05)) { on = true; K.sound('lamp-lit', .8, .9); } lit = on ? Math.min(1, lit + dt * 1.2) : 0; const f = lit * (.92 + .08 * Math.sin(T.time * 9) * Math.sin(T.time * 5.3)); hard.uniforms.uOn.value = f; lamp.power = f * (.85 + .5 * o.off); } };
+  return { update(dt, T) { live(K, [hard], dt); o.update(dt); if (!on && (o.rung || o.off > .05)) { on = true; if (!(o.off > .05)) K.sound('lamp-lit', .8, .9); } lit = on ? Math.min(1, lit + dt * 1.2) : 0; const f = lit * (.92 + .08 * Math.sin(T.time * 9) * Math.sin(T.time * 5.3)); hard.uniforms.uOn.value = f; lamp.power = f * (.85 + .5 * o.off); } };
 }

@@ -5,7 +5,7 @@ export function createTwists(G) {
   const made = {}; let cur = null;
   return {
     get current() { return cur; },
-    load(level) { const k = level.spec.twist; cur = MAKE[k] ? made[k] ||= MAKE[k](G) : null; cur?.load(level); },
+    load(level, rest) { const k = level.spec.twist; cur = MAKE[k] ? made[k] ||= MAKE[k](G) : null; return cur?.load(level, rest); }, // what it gives back is waited for: the small hollow on the table is cut in slices
     update(dt) { cur?.update(dt); },
     reset() { cur?.reset(); cur = null; }
   };

@@ -7,7 +7,7 @@ import { build, flat, MIX } from './weapons.js'; // only used inside functions: 
 import { GLYPH } from '../ui/lore.js';
 const TAU = Math.PI * 2, H = Math.PI / 2, rnd = Math.random, v3 = () => new THREE.Vector3(), col = (r, g, b) => new THREE.Color(r, g, b), Y = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0), FWD = new THREE.Vector3(0, 0, -1);
 const V = v3(), A = v3(), B = v3(), C = v3(), D = v3(), E = v3(), N = v3(), M = v3(), U = v3(), W2 = v3(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), INK = col(.10, .10, .16);
-const SPEED = 140, RANGE = 90, WALL = 90, STAY = 14, MANY = 4, PAY = 1.6, SHIELD = 1.05, LORD = 1, TEAR = 90, HIT = 12, SMALL = 2.5, LARGE = 8, WIDER = 1.2;
+const SPEED = 140, RANGE = 90, WALL = 90, STAY = 14, MANY = 4, PAY = 1.6, SHIELD = 1.05, LORD = 1.25, TEAR = 90, HIT = 12, SMALL = 2.5, LARGE = 8, WIDER = 1.2;
 
 // A wall within 40 m behind it, seen from the ship
 const walled = (t, P) => { const w = P.G.world; V.subVectors(t.pos, P.pos).normalize(); const h = w.raycast(t.pos, V, 40, 0); return h > 0; };

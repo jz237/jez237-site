@@ -6,7 +6,7 @@ for (let d = new Date(Date.UTC(2026, 11, 28)), i = 0; i < 1500; i++, d = new Dat
 // ---- the tables themselves
 let pairs = 0; for (const [h, L] of Object.entries(FLOWN)) { if (!HOSTS.includes(h)) fail('host', h); for (const g of L) { pairs++; if (!GUESTS[g] || g === h || h === 'heart' && g === 'stair') fail('pair', h, g); } if (new Set(L).size !== L.length) fail('twice', h); }
 for (const h of HOSTS) { const H = HOLLOWS.find(q => q.id === h), at = H.nodes.filter(q => q[5] === 'chime').map(q => q[0]); if (LEAVE[h].some(k => !at.includes(k))) fail('leave', h, LEAVE[h]); if (!existsSync(new URL(`../img/night/${h}.webp`, J))) fail('no door picture', h); }
-for (const k of [...KINDS]) if (!QUICK.includes(k) && !SLOW.includes(k) && !['twin', 'shunt'].includes(k)) fail('kind', k);
+for (const k of [...KINDS]) if (!QUICK.includes(k) && !SLOW.includes(k) && !['twin', 'shunt', 'tilt', 'parlour'].includes(k)) fail('kind', k);
 // ---- the nights
 const known = { 3: ['geode', 'nave', 'kiln'], 4: ['geode', 'nave', 'kiln', 'rime'], 5: ['geode', 'nave', 'kiln', 'rime', 'heart'], 6: ['geode', 'nave', 'kiln', 'rime', 'heart', 'nightline'], 8: HOSTS.slice(0, 8), 10: HOSTS.slice(0, 10), 12: null }, seen = {}, first = {}, last = {}, gifts = {}, kinds = {}; let same = 0, holes = 0, nights = 0;
 if (N.length([]) !== 0 || N.length(HOSTS.slice(0, 2)) !== 0 || N.length(HOSTS.slice(0, 4)) !== 2 || N.length(HOSTS.slice(0, 5)) !== 4 || N.length(null) !== 4) fail('length');

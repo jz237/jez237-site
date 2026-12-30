@@ -25,10 +25,10 @@ export default {
   mote: () => make(s => { for (let i = 0; i < 4; i++) { const g = i / 4 * TAU, c = i % 2 ? RED : CREAM; s.put(at(0, 0, 0, 0, 0, g), o => o.grid(4, 3, (u, v) => { const x = lerp(.02, .30, u), y = lerp(0, .30 * (1 - u * .85), v); return { p: V(x, y, .09 * Math.sin(u * 2.4) * (1 - v * .6) + .02), c }; }, {})); } s.ball(V(0, 0, .05), .045, LAMP, 8, 6); s.bar([V(0, 0, .04), V(0, 0, -.12)], .014, 5, PIN, { seg: 1 }); }),
   poses: { heart: (o, t, k, E) => E.set(.07 * Math.sin(t * 1.4), o.yaw + o.spin * .5, .07 * Math.sin(t * 1.1 + .8)) },
   wake(G, o) { G.fx.shards?.(o.pos, 18, [.90, .80, .62], 9); }, sing(G, o) { G.fx.shards?.(o.pos, 30, [.95, .82, .55], 13); },
-  // one pan out of a paint box: white tin with a rolled edge, paint dried on the lip, a small brush laid across
-  basin: () => make(s => {
-    s.rim([[1.26, -.55], [1.24, -.10], [1.30, -.07], [1.33, .0], [1.30, .055], [1.23, .06], [1.18, .01], [1.10, -.03], [1.02, -.05], [.95, -.4]], 48, i => i === 8 ? LAMP : TIN); around(9, (i, a) => s.put(at(Math.cos(a + i * .3) * 1.10, -.012, Math.sin(a + i * .3) * 1.10), o => o.ball(V(0, 0, 0), .05 + .02 * (i % 3), [RED, BLUE, TEAL][i % 3], 9, 5, { sq: .35 }))); for (const e of [-1, 1]) s.put(at(e * .55, -.10, 1.33, 0, 0, Math.PI / 2), o => o.turn([[.055, -.22], [.07, -.20], [.07, .20], [.055, .22]], 10, PIN));
-    s.put(at(1.36, .17, -.55, Math.PI / 2 - .10, 0, 0), o => { o.turn([[0, -.10], [.028, -.06], [.040, .3], [.050, .9], [.034, 1.25]], 10, v => v < .7 ? BLUE : WOOD); o.turn([[.038, 1.24], [.050, 1.27], [.055, 1.45], [.05, 1.47]], 12, PIN); o.turn([[.05, 1.46], [.075, 1.56], [.055, 1.70], [0, 1.84]], 12, KRAFT); });
+  // one pan out of a paint box: white tin with a rolled edge, paint dried on the lip, a small brush laid across. It stands well proud of the ground, for the floor of a room rises towards its walls
+  basin: () => make(s => { const H = .34;
+    s.rim([[1.26, -.55], [1.24, H - .10], [1.30, H - .07], [1.33, H], [1.30, H + .055], [1.23, H + .06], [1.18, H + .01], [1.10, H - .03], [1.02, H - .05], [.95, -.4]], 48, i => i === 8 ? LAMP : TIN); around(9, (i, a) => s.put(at(Math.cos(a + i * .3) * 1.10, H - .012, Math.sin(a + i * .3) * 1.10), o => o.ball(V(0, 0, 0), .05 + .02 * (i % 3), [RED, BLUE, TEAL][i % 3], 9, 5, { sq: .35 }))); for (const e of [-1, 1]) s.put(at(e * .55, H - .10, 1.33, 0, 0, Math.PI / 2), o => o.turn([[.055, -.22], [.07, -.20], [.07, .20], [.055, .22]], 10, PIN));
+    s.put(at(1.36, H + .17, -.55, Math.PI / 2 - .10, 0, 0), o => { o.turn([[0, -.10], [.028, -.06], [.040, .3], [.050, .9], [.034, 1.25]], 10, v => v < .7 ? BLUE : WOOD); o.turn([[.038, 1.24], [.050, 1.27], [.055, 1.45], [.05, 1.47]], 12, PIN); o.turn([[.05, 1.46], [.075, 1.56], [.055, 1.70], [0, 1.84]], 12, KRAFT); });
   }),
   gate: {
     // four flaps. aM.x: which (0 left, 1 right, 2 above, 3 below), aM.y: how high it lies. The outer pair goes first; each springs a little before it stays

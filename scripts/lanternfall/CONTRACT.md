@@ -231,7 +231,7 @@ Everything here exists. Paths are under `js/`. All of it is built. Unknown sound
 - The Climb brings its slices in during flight only where `KHR_parallel_shader_compile` exists; headless set `G.climb.ahead = true` before `G.start('climb')`. `G.climb.late` counts slices that came too late.
 
 ## 1.5 hooks (Another Night; the design is `DESIGN-1.5.md`)
-Everything here exists in the code. Paths are under `js/`. Until a file is built a plain stand-in is in its place, so the game runs whole at any time. Unknown sounds, types and landmarks are skipped.
+Everything here exists in the code, and nothing in it is a stand-in any more. Paths are under `js/`. Unknown sounds, types and landmarks are skipped.
 
 **Who owns what.** One package, one agent, and nobody else writes there. Everything not listed is shared and finished: report the change you need with file and line, do not make it. New files of your own: begin their name with that of a file you own.
 | package | files |
@@ -245,7 +245,7 @@ Everything here exists in the code. Paths are under `js/`. Until a file is built
 | B7 four weapons | `game/arms-night-hand.js`, `handful-table.js`, `arms-night-glass.js`, `arms-night-voice.js`, `arms-night-shade.js` |
 | B8 machines | `game/enemy-minds-i.js`, `enemy-models-i.js` (poppet, turncoat), `-j` (drape, snuffer), `-k` (ragpicker) |
 
-Shared and closed: `twists/hearing-paint.js`, `hear.js`, `peace.js`, `sites/plain.js`, `sites/kit*.js`, `night*.js`, `guests*.js`, `moths.js`, `tempers-c.js`, `levels*.js`, `director.js`, `weapons.js`, `enemies.js`, `bot.js`, all of `ui/`, `audio/`, `render/`.
+Shared and closed: `twists/hearing-paint.js`, `hear.js`, `peace.js`, `sites/kit*.js`, `night*.js`, `guests*.js`, `moths.js`, `tempers-c.js`, `levels*.js`, `director.js`, `weapons.js`, `enemies.js`, `bot.js`, all of `ui/`, `audio/`, `render/`.
 
 **Spec** (`world/levels-asides.js`; indices covered 12, table 13): `owe` metres from which a room gets its machines (95; table 145) · `lines` `{ start waking sing gate fall ride vault still }` each `[sentence, title]`, null, or a list, one for each chime that has sung · `hush` a chime that sings makes no crystals and no wave · `noPatrol` · `home: 'ride' | 'tiptoe' | 'lid'` · `captain` · `siteOpts[i]` -> `level.chimes[i].opts`. None of them reaches a Fathom. `level.spec.fathom` is its number there.
 
@@ -259,7 +259,6 @@ Shared and closed: `twists/hearing-paint.js`, `hear.js`, `peace.js`, `sites/plai
 **Ink: limits for every room of the House**, measured with `ink.js` and `bright.py ink` (below): median 80 to 115 of 255, p95 under 185, p5 over 40, under 1 % above 215, in ink and in colour, and paint may move the median by 3 at most.
 - The proof (a light patterned test room with covered furniture, medium, words hidden): ink 50 / 99 / 172 (p5, median, p95), 0.4 % over; with rings running 51 / 101 / 171, stained 52 / 99 / 171. The stand-in Forty Chairs: 55 / 82 / 129 in ink, 57 / 82 / 127 in colour. The stand-in Bagged Chandelier loses ten from ink to colour (91 to 81), because its red has an L of .24: that is the grey zone the next line forbids. The Grand Piano's stand-in is too dark (77).
 - Rock L (.30 .59 .11) between .30 and .65 on six tenths of the walls, trim and floor under .08, little between .10 and .30, where it goes grey. A print or bands 3 to 6 m apart on every wall, no two rooms alike. `exposure` 1.35, `haze` .4, shafts of power 1 at most, `fill` 2.2. Cloth L .55 to .70, never over .74. True colours over .6 saturation. Rock `mats: 'pale'`, as the stand-ins have it, draws strong grey marbling over a print: use `'snow'` (smooth) as the test room did.
-- `papered(name, shape, wall, second, more)` in `covered-rooms.js` is only a beginning.
 
 **Peace** `G.peace`, one owner of holding still. `claim(who, rank = 3)` -> true if it is theirs (3 a trouble or warden, 2 a small room of the likeness), `release(who)`, `still(seconds, who)` (under 3 m/s for so long, and meant for `who`; without `who`: and nobody has claimed it), `owner`, `calm`, `slow`. A trouble claims as itself, `G.peace.claim(site)`, and is released when its chime sings; everything is dropped with the hollow.
 
@@ -270,7 +269,7 @@ Night: the director leaves a descent by `D.leave({ color, time })`; `G.night.doo
 
 **Free floor** `freeStand(G, level, node | id, r, { lane = 7, drop, tall = 2r, near: [a, b], from, not: [{ pos, r }], toward, flat = .35r, solid = true })` from `sites/kit2.js` -> `{ pos, yaw, rough } | null`, always the same for the same rock, about 2 ms, in the site's create. Tried in the chime rooms and hubs of six hollows and in four Fathoms: r 4 was found in 46 of 46, r 6 in 40, r 9 in 28, r 13 in 10. So the great tray of `tilt` lies under its bell and does not ask, or shrinks. Every trouble needs an answer for null.
 
-**Troubles**: `createX(G, D, c, i, env)` as in 1.1 and 1.4, exports `createTilt Parlour Drip Sleepless Model`. Until built they are `plainSite` (sings after a few hits, or after 60 s near it). `level.chimes[i].opts`: `{ body: 'horse', catches: 5 }`, `{ far: true }`. `bot()` -> `{ goal, target, look, first, only, hold, gentle, peace, free }`: `look` a place to look at while flying, `hold` stand still there, `free` fight as usual. Fathoms deal all five from their second depth on. **Nights do not**: `KINDS` in `night-deal.js` leaves them out. Prove yours with `pair=...&kind=...` (below) and report it; the lead puts it into `KINDS` before the release and never after, for that turns old dates.
+**Troubles**: `createX(G, D, c, i, env)` as in 1.1 and 1.4, exports `createTilt Parlour Drip Sleepless Model`. `level.chimes[i].opts`: `{ body: 'horse', catches: 5 }`, `{ far: true }`. `bot()` -> `{ goal, target, look, first, only, hold, gentle, peace, free }`: `look` a place to look at while flying, `hold` stand still there, `free` fight as usual. Fathoms deal all five from their second depth on. Nights deal all five too: they are in `KINDS` in `night-deal.js`, `model drip sleepless` in `SLOW` (one of these at most in a descent), `tilt parlour` in neither list (half a minute for whoever understands them, under a minute without help). After a release `KINDS`, `QUICK` and `SLOW` never change, for that turns old dates.
 
 **Likeness** `G.likeness` (Table only, else undefined): `{ on, pos, scale, spark, holder, toSmall(p, out), toGreat(p, out), strike(point, dir, power), hold(by | null), room(id) }`; small = `pos` (0,-46,0) + 1/7 of great. Today `strike` gives false, `spark` and `room()` null: ask for them each time. Parts are `(G, L) => ({ load(level), update(dt), reset() })`. `likenessOf(field, level, step = 3, rest)` -> geometry (async, `rest` between slices), `toysOf(level, toSmall)` -> geometry | null: B1 draws the toys when B2's file gives them.
 **The Table's room** (seen, keep them): `rockA` .018 .042 .046, `rockB` .050 .105 .110, `rockC` .028 .060 .064, `own` 1, `amb` .034 .044 .050, `fog` .022 .032 .036, `exposure` 1.5, `haze` .2, `shape` box, carve `{ k: 'cap', a: [0,30,0], b: [0,38,0], ra: 44, rb: 44, blend: 3 }`, one lamp (1 .88 .70) at (0,6,0) r 62. Paper sky r 42 at y 27 (B1). Table top at y -59, 66 x 66 m, legs to -74 (B1). The way from the plan comes out at (-49, 0, 8), 67 m from the model. The other rooms: `rockB` is the colour of the small room, `card` in `table-rooms.js`. Great things stand round the wall, off the middle 36 m.
@@ -284,6 +283,14 @@ Night: the director leaves a descent by `D.leave({ color, time })`; `G.night.doo
 **Sketchbook**: a room gets a page when it has a `name` and a `landmark` whose build gives a place: an entry of `G.landmarks.live` with `at` and `rad`. Every room of both hollows needs one.
 **Words** are in `ui/lore.js` as the design has them. Say nothing else on the screen.
 
+**Moths** (`game/moths.js`): at most three sit on the ship, one under fingers, at the edge of the glass. They are gone within a quarter of a second when it moves or fires or something wakes, and none nearer than nine metres is drawn over the ring, its numbers or the words. In the night two hull a second while any sits, twenty a room.
+
+**Words** (`toast`): a note with tone `info` waits until the one before it has gone (three in line, twelve seconds at most). `good warn danger` and anything with `time` under 3 come at once.
+
+**Starting**: `load(level, rest)` of every module is awaited. Whatever takes longer than a few milliseconds goes piece by piece, with `if (await rest()) return;` between them. The director makes the bodies of the choir and the three troubles that way.
+
+**Gates**: an open gate is a ring in a wall that the rock field knows nothing of. Whoever flies by itself asks `through` in `bot.js`: a way that would cross the wall beside the opening goes through its middle.
+
 **Budgets**: 150 draws and 450k triangles a view at medium, 400k on low. Likeness 9 draws 41k, Lay Figure 11 and 72k, Housekeeper 6 and 40k, cloth lamps and door lines 6 and 60k, a machine 2 draws, a weapon 2 while in use, a trouble 5 and 14k. Nothing solid within 7 m of a flight line.
 
 **Testing 1.5.** Own snapshot, `mysnap.sh NAME`, one browser each, `</dev/null` for node, commands under 100 s or in the background. `S="BASE=http://127.0.0.1:8124/NAME node scripts/lanternfall/shot.cjs"` from the repository root. A hollow by autopilot takes about a minute at `q=low&scale=0.3`, for the time in a run is not the time on the clock.
@@ -293,6 +300,6 @@ Night: the director leaves a descent by `D.leave({ color, time })`; `G.night.doo
 - B4, B5, B6, ink: `$S "q=medium&scale=0.6&room=hall,piano" OUT "$(cat scripts/lanternfall/ink.js)" 720 405`, then `python3 scripts/lanternfall/bright.py ink OUT`: `!` is outside the limits, and look at `OUT-sheet.jpg`.
 - B2, B4, weight: `views.js` as in 1.4 with `levels=12` or `13`, medium and low.
 - B7: `$S "q=low&scale=0.2&ids=burningglass,handful" OUT "$(cat scripts/lanternfall/harm.js)" 320 180` counts what ten shots do to two dummies in a bare room; without `ids` the 20 weapons of 1.4, whose numbers must not move (pulse 1260, prism 1260, auger 1445, arc 1932.84, tidebow 1800, halo 936, chorus 1280, drawstring 1540, parasol 1998.758, nova 5206.625, singularity 3044.448, tether 152, seedstone 1985.067, stillwater 1404, couplet 660 + 250). `play.js` with `level=0` for the balance.
-- B8: `day.js` with `lv=0&room=gallery&kinds=ragpicker,poppet`.
+- B8: `day.js` with `lv=0&room=gallery&kinds=ragpicker,poppet`. Every tell and every answer of the five machines, by script and without a picture: `$S "q=low&scale=0.2&only=poppet,drape" OUT "$(cat scripts/lanternfall/machines.js)" 320 180`, query `diff= pace= only=poppet,drape,snuffer,turncoat,ragpicker lv=`. It prints ok or FAIL for each.
 - A picture gives up after 30 s: between two of them draw only every fifth step (`G.step(1/30, i % 5 === 0)`), and `await` something now and then, for loading and the morning go on only then.
 - A page can do anything by hand: `await G.start('campaign', { index: 12 })`, `G.player.god = true`, `G.step(1/30, false)` without a picture, `await shot('name')`.
