@@ -34,7 +34,8 @@ if(!under){
 // living light: the plankton flash where the water is disturbed
 float cr=smoothstep(.10,.75,abs(rg.z));float sp=smoothstep(.62,.86,vnoise(vec3(p*3.1,uTime*.6)));col+=uGlow*cr*(.10+1.2*sp)*.85;
 float far=exp(-uFogD*.85*max(vDepth-8.,0.));col=mix(giAt(mix(vPos,uEye,.35))*.45+uFog*.02,col,under?1.:far);
-c=vec4(col,1.);`
+c=vec4(col,1.)*smoothstep(.06,.40,vDepth)*smoothstep(1.7,2.4,sceneDist(suv)); // none of it on the lens, and no foam round the dash and the struts: the water stays outside the ship
+`
     });
   }
   melt() {

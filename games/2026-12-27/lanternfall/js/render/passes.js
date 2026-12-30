@@ -13,7 +13,7 @@ void main(){vec2 px=floor(gl_FragCoord.xy),t=floor(px/uGiN.xz);vec3 c=vec3(px.x-
  for(int i=0;i<6;i++){vec3 d=p-uLampHit[i].xyz;float q=dot(d,d)/(g*g);if(q<5.)I+=uLampHitC*uLampHit[i].w*exp(-q*1.2);}
  I+=uGlow*.0035*(1.-I4.a)*smoothstep(g,0.,abs(s))*step(.55,vnoise(p*.03+20.));
  I+=uLiqGlow*uLiquid.y*smoothstep(g*1.1,0.,abs(p.y-uLiquid.x));
- I+=waveAt(p)*.10*smoothstep(g*2.2,0.,abs(s)); vec3 r=(L+I)*smoothstep(-1.1*g,-.1*g,s); o0=vec4(min(r,vec3(60.)),1.);}`;
+ I+=waveAt(p)*.10*smoothstep(g*2.2,0.,abs(s)); vec3 r=(L+I)*smoothstep(-1.1*g,-.1*g,s); o0=vec4(min(sane(r),vec3(60.)),1.);}`;
 
 export const LIGHT = COMMON + VOLUME + LIGHTS + IN + /* glsl */`
 uniform sampler2D tG0,tG1,tG2,tDepth,tHist; uniform mat4 uInvVP,uVP,uPrevVP; uniform vec3 uEye,uFog; uniform vec2 uRes; uniform float uFrame,uTime,uFogD,uSSR,uAO,uExposurePrev; uniform vec4 uLiquid; uniform vec3 uLiqCol;
@@ -34,14 +34,14 @@ void main(){vec2 uv=vUv;float z=texture(tDepth,uv).r;vec4 a=texture(tG0,uv),b=te
  if(uSSR>0.&&R<.42&&dist>2.2){vec4 s=ssr(P,normalize(rr+(h33(vec3(gl_FragCoord.xy,uFrame))-.5)*R*.35),j);sp=mix(sp,s.rgb,s.a*smoothstep(.42,.2,R));}
  vec3 F=f0+(max(vec3(1.-R),f0)-f0)*pow(1.-nv,5.);col+=sp*F*occ*mix(1.,.55,R);
  // the lantern
- {vec3 l=uLampPos.xyz-P;float d2=dot(l,l),d=sqrt(d2);l/=d;float at=falloff(d2,uLampPos.w)*lampCone(l)*(d2+1.)/(d2*.6+130.);if(at>1e-4&&dist>2.2){float sh=softShadow(P+N*.55,l,d-1.2,7.,uShadowSteps,j);
+ {vec3 l=uLampPos.xyz-P;float d2=dot(l,l),d=sqrt(d2);l/=max(d,1e-3);float at=falloff(d2,uLampPos.w)*lampCone(l)*(d2+1.)/(d2*.6+130.);if(at>1e-4&&dist>2.2){float sh=softShadow(P+N*.55,l,d-1.2,7.,uShadowSteps,j);
   if(uAO>0.){for(float i=1.;i<7.;i++){vec3 q=P+N*.05+l*(i-.5+j*.5)*.16*(1.+dist*.02);vec4 h=uVP*vec4(q,1.);vec2 u=h.xy/h.w*.5+.5;float dd=texture(tG2,u).a,zz=distance(q,uEye);if(dd>2.2&&zz>dd+.04&&zz<dd+.7){sh*=.35;break;}}}
   col+=uLampCol*at*sh*brdf(N,V,l,dif,f0,R,sss,sh);}else if(dist<=2.2)col+=al*.02*uLampCol/60.;}
  ivec2 tl;int n=tileCount(uv,tl);for(int i=0;i<n;i++){Light L=getLight(tileLight(tl,i));vec3 l=L.pos-P;float d2=dot(l,l);if(d2>L.rad*L.rad)continue;float d=sqrt(d2);l/=max(d,1e-3);float at=falloff(d2,L.rad);float sh=1.;if(L.flags>.5&&uShadowSteps>9.)sh=softShadow(P+N*.5,l,d-.9,5.,9.,j);if(sh>0.)col+=L.col*at*sh*brdf(N,V,l,dif,f0,R,sss,sh);if(sss>0.)col+=L.col*at*al*sss*.10*exp(-max(0.,-sdf(P+l*2.))*.5);}
  if(dist>2.2){vec3 wv=waveAt(P);col+=wv*al*(.5+.9*(1.-ao))+wv*.10*pow(1.-nv,2.);}
  // caustics and murk near the liquid
  if(uLiquid.z>.5&&uLiquid.z<1.5){float below=uLiquid.x-P.y;vec2 q=P.xz*.22;float ca=0.;for(float i=0.;i<3.;i++){q+=vec2(sin(q.y*1.7+uTime*.5+i),cos(q.x*1.9-uTime*.43+i))*.55;ca+=1./(.15+abs(sin(q.x+q.y)));}ca=pow(ca*.16,3.);float k=below>0.?exp(-below*.05):.6*exp(below*.12);col+=al*uLiqCol*ca*k*sat(N.y*.5+.6)*(giAt(P)*3.+.05);}
- o0=vec4(min(col,vec3(200.)),1.);}`;
+ o0=vec4(min(sane(col),vec3(200.)),1.);}`;
 
 export const VOL = COMMON + VOLUME + LIGHTS + IN + /* glsl */`
 uniform sampler2D tDepth,tG2; uniform mat4 uInvVP; uniform vec3 uEye,uFog; uniform float uFrame,uTime,uFogD,uSteps,uBeat,uBass,uMurk; uniform vec4 uLiquid; uniform vec3 uLiqCol,uLiqGlow; uniform sampler3D tAir; uniform float uAirOn;
@@ -54,11 +54,11 @@ void main(){float dist=texture(tG2,vUv).a;if(dist<=0.)dist=220.;vec4 h=uInvVP*ve
   if(under&&uLiquid.z<1.5)L=L*uLiqCol*6.+uLiqGlow*.02;
   float a=exp(-d*dt);S+=T*(1.-a)*L;T*=a;if(T<.02)break;}
  ivec2 tl;int n=tileCount(vUv,tl);for(int i=0;i<n;i++){Light L=getLight(tileLight(tl,i));vec3 q=uEye-L.pos;float b=-dot(rd,q),c=dot(q,q)+1.2,hh=sqrt(max(c-b*b,.05));if(hh>L.rad)continue;float I=(atan((mx-b)/hh)+atan(b/hh))/hh;float w=1.-hh*hh/(L.rad*L.rad);S+=L.col*max(I,0.)*w*w*uFogD*.075*exp(-uFogD*max(b,0.)*.8);}
- o0=vec4(min(S,vec3(60.)),T);}`;
+ o0=vec4(min(sane(S),vec3(60.)),sane(T));}`;
 
 export const COMP = COMMON + IN + /* glsl */`
 uniform sampler2D tLit,tVol,tG2; uniform vec2 uVolRes;
-void main(){vec2 px=1./uVolRes;float d=texture(tG2,vUv).a;vec4 s=vec4(0.);float w=0.;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 u=vUv+vec2(x,y)*px*.85;float q=exp(-abs(texture(tG2,u).a-d)*.25/(1.+d*.05))+.001;q*=x==0&&y==0?1.6:1.;s+=texture(tVol,u)*q;w+=q;}s/=w;o0=vec4(texture(tLit,vUv).rgb*s.a+s.rgb,1.);}`;
+void main(){vec2 px=1./uVolRes;float d=texture(tG2,vUv).a;vec4 s=vec4(0.);float w=0.;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 u=vUv+vec2(x,y)*px*.85;float q=exp(-abs(texture(tG2,u).a-d)*.25/(1.+d*.05))+.001;q*=x==0&&y==0?1.6:1.;s+=sane(texture(tVol,u))*q;w+=q;}s/=w;o0=vec4(sane(texture(tLit,vUv).rgb)*s.a+s.rgb,1.);}`;
 
 export const TAA = COMMON + IN + /* glsl */`
 uniform sampler2D tCur,tHist,tDepth,tG2; uniform mat4 uInvVPn,uPrevVPn; uniform vec2 uRes,uJit; uniform float uReset;
@@ -67,7 +67,7 @@ vec3 hist(vec2 uv){vec2 p=uv*uRes,c=floor(p-.5)+.5,f=p-c;vec2 w0=f*(-.5+f*(1.-.5
 void main(){vec2 px=1./uRes;vec2 best=vUv;float bz=1.;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 u=vUv+vec2(x,y)*px;float z=texture(tDepth,u).r;if(z<bz){bz=z;best=u;}}
  vec3 m=vec3(0.),m2=vec3(0.),cur=vec3(0.);float ws=0.;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec3 c=Y(texture(tCur,vUv+vec2(x,y)*px).rgb);m+=c;m2+=c*c;vec2 o=vec2(x,y)-uJit;float w=exp(-dot(o,o)*2.);cur+=c*w;ws+=w;}cur/=ws;m/=9.;vec3 sg=sqrt(max(m2/9.-m*m,0.));
  float dist=texture(tG2,best).a;vec2 pu=vUv;if(dist>2.2||dist<=0.){vec4 h=uInvVPn*vec4(vec3(best,bz)*2.-1.,1.);vec4 q=uPrevVPn*vec4(h.xyz/h.w,1.);pu=vUv+(q.xy/q.w*.5+.5-best);}
- float k=.08;if(any(lessThan(pu,vec2(0.)))||any(greaterThan(pu,vec2(1.)))||uReset>.5)k=1.;float sp=length((pu-vUv)*uRes);vec3 H=Y(hist(pu));vec3 e=sg*mix(1.35,.85,sat(sp/12.))+.0015;vec3 d=H-m;float q=max(abs(d.x/e.x),max(abs(d.y/e.y),abs(d.z/e.z)));if(q>1.)H=m+d/q;k=max(k,sat(sp/60.)*.2);k=max(k,smoothstep(.05,.30,cur.x-H.x)*.8); o0=vec4(iY(mix(H,cur,k)),1.);if(any(isnan(o0)))o0=vec4(0.,0.,0.,1.);}`;
+ float k=.08;if(any(lessThan(pu,vec2(0.)))||any(greaterThan(pu,vec2(1.)))||uReset>.5)k=1.;float sp=length((pu-vUv)*uRes);vec3 H=Y(hist(pu));vec3 e=sg*mix(1.35,.85,sat(sp/12.))+.0015;vec3 d=H-m;float q=max(abs(d.x/e.x),max(abs(d.y/e.y),abs(d.z/e.z)));if(q>1.)H=m+d/q;k=max(k,sat(sp/60.)*.2);k=max(k,smoothstep(.05,.30,cur.x-H.x)*.8); o0=vec4(sane(iY(mix(H,cur,k))),1.);}`;
 
 export const DOWN = COMMON + IN + /* glsl */`
 uniform sampler2D tIn; uniform vec2 uPx; uniform float uFirst;
@@ -78,7 +78,7 @@ uniform sampler2D tIn,tAdd; uniform vec2 uPx; uniform float uMix;
 void main(){vec3 c=vec3(0.);for(int y=-1;y<2;y++)for(int x=-1;x<2;x++)c+=texture(tIn,vUv+vec2(x,y)*uPx).rgb*(x==0?2.:1.)*(y==0?2.:1.)/16.;o0=vec4(mix(texture(tAdd,vUv).rgb,c,uMix),1.);}`;
 export const EXPOSE = COMMON + IN + /* glsl */`
 uniform sampler2D tIn,tPrev; uniform float uDt,uReset;
-void main(){float s=0.,w=0.;for(int y=0;y<6;y++)for(int x=0;x<6;x++){vec2 u=(vec2(x,y)+.5)/6.;float k=1.-.6*length(u-.5);s+=log(dot(texture(tIn,u).rgb,vec3(.25,.6,.15))+.002)*k;w+=k;}float l=exp(s/w);float e=clamp(.20/(l+.05),.10,2.2);float p=texture(tPrev,vec2(.5)).r;if(uReset>.5||isnan(p)||p<=0.)p=e;o0=vec4(mix(p,e,1.-exp(-uDt*(e<p?7.:1.5))),l,0.,1.);}`;
+void main(){float s=0.,w=0.;for(int y=0;y<6;y++)for(int x=0;x<6;x++){vec2 u=(vec2(x,y)+.5)/6.;float k=1.-.6*length(u-.5);s+=log(dot(texture(tIn,u).rgb,vec3(.25,.6,.15))+.002)*k;w+=k;}float l=exp(s/w);float e=clamp(.20/(l+.05),.10,2.2);float p=texture(tPrev,vec2(.5)).r;if(uReset>.5||nanA(vec4(p))||p<=0.)p=e;o0=vec4(mix(p,e,1.-exp(-uDt*(e<p?7.:1.5))),l,0.,1.);}`;
 
 export const FINAL = COMMON + IN + /* glsl */`
 uniform sampler2D tCur,tBloom,tExp,tDepth,tG2; uniform vec2 uRes,uOut; uniform mat4 uInvVPn,uPrevVPn; uniform vec4 uShock[6]; uniform vec4 uLens[2]; uniform vec3 uLift,uTint; uniform float uTime,uBlur,uHurt,uBloomK,uAspect,uFade,uGrain,uExpo,uAberr,uBeat; uniform vec3 uFadeCol; uniform vec4 uUnder;

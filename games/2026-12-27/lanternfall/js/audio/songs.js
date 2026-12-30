@@ -88,6 +88,41 @@ function nightline(s, c) {
   // after the question somebody whistles, two tunnels away: two notes, and lower
   if (n === 75) { const w = (d, at, len, v) => { for (const k of [0, 2]) s.note('oo', s.midi(d + k), at, len, v, 'glass', { at: .12, rel: .9, pan: -pan, swell: .8 }); }; w(8, t, U * 2, .13); w(6, t + U * 2, U * 2.6, .11); }
 }
+// ---------- the Covered House: a music box with teeth missing ----------
+// Sixteen bars, a list for each. MISS: the note a bar leaves out, and the chime that has it
+export const BOX = line([[[4, 1], [2, .5], [4, .5], [7, .5], [6, .5]], [[4, 1], [2, 1], [1, .5], [2, .5]], [[5, 1], [2, .5], [5, .5], [7, .5], [5, .5]], [[2, 1], [0, 1], [2, .5], [4, .5]], [[5, 1], [3, .5], [5, .5], [8, .5], [7, .5]], [[5, 1], [3, 1], [2, .5], [3, .5]], [[4, 1], [6, .5], [4, .5], [8, .5], [6, .5]], [[4, 1], [3, .5], [2, .5], [1, 1]],
+  [[7, 1], [4, .5], [7, .5], [9, .5], [8, .5]], [[7, 1], [4, 1], [2, .5], [4, .5]], [[7, 1], [5, .5], [7, .5], [10, .5], [9, .5]], [[7, 1], [5, 1], [3, .5], [5, .5]], [[8, 1], [6, .5], [8, .5], [10, .5], [8, .5]], [[6, 1], [4, 1], [6, .5], [8, .5]], [[7, 1], [4, .5], [2, .5], [4, .5], [2, .5]], [[0, 1], [2, 1], [0, 1]]].flat());
+export const MISS = ['30', '11', '32', '20', '41', '12', '20', '31', '32', '20', '41', '12', '30', '21', '32', '10'], TEETH = BOX.map(q => { const b = Math.floor(q.u / 3), k = BOX.filter(o => Math.floor(o.u / 3) === b).indexOf(q); return k === +MISS[b][0] ? +MISS[b][1] : -1; });
+function covered(s, c) {
+  const { t, n, U, W, hot, sing, chord } = c, b3 = n % 3, bar = Math.floor(n / 3), war = W === 'warden'; if (n === 0) s.turn = (s.turn || 0) + 1;
+  // It runs down towards the end of the tune, and somebody winds it again. Whole, or in a fight, it keeps its pace
+  s.haste = hot || sing > 2 || n < 42 ? 1 : 1 - .05 * (n - 41); if (n === 47 && !hot && sing < 3) for (let i = 0; i < 6; i++) s.hit('tickgear', t + U * (.25 + i * .12), .5, 'tick', { rate: 1.5 + i * .05, pan: .5 });
+  if (c.on('bells')) { const v = hot ? .10 : .115; if (!b3) s.note('comb', fold(s.midi(chord.b), 50, 61), t, 0, v * 1.2, 'bells', { pan: -.3 }); else if (hot || sing > 0 || bar % 2) for (let i = 1; i < 3; i++) s.note('comb', fold(s.midi(chord.t[i]), 62, 74), t + i * .01, 0, v * (b3 > 1 ? .42 : .55), 'bells', { pan: -.35 + i * .15 }); }
+  if (hot && !war || !c.on('lead')) return;
+  tell(BOX, n, (q, o, i) => {
+    const at = t + o * U, m = s.midi(q.d + 14), who = TEETH[i], v = (q.u % 3 ? .15 : .18) * (war ? 1.1 : 1);
+    // where a tooth is gone only the wheel is heard
+    if (who >= 0 && !war && s.voices[who] < 1) { s.hit('tickgear', at, .34, 'tick', { rate: 1.7, pan: .2 }); return; }
+    s.note('comb', m, at, 0, v, 'lead', { pan: .15, must: 1 }); s.note('comb', m - 12, at + .006, 0, v * .45, 'lead', { pan: .3 });
+    // a note that was given back rings longer than the rest
+    if (who >= 0) { s.note('hand', m - 12, at, 0, .10, 'lead', { pan: [-.5, .5, 0][who] }); s.note('glass', m - 12, at, U * 1.6, .05, 'lead', { at: .12, rel: 1, pan: [-.5, .5, 0][who] }); }
+    if (war) s.note('oo', m - 12, at, q.len * U * .95, .15, 'lead', { at: .05, rel: .5, pan: -.2 });
+  });
+}
+// ---------- the Table: a tune over itself ----------
+const WALK = [[4, 2], [5, 1], [4, 1], [2, 2], [1, 2], [2, 1], [4, 3], [7, 1], [5, 1], [4, 1], [1, 3], [0, 1], [1, 1], [2, 1], [0, 3]];
+export const SMALL = line(WALK), GREAT = line(WALK.map(([d, len]) => [d, len * 7]));
+function table(s, c) {
+  const { t, n, U, W, hot, sing, chord } = c, b3 = n % 3, bar = Math.floor(n / 3), war = W === 'warden'; if (n === 0) s.turn = (s.turn || 0) + 1;
+  // strips of paper, plucked: one low, two high
+  if (c.on('bells')) { const v = hot ? .15 : .17; if (!b3) s.note('paper', fold(s.midi(chord.b), 40, 51), t, 0, v * 1.25, 'bells', { pan: -.25 }); else if (hot || sing > 0 || bar % 2 === 0) for (let i = 1; i < 3; i++) s.note('paper', fold(s.midi(chord.t[i]), 57, 69), t + i * .014 + (hot ? 0 : R() * .012), 0, v * (b3 > 1 ? .5 : .66), 'bells', { pan: i * .4 - .3 }); }
+  if (hot && !war || !c.on('lead')) return;
+  // the great one: every note seven times as long, an octave and more below, struck once and held
+  tell(GREAT, n, (q, o) => { const at = t + o * U, m = s.midi(q.d) - 12, d = q.len * U * .97; s.note('tower', m, at, 0, war ? .16 : .13, 'lead', { pan: -.3, must: 1 }); s.note('paper', m - 12, at, 0, .2, 'lead', { pan: -.3 }); if (war) { s.note('horn', m - 12, at, d, .15, 'lead', { at: .2, rel: .8, pan: -.2, swell: 1.2, must: 1 }); s.note('ah', m, at, d, .15, 'lead', { at: .3, rel: .9, pan: .1 }); } else { s.note('glass', m + 12, at, d, .055 + .01 * sing, 'lead', { at: 1.2, rel: 2, pan: -.35, must: 1 }); s.note('oo', m, at, d, .10 + .02 * sing, 'lead', { at: .8, rel: 1.6, pan: -.15, must: 1 }); } });
+  // the small one: seven times over while the great one goes through it once. Before any chime sings, every other time
+  if (!war && !sing && Math.floor(n / 24) % 2) return;
+  tell(SMALL, n % 24, (q, o) => { const at = t + o * U, m = s.midi(q.d + 7), v = q.u % 3 ? .15 : .18; s.note('comb', m, at, 0, v, 'lead', { pan: .25, must: 1 }); s.note('comb', m + 12, at + .008, 0, v * (sing > 1 ? .5 : .28), 'lead', { pan: .4 }); if (sing > 1 || war) s.note('paper', s.midi(under(chord.t, q.d) + 7), at + .012, 0, .13, 'lead', { pan: .5 }); if (sing > 2 && q.len > 1) s.note('hand', m, at, 0, .07, 'lead', { pan: 0 }); });
+}
 // ---------- the way up ----------
 // Steps counted from the bass of the moment, which rises for ever; `seat` nudges each phrase until its long notes sit in the harmony. drop: the chord at which this voice slips down an octave, so that nobody hears the stair begin again
 const UP = {
@@ -140,7 +175,7 @@ function finale(s, c) {
 }
 // Afterwards one small bell now and then, each fainter, then only the valley
 function after(s, c) { s.pos = 88 + c.n % 8; const r = s.rest++; if (r % 8 === 0 && r < 40) s.note('hand', s.midi([14, 11, 9, 11, 7][r / 8]), c.t, 0, .10 * Math.pow(.72, r / 8), 'lead', { pan: [.3, -.3, .1, -.1, 0][r / 8] }); if (r === 44) for (const q of ['shimmer', 'drone']) s.L[q].g.gain.setTargetAtTime(0, c.t, 8); }
-export const PLAY = { stair, firstbell, almanac, nightline, climb, finale };
+export const PLAY = { stair, firstbell, almanac, nightline, covered, table, climb, finale };
 // ---------- what sounds when the music is silent ----------
 // [seconds after the cue, instrument, midi note, seconds held, level, pan]. The great bell falls A, F sharp, D beneath her song; the song is the motif, opened out until it reaches the top
 const A = 'ah', O = 'oo', H = 'hand', P = 'harp', G = 'glass';

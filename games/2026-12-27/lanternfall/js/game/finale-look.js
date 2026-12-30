@@ -52,7 +52,7 @@ void main(){vec2 uv=vUv;float z=texture(tDepth,uv).r;vec3 far=wpos(uv,.5),rd=nor
  vec3 rr=reflect(-V,N);vec3 F=f0+(max(vec3(1.-R),f0)-f0)*pow(1.-nv,5.);if(R<.13&&M<.5){rr.y=abs(rr.y);col+=min(sky(rr),vec3(9.))*F;}else col+=air(normalize(mix(rr,N,R*R*.7)))*F*ao*mix(1.,.45,R)*smoothstep(-.6,.2,rr.y+.4);
  ivec2 tl;int n=tileCount(uv,tl);for(int i=0;i<n;i++){Light L=getLight(tileLight(tl,i));vec3 l=L.pos-P;float d2=dot(l,l);if(d2>L.rad*L.rad)continue;l/=max(sqrt(d2),1e-3);col+=L.col*falloff(d2,L.rad)*(brdf(N,V,l,dif,f0,R,sss*.5)+al*sss*.08);}
  {vec3 l=uLampPos.xyz-P;float d2=dot(l,l),d=sqrt(d2);l/=d;float at=falloff(d2,uLampPos.w)*lampCone(l)*(d2+1.)/(d2*.6+130.);if(at>1e-4&&dist>2.2)col+=uLampCol*at*brdf(N,V,l,dif,f0,R,sss*.5);}
- o0=vec4(min(col,vec3(120.)),1.);}`;
+ o0=vec4(min(sane(col),vec3(120.)),1.);}`;
 const VOL = COMMON + IN + LAND + /* glsl */`
 uniform sampler2D tG2; uniform mat4 uInvVP; uniform vec3 uEye; uniform float uFrame,uTime,uSteps;` + SKY + /* glsl */`
 void main(){float dist=texture(tG2,vUv).a;vec4 h=uInvVP*vec4(vUv*2.-1.,.5,1.);vec3 rd=normalize(h.xyz/h.w-uEye);float mx=dist<=0.?mix(2300.,1500.,sat(rd.y*4.)):min(dist,2300.),j=fract(ign(gl_FragCoord.xy)+uFrame*.61803);float sd=sat(dot(rd,uSun));vec3 S=vec3(0.);float T=1.,t0=0.,N=uSteps+4.;
@@ -62,7 +62,7 @@ void main(){float dist=texture(tG2,vUv).a;vec4 h=uInvVP*vec4(vUv*2.-1.,.5,1.);ve
   float top=-47.+19.*(n-.45)-p.z*-.0085,low=smoothstep(9.,-9.,p.y-top);
   float d=.00022+.00034*exp(-max(p.y+20.,0.)*.02);d+=low*(.0055+.0085*n)*smoothstep(-190.,-420.,p.z);d+=.0085*exp(-hh*.75)*smoothstep(.44,.70,n)*mix(1.,.55,uDay);
   float s=sunAt(p,7.);float a=exp(-d*dt);S+=T*(1.-a)*(am+lit*s);T*=a;if(T<.02)break;}
- o0=vec4(min(S,vec3(40.)),T);}`;
+ o0=vec4(min(sane(S),vec3(40.)),sane(T));}`;
 const GI = COMMON + IN + 'uniform vec3 uSoft;void main(){o0=vec4(uSoft,1.);}';
 export function passes(gfx, U) { // U: the morning's own numbers
   const pass = fs => { const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: FULLVERT, fragmentShader: fs, uniforms: { ...gfx.U, ...U }, depthTest: false, depthWrite: false, blending: THREE.NoBlending }); return m; }; 

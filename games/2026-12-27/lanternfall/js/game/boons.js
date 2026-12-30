@@ -1,32 +1,32 @@
 // Boons: after each fathom the dark offers three, and you keep one until the fall ends. Most of them change what the ship does, not only how hard it does it.
 import * as THREE from '../../vendor/three.module.min.js';
 import { clamp, rng } from '../core/noise.js';
-// max: how often one may be taken. mods: numbers it feeds through mods.js (raised to the count). say(n): what it does with n of them
+// max: how often one may be taken. mods: numbers it feeds through mods.js (raised to the count). say(n): what it does with n of them. door: the line in fewer words, for the sign at a door of the night
 export const BOONS = [
-  { id: 'tenth', name: 'The tenth note', hue: 'gold', max: 3, line: 'Every tenth pulse that lands bursts like a small nova.', say: n => `${[40, 65, 90][n - 1]} harm to all within 8 m` },
+  { id: 'tenth', name: 'The tenth note', hue: 'gold', max: 3, door: 'Every tenth pulse bursts like a small nova', line: 'Every tenth pulse that lands bursts like a small nova.', say: n => `${[40, 65, 90][n - 1]} harm to all within 8 m` },
   { id: 'kindling', name: 'Kindling', hue: 'gold', max: 3, line: 'Whatever you silence burns, and its light is yours.', say: n => `${4 * n} light for a small one, ${10 * n} for a large one` },
-  { id: 'thinskin', name: 'Thin skin', hue: 'rose', max: 2, line: 'Slipping through a shot mends the hull, and slipping costs less.', say: n => `${4 * n} hull a shot, 1 for a near miss` },
-  { id: 'watchlamps', name: 'Watch-lamps', hue: 'gold', max: 3, line: 'Your glow-lamps strike at anything that comes near them.', say: n => `${[12, 20, 30][n - 1]} harm, just over once a second, 34 m` },
+  { id: 'thinskin', name: 'Thin skin', hue: 'rose', max: 2, door: 'Slipping through a shot mends the hull', line: 'Slipping through a shot mends the hull, and slipping costs less.', say: n => `${4 * n} hull a shot, 1 for a near miss` },
+  { id: 'watchlamps', name: 'Watch-lamps', hue: 'gold', max: 3, door: 'Your glow-lamps strike at what comes near them', line: 'Your glow-lamps strike at anything that comes near them.', say: n => `${[12, 20, 30][n - 1]} harm, just over once a second, 34 m` },
   { id: 'fireroad', name: 'The burning road', hue: 'ember', max: 2, line: 'Comet leaves fire hanging where it passed.', say: n => `Burns for ${3 + 2 * n} seconds, ${26 * n} harm a second` },
-  { id: 'secondwind', name: 'Second wind', hue: 'rose', max: 3, line: 'The next blow that would put you out does not. The light flares instead.', say: n => n > 1 ? `Works ${n} times this fall` : 'Works once this fall' },
-  { id: 'echo', name: 'Echoing hand', hue: 'blue', max: 2, line: 'Heavy weapons are sometimes still there after you throw them.', say: n => `${[35, 60][n - 1]} in 100 cost nothing` },
-  { id: 'crescendo', name: 'Crescendo', hue: 'gold', max: 2, line: 'The longer your chain, the harder everything hits.', say: n => `+${8 * n}% for each step of the chain` },
+  { id: 'secondwind', name: 'Second wind', hue: 'rose', max: 3, door: 'The next blow that would put you out does not', line: 'The next blow that would put you out does not. The light flares instead.', say: n => n > 1 ? `Works ${n} times this fall` : 'Works once this fall' },
+  { id: 'echo', name: 'Echoing hand', hue: 'blue', max: 2, door: 'A heavy weapon you throw is sometimes still there', line: 'Heavy weapons are sometimes still there after you throw them.', say: n => `${[35, 60][n - 1]} in 100 cost nothing` },
+  { id: 'crescendo', name: 'Crescendo', hue: 'gold', max: 2, door: 'The longer your chain, the harder you hit', line: 'The longer your chain, the harder everything hits.', say: n => `+${8 * n}% for each step of the chain` },
   { id: 'glass', name: 'Glass heart', hue: 'ember', max: 2, mods: { damage: 1.45, guard: 1.3 }, line: 'You burn far brighter, and you break more easily.', say: n => `+${Math.round((1.45 ** n - 1) * 100)}% harm dealt, +${Math.round((1.3 ** n - 1) * 100)}% taken` },
-  { id: 'heldbreath', name: 'Held breath', hue: 'blue', max: 1, line: 'Slip through a shot and the whole cave slows around you.', say: () => 'Nearly a second of slow time' },
+  { id: 'heldbreath', name: 'Held breath', hue: 'blue', max: 1, door: 'Slip through a shot, and the whole cave slows', line: 'Slip through a shot and the whole cave slows around you.', say: () => 'Nearly a second of slow time' },
   { id: 'magpie', name: 'Magpie', hue: 'blue', max: 2, mods: { shards: 1.5, magnet: 2.5 }, line: 'Shards fly to you from across the room, and each one mends you a little.', say: n => `+${Math.round((1.5 ** n - 1) * 100)}% shards, ${n} hull each` },
   { id: 'stormcoat', name: 'Stormcoat', hue: 'violet', max: 3, line: 'Whatever hurts you is answered with lightning.', say: n => `${[35, 60, 90][n - 1]} harm to the four nearest` },
-  { id: 'contagion', name: 'Falling stars', hue: 'ember', max: 3, line: 'The choir bursts when it dies, and takes its neighbours along.', say: n => `${[22, 36, 52][n - 1]} harm within 10 m` },
-  { id: 'ram', name: 'Battering light', hue: 'ember', max: 2, mods: { boost: 1.5 }, line: 'Boost lasts half as long again, and what you fly into is what gets hurt.', say: n => `${60 * n} harm at full boost, none to you` },
-  { id: 'overbright', name: 'Overbright', hue: 'gold', max: 2, line: 'While your light is nearly full, everything you throw hits harder.', say: n => `+${35 * n}% above four fifths light` },
+  { id: 'contagion', name: 'Falling stars', hue: 'ember', max: 3, door: 'What falls bursts, and takes its neighbours along', line: 'The choir bursts when it dies, and takes its neighbours along.', say: n => `${[22, 36, 52][n - 1]} harm within 10 m` },
+  { id: 'ram', name: 'Battering light', hue: 'ember', max: 2, mods: { boost: 1.5 }, door: 'Boost lasts longer, and hurts what you fly into', line: 'Boost lasts half as long again, and what you fly into is what gets hurt.', say: n => `${60 * n} harm at full boost, none to you` },
+  { id: 'overbright', name: 'Overbright', hue: 'gold', max: 2, door: 'While your light is nearly full, you hit harder', line: 'While your light is nearly full, everything you throw hits harder.', say: n => `+${35 * n}% above four fifths light` },
   { id: 'morning', name: 'Early riser', hue: 'gold', max: 2, mods: { dawn: 1.6 }, line: 'Daybreak gathers faster, and each fathom begins with some of it.', say: n => `Begin with ${35 * n}% of it` },
   { id: 'relight', name: 'A spare flame', hue: 'rose', max: 9, once: true, line: 'One more relight, for later.', say: () => 'One more relight, and the hull made whole' },
-  { id: 'patient', name: 'Patient flame', hue: 'blue', max: 2, mods: { regen: 1.8 }, line: 'Light returns all the way to full by itself, and the hull closes when nothing has struck it for a while.', say: n => `${n * 2} hull a second after five quiet seconds` }
+  { id: 'patient', name: 'Patient flame', hue: 'blue', max: 2, mods: { regen: 1.8 }, door: 'Light fills by itself, and so does a rested hull', line: 'Light returns all the way to full by itself, and the hull closes when nothing has struck it for a while.', say: n => `${n * 2} hull a second after five quiet seconds` }
 ];
 export const BOON = Object.fromEntries(BOONS.map(b => [b.id, b]));
 const V = new THREE.Vector3(), A = new THREE.Vector3(), GOLD = new THREE.Color(1, .74, .36), EMBER = new THREE.Color(1, .42, .12), STORM = new THREE.Color(.55, .56, 1), ROSE = new THREE.Color(1, .55, .42);
 export function createBoons(G) {
   const P = G.player, B = { pick: null }, queue = [], road = [], lampT = new WeakMap(), rammed = new WeakMap(); let pulses = 0, nova = false, ammoWas = null, roadT = 0, burnT = 0, ramT = 0, luck = Math.random;
-  const mine = () => G.mode === 'fathoms' ? G.run?.carry?.boons : null, n = id => mine()?.[id] || 0; B.count = n; const kit = () => G.weapons.kit;
+  const mine = () => G.mode === 'fathoms' || G.mode === 'night' ? G.run?.carry?.boons : null, n = id => mine()?.[id] || 0; B.count = n; const kit = () => G.weapons.kit;
   // What is carried, in the order it was taken: [{boon, n}]
   B.held = () => Object.entries(mine() || {}).filter(([id]) => BOON[id] && !BOON[id].once).map(([id, k]) => ({ boon: BOON[id], n: k }));
   // Three to choose from. The seed and the depth decide, so the same way down always offers the same three to the same ship

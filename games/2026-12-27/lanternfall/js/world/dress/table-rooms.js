@@ -1,0 +1,19 @@
+// The rooms of the Hollow on the Table, all but the Marble Tray and the Cutting Mat. Fields: "Rooms with a character" in scripts/lanternfall/CONTRACT.md. (Plain rock with their names, colours and one lamp until they are built.)
+export const plain = { name: 'plain', mine: true, grain: .1 };
+// a room of cut sheets in its own colour: the plies between, the burnt edges and the steps are in ../deep/table.js
+export const look = (rockB, more = {}) => ({ rockA: rockB.map(v => v * .4), rockB, rockC: rockB.map(v => v * .42), own: 1, vein: 0, wet: 0, bands: 0, band: 9, mats: ['snow', 'snow', 'pale'], ...more });
+// one plain room: its colour, darker in the folds, a brown rim of card
+export const card = (name, rockB, more = {}) => ({ name, form: plain, look: { rockA: rockB.map(v => v * .4), rockB, rockC: [.21, .118, .06], own: 0, vein: 0, mats: ['pale', 'strata', 'pale'] }, light: [{ kind: 'lamp', at: [0, .55, 0], color: [1, .88, .70], power: 1.2, r: 44 }], ...more });
+// The Table's own room is dark, blue-green and painted (band 1 in ../deep/table.js); the paper sky, the table and the model are not made here
+const DARK = { rockA: [.018, .042, .046], rockB: [.050, .105, .110], rockC: [.028, .060, .064], own: 1, vein: 0, wet: 0, band: 1, bands: 0, mats: ['snow', 'snow', 'pale'] };
+export default {
+  start: card('The Propped Lid', [.46, .33, .20], { shape: 'box', carves: [{ k: 'box', c: [0, 14, 0], r: [18, 21, 18], blend: 2 }], look: look([.46, .33, .20]), air: { fog: [.085, .058, .026], fogDensity: .0014, amb: [.110, .078, .038], exposure: 1.45, haze: .35 }, light: [], motes: { style: 0, count: 1.3, color: [1, .84, .5] }, landmark: { use: 'lid' } }),
+  plan: card('The Blueprint', [.045, .15, .42], { look: { ...look([.045, .15, .42]), rockC: [.018, .055, .18], band: 2 }, air: { fog: [.020, .042, .095], fogDensity: .0016, amb: [.034, .052, .095], exposure: 1.5, haze: .3 }, light: [], landmark: { use: 'blueprint', far: 2000 } }),
+  table: card('The Table', [.050, .105, .110], { shape: 'box', look: DARK, air: { fog: [.018, .028, .034], fogDensity: .0004, amb: [.026, .036, .044], exposure: 1.5, haze: .15 }, carves: [{ k: 'cap', a: [0, 30, 0], b: [0, 38, 0], ra: 44, rb: 44, blend: 3 }] /* under the paper sky */, light: [{ kind: 'lamp', at: [0, .54, 0], color: [1, .84, .62], power: 4.6, r: 60 }], eco: { list: [], mix: 0 }, landmark: { use: 'bench' } }),
+  b: card('The Pop-up Book', [.62, .36, .36], { look: look([.62, .36, .36]), air: { fog: [.070, .042, .044], fogDensity: .0014, amb: [.086, .062, .060], exposure: 1.5, haze: .28 }, light: [], landmark: { use: 'book' } }),
+  c: card('The Last Piece', [.12, .36, .34], { look: look([.12, .36, .34]), air: { fog: [.024, .052, .056], fogDensity: .0014, amb: [.040, .070, .070], exposure: 1.5, haze: .25 }, light: [], landmark: { use: 'lastpiece' } }),
+  w1: card('The Paint Water', [.34, .20, .46], { look: look([.34, .20, .46], { wet: .4 }), air: { fog: [.075, .038, .120], fogDensity: .0032, amb: [.080, .056, .110], exposure: 1.5, haze: .45 }, light: [], motes: { style: 0, count: 1.2, color: [.9, .7, 1], sway: 1.6 }, landmark: { use: 'paintwater' } }),
+  cache: card('The Wrong End of the Telescope', [.36, .40, .45], { gift: [-1, -2, -4.6], look: look([.36, .40, .45]), air: { fog: [.030, .036, .048], fogDensity: .002, amb: [.046, .052, .066], exposure: 1.5, haze: .25 }, light: [], landmark: { use: 'spyglass' } }),
+  cache2: card('The Unfinished Corner', [.62, .60, .54], { gift: [0, -5.4, 0], look: look([.60, .47, .30]), air: { fog: [.056, .050, .042], fogDensity: .0010, amb: [.092, .084, .074], exposure: 1.72, haze: .2 }, light: [], landmark: { use: 'unfinished' } }),
+  exit: card('The Parcel', [.62, .34, .18], { shape: 'box', look: look([.62, .34, .18]), air: { fog: [.080, .046, .024], fogDensity: .0014, amb: [.095, .064, .040], exposure: 1.45, haze: .30 }, light: [], landmark: { use: 'parcel' } })
+};

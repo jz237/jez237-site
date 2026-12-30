@@ -6,6 +6,10 @@ import { relics as RELICS_A } from './arms-primary.js';
 import { relics as RELICS_B } from './arms-alt.js';
 import { relics as RELICS_C } from './arms-far.js';
 import { relics as RELICS_D } from './friend.js';
+import { relics as RELICS_E } from './arms-night-glass.js';
+import { relics as RELICS_F } from './arms-night-voice.js';
+import { relics as RELICS_G } from './arms-night-hand.js';
+import { relics as RELICS_H } from './arms-night-shade.js';
 import { setting } from './tempers.js';
 const TAU = Math.PI * 2, H = Math.PI / 2, rnd = Math.random, v3 = () => new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), A = v3(), B = v3(), C = v3(), N = v3(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), X = new THREE.Vector3(1, 0, 0);
 const col = (r, g, b) => new THREE.Color(r, g, b), cone = (r, h, n = 6) => flat(new THREE.ConeGeometry(r, h, n)), torus = (R, r, a = 6, b = 28) => new THREE.TorusGeometry(R, r, a, b), ico = (r, d = 0) => flat(new THREE.IcosahedronGeometry(r, d)), oct = r => flat(new THREE.OctahedronGeometry(r, 0)), box = (x, y, z) => new THREE.BoxGeometry(x, y, z), cyl = (a, b, h, n = 8) => new THREE.CylinderGeometry(a, b, h, n);
@@ -31,14 +35,14 @@ const MODEL = {
   'weapon:darts': () => MODEL.dart(), 'weapon:nova': shapes.nova, 'weapon:lamp': shapes.lamp,
   'weapon:singularity': () => build([[new THREE.IcosahedronGeometry(.42, 3), MIX.dark], [torus(.72, .03, 5, 40), MIX.glow, [0, 0, 0], [1.2, .2, 0]], [torus(.60, .06, 6, 36), MIX.brass, [0, 0, 0], [1.75, -.35, 0]], [torus(.92, .022, 5, 44), MIX.glow, [0, 0, 0], [1.45, .1, 0]]])
 };
-for (const [id, make] of [...Object.entries(RELICS_A), ...Object.entries(RELICS_B), ...Object.entries(RELICS_C), ...Object.entries(RELICS_D)]) MODEL['weapon:' + id] = make;
+for (const [id, make] of [...Object.entries(RELICS_A), ...Object.entries(RELICS_B), ...Object.entries(RELICS_C), ...Object.entries(RELICS_D), ...[RELICS_E, RELICS_F, RELICS_G, RELICS_H].flatMap(Object.entries)]) MODEL['weapon:' + id] = make;
 MODEL.temper = setting;
 // tint, size, light, how far the magnet reaches, sprite size
 const KIND = {
   light: { c: col(1, .60, .16), s: 1.15, l: 34, m: 9, g: 2.6, say: 'refill' }, hull: { c: col(.22, 1, .46), s: 1.1, l: 32, m: 9, g: 2.6, say: 'pickup' }, dart: { c: col(.46, 1, .88), s: 1.2, l: 30, m: 9, g: 2.5, say: 'pickup' }, nova: { c: col(1, .52, .16), s: 1.25, l: 38, m: 9, g: 2.9, say: 'pickup' },
   'well-core': { c: col(1, .70, .28), s: 1.25, l: 100, m: 9, g: 5, say: 'pickup-big' }, wisp: { c: col(1, .86, .62), s: 1, l: 42, m: 11, g: 2.6, say: 'wisp' }, shard: { c: col(.5, .9, 1), s: 1.25, l: 8, m: 9, g: 1.2, say: '' }, weapon: { c: col(1, .9, .7), s: 1.7, l: 90, m: 5, g: 4.2, say: 'pickup-big' }, temper: { c: col(1, .9, .7), s: 1.7, l: 130, m: 5, g: 5.6, say: 'pickup-big' }
 };
-const WEAPON_TINT = { pulse: col(.42, .84, 1), prism: col(.70, .86, 1), auger: col(1, .58, .22), arc: col(.42, .50, 1), darts: col(.46, 1, .88), nova: col(1, .50, .16), singularity: col(.66, .34, 1) }, HEAVY = { dart: { darts: 3, seedstone: 2, couplet: 1 }, nova: { nova: 1, singularity: 1, vesper: 1, seedstone: 3, stillwater: 1, couplet: 2, kinsong: 1 } }, WISP = [col(1, .84, .56), col(.72, .92, 1), col(1, .74, .80), col(.80, 1, .78), col(.90, .80, 1)];
+const WEAPON_TINT = { pulse: col(.42, .84, 1), prism: col(.70, .86, 1), auger: col(1, .58, .22), arc: col(.42, .50, 1), darts: col(.46, 1, .88), nova: col(1, .50, .16), singularity: col(.66, .34, 1) }, HEAVY = { dart: { darts: 3, seedstone: 2, couplet: 1, silhouette: 1 }, nova: { nova: 1, singularity: 1, vesper: 1, seedstone: 3, stillwater: 1, couplet: 2, kinsong: 1, silhouette: 2 } } /* the Handful fills itself */, WISP = [col(1, .84, .56), col(.72, .92, 1), col(1, .74, .80), col(.80, 1, .78), col(.90, .80, 1)];
 
 export function createPickups(G) {
   const gfx = G.gfx, P = G.player, list = [], home = [], models = {}, CAP = { light: 48, hull: 24, dart: 24, nova: 12, core: 8, gimbal: 24, shard: 130 }; for (const k in MODEL) models[k] = new Models(G, MODEL[k](), CAP[k] || 3); const pools = Object.values(models), order = [];

@@ -137,7 +137,7 @@ const flock = {
   load(C) { C.skeins ||= []; }, clear(C) { for (const s of C.skeins || []) for (const q of s.birds) lost(C, q.t); if (C.skeins) C.skeins.length = 0; },
   update(C, dt) {
     const G = C.G, w = G.world; for (let k = C.skeins.length - 1; k >= 0; k--) {
-      const s = C.skeins[k], e = s.e; if (!e.alive) { for (const q of s.birds) { lost(C, q.t); tear(q.b, C); } C.skeins.splice(k, 1); continue; } if (!e.drawn && !e.awake) continue; const P = e.friend?.P || G.player, now = C.time, own = dt * (e.pace ?? 1), a = e.a, tum = tumbling(e), act = e.state === 'act';
+      const s = C.skeins[k]; if (!s) continue; const e = s.e; if (!e.alive) { for (const q of s.birds) { lost(C, q.t); tear(q.b, C); } C.skeins.splice(k, 1); continue; } if (!e.drawn && !e.awake) continue; const P = e.friend?.P || G.player, now = C.time, own = dt * (e.pace ?? 1), a = e.a, tum = tumbling(e), act = e.state === 'act';
       if (own > 0) { // write down where the leader is, and how hard the wings must work
         if (now - s.tt[s.ti] > .012) { s.ti = (s.ti + 1) % TR; const i = s.ti * 3; s.side.set(1, 0, 0).applyQuaternion(e.quat); s.tt[s.ti] = now; s.tp[i] = e.pos.x; s.tp[i + 1] = e.pos.y; s.tp[i + 2] = e.pos.z; s.tr[i] = s.side.x; s.tr[i + 1] = s.side.y; s.tr[i + 2] = s.side.z; }
         if ((s.wideT -= own) <= 0) { s.wideT = .15; s.room = w.sd(e.pos.x, e.pos.y, e.pos.z); } s.wide = damp(s.wide, clamp(((s.room ?? 6) - 1.2) / 6, .12, 1) * (act ? .8 : 1), 2.4, own); const climb = clamp(e.vel.y / 9, -1, 1), work = act ? .15 : clamp(.62 + climb * .8 + .5 * Math.sin(now * .8 + e.seed * 9), 0, 1.25); s.rate = damp(s.rate, act ? 0 : lerp(1.2, 9.5, work), 3, own); // it beats hard going up, and glides

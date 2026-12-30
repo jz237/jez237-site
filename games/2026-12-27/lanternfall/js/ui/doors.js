@@ -13,10 +13,10 @@ const CSS = `
 .detail .goes{display:flex;flex-wrap:wrap;gap:0 clamp(16px,2vw,30px);align-items:baseline;align-self:stretch} .detail .descend.verse{color:var(--soft);font-size:.92em} .detail .descend.verse:is(:hover,:focus-visible){color:#ffe2ae}
 @media (max-height:640px){.door .pane{width:33px} .door{min-height:42px;padding:2px 6px} .doors{margin-top:0;padding-top:4px}}
 @media (max-height:480px){.door .pane{width:26px} .door{min-height:34px;gap:9px;padding:1px 4px} .door b{font-size:14px} .door .marks{margin-top:2px} .door small{font-size:13px} .doors{padding-top:3px}}
-@media (max-width:760px) and (orientation:portrait){.hollows .head .sub{display:none} .detail h3{font-size:0;margin:6px 0 0;padding-top:4px} .shelf{flex:0 0 auto} .shelf>.cards{flex:0 0 auto} .door{min-height:44px;gap:9px;padding:2px} .door .pane{width:32px} .door b{font-size:15.5px} .door small{font-size:14px;white-space:normal}
+@media (max-width:760px) and (orientation:portrait){.hollows .head .sub{display:none} .detail h3{font-size:0;margin:6px 0 0;padding-top:4px} .shelf{flex:0 0 auto} .shelf>.cards{flex:0 0 auto} .door{min-height:44px;gap:9px;padding:2px} .door .pane{width:32px} .door b{font-size:15.5px;line-height:1.05;white-space:normal} .door .marks{margin-top:3px} .door small{font-size:14px;white-space:normal}
   .detail .goes{position:sticky;bottom:0;background:linear-gradient(transparent,#07060a 30%);flex-wrap:nowrap} .detail .goes .descend{position:static;background:none;flex:1 1 auto;align-self:auto;white-space:nowrap}}
 @media (max-width:760px) and (orientation:portrait) and (max-height:720px){.shelf .hollow .pane{height:42px;margin:4px 0 2px} .shelf .hollow{padding-bottom:1px} .detail .line{line-height:1.2} .detail .vows li{padding:0}}
-@media (max-width:760px) and (orientation:landscape){.shelf>.cards{flex:0 0 auto} .shelf .hollow .pane{height:min(66px,17vh);margin:4px 0 2px} .shelf .hollow{padding-bottom:2px} .door .pane{width:24px} .door small{white-space:normal;line-height:1.05;text-wrap:balance}}
+@media (max-width:760px) and (orientation:landscape){.shelf>.cards{flex:0 0 auto} .shelf .hollow .pane{height:min(66px,12.5vh);margin:3px 0 1px} .shelf .hollow{padding-bottom:2px} .door .pane{width:24px} .door b{font-size:13.5px;line-height:1.05;white-space:normal} .door small{white-space:normal;line-height:1.05;text-wrap:balance}}
 `;
 let there = false;
 export function doorRow(list) { if (!there) { there = true; document.head.append(h('style', {}, CSS)); } return h('div.doors', {}, list); }

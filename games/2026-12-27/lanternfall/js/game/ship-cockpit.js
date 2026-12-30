@@ -64,8 +64,8 @@ export class Cockpit {
   reset() { for (const c of this.g.uCrack.value) c.z = 0; this.wet = 0; this.rise = 0; this.air = this.G.level?.spec.air || AIR[this.G.level?.id] || AIR.geode; this.stars = 0; this.rattle = 0; this.gun[0] = this.gun[1] = 0; }
   load(level) { this.reset(); this.air = level.spec.air || AIR[level.id] || AIR.geode; const g = this.g; g.uFrost.value = this.air[1]; g.uSoot.value = this.air[2]; g.uDust.value = this.air[3]; this.u.uFrost.value = this.air[1] * .55; }
   fire(side, k = 1) { for (let i = 0; i < 2; i++) if (side === 0 || (side < 0) === (i === 0)) { this.gun[i] = Math.min(1, this.gun[i] + k); this.charge[i] = 1; } }
-  // A new star in the glass. x,y in screen halves; never over the aiming mark
-  crack(x, y, size) { const c = this.g.uCrack.value, i = this.stars++ % 4, a = this.g.uAsp.value; const l = Math.hypot(x, y) || 1, m = clamp(l, .70, .96); c[i].set(x / l * m * a * .9, y / l * m * .9, .01, Math.random() * 50); c[i].grow = size; }
+  // A new star in the glass, in a free place or in that of the smallest. x,y in screen halves; never over the aiming mark. at: how whole the hull was then, for the glass closes again as the hull does
+  crack(x, y, size) { const c = this.g.uCrack.value, i = c.reduce((b, k, j) => k.z < c[b].z ? j : b, 0), a = this.g.uAsp.value; const l = Math.hypot(x, y) || 1, m = clamp(l, .70, .96); c[i].set(x / l * m * a * .9, y / l * m * .9, .01, Math.random() * 50); c[i].grow = c[i].born = size; c[i].at = clamp(this.G.player.hull / this.G.player.hullMax, 0, .7); this.stars = c.filter(k => k.z > 0).length; }
   update(st, dt) {
     const G = this.G, P0 = G.player, cam = G.gfx.camera, R = this.rig.uPart.value, u = this.u, g = this.g, asp = cam.aspect, t = G.gfx.time; this.rise = damp(this.rise, st.wake, 5, dt); this.rattle = Math.max(0, this.rattle - dt * 1.8);
     // the dash hangs on springs behind the view
@@ -84,6 +84,6 @@ export class Cockpit {
     for (let i = 0; i < 2; i++) { const s = i ? 1 : -1; this.gun[i] = damp(this.gun[i], 0, 13, dt); this.charge[i] = damp(this.charge[i], st.firing ? .45 : 0, 8, dt); Q.setFromEuler(E.set(.030 + this.gun[i] * .020, s * .02, 0)); R[i ? P.gunR : P.gunL].compose(T.set(s * 1.10, -.650 + this.gun[i] * .006 - (1 - this.rise) * .5, -1.10 + this.gun[i] * .085), Q, S1); } u.uCharge.value.set(this.charge[0], this.charge[1]); if (st.color) u.uShot.value.lerp(st.color, 1 - Math.exp(-8 * dt));
     // surfaces and glass
     u.uHeart.value = damp(u.uHeart.value, st.heart, 5, dt); u.uDmg.value = damp(u.uDmg.value, st.hurt * .8, 6, dt); u.uHit.value = this.rattle * .5; u.uBoost.value = P0.boost; this.wet = P0.under ? .9 : Math.max(this.air[0] * .32, this.wet - dt * .10); g.uWet.value = damp(g.uWet.value, P0.under ? 0 : this.wet, 6, dt); g.uFlow.value = clamp(P0.speed / 60) * .10; g.uFlash.value = this.rattle;
-    for (const k of g.uCrack.value) if (k.z > 0 && k.grow) k.z = damp(k.z, k.grow, 26, dt); this.dome.visible = this.rise > .3; this.glass.visible = G.gfx.quality !== 'low' || g.uWet.value > .02 || this.stars > 0 || this.air[1] > .2;
+    for (const k of g.uCrack.value) if (k.z > 0) { k.grow = Math.min(k.grow, k.born * (1 - clamp((V[1] - k.at) / (.9 - k.at)))); k.z = k.z > k.grow ? Math.max(k.grow, damp(k.z, k.grow, .9, dt) - dt * .02) : damp(k.z, k.grow, 26, dt); if (k.z < .02 && k.grow < .02) { k.z = 0; this.stars--; } } this.dome.visible = this.rise > .3; this.glass.visible = G.gfx.quality !== 'low' || g.uWet.value > .02 || this.stars > 0 || this.air[1] > .2;
   }
 }

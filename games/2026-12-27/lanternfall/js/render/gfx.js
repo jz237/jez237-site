@@ -119,11 +119,17 @@ export class Gfx {
     const p = this.post; F.tCur.value = out; F.tBloom.value = src; F.tExp.value = this.expo[0].texture; F.uBlur.value = q.blur * p.blur * Math.min(1.2, .010 / Math.max(dt, .004)); F.uHurt.value = p.hurt; F.uBloomK.value = p.bloom; F.uAspect.value = asp; F.uFade.value = p.fade; F.uFadeCol.value.set(p.fadeColor.r, p.fadeColor.g, p.fadeColor.b); F.uGrain.value = p.grain; F.uExpo.value = p.exposure * (this.roomExpo ?? 1); F.uAberr.value = p.aberration * 4; const LQ = U.uLiquid.value; F.uUnder.value.w = LQ.z > 0 && cam.position.y < LQ.x ? 1 : 0;
     this.run(this.P.final, null); this.prevVP = (this.prevVP || new THREE.Matrix4()).copy(this.nextPrev); this.reset = this.fresh = false; this.lights.length = 0;
   }
+  // Hands every pass of the picture to the driver ahead of its first use, also the copies that this hollow brings
+  passes() { const r = this.renderer; for (const m of [...Object.values(this.P), ...(this.other?.values() || [])]) { if (!m?.isMaterial) continue; this.tri.material = m; r.setRenderTarget(m === this.P.final ? null : this.hdr); r.compile(this.triScene, this.triCam); } }
+  // Waits, without holding the page, till the driver has done all that it was given, or six seconds are over
+  async caught() { let late; await Promise.race([this.renderer.readRenderTargetPixelsAsync(this.expo[0], 0, 0, 1, 1, new Uint16Array(4)), new Promise(f => { late = setTimeout(f, 6000); })]); clearTimeout(late); }
   // Draws everything once, shown or not, behind the loading screen: a driver only finishes a shader, and only takes in a mesh, when it is first drawn
-  async rehearse(world) {
-    const was = [], all = () => { for (const s of [this.gScene, this.fScene]) s.traverse(o => { const g = o.geometry, k = o.isInstancedMesh ? [o, 'count'] : g?.isInstancedBufferGeometry ? [g, 'instanceCount'] : null; was.push([o, o.visible, o.frustumCulled, k, k && k[0][k[1]]]); o.visible = true; o.frustumCulled = false; if (k && !k[0][k[1]]) k[0][k[1]] = 1; }); };
-    this.preRender.push(all); try { this.render(.016, world); } finally { this.preRender.splice(this.preRender.indexOf(all), 1); while (was.length) { const [o, v, f, k, n] = was.pop(); o.visible = v; o.frustumCulled = f; if (k) k[0][k[1]] = n; } }
-    let late; await Promise.race([this.renderer.readRenderTargetPixelsAsync(this.expo[0], 0, 0, 1, 1, new Uint16Array(4)), new Promise(f => { late = setTimeout(f, 6000); })]); clearTimeout(late);
+  // rest: first each thing alone, on a layer of its own, so that the page breathes in between. Nothing else draws while a hollow is loading
+  async rehearse(world, rest) {
+    const r = this.renderer, cam = this.camera, was = [], all = () => { for (const s of [this.gScene, this.fScene]) s.traverse(o => { const g = o.geometry, k = o.isInstancedMesh ? [o, 'count'] : g?.isInstancedBufferGeometry ? [g, 'instanceCount'] : null; was.push([o, o.visible, o.frustumCulled, k, k && k[0][k[1]]]); o.visible = true; o.frustumCulled = false; if (k && !k[0][k[1]]) k[0][k[1]] = 1; }); }, back = () => { while (was.length) { const [o, v, f, k, n] = was.pop(); o.visible = v; o.frustumCulled = f; if (k) k[0][k[1]] = n; } }; this.unrehearse = back; // whoever starts another hollow meanwhile gives everything its own visibility back first, or it would come back after that hollow has put it away
+    if (rest) { const seen = cam.layers.mask; all(); try { for (const [s, to] of [[this.gScene, this.g], [this.fScene, this.hdr]]) { const L = []; s.traverse(o => { if (o.material && o.layers.mask) L.push(o); }); for (const o of L) { const m = o.layers.mask; o.layers.enable(30); cam.layers.set(30); r.setRenderTarget(to); try { r.render(s, cam); } finally { o.layers.mask = m; cam.layers.mask = seen; } if (await rest()) return; } } } finally { cam.layers.mask = seen; back(); r.setRenderTarget(null); } await this.caught(); if (await rest()) return; }
+    this.preRender.push(all); try { this.render(.016, world); } finally { this.preRender.splice(this.preRender.indexOf(all), 1); back(); }
+    await this.caught();
   }
   cut() { this.reset = true; } // call on a camera cut, so old frames do not smear
 }

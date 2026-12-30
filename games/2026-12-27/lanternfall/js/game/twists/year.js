@@ -5,7 +5,7 @@ import { clamp, damp, rng, smooth } from '../../core/noise.js';
 import { outside } from '../../world/zones.js';
 import { yearEngine } from './year-engine.js'; import { seat, TINT } from './year-vane.js';
 const V = new THREE.Vector3(), W = new THREE.Vector3(), N = new THREE.Vector3(), T = new THREE.Vector3(), Q = new THREE.Quaternion(), M = new THREE.Matrix4(), S = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), WARM = new THREE.Color(1, .72, .30);
-const REST = 5, SLOW = .2, BOOST = .3, BUD = 12, BUDS = 3, GALE = 8, LAMP = new Set(['prism', 'auger', 'arc', 'tidebow', 'halo', 'kindle', 'chorus', 'drawstring', 'parasol']);
+const REST = 5, SLOW = .2, BOOST = .3, BUD = 12, BUDS = 3, GALE = 8, LAMP = new Set(['prism', 'auger', 'arc', 'tidebow', 'halo', 'kindle', 'chorus', 'drawstring', 'parasol', 'burningglass', 'elsewhere']);
 const COLD = [40, 32], vec = a => new THREE.Vector3(a[0], a[1], a[2]);
 // A light bud: seven petals round a small flame. They open as it ripens
 function budMesh(gfx) {

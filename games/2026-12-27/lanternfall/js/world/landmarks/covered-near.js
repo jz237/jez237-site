@@ -1,0 +1,2 @@
+// The House, near rooms: the front door with its letters, the hall with its chandelier, the table laid for forty, the piano. Build functions by name, asked for by the rooms in ../dress; what one is given: THE KIT in ../landmarks.js.
+export { post } from './covered-near-post.js'; export { chandelier, chandelier as lesser /* a smaller one, over the long table */, stairs } from './covered-near-hall.js'; export { chairs } from './covered-near-table.js'; export { piano } from './covered-near-piano.js'; export { dropped } from './covered-near-dropped.js';

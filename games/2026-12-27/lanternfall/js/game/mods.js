@@ -17,7 +17,7 @@ export const UPGRADES = [
   { id: 'dawn', key: 'dawn', name: 'Dawn jar', line: 'Daybreak gathers faster.', at: [1.2, 1.45, 1.75], cost: [14, 30, 52], say: v => v > 1 ? `${pc(v - 1)} faster` : 'as made' },
   { id: 'magnet', key: 'magnet', name: 'Lodestone', line: 'Light, shards and lost things come to you from further off.', at: [1.6, 2.3, 3.2], cost: [8, 18, 34], say: v => `${Math.round(9 * v)} m` }
 ];
-const LAMP = new Set(['prism', 'auger', 'arc', 'tidebow', 'halo', 'kindle', 'chorus', 'drawstring', 'parasol']), HEAVY = new Set(['dart', 'darts', 'nova', 'singularity', 'tether', 'vesper', 'seedstone', 'stillwater', 'couplet', 'kinsong']);
+const LAMP = new Set(['prism', 'auger', 'arc', 'tidebow', 'halo', 'kindle', 'chorus', 'drawstring', 'parasol', 'burningglass', 'lens', 'elsewhere']), HEAVY = new Set(['dart', 'darts', 'nova', 'singularity', 'tether', 'vesper', 'seedstone', 'stillwater', 'couplet', 'kinsong', 'handful', 'silhouette', 'shade']);
 export function createMods(G) {
   const base = { hull: 1, light: 1, regen: 1, speed: 1, boost: 1, guard: 1, damage: 1, cost: 1, ammo: 1, magnet: 1, comet: 1, dawn: 1, slip: 1, score: 1, shards: 1 }, M = { base, now: { ...base }, flags: new Set(), upgrades: UPGRADES }, Pr = () => G.save.progress; let nth = 0, sharp = false, part = 0, dirty = false;
   M.get = k => M.now[k] ?? 1;
@@ -27,20 +27,21 @@ export function createMods(G) {
     const k = String(kind || '').split('-')[0]; let v = M.get('damage') * (M.now['dmg:' + k] ?? 1); if (LAMP.has(k)) v *= M.now['dmg:lamp'] ?? 1; else if (HEAVY.has(k)) v *= M.now['dmg:heavy'] ?? 1;
     if (k === 'pulse' && M.has('sharp') && ++nth >= 8) { nth = 0; sharp = true; v *= 3; } return v * (G.boons?.dmg(k) ?? 1);
   };
-  M.level = id => Math.min(3, Pr().upgrades?.[id] || 0);
+  // What is on the bench, and what of it counts: in a dated night everybody flies the ship as it was made
+  const own = id => Math.min(3, Pr().upgrades?.[id] || 0); M.level = id => G.night?.dated ? 0 : own(id);
   // Upgrades first, then this fall's boons on top
   M.recompute = () => {
     const N = M.now = { ...base }; M.flags.clear(); const mul = (k, v) => { N[k] = (N[k] ?? 1) * v; }; for (const u of UPGRADES) { const n = M.level(u.id); if (!n) continue; mul(u.key, u.at[n - 1]); for (const k in u.also || {}) mul(k, u.also[k][n - 1]); if (n === 3 && u.flag) M.flags.add(u.flag); }
-    const got = G.mode === 'fathoms' ? G.run?.carry?.boons : null; for (const id in got || {}) { const b = BOON[id]; if (!b) continue; M.flags.add(id); for (const k in b.mods || {}) mul(k, b.mods[k] ** got[id]); }
+    const got = G.mode === 'fathoms' || G.mode === 'night' ? G.run?.carry?.boons : null; for (const id in got || {}) { const b = BOON[id]; if (!b) continue; M.flags.add(id); for (const k in b.mods || {}) mul(k, b.mods[k] ** got[id]); }
   };
   // ---- the purse and the bench ----
   // Shards are banked as they are picked up, so nothing is lost with the ship. Returns how many went in.
   M.bank = n => { part += n * M.get('shards'); const w = Math.floor(part + 1e-6); part -= w; if (w && !G.demo) { Pr().shards = (Pr().shards || 0) + w; dirty = true; } return w; };
   // Work bought between two lives counts from the next one
   const fit = () => { const p = G.player; if (p) { p.hullMax = Math.round(100 * M.get('hull')); p.lightMax = Math.round(100 * M.get('light')); p.hull = Math.min(p.hull, p.hullMax); p.light = Math.min(p.light, p.lightMax); } };
-  M.price = id => { const u = UPGRADES.find(q => q.id === id), n = M.level(id); return u && n < 3 ? u.cost[n] : null; };
-  M.buy = id => { const c = M.price(id), P = Pr(); if (c === null || (P.shards || 0) < c) return false; P.shards -= c; P.upgrades = { ...P.upgrades, [id]: M.level(id) + 1 }; M.recompute(); fit(); G.save.write(); return true; };
-  M.spent = () => UPGRADES.reduce((s, u) => s + u.cost.slice(0, M.level(u.id)).reduce((a, b) => a + b, 0), 0);
+  M.price = id => { const u = UPGRADES.find(q => q.id === id), n = own(id); return u && n < 3 ? u.cost[n] : null; };
+  M.buy = id => { const c = M.price(id), P = Pr(); if (c === null || (P.shards || 0) < c) return false; P.shards -= c; P.upgrades = { ...P.upgrades, [id]: own(id) + 1 }; M.recompute(); fit(); G.save.write(); return true; };
+  M.spent = () => UPGRADES.reduce((s, u) => s + u.cost.slice(0, own(u.id)).reduce((a, b) => a + b, 0), 0);
   M.refund = () => { const n = M.spent(), P = Pr(); P.shards = (P.shards || 0) + n; P.upgrades = {}; M.recompute(); fit(); G.save.write(); return n; };
   M.reset = () => { M.recompute(); nth = 0; sharp = false; part = 0; };
   G.events.on('state', () => { if (dirty) { dirty = false; G.save.write(); } });

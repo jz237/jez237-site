@@ -33,7 +33,7 @@ function dress(e, C) {
 }
 function stepFires(C, dt) {
   const G = C.G, P = C.P; for (let i = C.fires.length - 1; i >= 0; i--) {
-    const f = C.fires[i]; f.t += dt; const t = clamp(f.t / FUSE), born = smooth(0, .25, f.t); C.veils.dome(f.pos, f.r * (.4 + .6 * born), FIRE, 2, t, .9 * born, f.seed); G.gfx.addLight(f.pos, FIRE, 60 + 130 * t * t + 25 * Math.sin(f.t * 31), 22); C.art.glint(f.pos, 2.5 + 3 * t, FIRE, 1.6 + 2 * t, 2, t, 1, f.seed); if (C.rnd() < dt * 45) { V.set(C.rnd() - .5, C.rnd() - .5, C.rnd() - .5).multiplyScalar(3 + 5 * t).add(f.pos); G.fx.burst(V, FIRE, 2, 4, { life: .8 }); }
+    const f = C.fires[i]; if (!f) continue; f.t += dt; const t = clamp(f.t / FUSE), born = smooth(0, .25, f.t); C.veils.dome(f.pos, f.r * (.4 + .6 * born), FIRE, 2, t, .9 * born, f.seed); G.gfx.addLight(f.pos, FIRE, 60 + 130 * t * t + 25 * Math.sin(f.t * 31), 22); C.art.glint(f.pos, 2.5 + 3 * t, FIRE, 1.6 + 2 * t, 2, t, 1, f.seed); if (C.rnd() < dt * 45) { V.set(C.rnd() - .5, C.rnd() - .5, C.rnd() - .5).multiplyScalar(3 + 5 * t).add(f.pos); G.fx.burst(V, FIRE, 2, 4, { life: .8 }); }
     if (f.t < FUSE) continue; C.fires.splice(i, 1); G.fx.explode(f.pos, { size: f.r * 1.25, color: FIRE, heat: 1, smoke: .7, debris: G.world.sd(f.pos.x, f.pos.y, f.pos.z) < 6 ? 10 : false, light: 1, shock: 1 }); G.audio.play('explode-m', { pos: f.pos, gain: 1, rate: .95 }); const d = Math.max(0, f.pos.distanceTo(P.pos) - P.radius); if (d < f.r && P.alive) { P.hurt(f.dmg * (1 - .6 * d / f.r), f.pos, 'fire'); P.vel.addScaledVector(V.subVectors(P.pos, f.pos).normalize(), 16); }
     for (const o of [...C.list]) if (o.alive && o.pos.distanceTo(f.pos) - o.r < f.r * .85) C.struck(o, 50, o.pos, A.subVectors(o.pos, f.pos).normalize().clone(), 'fire');
   }

@@ -7,6 +7,7 @@ import { build, flat, MIX } from './weapons.js'; // only used inside functions: 
 import { SECOND } from '../ui/lore.js';
 import { createTempersA } from './tempers-a.js'; // pulse, auger, tether, vesper
 import { create as deepest } from './tempers-b.js'; // chorus, glow-lamp and stillwater
+import { create as sung } from './tempers-c.js'; // drawstring, parasol, couplet (and kinsong, in friend.js): the third chimes of the first second verses
 const TAU = Math.PI * 2, H = Math.PI / 2, rnd = Math.random, v3 = () => new THREE.Vector3(), col = (r, g, b) => new THREE.Color(r, g, b), Y = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0);
 const A = v3(), B = v3(), C = v3(), D = v3(), E = v3(), F = v3(), N = v3(), S = v3(), O = v3(), U = v3(), V = v3(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion();
 const LIVING = t => t.alive && !/prop|crystal|lamp/.test(t.kind || '') && t.kind !== 'chime', NOTES = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26], pitch = n => Math.pow(2, n / 12);
@@ -75,7 +76,10 @@ export function createTempers(kit) {
   // The autopilot only borrows what it picks up: nothing it does may touch the save
   const lent = new Set(), book = () => { const p = G.save.progress, b = p.tempers; return b && typeof b === 'object' && !Array.isArray(b) ? b : p.tempers = {}; };
   const T = {
-    ids: Object.keys(SECOND), has: id => !!SECOND[id] && (lent.has(id) || Object.hasOwn(book(), id)), on: id => lent.has(id) || book()[id] === true && !!SECOND[id],
+    // in a dated night none of them is awake: everybody flies with the same. What is in the book stays there to be seen
+    ids: Object.keys(SECOND), has: id => !!SECOND[id] && (lent.has(id) || Object.hasOwn(book(), id)), on: id => !G.night?.dated && (lent.has(id) || book()[id] === true && !!SECOND[id]),
+    // Asked by strike() for every blow of the ship: weigh before it lands (returns what it is worth), felt after it has (h0: what the target had before). Only tempers-c.js answers
+    weigh: (t, n) => n, felt() { },
     set(id, awake) { if (!T.has(id) || lent.has(id)) return false; book()[id] = !!awake; G.save.write(); return true; },
     // Found: the weapon it belongs to comes to hand, the room lights up, and the change is said in plain words
     learn(id, at) {
@@ -278,5 +282,6 @@ export function createTempers(kit) {
   T.reset = () => { lent.clear(); }; G.events.on('state', ({ state }) => { if (state === 'menu') lent.clear(); }); // what the demo was lent does not stand in your songbook
   T.live = { flung, suns, jets, thrown, blades, charged, lines, leaps, PR, DK, arms3, a: TA.live }; // for tests
   { const more = deepest(kit, T), { step, clear } = T; T.step = dt => { step(dt); more.step(dt); }; T.clear = () => { clear(); more.clear(); }; Object.assign(T.live, more.live); }
+  { const more = sung(kit, T), { step, clear } = T; T.step = dt => { step(dt); more.step(dt); }; T.clear = () => { clear(); more.clear(); }; T.weigh = more.weigh; T.felt = more.felt; Object.assign(T.live, more.live); }
   return T;
 }

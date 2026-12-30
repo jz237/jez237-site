@@ -27,7 +27,7 @@ float w=smoothstep(0.,.03,vH)*pow(1.-vH*.86,1.4);c=vec4(vC.rgb*e*ray*dust*w*vS.w
       if (l.kind === 'lamp') { lamps.push({ p, c, k: k * 260, r: l.r ?? 40, shadow: !!l.shadow, beat: l.beat || 0, flicker: l.flicker || 0, ph: rnd() * 9 }); pour(p, c, k * .35, 5, rnd); continue; }
       // a shaft starts at the rock behind its place and runs until it meets rock again
       if (shafts.length >= MAX) continue; const d = new THREE.Vector3(...(l.dir || [0, -1, 0])).normalize(); if (l.from !== 'here') { V.copy(d).negate(); let b = G.world.raycast(p, V, 120); if (b < 0) b = 0; p.addScaledVector(V, Math.max(0, b - .5)); } let len = G.world.raycast(V.copy(p).addScaledVector(d, 2.5), d, l.long || 150); len = (len < 0 ? l.long || 60 : len) + 4; const r0 = l.wide ?? 4, r1 = r0 + len * (l.spread ?? .12), end = p.clone().addScaledVector(d, Math.max(2, len - 5));
-      M.compose(p, Q.setFromUnitVectors(UP.set(0, 1, 0), d), S.set(1, 1, 1)); const i = shafts.length; mesh.setMatrixAt(i, M); sA.setXYZW(i, r0, r1, len, k * .30 * (l.ray ?? 1)); sB.setXYZW(i, c.r, c.g, c.b, clamp(l.soft ?? .5)); shafts.push(1);
+      M.compose(p, Q.setFromUnitVectors(UP.set(0, 1, 0), d), S.set(1, 1, 1)); const i = shafts.length; mesh.setMatrixAt(i, M); sA.setXYZW(i, r0, r1, len, k * .30 * (l.ray ?? 1)); sB.setXYZW(i, c.r, c.g, c.b, clamp(l.soft ?? .5)); shafts.push({ a: p.clone(), dir: d.clone(), len, r0, r1, zone: z });
       lamps.push({ p: end.clone().addScaledVector(d, -Math.min(5, len * .2)), c, k: k * 230, r: l.r ?? 14 + r1 * 2.4, shadow: false, beat: l.beat || 0, flicker: l.flicker || 0, ph: rnd() * 9 }); pour(end, c, k * .9, r1 + 2, rnd); pour(p, c, k * .25, 2, rnd);
     }
   }
@@ -40,6 +40,8 @@ float w=smoothstep(0.,.03,vH)*pow(1.-vH*.86,1.4);c=vec4(vC.rgb*e*ray*dust*w*vS.w
     if (level !== L) return; const t = gfx.time, U = gfx.U; for (let i = 0; i < lamps.length; i++) { const l = lamps[i], d = l.p.distanceTo(c); if (d > 150 + l.r) continue; gfx.addLight(l.p, l.c, l.k * clamp((150 + l.r - d) / 50) * (1 + l.beat * (U.uBeat.value - .3)) * (1 - l.flicker * (.5 + .5 * Math.sin(t * 11 + l.ph) * Math.sin(t * 6.3 + l.ph * 2))), l.r, l.shadow && d < 90); }
   });
   return {
+    // shafts: the beams of daylight as they stand, for whoever wants to catch one: from a along dir for len metres, r0 wide where it starts and r1 where it lands, zone: whose room
+    shafts,
     // the room the ship is in, or null in the passages
     get here() { return here; }, get name() { return here?.name || ''; }, seen, lamps,
     nameOf(id) { const z = level?.zones.find(q => q.id === id); return z?.name || ''; },

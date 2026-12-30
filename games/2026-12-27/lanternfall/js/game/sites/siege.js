@@ -6,7 +6,7 @@ const V = new THREE.Vector3(), W = new THREE.Vector3(), N = new THREE.Vector3(),
 export const R = 8.2, HOLD = 32; // metres, and seconds of holding
 export function createSiege(G, D, c, i, { rnd, threat }) {
   const K = siteKit(G), P = G.player, pos = c.pos.clone(), hue = new THREE.Color(...(i % 2 ? G.level.palette.glow2 : G.level.palette.glow)); K.warm();
-  const crowd = threat * (G.save.settings.difficulty === 2 ? .75 : 1); // the pilot cannot leave the song: on the hardest setting its crowds are no larger than on the middle one
+  const few = G.level.chimes[i]?.opts?.crowd ?? 1, crowd = threat * few * (G.save.settings.difficulty === 2 ? .75 : 1); // the pilot cannot leave the song: on the hardest setting its crowds are no larger than on the middle one
   let prog = 0, size = 0, on = false, inside = 0, was = false, pulseT = 9, thirds = 0, track = [], leg = 0, legT = 0, wait = 0, dir = 1, loop = null, told = 0, outT = 0, spin = 0, moteT = 0, strength = 0;
   // A slow way round the chime through open air: roomy points, each in plain view of the last, never through the chime itself
   const past = (a, b) => { W.subVectors(b, a); const t = clamp(V.subVectors(c.pos, a).dot(W) / Math.max(W.lengthSq(), .01)); return V.copy(a).addScaledVector(W, t).distanceTo(c.pos); };
@@ -27,11 +27,11 @@ export function createSiege(G, D, c, i, { rnd, threat }) {
     D.sing(i);
   }
   const S = {
-    kind: 'siege', busy: false, get progress() { return on ? prog : c.charge; }, goal: () => on ? pos : c.pos,
+    kind: 'siege', busy: false, get progress() { return on ? prog : c.charge; }, goal: () => on ? pos : c.pos, get thirds() { return thirds; }, /* 0..2, for a landmark that keeps step with it */
     text() { return !on ? 'Strike the chime' : `${inside > .5 ? 'Stay inside the song' : prog ? 'Get back inside the song' : 'Fly into the song'}, ${Math.floor(prog * 100)}%`; },
     hit(amount) {
       if (c.state !== 'asleep') return; if (c.charge === 0) G.enemies.alarm?.(c.pos, 60); c.charge = Math.min(1, c.charge + amount / 260); c.t = 0; S.busy = true; if (c.charge < 1) return;
-      lay(); pos.copy(track[0]); on = true; leg = 0; legT = 0; dir = 1; wait = 4; size = 0; prog = 0; thirds = 0; D.wake(c, i, { budget: .5, line: null }); loop = G.audio.loop('siege-loop', { pos, gain: .4 }); G.fx.flash(pos, hue, 500, 45, .8); G.gfx.shock(pos, 36, .05, .8); K.say('Hold inside the song', 'It grows only while you are in it, and it drifts. Shots fizzle when it rings.', 'warn', 6);
+      lay(); pos.copy(track[0]); on = true; leg = 0; legT = 0; dir = 1; wait = 4; size = 0; prog = 0; thirds = 0; D.wake(c, i, { budget: .5 * few, line: null }); loop = G.audio.loop('siege-loop', { pos, gain: .4 }); G.fx.flash(pos, hue, 500, 45, .8); G.gfx.shock(pos, 36, .05, .8); K.say('Hold inside the song', 'It grows only while you are in it, and it drifts. Shots fizzle when it rings.', 'warn', 6);
     },
     update(dt) {
       if (c.state === 'asleep') { if (c.charge > 0 && c.t > 2) c.charge = Math.max(0, c.charge - dt * .05); if (!c.charge) S.busy = false; G.props.setChime?.(i, { charge: c.charge, state: 'asleep' }); return; }
