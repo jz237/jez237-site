@@ -1,11 +1,41 @@
 {
   "version": 1,
   "title": "AI Discoveries, Explained",
-  "updated": "2026-12-28",
+  "updated": "2026-12-29",
   "coverageStart": "2026-09-21",
-  "coverageEnd": "2026-12-28",
+  "coverageEnd": "2026-12-29",
   "editorialNote": "Source-linked discoveries, research demonstrations, follow-ups and corrections from AI Discovery Watch. Historical milestones posted before the fresh-news brief are not included. Coverage dates are when a story was shared, not necessarily when its discovery occurred. Evidence labels reflect the linked report at that time; read later updates too.",
   "stories": [
+    {
+      "category": "Mathematics",
+      "evidenceKind": "proof",
+      "modelNote": "ChatGPT Astra 6.3, credited with the construction and result.",
+      "sources": [
+        "https://arxiv.org/html/2612.45076v1",
+        "https://postcutoff.com/e/2026-12-28-groups-intermediate-growth-exp-n-three-quarters-bartholdi-nekrashevych-zheng-chatgpt/"
+      ],
+      "status": "Author-reported proof in a preprint; not independently verified here.",
+      "takeaway": "Imagine a puzzle where you count how many different positions you can reach as you allow more moves. In a December 28 preprint, mathematicians report a new example where that count grows faster than any fixed power of the number of moves, but more slowly than in a classic example from 1984. The authors say ChatGPT found the construction and the result after extensive prompting, and the humans wrote up the proof. How slowly this kind of growth can go is still open.",
+      "title": "ChatGPT finds a slower way for a mathematical group to grow",
+      "id": "d-1587489844953751626-chatgpt-slower-intermediate-group-growth",
+      "coveredOn": "2026-12-29",
+      "context": "🔬 **AI Discovery Watch · December 29, 2026**\n\n**ChatGPT finds a slower way for a mathematical group to grow**\nImagine a puzzle where you count how many different positions you can reach as you allow more moves. In a December 28 preprint, mathematicians report a new example where that count grows faster than any fixed power of the number of moves, but more slowly than in a classic example from 1984. The authors say ChatGPT found the construction and the result after extensive prompting, and the humans wrote up the proof. How slowly this kind of growth can go is still open.\n\n**AI used:** ChatGPT Astra 6.3, credited with the construction and result.\n**Evidence:** Author-reported proof in a preprint; not independently verified here.\nOriginal source: <https://arxiv.org/html/2612.45076v1>\nSupporting source: <https://postcutoff.com/e/2026-12-28-groups-intermediate-growth-exp-n-three-quarters-bartholdi-nekrashevych-zheng-chatgpt/>"
+    },
+    {
+      "category": "Research in action",
+      "evidenceKind": "followup",
+      "modelNote": "Qumus is the robot-lab system. The language model behind this particular campaign isn’t identified.",
+      "sources": [
+        "https://arxiv.org/pdf/2605.18407v2",
+        "https://arxiv.org/abs/2605.18407v1"
+      ],
+      "status": "New experiment in a revised preprint; measurements reported by the team, not independently replicated.",
+      "takeaway": "After researchers found an electrical leak in an early design, the Qumus robot lab revised it and eventually built a transistor from a flake just two layers thick. In the December 23 preprint update, the team reports that electrons moved about ten times as readily as in previously reported transistors made from the same two-layer material. People approved the material, deposited the metal contacts and ran the measurements. The result shows how an AI can learn from a real fabrication failure, not that it can run the whole lab alone.",
+      "title": "A robot lab revises its design and builds a two-layer transistor",
+      "id": "d-1587490748939636887-qumus-two-layer-transistor-followup",
+      "coveredOn": "2026-12-29",
+      "context": "🔬 **AI Discovery Watch · December 29, 2026**\n\n**A robot lab revises its design and builds a two-layer transistor**\nAfter researchers found an electrical leak in an early design, the Qumus robot lab revised it and eventually built a transistor from a flake just two layers thick. In the December 23 preprint update, the team reports that electrons moved about ten times as readily as in previously reported transistors made from the same two-layer material. People approved the material, deposited the metal contacts and ran the measurements. The result shows how an AI can learn from a real fabrication failure, not that it can run the whole lab alone.\n\n**AI used:** Qumus is the robot-lab system. The language model behind this particular campaign isn’t identified.\n**Evidence:** New experiment in a revised preprint; measurements reported by the team, not independently replicated.\nOriginal source: <https://arxiv.org/pdf/2605.18407v2>\nSupporting source: <https://arxiv.org/abs/2605.18407v1>"
+    },
     {
       "category": "Mathematics",
       "evidenceKind": "proof",
