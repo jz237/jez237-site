@@ -33,13 +33,19 @@ export function createPage(G, D, c, i) {
     for (const q of N) { const h = f && q.age < 0 && Math.hypot(S.x - q.u, S.y - q.v) < q.R * .8; if (h && q.demo < .02) G.audio.play('ink-note', { pos: q.at, gain: .3, rate: TONE[q.k] * 2 }); q.demo = clamp(q.demo + (h ? dt * .75 : -dt * .22), 0, .62); }
   }
   // Before the first note is written nobody who holds a light, or a shadow, may stand in the way here
-  function calm(dt) { if (done || (quietT -= dt) > 0) return; quietT = .4; for (const e of G.enemies.list || []) if (e.alive && e.type === 'fermata' && e.pos.distanceToSquared(c.pos) < 48400 && (e.token || e.awake)) { G.enemies.rest?.(e); e.cool = Math.max(e.cool || 0, 2.5); } }
+  function calm(dt) { if (done || (quietT -= dt) > 0) return; quietT = .4; for (const e of G.enemies.list || []) if (e.alive && e.type === 'fermata' && e.pos.distanceToSquared(c.pos) < 16900 && (e.token || e.awake)) { G.enemies.rest?.(e); e.cool = Math.max(e.cool || 0, 2.5); } }
   function sheet(dt, k = 1) {
     for (const q of N) { ink.note[q.k].set(q.u, q.v, q.R, q.fill); ink.more[q.k].set(q.hot * k, q.age, q.demo, 0); } ink.ship(at, on, dt);
     // the pen is heard
     const v = on ? clamp(P.speed / 30) : 0; if (on && v > .03 && P.alive) { loop ||= G.audio.loop?.('shadow-drag', { pos: at, gain: .01 }); onPage(at.x, at.y, face(at.x), A); loop?.set?.({ pos: A, gain: .10 + .35 * v, rate: .8 + .5 * v }); } else if (loop) loop.set?.({ gain: 0 });
   }
   function cast() { const f = !gone && P.alive && G.open.night < .5 && shadowOf(P.pos, G.open.sun, at); on = f && at.z < 150 && lit(P.pos) && lit(onPage(at.x, at.y, face(at.x) + 1.2, A)); }
+  // From behind and above the ship stands exactly before its own shadow when the sun is low. While it writes, the lens steps aside, as one does who looks over a writer's shoulder
+  let aside = 0, way = 1;
+  function shoulder(dt) {
+    const k = clamp(P.chaseK || 0) * near * (over < 0 && P.alive && best && (on || best.sky.distanceTo(P.pos) < 30) ? 1 : 0), cam = G.gfx.camera; aside = damp(aside, k, 2.2, dt); if (aside < .01 || G.state !== 'play') return;
+    if (aside < .1) { A.copy(P.right); way = G.world.sd(cam.position.x + A.x * 6, cam.position.y + A.y * 6, cam.position.z + A.z * 6) > 2 ? 1 : -1; } A.copy(P.right).multiplyScalar(5.2 * way).addScaledVector(P.up, 1.1); B.copy(cam.position).addScaledVector(A, aside); if (G.world.sd(B.x, B.y, B.z) > .8) cam.position.copy(B);
+  }
   const site = {
     kind: 'page', get busy() { return over >= 0 || near > 0 && (done > 0 || on); }, get progress() { return (done + (best?.age < 0 ? best.fill : 0)) / 3; },
     notes: N, get on() { return on; }, get time() { return time; }, set time(v) { time = v; }, bird,
@@ -57,7 +63,7 @@ export function createPage(G, D, c, i) {
       }
       // the way there: a hoop in the air as wide as the ring on the sheet, and the light that joins them
       if (over < 0 && near) { const q = best, s = G.open.sun, k = near * (1 - q.hot) * clamp(.40 + .012 * time, .4, .8) * smooth(9, 26, q.sky.distanceTo(P.pos) + 12); pulse = (pulse + dt * .30) % 1; if (k > .02) { K.hoop(q.sky, s, q.R, .07, GOLD, k * .9, { turn: G.time * .12, ticks: 24 }); K.string(q.sky, q.at, .045, WARM, k * .42, { at: pulse, pk: .8 }); } }
-      if (!done && near && (over < 0) && !bird.on && !any) { if ((bird.wait -= dt) <= 0 && bird.n < 9) show(); } fly(dt); sheet(dt);
+      if (!done && near && (over < 0) && !bird.on && !any) { if ((bird.wait -= dt) <= 0 && bird.n < 9) show(); } fly(dt); sheet(dt); shoulder(dt);
       if (over >= 0) { // it is read through once, from left to right, and then the bell takes it up
         over += dt; const m = clamp((over - .7) / 1.5), r = Math.floor(m * 3.001); if (over > .7 && rung < 3 && r >= rung) { const q = N[rung++]; G.audio.play('ink-note', { pos: q.at, gain: .8, rate: TONE[q.k] * 2 }); q.hot = 1; } ink.flash.set(lerp(-34, 40, clamp((over - .5) / 1.9)), over > .5 && over < 2.4 ? (G.save.settings.reducedFlash ? .5 : 1.3) : 0, 0, 0);
         if (over > 1.6) { A.lerpVectors(N[2].at, c.pos, smooth(1.6, 2.4, over)); K.string(N[2].at, A, .08, GOLD, .9, { swing: .15, waves: 3 }); } if (over > 2.4 && !gone) { ink.flash.y = 0; G.audio.play('cello-chord', { pos: c.pos, gain: .5 }); D.sing(i); if (c.state === 'singing') stay(); }

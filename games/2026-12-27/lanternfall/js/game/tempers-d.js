@@ -25,7 +25,7 @@ export function create(kit, T) {
   }
   function relay(p) {
     const L = lens.tell.hung, pay = Math.min(P.light, 18 * G.mods.get('cost')); P.light = Math.max(0, P.light - pay); lens.cancel(); if (rel.on) spark(GLOW.ring, rel.pos, LC, 2.4, .35, .7); rel.on = true; rel.fold = 0; rel.age = 0; rel.hot = 0; rel.lit = false; rel.pos.copy(p); rel.look.copy(P.fwd); rel.way.copy(P.fwd); rel.n.copy(P.fwd); rel.foc = FAR; rel.from = L; rel.flash = 1; rel.line.set(9e3, 0, 0); L.age = Math.min(L.age, .3); const s = G.director.stats; if (s) s.shots++;
-    snd('lens-hang', { pos: rel.pos, gain: 1, rate: 1.19 }); snd('glass-turn', { pos: rel.pos, gain: .8, rate: 1.5 }); spark(GLOW.ring, rel.pos, LC, 3.4, .4, 1); P.recoil = Math.min(1, P.recoil + .2);
+    snd('lens-hang', { pos: rel.pos, gain: 1, rate: 1.19 }); snd('glass-relay', { pos: rel.pos, gain: .9 }); spark(GLOW.ring, rel.pos, LC, 3.4, .4, 1); P.recoil = Math.min(1, P.recoil + .2);
   }
   const end = () => { if (rel.on && !rel.fold) { rel.fold = 1e-3; snd('glass-turn', { pos: rel.pos, gain: .6, rate: 1.25 }); } };
   const release0 = lens.release, step0 = lens.step; lens.release = function (dt) { const p = catches(); if (p) relay(p); else release0.call(this, dt); };

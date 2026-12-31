@@ -3,7 +3,7 @@
 //   string-grove-bough.js   one bough, needle by needle, as a picture · string-grove-root.js   how they have split the wood · string-grove-air.js   light between the trunks, dust in it, and by night the fireflies
 // One shape for all; which boughs a tree has lost, how long the others are, how it leans and where its crown begins, the vertex shader reckons from the place it stands on, and on the side the wind comes from they are short and white with dust. Two such shapes, near and far, that melt into each other.
 // Bounds: x -118..-19, z -134..4, to y 47
-import { THREE, M, stub, offer, casts, hash, TAU, lerp } from './string-kit.js'; import { trees, crowns } from '../land/string.js'; import { boughs } from './string-grove-bough.js'; import { roots } from './string-grove-root.js'; import { air } from './string-grove-air.js';
+import { THREE, M, counted, offer, casts, hash, TAU, lerp } from './string-kit.js'; import { trees, crowns } from '../land/string.js'; import { boughs } from './string-grove-bough.js'; import { roots } from './string-grove-root.js'; import { air } from './string-grove-air.js';
 // All measures in heights of the tree. aB: where on the trunk a bough is fixed, which way it goes, its number, how far along it this point lies · color.r: 0 trunk 1 bough 2 a dead twig · uv: into the picture of the bough
 function fir(near) {
   const p = [], n = [], u = [], c = [], b = [], ix = [], pt = (x, y, z, N, U, V, kind, at) => { const l = Math.hypot(...N) || 1; p.push(x, y, z); n.push(N[0] / l, N[1] / l, N[2] / l); u.push(U, V); c.push(kind, 0, 0); b.push(...at); return p.length / 3 - 1; };
@@ -69,7 +69,7 @@ if(vK.x>.5&&vK.x<1.5){
  vec2 q=vec2(vUv.x*6.2832,vPos.y);float f=vnoise(vec3(cos(q.x)*2.2,vPos.y*2.6,sin(q.x)*2.2)+vSeed*30.),g=vnoise(vec3(cos(q.x)*5.,vPos.y*9.,sin(q.x)*5.)),cr=smoothstep(.40,.62,f*.6+g*.4);
  vec3 c=mix(vec3(.070,.036,.024),vec3(.205,.150,.118),cr)*(.72+.5*g);if(vK.x>1.5)c=vec3(.15,.125,.105)*(.6+.6*g);float d=smoothstep(.35,.8,sat(-dot(s.normal,wd))*.8+f*.4-.1)*.45;c=mix(c,vec3(.60,.54,.46),d*smoothstep(.10,.0,vH));
  s.albedo=c;s.rough=.92;s.normal=normalize(s.normal+(vec3(f,g,vnoise(vPos*6.))-.5)*.8*smoothstep(90.,20.,vDepth));}`;
-export const grove = stub('string-grove', [4, 24500], (K, o) => {
+export const grove = counted('string-grove', [4, 24500], (K, o) => {
   const { G, gfx } = K, low = gfx.quality === 'low', T = trees().slice(0, low ? 30 : 62).map(t => [...t]), U = G.open?.passes?.U, sunD = U?.uSunD || { value: new THREE.Vector3(0, 1, 0) }, melt = { value: low ? new THREE.Vector2(22, 34) : new THREE.Vector2(20, 33) }, calm = { value: G.save?.settings?.reducedMotion ? .4 : 1 };
   const mat = near => K.mat(near ? 'fir-near' : 'fir-far', () => gfx.gMaterial({ name: near ? 'string-fir-near' : 'string-fir', side: THREE.DoubleSide, defines: { HAS_COLOR: 1, ...(near && { NEAR: 1 }) }, attributes: 'in vec4 aB;', varyings: 'vec4 vK; vec3 vS; vec3 vN; float vMelt; float vH', uniforms: { tBough: { value: boughs() }, uSunD: sunD, uMelt: melt, uCalm: calm }, uniformsGLSL: 'uniform sampler2D tBough; uniform vec3 uSunD; uniform vec2 uMelt; uniform float uCalm;', vertex: SHAPE, world: 'vS=normalize(mat3(M)*vec3(-sin(aB.y),0.,cos(aB.y)));vN=normalize(mat3(M)*nrm);', surface: LOOK }));
   // how each stands: turned, a little aslant with the wind, no two alike

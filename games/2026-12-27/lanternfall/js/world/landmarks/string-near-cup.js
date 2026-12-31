@@ -1,6 +1,6 @@
 // The rain cup: a bowl turned from ebony, as wide as a square in a town, full to a hand below its rim with rain that nobody drinks. The water is the evening once more: it asks the sky's own function (render/outdoors-sky.js) for what stands over it, the rim of the bowl and the instrument cut into that, and it trembles when somebody comes low.
 // Bounds: (-86, 2..11.1, 222) r 27.6; the water at y 8.3, r 21.2. drop(x, z, k): a drop falls into it there · level: the height of the water
-import { THREE, M, put, stub, offer, V, TAU, clamp, lerp, smooth, hash, Cut, EBONY, PEARL, NONE } from './string-kit.js'; import { fine, lathe } from './string-near-fine.js'; import { AIR, SKY } from '../../render/outdoors-sky.js';
+import { THREE, M, put, counted, offer, V, TAU, clamp, lerp, smooth, hash, Cut, EBONY, PEARL, NONE } from './string-kit.js'; import { fine, lathe } from './string-near-fine.js'; import { AIR, SKY } from '../../render/outdoors-sky.js';
 export const LEVEL = 8.3; const X = -M.CUP.x, Z = M.CUP.z, T = M.CUP.top, RISE = 6, inside = r => M.cup(r) + .28, SHORE = (() => { let r = 10; while (inside(r) < LEVEL && r < 25) r += .02; return r; })();
 // what the sky function reads
 const LENT = ['uSunD', 'uSunC', 'uTop', 'uBelt', 'uRim', 'uRimS', 'uBack', 'uShade', 'uAirK', 'uWorld', 'uWorldX', 'uWorldY', 'uWorldL', 'uGlobeK', 'tHigh', 'tGlobe'];
@@ -21,7 +21,7 @@ const FACE = /* glsl */`
  float depth=${LEVEL.toFixed(2)}-(${T.toFixed(1)}-6.*(1.-pow(min(r/24.2,1.),2.6))+.28);vec3 under=mix(vec3(.050,.030,.024),vec3(.006,.008,.012),smoothstep(0.,2.4,depth))*(.5+uSunC.r*.05);
  s.emissive=mix(under,k,F);s.emissive+=vec3(1.,.8,.55)*uSunC.r*.012*smoothstep(.16+px,.02,depth)*(.4+.6*vnoise(vec3(q*3.,1.)));
  s.albedo=vec3(0.);s.rough=1.;s.metal=0.;s.normal=vec3(0.,1.,0.);s.sss=0.;`;
-export const cup = stub('string-near cup', [2, 4200], (K, o) => {
+export const cup = counted('string-near cup', [2, 4200], (K, o) => {
   const low = K.gfx.quality === 'low', cut = new Cut(), n = low ? 48 : 88, E = (w = .4, d = .2, l = -1.38) => [EBONY, w, d, l], IN = [EBONY, .55, .1, NONE], P = [PEARL, 0, 0, NONE];
   // where something struck the rim once: a big bite toward the evening, small ones here and there
   const bite = (a, r) => { const q = smooth(24.4, 27.2, r) + smooth(24.6, 24.2, r) * .3, at = (c, w, k) => { let d = Math.abs(((a - c + Math.PI * 3) % TAU) - Math.PI); return k * smooth(w, w * .35, d) * (1 + .25 * Math.sin(a * 60)); }; return clamp(at(2.45, .13, 1.6) + at(4.1, .06, .8) + at(5.6, .045, .7) + at(.7, .05, .9) + at(3.2, .03, .5)) * q; };

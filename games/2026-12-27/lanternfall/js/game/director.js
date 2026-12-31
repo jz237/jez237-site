@@ -93,6 +93,8 @@ export function createDirector(G) {
   }
   // ---- posts ---- spec.posts = [[kind, x, y, z, from which step of the sun, from which difficulty], ...], in the order in which they are wanted: the first 18, 24 or 28 old ones are taken, and of the three new kinds one fewer on Easy, but at least one of each.
   // Those of step 0 stand there when the flight begins. The others come while the shadows run over the land after a chime, and only where nobody is looking. A post that cannot be seen to at once is tried again at the next chime
+  // Outside, whole blocks of rock hide next to nothing: what lies behind the pilot, or behind a hill, is out of sight as well
+  const turned = p => { const c = G.gfx.camera.position; if (!level.land) return false; V.subVectors(p, c); return V.dot(G.player.fwd) < V.length() * .3 || !G.world.clear(c, V.copy(p).setY(p.y + 4), .4); };
   const NEW = 9, ALL = 38; let posts = [], postT = 0;
   const man = q => { const [k, x, y, z] = q, fix = OPEN.has(k); V.set(x, y, z); if (!fix && G.world.sd(x, y, z) < 2) V.copy(G.world.freeSpot(V.clone(), 6, 3, r)); const e = G.enemies.spawn?.(k, V.clone(), { awake: false, home: V.clone() }); if (e) { e.post = q; e.dir?.set(Math.cos(x * 7 + z), 0, Math.sin(x * 7 + z)); } return e; };
   function muster(l) {
@@ -101,7 +103,7 @@ export function createDirector(G) {
   }
   function relieve(dt) {
     if (!posts.length || !(G.twists?.current?.sweep > 0) || (postT -= dt) > 0) return; postT = .12; const s = step(), L = G.enemies.list || []; if (L.length >= ALL) return; G.world.look(G.gfx.camera.position);
-    for (let i = 0; i < posts.length; i++) { const q = posts[i]; if (q[4] > s) continue; A.set(q[1], q[2], q[3]); if (A.distanceTo(G.gfx.camera.position) < 90 || !hidden(A, 8)) continue; if (OPEN.has(q[0]) && L.reduce((n, e) => n + OPEN.has(e.type), 0) >= NEW) continue; posts.splice(i, 1); man(q); return; }
+    for (let i = 0; i < posts.length; i++) { const q = posts[i]; if (q[4] > s) continue; A.set(q[1], q[2], q[3]); if (A.distanceTo(G.gfx.camera.position) < 90 || !hidden(A, 8) && !turned(A)) continue; if (OPEN.has(q[0]) && L.reduce((n, e) => n + OPEN.has(e.type), 0) >= NEW) continue; posts.splice(i, 1); man(q); return; }
   }
   // The hour of the day belongs to this file: one step for each chime that sings, the fifth when the warden wakes (one that keeps the time itself has `hour`: true), night on the way home
   const step = () => D.phase === 'fall' || D.phase === 'done' ? 5 : D.phase === 'warden' ? 4 : D.chimes.filter(c => c.state === 'singing').length, hour = (seconds, s = step()) => { if (level.land) G.open?.setStep?.(s, seconds); };
@@ -223,7 +225,7 @@ export function createDirector(G) {
     if (D.phase === 'chimes') {
       let best = null, bd = 1e9; D.waking = null;
       for (let i = 0; i < D.chimes.length; i++) { const c = D.chimes[i]; c.t += dt; if (c.state === 'waking') D.waking = c; if (c.state !== 'singing') { c.site.update(dt); if (D.phase !== 'chimes') return; } if (c.state !== 'singing') { const at = c.site.goal(); if (P.pos.distanceTo(c.pos) < 46) D.called = c; // the mark leads to what this chime has just asked for, even when another is nearer
-        const d = at.distanceTo(P.pos) - (c.state === 'waking' ? 500 : c.site.busy ? 300 : c === D.called && at.distanceTo(c.pos) > 46 ? 250 : 0) - (c === D.focus ? 12 : 0); if (d < bd) { bd = d; best = c; } } }
+        const d = at.distanceTo(P.pos) - (c.state === 'waking' ? 500 : c.site.busy ? 300 : c === D.called && at.distanceTo(c.pos) > 46 ? 250 : 0) - (c === D.focus ? level.land ? 48 : 12 : 0); /* open country is wide: the mark does not change its mind with every bend */ if (d < bd) { bd = d; best = c; } } }
       D.focus = best; if (!seen) { const n = level.nodes[level.spec.first]; V.set(...n.pos); if (V.distanceTo(P.pos) < Math.max(n.r, 16) || D.chimes.some(c => c.state !== 'asleep' || c.site?.busy)) { seen = true; G.events.emit('first-place', { id: n.id }); } else { D.focus = null; D.objective.pos = MARK.copy(V); D.objective.text = 'Fly up to the light'; return; } } /* spec.first: the one place to see before anything is asked */ if (best) { D.objective.pos = best.site.goal(); D.objective.text = best.site.text(); }
     } else if (D.phase === 'gate') { const w = vec(level.warden.pos), way = D.atDoors ? G.night.goal : null; D.objective.pos = way?.pos || w; D.objective.text = D.atDoors ? way?.text || 'Fly through one' : 'Go through the gate'; if (!entered && P.pos.distanceTo(w) < level.warden.r * .82) { entered = true; if (level.spec.doors) { D.atDoors = true; owed = []; G.enemies.clear?.(); G.weapons.clearShots?.(); G.events.emit('doors-open', { doors: level.spec.doors }); return; } /* nobody waits here tonight. The phase stays `gate`, and G.night.leave takes it from here */ D.phase = 'warden'; if (!G.wardens.current?.hour) hour(30); G.enemies.clear?.(); G.audio.play?.('gate-shut'); G.events.emit('warden-start', {}); G.wardens.begin?.(); } }
     else if (D.phase === 'warden') { const goal = G.wardens.current?.goal; D.objective.pos = goal?.pos || null; D.objective.text = goal?.text || 'Quiet ' + (G.wardens.name || 'the warden').replace(/^The /, 'the '); if (P.pos.distanceTo(V.set(...level.warden.pos)) > (level.spec.leash ?? level.warden.r * 1.6 + 26)) { P.vel.add(V.sub(P.pos).normalize().multiplyScalar(60 * dt)); } }

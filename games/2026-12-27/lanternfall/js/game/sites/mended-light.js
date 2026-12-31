@@ -20,8 +20,8 @@ float n=uBeam.z,dt=(tb-ta)/n,j=ign(gl_FragCoord.xy+fract(uTime*7.13)*vec2(61.,37
  float wob=vnoise(vec3(q*.55,3.)),smoke=vnoise(vec3(q.x*.33+uTime*.05,q.y*.33-uTime*.03,s*.12-uTime*.09))*.65+vnoise(vec3(q.x*.9-uTime*.07,q.y*.9,s*.30+uTime*.05))*.45,ray=vnoise(vec3(q*1.7,8.))*.6+vnoise(vec3(q*4.6,2.))*.4; sum+=open(q,s,wob)*(.10+2.2*smoke*smoke)*(.25+2.1*ray*ray)*smoothstep(1.,22.,t)*smoothstep(-1.,1.5,s)*(1.-.45*smoothstep(10.,${f(LONG)},s));}
 float sd=max(dot(rd,uDir),0.),bk=max(-dot(rd,uDir),0.),a=1.-exp(-sum*dt*.075),sp=0.;
 // dust that turns over and flashes: near by one sees each grain
-for(float i=0.;i<4.;i++){float t=ta+(min(tb,ta+60.)-ta)*(i+.5)/4.;vec3 p=(uEye+rd*t+vec3(uTime*.22,uTime*.16,uTime*-.13)*(1.+i*.4))*(i<2.?1.5:.9)+i*5.7,c0=floor(p),r=h33(c0);float l=length(fract(p)-.5-(r-.5)*.6),px=t*.0018,s=s0+s1*t;sp+=step(.70,r.z)*smoothstep(.034+px,.0,l)*(.25+.75*pow(.5+.5*sin(uTime*(.8+2.*r.x)*uCalmH+r.y*40.),6.))*open(q0+q1*t,s,.5)*smoothstep(90.,10.,t);}
-c.rgb=uHue.rgb*(a*(.58+.40*bk*bk+2.8*pow(sd,5.))+sp*2.4)*uBeam.x;`;
+for(float i=0.;i<4.;i++){float t=ta+(min(tb,ta+60.)-ta)*(i+.5)/4.;vec3 p=(uEye+rd*t+vec3(uTime*.22,uTime*.16,uTime*-.13)*(1.+i*.4))*(i<2.?1.5:.9)+i*5.7,c0=floor(p),r=h33(c0);float l=length(fract(p)-.5-(r-.5)*.6),px=t*.0018,s=s0+s1*t;sp+=step(.52,r.z)*smoothstep(.034+px,.0,l)*(.25+.75*pow(.5+.5*sin(uTime*(.8+2.*r.x)*uCalmH+r.y*40.),6.))*open(q0+q1*t,s,.5)*smoothstep(90.,10.,t);}
+c.rgb=uHue.rgb*(a*(.66+.44*bk*bk+2.8*pow(sd,5.))+sp*4.6)*uBeam.x;`;
 let kit = null;
 function build(gfx) {
   const v4 = (...a) => ({ value: new THREE.Vector4(...a) }), u = { uOpen: v4(0, 0, 0, 0), uBeam: v4(0, 0, 14, 0), uDir: { value: new THREE.Vector3(0, 0, 1) }, uHue: { value: new THREE.Vector3(2.0, 1.12, .50) }, uCalmH: { value: 1 } };
@@ -29,10 +29,10 @@ function build(gfx) {
   m.name = 'light in the hall'; m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = -4; return { mesh: m, u };
 }
 export function hallLight(G) {
-  const gfx = G.gfx; kit ||= build(gfx); const { mesh, u } = kit; gfx.fScene.add(mesh); u.uOpen.value.set(0, 0, 0, 0); u.uBeam.value.set(0, 0, gfx.quality === 'low' ? 7 : 14, 0); u.uCalmH.value = G.save.settings.reducedFlash || G.save.settings.reducedMotion ? 0 : 1; mesh.visible = true; let k = 0;
+  const gfx = G.gfx; kit ||= build(gfx); const { mesh, u } = kit; gfx.fScene.add(mesh); u.uOpen.value.set(0, 0, 0, 0); u.uBeam.value.set(0, 0, gfx.quality === 'low' ? 7 : 14, 0); u.uCalmH.value = G.save.settings.reducedFlash || G.save.settings.reducedMotion ? 0 : 1; mesh.visible = true; let k = 0, power0 = 1;
   return {
     // pegs: how far each of the three holes is open 0..1, wide: the whole of it, seams: light between the boards
-    set(pegs, wide, seams, dt) { const o = u.uOpen.value; for (let i = 0; i < 3; i++) o.setComponent(i, damp(o.getComponent(i), pegs[i], 7, dt)); o.w = damp(o.w, wide, wide > o.w ? 5 : 20, dt); u.uDir.value.copy(G.open.sun); k = 1 - G.open.night; const p = G.gfx.camera.position; u.uBeam.value.x = k; u.uBeam.value.y = damp(u.uBeam.value.y, seams, 4, dt); mesh.visible = k > .01 && p.y < 10 && p.z > 60 && (o.x + o.y + o.z + o.w + seams > .01); },
+    set(pegs, wide, seams, dt, power = 1) { const o = u.uOpen.value; for (let i = 0; i < 3; i++) o.setComponent(i, damp(o.getComponent(i), pegs[i], 7, dt)); o.w = damp(o.w, wide, wide > o.w ? 5 : 20, dt); u.uDir.value.copy(G.open.sun); k = 1 - G.open.night; const p = G.gfx.camera.position; u.uBeam.value.x = k * (power0 = damp(power0, power, 3, dt)); u.uBeam.value.y = damp(u.uBeam.value.y, seams, 4, dt); mesh.visible = k > .01 && p.y < 10 && p.z > 60 && (o.x + o.y + o.z + o.w + seams > .01); },
     dispose() { mesh.removeFromParent(); }
   };
 }

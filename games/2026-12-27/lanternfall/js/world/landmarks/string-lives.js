@@ -2,7 +2,7 @@
 // G.places.birds: rise(k) sends the sitting ones up (k: what share of them) · fly(path, seconds) lets the great one fly along [[x, y, z], ...] once, evenly in time from point to point, and gives back { pos, on } · bird is that thing · up: how many are in the air
 // They go up by themselves when a string sounds, the nearest first, and when the ship comes within 25 m. They have weight: it takes hard beats to get off, between the beats they sink, and with height in hand they glide. They come back when it has been quiet and nobody is near.
 // The crickets sit in the nearest shade and are silent where the sun is, so one hears where shade is. Bounds: on the strings, x -15..15 z -200..60, and 60 m about them; the great one goes where it is sent
-import { THREE, M, stub, offer, V, hash, clamp, lerp, TAU } from './string-kit.js';
+import { THREE, M, counted, offer, V, hash, clamp, lerp, TAU } from './string-kit.js';
 // ---- one sheet, folded. Forward is +z, a wing is 1 long; uv: where on the sheet; color: 1 on a wing, how far out the second fold is (0..1), how the pleats lie
 function folded(rich) {
   const p = [], u = [], c = [], put = (a, b, d) => { for (const q of [a, b, d]) { p.push(q[0], q[1], q[2]); u.push(q[0] * 1.02 + q[1] * .8 + .5, q[2] * .5 + .5); c.push(q[3] || 0, clamp((Math.abs(q[0]) - .50) / .50), q[4] || 0); } };
@@ -25,7 +25,7 @@ float ln=row<4.6?smoothstep(.055+fw*.35,.03,abs(fract(row)-.3)):0.;vec2 nq=vec2(
 float ink=max(ln*.55,nt)*far+(1.-far)*.13;float g=vnoise(vec3(vUv*23.,vSeed*9.));vec3 paper=mix(vec3(.82,.76,.62),vec3(.95,.92,.82),g*.6+vCol.b*.35);paper=mix(paper,vec3(.62,.47,.29),smoothstep(.62,.95,vnoise(vec3(vUv*5.,vSeed*30.)))*.45);
 s.albedo=mix(paper,vec3(.09,.065,.06),ink*.85);s.rough=.86;s.sss=.95;
 {vec3 n=normalize(vNrm)*(gl_FrontFacing?1.:-1.);float back=sat(-dot(n,uSunD));s.normal=normalize(mix(n,uSunD,.58*back)); /* the light comes through the sheet */ s.albedo=mix(s.albedo,s.albedo*vec3(1.12,.86,.58),back);s.emissive=s.albedo*uSunC*vLit*(.055+.24*back);}`;
-export const birds = stub('string-lives', [2, 2400], (K, o) => {
+export const birds = counted('string-lives', [2, 2400], (K, o) => {
   const { G, gfx } = K, low = gfx.quality === 'low', n = low ? 30 : 60, U = G.open?.passes?.U, sunD = U?.uSunD || { value: V(0, 1, 0) }, sunC = U?.uSunC || { value: V(1, 1, 1) }, calm = !!G.save?.settings?.reducedMotion;
   const paint = (name, ink, uni, head, w, attributes) => gfx.gMaterial({ name, side: THREE.DoubleSide, defines: { HAS_COLOR: 1, INK: ink }, attributes, varyings: 'float vLit', uniforms: { uSunD: sunD, uSunC: sunC, ...uni }, uniformsGLSL: 'uniform vec3 uSunD,uSunC;' + head, vertex: `vec4 W=${w};vLit=W.w;` + WING, surface: PRINT });
   // ---- the flock
@@ -63,7 +63,7 @@ export const birds = stub('string-lives', [2, 2400], (K, o) => {
     if (v > 1.5) { const q = clamp(dt * 3.2 * Math.min(1, v / 8)), x0 = F.x, z0 = F.z; F.lerp(F2.multiplyScalar(1 / (v * Math.max(dt, 1e-3))), q).normalize(); const r = (F.x * z0 - F.z * x0) / Math.max(dt, 1e-3); bank += (clamp(-r * .9, -.75, .75) - bank) * Math.min(1, dt * 2.5); }
     const slow = clamp((9 - v) / 7), hard = clamp(.30 + climb * .10 + slow * 1.2 + (Math.sin(bird.t * bird.secs * .75 + 1) > .15 ? .45 : -.4)); gust += (hard - gust) * Math.min(1, dt * 2.2); ph += dt * TAU * lerp(.75, slow > .4 ? 2.6 : 1.35, gust); const s = Math.sin(ph), c = Math.cos(ph);
     wing.set(lerp(.20, .14 + .68 * s, gust), lerp(-.10, -.08 - .50 * c, gust), lerp(.04, .15, gust), wing.w + (lit(bird.pos) - wing.w) * Math.min(1, dt * 5)); D.position.copy(bird.pos); D.position.y += -s * gust * .34; D.rotation.set(-Math.asin(clamp(F.y, -1, 1)) + slow * .4, Math.atan2(F.x, F.z), bank); D.scale.setScalar(big); D.updateMatrix(); giant.setMatrixAt(0, D.matrix); giant.instanceMatrix.needsUpdate = true;
-    if (!G.shadows || G.twists?.current?.out?.held) return; G.shadows.cast('bird', bird.pos, big, 0, .8 * clamp(bird.t * 12) * clamp((1 - bird.t) * 12), .5 + .5 * s, .06);
+    if (!G.shadows) return; G.shadows.cast('bird', bird.pos, big, 0, .8 * clamp(bird.t * 12) * clamp((1 - bird.t) * 12), .5 + .5 * s, .06);
   }
   // ---- crickets: five voices. One of them is looked after in each tenth of a second
   const choir = Array.from({ length: low ? 4 : 5 }, (_, i) => ({ pos: V(0, -200, 0), gain: 0, want: 0, loop: null, rate: .90 + .055 * i })), down = V(0, -1, 0); let next = 0, who = 0, cool = 1;

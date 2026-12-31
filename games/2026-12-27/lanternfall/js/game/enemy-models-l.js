@@ -1,6 +1,7 @@
 // Bodies of the Heliotrope and the Fermata, machines of the open ground. Same rules as enemy-models.js: one merged mesh a kind, two joints a vertex, forward is +Z.
 // heliotrope: the middle (0, 0, 0) is the lamp in the fork of its stalk, STAND metres over the ground, and its body never turns. What turns is its head: everything on NECK hangs on the joint SWING (e.a.swx about X, then e.a.swz about Z) and looks along +Y at rest.
 // Its LEAVES are bodies of their own, so that they open one by one: a leaf lies along +Z from its hinge, its black face to +Y. They stand round the mirror at RIM from its middle, which is MIRROR above the neck along the way the head looks.
+// heliotrope-leaf-far, fermata-arc-far: the same two seen from a way off, with a tenth of the facets. Who asks for them: enemy-minds-l.js
 // fermata: the bead, a ball with two lids; fermata-arc: the bow it hangs from, 23 m wide, in the plane z = 0, the cord comes out at (0, 0, 0).
 const { sin, cos, PI, pow, abs, max, min } = Math;
 export const STAND = 9, NECK = [0, 2.9, 0], MIRROR = 1.25, RIM = 3.42, LEAVES = 12, LEAF = 4.1, WIDE = 11.5;
@@ -37,6 +38,10 @@ export const make = {
     M.add(tube([0, .3, .6, .98].map(v => [0, y(0, v) + .02, v * LEAF]), v => .070 * (1.1 - v), 5, 12, [0, 1, 0]), { mat: WIRE, along: 'v' }); for (const s of [1, -1]) for (const v of [.16, .34, .52, .70]) { const v1 = v + .13; M.add(tube([[0, y(0, v) + .02, v * LEAF], [s * w(v1) * .5, y(.5, v1) + .02, (v + .07) * LEAF], [s * w(v1) * .97, y(1, v1), v1 * LEAF]], .024, 4, 5, [0, 1, 0]), { mat: BRASS }); }
     M.add(ball([.24, .13, .13], [0, 0, 0], 10, 7), { mat: BRASS }); return M;
   },
+  'heliotrope-leaf-far'(K) {
+    const { Model, surf, tube, BRASS, IRON, WIRE } = K, M = new Model(), w = v => .98 * pow(sin(PI * min(1, .13 + .87 * v)), .72) * (1 - .22 * v) + .012, y = (e, v) => .16 * sin(v * PI) - .20 * v * v + .17 * abs(e) * w(v);
+    M.add(surf(2, 6, (u, v) => { const e = 1 - u * 2; return [e * w(v), y(e, v), v * LEAF]; }), { mat: IRON }); for (const s of [1, -1]) M.add(tube([0, .25, .55, 1].map(v => [s * w(v), y(1, v), v * LEAF]), v => .066 * (1.15 - .6 * v), 3, 5, [0, 1, 0]), { mat: BRASS }); M.add(tube([0, .5, .98].map(v => [0, y(0, v) + .02, v * LEAF]), v => .085 * (1.1 - v), 3, 3, [0, 1, 0]), { mat: WIRE, along: 'v' }); return M;
+  },
   // The bead: two black lids round a coal, a ring to hang it by, a point to fall on
   fermata(K) { K = thin(K, .74);
     const { Model, surf, lathe, ball, ringZ, tube, T, RX, X, J, BRASS, IRON, EMBER, PETAL, WIRE, TAU } = K, M = new Model(), up = RX(-PI / 2), R = 1.36;
@@ -61,5 +66,14 @@ export const make = {
     for (const s of [1, -1]) { const e = P(s > 0 ? 0 : 1); M.add(tube(Array.from({ length: 20 }, (_, i) => { const t = i / 19, a = PI * (s > 0 ? 0 : 1) - s * t * 7.4 * 1, r = 1.25 * (1 - t * .84); return [e[0] + s * (1.2 - 1.2 * (1 - t) * 0) * 1 - s * r * cos(t * 7.4) * 1 + 0 * a, e[1] - r * sin(t * 7.4), 0]; }), v => .15 * (1.1 - .55 * v), 7, 46, [0, 0, 1]), { mat: IRON }); M.add(ball([.24, .24, .24], [e[0] + s * 1.2, e[1], 0], 12, 8), { mat: BRASS }); }
     // the reel it lets the bead down from
     { const p = P(.5); M.add(tube([[0, p[1] - .35, 0], [0, 4.6, 0], [0, 1.15, 0]], .10, 7, 12, [0, 0, 1]), { mat: IRON }); M.add(ringZ(.24, .06, 0, 20, 6), { m: X(T(0, 5.2, 0), RX(PI / 2)), mat: BRASS }); M.add(lathe([[.62, -.42], [.60, -.34], [.26, -.28], [.24, 0], [.26, .28], [.60, .34], [.62, .42]], 26, 14, { sharp: true }), { m: X(T(0, .72, 0), RY(PI / 2)), mat: BRASS, j1: [J.SPIN, [0, 0, 0], [0, 0, 1], 1] }); M.round(5, m => M.add(ball([.06, .10, .10], [.46, 0, .40], 7, 5), { m: X(T(0, .72, 0), m), mat: CHINA, j1: [J.SPIN, [0, 0, 0], [1, 0, 0], 1] }), 'X'); for (const s of [1, -1]) M.add(tube([[0, 1.5, 0], [s * .62, 1.2, 0], [s * .62, .7, 0]], .075, 6, 8, [0, 0, 1]), { mat: IRON }); } void PETAL; return M;
+  },
+  'fermata-arc-far'(K) {
+    const { Model, surf, ball, ringZ, tube, T, RX, X, J, BRASS, IRON, WIRE, PETAL, TAU } = K, M = new Model(), A = v => PI * (1.03 - 1.06 * v), P = v => [cos(A(v)) * WIDE, sin(A(v)) * 8.4 + .6], th = v => .20 + 1.75 * pow(sin(PI * v), 1.35), nor = v => { const a = A(v), x = cos(a) / WIDE, y = sin(a) / 8.4, l = Math.hypot(x, y); return [x / l, y / l]; };
+    M.add(surf(7, 22, (u, v) => { const t = u * TAU, p = P(v), n = nor(v), h = th(v), c = cos(t), s = sin(t), r = h * (.5 * (1 + c)) * (1 - .25 * s * s), z = s * (.16 + .30 * h) * (1 - .35 * c); return [p[0] + n[0] * (r - .25 * h), p[1] + n[1] * (r - .25 * h), z]; }), { mat: IRON });
+    const along = (off, r, mat, o = {}) => M.add(tube(Array.from({ length: 15 }, (_, i) => { const v = i / 14, p = P(v), n = nor(v), h = th(v) * off; return [p[0] + n[0] * h, p[1] + n[1] * h, 0]; }), r, 3, 20, [0, 0, 1]), { mat, ...o }); along(-.27, .075, WIRE, { along: 'v' }); along(.78, .10, BRASS);
+    for (let i = 0; i < 25; i++) { const v = .09 + .82 * i / 24, p = P(v), n = nor(v), h = -.25 * th(v), l = (1.0 + 1.7 * pow(sin(PI * v), 2)) * (i % 2 ? .72 : 1), a = [p[0] + n[0] * h, p[1] + n[1] * h, 0]; if (abs(v - .5) < .03) continue; M.add(tube([a, [a[0] - n[0] * l * .5, a[1] - n[1] * l * .5, .22], [a[0] - n[0] * l * .9, a[1] - n[1] * l * .9 - .10, .75]], q => .10 * (1.06 - q), 3, 2, [1, 0, 0]), { mat: IRON, j1: [J.SWAY, a, [0, 0, 1], .07], ph: i / 25 }); }
+    for (let i = 0; i < 9; i++) { const v = .22 + .56 * i / 8, p = P(v), n = nor(v), h = .72 * th(v), l = .55 + .75 * sin(PI * v); M.add(tube([[p[0] + n[0] * h, p[1] + n[1] * h, 0], [p[0] + n[0] * (h + l), p[1] + n[1] * (h + l), -.45]], q => .17 * (1.05 - q), 4, 2, [0, 0, 1]), { mat: PETAL }); }
+    for (const s of [1, -1]) { const e = P(s > 0 ? 0 : 1); M.add(tube(Array.from({ length: 14 }, (_, i) => { const t = i / 13, r = 1.25 * (1 - t * .84); return [e[0] + s * 1.2 - s * r * cos(t * 7.4), e[1] - r * sin(t * 7.4), 0]; }), v => .16 * (1.1 - .55 * v), 4, 16, [0, 0, 1]), { mat: IRON }); M.add(ball([.24, .24, .24], [e[0] + s * 1.2, e[1], 0], 6, 4), { mat: BRASS }); }
+    { const p = P(.5); M.add(tube([[0, p[1] - .35, 0], [0, 1.15, 0]], .11, 4, 2, [0, 0, 1]), { mat: IRON }); M.add(ringZ(.45, .20, 0, 12, 4), { m: X(T(0, .72, 0), RX(PI / 2)), mat: BRASS }); } return M;
   }
 };

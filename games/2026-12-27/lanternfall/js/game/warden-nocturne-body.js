@@ -17,7 +17,7 @@
 //                      (B.on 'beat'), dust. Then goes over into fly by itself
 //   fly       .9       beats, one in 2.4 s; opts.quick 1 in the sun (1.7 s), 0 calm                       tucked
 //   slack     1.4      over a shade: wings hang, pages droop like wet washing, body hangs down            BARE (out on its cord)
-//   dip       1.6      preview: the wing opts.side (-1 left, 1 right) goes down and limp, then comes back   tucked
+//   dip       1.6      preview: the wing opts.side (1 is +x, the left of whoever looks along her nose, -1 the right) goes down and limp, then comes back   tucked
 //                      by itself, 3.4 s in all
 //   lines     1.4      feelers stretched forward, they draw; goes back to fly by itself after 2.6          tucked
 //   turn      1.6      turning the page: wings go up and stay, 1.6 s; THEN one beat (B.on 'beat' at 1.6),   tucked

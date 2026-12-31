@@ -38,8 +38,10 @@ export const MAIN = HOLLOWS.filter(h => !h.aside);
 export const rankOf = spec => spec.rank ?? Math.max(0, MAIN.findIndex(h => h.id === spec.id));
 // Is this the hollow the story ends in? Not in a Fathom of it, not in its second verse, not in another night
 export const isLast = spec => spec?.id === 'firstbell' && !spec.verse && !spec.fathom && !spec.night;
-// Has this pilot's way led past this door? P: save.progress
-export const opened = (P, h) => { const i = MAIN.indexOf(h); return i >= 0 ? i < P.unlocked : !!(P.best[h.after] || P.best.firstbell || P.morning || P.finished) || P.unlocked > MAIN.findIndex(q => q.id === h.after) + 1; };
+// The hollow that has to fall before this one opens. The door above stands over the hollow it leads up from, but it opens with the first that falls: whoever had a save before it was built is not kept waiting
+export const opener = h => h.door === 'up' ? MAIN[0] : MAIN.find(q => q.id === h.after) || MAIN[MAIN.indexOf(h) - 1];
+// Has this pilot's way led past this door? P: save.progress. eager: a pilot who would not wait for the door above
+export const opened = (P, h) => { if (h.door === 'up') return P.unlocked > 1 || !!(P.seen?.eager || P.morning || P.finished) || Object.keys(P.best).length > 0; const i = MAIN.indexOf(h); return i >= 0 ? i < P.unlocked : !!(P.best[h.after] || P.best.firstbell || P.morning || P.finished) || P.unlocked > MAIN.findIndex(q => q.id === h.after) + 1; };
 const ajar0 = (g, e) => { if (g && e?.over) g.open = true; return g; }; // under an open sky there is no door to shut: the place of it is still known
 const norm = v => { const l = Math.hypot(...v); return v.map(q => q / l); };
 const R3 = r => Array.isArray(r) ? r : [r, r, r];

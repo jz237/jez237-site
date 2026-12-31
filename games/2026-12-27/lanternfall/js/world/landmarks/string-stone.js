@@ -2,12 +2,12 @@
 //   string-stone-air.js   the falling dust and the breath
 // G.places.stone: breath(k) the crater breathes out now · k: how far that breath has come, 1..0. By itself it does so every nine seconds: one hears it, sees it, and what goes up shades what lies under it
 // Pieces that lose the rock they hang on fall to dust. Bounds: x -342..-112, z -205..345, y -58..-6; nothing one can fly into within 7 m of a way
-import { THREE, M, V, put, wood, Cut, stub, offer, hash, clamp, lerp, TAU, STONE, ROSIN, NONE } from './string-kit.js'; import { NODES, EDGES } from '../land/string-nodes.js'; import { dusts } from './string-stone-air.js';
+import { THREE, M, V, put, wood, Cut, counted, offer, hash, clamp, lerp, TAU, STONE, ROSIN, NONE } from './string-kit.js'; import { NODES, EDGES } from '../land/string-nodes.js'; import { dusts } from './string-stone-air.js';
 const WAYS = EDGES.flatMap(e => (e[3] || [NODES[e[0]], NODES[e[1]]]).slice(1).map((q, i, a) => [i ? a[i - 1] : (e[3] || [NODES[e[0]]])[0], q])).filter(s => Math.min(s[0][0], s[1][0]) < -105);
 const toWay = (x, y, z) => { let m = 1e9; for (const [a, b] of WAYS) { const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], t = clamp(((x - a[0]) * dx + (y - a[1]) * dy + (z - a[2]) * dz) / (dx * dx + dy * dy + dz * dz + 1e-9)); m = Math.min(m, (a[0] + dx * t - x) ** 2 + (a[1] + dy * t - y) ** 2 + (a[2] + dz * t - z) ** 2); } return Math.sqrt(m); };
 // the middle of the canyon at t 0..1, and the way to its right
 const at = t => { const f = t * (M.CANYON.length - 1), i = Math.min(M.CANYON.length - 2, Math.floor(f)), k = f - i, a = M.CANYON[i], b = M.CANYON[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return { x: lerp(a[0], b[0], k), z: lerp(a[1], b[1], k), rx: -(b[1] - a[1]) / l, rz: (b[0] - a[0]) / l, fx: (b[0] - a[0]) / l, fz: (b[1] - a[1]) / l }; };
-export const stone = stub('string-stone', [2, 5200], (K, o) => {
+export const stone = counted('string-stone', [2, 5200], (K, o) => {
   const { G, gfx } = K, low = gfx.quality === 'low', W = G.world, c = new Cut(), A = V(), B = V(), pieces = [], hit = (x, y, z, dx, dy, dz, far) => W.raycast(A.set(x, y, z), B.set(dx, dy, dz), far, 0);
   const begin = () => c.i.length, end = (i0, x, y, z, solid) => pieces.push({ i0, n: c.i.length - i0, x, y, z, solid, gone: false });
   // ---- a ledge: a bed of harder stone that the wind has left standing out, broken off here and there, a second one under it

@@ -2,10 +2,10 @@
 import { noise, fbm, ridged, worley, hash3, seedNoise, rng, clamp, smooth } from '../core/noise.js';
 import { Field } from './field.js';
 import { LOOK } from './deep/index.js';
-import { landOf } from './land/index.js'; import { Land, OpenField, farMesh, lightVolume } from './land.js'; import { makeForm, section } from './forms.js'; import { locate, outside } from './zones.js';
+import { landOf } from './land/index.js'; import { Land, OpenField, farMesh, lightVolume, seamless, sureness } from './land.js'; import { makeForm, section } from './forms.js'; import { locate, outside } from './zones.js';
 const CH = 32; let F, L, cn, Q = null, keep = null; // Q: the open ground of this hollow, if it has any: { def, land, h: height of each column, k: how rough its rock is }
  // keep: how much of the hollow's own sculpting a voxel gets (0..255), made only when rooms or passages have forms of their own
-const say = (t, p) => postMessage({ type: 'progress', text: t, p });
+let top = 0; const say = (t, p) => postMessage({ type: 'progress', text: t, p: top = Math.max(top, p) }); // the bar never runs back
 
 function smax(a, b, k) { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.max(a, b) + h * h * k * .25; }
 function primBox(p, pad) {
@@ -75,12 +75,13 @@ function shapeRooms() {
   }
 }
 // Open ground: the volume starts as what lies under a height, not as solid rock
-function openGround() {
-  const { nx, ny, nz, vox: v, o, d } = F, H = Q.h = new Float32Array(nx * nz), K = Q.k = new Uint8Array(nx * nz), f = (x, z) => Q.def.height(x, z); for (let z = 0; z < nz; z++) { if (!(z % 40)) say('Laying out the land', .02 + .1 * z / nz); for (let x = 0; x < nx; x++) H[x + nx * z] = f(o[0] + x * v, o[2] + z * v); }
-  for (let z = 0; z < nz; z++) for (let x = 0; x < nx; x++) { const a = H[Math.min(nx - 1, x + 1) + nx * z] - H[Math.max(0, x - 1) + nx * z], b = H[x + nx * Math.min(nz - 1, z + 1)] - H[x + nx * Math.max(0, z - 1)], g = Math.hypot(a, b) / (2 * v), e = Math.min(x, z, nx - 1 - x, nz - 1 - z) * v, w = 1 / Math.sqrt(1 + g * g), h = H[x + nx * z]; K[x + nx * z] = 255 * smooth(6, 60, e) * (.22 + .78 * smooth(.45, 1.3, g)); for (let y = 0; y < ny; y++) d[x + nx * (y + ny * z)] = (o[1] + y * v - h) * w; }
-  if (Q.def.rim) { const B = Q.b = new Float32Array(nx * nz); for (let z = 0; z < nz; z++) for (let x = 0; x < nx; x++) B[x + nx * z] = Q.def.rim(o[0] + x * v, o[2] + z * v); }
+// from, to: only these layers of it, so that somebody else can lay out the rest
+function openGround(from = 0, to = F.nz) {
+  const { nx, ny, nz, vox: v, o, d } = F, H = Q.h ||= new Float32Array(nx * nz), K = Q.k ||= new Uint8Array(nx * nz), f = (x, z) => Q.def.height(x, z); for (let z = Math.max(0, from - 1); z < Math.min(nz, to + 1); z++) { if (!(z % 24)) say('Laying out the land', .02 + .06 * (z - from) / (to - from)); for (let x = 0; x < nx; x++) H[x + nx * z] = f(o[0] + x * v, o[2] + z * v); }
+  for (let z = from; z < to; z++) for (let x = 0; x < nx; x++) { const a = H[Math.min(nx - 1, x + 1) + nx * z] - H[Math.max(0, x - 1) + nx * z], b = H[x + nx * Math.min(nz - 1, z + 1)] - H[x + nx * Math.max(0, z - 1)], g = Math.hypot(a, b) / (2 * v), e = Math.min(x, z, nx - 1 - x, nz - 1 - z) * v, w = 1 / Math.sqrt(1 + g * g), h = H[x + nx * z]; K[x + nx * z] = 255 * smooth(6, 60, e) * (.22 + .78 * smooth(.45, 1.3, g)); for (let y = 0; y < ny; y++) d[x + nx * (y + ny * z)] = (o[1] + y * v - h) * w; }
+  if (Q.def.rim) { const B = Q.b ||= new Float32Array(nx * nz); for (let z = from; z < to; z++) for (let x = 0; x < nx; x++) B[x + nx * z] = Q.def.rim(o[0] + x * v, o[2] + z * v); }
   // what no height can say: a plate with a hall under it, a wall with a hole in it. def.shape gets the distance so far and gives the new one, metres, + air
-  if (Q.def.shape) { const [a0, b0, c0, a1, b1, c1] = Q.def.box, at = (q, a) => Math.max(0, Math.min([nx, ny, nz][a] - 1, Math.round((q - o[a]) / v))); for (let z = at(c0, 2); z <= at(c1, 2); z++) { if (!(z % 40)) say('Laying out the land', .12); for (let x = at(a0, 0); x <= at(a1, 0); x++) { const col = Q.def.column?.(o[0] + x * v, o[2] + z * v); /* far from everything a step may be as long as what is free: the numbers between are filled in, for only their sign and their neighbourhood of the surface are kept (redistance) */ for (let y = at(b0, 1), y1 = at(b1, 1); y <= y1;) { const q = x + nx * (y + ny * z), s = Q.def.shape(o[0] + x * v, o[1] + y * v, o[2] + z * v, d[q], col), n = Math.max(1, Math.min(y1 - y + 1, Math.floor(Math.abs(s) * .8 / v) - 1)); for (let i = 0; i < n; i++) d[q + i * nx] = s > 0 ? Math.max(v, s - i * v) : Math.min(-v, s + i * v); if (n === 1) d[q] = s; y += n; } } } }
+  if (Q.def.shape) { const [a0, b0, c0, a1, b1, c1] = Q.def.box, at = (q, a) => Math.max(0, Math.min([nx, ny, nz][a] - 1, Math.round((q - o[a]) / v))); for (let z = Math.max(from, at(c0, 2)); z <= Math.min(to - 1, at(c1, 2)); z++) { if (!(z % 12)) say('Laying out the land', .08 + .2 * (z - from) / (to - from)); for (let x = at(a0, 0); x <= at(a1, 0); x++) { const col = Q.def.column?.(o[0] + x * v, o[2] + z * v); /* far from everything a step may be as long as what is free: the numbers between are filled in, for only their sign and their neighbourhood of the surface are kept (redistance) */ for (let y = at(b0, 1), y1 = at(b1, 1); y <= y1;) { const q = x + nx * (y + ny * z), s = Q.def.shape(o[0] + x * v, o[1] + y * v, o[2] + z * v, d[q], col), n = Math.max(1, Math.min(y1 - y + 1, Math.floor(Math.abs(s) * .8 / v) - 1)); for (let i = 0; i < n; i++) d[q + i * nx] = s > 0 ? Math.max(v, s - i * v) : Math.min(-v, s + i * v); if (n === 1) d[q] = s; y += n; } } } }
 }
 // Loose dust lies smooth, a cliff is craggy, and toward the border all of it eases into the plain far ground. Deep under the surface it is a cave like any other
 const roughAt = (x, y, z) => { const own = Q.def.rough?.(F.o[0] + x * F.vox, F.o[1] + y * F.vox, F.o[2] + z * F.vox, Q.b ? Q.b[x + F.nx * z] : undefined); if (own != null) return own; const c = x + F.nx * z, k = Q.k[c] / 255, deep = smooth(9, 20, Q.h[c] - F.o[1] - y * F.vox); return deep > 0 ? k + (1 - k) * deep * smooth(6, 40, Math.min(x, z, F.nx - 1 - x, F.nz - 1 - z) * F.vox) : k; };
@@ -160,29 +161,49 @@ function meshChunk(cx, cy, cz) {
 }
 function sendChunk(cx, cy, cz) { const m = meshChunk(cx, cy, cz), key = cx + ',' + cy + ',' + cz; if (!m) postMessage({ type: 'chunk', key, empty: true }); else postMessage({ type: 'chunk', key, ...m }, [m.pos.buffer, m.nor.buffer, m.dat.buffer, m.ind.buffer]); return m; }
 
-// The light of open ground takes as long as everything before it, so where there are hands two more workers of this same file share it while the rock is cut. Without them, or if one fails, it is done here
-function hire() { if (typeof Worker === 'undefined' || !(self.navigator?.hardwareConcurrency > 3)) return null; try { return [0, 1].map(() => { const w = new Worker(import.meta.url, { type: 'module' }), done = new Promise((res, rej) => { w.onmessage = e => res(e.data.d); w.onerror = e => { e.preventDefault?.(); rej(e); }; }); done.catch(() => 0); return { w, done }; }); } catch { return null; } }
-function send(crew) { const N = Math.ceil(L.n[2] / 2), half = Math.ceil(N / 4) * 2; crew.forEach((c, i) => { const field = F.d.slice(), grid = Q.land.g.slice(); c.w.postMessage({ type: 'light', field, grid, n: L.n, vox: L.vox, origin: L.origin, land: L.land, from: i * half, to: i ? 1e9 : half }, [field.buffer, grid.buffer]); }); }
-async function gather(crew) { try { const D = await Promise.all(crew.map(c => c.done)), n = L.n.map(v => Math.ceil(v / 2)), d = new Uint8Array(4 * n[0] * n[1] * n[2]); d.set(D[0]); d.set(D[1], D[0].length); return { n, s: F.vox * 2, d }; } catch { return lightVolume(F, Q.land, Q.def); } finally { for (const c of crew) c.w.terminate(); } }
+// Open ground is twice the work of a cave. Where there are hands two more workers of this same file share it: one makes the far ground while the other lays out half of the near one, and then both reckon the light while the rock is cut here. Without them, or if one fails, it is all done here.
+// They have to be up before the work begins: a worker called by a worker only starts while the one that called it is not busy
+const hand = () => { const w = new Worker(import.meta.url, { type: 'module' }), due = [], c = { w, k: 0, ask: (m, t = []) => new Promise((res, rej) => { if (bad) return rej(bad); due.push([res, rej]); w.postMessage(m, t); }) }; let bad = null; w.onmessage = e => { const m = e.data; if (m.type !== 'progress') due.shift()?.[0](m); else if (m.light) { c.k = m.light; c.told?.(); } }; w.onerror = e => { e.preventDefault?.(); bad = e || true; for (const q of due.splice(0)) q[1](bad); }; return c; };
+const dismiss = crew => { for (const c of crew || []) c.w.terminate(); return null; };
+async function hire() { if (typeof Worker === 'undefined' || !(self.navigator?.hardwareConcurrency > 3)) return null; const crew = []; try { crew.push(hand(), hand()); await Promise.race([Promise.all(crew.map(c => c.ask({ type: 'up' }))), new Promise((_, no) => setTimeout(no, 2500))]); return crew; } catch { return dismiss(crew); } }
+// The north asks for more light than the south: the sun's rays have the whole country before them there
+function send(crew) { const N = Math.ceil(L.n[2] / 2), half = Math.ceil(N * .19) * 2; for (const c of crew) { c.k = 0; c.told = () => say('Letting the sun in', .9 + .04 * (crew[0].k + crew[1].k)); } const all = crew.map((c, i) => { const field = F.d.slice(), grid = Q.land.g.slice(); return c.ask({ type: 'light', field, grid, n: L.n, vox: L.vox, origin: L.origin, land: L.land, from: i * half, to: i ? 1e9 : half }, [field.buffer, grid.buffer]); }); for (const p of all) p.catch(() => 0); return all; }
+async function gather(crew, all) { try { const D = (await Promise.all(all)).map(m => m.d), n = L.n.map(v => Math.ceil(v / 2)), d = new Uint8Array(4 * n[0] * n[1] * n[2]); d.set(D[0]); d.set(D[1], D[0].length); return { n, s: F.vox * 2, d }; } catch { return lightVolume(F, Q.land, Q.def); } finally { dismiss(crew); } }
+// What stands before the first cavern of an open country: its ground, near and far
+async function country() {
+  const def = landOf(L), low = L.vox > 2.2; let crew = await hire(), far = null; T0 = performance.now(); Q = { def, land: new Land() }; F = new OpenField(L.n, L.vox, L.origin, null, null, Q.land); F.core = def.core || undefined;
+  if (!crew) { openGround(); tick('land'); Q.land.fill(def); tick('grid'); return build(null, null); }
+  const level = { n: L.n, vox: L.vox, origin: L.origin, land: L.land, seed: L.seed }, cut = Math.ceil(F.nz * .54), parts = [crew[0].ask({ type: 'far', level, low }), crew[1].ask({ type: 'ground', level, from: cut })]; for (const p of parts) p.catch(() => 0); openGround(0, cut); tick('land');
+  try { const [a, b] = await Promise.all(parts), nx = F.nx; Q.land.g = a.grid; far = a.far; F.d.set(b.d, cut * nx * F.ny); Q.h.set(b.h, cut * nx); Q.k.set(b.k, cut * nx); Q.b?.set(b.b, cut * nx); tick('shared'); } catch { crew = dismiss(crew); far = null; openGround(cut); Q.land.fill(def); }
+  build(crew, far);
+}
+let T0 = 0, T = []; const tick = n => T.push(n + ' ' + (performance.now() - T0 | 0));
+
+// From the bare field to the finished rock
+function build(crew, far) {
+  cn = L.n.map(n => Math.ceil((n - 1) / CH)); L0.tunnel = L.tunnel; L0.rough = 255 * (L.tunnel?.rough ?? .22); keep = L.tunnel || L.zones?.some(z => z.form) ? new Uint8Array(F.d.length).fill(255) : null;
+  say('Opening the caverns', .02); const air = L.prims.filter(p => !p.solid), sol = L.prims.filter(p => p.solid); 
+  air.forEach((p, i) => { raster(p, false); if (!(i % 8)) say('Opening the caverns', .02 + .26 * i / air.length); });
+  tick('caves'); if (keep) shapeRooms(); sculpt(); tick('sculpt'); for (const p of sol) raster(p, true); for (const p of L.clear || []) raster({ ...p, blend: 2, bore: 1 }, false); keep = null; seal(); connect(); redistance(); if (Q) hem(); const lit = crew && send(crew); tick('distance');
+  F.cut = new Uint8Array(F.d.length);
+  const r = rng(L.seed ^ 0x5eed), pts = []; let i = 0; const total = cn[0] * cn[1] * cn[2];
+  for (let z = 0; z < cn[2]; z++) for (let y = 0; y < cn[1]; y++) for (let x = 0; x < cn[0]; x++) {
+    if (!(i++ % 10)) say('Cutting the stone', .66 + (Q ? .24 : .32) * i / total); const M = meshChunk(x, y, z); if (!M) continue;
+    const nv = M.pos.length / 3; for (let q = 0; q < nv; q++) if (r() < (L.scatter ?? .06)) pts.push(M.pos[q * 3], M.pos[q * 3 + 1], M.pos[q * 3 + 2], M.nor[q * 4] / 127, M.nor[q * 4 + 1] / 127, M.nor[q * 4 + 2] / 127, M.dat[q * 4] / 255, r());
+    postMessage({ type: 'chunk', key: x + ',' + y + ',' + z, ...M }, [M.pos.buffer, M.nor.buffer, M.dat.buffer, M.ind.buffer]);
+  }
+  tick('mesh'); const ready = open => { const copy = F.d.slice(), P = new Float32Array(pts); postMessage({ type: 'ready', field: copy, points: P, open }, [copy.buffer, P.buffer, ...(open ? [open.light.d.buffer, open.light.soft.buffer, open.light.sure.buffer, open.grid.buffer, ...open.far.flatMap(f => [f.pos.buffer, f.nor.buffer, f.dat.buffer, f.ind.buffer])] : [])]); };
+  if (!Q) return ready(null); say('Letting the sun in', .9); far ||= farMesh(Q.def, Q.def.half, L.vox > 2.2); const last = light => { tick('light'); const { n, s, d } = light, X = n[0], XY = X * n[1], e = Math.round(s / F.vox); light.soft = seamless(d, n); light.sure = sureness(d, n, i => F.d[e * (i % X) + F.nx * (e * ((i / X | 0) % n[1]) + F.ny * e * (i / XY | 0))]); tick('veil'); const grid = Q.land.g.slice(); Q.h = Q.k = Q.b = null; same = new Int32Array(0); ready({ light, far, grid, times: T }); }; if (crew) gather(crew, lit).then(last); else last(lightVolume(F, Q.land, Q.def, 2, 0, 1e9, k => say('Letting the sun in', .9 + .08 * k)));
+}
 
 onmessage = e => {
   const m = e.data;
-  if (m.type === 'light') { const land = new Land(m.grid), r = lightVolume(new OpenField(m.n, m.vox, m.origin, m.field, null, land), land, landOf(m), 2, m.from, m.to); postMessage({ type: 'light', d: r.d }, [r.d.buffer]); return; }
-  if (m.type === 'build') {
-    L = m.level; seedNoise(L.seed); Q = null; const crew = L.land ? hire() : null; if (L.land) { const def = landOf(L); Q = { def, land: new Land().fill(def) }; } F = Q ? new OpenField(L.n, L.vox, L.origin, null, null, Q.land) : new Field(L.n, L.vox, L.origin); if (Q?.def.core) F.core = Q.def.core; const T0 = performance.now(), T = [], tick = n => T.push(n + ' ' + (performance.now() - T0 | 0)); if (Q) { openGround(); tick('land'); } cn = L.n.map(n => Math.ceil((n - 1) / CH)); L0.tunnel = L.tunnel; L0.rough = 255 * (L.tunnel?.rough ?? .22); keep = L.tunnel || L.zones?.some(z => z.form) ? new Uint8Array(F.d.length).fill(255) : null;
-    say('Opening the caverns', .02); const air = L.prims.filter(p => !p.solid), sol = L.prims.filter(p => p.solid); 
-    air.forEach((p, i) => { raster(p, false); if (!(i % 8)) say('Opening the caverns', .02 + .26 * i / air.length); });
-    tick('caves'); if (keep) shapeRooms(); sculpt(); tick('sculpt'); for (const p of sol) raster(p, true); for (const p of L.clear || []) raster({ ...p, blend: 2, bore: 1 }, false); keep = null; seal(); connect(); redistance(); if (Q) hem(); if (crew) send(crew); tick('distance');
-    F.cut = new Uint8Array(F.d.length);
-    const r = rng(L.seed ^ 0x5eed), pts = []; let i = 0; const total = cn[0] * cn[1] * cn[2];
-    for (let z = 0; z < cn[2]; z++) for (let y = 0; y < cn[1]; y++) for (let x = 0; x < cn[0]; x++) {
-      if (!(i++ % 10)) say('Cutting the stone', .66 + .32 * i / total); const M = meshChunk(x, y, z); if (!M) continue;
-      const nv = M.pos.length / 3; for (let q = 0; q < nv; q++) if (r() < (L.scatter ?? .06)) pts.push(M.pos[q * 3], M.pos[q * 3 + 1], M.pos[q * 3 + 2], M.nor[q * 4] / 127, M.nor[q * 4 + 1] / 127, M.nor[q * 4 + 2] / 127, M.dat[q * 4] / 255, r());
-      postMessage({ type: 'chunk', key: x + ',' + y + ',' + z, ...M }, [M.pos.buffer, M.nor.buffer, M.dat.buffer, M.ind.buffer]);
-    }
-    tick('mesh'); const ready = open => { const copy = F.d.slice(), P = new Float32Array(pts); postMessage({ type: 'ready', field: copy, points: P, open }, [copy.buffer, P.buffer, ...(open ? [open.light.d.buffer, open.grid.buffer, ...open.far.flatMap(f => [f.pos.buffer, f.nor.buffer, f.dat.buffer, f.ind.buffer])] : [])]); };
-    if (!Q) return ready(null); say('Letting the sun in', .97); const far = farMesh(Q.def, Q.def.half, L.vox > 2.2); tick('far'); const last = light => { tick('light'); const grid = Q.land.g.slice(); Q.h = Q.k = Q.b = null; same = new Int32Array(0); ready({ light, far, grid, times: T }); }; if (crew) gather(crew).then(last); else last(lightVolume(F, Q.land, Q.def));
-  } else if (m.type === 'edit') {
+  if (m.type === 'up') postMessage({ type: 'up' });
+  else if (m.type === 'far') { const def = landOf(m.level), land = new Land().fill(def), far = farMesh(def, def.half, m.low); postMessage({ type: 'far', grid: land.g, far }, [land.g.buffer, ...far.flatMap(f => [f.pos.buffer, f.nor.buffer, f.dat.buffer, f.ind.buffer])]); }
+  else if (m.type === 'ground') { L = m.level; seedNoise(L.seed); Q = { def: landOf(L) }; F = new Field(L.n, L.vox, L.origin); openGround(m.from); const w = m.from * F.nx, d = F.d.slice(w * F.ny), h = Q.h.slice(w), k = Q.k.slice(w), b = Q.b?.slice(w); F = Q = null; postMessage({ type: 'ground', d, h, k, b }, [d.buffer, h.buffer, k.buffer, ...(b ? [b.buffer] : [])]); }
+  else if (m.type === 'light') { const land = new Land(m.grid), r = lightVolume(new OpenField(m.n, m.vox, m.origin, m.field, null, land), land, landOf(m), 2, m.from, m.to, k => postMessage({ type: 'progress', light: k })); postMessage({ type: 'light', d: r.d }, [r.d.buffer]); }
+  else if (m.type === 'build') { top = 0; T = []; L = m.level; seedNoise(L.seed); Q = null; if (L.land) country().catch(e => setTimeout(() => { throw e; })); /* so that the page hears of it */ else { F = new Field(L.n, L.vox, L.origin); build(null, null); } }
+  else if (m.type === 'edit') {
     const set = new Set(); for (const op of m.ops) { const b = F.edit(op); if (!b) continue; for (let z = Math.floor((b.lo[2] - 2) / CH); z <= Math.floor((b.hi[2] + 1) / CH); z++) for (let y = Math.floor((b.lo[1] - 2) / CH); y <= Math.floor((b.hi[1] + 1) / CH); y++) for (let x = Math.floor((b.lo[0] - 2) / CH); x <= Math.floor((b.hi[0] + 1) / CH); x++) if (x >= 0 && y >= 0 && z >= 0 && x < cn[0] && y < cn[1] && z < cn[2]) set.add(x + ',' + y + ',' + z); }
     for (const k of set) sendChunk(...k.split(',').map(Number)); postMessage({ type: 'edited', id: m.id });
   } else if (m.type === 'protect') F.protect = m.list;

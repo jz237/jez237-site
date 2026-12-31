@@ -8,7 +8,12 @@ const H=[[20,-138],[50,-137],[88,-120],[112,-88],[118,-52],[112,-18],[104,6],[10
 const cr=(a,b,c,d,t)=>.5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t*t*t);
 export const OUT=(()=>{const p=[],n=H.length;for(let i=0;i<n-1;i++){const a=H[Math.max(0,i-1)],b=H[i],c=H[i+1],d=H[Math.min(n-1,i+2)];if(b[0]===c[0]&&b[1]===c[1])continue;const same=(u,v)=>u[0]===v[0]&&u[1]===v[1];const A=same(a,b)?b:a,D=same(c,d)?c:d;for(let k=0;k<6;k++){const t=k/6;p.push([cr(A[0],b[0],c[0],D[0],t),cr(A[1],b[1],c[1],D[1],t)]);}}p.push([0,272]);const q=[...p,...p.slice(0,-1).reverse().map(([x,z])=>[-x,z])];return q;})();
 export function poly(P,x,z){let d=1e9,s=1;const N=P.length;for(let i=0,j=N-1;i<N;j=i++){const ex=P[j][0]-P[i][0],ez=P[j][1]-P[i][1],wx=x-P[i][0],wz=z-P[i][1],t=clamp((wx*ex+wz*ez)/(ex*ex+ez*ez+1e-9)),bx=wx-ex*t,bz=wz-ez*t;d=Math.min(d,bx*bx+bz*bz);const a=z>=P[i][1],b=z<P[j][1],c=ex*wz>ez*wx;if((a&&b&&c)||(!a&&!b&&!c))s*=-1;}return -s*Math.sqrt(d);} // positive inside
-export const body=(x,z)=>poly(OUT,x,z);
+// The same number as poly(P, x, z), to the last digit, twenty times quicker: an outline is asked for some hundred thousand times while the country is built. Each field of S metres knows, from its first asking on, the pieces that can be the nearest to a place in it, and whether it lies on one side as a whole
+export const quick=(P,S)=>{const N=P.length,X=new Float64Array(N),Z=new Float64Array(N),EX=new Float64Array(N),EZ=new Float64Array(N),W=new Float64Array(N),T=new Array(16384),R=S*.70711+.01;for(let i=0,j=N-1;i<N;j=i++){X[i]=P[i][0];Z[i]=P[i][1];EX[i]=P[j][0]-X[i];EZ[i]=P[j][1]-Z[i];W[i]=EX[i]*EX[i]+EZ[i]*EZ[i]+1e-9;}
+ const off=(i,x,z)=>{const wx=x-X[i],wz=z-Z[i],t=clamp((wx*EX[i]+wz*EZ[i])/W[i]),bx=wx-EX[i]*t,bz=wz-EZ[i]*t;return bx*bx+bz*bz;},field=(i,j)=>{const x=(i+.5)*S,z=(j+.5)*S,D=poly(P,x,z),far=Math.pow(Math.abs(D)+2*R,2),l=[];for(let k=0;k<N;k++)if(off(k,x,z)<=far)l.push(k);return{l,side:Math.abs(D)>R?Math.sign(D):0};};
+ return(x,z)=>{const i=Math.floor(x/S),j=Math.floor(z/S);if(!(i>=-64&&i<64&&j>=-64&&j<64))return poly(P,x,z);const q=(i+64)*128+j+64,f=T[q]||(T[q]=field(i,j)),l=f.l;let d=1e9;for(let k=0;k<l.length;k++){const e=off(l[k],x,z);if(e<d)d=e;}let s=-f.side;
+  if(!s){s=1;for(let i=0,j=N-1;i<N;j=i++){const a=z>=Z[i];if(a!==z<Z[j])continue;if(a===EX[i]*(z-Z[i])>EZ[i]*(x-X[i]))s=-s;}}return -s*Math.sqrt(d);};};
+export const body=quick(OUT,16);
 export const RIM=-14,TOP=4,THICK=8,DUNE=-28,FLOOR=-62;
 export const wood=(x,z,d=body(x,z))=>{const t=clamp(d/84);return RIM+(TOP-RIM)*(1-Math.pow(1-t,2.1))-3*Math.exp(-Math.pow((d-9)/6,2))+ (d<4?-smooth(4,0,d)*2:0);}; // with the channel along the rim
 // SCOOP: the wind has dug the dust away from the mended side, along the line of the sun, so that the light can reach it
@@ -35,10 +40,15 @@ export const dunes=(x,z,d)=>Math.min(dunes0(x,z,d),scoop(x,z));
 export const F=(x,z)=>{const s=x<0?-1:1,u=x*s,q=z-70;let d=1e9;const c=u2=>58+6*Math.sin(u2/52*1.35);for(let k=-10;k<=10;k++){const a=k/10*40;d=Math.min(d,Math.hypot(u-c(a)-0,q-a)-lerp(10.5,8.5,Math.abs(k)/10));}d=Math.min(d,Math.hypot(u-48,q+44)-11,Math.hypot(u-70,q-46)-14);for(const e of[-1,1])d=Math.min(d,Math.hypot(u-60,q-e*0)-11.5);return d;};
 export const BR={z:70,base:2,top:90,heart:40};
 // inside the outline of the bridge, looked at along z: [x, y] -> metres of wood (positive solid)
-export const bridge=(x,y)=>{const a=Math.abs(x),t=clamp((y-BR.base)/(BR.top-BR.base)),half=lerp(38,27,smooth(0,.75,t))-7*Math.exp(-Math.pow((t-.42)/.12,2));let d=Math.min(half-a,BR.top-8*(a/27)*(a/27)-y,y-BR.base);
- const arch=1-Math.hypot(a/22,(y-BR.base)/15);d=Math.min(d,-arch*18);                              // the low arch between the feet
- const hx=a/10.6,hy=(y-BR.heart)/10.2;const heart=Math.pow(hx*hx+hy*hy-1,3)-hx*hx*hy*hy*hy;d=Math.min(d,heart>0?Math.min(6,Math.cbrt(heart)*8):-3); // the heart
- for(const e of[1])d=Math.min(d,Math.hypot((a-21)/1,(y-58)/1.5)-6.2);return d;};
+// Half of it, from the foot round to the shoulder: a toe, an ankle, a leg that opens into a wing, the bay beside the heart, the horn over it, the flank. A point said twice is a corner
+const BH=[[22,-3],[22,-3],[42,-3],[42,-3],[43.4,.6],[42.4,3],[38,4.8],[34.6,7.2],[32.2,10.8],[31.7,15.2],[33,19.4],[35.4,22.8],[37.9,26.3],[38.4,28.8],[36.8,29.9],[32.6,28.4],[27.6,27.4],[23.2,29.2],[20.5,33.2],[19.7,38],[20.5,42.8],[23.2,46.6],[27.4,48.4],[31.2,47.4],[33.8,45.3],[35.8,45.6],[36.7,48.6],[36.6,55],[35.2,62],[33.2,69],[31.6,75],[30.4,78.4],[28.2,80.6]],BO=(()=>{const p=[],n=BH.length;for(let i=0;i<n-1;i++){const b=BH[i],c=BH[i+1];if(b===c||b[0]===c[0]&&b[1]===c[1])continue;const w=(q,o)=>q&&(q[0]!==o[0]||q[1]!==o[1])?q:o,a=w(BH[i-1],b),d=w(BH[i+2],c);for(let k=0;k<5;k++){const t=k/5;p.push([cr(a[0],b[0],c[0],d[0],t),cr(a[1],b[1],c[1],d[1],t)]);}}for(let x=28.2;x>.5;x-=3.13)p.push([x,BR.top-8*(x/27)*(x/27)-.7*smooth(25,28.2,x)]);return[...p,[0,BR.top],...p.reverse().map(([x,y])=>[-x,y])];})();
+const flank=quick(BO,6);
+export const bridge=(x,y)=>{const a=Math.abs(x);let d=flank(a,y);
+ const arch=1-Math.hypot(a/22,(y-BR.base)/15);if(y<20)d=Math.min(d,(y>BR.base?-arch:(a-22)/18)*18);                              // the low arch between the feet
+ const hx=a/10.6,hy=(y-BR.heart)/10.2;const heart=Math.pow(hx*hx+hy*hy-1,3)-hx*hx*hy*hy*hy;return Math.min(d,heart>0?Math.min(6,Math.cbrt(heart)*8):-3);}; // the heart
+export const bridgeHalf=y=>lerp(4.4,2.6,clamp((y-6)/78)); // half its thickness: a bridge thins toward the strings
+// The tailpiece, from its broad end by the bridge down to the button: half its width, the middle of its upper face (it is arched, its sides lie lower), and how far down it goes
+export const tail=z=>{const t=clamp((z-152)/110);return{half:lerp(27.5,13.5,Math.pow(t,.82))+1.6*smooth(.16,0,t)-2.2*smooth(.94,1,t),top:lerp(47,10,t),low:lerp(37,0.5,t)};};
 export const PEGS=[[1,-242],[-1,-248],[1,-256],[-1,-262]]; // which side, z. They lie at y 8 from the pegbox out to 57
 // The scroll, looked at from the side along x: a band that rolls in by nine metres a turn, from underneath, round the back, over the top. r: metres from its eye (y 26, z -290)
 const turn=(y,z)=>{const t=-.25-Math.atan2(y-26,z+290)/6.28318;return t-Math.floor(t);};

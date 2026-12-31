@@ -10,7 +10,7 @@ import { Gardener } from './warden-gardener.js';
 import { Tempest } from './warden-tempest.js';
 import { Other } from './warden-other.js';
 import { FirstSinger } from './warden-firstsinger.js';
-import { OldYear } from './warden-oldyear.js'; import { Engine } from './warden-engine.js'; import { LayFigure } from './warden-layfigure.js'; import { Housekeeper } from './warden-housekeeper.js'; import { Nocturne } from './warden-nocturne.js';
+import { OldYear } from './warden-oldyear.js'; import { Engine } from './warden-engine.js'; import { LayFigure } from './warden-layfigure.js'; import { Housekeeper } from './warden-housekeeper.js'; import { Nocturne } from './warden-nocturne.js'; import { engrave } from './warden-nocturne-body-paper.js';
 import * as THREE from '../../vendor/three.module.min.js'; import { inView } from '../world/props-batch.js';
 const BOX = new THREE.Box3(), B1 = new THREE.Box3(), M1 = new THREE.Matrix4(), M2 = new THREE.Matrix4();
 const KINDS = { escapement: Escapement, gardener: Gardener, tempest: Tempest, other: Other, firstsinger: FirstSinger, carillon: Carillon, precentor: Precentor, auger: Auger, organ: Organ, unlit: Unlit, oldyear: OldYear, engine: Engine, layfigure: LayFigure, housekeeper: Housekeeper, nocturne: Nocturne };
@@ -24,9 +24,10 @@ export function createWardens(G) {
   }
   // Asleep behind rock or out of the picture, it is not drawn. Asked before every drawn frame, so photo mode finds it too
   const wake = () => { if (hid) { hid = false; cur?.show(true); } }; G.gfx.preRender.push(() => { wake(); if (cur?.state === 'sleep' && cur.g.visible && !inView(ball.center, ball.radius)) { cur.show(false); hid = true; } });
+  const put = level => { kit ||= new Kit(G); announced = false; const k = level.warden?.kind; if (!KINDS[k]) { cur = null; return; } cur = made[k] ||= new KINDS[k](kit); cur.load(level); hid = false; askT = 0; measure(); if (!G.colliders.includes(solid)) G.colliders.push(solid); };
   const api = {
     get current() { return cur; }, get active() { return !!cur && (cur.state === 'enter' || cur.state === 'fight' || cur.state === 'dying'); }, get name() { return cur?.name || ''; }, get title() { return cur?.title || ''; }, get health() { return cur ? cur.health : 0; }, get phase() { return cur ? cur.phase : 0; }, get phases() { return 3; }, get pos() { return cur?.pos || null; },
-    load(level) { kit ||= new Kit(G); announced = false; const k = level.warden?.kind; if (!KINDS[k]) { cur = null; return; } cur = made[k] ||= new KINDS[k](kit); cur.load(level); hid = false; askT = 0; measure(); if (!G.colliders.includes(solid)) G.colliders.push(solid); },
+    load(level, rest) { if (rest && level.warden?.kind === 'nocturne') return engrave(G.gfx, rest).then(rest).then(gone => { if (!gone) put(level); }); put(level); /* at once: a relight goes on from here in the same breath */ },
     begin() { if (!cur || cur.state !== 'sleep') return; if (!announced) G.events.emit('warden-start', { kind: cur.kind, name: cur.name, title: cur.title }); wake(); cur.begin(); },
     // After a relight: a warden that can go on from the part already won does so (only the First Singer, so far)
     resume(n) { if (cur?.resume && n > 1) cur.resume(n); },

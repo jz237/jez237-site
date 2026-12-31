@@ -77,7 +77,7 @@ export const paper = K => K.mat('paper', () => { const S = K.G.open.passes.U, T 
   surface: /* glsl */`
 int k=int(vF.z+.5);bool back=!gl_FrontFacing;vec2 l=vF.xy;vec4 t=texture(uInk,vUv);float px=length(fwidth(l))*.6+1e-4,ink=t.r,old=t.g,seed=vF.w;
 vec4 fa=texture(tMatA,vec3(l*.19+seed*7.,5.));vec2 fb=texture(tMatB,vec3(l*.19+seed*7.,5.)).xy*2.-1.;
-if(k==4){ink=0.;old=.45+.35*sin(vF.y*3.+seed*20.);}
+if(k==4){ink=0.;old=.40+.13*sin(vF.y*3.+seed*20.)+.16*(fa.r-.5);}
 if(k==2||(back&&k!=1))ink*=k==5?0.:.26; /* the other side: the ink has only just come through */
 vec3 c=mix(vec3(.800,.728,.590),vec3(.735,.625,.455),sat(seed*1.3-.25)*step(float(k),.5));{float a=(vF.z-float(k))*2.5;c=mix(c,a>.62?vec3(.56,.40,.235):vec3(.90,.84,.70),a>.62?(a-.55)*1.9:sat(a*1.6)*step(.01,a));}c=mix(c,vec3(.470,.300,.150),sat(old*.95-.04));c*=.90+.16*fa.r+.10*(t.b-.45);
 vec3 n=s.normal,e1=normalize(cross(vec3(0.,1.,.0137),n)),e2=cross(n,e1);s.normal=normalize(n+(e1*fb.x+e2*fb.y)*.16*(1.-smoothstep(.05,.25,px)));s.rough=.90;s.sss=.72;
@@ -86,8 +86,9 @@ if(k==1&&!back){ /* the three hollow notes of the trouble, as wide as a boat. Th
   vec2 h=mat2(.921,-.390,.390,.921)*o,h2=mat2(.8,.6,-.6,.8)*h;float outer=(length(h/vec2(3.0,2.05))-1.)*2.05+w,hole=(length(h2/vec2(2.25,1.22))-1.)*1.22+w*.6,in1=smoothstep(px,-px,hole),up=smoothstep(.12+px,-.12-px,h2.y+1.3-2.7*f)*step(.004,f);
   c=mix(c,vec3(.93,.85,.68),in1*.6);old*=1.-in1*.6;ink=mix(ink,up,in1);ink=max(ink,smoothstep(px,-px,max(outer,-hole)));ink=max(ink,step(.99,f)*smoothstep(px,-px,max(abs(o.x-2.62)-.20,max(1.-o.y,o.y-11.5))));}}
 if(k==5){ /* under the sheets of the hill: more sheets, only their edges to be seen, and between them the dark. When it breathes in, something warm shows in the gaps */
- float b=vnoise(vec3(floor(vPos.x*.22+vPos.y*.05)*3.1,floor(vPos.z*.22)*2.7,1.)),y=vPos.y*1.9+9.*b+2.6*vnoise(vec3(vPos.xz*.21,1.))+1.2*vnoise(vPos*.5),f=fract(y),h=h11(floor(y)+floor(b*40.));c=mix(c,vec3(.40,.29,.18),.45)*(.32+.55*smoothstep(.0,.30,f)*(.4+.6*h));s.sss=.2;s.emissive+=vec3(1.,.36,.09)*uDeep*(.10*smoothstep(.30,.0,f)+.05)*smoothstep(.35,.75,vnoise(vPos*.12))*(.25+2.2*breath(seed));}
+ float b=vnoise(vec3(floor(vPos.x*.22+vPos.y*.05)*3.1,floor(vPos.z*.22)*2.7,1.)),y=vPos.y*5.2+9.*b+2.6*vnoise(vec3(vPos.xz*.21,1.))+1.2*vnoise(vPos*.5),f=fract(y),h=h11(floor(y)+floor(b*40.));c=mix(c,vec3(.40,.29,.18),.45)*mix(.62,.40+.55*smoothstep(.0,.30,f)*(.4+.6*h),smoothstep(.9,.25,fwidth(y)))*(.62+.6*vnoise(vPos*.35+7.));s.sss=.2;s.emissive+=c*vec3(1.,.56,.24)*uDeep*(.10+.22*breath(seed))+vec3(1.,.36,.09)*uDeep*(.10*smoothstep(.30,.0,f)+.05)*smoothstep(.35,.75,vnoise(vPos*.12))*(.25+2.2*breath(seed));}
 c*=1.-.945*ink;s.albedo=c;
+if(k==0&&uDeep>0.){ /* a sheet of the hill: what sleeps under it is warm, and most so where the sheet stands open. In the shade the heap would else be as blue as a rock */ float b0=breath(seed),low=smoothstep(3.6,-3.8,l.y);s.emissive+=c*vec3(1.,.56,.24)*uDeep*(.16+.10*low+(.10+.34*low)*b0)*(1.-.5*old);}
 /* the sun behind a sheet: it glows like a lamp shade, and the writing of the far side stands dark in it */
 {float nl=dot(s.normal,uSunD),th=smoothstep(.10,-.55,nl)*uLit*(k==5||k==4?0.:1.);if(k==2)th*=.8;if(th>0.)s.emissive+=uSunC*c*mix(vec3(1.),vec3(1.05,.66,.32),.75)*(.55+.75*t.b)*(1.-.62*t.r)*(1.-.5*old)*th*.165;}
 ` }); m.uniforms.tMatA = T.tMatA; m.uniforms.tMatB = T.tMatB; return m; });

@@ -20,7 +20,7 @@ export function createRest(G) {
   const outside = { fade: [88, 102], wind };
   function round(dt) {
     const P = G.player, p = P.pos, d = out(p.x, p.z), w = G.want, U = G.open.passes?.U?.uGust; R.wind = smooth(-34, 10, d); if (U) { if (R.wind > 0) { const n = slope(p); U.value.x = -n.z * side; U.value.y = n.x * side; } U.value.w = R.wind; }
-    if (R.wind > .01 && !loop) loop = G.audio.loop('round-wind', { gain: 0 }); loop?.set?.({ gain: R.wind * .8 }); if (R.wind <= .01 && loop) { loop.stop?.(.5); loop = null; }
+    if (R.wind > .01 && !loop) loop = G.audio.loop('round-wind', { gain: 0 }); loop?.set?.({ gain: R.wind * .56 }); /* as loud as the ship, not louder */ if (R.wind <= .01 && loop) { loop.stop?.(.5); loop = null; }
     if (mesh) mesh.material.uniforms.uK.value = 1 - .88 * G.open.night; const high = smooth(78, 100, p.y); if (high > .01 && !thin) thin = G.audio.loop('climb-wind', { gain: 0 }); thin?.set?.({ gain: high * .5 }); if (high <= .01 && thin) { thin.stop?.(.8); thin = null; }
     if (d > 0) R.tell('wind', 'The wind goes round this country. It will bring you back'); if (p.y > 92 && P.thrust > .3 && w && P.up.y * w.y + P.fwd.y * w.z > .3) R.tell('thin', 'The air is too thin to carry you any higher');
     // whoever leans against it for three seconds is turned, slowly. A pilot who wants no such thing never is

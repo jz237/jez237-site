@@ -1,9 +1,9 @@
 // The mended side: a door-sized patch of thin new wood in the old wall of the hall, held by three soundposts. Somebody glued diamonds of spruce over the joints, as one does it still. The sun stands behind it, and it glows like a lantern of paper.
 // Bounds: (-83.8,-32,259) 14.6 x 15.6, from 1.4 m outside the wall to 4.3 m into the hall.
 // peg(i): the end of peg i · glow(k): more light in the joints, 0..1 · out(i): peg i is gone · fall(): all of it is gone · whole: what still stands, a bit for each board
-import { THREE, V, lerp, hash, put, wood, stub, offer, Cut, FRESH, EBONY, FLAME, NONE } from './string-kit.js'; import { PATCH } from '../land/string-nodes.js'; 
+import { THREE, V, lerp, hash, put, wood, counted, offer, Cut, FRESH, EBONY, FLAME, NONE } from './string-kit.js'; import { PATCH } from '../land/string-nodes.js'; 
 const [nx, , nz] = PATCH.n, in3 = (u, v, w) => [PATCH.pos[0] + u * nz + w * nx, PATCH.pos[1] + v, PATCH.pos[2] - u * nx + w * nz], PEGS = [[-4.3, 4], [4.3, 4], [0, -4.3]], GLOW = 15, SEAM = 16;
-export const mended = stub('string-near mended', [1, 2600], (K, o) => {
+export const mended = counted('string-near mended', [1, 2600], (K, o) => {
   const cut = new Cut(), id = [], low = K.gfx.quality === 'low', part = (n, f) => { f(); while (id.length < cut.p.length / 3) id.push(n); };
   // a board with its edges broken: u, v on the wall, w out of it. thin 0..1: how much light comes through
   const slab = (pts, w0, w1, b, k, grain = 0, both = true) => { const m = pts.length, cx = pts.reduce((s, p) => s + p[0], 0) / m, cy = pts.reduce((s, p) => s + p[1], 0) / m, seed = hash(cx * 3.1, cy) * 40, R = (e, w) => pts.map(([u, v]) => { const l = Math.hypot(u - cx, v - cy) || 1, a = u - Math.sign(u - cx) * e, c = v - Math.sign(v - cy) * e, q = in3(a, c, w); q.g = grain ? [c * 1.0 + seed, a, w, 99] : [a + seed, c, w, 99]; return q; }), L = [R(0, w0), R(0, w1 - b), R(b, w1)]; for (let i = both ? 0 : 1; i < 2; i++) for (let j = 0; j < m; j++) { const e = (j + 1) % m; cut.quad(L[i][j], L[i][e], L[i + 1][e], L[i + 1][j], k); } for (let j = 1; j < m - 1; j++) cut.tri(L[2][0], L[2][j], L[2][j + 1], k); };

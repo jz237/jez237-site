@@ -60,7 +60,7 @@ export function createCloud(G, D, c, i) {
     const t0 = { t: 0 }; K.after(site, 1e9, (f, dt) => { if (gone) return; t0.t += dt; if (t0.t > 110) { rope.hide(); line.set(cl, 0, 1); heap.hide(); there = 0; return; } there = 1 - smooth(70, 108, t0.t); cl.vx += (3.0 - cl.vx) * dt * .12 - (t0.t < 12 ? dt * 1.2 : 0); cl.vz += (4.2 - cl.vz) * dt * .15; drift(dt); hold(dt); near = damp(near, 0, .5, dt); loop.lerpVectors(B, belly, smooth(0, 5, t0.t)); loop.y += Math.sin(clamp(t0.t / 5) * Math.PI) * 6; pull = 0; if (t0.t < 5) show(dt); else { rope.hide(); line.set(cl, 0, dt); } });
   }
   const site = {
-    kind: 'cloud', get busy() { return st === 'tow' || near > .5 && took > 0 || warm > 0; }, get progress() { return c.charge; }, cloud: cl, loop, belly, get state() { return st; }, get lit() { return sun.part; }, get warm() { return warm; }, get time() { return time; }, set time(v) { time = v; }, get pull() { return pull; },
+    kind: 'cloud', get busy() { return st === 'tow' || took > 0 && (near > .5 || warm > 0); }, get progress() { return c.charge; }, cloud: cl, loop, belly, get state() { return st; }, get lit() { return sun.part; }, get warm() { return warm; }, get time() { return time; }, set time(v) { time = v; }, get pull() { return pull; },
     goal() {
       if (warm > .2 && st !== 'tow') return c.pos; if (st !== 'tow') return goal.copy(loop).setY(loop.y - (st === 'tied' ? 2 : 3)); // a good way to pull it: a rope's length before the cloud, always
       return lead(goal);

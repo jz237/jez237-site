@@ -3,7 +3,7 @@
 import * as THREE from '../../vendor/three.module.min.js';
 import { clamp } from '../core/noise.js';
 // under the ends of the strings, over the firs, along the canyon, round over the cup, over the crack and the tail with the page on the right, up over the bridge, and down on the strings
-export const STOPS = [[52, 26, -58], [27, 26, -22], [-4, 29, 5], [-44, 40, -2], [-88, 46, -10], [-136, 48, 10], [-190, 52, 46], [-216, 34, 92], [-207, 18, 142], [-172, 16, 184], [-130, 27, 192], [-88, 39, 178], [-52, 50, 169], [-16, 66, 160], [24, 74, 145], [56, 82, 122], [64, 94, 92], [48, 104, 62], [22, 106, 38], [5, 102, 12], [0, 94, -18], [0, 86, -52]];
+export const STOPS = [[52, 31, -58], [27, 27, -22], [-4, 29, 5], [-44, 40, -2], [-88, 46, -10], [-136, 48, 10], [-190, 52, 46], [-216, 34, 92], [-207, 18, 142], [-172, 16, 184], [-130, 27, 192], [-88, 39, 178], [-52, 50, 169], [-16, 66, 160], [24, 74, 145], [56, 82, 122], [64, 94, 92], [48, 104, 62], [22, 106, 38], [5, 102, 12], [0, 94, -18], [0, 86, -52]];
 // What there is to see, and from where on the road to where: [from, to, x, y, z]. Whoever does not look about has the look led there a little
 export const SEE = [[70, 128, 0, 78, 40], [150, 236, -60, 14, -40], [262, 330, -224, -20, 40], [336, 430, -170, -46, 206], [470, 560, -40, 4, 200], [566, 650, 0, 46, 70], [668, 742, 94, 30, 168], [760, 822, 0, 60, 60], [846, 960, 0, 40, -240]];
 // What her light finds as she passes: [x, y, z, reach, strength, cold 0 or 1]

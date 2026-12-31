@@ -19,7 +19,7 @@ function board(f, u0, v0, u1, v1) {
   };
   return (u, v) => { if (!G) make(); const a = clamp(u, u0, u1), b = clamp(v, v0, v1), over = Math.hypot(u - a, v - b), x = Math.min(a - u0, w - 1.001), y = Math.min(b - v0, h - 1.001), i = x | 0, j = y | 0, q = i + w * j, s = x - i, t = y - j; return (G[q] * (1 - s) + G[q + 1] * s) * (1 - t) + (G[q + w] * (1 - s) + G[q + w + 1] * s) * t - over; };
 }
-export const bridge2 = board((x, y) => M.bridge(x, y), 0, 0, 46, 94); // half of it: ask with |x|
+export const bridge2 = board((x, y) => M.bridge(x, y), 0, -4, 46, 94); // half of it: ask with |x|
 export const scroll2 = board((z, y) => M.scroll(z, y), -330, -14, -250, 66);
 const cs = Math.cos(PAGE.yaw), sn = Math.sin(PAGE.yaw), pn = PATCH.n;
 // along the wall, up it: how far outside the patch in the mended side, metres, below 0 in it
@@ -38,12 +38,12 @@ const along = (P, x, y, z) => { let m = 20; for (let i = 1; i < P.length; i++) {
 function named(c, x, y, z) {
   const { b, top } = c; let d = 99;
   if (b > -30) { const T = b < 7 && z > 230 && x < -60 ? 5 - 2.4 * M.smooth(1.4, 0, patch(x, y, z)) : 5; d = Math.min(Math.max(y - FLOOR, -b), Math.max(-b, b - T, y - top + 1), Math.max(-b, y - top, top - M.THICK - y, -c.f)); if (c.hill > 0) d = Math.min(d, Math.max(y - top - c.hill, top - 1 - y)); }
-  if (Math.abs(z - 70) < 40 && Math.abs(x) < 80) d = Math.min(d, box(-bridge2(Math.abs(x), y), Math.abs(z - 70) - 4.5, -99));
+  if (Math.abs(z - 70) < 40 && Math.abs(x) < 80) d = Math.min(d, box((Math.abs(x) < 20 ? .45 + .9 * M.smooth(16, 12.5, Math.hypot(x, y - 40)) : .45) - bridge2(Math.abs(x), y), Math.abs(z - 70) - M.bridgeHalf(y), -99));
   if (z < 20 && z > -300) { const q = M.clamp(z, -222, -10), W = M.board(q); d = Math.min(d, box(Math.abs(x) - W.half, Math.max(y - W.top, W.top - 7 - y), Math.max(z + 10, -222 - z))); const t = M.smooth(-235, -128, z), hw = M.lerp(14, 17, t), yt = M.lerp(14, 56, t), yb = M.lerp(-11, -27, t); d = Math.min(d, box(Math.abs(x) - hw, Math.max(y - Math.min(yt, W.top - 5), yb - y), Math.max(-235 - z, z + 126))); }
   if (z < -210) { const ax = Math.abs(x); d = Math.min(d, box(Math.abs(ax - 10) - 3, Math.max(y - 18, -8 - y), Math.max(-276 - z, z + 232)), box(ax - 13, Math.max(y + 3.5, -8.5 - y), Math.max(-290 - z, z + 232)));
     for (const p of M.PEGS) { const u = x * p[0]; if (u < -14 || Math.abs(z - p[1]) > 30) continue; d = Math.min(d, seg(u, y, z, [-12, 8, p[1]], [40, 8, p[1]], 2.7, 3.3), box(Math.abs(u - 38.5) - .9, Math.hypot(y - 8, z - p[1]) - 4.6, -99)); const a = (u - 48) / 9, e = (y - 8) / 8.6, f = (z - p[1]) / 3.3, k = Math.hypot(a, e, f), g = Math.hypot(a / 9, e / 8.6, f / 3.3); d = Math.min(d, k < .02 ? -3 : k * (k - 1) / g); }
     if (z < -240) { const r = Math.hypot(y - 26, z + 290), w = M.scrollWide(r, y, z); let s = box(-scroll2(z, y), ax - w, -99); s = Math.max(s, Math.min(13 - r, x + w - 5)); d = Math.min(d, s); } }
-  if (z > 130) { const t = M.clamp((z - 152) / 110), hw = M.lerp(38, 20, t), yt = M.lerp(47, 10, t); d = Math.min(d, box(Math.abs(x) - hw, Math.max(y - yt, yt - 9 - y), Math.max(152 - z, z - 262)));
+  if (z > 130) { const T = M.tail(z), u = x / T.half; d = Math.min(d, box(Math.abs(x) - T.half + .5, Math.max(y - T.top + 5 * u * u + .4, T.low - y), Math.max(153 - z, z - 261)));
     const r = Math.hypot(x + M.CUP.x, z - M.CUP.z); if (r < 60) d = Math.min(d, Math.max(r - M.CUP.r + 11 * Math.pow(M.clamp((M.CUP.top - y) / 24), 1.6), y - M.cup(r), top - 4 - y)); if (z > 250) d = Math.min(d, seg(x, y, z, [0, -44, 277], [0, -44, 312], 14.5)); }
   if (z > -20 && z < 120) d = Math.min(d, seg(x, y, z, [34, -62, 48], [34, -3, 48], 3.5)); // the sound post
   if (x > 40 && z > 120) { const dx = x - PAGE.x, dz = z - PAGE.z, u = dx * cs + dz * sn, v = -dx * sn + dz * cs; d = Math.min(d, box(Math.abs(u) - 26, Math.abs(y - PAGE.y) - 28, Math.abs(v + 2.2 * Math.sin(u * .09)) - 1.9)); }
@@ -79,6 +79,6 @@ export default {
   rim: body, // what rough() wants to know of a column: asked once for each
   rough: (x, y, z, b = body(x, z)) => { return b > -14 || z < -120 && Math.abs(x) < 62 || x > 60 && z > 130 && x < 130 || x > 165 && x < 240 ? 0 : x < -150 && x > -325 ? Math.hypot(x + 212, z - 110) < 46 && y > -21 ? 0 : .55 * M.smooth(-14, -30, b) : 0; },
   // The last 26 metres, and the bottom, belong to the seam with the far ground
-  core: (x, y, z) => { const hem = Math.min(HALF - Math.abs(x), HALF - Math.abs(z)) - 26, base = Math.min(hem, y - DEEP); if (base < 0) return base; const c = column(x, z); if (c.b > -1 && c.b < 8 && patch(x, y, z) < .8 && x < -60 && z > 230) return base; return Math.min(base, Math.max(named(c, x, y, z), cuts(x, y, z, c.b)) + (x > 60 && x < 130 && z > 140 && y > 2 ? .3 /* the page is thin */ : 1.2)); },
+  core: (x, y, z, bare) => { const hem = Math.min(HALF - Math.abs(x), HALF - Math.abs(z)) - 26, base = Math.min(hem, y - DEEP); if (base < 0) return base; const c = column(x, z); if (bare) c.hill = -1; if (c.b > -1 && c.b < 8 && patch(x, y, z) < .8 && x < -60 && z > 230) return base; return Math.min(base, Math.max(named(c, x, y, z), cuts(x, y, z, c.b)) + (x > 60 && x < 130 && z > 140 && y > 2 ? .3 /* the page is thin */ : 1.2)); },
   fine: (x, z) => body(x, z) > -10 || z < -120 && Math.abs(x) < 64 || x > 160 && x < 240 && z < 210
 };

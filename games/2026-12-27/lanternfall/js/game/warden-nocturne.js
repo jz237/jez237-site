@@ -8,9 +8,10 @@
 import { THREE, V3, Boss, clamp, damp, lerp, smooth } from './warden-kit.js';
 import * as M from '../world/land/string-map.js';
 import { createBody } from './warden-nocturne-body.js'; import { createNight } from './warden-nocturne-sky.js';
-const UP = V3(0, 1, 0), DOWN = V3(0, -1, 0), T1 = V3(), T2 = V3(), T3 = V3(), T4 = V3(), QI = new THREE.Quaternion(), RED = new THREE.Color(1, .16, .10), GOLD = new THREE.Color(1, .62, .24), DUST = [.62, .54, .47], INK = new THREE.Color(1, .10, .34);
-const SECONDS = [50, 50, 50], SHARE = [.30, .30, .21], SHUT = .35, SKIN = .15, BARE = 2; // no opening is worth more than so much of a third: then she gathers herself
+const UP = V3(0, 1, 0), DOWN = V3(0, -1, 0), T1 = V3(), T2 = V3(), T3 = V3(), T4 = V3(), QI = new THREE.Quaternion(), RED = new THREE.Color(1, .16, .10), GOLD = new THREE.Color(1, .62, .24), DUST = [.62, .54, .47], INK = new THREE.Color(1, .36, .07) /* the ember's edge of the ink she draws with */;
+const SECONDS = [50, 50, 50], SHARE = [.30, .30, .25], SHUT = .35, SKIN = .15, BARE = 2; // no opening is worth more than so much of a third: then she gathers herself
 const MID = [98, -104], REACH = [27, 54], LOW = 48, HIGH = 75, TOP = 85; // where she may be: her middle, so that no wing goes into the bridge or the fingerboard
+const IDLE = 20, LATE = 48, CALMED = .34; // whoever does not so much as touch her for 20 s only looks on: then the evening goes on without him, and with each page she has read in peace a third of what is left in the last part is gone
 const WAKE = 125, PATIENCE = 25, LOOK = 1, SAG = 5, FIRM = 9, CLOUD = [35, 7], TRUCE = 6, CLIMB = 45, DARTS = 3, READ = 5, FLARE = 12, DIVE = 55, STAND = [[66, -94], [78, -64], [70, -20], [74, -118], [92, -96]];
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 export class Nocturne extends Boss {
@@ -59,7 +60,7 @@ export class Nocturne extends Boss {
     const s = this.seq, n = this.jump; if (n > 1) { this.jump = 0; for (let i = 0; i < n - 1; i++) { const p = this.hp3[i]; p.hp = 0; p.done = true; } this.now = this.hp3[n - 1]; this.phase = n - 1; this.snd('noct-call'); s.at(.6, () => { this.fight(); if (n === 2) { this.sky.go(4.6, 1); this.second(); } else { this.sky.go(.4, 0); this.third(); } }); return; }
     this.lie(); this.mode = 'rise'; this.body.pose('rise'); this.snd('noct-wake', 1.2); s.at(.45, () => this.snd('paper-tear', .8, .55)); s.at(.9, () => this.snd('noct-slack', 1, .8)); s.at(3.6, () => this.snd('noct-call')); s.at(5.05, () => { this.fight(); this.first(); });
   }
-  fight() { this.state = 'fight'; this.put(this.bag, true); this.put(this.breast, true); this.G.bot && (this.G.bot.dodge = this.dodgeF ||= mv => this.aside(mv)); }
+  fight() { this.state = 'fight'; this.fightT = this.T; this.touchT = 0; this.put(this.bag, true); this.put(this.breast, true); this.G.bot && (this.G.bot.dodge = this.dodgeF ||= mv => this.aside(mv)); }
   setPhase(n) { if (n <= this.phase) return; this.phase = n; this.phaseT = 0; const G = this.G; G.events.emit('warden-phase', { phase: n }); G.weapons.clearShots?.(); this.body.staff.clear(); this.supply(true); }
   first() { this.phaseT = 0; this.go('dance'); this.sinceOpen = 0; this.sky.go(4.5, 30); this.lower(); }
   go(m) { this.mode = m; this.modeT = 0; if (m === 'climb') this.sunned = false; }
@@ -67,9 +68,11 @@ export class Nocturne extends Boss {
   // ---- being struck ----
   struck(o, n, pt, dir, kind) {
     const p = this.now, G = this.G; if (this.state !== 'fight' || !p || p.done) return 'absorb'; const h = this.hash; if (h.t === G.time && h.k === kind && h.o !== o && !/^(pulse|shot)$/.test(kind || '')) return 'absorb'; h.t = G.time; h.k = kind; h.o = o; /* one blast counts once */
-    const bare = o === this.bag && this.open, was = p.hp; p.hp -= n * (bare ? BARE : o === this.bag ? SHUT : SKIN); if (bare) { this.hitIn = true; if (p.hp < this.floor && this.floor > 0) { p.hp = Math.max(p.hp, this.floor - .1); this.enough(); } } this.body.shiver(bare ? .35 : .12); if (bare && this.shedT <= 0) { this.shedT = .5; this.body.shed(2, T1.copy(o.pos).setY(o.pos.y + 6)); }
+    this.touchT = this.T; const bare = o === this.bag && this.open, was = p.hp; p.hp -= n * (bare ? BARE : o === this.bag ? SHUT : SKIN); if (bare) { this.hitIn = true; if (p.hp < this.floor && this.floor > 0) { p.hp = Math.max(p.hp, this.floor - .1); this.enough(); } } this.body.shiver(bare ? .35 : .12); if (bare && this.shedT <= 0) { this.shedT = .5; this.body.shed(2, T1.copy(o.pos).setY(o.pos.y + 6)); }
     if (this.hurtT <= 0) { this.hurtT = bare ? .55 : 1.1; this.snd('paper-tear', bare ? .42 : .2, bare ? 1.1 : 1.5, o.pos); } if (p.hp <= 0 && was > 0) { p.hp = 0; p.done = true; p.pos.copy(o.pos); p.broke = true; return 'dead'; } return bare ? 'hurt' : 'armor';
   }
+  get alone() { return this.T - Math.max(this.touchT || 0, this.fightT || 0) > IDLE; }
+  let_be() { const p = this.now; if (!p || p.done) return; p.hp = 0; p.done = true; this.now = this.hp3.find(q => !q.done) || p; }
   lower() { const p = this.now, f = p.hp - p.max * SHARE[p.i]; this.floor = f < p.max * .06 ? 0 : f; this.hitIn = false; }
   // She has lost as much as one opening may cost her: she gathers herself early
   enough() { this.floor = 0; this.open = false; this.shutT = 1; if (this.mode === 'slack') this.openT = Math.min(this.openT, .25); else if (this.mode === 'stuck') this.stuckT = Math.min(this.stuckT, .3); else if (this.mode === 'read') this.openT = Math.min(this.openT, .3); }
@@ -79,7 +82,7 @@ export class Nocturne extends Boss {
   // Towards `to`, with weight; keeps off rock. The way she looks is given in this.look
   steer(to, most, dt, ease = 1.5, bank = 1) {
     const v = most * this.cr; T1.subVectors(to, this.pos); const d = T1.length(); T1.multiplyScalar(v * Math.min(1, d / (v * .8)) / Math.max(d, .01)); this.vel.lerp(T1, 1 - Math.exp(-ease * dt)); const s = this.G.world.sd(this.pos.x, this.pos.y, this.pos.z); if (s < 17 && s > -30) { this.G.world.normal(this.pos, T2); this.vel.addScaledVector(T2, (17 - s) * 2.2 * dt); }
-    if (bank && this.phase && !(this.mode === 'stalk' && this.restT <= 0)) { T2.subVectors(this.pos, this.G.player.pos); const q = T2.length(); if (q < 30) { T2.y = Math.max(T2.y, 4) + 6; this.vel.addScaledVector(T2.normalize(), (30 - q) * 4 * dt * this.cr); } } /* over the ship, and not through it */
+    if (bank && this.phase && !(this.mode === 'stalk' && this.restT <= 0)) { T2.subVectors(this.pos, this.G.player.pos); const q = T2.length(); if (q < 36) { T2.y = Math.max(T2.y, 4) + 6; this.vel.addScaledVector(T2.normalize(), (36 - q) * 5 * dt * this.cr); } } /* over the ship, and not through it */
     this.pos.addScaledVector(this.vel, dt); T3.copy(this.look).setY(this.look.y * .5).normalize(); QI.copy(this.body.quat).conjugate(); T4.copy(this.vel).applyQuaternion(QI); this.body.aim(T3, clamp(-T4.x * .014 * bank, -.38, .38), dt, this.heavy(T3, 1.9, 1.45));
   }
   // so large a thing does not whirl round: never more than w radians a second
@@ -104,6 +107,7 @@ export class Nocturne extends Boss {
   // ---- the first part: over the blue river ----
   one(dt) {
     const G = this.G, P = G.player, B = this.body, S = this.sky; this.firm2 -= dt; this.shadeT = P.alive && !(G.twists?.current?.lit ?? this.G.open.sunAt(P.pos) > .5) ? this.shadeT + dt : 0;
+    if (this.phaseT > LATE && this.alone && this.mode === 'dance' && !this.act) { this.let_be(); return this.second(); }
     if (this.mode === 'slack') { this.openT -= dt; this.to.copy(this.pos).addScaledVector(this.vel, .4); this.to.y = Math.max(this.pos.y - 3, LOW - 4); this.steer(this.to, 5, dt, .9); this.face(.8); if (this.openT <= 0) this.gather(); return; }
     this.ring(dt); const seek = this.firm2 <= 0 && this.previewed && this.shadeT > .5, u = this.to; let y = clamp(P.pos.y + 10, LOW + 4, HIGH - 6) + 4 * Math.sin(this.T * .7), top = S.top(u.x, u.z);
     if (seek && !this.act) { /* whoever has gone into the shade is looked for there */ T3.subVectors(this.pos, P.pos).setY(0); const l = T3.length() || 1; u.copy(P.pos).addScaledVector(T3, Math.min(1, 30 / l)); this.keep(u); for (let i = 0; i < 6 && S.top(u.x, u.z) < LOW + 3; i++) u.x -= 6; top = S.top(u.x, u.z); y = top > 0 ? clamp(P.pos.y + 6, LOW, Math.max(LOW, top - 9)) : y; } else if (top > 0 && !S.clouding) y = Math.max(y, Math.min(TOP, top + 9)); // she knows where the light ends, and stays above it
@@ -144,7 +148,7 @@ export class Nocturne extends Boss {
     const over = this.dusk > CLIMB; if (over && !/^(fold|dart|stuck)$/.test(this.mode)) return this.third();
     if (this.mode === 'climb') { this.ring(dt); this.up(dt); this.steer(this.to, this.quick, dt, 1.3); this.face(.55); if (this.dusky(B.pos)) this.dark += dt; else { this.dark = 0; if (this.modeT > .4) this.sunned = true; } /* first she has to be up in the light again */ if (this.dartN < DARTS && this.dartT <= 0 && !this.act && P.alive && (this.sunned && this.dark > .35 || this.modeT > 9.5) && !G_far(this)) return this.fold(); this.acts(dt, false, this.dartN < DARTS && (this.dartT < 3.5 || this.modeT > 4)); }
     else if (this.mode === 'fold') this.folding(dt); else if (this.mode === 'dart') this.diving(dt);
-    else if (this.mode === 'stuck') { T1.subVectors(P.pos, this.pos); T2.crossVectors(UP, this.dir).normalize(); T3.crossVectors(this.dir, T2); let w = Math.atan2(T1.dot(T2), -T1.dot(T3)); if (Math.abs(w) > 2.6) w = this.lay * 2.1; else this.lay = w < 0 ? -1 : 1; this.tilt = damp(this.tilt, clamp(w, -2.1, 2.1), this.modeT < 1.6 ? 3.2 * smooth(0, .7, this.modeT) : 1.1, dt); B.aim(this.dir, this.tilt); /* it leans over, and the lantern hangs out on the side of whoever is there */ this.openT = this.stuckT -= dt; if (this.stuckT <= 0) { if (!this.hitIn) this.missed++; this.openT = 0; B.pose('unfold'); this.snd('noct-fold', .8, .8); this.go('loose'); this.again = this.d === 2 && !this.twice; this.twice = this.again; } }
+    else if (this.mode === 'stuck') { T1.subVectors(P.pos, this.pos); T2.crossVectors(UP, this.dir).normalize(); T3.crossVectors(this.dir, T2); let w = Math.atan2(T1.dot(T2), -T1.dot(T3)); if (Math.abs(w) > 2.6) w = this.lay * 2.1; else this.lay = w < 0 ? -1 : 1; this.tilt = damp(this.tilt, clamp(w, -2.1, 2.1), this.modeT < 1.6 ? 3.2 * smooth(0, .7, this.modeT) : 1.4, dt); B.aim(this.dir, this.tilt); /* it leans over to whoever is there. The lantern has slid to the very end of the paper, which stands up in the air: whoever flew straight on has it before his eyes, and so has everybody else */ this.openT = this.stuckT -= dt; if (this.stuckT <= 0) { if (!this.hitIn) this.missed++; this.openT = 0; B.pose('unfold'); this.snd('noct-fold', .8, .8); this.go('loose'); this.again = this.d === 2 && !this.twice; this.twice = this.again; } }
     else if (this.mode === 'loose') { this.to.copy(this.pos); this.to.y += 30; T1.subVectors(this.pos, P.pos).setY(0).normalize(); this.to.addScaledVector(T1, 24); /* up and away from the ship: she opens a hundred metres of wing */ this.look.copy(this.dir).setY(0).setY(.35).normalize(); this.steer(this.to, 24, dt, 1.6); if (this.modeT > 1.5) { this.alt = 0; if (this.again && P.alive && !over) this.fold(true); else { this.go('climb'); this.dark = 0; this.restT = 1.2; } } }
   }
   // She keeps a little above the line, and it is quicker than she is
@@ -164,12 +168,12 @@ export class Nocturne extends Boss {
   diving(dt) {
     const G = this.G, P = G.player, B = this.body, v = DIVE * this.cr * smooth(-.12, .22, this.modeT); this.pos.addScaledVector(this.dir, v * dt); this.vel.copy(this.dir).multiplyScalar(v); this.body.aim(this.dir, 0, dt, 8); if (!this.ran && P.alive) { T1.subVectors(P.pos, this.pos).applyQuaternion(QI.copy(B.quat).conjugate()); if (T1.z > -30 && T1.z < 30 && Math.abs(T1.y) < 3.4 && Math.abs(T1.x) < 1.6 + (29 - T1.z) * .20) { this.ran = true; P.hurt(26 * this.dmgK, this.pos.clone(), 'ram'); T2.set(Math.sign(T1.x) || 1, .5, 0).applyQuaternion(B.quat); P.vel.addScaledVector(T2, 26); } }
     const left = T1.subVectors(this.end3, this.pos).dot(this.dir); if (this.graze || !this.hits) { if (left < 40) { this.graze = false; B.pose('unfold'); this.snd('noct-beat', 1.1, 1.1); this.dir.y = 0; this.dir.normalize(); this.vel.y *= .3; this.again = false; this.go('loose'); } return; }
-    if (left < 26.5) { this.pos.copy(this.end3).addScaledVector(this.dir, -26.5); this.vel.set(0, 0, 0); this.go('stuck'); this.tilt = 0; T2.set(1, 0, 0).applyQuaternion(B.quat); this.lay = T1.subVectors(P.pos, this.pos).dot(T2) > 0 ? 1 : -1; this.stuckT = this.missed >= 2 ? 6 : [5, 4, 4][this.d]; this.openT = this.stuckT; B.pose('stuck'); this.hitIn = false; this.snd('wood-ring', 1.3); this.near(.7, 110); G.fx.dust?.(this.end3, UP, 6, 6, DUST); G.fx.impact?.(this.end3, UP, 'rock', .8); G.gfx.shock?.(this.end3, 40, .03, .7); B.shed(6); }
+    if (left < 26.5) { this.pos.copy(this.end3).addScaledVector(this.dir, -26.5); this.vel.set(0, 0, 0); this.go('stuck'); this.tilt = 0; T2.set(1, 0, 0).applyQuaternion(B.quat); this.lay = T1.subVectors(P.pos, this.pos).dot(T2) > 0 ? 1 : -1; this.stuckT = this.missed >= 2 ? 6 : [5, 4.5, 4][this.d]; this.openT = this.stuckT; B.pose('stuck'); this.hitIn = false; this.snd('wood-ring', 1.3); this.near(.7, 110); G.fx.dust?.(this.end3, UP, 6, 6, DUST); G.fx.impact?.(this.end3, UP, 'rock', .8); G.gfx.shock?.(this.end3, 40, .03, .7); B.shed(6); }
   }
 
   // ---- the third part: night, and she wants something to read by ----
   third() {
-    const G = this.G; this.setPhase(3); this.act = ''; this.openT = 0; if (this.line) { this.line.dead = true; this.line = null; } this.sky.catch_(); this.body.pose('fly'); this.go('gloom'); this.lower(); this.snd('noct-call', 1); this.sky.go(-6, this.sky.e > 1.5 ? 7 : this.dim ? 2.4 : 3.8); this.light = null; this.fed = 0; this.restT = 2; this.sang = false; this.sinceOpen = 0; G.words?.say?.('night', { while: () => this.phase === 3 && this.state === 'fight' });
+    const G = this.G; this.setPhase(3); if (this.alone && this.now === this.hp3[1]) this.let_be(); this.act = ''; this.openT = 0; if (this.line) { this.line.dead = true; this.line = null; } this.sky.catch_(); this.body.pose('fly'); this.go('gloom'); this.lower(); this.snd('noct-call', 1); this.sky.go(-6, this.sky.e > 1.5 ? 7 : this.dim ? 2.4 : 3.8); this.light = null; this.fed = 0; this.restT = 2; this.sang = false; this.sinceOpen = 0; G.words?.say?.('night', { while: () => this.phase === 3 && this.state === 'fight' });
   }
   three(dt) {
     const G = this.G, P = G.player, B = this.body, S = this.sky; this.fed -= dt;
@@ -187,7 +191,7 @@ export class Nocturne extends Boss {
   seat(p, string) {
     const W = this.G.world; if (string) { this.top3.set(this.pos.x < -4 ? -21 : 21, p.y + 5, p.z); return true; } let bs = -1e9; T1.subVectors(this.pos, p).setY(0); const a0 = Math.atan2(T1.x, T1.z), h = W.raycast(p, DOWN, 30, 0), y = h >= 0 && h < 22 ? 14 - Math.min(8, h * .4) : 6; for (let i = 0; i < 9; i++) { const a = a0 + (i % 2 ? 1 : -1) * (i + 1 >> 1) * .7; T2.set(p.x + Math.sin(a) * 12, p.y + y, p.z + Math.cos(a) * 12); const s = Math.min(24, W.sd(T2.x, T2.y, T2.z)) - i * 1.4 - (Math.abs(T2.x) < 18 && T2.z < 74 ? 14 : 0); if (s > bs) { bs = s; this.top3.copy(T2); } } return true;
   }
-  reading(dt) { this.steer(this.top3, 10, dt, 2.2, 0); this.openT -= dt; if (this.mode === 'settle' && this.modeT > 2) { this.mode = 'read'; this.snd('noct-read', .6); } if (this.light?.kind === 'lamp' && this.light.ref) this.light.ref.age = Math.max(this.light.ref.age, 1); if (this.openT <= 0) { this.sky.read(this.light); this.light = null; this.body.pose('fly'); this.snd('noct-beat', .8, 1.05); this.go('stalk'); this.fed = [7, 8, 9][this.d]; this.restT = [2.5, 1.6, .9][this.d]; this.sinceOpen = 0; } }
+  reading(dt) { this.steer(this.top3, 10, dt, 2.2, 0); this.openT -= dt; if (this.mode === 'settle' && this.modeT > 2) { this.mode = 'read'; this.snd('noct-read', .6); } if (this.light?.kind === 'lamp' && this.light.ref) this.light.ref.age = Math.max(this.light.ref.age, 1); if (this.openT <= 0) { this.sky.read(this.light); this.light = null; if (this.alone) { const p = this.now; p.hp = Math.max(0, p.hp - p.max * CALMED); if (p.hp < p.max * .02) { this.let_be(); if (this.hp3.every(q => q.done)) return this.die(); } } this.body.pose('fly'); this.snd('noct-beat', .8, 1.05); this.go('stalk'); this.fed = [7, 8, 9][this.d]; this.restT = [2.5, 1.6, .9][this.d]; this.sinceOpen = 0; } }
   // Yours is the only one left
   stalk(dt) {
     const G = this.G, P = G.player; if (this.sinceOpen > FLARE && this.fed <= 0) { this.sinceOpen = FLARE - 6; this.flare(); } if (this.act === 'lines') { this.ring(dt, 50); this.to.y = clamp(P.pos.y + 8, LOW, HIGH); this.steer(this.to, 16, dt); this.face(.8); if (this.actT > this.actS) this.after(); return; }

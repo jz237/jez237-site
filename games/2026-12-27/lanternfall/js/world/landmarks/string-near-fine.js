@@ -1,6 +1,6 @@
 // The small hard things of the Open String, all in one material: silver, gold, velvet on top of the woods of string-kit.js. And the places made of them: the button one starts in, the rosin on its cloth, the frog of the bow, the fork in the scroll.
 // Bounds: button (0,-44,262..310) r 10.2..14.4, open in the middle · rosin (-212,-6,110) r 41, its cloth to 66 m at the four corners, y -28..-8 · bow: frog (176,-6,186), ring r 14.7, its screw to z 214.3 · curl: the vault in the scroll (0,26,-290) r 13, the fork at x -4.5, y 14..30
-import { THREE, M, wood, put, casts, stub, offer, Cut, V, TAU, clamp, lerp, smooth, hash, SPRUCE, BARE, FLAME, MAPLE, EBONY, ROSIN, BOW, FRESH, PEARL, NONE } from './string-kit.js'; import land from '../land/string.js';
+import { THREE, M, wood, put, casts, counted, offer, Cut, V, TAU, clamp, lerp, smooth, hash, SPRUCE, BARE, FLAME, MAPLE, EBONY, ROSIN, BOW, FRESH, PEARL, NONE } from './string-kit.js'; import land from '../land/string.js';
 export const VELVET = 12, SILVER = 13, GOLD = 14;
 // uHum: the fork sings, 0..1. A point of silver carries in its last number how far it swings
 export const fine = K => wood(K, { key: 'fine', side: THREE.DoubleSide, uniforms: { uHum: 0, uSwing: 1, uSunC: K.G.open.passes.U.uSunC }, uniformsGLSL: 'uniform float uHum,uSwing; uniform vec3 uSunC;', vertex: /* glsl */`if(aK.x>12.5&&aK.x<13.5&&aK.w>0.)pos.z+=sign(aG.w-50.)*aK.w*uHum*uSwing*sin(uTime*52.);`, surface: /* glsl */`
@@ -15,7 +15,7 @@ export const G = (p, x, y, w = 99) => { p.g = [x, y, 0, w]; return p; };
 export const lathe = (cut, c, ax, L, n, { inside = false, chip = () => 0 } = {}) => { const ring = ([l, r]) => Array.from({ length: n }, (_, i) => { const a = (i / n - .25) * TAU, q = r - chip(a, l), u = Math.cos(a) * q, v = Math.sin(a) * q; return G(ax === 'z' ? [c[0] + u, c[1] + v, l] : [l, c[1] + v, c[2] + u], l * 1.6, a * Math.max(r, 2)); }); let i = 0; while (i < L.length - 1) { let j = i + 1; while (j < L.length - 1 && L[j][2] === L[i][2]) j++; cut.strip(L.slice(i, j + 1).map(ring), L[i][2], { loop: true, flip: (ax === 'z') === inside }); i = j; } };
 
 // ---------------------------------------------------------------- the button: a log turned out on the lathe. Its years stand round one as rings, black and pearl mark where the tool was set anew
-export const button = stub('string-near button', [1, 4000], K => {
+export const button = counted('string-near button', [1, 4000], K => {
   const cut = new Cut(), n = K.gfx.quality === 'low' ? 26 : 42, B = [EBONY, .35, 0, NONE], P = [PEARL, 0, 0, NONE], W = [FLAME, .15, .55, NONE], O = [BARE, 0, .75, NONE], L = [[264.6, 14.6, B], [262.8, 14.2, B], [262.2, 13.3, B], [262.6, 12.3, B], [262.2, 11.6, B], [262.9, 10.7, B], [265.2, 10.2, P], [265.9, 10.2, B], [267.4, 10.35, W]];
   for (let i = 0; i < 6; i++) { const z = 267.4 + i * 6.6; if (i) L.push([z, 10.35, W]); L.push([z + .9, 10.62, W], [z + 3.0, 10.80, W], [z + 5.0, 10.66, W], [z + 5.7, 10.36, i % 2 ? B : W]); if (i % 2) L.push([z + 6.0, 10.24, B], [z + 6.45, 10.24, W]); } L.push([307.2, 10.35, O], [307.6, 9.9, O]);
   lathe(cut, [0, -44, 0], 'z', L, n, { inside: true });
@@ -27,7 +27,7 @@ export const button = stub('string-near button', [1, 4000], K => {
 });
 
 // ---------------------------------------------------------------- the rosin, on the cloth it was wrapped in. Where the canyon runs under it the cloth hangs down like a curtain
-export const rosin = stub('string-near rosin', [1, 3700], K => {
+export const rosin = counted('string-near rosin', [1, 3700], K => {
   const cut = new Cut(), low = K.gfx.quality === 'low', n = low ? 56 : 96, X = -212, Z = 110, chip = a => .9 * smooth(.80, 1, Math.sin(a * 3 + 1.1)) + .5 * smooth(.6, 1, Math.sin(a * 11 + 2)) * hash(Math.round(a * 9), 1);
   const prof = [[39.7, -18.4], [40.5, -17.4], [40.45, -12], [40.5, -8.2], [40.2, -6.7], [39.5, -5.95], [38.1, -5.62], [36.2, -5.68], [35.2, -6.25]]; cut.strip(prof.map(([r, y], j) => Array.from({ length: n }, (_, i) => { const a = i / n * TAU, c = j > 2 && j < 7 ? chip(a) : 0, q = r + (j < 3 ? .35 * Math.sin(a * 11) : 0) - c * (j === 3 ? .3 : 1), p = [X + Math.cos(a) * q, y - c * (j > 4 ? .8 : .3), Z + Math.sin(a) * q]; return Object.assign(G(p, a * 40, y), { k: [ROSIN, j > 5 ? .1 : 0, j < 3 ? .55 : .9, NONE] }); })), ROSIN, { loop: true, flip: true });
   // crumbs that broke from it
@@ -41,7 +41,7 @@ export const rosin = stub('string-near rosin', [1, 3700], K => {
 });
 
 // ---------------------------------------------------------------- the frog of the bow with its eye. The stick is string-body-bow.js's
-export const bow = stub('string-near bow', [1, 4600], K => {
+export const bow = counted('string-near bow', [1, 4600], K => {
   const cut = new Cut(), low = K.gfx.quality === 'low', n = low ? 36 : 56, c = [176, -6, 186], ring = (R, r, x, k, m = 6, s = 1) => cut.strip(Array.from({ length: m + 1 }, (_, j) => { const b = j / m * TAU; return Array.from({ length: n }, (_, i) => { const a = i / n * TAU, q = R + Math.cos(b) * r; return G([c[0] + x + Math.sin(b) * r * s, c[1] + Math.sin(a) * q, c[2] + Math.cos(a) * q], b * r * 2 + R, a * R); }); }), k, { loop: true });
   // the ring: silver round a broad band of pearl shell, on both sides, let into the black wood
   for (const s of [1, -1]) { ring(11.45, .42, s * 6.35, [SILVER, 0, 0, NONE]); ring(14.35, .34, s * 6.30, [SILVER, 0, .2, NONE], 5); const seg = 14; for (let q = 0; q < seg; q++) { const m = Math.max(2, Math.round(n / seg)), a0 = (q + .012) / seg * TAU, a1 = (q + .988) / seg * TAU; cut.strip([11.6, 13, 14.2].map((r, j) => Array.from({ length: m + 1 }, (_, i) => { const a = lerp(a0, a1, i / m); return G([c[0] + s * (6.42 + (j === 1 ? .16 : 0)), c[1] + Math.sin(a) * r, c[2] + Math.cos(a) * r], r, a * 12); })), [PEARL, 0, 0, NONE], { flip: s > 0 }); } }
@@ -56,7 +56,7 @@ export const bow = stub('string-near bow', [1, 4600], K => {
 });
 
 // ---------------------------------------------------------------- the vault in the scroll. ring(k): the fork sings, 0..1 · it does so by itself for whoever comes close to it or shoots it
-export const curl = stub('string-near curl', [1, 1500], (K, o) => {
+export const curl = counted('string-near curl', [1, 1500], (K, o) => {
   const cut = new Cut(), x = -4.5, z = -290, S = [SILVER, 0, 0, 0];
   // the box it stands on, thin spruce with a round mouth toward the way in; the wood of the fork's foot goes through its lid
   const box = (x0, x1, y0, y1, z0, z1, k) => { const c = .22, q = [[x0 + c, z0], [x1 - c, z0], [x1, z0 + c], [x1, z1 - c], [x1 - c, z1], [x0 + c, z1], [x0, z1 - c], [x0, z0 + c]], R = (y, e) => q.map(([a, b]) => G([a + Math.sign(a - (x0 + x1) / 2) * e, y, b + Math.sign(b - (z0 + z1) / 2) * e], y, a + b)); const L = [R(y0, 0), R(y1 - .2, 0), R(y1, -.2)]; for (let i = 0; i < 2; i++) for (let j = 0; j < 8; j++) { const e = (j + 1) % 8; cut.quad(L[i][e], L[i][j], L[i + 1][j], L[i + 1][e], k); } for (let j = 1; j < 7; j++) cut.tri(L[2][0], L[2][j + 1], L[2][j], k); };
@@ -66,7 +66,7 @@ export const curl = stub('string-near curl', [1, 1500], (K, o) => {
   // one bar of steel bent into a U, square with its corners taken off. The ends swing against each other
   { const P = []; for (const s of [-1, 1]) for (let i = 0; i <= 6; i++) { const t = s < 0 ? 1 - i / 6 : i / 6; P.push([s, 22.6 + 7.4 * t, t]); if (s < 0 && i === 6) for (let j = 1; j < 8; j++) { const a = Math.PI + j / 8 * Math.PI; P.push([Math.cos(a), 22.6 + Math.sin(a) * 1.55, 0]); } } const sec = [[.42, -.5], [.5, -.42], [.5, .42], [.42, .5], [-.42, .5], [-.5, .42], [-.5, -.42], [-.42, -.5]]; cut.strip(P.map(([s, y, t], i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], dz = (b[0] - a[0]) * 1.45, dy = b[1] - a[1], l = Math.hypot(dz, dy) || 1; return sec.map(([u, v]) => Object.assign(G([x + v * .95, y + u * -dz / l, z + s * 1.45 + u * dy / l], u + v, y, s < 0 ? 40 : 60), { k: [SILVER, 0, 0, t * t * .22] })); }), S, { loop: true });
     for (const s of [-1, 1]) { const q = sec.map(([u, v]) => Object.assign(G([x + v * .95, 30, z + s * 1.45 + u * s], u, v, s < 0 ? 40 : 60), { k: [SILVER, 0, 0, .22] })); for (let i = 1; i < 7; i++) cut.tri(q[0], q[i], q[i + 1], S); } }
-  const m = fine(K), u = m.uniforms.uHum, swing = m.uniforms.uSwing, G0 = K.G, mid = V(x, 25, z), lamp = K.light(x - K.at.x + 7, 24 - K.at.y, z - K.at.z + 3, [1, .66, .36], .50, 24); put(K, cut.build(), m, { keep: true }); u.value = 0; let rest = 0;
+  const m = fine(K), u = m.uniforms.uHum, swing = m.uniforms.uSwing, G0 = K.G, mid = V(x, 25, z), lamp = K.light(x - K.at.x + 7, 24 - K.at.y, z - K.at.z + 3, [1, .66, .36], .50, 24); put(K, cut.build(), m, { keep: true, near: 150 /* it stands in the vault: from further off nobody sees in */ }); u.value = 0; let rest = 0;
   const ring = (k = 1) => { u.value = Math.max(u.value, k); }, sing = () => { if (rest > 0) return; rest = 4; ring(1); G0.audio?.play?.('fork-a', { pos: mid }); }; K.target(x - K.at.x, 25.5 - K.at.y, z - K.at.z, 2.2, { hit: sing }); const off = offer(K, o.use, { ring, get k() { return u.value; }, at: mid, sing });
   return { update(dt) { rest -= dt; u.value *= Math.exp(-dt * .85); lamp.power = .50 + .5 * u.value; swing.value = G0.save?.settings?.reducedMotion ? .15 : 1; const d = G0.player.pos.distanceTo(mid); if (d < 26 && G0.state === 'play') G0.words?.say?.('curl'); if (d < 7) sing(); }, dispose() { off(); } };
 });

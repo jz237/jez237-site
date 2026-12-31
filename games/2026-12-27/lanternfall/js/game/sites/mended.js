@@ -1,5 +1,6 @@
 // THE MENDED SIDE (second chime). The bell stands in the dark of the great hall. Behind the south wall is the sun, and in that wall is a patch of thin new wood, held by three pegs that glow at the edge because the light presses on them. Any weapon knocks a peg out, and a bar of sunlight as thick as an arm stands across the hall. When the third is gone the patch falls in, and the sun with it.
 // Nothing asks how: whatever hole puts the sun on a third of the bell will do. Six seconds of that, and the frost is off it and it sings. Who slept in that corner is dazzled, and is worth half until the eyes are used to it.
+// Until the pegs are out the hall is dark, and until the bell has sung nothing stands in the way of the light: who strays into it is blown aside like dust.
 // The slow help: after forty-five seconds the wood itself lets go of a peg, and of the next fifteen seconds later.
 import * as THREE from '../../../vendor/three.module.min.js';
 import { clamp, damp, smooth } from '../../core/noise.js';
@@ -29,15 +30,23 @@ export function createMended(G, D, c, i) {
   const state = () => { c.charge = clamp((3 - rest) / 3 * .5 + .5 * warm / HOLD); G.props.setChime?.(i, { charge: c.charge }); };
   function fall() {
     G.world.carve(mid, 9.4, { heat: 0, rough: .03 }); G.places?.mended?.fall?.(); wood.fall(); G.audio.play('patch-break', { pos: mid, gain: 1.2 }); G.gfx.shock(mid, 60, .06, 1.3); P.shake?.(.25 * clamp(1.4 - P.pos.distanceTo(mid) / 70)); B.copy(mid).addScaledVector(n, 2); G.fx.dust?.(B, n, 6, 10); G.fx.debris?.(B, 26, 13, false, n); G.fx.sparks?.(B, n, 60, { color: [1, .78, .42], speed: 13, spread: .8, life: 2.2, grav: .25 }); G.fx.flash?.(B, SUN, G.save.settings.reducedFlash ? 260 : 1200, 60, 1.1); D.addScore(500, mid, 'Let in');
-    // who slept in that corner is awake now, and sees nothing yet
-    if (!sleepers.length) for (const e of D.muster(c.pos, 17, [5, 7, 8][G.save.settings.difficulty] ?? 7, true) || []) { e.cool = Math.max(e.cool || 0, DAZED + .5); G.enemies.rest?.(e); e.cool = Math.max(e.cool, DAZED); e.T = Object.assign(Object.create(e.T), { score: e.T.score * .5 }); sleepers.push(e); }
     dripT = DAZED;
   }
-  function show(dt) {
-    const L = rest, whole = fell < 0 || fell > 0; light.set(open, whole ? 0 : 1, near * (whole ? (L < 3 ? .8 + .3 * (3 - L) : .55) + creak * .5 : 0), dt); G.places?.mended?.glow?.(whole ? near * (.35 + .2 * (3 - L) + .4 * creak) : 0);
-    if (near && whole) for (const p of pegs) { p.jolt = Math.max(0, p.jolt - dt * 2.2); if (p.out) continue; const k = near * (.42 + .16 * Math.sin(G.time * 2.1 + p.k * 2) + p.jolt * .9 + (1 - p.hp / HARD) * .5 + (creak && p === next() ? creak * (.6 + .4 * Math.sin(G.time * 23)) : 0)); A.copy(p.at).addScaledVector(n, .25 + p.jolt * .2); kk.glow.put(kk.GLOW.soft, A, A, 4.6, SUN, k * .55); K.hoop(A, n, 1.62 + p.jolt * .15, .07, GOLD, k * 1.3, { fill: clamp(p.hp / HARD), empty: .10, turn: 1.57 }); }
+  // who slept in that corner is awake now, and sees nothing yet: it was the bell that woke them, and the sun is in their eyes
+  function wakeThem() {
+    if (!sleepers.length) for (const e of D.muster(c.pos, 17, [3, 5, 6][G.save.settings.difficulty] ?? 5, true) || []) { e.cool = Math.max(e.cool || 0, DAZED + .5); G.enemies.rest?.(e); e.cool = Math.max(e.cool, DAZED); e.T = Object.assign(Object.create(e.T), { score: e.T.score * .5 }); sleepers.push(e); }
   }
-  function sing() { if (sung) return; sung = true; loop?.stop?.(.8); loop = null; state(); D.sing(i); if (c.state !== 'singing') { sung = false; return; } for (const p of pegs) p.t.alive = false; near = 1; K.after(site, 1e9, (f, dt) => { if (gone) return; if (wood.live) wood.update(dt, thud); light.set(open, fell === 0 ? 1 : 0, 0, dt); bounce(dt); }); }
+  // Nothing of theirs stands in the light, nor close about the bell, before it has sung
+  function clearWay(dt) {
+    for (const e of G.enemies.list) {
+      if (!e.awake || e.fixed || e.friend || e.T.part || e.T.open) continue; const s = fell === 0; A.subVectors(c.pos, mid); const L = A.length(); A.multiplyScalar(1 / L); B.subVectors(e.pos, mid); const t = clamp(B.dot(A), 0, L + 16); B.addScaledVector(A, -t); let d = B.length(), r = s ? 13 : 7; const h = e.pos.distanceTo(c.pos); if (h < 17) { B.subVectors(e.pos, c.pos); d = h; r = 17; } if (d >= r) continue; if (d < .5) B.set(n.z, .4, -n.x); B.y *= .5; e.vel.addScaledVector(B.normalize(), 90 * (1 - d / r + .25) * dt); }
+  }
+  const dark = () => { G.open.gloom = Math.max(G.open.gloom || 0, near * (fell === 0 ? .62 : 1 - .10 * (3 - rest))); };
+  function show(dt) {
+    const L = rest, whole = fell < 0 || fell > 0; light.set(open, whole ? 0 : 1, near * (whole ? (L < 3 ? .7 + .3 * (3 - L) : .14) + creak * .5 : 0), dt, whole ? .8 : 2.3); G.places?.mended?.glow?.(whole ? near * (.12 + .2 * (3 - L) + .4 * creak) : 0);
+    if (near && whole) for (const p of pegs) { p.jolt = Math.max(0, p.jolt - dt * 2.2); if (p.out) continue; const k = near * (.60 + .20 * Math.sin(G.time * 2.1 + p.k * 2) + p.jolt * .9 + (1 - p.hp / HARD) * .5 + (creak && p === next() ? creak * (.6 + .4 * Math.sin(G.time * 23)) : 0)); A.copy(p.at).addScaledVector(n, .25 + p.jolt * .2); kk.glow.put(kk.GLOW.soft, A, A, 4.6, SUN, k * .55); K.hoop(A, n, 1.62 + p.jolt * .15, .07, GOLD, k * 1.3, { fill: clamp(p.hp / HARD), empty: .10, turn: 1.57 }); }
+  }
+  function sing() { if (sung) return; sung = true; loop?.stop?.(.8); loop = null; state(); D.sing(i); if (c.state !== 'singing') { sung = false; return; } for (const p of pegs) p.t.alive = false; near = 1; wakeThem(); K.after(site, 1e9, (f, dt) => { if (gone) return; if (wood.live) wood.update(dt, thud); light.set(open, fell === 0 ? 1 : 0, 0, dt, 1.25); bounce(dt); }); }
   const thud = (b, v) => { G.audio.play(b.peg ? 'wood-ring' : 'wood-hollow', { pos: b.p, gain: clamp(v / 14, .2, .9), rate: b.peg ? 1.3 : .8 + .3 * b.r(9) }); A.copy(b.p); A.y = b.floor + .4; G.fx.dust?.(A, B.set(0, 1, 0), 1.6, 3); };
   const site = {
     kind: 'mended', get busy() { return near > .3 && (rest < 3 || fell >= 0 || frac > .1); }, get progress() { return c.charge; }, pegs, get lit() { return frac; }, get warm() { return warm; }, get time() { return time; }, set time(v) { time = v; }, get open() { return fell === 0; }, sleepers,
@@ -50,7 +59,7 @@ export function createMended(G, D, c, i) {
       if (fell < 0 && rest) { creak = clamp(1 - (help - time) / 3); if (time > help) out(next(), .5); else if (creak > 0 && here && (dripT -= dt) <= 0) { dripT = .7; G.audio.play('wood-hollow', { pos: next().at, gain: .5, rate: .7 + creak * .3 }); } }
       if (fell > 0 && (fell -= dt) <= 0) { fell = 0; fall(); } if (wood.live) wood.update(dt, thud); frac = sun.update();
       if (frac >= PART) { if (!loop && here) { loop = G.audio.loop?.('heart-hum', { pos: c.pos, gain: .01 }); } warm = Math.min(HOLD, warm + dt); loop?.set?.({ pos: c.pos, gain: .15 + .5 * warm / HOLD, rate: .8 + .5 * warm / HOLD }); sun.thaw(dt, warm / HOLD); } else if (fell === 0 && here && age > 1.5) { /* the patch is down and the sun does not reach the bell: a cloud goes by, or the edge of evening is over the hall already. The sky behind the hole is bright enough, it takes twice as long */ warm = Math.min(HOLD, warm + dt * .45); sun.thaw(dt * .4, warm / HOLD); } else { warm = Math.max(0, warm - dt * .4); loop?.set?.({ gain: 0 }); }
-      state(); if (sleepers.length && dripT > -9) for (const e of sleepers) if (e.alive && e.cool > .5 && e.state === 'rest') { kk.glow.put(kk.GLOW.star, e.pos, e.pos, e.r * 1.6, SUN, .5); } show(dt); bounce(dt); if (warm >= HOLD) sing();
+      state(); if (sleepers.length && dripT > -9) for (const e of sleepers) if (e.alive && e.cool > .5 && e.state === 'rest') { kk.glow.put(kk.GLOW.star, e.pos, e.pos, e.r * 1.6, SUN, .5); } show(dt); bounce(dt); if (near) { dark(); clearWay(dt); } if (warm >= HOLD) sing();
     },
     // A relight keeps the holes, the pegs that are out and the time that has gone by
     retry() { near = 0; loop?.stop?.(); loop = null; for (const p of pegs) if (!p.out) p.hp = Math.min(HARD, p.hp + 20); warm = Math.min(warm, HOLD * .5); help = Math.min(help, time + NEXT); },

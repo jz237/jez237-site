@@ -9,22 +9,23 @@ const rad = T => 32 - 9 * T, wide = T => 9.5 + 2.8 * T, dir = T => { const a = -
 // how far the edge stands out beyond the volume: more where the pegbox runs into it from below, less where the way out of the box passes
 const lip = T => T < 1 ? 1.9 + 1.1 * smooth(.10, 0, T) - 1.1 * smooth(.55, .8, T) : .35;
 export function scroll(cut, fine = 1) {
-  const step = 1 / Math.round(36 * fine);
+  // as many steps as the eye asks for: a chord never leaves its circle by more than a hand, on the great turn as on the small one. T for each of n + 1 places from T0 to T1
+  const turns = (T0, T1, k) => { const out = [T0]; let T = T0; while (T < T1) { T += 1 / (k * Math.sqrt(clamp(rad(T) / 32, .12, 1))); out.push(Math.min(T, T1)); } if (out.length > 2 && T1 - out[out.length - 2] < .004) out.splice(-2, 1); return out; }, K = fine < .7 ? 44 : 60;
   for (const s of [1, -1]) { // east: the turns end at a doorway. West: they run on to the eye
-    const hole = s > 0 ? 14.9 : 5.4, end = (32 - hole + .35) / 9, n = Math.round((end + .03) / step), rows = []; for (let i = 0; i <= n; i++) {
-      const T = lerp(-.03, end, i / n), r0 = rad(T) + lip(T), out = 2.05, w = wide(Math.max(0, T)) + out, base = Math.max(9.5, wide(T - 1)) + .32, low = wide(Math.max(0, T)) + .34, r1 = Math.max(rad(T + 1) + .35, hole), g = Math.max(.0, r0 - r1), [sy, cz] = dir(T), q = clamp(g / 5), k = (d, x, paint) => { const r = r0 - d, p = [s * x, EY + sy * r, EZ + cz * r]; p.g = [r * 1.1, (rad(T) + 6) * T * TAU * .55, x, 99]; p.k = paint; return p; }, c = t => lerp(1.95 * q, g, t), h = t => low + 1.15 * q * Math.pow(Math.abs(t * 2 - .92), 2.4); // the hollow between two turns: a gouge has drawn it
+    const hole = s > 0 ? 14.9 : 5.4, end = (32 - hole + .35) / 9, rows = []; for (const T of turns(-.03, end, K)) {
+      const r0 = rad(T) + lip(T), out = 2.05, w = wide(Math.max(0, T)) + out, base = Math.max(9.5, wide(T - 1)) + .32, low = wide(Math.max(0, T)) + .34, r1 = Math.max(rad(T + 1) + .35, hole), g = Math.max(.0, r0 - r1), [sy, cz] = dir(T), q = clamp(g / 5), k = (d, x, paint) => { const r = r0 - d, p = [s * x, EY + sy * r, EZ + cz * r]; p.g = [r * 1.1, (rad(T) + 6) * T * TAU * .55, x, 99]; p.k = paint; return p; }, c = t => lerp(1.95 * q, g, t), h = t => low + 1.15 * q * Math.pow(Math.abs(t * 2 - .92), 2.4); // the hollow between two turns: a gouge has drawn it
       rows.push([k(.0, T < 1 ? w - 3 : base, VARN(.1, .85)), k(.0, w - .78, VARN(.35, .3)), k(.10 * q, w - .62, INK), k(.66 * q, w - .06, INK), k(.78 * q, w, VARN(.75, .05)), k(1.95 * q, w - .42, VARN(.2, .6)), k(c(.16), h(.16), VARN(.1, .7)), k(c(.36), h(.36), VARN(.05, .45)), k(c(.58), h(.58), VARN(.05, .4)), k(c(.8), h(.8), VARN(.05, .6)), k(g, h(1), VARN(.05, .95))]); }
     cut.strip(rows, FLAME, { flip: s > 0 });
   }
   // the back: two flutes with a ridge between them, from under the pegbox round over the top and down to the throat
-  const N = Math.round(36 * fine), X = [-1, -.93, -.80, -.55, -.30, -.12, 0, .12, .30, .55, .80, .93, 1], back = []; const flute = (u, k = 1) => { const a = Math.abs(u); return a > .92 ? 0 : a > .12 ? -1.5 * k * Math.sin(clamp((a - .12) / .80) * Math.PI) ** .7 : -.05 * (a / .12); };
-  for (let i = 0; i <= 9; i++) { const z = lerp(-224, -286, i / 9), t = i / 9, w = lerp(12.6, 11.4, smooth(.55, 1, t)) + 1.3 * smooth(-243, -235, z); back.push(X.map(u => { const p = [u * w, -10.1 - 1.7 * smooth(-243, -235, z) - flute(u) * smooth(-236, -246, z) + (Math.abs(u) > .95 ? .5 : 0), z]; p.g = [p[0], z, 0, 99]; p.k = VARN(.35 * Math.exp(-(((Math.abs(u) - .0) * 5) ** 2)) + (Math.abs(u) > .9 ? .5 : 0), .3 + .5 * (flute(u) < -.5)); return p; })); }
-  for (let i = 0; i <= N; i++) { const T = lerp(-.01, 1.02, i / N), [sy, cz] = dir(T), w = wide(Math.max(0, T)) + 2.05; back.push(X.map(u => { const e = Math.abs(u) > .95 ? -.35 : 0, r = rad(T) + lip(T) + .02 + flute(u, 1 - .55 * smooth(.55, .8, T)) + e, p = [u * (w - .75), EY + sy * r, EZ + cz * r]; p.g = [p[0], -r * T * TAU - 290, 0, 99]; p.k = VARN(.45 * Math.exp(-((u * 5) ** 2)) + (Math.abs(u) > .9 ? .5 : 0), .25 + .55 * (flute(u) < -.5)); return p; })); }
+  const N = turns(-.01, 1.02, K), X = [-1, -.93, -.80, -.55, -.30, -.12, 0, .12, .30, .55, .80, .93, 1], back = []; const flute = (u, k = 1) => { const a = Math.abs(u); return a > .92 ? 0 : a > .12 ? -1.5 * k * Math.sin(clamp((a - .12) / .80) * Math.PI) ** .7 : -.05 * (a / .12); };
+  for (let i = 0; i <= 9; i++) { const z = lerp(-224, -286, i / 9), t = i / 9, w = lerp(12.6, 11.4, smooth(.55, 1, t)) + 1.3 * smooth(-243, -235, z); back.push(X.map(u => { const p = [u * w, -10.1 - 1.7 * smooth(-243, -235, z) - flute(u) * smooth(-236, -246, z) + (Math.abs(u) > .95 ? .5 : 0), z]; p.g = [u * 13, z, 0, 99]; p.k = VARN(.35 * Math.exp(-(((Math.abs(u) - .0) * 5) ** 2)) + (Math.abs(u) > .9 ? .5 : 0), .3 + .5 * (flute(u) < -.5)); return p; })); }
+  for (const T of N) { const [sy, cz] = dir(T), w = wide(Math.max(0, T)) + 2.05; back.push(X.map(u => { const e = Math.abs(u) > .95 ? -.35 : 0, r = rad(T) + lip(T) + .02 + flute(u, 1 - .55 * smooth(.55, .8, T)) + e, p = [u * (w - .75), EY + sy * r, EZ + cz * r]; p.g = [u * 13, -290 - TAU * (32 * T - 4.5 * T * T), 0, 99]; /* along the middle of the band: with the flutes' own depth in it the flames broke into a zigzag */ p.k = VARN(.45 * Math.exp(-((u * 5) ** 2)) + (Math.abs(u) > .9 ? .5 : 0), .25 + .55 * (flute(u) < -.5)); return p; })); }
   cut.strip(back, FLAME, { flip: true });
   // the doorway in the east: a moulding round the hole, and the reveal that leads in. The eye in the west: a boss with a disc of pearl
-  const ring = (s, prof, n) => cut.strip(prof.map(([r, x, k]) => Array.from({ length: n }, (_, i) => { const a = i / n * TAU, p = [s * x, EY + Math.sin(a) * r, EZ + Math.cos(a) * r]; p.g = [r, a * r * .8, x, 99]; p.k = k; return p; })), FLAME, { loop: true, flip: s > 0 }), n = Math.round(44 * fine);
+  const ring = (s, prof, n) => cut.strip(prof.map(([r, x, k]) => Array.from({ length: n }, (_, i) => { const a = i / n * TAU, p = [s * x, EY + Math.sin(a) * r, EZ + Math.cos(a) * r]; p.g = [r, a * r * .8, x, 99]; p.k = k; return p; })), FLAME, { loop: true, flip: s > 0 }), n = fine < .7 ? 30 : 60;
   ring(1, [[15.4, 13.6, VARN(.1, .9)], [15.4, 16.3, VARN(.2, .6)], [15.1, 17.1, INK], [14.6, 17.45, INK], [14.4, 17.5, VARN(.8, 0)], [13.7, 17.45, VARN(.8, 0)], [13.25, 17.0, VARN(.4, .3)], [13.1, 16.2, INK], [13.05, 14.6, INK], [13.0, 14.4, VARN(.3, .5)], [12.95, 10, VARN(0, .9)]], n);
-  ring(-1, [[5.7, 15.4, VARN(.1, .9)], [5.6, 18.6, VARN(.2, .5)], [5.2, 19.3, INK], [4.7, 19.7, INK], [4.5, 19.75, VARN(.8, 0)], [3.3, 20.1, VARN(.6, .1)], [2.6, 19.9, VARN(.3, .4)], [2.45, 19.9, [SILVER, .3, 0, NONE]], [2.2, 20.25, [SILVER, .3, 0, NONE]], [1.95, 20.05, [SILVER, .3, 0, NONE]], [1.9, 20.0, [PEARL, 0, 0, NONE]], [1.0, 20.25, [PEARL, 0, 0, NONE]], [.02, 20.3, [PEARL, 0, 0, NONE]]], Math.round(22 * fine));
+  ring(-1, [[5.7, 15.4, VARN(.1, .9)], [5.6, 18.6, VARN(.2, .5)], [5.2, 19.3, INK], [4.7, 19.7, INK], [4.5, 19.75, VARN(.8, 0)], [3.3, 20.1, VARN(.6, .1)], [2.6, 19.9, VARN(.3, .4)], [2.45, 19.9, [SILVER, .3, 0, NONE]], [2.2, 20.25, [SILVER, .3, 0, NONE]], [1.95, 20.05, [SILVER, .3, 0, NONE]], [1.9, 20.0, [PEARL, 0, 0, NONE]], [1.0, 20.25, [PEARL, 0, 0, NONE]], [.02, 20.3, [PEARL, 0, 0, NONE]]], fine < .7 ? 16 : 30);
 }
 // The two cheeks of the pegbox. Their upper edges are worn round by the strings and by hands, and carry the black line of the chamfer on into the scroll
 export function box(cut) {
@@ -35,15 +36,15 @@ export function box(cut) {
 }
 // A peg, turned from one piece: the shaft, two beads and a collar, a flat head like a heart to turn it by, an eye of pearl ringed with silver on both its faces and a small ball at its end
 export function pegs(cut, fine = 1) {
-  const n = Math.round(13 * fine), eb = (w = .3) => [EBONY, w, 0, NONE];
+  const n = fine < .7 ? 8 : 20, eb = (w = .3) => [EBONY, w, 0, NONE];
   for (const [s, z] of M.PEGS) {
     // where it enters the cheek: a bush of pale wood
     cut.turn([s * 13.2, 8, z], [s * 40, 8, z], [[4.7, 0], [4.7, .55], [4.3, .85], [3.2, .9]], n, [BARE, .6, .2, NONE]);
     cut.turn([s * 13, 8, z], [s * 40, 8, z], [[3.35, 0], [3.65, 19.2], [4.3, 19.7], [4.3, 20.6], [3.75, 21.1], [3.85, 23.3], [5.0, 24.2], [5.15, 25.3], [4.9, 26.5], [3.3, 27.4]], n, eb(.45));
-    const A = Math.max(12, Math.round(18 * fine)), R = a => { const c = Math.cos(a), t = Math.sin(a); return 1.045 + .06 * smooth(.3, -.9, c) * Math.abs(t) + .05 * Math.exp(-((a > Math.PI ? a - TAU : a) ** 2) * 9) - .0 * t; }, head = [], P = (a, q, h) => { const r = R(a) * q, p = [s * (48.2 + Math.cos(a) * r * 9), 8 + Math.sin(a) * r * 8.6, z + h]; p.g = [p[1] + h * .3, p[0], h, 99]; return p; };
+    const A = fine < .7 ? 12 : 26, R = a => { const c = Math.cos(a), t = Math.sin(a); return 1.045 + .06 * smooth(.3, -.9, c) * Math.abs(t) + .05 * Math.exp(-((a > Math.PI ? a - TAU : a) ** 2) * 9) - .0 * t; }, head = [], P = (a, q, h) => { const r = R(a) * q, p = [s * (48.2 + Math.cos(a) * r * 9), 8 + Math.sin(a) * r * 8.6, z + h]; p.g = [p[1] + h * .3, p[0], h, 99]; return p; };
     const L = [[.28, 3.52, .3], [.58, 3.08, .1], [.82, 2.30, .2], [.90, 2.14, .9], [.985, 1.70, 1], [1.012, .5, .6]], full = [...L, ...L.slice().reverse().map(([q, h, w]) => [q, -h, w])];
     cut.strip(full.map(([q, h, w]) => Array.from({ length: A }, (_, i) => { const p = P(i / A * TAU, q, h * s); p.k = eb(w); return p; })), EBONY, { loop: true, flip: true });
-    for (const f of [1, -1]) cut.turn([s * 48.2, 8, z + f * 3.1], [s * 48.2, 8, z + f * 9], [[3.0, 0], [2.95, .6], [2.65, .82], [2.4, .60], [.02, .88]], Math.round(12 * fine), [PEARL, 0, 0, NONE]);
+    for (const f of [1, -1]) cut.turn([s * 48.2, 8, z + f * 3.1], [s * 48.2, 8, z + f * 9], [[3.0, 0], [2.95, .6], [2.65, .82], [2.4, .60], [.02, .88]], fine < .7 ? 8 : 18, [PEARL, 0, 0, NONE]);
     cut.turn([s * 57.4, 8, z], [s * 62, 8, z], [[2.0, 0], [1.9, .6], [1.05, 1.2], [1.7, 2.1], [1.5, 3.1], [.02, 3.65]], 9, eb(.6));
   }
 }

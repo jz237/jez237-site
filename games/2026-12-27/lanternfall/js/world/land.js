@@ -54,8 +54,8 @@ export function farMesh(def, half, low) {
   }
   return out;
 }
-// What of the sun and what of the sky reaches each place of the volume, on a grid twice as coarse as the rock. Four bytes: the sun is seen from a up to b and again from c on (b = c = 255: no gap), and how much of the sky is open. from, to: only these layers of it (even numbers), so that two workers can share it
-export function lightVolume(F, land, def, step = 2, from = 0, to = 1e9) {
+// What of the sun and what of the sky reaches each place of the volume, on a grid twice as coarse as the rock. Four bytes: the sun is seen from a up to b and again from c on (b = c = 255: no gap), and how much of the sky is open. from, to: only these layers of it (even numbers), so that two workers can share it. said(k): how much of it is done, 0..1
+export function lightVolume(F, land, def, step = 2, from = 0, to = 1e9, said = null) {
   const n = F.n.map(v => Math.ceil(v / step)), s = F.vox * step, o = F.o, D = new Uint8Array(n[0] * n[1] * n[2] * 4), X = n[0], XY = n[0] * n[1], out = (x, y, z) => y > F.hi[1] || x < o[0] || z < o[2] || x > F.hi[0] || z > F.hi[2] || y < o[1];
   const N0 = F.nx, N1 = F.nx * F.ny, iv = 1 / F.vox, DD = F.d, pick = (x, y, z) => DD[((x - o[0]) * iv + .5 | 0) + N0 * ((y - o[1]) * iv + .5 | 0) + N1 * ((z - o[2]) * iv + .5 | 0)]; // the nearest voxel is near enough for a grid twice as coarse
   const sky = (x, y, z, d) => { let t = 1, r = 1; for (let i = 0; i < 40 && t < 130; i++) { const px = x + d[0] * t, py = y + d[1] * t, pz = z + d[2] * t; if (out(px, py, pz)) return r; const h = pick(px, py, pz); if (h < .05) return 0; r = Math.min(r, 5 * h / t); t += h < 2 ? 2 : h; } return r; };
@@ -69,14 +69,28 @@ export function lightVolume(F, land, def, step = 2, from = 0, to = 1e9) {
   const p = [0, 0, 0], place = (i, j, k) => { let x = o[0] + i * s, y = o[1] + j * s, z = o[2] + k * s; const d = F.sample(x, y, z); if (d < -s * 1.9) return -99; if (d < 2.2) { /* just inside the rock: what stands in front of it counts */ const h = F.vox; let gx = F.sample(x + h, y, z) - F.sample(x - h, y, z), gy = F.sample(x, y + h, z) - F.sample(x, y - h, z), gz = F.sample(x, y, z + h) - F.sample(x, y, z - h); const g = Math.hypot(gx, gy, gz) || 1, m = 2.4 - d; x += gx / g * m; y += gy / g * m; z += gz / g * m; } p[0] = x; p[1] = y; p[2] = z; return d; };
   let sureT = 9; const cut = (lo, hi, was) => { /* where between two heights does it change */ for (let i = 0; i < 2; i++) { const m = (lo + hi) / 2, v = Math.tan(m * Math.PI / 180) > sureT || sees(p[0], p[1], p[2], sunDir(def.az, m), Math.tan(m * Math.PI / 180)); if (v === was) lo = m; else hi = m; } return clamp((lo + hi) / 2 / DEG * 255, 0, 250); };
   // every second place first; one between them is only asked if those around it do not agree
-  const near = [0, 0, 0, 0, 0, 0, 0, 0]; const end = Math.min(n[2], to + 1); for (let turn = 0; turn < 2; turn++) for (let k = from; k < end; k++) for (let j = 0; j < n[1]; j++) for (let i = 0; i < n[0]; i++) {
+  const near = [0, 0, 0, 0, 0, 0, 0, 0]; const end = Math.min(n[2], to + 1); for (let turn = 0; turn < 2; turn++) for (let k = from; k < end; k++) { if (said && !(k & 7)) said((turn ? .4 : 0) + (turn ? .6 : .4) * (k - from) / (end - from)); for (let j = 0; j < n[1]; j++) for (let i = 0; i < n[0]; i++) {
     const even = !(i & 1 || j & 1 || k & 1); if (even === !!turn) continue; const q = 4 * (i + X * j + XY * k);
     if (turn) { let c = 0, lo = 999, hi = -1, same = true; for (let z = k & ~1; z <= k + (k & 1); z += 2) for (let y = j & ~1; y <= j + (j & 1); y += 2) for (let x = i & ~1; x <= i + (i & 1); x += 2) { if (x >= n[0] || y >= n[1] || z >= n[2]) { same = false; continue; } const b = 4 * (x + X * y + XY * z), v = D[b]; if (D[b + 1] < 255) same = false; if (v === 255 && D[b + 3] === 1) same = false; lo = Math.min(lo, v); hi = Math.max(hi, v); c += v; near[0]++; } if (same && hi - lo < 9) { D[q] = (lo + hi) >> 1; D[q + 1] = D[q + 2] = 255; continue; } }
     const d = place(i, j, k); D[q] = D[q + 1] = D[q + 2] = 255; if (d < -90) { D[q + 3] = 1; continue; }
     let was = false, m = 0; const sure = sureT = steep(p[0], p[1], p[2]); for (let e = 0; e < most && m < 3; e++) { const v = TN[e] > sure || sees(p[0], p[1], p[2], SD[e], TN[e]); if (v !== was) { D[q + m++] = e ? cut(E[e - 1], E[e], was) : 0; was = v; } } if (m === 2) D[q + 2] = 255;
     if (!(i & 1) && !(j & 1) && !(k & 1)) { if (d >= 59.5) { D[q + 3] = 250; continue; } let v = 0; for (const u of UPS) v += u[1] * sky(p[0], p[1], p[2], u); D[q + 3] = 255 * v / sum; }
-  }
+  } }
   // the sky was asked at every second place; fill in the ones between
   for (const [a, w] of [[0, 1], [1, X], [2, XY]]) for (let k = from; k < end; k++) for (let j = 0; j < n[1]; j++) for (let i = 0; i < n[0]; i++) { const c = [i, j, k]; if (!(c[a] & 1)) continue; if (c.some((v, b) => b > a && v & 1)) continue; const q = 4 * (i + X * j + XY * k) + 3, u = D[q - 4 * w], v = c[a] + 1 < n[a] ? D[q + 4 * w] : u; D[q] = (u + v) >> 1; }
   return { n, s, d: from || to < n[2] ? D.slice(4 * XY * from, 4 * XY * Math.min(to, n[2])) : D };
+}
+// The heights a place sees the sun between, made ready to be mixed. A place without a gap says 255 for both its ends; mixed with a neighbour that has one, somewhere between the two a gap opens that neither of them knows, and a thin
+// dark line crawls over sunlit dust. So whoever stands next to a gap gets one of no width, in the middle of it. Only the picture reads this copy; the rule reads whole cells
+export function seamless(d, [X, Y, Z]) {
+  const o = new Uint8Array(d), XY = X * Y, sum = new Uint16Array(XY * Z), num = new Uint8Array(XY * Z); for (let k = 0, n = 0; k < Z; k++) for (let j = 0; j < Y; j++) for (let i = 0; i < X; i++, n++) { const b = d[4 * n + 1], c = d[4 * n + 2]; if (b >= c || c === 255) continue; const m = b + c >> 1;
+    for (let z = k ? k - 1 : 0; z <= k + 1 && z < Z; z++) for (let y = j ? j - 1 : 0; y <= j + 1 && y < Y; y++) for (let x = i ? i - 1 : 0, p = x + X * y + XY * z; x <= i + 1 && x < X; x++, p++) if (d[4 * p + 1] === 255) { sum[p] += m; num[p]++; } }
+  for (let p = 0; p < num.length; p++) if (num[p]) o[4 * p + 1] = o[4 * p + 2] = Math.round(sum[p] / num[p]); return o;
+}
+// What the volume is sure of (sureAt() in render/outdoors.js asks it): for every place the worst and the best of the eight cells round it. What lies in the rock says nothing and is not asked (rock: the distance in each of these places), or a plank would know the dark on its other side. Four bytes: how high the sun has to stand till all see it (a gap counts as not yet), till the first one sees it, how much sky the closest one has, and whether any of them stands in the air
+export function sureness(d, [X, Y, Z], rock) {
+  const n = X * Y * Z, XY = X * Y; let a = new Uint8Array(n * 4), b = new Uint8Array(n * 4); for (let i = 0, q = 0; i < n; i++, q += 4) { const deep = rock(i) < -1; a[q] = deep ? 0 : d[q + 1] < d[q + 2] ? d[q + 2] : d[q]; a[q + 1] = deep ? 255 : d[q]; a[q + 2] = deep ? 255 : d[q + 3]; a[q + 3] = deep ? 0 : 1; }
+  // for the worst one place more is asked to each side: the shadow of a stick falls between two of them
+  for (const [step, len] of [[4, X], [4 * X, Y], [4 * XY, Z]]) { const wide = step !== 4 * X; for (let k = 0, q = 0; k < Z; k++) for (let j = 0; j < Y; j++) for (let i = 0; i < X; i++, q += 4) { const at = step === 4 ? i : step === 4 * X ? j : k, r = at < len - 1 ? q + step : q; let w = Math.max(a[q], a[r]); if (wide) { if (at > 0) w = Math.max(w, a[q - step]); if (at < len - 2) w = Math.max(w, a[r + step]); } b[q] = w; b[q + 1] = Math.min(a[q + 1], a[r + 1]); b[q + 2] = Math.min(a[q + 2], a[r + 2]); b[q + 3] = a[q + 3] | a[r + 3]; } [a, b] = [b, a]; }
+  for (let q = 0; q < a.length; q += 4) if (!a[q + 3]) { a[q] = 255; a[q + 1] = a[q + 2] = 0; } return a; // all in the rock: nobody knows
 }

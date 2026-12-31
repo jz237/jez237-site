@@ -4,7 +4,7 @@
 export const DUST = 0, SPRUCE = 1, BARE = 2, FLAME = 3, MAPLE = 4, EBONY = 5, PAPER = 6, ROSIN = 7, BOW = 8, STONE = 9, FRESH = 10, PEARL = 11;
 //   ringsOf(f, box, step)   the outlines of a shape given as f(u, v), above 0 inside: closed rows of points, evenly spaced, with the way out
 //   edge(cut, ring, top, o) the edge of a board along such a ring: see string-edge.js
-//   stub(name, aim, fn)     a build function that counts what it has made and says so in test mode
+//   counted(name, aim, fn)     a build function that counts what it has made and says so in test mode
 import * as THREE from '../../../vendor/three.module.min.js'; import { MATTER } from '../deep/string.js'; import * as M from '../land/string-map.js';
 export { THREE, M }; export const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2, clamp = M.clamp, lerp = M.lerp, smooth = M.smooth;
 export const hash = (i, j = 0) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -55,7 +55,7 @@ export const local = (K, x, y, z) => [x - K.at.x, y - K.at.y, z - K.at.z];
 // The handles others take hold of: G.strings, and G.places.<use> for what a landmark has to offer
 export const offer = (K, use, api) => { const L = K.G.places ||= {}; L[use] = api; return () => { if (L[use] === api) delete L[use]; }; };
 // aim [draws, triangles]
-export const stub = (name, aim, fn) => (K, o) => { const L = [], add = K.add; K.add = (m, q) => { L.push(m); return add(m, q); }; const api = fn(K, o) || {}; K.add = add;
+export const counted = (name, aim, fn) => (K, o) => { const L = [], add = K.add; K.add = (m, q) => { L.push(m); return add(m, q); }; const api = fn(K, o) || {}; K.add = add;
   if (K.G.test) { const t = L.reduce((s, m) => s + (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3 * (m.isInstancedMesh ? m.count : 1), 0), row = { draws: L.length, triangles: Math.round(t) }; (K.G.budget ||= {})[name] = row; console.info(`budget ${name}: ${row.draws} draws of ${aim[0]}, ${row.triangles} triangles of ${aim[1]}` + (row.draws > aim[0] || row.triangles > aim[1] ? ' TOO MUCH' : '')); } return api; };
 // Outlines of f(u, v) > 0 in box [u0, v0, u1, v1], found on a grid of `step` and laid out again every `even` metres. Each point: [u, v, nu, nv], n the way out. Counter-clockwise round what is solid
 export function ringsOf(f, [u0, v0, u1, v1], step = 1, even = 1.5) {

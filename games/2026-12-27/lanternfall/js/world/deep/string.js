@@ -14,7 +14,7 @@ export const MATTER = /* glsl */`
   float fr=k==10?1.5:k==4?1.35:1.05,ph=g.x*fr+(k==10?1.7:6.4)*w1,fw=fr*1.25*(abs(gx.x)+abs(gy.x)),f=fract(ph),yr=h11(floor(ph)+.5),line=smoothstep(.35,.90,f)*(1.-smoothstep(.93,.93+max(.07,fw),f))*(.16+.84*yr*yr*yr);
   float p2=ph*4.6+2.*w1,f2=fract(p2),l2=smoothstep(.2,.8,f2)*(1.-smoothstep(.85,1.,f2))*h11(floor(p2)+9.);
   float fade=1.-smoothstep(.16,.50,fw); line=mix(.13,line,fade); line+=.42*mix(.21,l2,1.-smoothstep(.16,.42,fw*4.6))-.09;
-  vec4 t1=GRAIN(vec2(.052,.0075),8.),t2=GRAIN(vec2(.33,.034),8.); float near=1.-smoothstep(.03,.14,px),fib=(t1.r-.47)*.95+(t2.r-.47)*1.25*near; if(px<.07){ float pn=1.-smoothstep(.025,.07,px); vec4 t3=GRAIN(vec2(1.5,.11),8.); fib+=(t3.r-.47)*1.5*pn; line+=.5*smoothstep(.62,.80,t3.g+.35*(t2.r-.47))*pn; } // near by: short pores, and hairs of wood between the years
+  vec4 t1=GRAIN(vec2(.052,.0075),8.),t2=GRAIN(vec2(.33,.034),8.); float near=1.-smoothstep(.03,.14,px),fib=(t1.r-.47)*.95+(t2.r-.47)*1.25*near; if(px<.07){ float pn=1.-smoothstep(.025,.07,px); vec4 t3=GRAIN(vec2(1.5,.11),8.); fib+=(t3.r-.47)*1.5*pn; line+=.5*smoothstep(.62,.80,t3.g+.35*(t2.r-.47))*pn; if(px<.028){ vec4 t4=GRAIN(vec2(6.3,.47),8.); float p4=1.-smoothstep(.008,.028,px); fib+=(t4.r-.47)*1.1*p4; line+=.35*smoothstep(.66,.84,t4.g)*p4; } } // near by: short pores, and hairs of wood between the years
   if(k==1||k==3){
    // the varnish: how thick it stands decides the colour, from honey where it is thin to a red like old wine
    float v=.50+.42*deep+(M.g-.52)*.75+(big-.47)*1.05-.55*worn+(k==1?.36*line:.16*line)+fib*.55;
@@ -29,7 +29,7 @@ export const MATTER = /* glsl */`
     float n3=smoothstep(.55,.92,cr.g)*near*(1.-gone)*smoothstep(.28,.52,M.b+(mid-.5)*.5); c1*=1.-.30*n3; r1+=.22*n3+.12*po; nn=normalize(nn+MN*.03*near+N*.05*near); }
    // a hair's breadth of relief: the hard lines of the years stand up under the lacquer
    float rel=(f-.62)*fade*near*.10*yr; vec3 gn=normalize(cross(vec3(0.,0.,1.),n)+1e-4); nn=normalize(nn-gn*(k==1?rel:0.));
-  } else if(k==8){ c1=mix(vec3(.30,.060,.024),vec3(.095,.016,.009),sat(.30+line*.6-fib*.9+(M.g-.5)*.8)); r1=.20+.2*M.r; nn=normalize(n+N*.02); }
+  } else if(k==8){ c1=mix(vec3(.27,.074,.030),vec3(.070,.016,.010),sat(.34+line*.6-fib*.9+(M.g-.5)*1.3)); c1*=.74+.52*vnoise(vec3(g.x*.35,g.y*.07,3.)); r1=.20+.2*M.r; nn=normalize(n+N*.02); }
   else if(k==4){ // maple that never saw varnish, only air and three hundred years of dust
    // it is cut so that the rays of the tree show: thousands of short dark dashes along the grain, in two sizes. Rain has run down it in long stains, hands have browned its feet, and the strings have powdered its head white
    float ray=0.,rel=0.; vec2 w0=vec2(g.x+1.1*(w1-.5)+.5*(t1.r-.5),g.y); for(int i=0;i<2;i++){ float z=i==0?1.:2.7; vec2 q0=vec2(w0.x*2.7,w0.y*.80)*z; float r0=floor(q0.x); q0.y+=h11(r0+z*31.)*9.; vec2 c0=vec2(r0,floor(q0.y)),e=fract(q0)-.5; float h=h12(c0+z*57.),h2=h12(c0.yx+z*13.),L=.12+.36*h2,wd=(.05+.17*h)*sqrt(max(1.-e.y*e.y/(L*L),0.)),aw=max(.05,2.7*z*(abs(gx.x)+abs(gy.x))*.7),f0=1.-smoothstep(.35,1.1,aw),d=smoothstep(wd+aw*.5,wd-aw*.5,abs(e.x+(h-.5)*1.3*(.5-wd)+(h2-.5)*e.y*.35))*step(.01,wd); ray+=mix(.10,d*step(.38,fract(h*7.3))*(.45+.55*h2),f0)*(i==0?.95:.70)*(.40+1.1*smoothstep(.3,.7,M.r)); rel+=d*e.x*f0; }
@@ -64,7 +64,7 @@ export const MATTER = /* glsl */`
  }
  if(isWood&&film>0.){ float a=film*(1.-thick)*.42; c1=mix(c1,vec3(.66,.56,.46),a); r1=mix(r1,.86,min(1.,a*1.7)); }
  if(k==5){ // ebony, polished by hands, brown where the light goes into it
-  float t=GRAIN(vec2(.30,.022),8.).r,t0=GRAIN(vec2(.050,.006),8.).r; c1=mix(vec3(.007,.006,.007),vec3(.038,.021,.014),sat((t-.45)*1.7+(t0-.45)*1.6+.18)); c1=mix(c1,vec3(.060,.046,.040),worn*.6); r1=.13+.18*M.r+.12*worn+.12*smoothstep(.15,.45,abs(n.y))*smoothstep(.97,.80,abs(n.y)); nn=normalize(n+N*.018+MN*.012);
+  float t=GRAIN(vec2(.30,.022),8.).r,t0=GRAIN(vec2(.050,.006),8.).r; c1=mix(vec3(.006,.005,.006),vec3(.024,.0135,.0095),sat((t-.45)*1.7+(t0-.45)*1.6+.18)); c1=mix(c1,vec3(.036,.027,.023),worn*.6); r1=.13+.18*M.r+.12*worn+.12*smoothstep(.15,.45,abs(n.y))*smoothstep(.97,.80,abs(n.y)); nn=normalize(n+N*.018+MN*.012);
   if(lie>-.9){ float d=smoothstep(-.1,.7,lie+(big-.47)*1.4+(A.r-.5)*.6); d*=d; c1=mix(c1,vec3(.50,.42,.34),d*.45); r1=mix(r1,.86,d); } }
  if(k==6){ // old paper: fibres, clouds, brown where it was held
   float fb1=GRAIN(vec2(.40,.31),5.).r; c1=mix(vec3(.80,.735,.60),vec3(.66,.545,.375),sat((big-.45)*1.2+(M.g-.5)*.9+deep*.7))*(.93+.14*fb1); c1=mix(c1,vec3(.50,.33,.17),smoothstep(.70,.80,mid)*smoothstep(.5,.8,A.r)*.5); r1=.92; s.sss=.7; nn=normalize(n+N*.05); c1*=1.-.93*ink; }
@@ -92,7 +92,7 @@ export default {
   float zi=clamp((q.z+150.)/5.,1.,@HM@.); int i0=int(zi); float zf=zi-float(i0),h0=HW[i0-1],h1=HW[i0],h2=HW[min(i0+1,@HL@)],h3=HW[min(i0+2,@HL@)],hs=zf<.5?mix(h1-h0,h2-h1,zf+.5):mix(h2-h1,h3-h2,zf-.5);
   float bz=min(min((mix(h1,h2,zf)-ax)/sqrt(1.+hs*hs*.04),q.z+138.),271.6-q.z-q.x*q.x*.00067),bt=sat(bz/84.),top=-14.+18.*(1.-pow(1.-bt,2.1))-3.*exp(-(bz-9.)*(bz-9.)/36.)-2.*smoothstep(4.,0.,bz)*step(bz,4.),dp=top-q.y;
   bool inb=bz>-1.8&&q.z>-139.5;
-  int k=0; float worn=0.,deep=0.,lie=-1.,ink=0.; vec3 g=vec3(q.x-sx*q.y,q.z,q.y); vec2 gx=vec2(dX.x-sx*dX.y,dX.z),gy=vec2(dY.x-sx*dY.y,dY.z);
+  int k=0; float worn=0.,deep=0.,lie=-1.,ink=0.,dull=0.; vec3 g=vec3(q.x-sx*q.y,q.z,q.y); vec2 gx=vec2(dX.x-sx*dX.y,dX.z),gy=vec2(dY.x-sx*dY.y,dY.z);
   #define ACROSS g=vec3(q.y,q.x,q.z);gx=vec2(dX.y,dX.x);gy=vec2(dY.y,dY.x);
   if(inb){
    if(dp<3.4&&n.y>.55||dp<1.6&&n.y>.2||dp<.8){ k=1; deep=smoothstep(34.,2.,bz)*.55; worn=smoothstep(3.4,.2,bz)*.55+smoothstep(26.,8.,length((q.xz-vec2(sx*96.,-96.))*vec2(1.,.7)))*.35+smoothstep(30.,6.,length((q.xz-vec2(sx*24.,70.))*vec2(.8,1.)))*.30; lie=n.y*1.15-1.66+.80*exp(-(bz-9.)*(bz-9.)/30.)+(1.-open)*1.1+.50*exp(-dot(vec2(q.x*.040,(q.z-34.)*.030),vec2(q.x*.040,(q.z-34.)*.030)));
@@ -100,13 +100,16 @@ export default {
    else if(bz>6.&&dp<8.8&&abs(n.y)<.75){ k=q.x<-38.&&q.x>-66.&&q.z>118.&&q.z<238.?10:2; deep=k==10?smoothstep(6.5,8.5,dp)*.5+smoothstep(1.6,.6,dp)*.7:.55; }
    else if(q.y<-56.){ k=2; deep=.25; lie=.25+(1.-open)*.8-.6*step(n.y,.6); }
    else if(bz<2.6&&n.y<.6){ k=3; g=vec3(q.y,abs(n.x)>abs(n.z)?q.z:q.x,0.); gx=vec2(dX.y,abs(n.x)>abs(n.z)?dX.z:dX.x); gy=vec2(dY.y,abs(n.x)>abs(n.z)?dY.z:dY.x); deep=.35+.5*smoothstep(10.,7.4,dp); lie=n.y*1.2-.75+(1.-open)*.55; }
-   else { k=2; deep=.2*smoothstep(-20.,-50.,q.y); }
+   else { k=2; deep=.2*smoothstep(-20.,-50.,q.y); if(abs(n.y)<.62){ bool ex=abs(n.x)>abs(n.z); g=vec3(q.y,ex?q.z:q.x,0.); gx=vec2(dX.y,ex?dX.z:dX.x); gy=vec2(dY.y,ex?dY.z:dY.x); } }
   }
   // the Button: a room turned out of one dark log, so its years stand round it as rings
   if(q.z>267.&&dp>6.){ vec2 r2=q.xy-vec2(0.,-44.); float r=length(r2); if(r<30.){ vec2 d2=r2/max(r,.1); k=2; deep=.95*smoothstep(266.,274.,q.z); lie=n.y>.6?-.45:-1.; g=abs(n.z)>.6?vec3(r,abs(atan(r2.y,r2.x))*16.,q.z):vec3(q.z*1.6+r*.5,abs(atan(r2.y,r2.x))*16.,r); float g1=length(dX),g2=length(dY); gx=abs(n.z)>.6?vec2(dot(dX.xy,d2),g1):vec2(dX.z*1.6,g1); gy=abs(n.z)>.6?vec2(dot(dY.xy,d2),g2):vec2(dY.z*1.6,g2); } }
   if(abs(q.z-70.)<7.&&ax<42.&&q.y>3.2&&!(n.y>.6&&q.y<7.5)){ k=4; ACROSS; lie=n.y-1.05+(1.-open)*.5; deep=smoothstep(10.,2.,q.y)*.5+smoothstep(84.,90.,q.y)*.35; }
   else if(q.z<-7.&&q.z>-236.&&ax<23.&&q.y>-30.&&dp<-3.||q.z<-130.&&q.z>-236.&&ax<19.&&q.y>mix(-11.,-27.,smoothstep(-235.,-128.,q.z))-1.5){ float bh=mix(62.,19.,clamp((-10.-q.z)/212.,0.,1.)); if(q.z>-223.&&(q.y>bh-8.&&ax<21.)){ k=5; g=vec3(q.x+q.y,q.z,0.); gx=vec2(dX.x+dX.y,dX.z); gy=vec2(dY.x+dY.y,dY.z); lie=n.y-1.35+(1.-open)*.2; float sd=abs(abs(q.x)-mix(15.,7.5,sat((70.-q.z)/292.))); sd=min(sd,abs(abs(q.x)-mix(5.,2.5,sat((70.-q.z)/292.)))); worn=smoothstep(1.2,.2,sd)*step(.5,n.y); } else { k=3; g=vec3(q.y+q.x,q.z,0.); gx=vec2(dX.y+dX.x,dX.z); gy=vec2(dY.y+dY.x,dY.z); worn=.45*smoothstep(-150.,-190.,q.z)*step(q.y,20.); lie=n.y*1.2-1.5; } }
-  if(q.z<-222.&&ax<62.&&q.y>-14.){ float r=length(q.yz-vec2(26.,-290.)); k=3; g=vec3(r,atan(q.y-26.,q.z+290.)*24.,q.x); float g1=length(vec2(dX.y,dX.z)),g2=length(vec2(dY.y,dY.z)); gx=vec2(dot(dX.yz,normalize(q.yz-vec2(26.,-290.))),g1); gy=vec2(dot(dY.yz,normalize(q.yz-vec2(26.,-290.))),g2); if(q.z>-256.){ g=vec3(q.y+q.x,q.z,0.); gx=vec2(dX.y+dX.x,dX.z); gy=vec2(dY.y+dY.x,dY.z); } deep=.2; worn=.4*smoothstep(26.,32.,r); lie=n.y*1.2-1.35+(1.-open)*.4; if(ax>14.2&&q.y<19.&&q.y>-4.&&q.z>-268.&&(q.z>-259.||r>33.)){ k=5; g=vec3(q.z+q.y,q.x,0.); gx=vec2(dX.z+dX.y,dX.x); gy=vec2(dY.z+dY.y,dY.x); lie=n.y-1.25; } }
+  if(q.z<-222.&&ax<62.&&q.y>-14.){ float r=length(q.yz-vec2(26.,-290.)); k=3; g=vec3(r,atan(q.y-26.,q.z+290.)*24.,q.x); float g1=length(vec2(dX.y,dX.z)),g2=length(vec2(dY.y,dY.z)); gx=vec2(dot(dX.yz,normalize(q.yz-vec2(26.,-290.))),g1); gy=vec2(dot(dY.yz,normalize(q.yz-vec2(26.,-290.))),g2); if(q.z>-256.){ g=vec3(q.y+q.x,q.z,0.); gx=vec2(dX.y+dX.x,dX.z); gy=vec2(dY.y+dY.x,dY.z); } deep=.2; worn=.4*smoothstep(26.,32.,r); lie=n.y*1.2-1.35+(1.-open)*.4; if(r<15.&&ax<17.)dull=.40; /* in the vault the lacquer is blind: on the net of its cracks every lamp drew white scratches */ if(ax>14.2&&q.y<19.&&q.y>-4.&&q.z>-268.&&(q.z>-259.||r>33.)){ k=5; g=vec3(q.z+q.y,q.x,0.); gx=vec2(dX.z+dX.y,dX.x); gy=vec2(dY.z+dY.y,dY.x); lie=n.y-1.25; } }
+  // the Worm's Way: bored through one log. Its years run along it, its flames stand round it as rings
+  if(ax<11.5&&q.z<-104.&&q.z>-259.&&q.y>-42.&&q.y<44.){ const vec2 WW[6]=vec2[6](vec2(-112.,-30.),vec2(-146.,-12.),vec2(-176.,1.),vec2(-222.,1.5),vec2(-241.,14.),vec2(-256.,33.)); float bd=1e4,so=0.,al0=0.,ad=0.; vec2 bt2=vec2(1.,0.),bo=vec2(0.); for(int i=0;i<5;i++){ vec2 a=WW[i],b=WW[i+1]-a,w=q.zy-a; float L=length(b); vec2 t=b/L; float s=dot(w,t),c=clamp(s,i==0?-14.:0.,L); vec2 o=w-t*c; float d=dot(o,o); if(d<bd){ bd=d; bt2=t; bo=o; so=w.y*t.x-w.x*t.y; al0=ad+s; } ad+=L; }
+   float r=sqrt(bd+q.x*q.x); vec3 ta=vec3(0.,bt2.y,bt2.x),ra=vec3(q.x,bo.y,bo.x); if(r<10.6&&dot(n,ra)<0.){ k=3; float an=atan(q.x,-so); g=vec3(abs(an)*9.2,al0*.62,r); ra/=max(r,.1); vec3 ti=cross(ta,ra); gx=vec2(dot(dX,ti),dot(dX,ta)*.62); gy=vec2(dot(dY,ti),dot(dY,ta)*.62); float mr=abs(fract(al0/21.+.5)-.5)*21.; worn=.10; deep=.15+.45*smoothstep(3.4,.4,mr); lie=n.y-1.30; ink=smoothstep(.34,.34-clamp(length(dX)+length(dY),.05,.3),mr); } }
   if(q.z>150.&&q.z<264.&&ax<40.&&q.y>6.8&&dp<-1.5){ k=5; lie=n.y-1.3; g=vec3(q.x+q.y,q.z,0.); gx=vec2(dX.x+dX.y,dX.z); gy=vec2(dY.x+dY.y,dY.z); }
   { float r=length(q.xz-vec2(-86.,222.)); if(r<28.5&&dp<-1.2){ k=5; g=vec3(r-q.y,atan(q.z-222.,q.x+86.)*20.,0.); gx=vec2(length(dX),length(dX)); gy=vec2(length(dY),length(dY)); worn=smoothstep(23.,25.,r)*.8; lie=smoothstep(8.,4.,q.y)*.6*step(r,23.)+n.y-1.5; } }
   if(q.x>140.){ if(abs(q.x-mix(232.,176.,clamp((q.z+235.)/415.,0.,1.)))<7.&&q.y>-14.&&length(vec2(q.x-mix(232.,176.,clamp((q.z+235.)/415.,0.,1.)),q.y+5.))<6.4){ k=8; g=vec3(q.y+q.x,q.z,0.); gx=vec2(dX.y+dX.x,dX.z); gy=vec2(dY.y+dY.x,dY.z); } if(abs(q.z-186.)<18.5&&abs(q.x-176.)<7.5&&q.y>-28.){ float e=length(q.yz-vec2(-10.,186.)); k=e<5.?11:5; if(abs(e-5.6)<.5)k=11; } }
@@ -123,7 +126,7 @@ export default {
   if(!inb&&q.x<-420.&&k==0&&n.y<.80&&q.y>-34.)k=9;
   if(cut>.35){ if(k==1||k==3||k==2){ k=10; deep=.2; } }
 `.replace('@HM@', '84').replaceAll('@HL@', '86').replaceAll('px0', '(length(dX)+length(dY))*.6') + MATTER + /* glsl */`
-  al=c1*mix(.62,1.,smoothstep(.05,.75,open)); s.rough=r1; cov=1.; s.normal=nn; s.metal=0.; n=vec3(0.,1.,0.); /* no water runs here */
+  al=c1*mix(.62,1.,smoothstep(.05,.75,open)); s.rough=max(r1,dull); cov=1.; s.normal=nn; s.metal=0.; n=vec3(0.,1.,0.); /* no water runs here */
  }
 `,
   eco: [],
