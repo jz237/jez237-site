@@ -22,16 +22,16 @@ for(int i=0;i<40;i++){if(t>tb||T<.03)break;vec3 p=o+rd*t;float d=heap(p);if(d>6.
  float e1=heap(p+uSunD*5.5),e2=heap(p+uSunD*14.),in1=max(-e1+.8,0.)*.42+max(-e2,0.)*.22+max(-d,0.)*.10,lt=exp(-in1*.62);
  float up=sat(p.y/uSize.y*.42+.55);vec3 c0=shade*(.20+.70*up*up)+sun*(.165*lt+.008)+sun*lt*T*(.16*pow(sd,4.)+1.15*pow(sd,36.));
  S+=T*a*c0;T*=1.-a;t+=st;}
-float al=1.-T;if(al<.004)discard;vec3 air=uRim*.9+uBelt*.12;float fg=1.-exp(-ta*.0011);c=vec4(mix(S,air*al,fg)*uTeat.w,al*uTeat.w);`;
+float k0=1.-.45*smoothstep(3.,-5.,heap(o));S*=k0;float al=(1.-T)*k0;if(al<.004)discard; /* whoever is inside it still sees the land, through haze */ vec3 air=uRim*.9+uBelt*.12;float fg=1.-exp(-ta*.0011);c=vec4(mix(S,air*al,fg)*uTeat.w,al*uTeat.w);`;
 let kit = null;
 export function cloudBody(G) {
   const gfx = G.gfx, U = G.open.passes?.U; if (!U || gfx.quality === 'low') return { set() { }, hide() { }, dispose() { } };
   if (!kit) { const v4 = () => ({ value: new THREE.Vector4() }), u = { uSize: v4(), uTeat: v4(), uMid: { value: new THREE.Vector3() } }; for (const k of ['uSunD', 'uSunC', 'uShade', 'uBelt', 'uRim', 'uBack', 'uAirK']) u[k] = U[k];
     kit = { u, mesh: new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), gfx.fxMaterial({ name: 'cloud-body', side: THREE.BackSide, depthTest: false, uniforms: u, uniformsGLSL: 'uniform vec4 uSize,uTeat,uAirK; uniform vec3 uMid,uSunD,uSunC,uShade,uBelt,uRim,uBack;', head: HEAD, fragment: FRAG })) }; kit.mesh.name = 'the caught cloud'; kit.mesh.renderOrder = -3; }
-  const { mesh, u } = kit; gfx.fScene.add(mesh); mesh.visible = false;
+  const { mesh, u } = kit; gfx.fScene.add(mesh); mesh.visible = false; let of = null;
   return {
     // o: { x, y, z, rx, rz, th }; tip: where the thread is tied, from its middle; k: how much of it is there
-    set(o, tip, k) { mesh.visible = k > .01; u.uMid.value.set(o.x, o.y, o.z); u.uSize.value.set(o.rx, o.th, o.rz, gfx.quality === 'medium' ? 0 : 1); u.uTeat.value.set(tip.x, tip.y, tip.z, k); mesh.position.copy(u.uMid.value); mesh.scale.set(o.rx * 1.6, o.th * 2.3, o.rz * 1.6); },
-    hide() { mesh.visible = false; }, dispose() { mesh.removeFromParent(); }
+    set(o, tip, k) { of = o; o.body = k; mesh.visible = k > .01; u.uMid.value.set(o.x, o.y, o.z); u.uSize.value.set(o.rx, o.th, o.rz, gfx.quality === 'medium' ? 0 : 1); u.uTeat.value.set(tip.x, tip.y, tip.z, k); mesh.position.copy(u.uMid.value); mesh.scale.set(o.rx * 1.6, o.th * 2.3, o.rz * 1.6); },
+    hide() { mesh.visible = false; if (of) of.body = 0; }, dispose() { mesh.removeFromParent(); if (of) of.body = 0; }
   };
 }

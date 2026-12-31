@@ -18,13 +18,15 @@ export function createDaylight(G) {
     truce(e) {
       if (e.friend) return false; if (rest.on || T.quiet > 0 || T.sweep > 0) return true; for (const b of blows) if (b.e === e) return false; const busy = fired < FIGHT; if (!T.step && !busy && e.d > ATFIRST) return true; if (busy && !e.T.open) return false; return T.peace > 0 || blows.length > (G.save.settings.difficulty > 1 ? 1 : 0);
     },
+    // The cards of the machines wait: not in the first look, and not in the five seconds after a bell, which belong to the bell
+    mute: () => out.look > 0 || T.sweep > SWEEP - 5,
     began(e) { if (e.friend || fired < FIGHT && !e.T.open) return; const b = { e, t: 0 }; blows.push(b); },
     load(l) {
       T.reset(); if (!l.land) return; level = l; rest.load(l); shadows.load(l); out.load(l); T.lit = was = T.sun(G.player.pos) > .5; T.k = T.lit ? 1 : 0; hook();
     },
     update(dt) {
       if (!level) return; hook(); if (dt <= 0) return; const P = G.player, C = G.enemies, D = G.director, now = T.sun(P.pos) > (T.lit ? .42 : .58);
-      if (now !== T.lit) { if ((turnT += dt) >= EDGE) { turnT = 0; T.lit = now; G.events.emit('daylight', { lit: now }); G.audio.play(now ? 'sun-in' : 'sun-out', { gain: .5 }); } } else turnT = 0; T.k = damp(T.k, T.lit ? 1 : 0, 9, dt); P.refuelSun = T.lit ? FILL : 0; P.mild = fired < FIGHT || D.phase !== 'chimes' && D.phase !== 'gate' ? 1 : MILD;
+      if (now !== T.lit) { if ((turnT += dt) >= EDGE) { turnT = 0; T.lit = now; G.events.emit('daylight', { lit: now }); G.audio.play(now ? 'sun-in' : 'sun-out', { gain: .5 }); } } else turnT = 0; T.k = damp(T.k, T.lit ? 1 : 0, 9, dt); P.refuelSun = T.lit ? FILL : 0; P.mild = out.look > 0 && fired > out.at ? 0 /* the first look costs nothing */ : fired < FIGHT || D.phase !== 'chimes' && D.phase !== 'gate' ? 1 : MILD;
       const n = D.stats ? D.stats.shots + D.stats.alts : 0; if (n > shots) { fired = 0; if (!T.lit) T.shown = SHOWN; } else fired += dt; shots = n; T.shown = Math.max(0, T.shown - dt); T.sweep = Math.max(0, T.sweep - dt); T.quiet = Math.max(0, T.quiet - dt); T.peace = Math.max(0, T.peace - dt * (fired < FIGHT ? 3 : 1));
       for (let i = blows.length - 1; i >= 0; i--) { const b = blows[i]; b.t += dt; if (b.e.alive && b.e.token && b.t < 8) continue; blows.splice(i, 1); T.peace = PEACE; }
       // Any shade is a place to breathe
@@ -37,9 +39,9 @@ export function createDaylight(G) {
     },
     get refuges() { return refugeN; }, near: (p, r) => near(p, r),
     bot() { return null; },
-    reset() { if (level) { rest.reset(); shadows.reset(); out.reset(); G.player.refuelSun = 0; G.player.mild = 1; const C = G.enemies; C.hidden = C.truce = C.began = null; } level = null; blows.length = 0; T.lit = false; T.k = T.shown = T.peace = T.sweep = T.quiet = T.step = 0; turnT = stillT = look = refugeT = refugeN = again = shadeT = shots = 0; fired = 99; }
+    reset() { if (level) { rest.reset(); shadows.reset(); out.reset(); G.player.refuelSun = 0; G.player.mild = 1; const C = G.enemies; C.hidden = C.truce = C.began = C.mute = null; } level = null; blows.length = 0; T.lit = false; T.k = T.shown = T.peace = T.sweep = T.quiet = T.step = 0; turnT = stillT = look = refugeT = refugeN = again = shadeT = shots = 0; fired = 99; }
   };
-  const hook = () => { const C = G.enemies; C.hidden = T.hidden; C.truce = T.truce; C.began = T.began; };
+  const hook = () => { const C = G.enemies; C.mute = T.mute; C.hidden = T.hidden; C.truce = T.truce; C.began = T.began; };
   // Whom does the sun shine on? A few each frame. It wakes whom it finds asleep
   function suns(C) { const L = C.list; awake = 0; for (const e of L) if (e.T.open && e.awake) awake++; for (let i = 0; i < 5 && L.length; i++) { const e = L[look++ % L.length], v = T.sun(e.pos), old = e.lit; e.lit = v; if (old !== undefined && old < .5 && v >= .5 && !e.awake && !T.quiet && !rest.on && !(e.T.open && awake >= AWAKE) && e.pos.distanceToSquared(G.player.pos) < 67600) C.wake(e); } }
   // The nearest place in the shade that one can fly to straight, and stand in
@@ -47,7 +49,7 @@ export function createDaylight(G) {
     const q = G.open.shadeNear?.(p, r); if (q !== undefined) return q; let best = null, bd = r; for (let i = 0; i < 90; i++) { const a = i * 2.39996, d = 10 + (r - 10) * i / 90, y = [0, -.35, .2][i % 3] * d; V.set(p.x + Math.cos(a) * d, p.y + y, p.z + Math.sin(a) * d); if (d > bd || G.world.sd(V.x, V.y, V.z) < 5 || T.sun(V) > .3 || !G.world.clear(p, V, 1.8)) continue; bd = d; best = W.copy(V); break; } return best;
   }
   function words(dt) {
-    if (T.lit && !was) { was = true; } if (T.lit) { shadeT = 0; for (const e of G.enemies.list) if (e.awake && e.see && e.lost === 0 && e.d > 20) { rest.tell('seen', 'In the sun you have a shadow, and what has a shadow is seen'); break; } } else if (was && (shadeT += dt) > 1.2) rest.tell('shade', 'Nobody knows you are here');
+    const W1 = G.words; if (!W1?.say) return; if (T.lit && !was) { was = true; } if (T.lit) { shadeT = 0; for (const e of G.enemies.list) if (e.awake && e.see && e.lost === 0 && e.d > 20) { W1.say('seen', { at: 1.5, while: () => T.lit }); break; } } else if (was && /^(chimes|gate)$/.test(G.director.phase) && (shadeT += dt) > 1.2 && G.open.skyAt(G.player.pos) > .5) W1.say('shade', { at: 1.5, while: () => !T.lit && /^(chimes|gate)$/.test(G.director.phase) && G.open.skyAt(G.player.pos) > .5 }); /* both only while it is so, and in the shade outside, not in the hall */
   }
   G.events.on('chime-singing', ({ left }) => { if (!level || G.level !== level) return; T.step = G.director.chimes.length - left; T.sweep = SWEEP; blows.length = 0; for (const e of G.enemies.list) if (e.token) G.enemies.rest(e); });
   G.events.on('first-place', () => { if (level && G.level === level) T.quiet = Math.max(T.quiet, 12); }); for (const k of ['comet', 'daybreak']) G.events.on(k, () => { if (level && !T.lit) T.shown = SHOWN; });

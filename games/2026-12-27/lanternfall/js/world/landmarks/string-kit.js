@@ -5,7 +5,7 @@ export const DUST = 0, SPRUCE = 1, BARE = 2, FLAME = 3, MAPLE = 4, EBONY = 5, PA
 //   ringsOf(f, box, step)   the outlines of a shape given as f(u, v), above 0 inside: closed rows of points, evenly spaced, with the way out
 //   edge(cut, ring, top, o) the edge of a board along such a ring: see string-edge.js
 //   counted(name, aim, fn)     a build function that counts what it has made and says so in test mode
-import * as THREE from '../../../vendor/three.module.min.js'; import { MATTER } from '../deep/string.js'; import * as M from '../land/string-map.js';
+import * as THREE from '../../../vendor/three.module.min.js'; import { MATTER, ENDS } from '../deep/string.js'; import * as M from '../land/string-map.js';
 export { THREE, M }; export const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), TAU = Math.PI * 2, clamp = M.clamp, lerp = M.lerp, smooth = M.smooth;
 export const hash = (i, j = 0) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };
 export const top = (x, z) => M.wood(x, z); // the upper face of the plate
@@ -18,7 +18,7 @@ export class Cut {
   v(p, n, g, k) { this.p.push(p[0], p[1], p[2]); this.n.push(n.x, n.y, n.z); this.g.push(g[0], g[1], g[2], g[3] ?? 99); this.k.push(...k); return this.p.length / 3 - 1; }
   // the grain of the plate runs from the tail to the neck
   static grain(p, n) { return [p[0] - Math.sign(p[0]) * p[1], p[2], p[1]]; }
-  tri(a, b, c, k, g = Cut.grain) { const n = C.crossVectors(A.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]), B.set(c[0] - a[0], c[1] - a[1], c[2] - a[2])); if (n.lengthSq() < 1e-10) return this; n.normalize(); const i = [a, b, c].map(p => this.v(p, n, p.g || g(p, n), kind(p.k || k))); this.i.push(...i); return this; }
+  tri(a, b, c, k, g = Cut.grain) { const n = C.crossVectors(A.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]), B.set(c[0] - a[0], c[1] - a[1], c[2] - a[2])); if (n.lengthSq() < 1e-10) return this; n.normalize(); const i = [a, b, c].map(p => this.v(p, p.soft || n, p.g || g(p, n), kind(p.k || k))); this.i.push(...i); return this; }
   quad(a, b, c, d, k, g) { return this.tri(a, b, c, k, g).tri(a, c, d, k, g); }
   // rows of points, one like the other, joined into a smooth skin. loop: the end of each row meets its beginning. A point may carry its own g, k and n (the way it faces)
   strip(rows, k, { loop = false, flip = false, g = Cut.grain } = {}) {
@@ -41,12 +41,14 @@ const kind = k => typeof k === 'number' ? [k, 0, .2, NONE] : [k[0], k[1] ?? 0, k
 const TRI = /* glsl */`uniform mediump sampler2DArray tMatA,tMatB;`, HEAD = /* glsl */`void tri(vec3 p,vec3 w,float k,float sc,out vec4 A,out vec3 N,out float R){p*=sc;vec4 ax=texture(tMatA,vec3(p.zy,k)),ay=texture(tMatA,vec3(p.xz,k)),az=texture(tMatA,vec3(p.xy,k)),bx=texture(tMatB,vec3(p.zy,k)),by=texture(tMatB,vec3(p.xz,k)),bz=texture(tMatB,vec3(p.xy,k));vec3 q=w*(vec3(ax.r,ay.r,az.r)+.25);q=pow(q,vec3(2.));q/=q.x+q.y+q.z+1e-5;A=ax*q.x+ay*q.y+az*q.z;vec2 tx=bx.xy*2.-1.,ty=by.xy*2.-1.,tz=bz.xy*2.-1.;N=vec3(0.,tx.y,tx.x)*q.x+vec3(ty.x,0.,ty.y)*q.y+vec3(tz.x,tz.y,0.)*q.z;R=dot(vec3(bx.z,by.z,bz.z),q);}`;
 // more: { key, vertex, surface, uniforms, uniformsGLSL }: something of its own on top, as in render/materials.js
 export const wood = (K, more = {}) => K.mat('wood' + (more.key || ''), () => { const U = K.gfx.terrainMaterial.uniforms, m = K.gfx.gMaterial({ name: 'string-wood' + (more.key || ''), side: more.side ?? THREE.FrontSide, attributes: 'in vec4 aG,aK;' + (more.attributes || ''), varyings: 'vec4 vG; vec4 vK' + (more.varyings ? ';' + more.varyings : ''), uniformsGLSL: TRI + (more.uniformsGLSL || ''), uniforms: more.uniforms, vertex: 'vG=aG;vK=aK;' + (more.vertex || ''), head: HEAD + (more.head || ''), surface: /* glsl */`
-vec3 n=s.normal,p=vPos,w=pow(abs(n),vec3(5.));w/=w.x+w.y+w.z;int k=int(vK.x+.5);vec3 g=vG.xyz,dX=dFdx(p),dY=dFdy(p);vec2 gx=dFdx(vG.xy),gy=dFdy(vG.xy);float worn=vK.y,deep=vK.z,lie=vK.w<-5.?-1.:n.y+vK.w,open=1.,cut=0.,glit=0.,far=smoothstep(60.,10.,vDepth),big=vfbm(p*.045),mid=vnoise(p*.21);
+vec3 n=s.normal,p=vPos,w=pow(abs(n),vec3(5.));w/=w.x+w.y+w.z;int k=int(vK.x+.5);vec3 g=vG.xyz,dX=dFdx(p),dY=dFdy(p);vec2 gx=dFdx(vG.xy),gy=dFdy(vG.xy);vec2 ac=vec2(0.);const float ef=-1.;if(k==4){float E4=dot(dX,dX),F4=dot(dX,dY),G4=dot(dY,dY),zx=dFdx(vG.z),zy=dFdy(vG.z),m4=smoothstep(.30,.70,(G4*zx*zx-2.*F4*zx*zy+E4*zy*zy)/max(E4*G4-F4*F4,1e-14)); /* on the narrow faces of a thick board, the arches of the bridge, the years are seen edge on: they run along the board and not in steps across it */ ac=g.xz;g.x=mix(g.x,(g.x-.6*g.z)*.10+g.z*1.35+9.,m4);gx.x=mix(gx.x,(gx.x-.6*zx)*.10+zx*1.35,m4);gy.x=mix(gy.x,(gy.x-.6*zy)*.10+zy*1.35,m4);}float worn=vK.y,deep=vK.z,lie=vK.w<-5.?-1.:n.y+vK.w,open=1.,cut=0.,glit=0.,far=smoothstep(60.,10.,vDepth),big=vfbm(p*.045),mid=vnoise(p*.21);
 vec4 A,M;vec3 N,MN;float R,MR;tri(p,w,5.,.021,M,MN,MR);tri(p,w,5.,.085,A,N,R);
 float ew=max(.05,(length(dX)+length(dY))*.6),ink=vG.w>90.?0.:smoothstep(.27,.27-min(ew*2.,.25),abs(abs(vG.w-6.2)-.80));
 ${more.before || ''}{${MATTER}
 s.albedo=c1;s.rough=clamp(r1,.05,1.);s.normal=nn;}
-${more.surface || ''}` }); m.uniforms.tMatA = U.tMatA; m.uniforms.tMatB = U.tMatB; return m; });
+${more.surface || ''}
+{vec3 c1=s.albedo,nn=s.normal;float r1=s.rough;${ENDS}
+s.albedo=c1;s.rough=clamp(r1,.05,1.);s.normal=nn;}` }); m.uniforms.tMatA = U.tMatA; m.uniforms.tMatB = U.tMatB; return m; });
 // Adds a mesh whose points are places of the world
 export const put = (K, geo, mat, opt) => { const m = new THREE.Mesh(geo, mat); m.position.copy(K.at).negate(); return K.add(m, opt); };
 // It throws a shadow of its own (what stands in the volume does so already). capsules [[ax, ay, az, bx, by, bz, ra, rb], ...] in metres of the world: then the rule knows it too (G.open.sunAt)

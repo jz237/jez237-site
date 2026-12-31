@@ -5,7 +5,7 @@ import { clamp, damp, lerp, smooth } from '../core/noise.js';
 const vec = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), V = vec(), W = vec(), N = vec(), A = vec(), B = vec(), D = vec(), H = vec(), T0 = vec(), X = vec(), Y = vec(), Z = vec(), Q = new THREE.Quaternion(), M4 = new THREE.Matrix4(), UP = vec(0, 1, 0), TAU = Math.PI * 2;
 const HOT = new THREE.Color(1, .42, .16), GOLD = new THREE.Color(1, .78, .40), WHITE = new THREE.Color(1, .95, .86);
 const go = (e, s) => { e.state = s; e.t = 0; e.n = 0; };
-const once = new Set(), teach = (C, id, text, sub) => { if (once.has(id) || C.G.demo || C.G.state !== 'play') return; once.add(id); C.G.events.emit('toast', { text, sub, tone: 'info', time: 5 }); };
+const once = new Set(), teach = (C, id, text, sub) => { if (once.has(id) || C.G.demo || C.G.state !== 'play' || C.mute?.()) return; once.add(id); C.G.events.emit('toast', { text, sub, tone: 'info', time: 5 }); };
 const lost = (C, o) => { o.alive = false; const i = C.G.targets.indexOf(o); if (i >= 0) C.G.targets.splice(i, 1); };
 const calm = C => !!C.G.save.settings.reducedFlash, cruise = C => C.G.pace?.cruise ?? 1;
 

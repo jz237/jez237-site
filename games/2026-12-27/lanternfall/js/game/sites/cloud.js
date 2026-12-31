@@ -1,6 +1,6 @@
 // THE CAUGHT CLOUD (third chime). A cloud hangs before the sun, tied by a thread to one of the great pegs, and under it the bell stands in the shade and is cold. Fly through the loop and the thread is yours: sixty metres of it, and at the other end something as large as a house that would rather stay. It comes, slowly, and drags its shadow over the wood after it. When the bell has stood in the evening light for three seconds the thread lets go by itself.
 // It may be pulled wherever one likes, over the relays of the sun too; whoever wants to be rid of it boosts until the thread slips off, and it stays where it is left.
-// The slow help: after forty seconds the wind lifts the loop off its peg and moves the cloud on, two metres in a second, after eighty five.
+// The slow help (slower until the pilot has been at the thread): after forty seconds the wind lifts the loop off its peg and moves the cloud on, two metres in a second, after eighty five.
 // The cloud is G.open.clouds[0] = { x, z, rx, rz, y, th, hold }: hold > 0 and it stays where it is put. What it shades, picture and rule know from there.
 import * as THREE from '../../../vendor/three.module.min.js';
 import { clamp, damp, lerp, smooth } from '../../core/noise.js';
@@ -12,7 +12,7 @@ const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), LOOP = [-14, 38,
 export function createCloud(G, D, c, i) {
   const K = siteKit(G), P = G.player, sun = bellSun(G, c), line = edgeLine(G), rope = cord(G), heap = cloudBody(G), kk = G.weapons.kit, A = v3(), B = v3(), T = v3(), S = v3(), plan = { goal: null, look: null, target: null, hold: false }; K.warm();
   const cl = { x: HOME[0], z: HOME[2], y: 60, vx: 0, vz: 0, rx: 38, rz: 34, th: 12 }, loop = v3(...LOOP), belly = v3(), face = v3(1, 0, .2).normalize(), goal = v3(), side = v3(0, 0, 1), tip = v3(0, -16, 0);
-  let st = 'tied', time = 0, near = 0, said = false, warm = 0, pull = 0, tear = 0, gone = false, sung = false, song = null, took = 0, sag = 3, flash = 0, there = 1;
+  let st = 'tied', time = 0, near = 0, tried = false, warm = 0, pull = 0, tear = 0, gone = false, sung = false, song = null, took = 0, sag = 3, flash = 0, there = 1;
   const height = () => HOME[1] + 80 * Math.tan(Math.max(G.open.hour, 2) * RAD);
   // The cloud is ours: said in every frame. No other may stand before the sun here meanwhile
   function hold(dt) {
@@ -65,10 +65,10 @@ export function createCloud(G, D, c, i) {
       if (warm > .2 && st !== 'tow') return c.pos; if (st !== 'tow') return goal.copy(loop).setY(loop.y - (st === 'tied' ? 2 : 3)); // a good way to pull it: a rope's length before the cloud, always
       return lead(goal);
     },
-    text() { return 'Take the cloud by its thread and pull it off the bell'; }, hit() { return 'absorb'; },
+    text() { return st === 'tow' ? 'Now pull the cloud away from the bell' : warm > .2 ? 'Let the sun lie on the bell' : 'Take the cloud by its thread and pull it off the bell'; }, hit() { return 'absorb'; },
     bot() { plan.goal = site.goal(); plan.look = st === 'tow' ? plan.goal : loop; plan.hold = st !== 'tow'; return plan; },
     update(dt) {
-      if (dt <= 0) return; const d = P.pos.distanceTo(c.pos), here = d < 120 || st === 'tow'; near = damp(near, here ? 1 : 0, 2.5, dt); if (near < .02) near = 0; if (here) time += dt; if (here && !said) { said = true; G.words?.say?.('cloud', { while: () => !took }); }
+      if (dt <= 0) return; const d = P.pos.distanceTo(c.pos), here = d < 120 || st === 'tow'; near = damp(near, here ? 1 : 0, 2.5, dt); if (near < .02) near = 0; tried ||= took > 0 || P.pos.distanceTo(loop) < 18; if (here) time += dt * (tried ? 1 : .6); if (here && !took && G.open.skyAt(P.pos) > .5) G.words?.say?.('cloud', { while: () => !took && P.pos.distanceTo(c.pos) < 120 && G.open.skyAt(P.pos) > .5 });
       const wide = REACH + (G.input.touch?.active ? 1.5 : 0); if (st !== 'tow' && P.alive) { A.copy(loop).setY(loop.y - 3.1); if (A.distanceTo(P.pos) < wide && warm < .3) take(); }
       if (st === 'tow') tow(dt); else { pull = damp(pull, st === 'tied' && time > HELP[0] - 6 ? .5 : 0, 2, dt); if (st === 'tied') { loop.set(...LOOP); sag = damp(sag, 3, 2, dt); } } wind(dt); drift(dt); hold(dt); if (st === 'loose') hang(dt); const was = sun.part; sun.update();
       if (sun.part >= PART) { warm = Math.min(HOLD, warm + dt); sun.thaw(dt, warm / HOLD); } else warm = Math.max(0, warm - dt * .5); if (was < PART && sun.part >= PART) G.audio.play('sun-in', { pos: c.pos, gain: .7 }); state(); show(dt); if (warm >= HOLD) sing();

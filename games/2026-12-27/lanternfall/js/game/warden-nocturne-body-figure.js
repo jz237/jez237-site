@@ -67,7 +67,7 @@ else{ if(pt>2.5){vec3 d=uLag*t*t*1.6;float f=uClock*(2.+fract(aK.w)*2.)+aK.w*7.;
  pos.xy*=thin;pos.yz=rt(pos.yz,-uHead.z);nrm.yz=rt(nrm.yz,-uHead.z);}
 if(pt>9.5)pos.xy=mix(vec2(0.,-3.),pos.xy,mix(.35,1.,thin));`,
   surface: /* glsl */`
-if(thinned(vDepth,vK.z>1.5&&vK.z<2.5?1.:0.,gl_FragCoord.xy))discard;float kd=vK.z,id=vK.w;vec3 n=s.normal;if(dot(n,V)<0.)n=-n;s.normal=n;s.sss=.35;float vis=uSunV[0];
+if(thinned(vDepth,vK.z>1.5&&vK.z<2.5?4.:vK.x>9.5?7.:5.,gl_FragCoord.xy))discard;float kd=vK.z,id=vK.w;vec3 n=s.normal;if(dot(n,V)<0.)n=-n;s.normal=n;s.sss=.35;float vis=uSunV[0];
 if(kd<.5){vec4 c=paper(id*3.+1.,vUv*vec2(1.,1.),.16+.25*h11(id*3.3),0.);float f=vnoise(vObj*vec3(3.,3.,vK.x>1.5?90.:3.));c.rgb*=.80+.25*f;s.albedo=c.rgb;s.rough=.88;s.emissive+=through(vPos,n,V,c,2.4,vis);}
 else if(kd<1.5){float fr=vnoise(vec3(vUv.y*9.,vUv.x*1.6,id)),e=vK.x>2.5?vK.y:.4;if(vK.x>2.5&&e>.70+.34*fr)discard;float ink=printed(id,vec2(vUv.x+mod(id,7.),(vUv.y-.5)*1.1+mod(id*1.7,5.)-2.5)).r*.9;vec3 c0=mix(TEAC*.55,CREAM,smoothstep(.0,.62,e+.25*(fr-.5)+.22*(h11(id)-.5)));c0*=.84+.2*fr;vec4 c=vec4(mix(c0,INKC,ink),ink);s.albedo=c.rgb;s.rough=.93;s.sss=.5;s.emissive+=through(vPos,n,V,c,1.3,vis);}
 else if(kd<2.5){vec3 r=reflect(-V,n);s.albedo=vec3(.010,.011,.020);s.rough=.07;float g=smoothstep(.86,.97,dot(r,normalize(vec3(.3,.9,.2))));s.emissive+=vec3(.55,.62,.85)*g*.10+uSunK*.02*g+vec3(1.,.55,.16)*uLitP.w*.22*pow(sat(dot(r,normalize(uLitP.xyz-vPos))),12.);}

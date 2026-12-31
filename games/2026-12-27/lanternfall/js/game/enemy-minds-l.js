@@ -8,7 +8,7 @@
 import * as THREE from '../../vendor/three.module.min.js';
 import { clamp, damp, lerp, smooth } from '../core/noise.js';
 import { STAND, NECK, MIRROR, RIM, LEAVES } from './enemy-models-l.js';
-import { marks, PATCH, SCORCH, LID } from './enemy-minds-m-marks.js';
+import { marks, PATCH, SCORCH, LID } from './enemy-minds-m-marks.js'; import { CHOIR } from '../ui/lore.js';
 const v3 = () => new THREE.Vector3(), V = v3(), W = v3(), N = v3(), H = v3(), O = v3(), S = v3(), X = v3(), Y = v3(), Z = v3(), Q = new THREE.Quaternion(), QI = new THREE.Quaternion(), M4 = new THREE.Matrix4(), UP = new THREE.Vector3(0, 1, 0), DOWN = new THREE.Vector3(0, -1, 0), TAU = Math.PI * 2;
 const HOT = new THREE.Color(1, .84, .55), COAL = new THREE.Color(1, .22, .10), PALE = [.60, .54, .47], go = (e, s) => { e.state = s; e.t = 0; e.n = 0; };
 const SEES = [1.6, 1.2, 1], BURN = 2.2, SHUT = 3, DOSE = [1.27, 1, .8] /* the hull's own measure (.55, 1, 1.5) makes .7, 1 and 1.2 of it */, HARM = 4, WIDTH = 6, REACH = 200, OTHERS = 12, WAYS = [[1, 0], [.75, 0], [1.35, 0], [1, .25], [1, -.25], [1.7, 0]], STAR = 6.2, TIRED = 40, VEIL = 12, ROAM = 9, STEP = 10.5, SINGE = .5;
@@ -24,6 +24,10 @@ const strip = (e, C) => { if (e.shells) for (const t of e.shells) pull(C.G, t); 
 const worn = (C, b, d) => { const n = b.type.replace('-far', ''), D = LOW[C.G.gfx.quality] ?? 42; b.type = d > (b.type === n ? D : D * .9) ? n + '-far' : n; C.art.body(b); };
 // Whose turn is it? One that has struck more often than another kind that is awake and ready lets that one go first, for six seconds at most
 function turn(e, C, dt) { if (C.G.twists.current?.out?.busy && !e.friend && !e.lured) return false; /* a scene of the first minutes is being shown */ const N = C.turns ||= {}; let less = false; for (const o of C.list) if (o !== e && o.awake && o.type !== e.type && (o.type === 'heliotrope' || o.type === 'fermata') && (N[o.type] || 0) < (N[e.type] || 0) && o.state === 'hunt' && o.d < 200) { less = true; break; } e.polite = less ? (e.polite || 0) + dt : 0; return !less || e.polite > 6; }
+// Whoever has been struck twice by one of the three is told what helps against it, once: its line in the songbook
+export function stung(C, e) {
+  const G = C.G, n = C.stung ||= {}, id = e.type; if (e.friend || e.lured || G.demo || (n[id] = (n[id] || 0) + 1) < 2) return; const [text, sub] = CHOIR[id] || []; G.words?.say?.('sting-' + id, { text, sub, at: 2.5, late: true, while: () => G.player.alive && /^(chimes|gate)$/.test(G.director.phase) });
+}
 const struck1 = (e, C) => { (C.turns ||= {})[e.type] = (C.turns[e.type] || 0) + 1; e.polite = 0; };
 // Pieces that come off when one dies, and fall by themselves
 const loose = (C, b, v, sp, ax) => { b.vel.copy(v); b.sp = sp; b.ax.copy(ax).normalize(); b.t = 0; (C.shed ||= []).push(b); };
@@ -41,7 +45,7 @@ export const TYPES = {
     pose(e, C, dt) { flower(e, C, dt); },
     glow(e, C, dt, far) { const G = C.G, k = e.hot, f = e.a.form; if (far < 130) G.gfx.addLight(W.copy(e.pos).addScaledVector(UP, -1.4), e.col, (9 + 40 * k + 14 * e.a.flash) * f, 14); if (far > 16) C.art.glint(e.pos, 1.7, e.col, (.35 + .7 * k) * f, 0, 0, 1.2, e.seed); return true; },
     kill(e, C) {
-      strip(e, C); C.snd('helio-shut', e, .9, .7); for (const b of e.leaves) { V.copy(b.pos).sub(e.eye).normalize(); loose(C, b, H.copy(V).multiplyScalar(4 + 5 * C.rnd()).addScaledVector(UP, 4 + 4 * C.rnd()), 2 + 4 * C.rnd(), W.set(C.rnd() - .5, C.rnd() - .5, C.rnd() - .5)); } e.leaves.length = 0; if (C.helio) C.helio.moved = true;
+      strip(e, C); if (e.cloud) { e.cloud.hold = 0; e.cloud = null; } /* the cloud it was given goes on its way */ C.snd('helio-shut', e, .9, .7); for (const b of e.leaves) { V.copy(b.pos).sub(e.eye).normalize(); loose(C, b, H.copy(V).multiplyScalar(4 + 5 * C.rnd()).addScaledVector(UP, 4 + 4 * C.rnd()), 2 + 4 * C.rnd(), W.set(C.rnd() - .5, C.rnd() - .5, C.rnd() - .5)); } e.leaves.length = 0; if (C.helio) C.helio.moved = true;
     }
   },
   'heliotrope-leaf': { size: 1, r: 1, hp: 1, score: 0, cost: 99, part: true, color: [1, .52, .16], cap: 84 },
@@ -100,7 +104,7 @@ export const MINDS = {
       const T = SEES[C.diff]; e.charge = clamp(e.t / T); e.hot = .25 * e.charge; if (!e.see || C.truce?.(e)) { if (e.lost > .25 || C.truce?.(e)) { shut(e, C); return; } } wander(e, C, dt, .8); shine(e, C, dt, .10 + .35 * e.charge * e.charge); if (e.t > T) { go(e, 'act'); e.tick = 0; }
     } else if (e.state === 'act') {
       e.open = 1; e.hot = 1; if (e.see) wander(e, C, dt, 1); shine(e, C, dt, 1); scorch(e, C); e.fired += dt; const over = C.truce?.(e);
-      if ((e.tick -= dt) <= 0) { e.tick = .2; if (e.under && P.alive && !over) { P.hurt(HARM * DOSE[C.diff] * .2 * e.dmg * (e.lured ? 3 : 1), e.beam0, 'heliotrope', true); G.fx.sparks(W.copy(P.pos).addScaledVector(P.fwd, 1.8).addScaledVector(UP, -.8), UP, 2, { color: HOT, speed: 4, spread: 1, life: .4, size: .03 }); } others(e, C); }
+      if ((e.tick -= dt) <= 0) { e.tick = .2; if (e.under && P.alive && !over) { e.burnt = true; P.hurt(HARM * DOSE[C.diff] * .2 * e.dmg * (e.lured ? 3 : 1), e.beam0, 'heliotrope', true); G.fx.sparks(W.copy(P.pos).addScaledVector(P.fwd, 1.8).addScaledVector(UP, -.8), UP, 2, { color: HOT, speed: 4, spread: 1, life: .4, size: .03 }); } others(e, C); }
       if (e.t > BURN || over || !e.see && e.t > .4) shut(e, C);
     } else { hush(e); if (e.t > 1.2) go(e, 'hunt'); }
   },
@@ -134,7 +138,7 @@ function roam(e, C, dt) {
 }
 // The patch goes after the ship, but a ship in flight is faster
 function wander(e, C, dt, k) { const P = C.P, v = Math.min(14, .10 * e.d) * cruise(C) * k; V.subVectors(P.pos, e.spot); const d = V.length(); if (d > .01) e.spot.addScaledVector(V, Math.min(1, v * dt / d)); }
-function shut(e, C) { e.under = false; e.roamT = 4 + 3 * C.rnd(); C.rest(e); e.cool = Math.max(e.cool, SHUT); hush(e); C.snd('helio-shut', e, 1); }
+function shut(e, C) { e.under = false; if (e.burnt) { e.burnt = false; stung(C, e); } e.roamT = 4 + 3 * C.rnd(); C.rest(e); e.cool = Math.max(e.cool, SHUT); hush(e); C.snd('helio-shut', e, 1); }
 // Whatever flies through the beam burns, and other machines three times as hard as a hull
 function others(e, C) { for (let i = C.list.length - 1; i >= 0; i--) { const o = C.list[i]; if (!o || o === e || o.ghost || o.T.stands || o.fixed) continue; const t = W.subVectors(o.pos, e.beam0).dot(e.dirB); if (t < 0 || t > e.far || W.copy(e.beam0).addScaledVector(e.dirB, t).distanceToSquared(o.pos) > 27) continue; o.hit(OTHERS * .2, W, e.dirB, 'heliotrope'); if (C.rnd() < .5) C.G.fx.smoke(o.pos, UP, 1.1, 1.1, [.2, .17, .15]); } }
 // ---------------------------------------------------------------- the held note
@@ -148,7 +152,7 @@ function bow(e, C, dt) {
   if (e.out) { TH.sag = e.fell ? .8 : 0; TH.sway = e.fell ? .25 : .05; TH.seed = e.seed; C.art.thread(b.pos, W.copy(e.pos).addScaledVector(UP, 2.1), .10, COAL, 1.1, 0, TH); if (!e.fell) G.shadows?.cast('disc', e.pos, 1.5, 0, .95, 0, .3); } if (awake && !e.lured) G.shadows?.cast('arc', W.copy(b.pos).addScaledVector(Y, 3), 11.5, 0, .88 * a.form, 0, .4);
 }
 function land(e, C) {
-  const G = C.G, P = C.P, d = P.pos.distanceTo(e.pos), hit = d < BLAST && P.alive && !e.first && !C.truce?.(e); if (hit) { P.hurt(BLOW * e.dmg * (e.lured ? 3 : 1), e.pos, 'fermata'); P.vel?.addScaledVector(V.subVectors(P.pos, e.pos).normalize(), 12); e.missed = 0; } else e.missed++;
+  const G = C.G, P = C.P, d = P.pos.distanceTo(e.pos), hit = d < BLAST && P.alive && !e.first && !C.truce?.(e); if (hit) { P.hurt(BLOW * e.dmg * (e.lured ? 3 : 1), e.pos, 'fermata'); stung(C, e); P.vel?.addScaledVector(V.subVectors(P.pos, e.pos).normalize(), 12); e.missed = 0; } else e.missed++;
   G.fx.ring(e.pos, e.down, e.col, 9, .6); G.fx.sparks(e.pos, UP, 16, { color: e.col, speed: 12, spread: 1, life: .7, size: .06 }); G.fx.flash(e.pos, e.col, 90, 18, .3); C.snd('armor', e, .9, .42); G.world.normal(e.pos, N); if (G.world.sd(e.pos.x, e.pos.y, e.pos.z) < 6) G.fx.dust(W.copy(e.pos).addScaledVector(N, -2), N, 4, 1, 6, PALE); if (d < 30) P.shake?.(.3 * (1 - d / 30));
 }
 // ---------------------------------------------------------------- shade, scorched ground, clouds, what falls

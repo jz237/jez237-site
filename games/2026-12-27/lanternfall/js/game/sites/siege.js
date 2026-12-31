@@ -6,8 +6,8 @@ const V = new THREE.Vector3(), W = new THREE.Vector3(), N = new THREE.Vector3(),
 export const R = 8.2; const LONG = 32; // metres, and seconds of holding
 export function createSiege(G, D, c, i, { rnd, threat }) {
   const K = siteKit(G), P = G.player, pos = c.pos.clone(), hue = new THREE.Color(...(i % 2 ? G.level.palette.glow2 : G.level.palette.glow)); K.warm();
-  // On the hardest setting the book's own song is kinder than the others: smaller crowds, 27 s, and it mends the hull a little. Flown twenty times by the autopilot: six deaths. With crowd .52 and only the 15 a page it was five
-  const O = G.level.chimes[i]?.opts || {}, kind = O.ring === 'pages' && G.save.settings.difficulty === 2, HOLD = kind ? 27 : LONG, few = kind ? .3 : O.crowd ?? 1, crowd = threat * few * (G.save.settings.difficulty === 2 ? .75 : 1); // the pilot cannot leave the song: on the hardest setting its crowds are no larger than on the middle one
+  // The book's own song is kinder than the others: smaller crowds, 27 s, and it mends the hull a little. Flown twenty times by the autopilot on the hardest setting: six deaths. With crowd .52 and only the 15 a page it was five
+  const O = G.level.chimes[i]?.opts || {}, kind = O.ring === 'pages', HOLD = kind ? 27 : LONG, few = kind ? [.45, .45, .3][G.save.settings.difficulty] ?? .45 : O.crowd ?? 1, crowd = threat * few * (G.save.settings.difficulty === 2 ? .75 : 1); // the pilot cannot leave the song: on the hardest setting its crowds are no larger than on the middle one
   let prog = 0, size = 0, on = false, inside = 0, was = false, pulseT = 9, thirds = 0, track = [], leg = 0, legT = 0, wait = 0, dir = 1, loop = null, told = 0, outT = 0, spin = 0, moteT = 0, strength = 0;
   // A slow way round the chime through open air: roomy points, each in plain view of the last, never through the chime itself
   const past = (a, b) => { W.subVectors(b, a); const t = clamp(V.subVectors(c.pos, a).dot(W) / Math.max(W.lengthSq(), .01)); return V.copy(a).addScaledVector(W, t).distanceTo(c.pos); };

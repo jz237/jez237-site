@@ -57,7 +57,7 @@ export class World {
   look(eye) { const S = this.sight; if (!S) return; if (this.land) this.thin(eye); const was = S.at; S.look(eye); if (S.at === was && !S.all && this.chunkN === this.chunks.size) return; this.chunkN = this.chunks.size; for (const c of this.chunks.values()) { c.seen = S.chunk(...c.cell); if (!this.land) c.visible = c.seen; } }
   // Open ground: chunks far off are drawn from their short list, and where a whole block of 2 x 2 columns is far off, as one piece, in two steps: its corners drawn together in cells of 2, and further off in cells of 4. The distances of coming and going lie apart, so that none flickers
   thin(eye) {
-    const near = this.gfx.quality === 'low' ? 78 : this.gfx.quality === 'medium' ? 100 : 190, B = this.blocks ||= new Map(); for (const b of B.values()) { b.far = true; b.seen = false; b.d = 1e9; }
+    const near = this.gfx.quality === 'low' ? 56 : this.gfx.quality === 'medium' ? 100 : 190, B = this.blocks ||= new Map(); for (const b of B.values()) { b.far = true; b.seen = false; b.d = 1e9; }
     for (const c of this.chunks.values()) {
       const g = c.geometry, n = g.index.count, s = g.boundingSphere, d = Math.hypot(s.center.x - eye.x, s.center.y - eye.y, s.center.z - eye.z) - 38, far = d > (c.far ? near - 14 : near); if (far !== c.far) { c.far = far; if (c.full < n) g.setDrawRange(far ? c.full : 0, far ? n - c.full : c.full); }
       let b = c.block; if (!b) { const x = c.cell[0] >> 1, z = c.cell[2] >> 1, k = x + ',' + z; b = B.get(k); if (!b) B.set(k, b = { x, z, list: new Set(), mesh: [null, null], stale: [true, true], step: 0, far: true, seen: false, d: 1e9 }); c.block = b; b.list.add(c); } if (!far) b.far = false; if (d < b.d) b.d = d; if (c.seen !== false) b.seen = true;

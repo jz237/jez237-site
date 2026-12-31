@@ -4,7 +4,7 @@
 import { THREE, V, TAU, clamp, lerp, hash, put, counted, offer, Cut } from './string-kit.js'; import { DRUMS } from '../land/string.js';
 const COPPER = 0, HOOP = 1, SKIN = 2, GILT = 3, STRING = 4, TIN = 5, MOUTH = 6, BOARD = 7, ROOF = 8, PANE = 9, BLACK = 10, around = (deg, r) => [Math.cos(deg * Math.PI / 180) * r, Math.sin(deg * Math.PI / 180) * r];
 const SURF = /* glsl */`
-int k=int(vK.x+.5),id=int(vK.z+.5);vec3 n=s.normal,rd=normalize(vPos-uEye),L=uSunD;float u=vG.x,v=vG.y,day=1.-uAirK.z,ans=id<3?uAnsA[id]:uAnsB[id-3],sd=max(dot(rd,L),0.),m=vfbm(vPos*.035),f=vnoise(vPos*.16),rim=pow(1.-abs(dot(n,rd)),3.);vec3 e=vec3(0.),h=normalize(L-rd);float spec=pow(max(dot(n,h),0.),24.);
+int k=int(vK.x+.5),id=int(vK.z+.5);vec3 n=s.normal,rd=normalize(vPos-uEye),L=uSunD;float u=vG.x,v=vG.y,day=1.-uAirK.z,ans=id<3?uAnsA[max(id,0)]:uAnsB[min(id-3,2)],sd=max(dot(rd,L),0.),m=vfbm(vPos*.035),f=vnoise(vPos*.16),rim=pow(1.-abs(dot(n,rd)),3.);vec3 e=vec3(0.),h=normalize(L-rd);float spec=pow(max(dot(n,h),0.),24.);
 vec3 fire=uRimS*.55+uSunC*.05;
 if(k==0){ // beaten copper, green where the rain runs down from the lugs
  float run=smoothstep(.45,.8,vnoise(vec3(u*.10,v*.012,2.))+.25*m-.2*v/120.);s.albedo=mix(vec3(.62,.27,.13),vec3(.20,.36,.30),run*.75)*(.65+.6*f);s.rough=.45;float dent=vnoise(vec3(u*.22,v*.22,7.));e+=fire*rim*(.35+.5*dent)*smoothstep(-.9,.2,dot(n,vec3(L.x,0.,L.z))+.35);e+=uBelt*.10*(.4+.6*n.y);e+=uSunC*vec3(1.,.6,.3)*spec*.04*day;}

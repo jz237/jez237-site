@@ -11,7 +11,7 @@ export const MATTER = /* glsl */`
  if(isWood){
   float w1=vnoise(vec3(g.x*.052,g.y*.0065,g.z*.05)+3.);
   // the years of the tree: each its own width and its own darkness, soft on one side and sharp on the other. Past two hundred metres there is only their mean
-  float fr=k==10?1.5:k==4?1.35:1.05,ph=g.x*fr+(k==10?1.7:6.4)*w1,fw=fr*1.25*(abs(gx.x)+abs(gy.x)),f=fract(ph),yr=h11(floor(ph)+.5),line=smoothstep(.35,.90,f)*(1.-smoothstep(.93,.93+max(.07,fw),f))*(.16+.84*yr*yr*yr);
+  float fr=k==10?1.7:k==4?1.35:1.05,ph=g.x*fr+(k==10?2.6*w1+1.5*vnoise(vec3(g.x*.42,g.y*.011,9.)):6.4*w1)/* good years and lean ones */,fw=fr*1.25*(abs(gx.x)+abs(gy.x)),f=fract(ph),yr=h11(floor(ph)+.5),line=smoothstep(.35,.90,f)*(1.-smoothstep(.93,.93+max(.07,fw),f))*(.16+.84*yr*yr*yr);
   float p2=ph*4.6+2.*w1,f2=fract(p2),l2=smoothstep(.2,.8,f2)*(1.-smoothstep(.85,1.,f2))*h11(floor(p2)+9.);
   float fade=1.-smoothstep(.16,.50,fw); line=mix(.13,line,fade); line+=.42*mix(.21,l2,1.-smoothstep(.16,.42,fw*4.6))-.09;
   vec4 t1=GRAIN(vec2(.052,.0075),8.),t2=GRAIN(vec2(.33,.034),8.); float near=1.-smoothstep(.03,.14,px),fib=(t1.r-.47)*.95+(t2.r-.47)*1.25*near; if(px<.07){ float pn=1.-smoothstep(.025,.07,px); vec4 t3=GRAIN(vec2(1.5,.11),8.); fib+=(t3.r-.47)*1.5*pn; line+=.5*smoothstep(.62,.80,t3.g+.35*(t2.r-.47))*pn; if(px<.028){ vec4 t4=GRAIN(vec2(6.3,.47),8.); float p4=1.-smoothstep(.008,.028,px); fib+=(t4.r-.47)*1.1*p4; line+=.35*smoothstep(.66,.84,t4.g)*p4; } } // near by: short pores, and hairs of wood between the years
@@ -39,7 +39,7 @@ export const MATTER = /* glsl */`
    float cr=GRAIN(vec2(.030,.42),4.).b; c1*=mix(1.,.45,smoothstep(.62,.40,cr)*near*.8); // a hair crack here and there
    r1=.34+.22*M.r+.10*ray+.25*head; nn=normalize(n+N*.05+normalize(cross(vec3(0.,0.,1.),n)+1e-4)*rel*.10); }
   else if(k==2){ c1=mix(vec3(.52,.335,.175),vec3(.225,.120,.055),sat(line*.95+.25-fib*1.0+(M.g-.5)*.9+(big-.5)*.7+deep*.5)); r1=.74+.12*t1.r; nn=normalize(n+N*.10); }
-  else { float sp=GRAIN(vec2(.75,.05),8.).r; c1=mix(vec3(.80,.60,.36),vec3(.43,.245,.105),sat(line*1.25+(sp-.45)*1.7*near-fib*.7+deep*.7)); c1*=1.-.45*smoothstep(.60,.74,t2.r)*near; r1=.86; nn=normalize(n+N*.16+cross(n,vec3(0.,0.,1.))*(sp-.47)*1.1*near); }
+  else { float sp=GRAIN(vec2(.75,.05),8.).r,tw=GRAIN(vec2(.115,.0043),8.).r; /* long bundles of fibres that have come away together */ c1=mix(vec3(.80,.60,.36),vec3(.43,.245,.105),sat(line*1.35+(sp-.45)*1.7*near+(.47-tw)*1.15-fib*.7+deep*.7)); c1*=1.-.45*smoothstep(.60,.74,t2.r)*near; r1=.86; nn=normalize(n+N*.05+cross(n,vec3(0.,0.,1.))*(sp-.47)*.5*near); /* no more: along a wall that the sun only grazes every bump would be a stain */ }
   c1=mix(c1,vec3(.016,.012,.011),ink); r1=mix(r1,.30,ink);
   // dust lies in the channel along the rim, in corners and in the lee, and thins out in long tongues with the wind
   if(lie>-.9){ float ws=vnoise(vec3(wq.x*.085,wq.y*.42,2.)); float d=lie+(big-.47)*1.7+(ws-.5)*.55+(A.r-.5)*.55+(t2.r-.47)*.6*near; vec4 dg=textureGrad(tMatA,vec3(p.xz*.42,5.),dX.xz*.42,dY.xz*.42); film=smoothstep(-.34,.44,d); film=smoothstep(.0,.55,film*film*1.25+(dg.r-.55)*.9*film)*.9; thick=smoothstep(.22,.40,d+(dg.r-.5)*.35); }
@@ -82,6 +82,18 @@ export const MATTER = /* glsl */`
   float led=(b2-.5)*.6+(b1-.5)*.5; nn=normalize(n+N*.40+MN*.22+vec3(0.,1.,0.)*led*.5*(1.-smoothstep(.2,.7,yp))*(1.-abs(n.y))); r1=.88-.25*st;
   float up2=smoothstep(.66,.90,n.y+(A.r-.5)*.35+led*.3); c1=mix(c1,vec3(.70,.60,.53)*(.86+.2*A.r),up2); nn=normalize(mix(nn,n+N*.1,up2)); }
 `;
+// Wherever a face is cut straight across the grain one looks at the ends of the fibres: the years stand there as rings round a heart that lies off to one side, fine pale rays run out from it, pores lie in it like pricks of a needle, and in old wood a few cracks have opened along the rays.
+// It goes on top of MATTER and asks the same names, and it finds such faces by itself: nothing changes there as one goes along the grain (g.y). g.xz has to be a place across the grain, in metres
+export const ENDS = /* glsl */`
+ if(k==1||k==2||k==3||k==4||k==10||k==8){ float E9=dot(dX,dX),F9=dot(dX,dY),G9=dot(dY,dY),D9=max(E9*G9-F9*F9,1e-14),en=smoothstep(.30,.07,(G9*gx.y*gx.y-2.*F9*gx.y*gy.y+E9*gy.y*gy.y)/D9); if(ef>=0.)en=ef; en*=1.-ink; if(en>.01){
+  vec2 e9=dot(ac,ac)>0.?ac:g.xz,q9=e9-vec2(-7.3,-10.7); float pw=sqrt(E9)+sqrt(G9)+1e-5,l9=length(q9)+1e-3,w9=vnoise(vec3(e9*.13,g.y*.01+2.)),rr=l9+2.6*w9+.35*vnoise(vec3(e9*.7,5.)),fr=k==4?1.7:1.35,ph=rr*fr,f9=fract(ph),y9=h11(floor(ph)+.5),fw=fr*pw*1.2,an=atan(q9.y,q9.x)*.1591549,nr=1.-smoothstep(.04,.22,pw);
+  float li9=mix(.20,smoothstep(.20,.86,f9)*(1.-smoothstep(.88,.88+max(.10,fw),f9))*(.25+.75*y9*y9),1.-smoothstep(.18,.55,fw)),p3=rr*fr*4.3,l3=smoothstep(.2,.8,fract(p3))*(1.-smoothstep(.82,1.,fract(p3)))*h11(floor(p3)+4.)*(1.-smoothstep(.16,.45,fw*4.3));
+  float ra=textureGrad(tMatA,vec3(an*66.,rr*.043,8.),vec2(pw*10.5/max(l9,2.),0.),vec2(0.,pw*.043)).r,rb=textureGrad(tMatA,vec3(an*230.,rr*.11,8.),vec2(pw*36.6/max(l9,2.),0.),vec2(0.,pw*.11)).r,po=textureGrad(tMatA,vec3(e9*.43,5.),vec2(pw*.43,0.),vec2(0.,pw*.43)).r,pq=textureGrad(tMatA,vec3(e9*1.7,5.),vec2(pw*1.7,0.),vec2(0.,pw*1.7)).r;
+  float si=an*17.+.10*w9,sh=h11(floor(si)+11.),op=sat(1.-abs(rr-9.-26.*fract(sh*7.))/(5.+9.*fract(sh*13.))),wd=.17*op*sqrt(op)*step(.35,sh),ck=smoothstep(wd+pw*.6,wd-pw*.6,abs(fract(si)-.5)*.3696*l9+.10*(po-.5))*step(.004,wd);
+  vec3 la=k==10?vec3(.66,.445,.235):k==2?vec3(.36,.215,.105):k==4?vec3(.52,.325,.150):ef>=0.?vec3(.42,.185,.070):vec3(.30,.120,.045),lb=k==10?vec3(.315,.160,.066):k==2?vec3(.130,.066,.030):k==4?vec3(.170,.078,.032):vec3(.080,.026,.014);
+  vec3 c9=mix(la,lb,sat(.12+li9*.80+l3*.32+(.47-ra)*1.15+(.47-rb)*.8*nr+(po-.55)*.75+(pq-.55)*.7*nr+(big-.47)*.8+deep*.30)); c9*=1.-.80*ck; if(k==1||k==3||k==8)c9*=.92+.3*M.r;
+  c1=mix(c1,c9,en); r1=mix(r1,k==1||k==3||k==8?.34+.25*po:k==4?.62:.90,en); nn=normalize(mix(nn,normalize(n+N*(k==10?.08:.07)),en)); } }
+`;
 export default {
   // The ground of this country is laid down in land/string-map.js; here only the stone west of the wood gets its ledges (land/string.js says where: rough). a: how much, in metres at the most about 1.2
   sculpt: ({ noise }) => (x, y, z, a) => { const n = noise(x * .021, y * .03, z * .021), t = (y + 5 * n) / 5.4, f = t - Math.floor(t); return a * (.75 * noise(x * .06, y * .06, z * .06) + .9 * ((f < .7 ? f / .7 : (1 - f) / .3) - .5)); },
@@ -93,11 +105,12 @@ export default {
   float bz=min(min((mix(h1,h2,zf)-ax)/sqrt(1.+hs*hs*.04),q.z+138.),271.6-q.z-q.x*q.x*.00067),bt=sat(bz/84.),top=-14.+18.*(1.-pow(1.-bt,2.1))-3.*exp(-(bz-9.)*(bz-9.)/36.)-2.*smoothstep(4.,0.,bz)*step(bz,4.),dp=top-q.y;
   bool inb=bz>-1.8&&q.z>-139.5;
   int k=0; float worn=0.,deep=0.,lie=-1.,ink=0.,dull=0.; vec3 g=vec3(q.x-sx*q.y,q.z,q.y); vec2 gx=vec2(dX.x-sx*dX.y,dX.z),gy=vec2(dY.x-sx*dY.y,dY.z);
-  #define ACROSS g=vec3(q.y,q.x,q.z);gx=vec2(dX.y,dX.x);gy=vec2(dY.y,dY.x);
+  vec2 ac=vec2(0.); float ef=-1.; /* ac: the place across the grain, where g.xz is not one; ef: how much of the ends one sees, where the ground's own triangles would tell too roughly */
+  #define ACROSS g=vec3(q.y+(q.z-70.)*.6,q.x,q.z-70.);gx=vec2(dX.y+dX.z*.6,dX.x);gy=vec2(dY.y+dY.z*.6,dY.x);
   if(inb){
    if(dp<3.4&&n.y>.55||dp<1.6&&n.y>.2||dp<.8){ k=1; deep=smoothstep(34.,2.,bz)*.55; worn=smoothstep(3.4,.2,bz)*.55+smoothstep(26.,8.,length((q.xz-vec2(sx*96.,-96.))*vec2(1.,.7)))*.35+smoothstep(30.,6.,length((q.xz-vec2(sx*24.,70.))*vec2(.8,1.)))*.30; lie=n.y*1.15-1.66+.80*exp(-(bz-9.)*(bz-9.)/30.)+(1.-open)*1.1+.50*exp(-dot(vec2(q.x*.040,(q.z-34.)*.030),vec2(q.x*.040,(q.z-34.)*.030)));
     float il=abs(abs(bz-6.2)-1.05); ink=smoothstep(.46,.46-max(.10,px0),il)*step(.5,n.y); }
-   else if(bz>6.&&dp<8.8&&abs(n.y)<.75){ k=q.x<-38.&&q.x>-66.&&q.z>118.&&q.z<238.?10:2; deep=k==10?smoothstep(6.5,8.5,dp)*.5+smoothstep(1.6,.6,dp)*.7:.55; }
+   else if(bz>6.&&dp<8.8&&abs(n.y)<.75){ k=q.x<-38.&&q.x>-66.&&q.z>118.&&q.z<238.?10:2; deep=k==10?smoothstep(6.5,8.5,dp)*.5+smoothstep(1.6,.6,dp)*.7:.55; g=vec3(q.y+q.x*.25,q.z,q.x); gx=vec2(dX.y+dX.x*.25,dX.z); gy=vec2(dY.y+dY.x*.25,dY.z); }
    else if(q.y<-56.){ k=2; deep=.25; lie=.25+(1.-open)*.8-.6*step(n.y,.6); }
    else if(bz<2.6&&n.y<.6){ k=3; g=vec3(q.y,abs(n.x)>abs(n.z)?q.z:q.x,0.); gx=vec2(dX.y,abs(n.x)>abs(n.z)?dX.z:dX.x); gy=vec2(dY.y,abs(n.x)>abs(n.z)?dY.z:dY.x); deep=.35+.5*smoothstep(10.,7.4,dp); lie=n.y*1.2-.75+(1.-open)*.55; }
    else { k=2; deep=.2*smoothstep(-20.,-50.,q.y); if(abs(n.y)<.62){ bool ex=abs(n.x)>abs(n.z); g=vec3(q.y,ex?q.z:q.x,0.); gx=vec2(dX.y,ex?dX.z:dX.x); gy=vec2(dY.y,ex?dY.z:dY.x); } }
@@ -106,7 +119,7 @@ export default {
   if(q.z>267.&&dp>6.){ vec2 r2=q.xy-vec2(0.,-44.); float r=length(r2); if(r<30.){ vec2 d2=r2/max(r,.1); k=2; deep=.95*smoothstep(266.,274.,q.z); lie=n.y>.6?-.45:-1.; g=abs(n.z)>.6?vec3(r,abs(atan(r2.y,r2.x))*16.,q.z):vec3(q.z*1.6+r*.5,abs(atan(r2.y,r2.x))*16.,r); float g1=length(dX),g2=length(dY); gx=abs(n.z)>.6?vec2(dot(dX.xy,d2),g1):vec2(dX.z*1.6,g1); gy=abs(n.z)>.6?vec2(dot(dY.xy,d2),g2):vec2(dY.z*1.6,g2); } }
   if(abs(q.z-70.)<7.&&ax<42.&&q.y>3.2&&!(n.y>.6&&q.y<7.5)){ k=4; ACROSS; lie=n.y-1.05+(1.-open)*.5; deep=smoothstep(10.,2.,q.y)*.5+smoothstep(84.,90.,q.y)*.35; }
   else if(q.z<-7.&&q.z>-236.&&ax<23.&&q.y>-30.&&dp<-3.||q.z<-130.&&q.z>-236.&&ax<19.&&q.y>mix(-11.,-27.,smoothstep(-235.,-128.,q.z))-1.5){ float bh=mix(62.,19.,clamp((-10.-q.z)/212.,0.,1.)); if(q.z>-223.&&(q.y>bh-8.&&ax<21.)){ k=5; g=vec3(q.x+q.y,q.z,0.); gx=vec2(dX.x+dX.y,dX.z); gy=vec2(dY.x+dY.y,dY.z); lie=n.y-1.35+(1.-open)*.2; float sd=abs(abs(q.x)-mix(15.,7.5,sat((70.-q.z)/292.))); sd=min(sd,abs(abs(q.x)-mix(5.,2.5,sat((70.-q.z)/292.)))); worn=smoothstep(1.2,.2,sd)*step(.5,n.y); } else { k=3; g=vec3(q.y+q.x,q.z,0.); gx=vec2(dX.y+dX.x,dX.z); gy=vec2(dY.y+dY.x,dY.z); worn=.45*smoothstep(-150.,-190.,q.z)*step(q.y,20.); lie=n.y*1.2-1.5; } }
-  if(q.z<-222.&&ax<62.&&q.y>-14.){ float r=length(q.yz-vec2(26.,-290.)); k=3; g=vec3(r,atan(q.y-26.,q.z+290.)*24.,q.x); float g1=length(vec2(dX.y,dX.z)),g2=length(vec2(dY.y,dY.z)); gx=vec2(dot(dX.yz,normalize(q.yz-vec2(26.,-290.))),g1); gy=vec2(dot(dY.yz,normalize(q.yz-vec2(26.,-290.))),g2); if(q.z>-256.){ g=vec3(q.y+q.x,q.z,0.); gx=vec2(dX.y+dX.x,dX.z); gy=vec2(dY.y+dY.x,dY.z); } deep=.2; worn=.4*smoothstep(26.,32.,r); lie=n.y*1.2-1.35+(1.-open)*.4; if(r<15.&&ax<17.)dull=.40; /* in the vault the lacquer is blind: on the net of its cracks every lamp drew white scratches */ if(ax>14.2&&q.y<19.&&q.y>-4.&&q.z>-268.&&(q.z>-259.||r>33.)){ k=5; g=vec3(q.z+q.y,q.x,0.); gx=vec2(dX.z+dX.y,dX.x); gy=vec2(dY.z+dY.y,dY.x); lie=n.y-1.25; } }
+  if(q.z<-222.&&ax<62.&&q.y>-14.){ float r=length(q.yz-vec2(26.,-290.)); k=3; g=vec3(r,atan(q.y-26.,q.z+290.)*24.,q.x); float g1=length(vec2(dX.y,dX.z)),g2=length(vec2(dY.y,dY.z)); gx=vec2(dot(dX.yz,normalize(q.yz-vec2(26.,-290.))),g1); gy=vec2(dot(dY.yz,normalize(q.yz-vec2(26.,-290.))),g2); if(q.z>-256.){ g=vec3(q.y+q.x,q.z,0.); gx=vec2(dX.y+dX.x,dX.z); gy=vec2(dY.y+dY.x,dY.z); } deep=.2; worn=.4*smoothstep(26.,32.,r); lie=n.y*1.2-1.35+(1.-open)*.4; if(r<17.&&ax<22.){ dull=.40; ef=smoothstep(.62,.93,abs(n.x)); ac=q.yz-vec2(23.3,-272.); /* turned out of one log that lies across: rings on both its ends, and round about the grain runs from one to the other */ vec2 o=q.yz-vec2(19.,-281.),d=o/max(length(o),.1); g=vec3(length(o),q.x,atan(o.x,o.y)*12.); gx=vec2(dot(dX.yz,d),dX.x); gy=vec2(dot(dY.yz,d),dY.x); deep=.12; } /* in the vault the lacquer is blind: on the net of its cracks every lamp drew white scratches */ if(ax>14.2&&q.y<19.&&q.y>-4.&&q.z>-268.&&(q.z>-259.||r>33.)){ k=5; g=vec3(q.z+q.y,q.x,0.); gx=vec2(dX.z+dX.y,dX.x); gy=vec2(dY.z+dY.y,dY.x); lie=n.y-1.25; } }
   // the Worm's Way: bored through one log. Its years run along it, its flames stand round it as rings
   if(ax<11.5&&q.z<-104.&&q.z>-259.&&q.y>-42.&&q.y<44.){ const vec2 WW[6]=vec2[6](vec2(-112.,-30.),vec2(-146.,-12.),vec2(-176.,1.),vec2(-222.,1.5),vec2(-241.,14.),vec2(-256.,33.)); float bd=1e4,so=0.,al0=0.,ad=0.; vec2 bt2=vec2(1.,0.),bo=vec2(0.); for(int i=0;i<5;i++){ vec2 a=WW[i],b=WW[i+1]-a,w=q.zy-a; float L=length(b); vec2 t=b/L; float s=dot(w,t),c=clamp(s,i==0?-14.:0.,L); vec2 o=w-t*c; float d=dot(o,o); if(d<bd){ bd=d; bt2=t; bo=o; so=w.y*t.x-w.x*t.y; al0=ad+s; } ad+=L; }
    float r=sqrt(bd+q.x*q.x); vec3 ta=vec3(0.,bt2.y,bt2.x),ra=vec3(q.x,bo.y,bo.x); if(r<10.6&&dot(n,ra)<0.){ k=3; float an=atan(q.x,-so); g=vec3(abs(an)*9.2,al0*.62,r); ra/=max(r,.1); vec3 ti=cross(ta,ra); gx=vec2(dot(dX,ti),dot(dX,ta)*.62); gy=vec2(dot(dY,ti),dot(dY,ta)*.62); float mr=abs(fract(al0/21.+.5)-.5)*21.; worn=.10; deep=.15+.45*smoothstep(3.4,.4,mr); lie=n.y-1.30; ink=smoothstep(.34,.34-clamp(length(dX)+length(dY),.05,.3),mr); } }
@@ -125,7 +138,7 @@ export default {
   if(!inb&&q.x<-112.&&q.x>-336.&&k==0&&q.z<330.){ float rim=q.y+13.+(big-.47)*7.; float west=smoothstep(-112.,-132.,q.x); if(west>.5&&(n.y<.80||q.y<-20.&&q.y>-48.&&n.y<.86||length(q.xz-vec2(-152.,14.))<30.&&n.y<.93)||q.y>-6.&&length(q.xz-vec2(-224.,24.))<56.)k=9; }
   if(!inb&&q.x<-420.&&k==0&&n.y<.80&&q.y>-34.)k=9;
   if(cut>.35){ if(k==1||k==3||k==2){ k=10; deep=.2; } }
-`.replace('@HM@', '84').replaceAll('@HL@', '86').replaceAll('px0', '(length(dX)+length(dY))*.6') + MATTER + /* glsl */`
+`.replace('@HM@', '84').replaceAll('@HL@', '86').replaceAll('px0', '(length(dX)+length(dY))*.6') + MATTER + ENDS + /* glsl */`
   al=c1*mix(.62,1.,smoothstep(.05,.75,open)); s.rough=max(r1,dull); cov=1.; s.normal=nn; s.metal=0.; n=vec3(0.,1.,0.); /* no water runs here */
  }
 `,

@@ -79,7 +79,7 @@ export const WARDEN = {
   other: ['The Other Lantern', 'It does what you do, a moment late. Slip aside and shoot past the edge of its mirror. Then break the frames it steps through. When there are seven of it, the warm one is true.'], firstsinger: ['The First Singer', 'Each hand asks in the voice of an old warden. Answer it, and strike the open palm. Strike her notes as they brighten. In the dark, hold your lamp on her. The last blow is not a shot.'],
   oldyear: ['The Old Year', 'He is bare in a different place in every season. Strike the crook when he lifts it, and he cannot turn the year back.'], engine: ['The Last Engine', 'Stay out of its lamp. Shoot a signal and it has to stop. Shoot the couplings where they glow in the bends.'],
   housekeeper: ['The Housekeeper', 'White is cloth, and colour is what you can hurt. Ring a bell and strike what blushes. In the end she covers the bells: keep three of them ringing.'], layfigure: ['The Lay Figure', 'It shows you first, in small. Watch the small hand on the table, not the great one. The thumb side is open.'],
-  nocturne: ['The Nocturne', 'Mother of the paper moths. In the sun it is quick, in the shade it hangs open. At night give it a light that is not yours.']
+  nocturne: ['The Nocturne', 'Mother of the paper moths. In the sun she is quick and shut, in the shade she hangs open. Step aside when she folds. At night set down a lamp for her: she goes to any light that is not yours.']
 };
 // Said once, a few breaths into the first meeting. The later wardens speak for themselves
 export const WARDEN_FIRST = {

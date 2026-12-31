@@ -52,7 +52,7 @@ if(vK.x>.5&&vK.x<1.5){
  vec4 b=texture(tBough,vUv);
 #ifdef NEAR
  {vec2 q=vUv*vec2(150.,330.);float big=smoothstep(.45,.12,fwidth(q.x)+fwidth(q.y)); /* right before the eye the needles come one by one */ if(big>0.){float e=vnoise(vec3(q.x+abs(fract(vUv.y*2.)-.5)*90.,q.y*.55,3.))-.5;b.a+=e*1.1*big*step(.2,b.a);b.r=sat(b.r+e*.9*big);}
- if(vDepth<2.2&&fract(52.9829189*fract(dot(gl_FragCoord.xy+fract(uTime*7.13)*vec2(47.,17.),vec2(.06711056,.00583715))))>smoothstep(.7,2.2,vDepth))discard; /* it does not blind the one who flies through it */}
+ if(vDepth<3.3&&fract(52.9829189*fract(dot(gl_FragCoord.xy+fract(uTime*7.13)*vec2(47.,17.),vec2(.06711056,.00583715))))>smoothstep(2.,3.3,vDepth))discard; /* it does not blind the one who flies through it */}
 #endif
  float a=(b.a-.5)/max(fwidth(b.a)*1.2,.02)+.5;if(a<.5)discard;
  // how deep inside the crown this lies: by the trunk it is nearly night

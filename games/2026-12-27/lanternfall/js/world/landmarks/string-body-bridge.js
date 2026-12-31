@@ -24,7 +24,7 @@ export function bridge(cut, fine = 1) {
   const seen = new Map(), whole = (x, y) => { const k = Math.round(Math.abs(x) * 4) * 4096 + Math.round(y * 4); let v = seen.get(k); if (v === undefined) seen.set(k, v = M.bridge(Math.abs(x), y)); return v; };
   const f = (x, y) => { let d = whole(x, y); if (y > 80) for (const s of SEAT) d = Math.min(d, Math.max(Math.abs(x - s[0]) - Math.max(.55, (y - s[1]) * .55 + .75), s[1] - .95 - y)); return d; };
   const worn = (e, x, y) => [MAPLE, e * (.75 + .25 * hash(Math.round(x * .7), Math.round(y * .7))), .1 + .5 * smooth(9, 1, y), e > .9 ? NONE : -1.55];
-  carved(cut, ringsOf(f, [-46, -4, 46, 94], .5, .95).map((r, i, A) => thin(r, (r.length < 90 ? .11 : .19) / fine, 4.4)), half, .92, (u, v, w) => [u, v, 70 + w], worn, (u, v, w) => [v + w * .25, u, w]);
+  carved(cut, ringsOf(f, [-46, -4, 46, 94], .5, .95).map((r, i, A) => thin(r, (r.length < 90 ? .11 : .19) / fine, 4.4)), half, .92, (u, v, w) => [u, v, 70 + w], worn, (u, v, w) => [v + w * .6, u, w]);
 }
 // ---- the tailpiece: black, arched across, broad by the bridge. A ridge the strings bend over, eyes for two knots, screws for the other two
 export const RIDGE = 163.5, tailTop = (x, z) => { const T = tail(z), u = clamp(Math.abs(x) / T.half, 0, 1.02); return T.top + .30 - 5 * u * u + (z < 153.4 ? -(153.4 - z) * .34 : 0) - 1.6 * smooth(258, 264, z); };

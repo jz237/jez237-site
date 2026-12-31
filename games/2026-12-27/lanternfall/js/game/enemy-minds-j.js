@@ -6,7 +6,7 @@ import { sheet, sheets } from './enemy-minds-j-cloth.js';
 const vec = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), V = vec(), W = vec(), H = vec(), D = vec(), N = vec(), X = vec(), Y = vec(), Z = vec(), UP = vec(0, 1, 0), DOWN = vec(0, -1, 0), Q = new THREE.Quaternion(), QT = new THREE.Quaternion(), M4 = new THREE.Matrix4(), TAU = Math.PI * 2;
 const PEARL = new THREE.Color(.92, .94, 1), COLD = new THREE.Color(.42, .60, 1), WARM = new THREE.Color(1, .80, .52);
 const go = (e, s) => { e.state = s; e.t = 0; e.n = 0; }, pull = (L, o) => { const i = L.indexOf(o); if (i >= 0) L.splice(i, 1); };
-const once = new Set(), teach = (C, id, text, sub) => { if (once.has(id) || C.G.demo || C.G.state !== 'play') return; once.add(id); C.G.events.emit('toast', { text, sub, tone: 'info', time: 5 }); };
+const once = new Set(), teach = (C, id, text, sub) => { if (once.has(id) || C.G.demo || C.G.state !== 'play' || C.mute?.()) return; once.add(id); C.G.events.emit('toast', { text, sub, tone: 'info', time: 5 }); };
 const cruise = C => C.G.pace?.cruise ?? 1;
 export const TYPES = {
   drape: { size: 1.4, r: 1.6, hp: 45, speed: 20, acc: 44, turn: 6, mass: .7, wake: 60, score: 150, cost: 1.8, token: .5, cool: 3, color: [.92, .94, 1], cap: 44, pitch: 1.5, lamp: 3, heat: 0, spawn: fold, patrol: hang, kill(e, C) { torn(e, C); return undefined; }, glow: glowDrape },

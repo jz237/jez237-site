@@ -98,7 +98,7 @@ export function createWing(G) {
     const due = Math.max(k > .16 ? 1 + Math.floor((k - .16) / .13) : 0, Math.floor((S.t - 5) / 2.6)); if (S.answers < Math.min(4, due) && S.t - tune > 1.05) { answer(); tune = S.t; }
     // nobody at the stick: a slow wind takes the ship there
     const go = w && Math.abs(w.x) + Math.abs(w.y) + Math.abs(w.z) > .12; idle = go ? 0 : idle + dt; if (idle > 1.6 && !G.rest?.on) { W.subVectors(peak, P.pos); const l = W.length(); W.multiplyScalar(Math.min(27, 1.5 + l * .75) / Math.max(l, .1)); if (l > 30) W.y += clamp((8 + peak.y - P.pos.y) * .4 + 3, 0, 9); P.vel.lerp(W, 1 - Math.exp(-9 * smooth(1.6, 5, idle) * dt)); }
-    still = d < (peaked ? 14 : 11) && P.vel.lengthSq() < 9 ? still + dt : 0; if (d < 18) nigh += dt; /* whoever hovers about up there has arrived too */ if (G.rest?.on && d < 20 || still > 2 || nigh > 4 && d < 18 || !peaked && d < 11) { S.mode = 'sit'; S.t = 0; tune = 0; G.words?.say?.('last', { at: 2.5 }); }
+    still = d < (peaked ? 14 : 11) && P.vel.lengthSq() < 9 ? still + dt : 0; if (d < 18) nigh += dt; /* whoever hovers about up there has arrived too */ if (G.rest?.on && d < 20 || still > 2 || nigh > 2 && d < 18 || !peaked && d < 11) { S.mode = 'sit'; S.t = 0; tune = 0; G.words?.say?.('last', { at: 2.5 }); }
   }
   // whoever only sits there is turned slowly round to those who answer; the first touch of the hand ends that
   function listen(dt) {

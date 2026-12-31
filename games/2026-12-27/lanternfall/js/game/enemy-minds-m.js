@@ -6,7 +6,7 @@
 // C.purse.show(pos, dir, { shut, let, heat, k, size }) draws one for a story (the paper bird beside the crack). Nothing else of it is needed for that
 import * as THREE from '../../vendor/three.module.min.js';
 import { clamp, damp, smooth } from '../core/noise.js';
-import { marks, HAND, RIM } from './enemy-minds-m-marks.js';
+import { stung } from './enemy-minds-l.js'; import { marks, HAND, RIM } from './enemy-minds-m-marks.js';
 import { SPAN, TIP } from './enemy-models-m.js';
 const v3 = () => new THREE.Vector3(), V = v3(), W = v3(), H = v3(), N = v3(), S = v3(), X = v3(), Y = v3(), Z = v3(), Q = new THREE.Quaternion(), M4 = new THREE.Matrix4(), UP = new THREE.Vector3(0, 1, 0), INK = new THREE.Color(.10, .012, .016), RED = new THREE.Color(1, .10, .06);
 const go = (e, s) => { e.state = s; e.t = 0; e.n = 0; }, OPT = { dir: null, n: null, sun: null, lean: 0, k: 1, a: 0, b: 0, c: 0, d: 0 }, TH = { seed: 1, sag: 0, sway: 0, grow: 1 };
@@ -67,7 +67,7 @@ function meet(C, dt) {
 function drop(C, e) { yieldTurn(e, C); if (C.purse && C.purse.held === e) { C.purse.held = null; } }
 function cut(e, C, clean) {
   const G = C.G, P = C.P, long = e.t > 1.8; drop(C, e); C.snd('string-cut', { pos: P.pos }, clean ? .95 : .6, clean ? 1.25 : .9); if (clean) { G.fx.sparks(W.copy(P.pos).addScaledVector(UP, -2.2), UP, 10, { color: RED, speed: 9, spread: 1, life: .5, size: .05 }); e.vel.addScaledVector(V.copy(e.dir).negate().setY(0), 26); }
-  C.rest(e); e.cool = 6; if (C.purse && !e.friend && !e.lured) { if (long) C.purse.holds++; C.purse.wait = long ? WAIT[C.diff] * (C.purse.holds > 2 ? 2 : 1) : 9; } e.flee = clean ? 2.2 : .8;
+  C.rest(e); e.cool = 6; if (C.purse && !e.friend && !e.lured) { if (long) { C.purse.holds++; stung(C, e); } C.purse.wait = long ? WAIT[C.diff] * (C.purse.holds > 2 ? 2 : 1) : 9; } e.flee = clean ? 2.2 : .8;
 }
 export const MINDS = {
   cutpurse(e, C, dt) {
@@ -100,7 +100,7 @@ export const systems = [{
   load(C) { C.purse = begin(C); },
   clear(C) { C.purse?.tone?.stop?.(.1); C.purse = null; if (C.G.shadows?.on) marks(C.G).clear(); },
   update(C, dt) {
-    const G = C.G, K = marks(G); if (!G.shadows?.on) { K.clear(); return; } const S0 = C.purse ||= begin(C); let red = 0, near = null; tied(C, S0.tie); S0.wait = Math.max(0, S0.wait - dt); if ((S0.barT -= dt) <= 0) { S0.barT = .2; S0.bar = barred(C); } if (dt > 0) meet(C, dt);
+    const G = C.G; if (!G.shadows?.on) { if (C.drawn) { C.drawn = false; marks(G).clear(); } return; } /* the marks are made where there is a sun, and nowhere else */ C.drawn = true; const K = marks(G); const S0 = C.purse ||= begin(C); let red = 0, near = null; tied(C, S0.tie); S0.wait = Math.max(0, S0.wait - dt); if ((S0.barT -= dt) <= 0) { S0.barT = .2; S0.bar = barred(C); } if (dt > 0) meet(C, dt);
     for (const e of C.list) {
       if (e.type !== 'cutpurse' || !e.drawn) continue; const k = sunny(G, V.copy(e.pos).addScaledVector(e.nrm, .6)); W.copy(e.pos).addScaledVector(e.nrm, -Math.min(e.high, 6)); OPT.dir = e.way; OPT.n = e.nrm; OPT.sun = G.open.sun; OPT.lean = LEAN; OPT.k = .96 * k * (1 - .62 * e.lift) * clamp(e.a.form) * smooth(0, 1, e.form); OPT.a = e.shut; OPT.b = e.clk; OPT.c = e.state === 'act' ? e.let : 0; OPT.d = e.heat * (1 - e.lift); K.put(HAND, W, SPAN * (1 + .10 * e.lift + 1.5 * smooth(70, 250, e.d) * (1 - e.lift)), OPT); /* far off it lies larger, or nobody would see a hand in it */
       if (e.far >= 0 && !e.lured && !e.friend && (e.state === 'hunt' || e.state === 'wind' || e.state === 'act')) { const d = e.pos.distanceTo(e.spot), r = e.state === 'hunt' ? smooth(REDDEN, REDDEN - 11, d) : 1 - .82 * e.lift; /* it would paint the hand red as well */ if (r > red) { red = r; near = e; } }
@@ -113,6 +113,6 @@ export const systems = [{
   }
 }];
 // the paper bird of the first minutes on its three threads (string-out.js says where): tight each time it beats
-const TIED = {}; function tied(C, o) { if (!(o.k > .02)) return; for (let i = -1; i < 2; i++) { V.copy(o.a); V.x += i * 3.2; V.z += 1.2 * Math.abs(i); V.y += .3; W.copy(o.b); W.x += i * .6; W.y -= .2; TIED.sag = .1 + .6 * Math.abs(Math.cos(o.t * 3.4)); TIED.sway = .08; TIED.seed = i + 2; C.art.thread(V, W, .16, INK, 1, 1, TIED); } o.k = 0; }
+const TIED = {}, TIE = new THREE.Color(1, .50, .34); /* they are drawn in light: a black thread cannot be seen over a black hand */ function tied(C, o) { if (!(o.k > .02)) return; const beat = Math.abs(Math.cos(o.t * 3.4)); for (let i = 0; i < 5; i++) { const w = i * 1.2566 + .5; V.copy(o.a); V.x += Math.cos(w) * 5.2; V.z += Math.sin(w) * 5.2; V.y += .3; W.copy(o.b); W.x += Math.cos(w) * .5; W.z += Math.sin(w) * .5; W.y -= .3; TIED.sag = .05 + .9 * beat; TIED.sway = .05; TIED.seed = i + 2; C.art.thread(V, W, .22, TIE, o.k * (2.4 - 1.2 * beat), 1, TIED); } o.k = 0; }
 const begin = C => ({ tie: { a: v3(), b: v3(), t: 0, k: 0 }, held: null, tone: null, rate: .6, k: 0, wait: 0, bar: true, barT: 0, holds: 0, met: 0, more: 0, next: 0, sunT: 0, lookT: 0, show(pos, dir, o = {}) { const G = C.G; OPT.dir = dir; OPT.n = o.n || null; OPT.sun = G.open.sun; OPT.lean = LEAN; OPT.k = (o.k ?? .95) * sunny(G, V.copy(pos).setY(pos.y + .6)); OPT.a = o.shut || 0; OPT.b = G.time * 1.6; OPT.c = o.let || 0; OPT.d = o.heat ?? .3; marks(G).put(HAND, pos, SPAN * (o.size || 1), OPT); } });
 const sunny = (G, p) => G.open.night > .5 ? 0 : smooth(.05, .6, G.twists.current?.sun?.(p) ?? G.open.sunAt(p));
