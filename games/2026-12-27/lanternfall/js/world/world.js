@@ -16,7 +16,7 @@ export class World {
         else if (m.type === 'chunk') this.setChunk(m);
         else if (m.type === 'edited') this.editsInFlight--;
         else if (m.type === 'ready') {
-          this.points = m.points; seedNoise(level.seed); this.land = m.open ? new Land(m.open.grid) : null; this.field = m.open ? new OpenField(level.n, level.vox, level.origin, m.field, null, this.land) : new Field(level.n, level.vox, level.origin, m.field); this.opened = m.open || null; if (level.open?.core) this.field.core = level.open.core; this.sight = new Sight(this.field); this.setProtect(level.protect);
+          this.points = m.points; seedNoise(level.seed); this.land = m.open ? new Land(m.open.grid) : null; this.field = m.open ? new OpenField(level.n, level.vox, level.origin, m.field, null, this.land) : new Field(level.n, level.vox, level.origin, m.field); this.opened = m.open || null; if (level.open?.core) { this.field.core = level.open.core; level.open.ready?.(); } this.sight = new Sight(this.field); this.setProtect(level.protect);
           this.gfx.setVolume(this.field, level); res(this);
         }
       };

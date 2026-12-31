@@ -50,7 +50,7 @@ export function create(kit) {
   }
   // The first frames of a hollow draw one too small to see, so that the lit paper is ready before anybody sings
   let warm = 4; function heat() { if (warm <= 0 || !art) return; warm--; const K = suit('shrike'); if (!K || K.n) return; const c = gfx.camera.position; gfx.camera.getWorldDirection(A); K.n = 1; K.M.fill(0); K.M[0] = K.M[5] = K.M[10] = 1e-4; K.M[15] = 1; K.M[12] = K.ball[0] = c.x + A.x * 4; K.M[13] = K.ball[1] = c.y + A.y * 4; K.M[14] = K.ball[2] = c.z + A.z * 4; K.ball[3] = 1; for (const n in K.S) K.S[n].fill(0); K.S.iC[3] = 1; }
-  gfx.preRender.unshift(heat);
+  gfx.preRender.unshift(heat); gfx.ahead.push(() => { dress(); if (warm > 0 && art) suit('shrike'); });
   const mine = (e, o) => { if (!o) return false; if (e === o) return true; const s = o.sk; if (s) for (let i = 0; i < s.birds.length; i++) if (s.birds[i].b === e) return true; return false; };
   function dress() {
     const a = G.enemies?.art; if (!a || a === art) return; art = a; const body = a.body; a.body = function (e) { /* one that sings with you is drawn with its own */

@@ -71,7 +71,7 @@ export function createPaint(G) {
   const heard = e => { const k = PAINT[e.kind]; if (!k) return; const far = e.kind === 'hit' && at.hit && at.hit.distanceTo(e.pos) > 12; if (G.time - (when[e.kind] ?? -9) < (far ? .15 : k[2]) && G.time >= when[e.kind]) return; when[e.kind] = G.time; if (e.kind === 'hit') (at.hit ||= new THREE.Vector3()).copy(e.pos); G.hear.ring(e.pos, k[0], k[1], 40, e.kind); };
   const T = {
     awake, get backs() { return goal; }, get on() { return on; }, uniforms: U, PAINT,
-    load() { T.reset(); if (!P) build(); mem = [sheet(), sheet()]; for (const m of mem) { gfx.renderer.setRenderTarget(m); gfx.renderer.setClearColor(0, 0); gfx.renderer.clear(true, false, false); } gfx.renderer.setRenderTarget(null); U.tPaint.value = mem[0].texture; lastT = gfx.time; acc = 0; cur = G.noise?.n ?? 0; on = true; gfx.other = P.map; gfx.paint = paint; G.hear.sink = sink; },
+    load() { T.reset(); if (!P) { build(); gfx.ahead.push(r => { if (!on) return; r.setRenderTarget(mem[1]); gfx.tri.material = P.memo; r.compile(gfx.triScene, gfx.triCam); }); } mem = [sheet(), sheet()]; for (const m of mem) { gfx.renderer.setRenderTarget(m); gfx.renderer.setClearColor(0, 0); gfx.renderer.clear(true, false, false); } gfx.renderer.setRenderTarget(null); U.tPaint.value = mem[0].texture; lastT = gfx.time; acc = 0; cur = G.noise?.n ?? 0; on = true; gfx.other = P.map; gfx.paint = paint; G.hear.sink = sink; },
     update(dt) { if (!on || !(dt > 0)) return; G.hear.update(); T.listen(); machines(); },
     listen() { if (G.noise) cur = G.noise.read(cur, heard); },
     back(i, now) { goal[i] = 1; if (now) U.uBack.value.setComponent(i, 1); },

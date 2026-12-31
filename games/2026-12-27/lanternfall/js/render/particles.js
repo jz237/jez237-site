@@ -109,7 +109,7 @@ vL+=lampAt(P.xyz)*.10*(.5+pow(sat(dot(to,uLampDir.xyz)*-.5+.5),2.));vL*=1./(1.+d
       fragment: /* glsl */`float r=length(vQ);if(r>1.)discard;vec3 q=vec3(vQ*.23+vS*7.,vS*3.+vT*.22);float a=texture(tN,q).g,b=texture(tN,q*2.6+vec3(0.,0.,vT*.3)).g;float n=a*.68+b*.32;float d=smoothstep(.0,.62,(1.-r*r)*1.2-(1.-n)*(1.15+.95*vT))*vA*soft(vZ*.8+.3)*(vK>6.?.42:.62);if(d<.003)discard;
 vec3 N=vec3(vQ,sqrt(max(0.,1.-r*r)));float lit=max(.25,1.+dot(vG,N)*.9+(n-.5)*2.4);float glow=max(vC.r,max(vC.g,vC.b));vec3 col=min(vC,1.)*vL*lit*1.25;if(glow>1.)col+=(vC-1.)*exp(-vT*9.)*(.3+n);c=vec4(col*d,d);` }));
     this.soft.renderOrder = 5; this.hot.renderOrder = 7; for (const m of [this.hot, this.soft]) { m.frustumCulled = false; m.matrixAutoUpdate = false; m.visible = false; gfx.fScene.add(m); }
-    this.pools = [{ mesh: this.hot }, { mesh: this.soft }]; this.resize();
+    this.pools = [{ mesh: this.hot }, { mesh: this.soft }]; this.resize(); gfx.ahead.push(r => { r.setRenderTarget(this.rt[0]); gfx.tri.material = this.sim; r.compile(gfx.triScene, gfx.triCam); r.compile(this.bScene, gfx.triCam); });
   }
   resize() {
     const W = this.gfx.q.particles; if (W === this.W) return; this.W = W; for (const t of this.rt || []) t.dispose();
