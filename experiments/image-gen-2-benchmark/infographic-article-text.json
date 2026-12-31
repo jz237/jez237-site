@@ -24542,5 +24542,71 @@
     ]
    }
   ]
+ },
+ "2026-12-31-factual-infographic-factual-infographic-narcolepsy-when-sle": {
+  "dek": "Narcolepsy is a lifelong neurological disorder that disrupts the sleep-wake cycle. Excessive daytime sleepiness is its main symptom, and nighttime sleep can also be interrupted.",
+  "glance": [
+   [
+    "Main symptom",
+    "Excessive daytime sleepiness"
+   ],
+   [
+    "Key brain signal",
+    "Hypocretin, also called orexin"
+   ],
+   [
+    "Cataplexy",
+    "Sudden muscle weakness while awake"
+   ],
+   [
+    "Sleep testing",
+    "Overnight recording and scheduled daytime naps"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "The signal that supports wakefulness",
+    "body": [
+     "Neurons in the hypothalamus make hypocretin, also called orexin, a chemical signal that helps regulate wakefulness. Type 1 narcolepsy involves cataplexy, low or absent hypocretin, or both. The loss of hypocretin-producing neurons underlies many cases. Evidence points to a possible immune role, but what triggers the loss is unclear."
+    ],
+    "sources": [
+     "aasm",
+     "nlm"
+    ]
+   },
+   {
+    "heading": "What daytime and nighttime can feel like",
+    "body": [
+     "An overwhelming urge to sleep can interrupt an ordinary activity such as a conversation. Repeated awakenings can interrupt sleep at night. Some people also experience sleep paralysis or vivid hallucinations while falling asleep or waking up. Not everyone has every symptom.",
+     "Cataplexy is sudden muscle weakness while awake. Strong emotion such as laughter can trigger it, and the knees may buckle. Type 2 narcolepsy causes daytime sleepiness without cataplexy."
+    ],
+    "sources": [
+     "aasm",
+     "nlm",
+     "nhs"
+    ]
+   },
+   {
+    "heading": "How sleep specialists evaluate it",
+    "body": [
+     "Daytime sleepiness alone does not establish narcolepsy. Other disorders can cause it too. Overnight polysomnography can record brain activity and breathing and help identify other sleep disorders. In the daytime, a multiple sleep latency test measures how quickly a person falls asleep during scheduled naps. A spinal-fluid hypocretin test can help in selected cases."
+    ],
+    "sources": [
+     "aasm",
+     "nhs"
+    ]
+   },
+   {
+    "heading": "Managing symptoms and staying safe",
+    "body": [
+     "There is no cure, but treatment can help manage symptoms. A consistent sleep schedule and planned short naps can be part of care. A clinician may select medicines to improve wakefulness or reduce cataplexy.",
+     "Sudden sleepiness or weakness can cause accidents or injury. Driving with untreated narcolepsy can be dangerous. Sleep problems that interfere with daily life warrant clinical assessment."
+    ],
+    "sources": [
+     "aasm",
+     "nhs"
+    ]
+   }
+  ]
  }
 }

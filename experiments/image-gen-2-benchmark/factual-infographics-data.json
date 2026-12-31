@@ -36846,5 +36846,109 @@
       },
       "group": "phobias"
     }
+  },
+  {
+    "id": "2026-12-31-factual-infographic-factual-infographic-narcolepsy-when-sle",
+    "title": "Factual infographic: Narcolepsy — When Sleep and Wakefulness Blur",
+    "tests": "factual_subtype: medical-health-infographic; ; archive_slot=2026-12-31T17:20; concept=narcolepsy-hypocretin-hypothalamus-sleep-wake-regulation; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Render one finished, opaque, richly illustrated clinical atlas infographic on narcolepsy, composed as an asymmetrical wide editorial spread directly on the canvas (no frame, device, paper object or surroundings). Title “NARCOLEPSY” then “When the brain has trouble regulating sleep and wakefulness.” Strong clear publishing typography and ample line spacing. The image itself carries the copy below. Use small groups of clearly legible, open text set near the relevant art, never uniform bordered cards. No extra text, numbers, sources, citations or invented graphs.\n\nHero from the left middle into the center: an exquisite human midsagittal brain cutaway, large enough to see fine ink stippling on cortex, cerebellar folds and subtle warm violet washes, with gently lit cranium and upper neck. Indicate the hypothalamus below the thalamus and immediately above the pituitary stalk, with a restrained amber focus. A thin swept leader opens into a large semitransparent, explicitly labeled “Schematic” study of delicate branching hypocretin-producing neurons, not a literal count or scan. Letter beside it: “Hypothalamus • Hypocretin (orexin) helps regulate wakefulness.” Below: “Type 1: cataplexy, low or absent hypocretin, or both. Loss of orexin-producing neurons underlies many cases. The trigger is unclear; evidence suggests a possible immune role.” Render NO immune cell attack, lesions, exact projections, or other mechanisms.\n\nA curving daylight-to-indigo wash moves around the brain into two softly edged, anatomically believable human scenes, visually part of the same painting. For the fictional adult cast a stocky early-thirties man with medium-dark brown skin, broad cheekbones, a round jaw, close-cropped black curls and a rust henley. In warm daylight at one side his heavy eyes close mid-conversation as an attentive friend across the table pauses; at the edge of the deep blue band he sits awake in bed under a textured indigo quilt. “Daytime: overpowering sleepiness can interrupt a conversation.” “Nighttime: repeated awakenings. Some people experience brief paralysis or vivid hallucinations at sleep onset or on waking.” Keep those experiences in the text only; do not paint monsters, layered duplicates or confusion with seizures.\n\nNest a gestural inset of the same man seated safely near an open lower edge, with an amber sketch of a slightly buckling knee and a light suggestion of laughter. “Cataplexy: sudden muscle weakness while awake. Strong emotion, such as laughter, can trigger it.” “Type 2: daytime sleepiness without cataplexy.” Differentiate this from the two sleep studies; avoid implying that all people have cataplexy or that they lose consciousness during it.\n\nAlong the opposite outer sweep, let a braided line link a sleep-lab study of a sleeping adult wearing discrete scalp leads and a subtle breathing sensor to its short open legend: “Overnight sleep study: records brain activity and breathing, and looks for other sleep disorders.” Draw a modest set of repeated closed-eye marks beside: “Daytime nap test: measures how quickly sleep starts across scheduled naps.” Follow with “A spinal-fluid hypocretin test can help in selected cases. Sleepiness alone is not a diagnosis.” Keep test icons separated clearly from the symptom example and show no fabricated diagnostic data.\n\nAt the lower margin, simple clock and key silhouettes and two unboxed copy groups: “Managing symptoms: consistent sleep timing, planned short naps, and clinician-selected medicines for wakefulness or cataplexy. No cure.” and “Safety: untreated narcolepsy can make driving dangerous. Sleep problems that disrupt daily life warrant clinical assessment.” Close in small simple print: “General education, not a diagnosis.” Make the anatomy the unmistakable hero: richly layered ink and colored pencil, soft blue iris and slate gradients countered by amber light, faint paper grain intrinsic to the artwork, and crisp high-contrast plum text on pale negative space. No clinical props beyond the test and ordinary scene elements, no fake traces, case records, logos or watermarks.",
+    "image": "images/2026-12-31-factual-infographic-factual-infographic-narcolepsy-when-sle.jpg",
+    "thumb": "thumbs/2026-12-31-factual-infographic-factual-infographic-narcolepsy-when-sle.webp",
+    "color": "#bca0a2",
+    "date": "2026-12-31",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1536x1024",
+    "dedup": {
+      "conceptKey": "narcolepsy-hypocretin-hypothalamus-sleep-wake-regulation",
+      "imageSha256": "1889ac75ad71c4a8999630f36be35fda740d90c942d07c0a9f80770126836b30",
+      "imageDHash": "89cdcc0c0c081ab1"
+    },
+    "factualInfographic": {
+      "topic": "Narcolepsy",
+      "description": "A clinical atlas of disrupted sleep-wake regulation in narcolepsy, showing hypothalamic hypocretin, the pattern of daytime and nighttime symptoms, cataplexy, sleep testing, symptom management, and safety.",
+      "sourceNote": "American Academy of Sleep Medicine — https://sleepeducation.org/sleep-disorders/narcolepsy/ | US National Library of Medicine — https://medlineplus.gov/genetics/condition/narcolepsy/ | NHS — https://www.nhs.uk/conditions/narcolepsy/ | Supports the sleep-wake mechanism, symptom variation, clinical evaluation, management and safety.",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2026-12-31T22:21:56.430162+00:00",
+        "sources": [
+          {
+            "id": "aasm",
+            "publisher": "American Academy of Sleep Medicine",
+            "title": "Narcolepsy",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://sleepeducation.org/sleep-disorders/narcolepsy/"
+          },
+          {
+            "id": "nlm",
+            "publisher": "US National Library of Medicine",
+            "title": "Narcolepsy",
+            "sourceType": "government-agency",
+            "url": "https://medlineplus.gov/genetics/condition/narcolepsy/"
+          },
+          {
+            "id": "nhs",
+            "publisher": "NHS",
+            "title": "Narcolepsy",
+            "sourceType": "government-agency",
+            "url": "https://www.nhs.uk/conditions/narcolepsy/"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Narcolepsy is a lifelong neurological disorder that disrupts the normal sleep-wake cycle. Its main symptom is excessive daytime sleepiness, which can include an overwhelming urge to sleep, even during a conversation. Nighttime sleep can be interrupted by repeated awakenings.",
+            "sourceIds": [
+              "aasm",
+              "nlm"
+            ]
+          },
+          {
+            "claim": "Neurons in the hypothalamus make hypocretin, also called orexin, a chemical signal involved in regulating wakefulness. Type 1 involves cataplexy, low or absent hypocretin, or both. Loss of hypocretin-producing neurons underlies many cases; what triggers that loss is unclear. Evidence points to a possible immune role.",
+            "sourceIds": [
+              "aasm",
+              "nlm"
+            ]
+          },
+          {
+            "claim": "In cataplexy, strong emotion such as laughter can trigger sudden muscle weakness while the person is awake. The knees may buckle. Type 2 has daytime sleepiness without cataplexy.",
+            "sourceIds": [
+              "aasm",
+              "nlm",
+              "nhs"
+            ]
+          },
+          {
+            "claim": "Some people have sleep paralysis or vivid hallucinations as they fall asleep or wake up. Not everyone has every symptom.",
+            "sourceIds": [
+              "aasm",
+              "nlm"
+            ]
+          },
+          {
+            "claim": "Daytime sleepiness alone does not diagnose narcolepsy; other disorders can cause it too. A sleep specialist may use overnight polysomnography to record brain activity and breathing and look for other sleep disorders. A daytime multiple sleep latency test measures how quickly sleep begins in scheduled naps. A spinal-fluid hypocretin test can help in selected cases.",
+            "sourceIds": [
+              "aasm",
+              "nhs"
+            ]
+          },
+          {
+            "claim": "There is no cure, but symptom management can include a consistent sleep schedule, planned short naps, and clinician-selected medications to promote wakefulness or reduce cataplexy.",
+            "sourceIds": [
+              "aasm",
+              "nhs"
+            ]
+          },
+          {
+            "claim": "Sudden sleepiness or weakness can lead to accidents or injury, and driving with untreated narcolepsy can be dangerous. Sleep problems that interfere with daily life warrant clinical assessment.",
+            "sourceIds": [
+              "aasm",
+              "nhs"
+            ]
+          }
+        ]
+      },
+      "group": "health"
+    }
   }
 ]
