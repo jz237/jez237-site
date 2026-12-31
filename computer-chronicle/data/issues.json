@@ -4,6 +4,374 @@
   "fallbackPolicy": "Use exact-day computer news when verified. If none exists, use same-week or same-month personal-computing items with confidence labels, then fall back to a wider world/business headline.",
   "issues": [
     {
+      "currentDate": "2026-12-30",
+      "historicDate": "1986-06-23",
+      "displayDate": "Week of June 23–29, 1986",
+      "edition": "Issue 204 - Weekly 1986 Computer & Culture Chronicle",
+      "sources": [
+        {
+          "title": "COMPUTE! No. 73",
+          "url": "https://archive.org/details/1986-06-compute-magazine",
+          "date": "1986-06"
+        },
+        {
+          "title": "Billboard Mainstream Rock Airplay",
+          "url": "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-06-28/",
+          "date": "1986-06-28"
+        },
+        {
+          "title": "Box Office History: Domestic Weekend 26",
+          "url": "https://boxofficehistory.com/weekend/1986-26",
+          "date": "1986-06-27"
+        },
+        {
+          "title": "ICJ case 70: judgment on the merits",
+          "url": "https://www.icj-cij.org/case/70",
+          "date": "1986-06-27"
+        }
+      ],
+      "visualProfile": {
+        "tone": "Warm aged 1986 newsprint, brick red and deep blue section labels",
+        "motifs": [
+          "Commodore-era CRT with a diamond mine and tumbling boulders",
+          "Strategy map and floppy disks",
+          "Amiga cockpit halftone"
+        ],
+        "layout": "Dense ruled columns and a dominant gaming lead, with small boxed charts and world bulletin"
+      },
+      "layoutPlan": {
+        "leadPlacement": "Dominant Electronic Arts headline above an arcade mine halftone and a strategy-map inset",
+        "secondaryRail": "Music, movies and games charts, price watch, and World Court bulletin"
+      },
+      "sectionChrome": {
+        "primary": "brick red",
+        "secondary": "navy",
+        "texture": "Paper grain and slight ink bleed"
+      },
+      "masthead": {
+        "title": "Computer Chronicle",
+        "subtitle": "Issue 204 - Weekly 1986 Computer & Culture Chronicle",
+        "dateline": "Week of June 23–29, 1986",
+        "price": "75 cents"
+      },
+      "heroImage": {
+        "src": "media/computer-chronicle-gpt-image-2-week-1986-06-23.jpg",
+        "alt": "Computer Chronicle newspaper front page for June 23–29, 1986",
+        "caption": "Newspaper-style front page generated from structured Chronicle issue data.",
+        "confidence": "Generated visual based on verified structured issue data; webpage text and sources remain canonical"
+      },
+      "editorNote": "The game counter has room for both a war room and a diamond mine.",
+      "morningLine": "Electronic Arts stocks two kinds of strategy, the Amiga takes to the skies, and a laser printer slips below $2,000.",
+      "lead": {
+        "confidence": "same-month",
+        "sourceRefs": [
+          0
+        ],
+        "headline": "Electronic Arts puts strategy and arcade puzzlers on the same June slate",
+        "dek": "Territory on one disk, tumbling rocks on another, and a third title for the IBM desk.",
+        "body": [
+          "One player has a map to conquer. The other is underground, reaching for diamonds before the rocks come down. The June issue of COMPUTE! reports that Electronic Arts will distribute Lords of Conquest and Super BoulderDash, two games that ask for very different kinds of quick thinking.",
+          "Lords of Conquest builds its contest around territory and offers four levels of complexity. The notice lists it at $32.95 for the Commodore 64 and 128 and Atari XL. On that shelf, the question is how much of the map you can hold.",
+          "Super BoulderDash puts the original game and its sequel in one package. Rockford has to collect diamonds while avoiding insects and falling rocks; the sequel adds 16 caves, each with five levels of play. The listed price is $22.95 on Atari 400/800 and Commodore 64/128, or $29.95 on Apple II and IBM PC/PCjr.",
+          "The same notice lists the IBM edition of Timothy Leary’s Mind Mirror at $34.95. It is a role-taking program rather than another contest for territory or diamonds. The three titles give the dealer a varied shelf without asking every customer to bring the same machine."
+        ]
+      },
+      "stories": [
+        {
+          "confidence": "same-month",
+          "sourceRefs": [
+            0
+          ],
+          "headline": "Skyfox turns the Amiga into a stereo cockpit",
+          "dek": "A fighter simulation makes defending the base as important as flying the plane.",
+          "body": [
+            "In Richard Mansfield’s June COMPUTE! review, Skyfox puts the Amiga’s stereo sound alongside real-time graphics, zoomable tactical maps and forward and rear radar. The Amiga edition requires 256K of memory; a joystick is optional.",
+            "There are five skill levels and 15 scenarios, seven of them for training. The home base supplies fuel and restores shields, so keeping it intact matters just as much as making a successful attack. The review lists the Amiga edition at $39.95."
+          ]
+        },
+        {
+          "confidence": "same-month",
+          "sourceRefs": [
+            0
+          ],
+          "headline": "Laser printing edges below $2,000",
+          "dek": "A quiet machine from Mobile stakes out a new price point.",
+          "body": [
+            "Joan Rouleau’s June buyer’s guide in COMPUTE! points to the QMS Kiss, introduced last fall at $1,995. The Mobile, Alabama, printer maker is testing a price far below the roughly $7,000 range Rouleau describes for earlier machines.",
+            "A laser printer renders a whole page at once and does its work more quietly than an impact printer. The guide says Okidata, Canon and other makers are developing units in the $2,000–$3,000 range. Those are machines in development, not promises of what a buyer can take home today."
+          ]
+        },
+        {
+          "confidence": "same-month",
+          "sourceRefs": [
+            0
+          ],
+          "headline": "Mindscape puts a sailing course on disk",
+          "dek": "Eight courses, a recorded tutorial and a contest with a prize in Perth.",
+          "body": [
+            "The American Challenge: A Sailing Simulation asks players to work the sails, rudder and centerboard rather than simply steer for a marker. Mindscape lists eight courses and a recorded tutorial. The June COMPUTE! notice prices the Apple II and IBM PC versions at $39.95.",
+            "Mindscape is also offering a modem to each of eight contest finalists and a chance at a trip to Perth for the 1987 America’s Cup. The prize is more ambitious than a spot on the shop’s high-score board."
+          ]
+        }
+      ],
+      "computerItems": [
+        {
+          "confidence": "same-month",
+          "sourceRefs": [
+            0
+          ],
+          "title": "Power Plus",
+          "summary": "Computer Specialties’ C64 replacement power supply has surge protection, one switch and three grounded outlets for peripherals."
+        },
+        {
+          "confidence": "same-month",
+          "sourceRefs": [
+            0
+          ],
+          "title": "QMS Kiss",
+          "summary": "Earlier introduction, cited in June printer survey."
+        }
+      ],
+      "softwareList": [
+        {
+          "confidence": "same-month",
+          "sourceRefs": [
+            0
+          ],
+          "name": "OnLine!",
+          "detail": "Amiga terminal software from Micro-Systems Software; $69.95."
+        },
+        {
+          "confidence": "same-month",
+          "sourceRefs": [
+            0
+          ],
+          "name": "The Machine Shop",
+          "detail": "FS! Software’s $39.95 Commodore 64/128 development system loads a macro assembler, editor, symbolic decoder and debugger together."
+        },
+        {
+          "confidence": "same-month",
+          "sourceRefs": [
+            0
+          ],
+          "name": "Mind Mirror",
+          "detail": "Timothy Leary’s role-taking program, distributed by Electronic Arts; IBM edition suggested retail $34.95."
+        }
+      ],
+      "storeShelves": [
+        {
+          "label": "Top 5 Computer Games — desk selections, not sales ranks",
+          "items": [
+            "Lords of Conquest",
+            "Super BoulderDash",
+            "Skyfox",
+            "Oo-Topos",
+            "Miami Ice"
+          ],
+          "sourceRefs": [
+            0
+          ]
+        },
+        {
+          "label": "Top 5 Movies — June 27–29 domestic box office",
+          "items": [
+            "The Karate Kid Part II",
+            "Back to School",
+            "Legal Eagles",
+            "Ruthless People",
+            "Running Scared"
+          ],
+          "sourceRefs": [
+            2
+          ]
+        }
+      ],
+      "priceWatch": [
+        {
+          "confidence": "same-month",
+          "sourceRefs": [
+            0
+          ],
+          "item": "Hayes Smartmodem 2400",
+          "price": "$599.00",
+          "note": "June issue advertisement"
+        },
+        {
+          "confidence": "same-month",
+          "sourceRefs": [
+            0
+          ],
+          "item": "Volksmodem 300/1200",
+          "price": "$189.99",
+          "note": "June issue advertisement"
+        },
+        {
+          "confidence": "same-month",
+          "sourceRefs": [
+            0
+          ],
+          "item": "Power Plus",
+          "price": "$59.95",
+          "note": "suggested retail in June product notice"
+        },
+        {
+          "confidence": "same-month",
+          "sourceRefs": [
+            0
+          ],
+          "item": "OnLine!",
+          "price": "$69.95",
+          "note": "June review listing"
+        }
+      ],
+      "briefs": [
+        {
+          "confidence": "same-month",
+          "sourceRefs": [
+            0
+          ],
+          "headline": "National Amiga group offers a disk and help line",
+          "summary": "The North American Amiga Users Group lists $25 annual dues, a newsletter, public-domain disk and library access; an online SIG was in the works, not yet announced as running."
+        }
+      ],
+      "musicChart": [
+        {
+          "rank": 1,
+          "title": "Invisible Touch",
+          "artist": "Genesis",
+          "chart": "Billboard rock chart (currently Mainstream Rock Airplay)",
+          "chartDate": "1986-06-28",
+          "sourceUrls": [
+            "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-06-28/"
+          ],
+          "confidence": "exact-date",
+          "sourceRefs": [
+            1
+          ]
+        },
+        {
+          "rank": 2,
+          "title": "Secret Separation",
+          "artist": "The Fixx",
+          "chart": "Billboard rock chart (currently Mainstream Rock Airplay)",
+          "chartDate": "1986-06-28",
+          "sourceUrls": [
+            "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-06-28/"
+          ],
+          "confidence": "exact-date",
+          "sourceRefs": [
+            1
+          ]
+        },
+        {
+          "rank": 3,
+          "title": "Touch And Go",
+          "artist": "Emerson, Lake & Powell",
+          "chart": "Billboard rock chart (currently Mainstream Rock Airplay)",
+          "chartDate": "1986-06-28",
+          "sourceUrls": [
+            "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-06-28/"
+          ],
+          "confidence": "exact-date",
+          "sourceRefs": [
+            1
+          ]
+        },
+        {
+          "rank": 4,
+          "title": "Sledgehammer",
+          "artist": "Peter Gabriel",
+          "chart": "Billboard rock chart (currently Mainstream Rock Airplay)",
+          "chartDate": "1986-06-28",
+          "sourceUrls": [
+            "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-06-28/"
+          ],
+          "confidence": "exact-date",
+          "sourceRefs": [
+            1
+          ]
+        },
+        {
+          "rank": 5,
+          "title": "Higher Love",
+          "artist": "Steve Winwood",
+          "chart": "Billboard rock chart (currently Mainstream Rock Airplay)",
+          "chartDate": "1986-06-28",
+          "sourceUrls": [
+            "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-06-28/"
+          ],
+          "confidence": "exact-date",
+          "sourceRefs": [
+            1
+          ]
+        }
+      ],
+      "periodAd": {
+        "headline": "At the modem counter",
+        "summary": "June’s COMPUTE! carries an advertisement listing the Hayes Smartmodem 2400 at $599 and the Volksmodem 300/1200 at $189.99.",
+        "tagline": "Hayes Smartmodem 2400 • Volksmodem 300/1200",
+        "sourceRefs": [
+          0
+        ]
+      },
+      "market": {
+        "confidence": "same-month",
+        "sourceRefs": [
+          0
+        ],
+        "headline": "The price of a game depends on the machine",
+        "summary": "The June notice prices Super BoulderDash at $22.95 for Atari and Commodore and $29.95 for Apple and IBM. The two prices buy the same pairing of the original game and its sequel."
+      },
+      "worldAnchor": {
+        "headline": "World Court rules in Nicaragua v. United States",
+        "summary": "On June 27 the International Court of Justice found that the United States had breached obligations including non-intervention. The court ordered reparations.",
+        "confidence": "exact-date",
+        "sourceRefs": [
+          3
+        ]
+      },
+      "bbsNote": {
+        "headline": "Dial-up Amiga support and a modem for sailing finalists",
+        "summary": "June’s COMPUTE! combines a telecomputing etiquette column, an Amiga terminal review and an unusual game contest.",
+        "posts": [
+          {
+            "topic": "Online etiquette",
+            "platform": "COMPUTE! Telecomputing Today",
+            "text": "Arlan R. Levitan’s June column is devoted to online etiquette."
+          },
+          {
+            "topic": "Product support",
+            "platform": "Micro-Systems Software BBS",
+            "text": "The Amiga OnLine! reviewer reports prompt replies on the publisher’s round-the-clock support board."
+          },
+          {
+            "topic": "Modem contest prizes",
+            "platform": "Mindscape / Apple II and IBM PC",
+            "text": "Mindscape advertised a modem for each of eight finalists in its sailing-simulation competition."
+          }
+        ],
+        "sourceRefs": [
+          0
+        ]
+      },
+      "curiosity": {
+        "headline": "Win a modem, then race for a trip to Perth",
+        "summary": "A home sailing simulation offered a remarkably literal grand prize.",
+        "detail": "Mindscape offered eight finalists modems and a chance at a trip to Perth for the 1987 America’s Cup. COMPUTE! lists the Apple II and IBM PC game at $39.95; the notice does not establish how the final was networked.",
+        "sourceRefs": [
+          0
+        ]
+      },
+      "accuracyLedger": {
+        "items": [
+          "Computing coverage is from the June 1986 issue of COMPUTE!, not independently dated to June 23–29.",
+          "Game picks are desk selections, not sales rankings.",
+          "Billboard rock chart dated June 28; movies ranked by the June 27–29 domestic weekend.",
+          "The June 27 World Court bulletin follows the merits judgment."
+        ]
+      }
+    },
+    {
       "currentDate": "2026-12-28",
       "historicDate": "1986-06-16",
       "displayDate": "Week of June 16–22, 1986",

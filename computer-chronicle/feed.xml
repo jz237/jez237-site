@@ -6,7 +6,14 @@
     <atom:link href="https://jez237.com/computer-chronicle/feed.xml" rel="self" type="application/rss+xml"/>
     <description>A weekly early-1980s computer newspaper rebuilt from the historical record — games, software, hardware, prices, charts, and culture, one week at a time.</description>
     <language>en-us</language>
-    <lastBuildDate>Mon, 28 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Wed, 30 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <item>
+      <title>Week of June 23–29, 1986 — Electronic Arts puts strategy and arcade puzzlers on the same June slate</title>
+      <link>https://jez237.com/computer-chronicle/?date=1986-06-23</link>
+      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1986-06-23</guid>
+      <pubDate>Wed, 30 Dec 2026 12:00:00 GMT</pubDate>
+      <description>Territory on one disk, tumbling rocks on another, and a third title for the IBM desk. One player has a map to conquer. The other is underground, reaching for diamonds before the rocks come down. The June issue of COMPUTE! reports that Electronic Arts will distribute Lords of Conquest and Super BoulderDash, two games that ask for very different kinds of quick thinking. Also this week: Skyfox turns the Amiga into a stereo cockpit · Laser printing edges below $2,000 · Mindscape puts a sailing course on disk.</description>
+    </item>
     <item>
       <title>Week of June 16–22, 1986 — Kennedy Approach turns the home computer into an air-traffic control station</title>
       <link>https://jez237.com/computer-chronicle/?date=1986-06-16</link>
@@ -139,13 +146,6 @@
       <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1986-02-10</guid>
       <pubDate>Wed, 09 Dec 2026 12:00:00 GMT</pubDate>
       <description>London presentation puts more memory, three-channel sound and a new BASIC in the familiar games-computer family. Sinclair presented the Spectrum 128 in London on February 13, bringing Britain a new version of a machine already sold in Spain. The British launch price is £179.95. This is a regional introduction, not the computer’s first appearance anywhere in the world. Also this week: Carmen Sandiego turns the family Apple into a geography detective bureau · Galactic empires demand diplomacy as well as warships · The Atari ST learns to work the overnight phone shift.</description>
-    </item>
-    <item>
-      <title>Week of February 3-9, 1986 — Jobs backs Pixar as Lucasfilm graphics unit goes independent</title>
-      <link>https://jez237.com/computer-chronicle/?date=1986-02-03</link>
-      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1986-02-03</guid>
-      <pubDate>Tue, 08 Dec 2026 12:00:00 GMT</pubDate>
-      <description>Majority investment puts Jobs in the chairman’s seat; Catmull stays president of the 43-person operation. Steven Jobs has acquired a majority interest in Lucasfilm’s graphics operation, putting the former Apple executive behind a specialist computer company called Pixar. A spokeswoman disclosed the sale Friday, February 7, according to Donna K. H. Walters’s February 8 Los Angeles Times report. The price was not disclosed, but was described as several million dollars; the 43 employees own the remaining interest. Also this week: Carmen Sandiego makes the almanac part of the chase · Three rival computers share the 68000 family tree · ST terminal software schedules the online night shift.</description>
     </item>
   </channel>
 </rss>

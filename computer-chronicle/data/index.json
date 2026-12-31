@@ -2,6 +2,22 @@
   "mode": "weekly-1982",
   "issues": [
     {
+      "currentDate": "2026-12-30",
+      "historicDate": "1986-06-23",
+      "displayDate": "Week of June 23–29, 1986",
+      "edition": "Issue 204 - Weekly 1986 Computer & Culture Chronicle",
+      "morningLine": "Electronic Arts stocks two kinds of strategy, the Amiga takes to the skies, and a laser printer slips below $2,000.",
+      "leadHeadline": "Electronic Arts puts strategy and arcade puzzlers on the same June slate",
+      "storyHeadlines": [
+        "Skyfox turns the Amiga into a stereo cockpit",
+        "Laser printing edges below $2,000",
+        "Mindscape puts a sailing course on disk"
+      ],
+      "hero": "media/computer-chronicle-gpt-image-2-week-1986-06-23.jpg",
+      "thumb": "media/thumbs/1986-06-23.webp",
+      "milestone": false
+    },
+    {
       "currentDate": "2026-12-28",
       "historicDate": "1986-06-16",
       "displayDate": "Week of June 16–22, 1986",

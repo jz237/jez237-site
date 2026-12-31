@@ -1,6 +1,12 @@
 {
-  "updatedAt": "2026-12-29T17:11:56.830513+00:00",
+  "updatedAt": "2026-12-30T16:57:44.013929+00:00",
   "archives": [
+    {
+      "date": "2026-12-30",
+      "path": "public/ai-news-daily-2026-12-30.json",
+      "count": 18,
+      "updatedAt": "2026-12-30T16:57:44.013929+00:00"
+    },
     {
       "date": "2026-12-29",
       "path": "public/ai-news-daily-2026-12-29.json",
@@ -264,12 +270,6 @@
       "path": "public/ai-news-daily-2026-11-14.json",
       "count": 9,
       "updatedAt": "2026-11-14T15:46:38.259738+00:00"
-    },
-    {
-      "date": "2026-11-13",
-      "path": "public/ai-news-daily-2026-11-13.json",
-      "count": 18,
-      "updatedAt": "2026-11-13T17:09:42.664992+00:00"
     }
   ]
 }
