@@ -12,7 +12,7 @@ import { marks, PATCH, SCORCH, LID } from './enemy-minds-m-marks.js'; import { C
 const v3 = () => new THREE.Vector3(), V = v3(), W = v3(), N = v3(), H = v3(), O = v3(), S = v3(), X = v3(), Y = v3(), Z = v3(), Q = new THREE.Quaternion(), QI = new THREE.Quaternion(), M4 = new THREE.Matrix4(), UP = new THREE.Vector3(0, 1, 0), DOWN = new THREE.Vector3(0, -1, 0), TAU = Math.PI * 2;
 const HOT = new THREE.Color(1, .84, .55), COAL = new THREE.Color(1, .22, .10), PALE = [.60, .54, .47], go = (e, s) => { e.state = s; e.t = 0; e.n = 0; };
 const SEES = [1.6, 1.2, 1], BURN = 2.2, SHUT = 3, DOSE = [1.27, 1, .8] /* the hull's own measure (.55, 1, 1.5) makes .7, 1 and 1.2 of it */, HARM = 4, WIDTH = 6, REACH = 200, OTHERS = 12, WAYS = [[1, 0], [.75, 0], [1.35, 0], [1, .25], [1, -.25], [1.7, 0]], STAR = 6.2, TIRED = 40, VEIL = 12, ROAM = 9, STEP = 10.5, SINGE = .5;
-const LOW = { low: 20, medium: 42, high: 90, ultra: 160 }; // metres from which a leaf and a bow are worn thin
+const LOW = { low: 10, medium: 42, high: 90, ultra: 160 }; // metres from which a leaf and a bow are worn thin
 const HOLD = [2.4, 2, 1.6], SLIDE = 18, AWAY = 70, RUSH = [26, 36, 42], LEAD = [.2, .4, .6], FALL = 55, BLOW = 16, BLAST = 5, HANG = [3.4, 5], CORD = 2.5, ROOF = 97;
 const OPT = { dir: null, n: null, sun: null, lean: 0, k: 1, a: 0, b: 0, c: 0, d: 0 }, TH = { seed: 1, sag: 0, sway: 0, grow: 1 };
 const body = (type, seed) => ({ type, seed, scale: 1, elite: false, pos: v3(), quat: new THREE.Quaternion(), vel: v3(), pop: 1, ax: v3(), sp: 0, t: 0, a: { open: 0, charge: 0, spin: 0, clock: seed * 30, flash: 0, crack: 0, swx: 0, swz: 0, apart: 0, form: 1, dim: 0 } });

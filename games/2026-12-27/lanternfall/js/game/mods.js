@@ -40,7 +40,7 @@ export function createMods(G) {
   // Work bought between two lives counts from the next one
   const fit = () => { const p = G.player; if (p) { p.hullMax = Math.round(100 * M.get('hull')); p.lightMax = Math.round(100 * M.get('light')); p.hull = Math.min(p.hull, p.hullMax); p.light = Math.min(p.light, p.lightMax); } };
   M.price = id => { const u = UPGRADES.find(q => q.id === id), n = own(id); return u && n < 3 ? u.cost[n] : null; };
-  M.buy = id => { const c = M.price(id), P = Pr(); if (c === null || (P.shards || 0) < c) return false; P.shards -= c; P.upgrades = { ...P.upgrades, [id]: own(id) + 1 }; M.recompute(); fit(); G.save.write(); return true; };
+  M.buy = id => { const c = M.price(id), P = Pr(); if (c === null || (P.shards || 0) < c) return false; P.shards -= c; P.upgrades = { ...P.upgrades, [id]: own(id) + 1 }; M.recompute(); fit(); G.save.write(); G.events.emit('bench', { id, level: own(id) }); return true; };
   M.spent = () => UPGRADES.reduce((s, u) => s + u.cost.slice(0, own(u.id)).reduce((a, b) => a + b, 0), 0);
   M.refund = () => { const n = M.spent(), P = Pr(); P.shards = (P.shards || 0) + n; P.upgrades = {}; M.recompute(); fit(); G.save.write(); return n; };
   M.reset = () => { M.recompute(); nth = 0; sharp = false; part = 0; };

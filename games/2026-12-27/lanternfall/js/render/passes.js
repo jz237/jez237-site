@@ -34,8 +34,8 @@ void main(){vec2 uv=vUv;float z=texture(tDepth,uv).r;vec4 a=texture(tG0,uv),b=te
  if(uSSR>0.&&R<.42&&dist>2.2){vec4 s=ssr(P,normalize(rr+(h33(vec3(gl_FragCoord.xy,uFrame))-.5)*R*.35),j);sp=mix(sp,s.rgb,s.a*smoothstep(.42,.2,R));}
  vec3 F=f0+(max(vec3(1.-R),f0)-f0)*pow(1.-nv,5.);col+=sp*F*occ*mix(1.,.55,R);
  // the lantern
- {vec3 l=uLampPos.xyz-P;float d2=dot(l,l),d=sqrt(d2);l/=max(d,1e-3);float at=falloff(d2,uLampPos.w)*lampCone(l)*(d2+1.)/(d2*.6+130.);if(at>1e-4&&dist>2.2){float sh=softShadow(P+N*.55,l,d-1.2,7.,uShadowSteps,j);
-  if(uAO>0.){for(float i=1.;i<7.;i++){vec3 q=P+N*.05+l*(i-.5+j*.5)*.16*(1.+dist*.02);vec4 h=uVP*vec4(q,1.);vec2 u=h.xy/h.w*.5+.5;float dd=texture(tG2,u).a,zz=distance(q,uEye);if(dd>2.2&&zz>dd+.04&&zz<dd+.7){sh*=.35;break;}}}
+ {vec3 l=uLampPos.xyz-P;float d2=dot(l,l),d=sqrt(d2);l/=max(d,1e-3);float at=falloff(d2,uLampPos.w)*lampCone(l)*(d2+1.)/(d2*.6+130.);if(at>1e-4&&dist>2.2){float sh=dot(N,l)>-sss*.55?softShadow(P+N*.55,l,d-1.2,7.,uShadowSteps,j):0.;
+  if(uAO>0.&&sh>0.){for(float i=1.;i<7.;i++){vec3 q=P+N*.05+l*(i-.5+j*.5)*.16*(1.+dist*.02);vec4 h=uVP*vec4(q,1.);vec2 u=h.xy/h.w*.5+.5;float dd=texture(tG2,u).a,zz=distance(q,uEye);if(dd>2.2&&zz>dd+.04&&zz<dd+.7){sh*=.35;break;}}}
   col+=uLampCol*at*sh*brdf(N,V,l,dif,f0,R,sss,sh);}else if(dist<=2.2)col+=al*.02*uLampCol/60.;}
  ivec2 tl;int n=tileCount(uv,tl);for(int i=0;i<n;i++){Light L=getLight(tileLight(tl,i));vec3 l=L.pos-P;float d2=dot(l,l);if(d2>L.rad*L.rad)continue;float d=sqrt(d2);l/=max(d,1e-3);float at=falloff(d2,L.rad);float sh=1.;if(L.flags>.5&&uShadowSteps>9.)sh=softShadow(P+N*.5,l,d-.9,5.,9.,j);if(sh>0.)col+=L.col*at*sh*brdf(N,V,l,dif,f0,R,sss,sh);if(sss>0.)col+=L.col*at*al*sss*.10*exp(-max(0.,-sdf(P+l*2.))*.5);}
  if(dist>2.2){vec3 wv=waveAt(P);col+=wv*al*(.5+.9*(1.-ao))+wv*.10*pow(1.-nv,2.);}
@@ -60,14 +60,16 @@ export const COMP = COMMON + IN + /* glsl */`
 uniform sampler2D tLit,tVol,tG2; uniform vec2 uVolRes;
 void main(){vec2 px=1./uVolRes;float d=texture(tG2,vUv).a;vec4 s=vec4(0.);float w=0.;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 u=vUv+vec2(x,y)*px*.85;float q=exp(-abs(texture(tG2,u).a-d)*.25/(1.+d*.05))+.001;q*=x==0&&y==0?1.6:1.;s+=sane(texture(tVol,u))*q;w+=q;}s/=w;o0=vec4(sane(texture(tLit,vUv).rgb)*s.a+s.rgb,1.);}`;
 
+// The history is as large as the canvas (uOut), the picture of now may be smaller (uRes) and lies a little beside its place each time (its samples stand at + uJit): each point takes what fell near it, and leans on what was where little did.
+// Where the history is thrown away, a machine that flies past for instance, a coarse picture would show its steps: there a wider, softer sum is taken (cw), only while the picture is smaller than the canvas. The same sum is the middle of what the history may be, or soft edges that drift (a cloud) show the coarse grid
 export const TAA = COMMON + IN + /* glsl */`
-uniform sampler2D tCur,tHist,tDepth,tG2; uniform mat4 uInvVPn,uPrevVPn; uniform vec2 uRes,uJit; uniform float uReset;
+uniform sampler2D tCur,tHist,tDepth,tG2; uniform mat4 uInvVPn,uPrevVPn; uniform vec2 uRes,uJit,uOut; uniform float uReset;
 vec3 Y(vec3 c){c=c/(1.+max(c.r,max(c.g,c.b)));return vec3(.25*c.r+.5*c.g+.25*c.b,.5*c.r-.5*c.b,-.25*c.r+.5*c.g-.25*c.b);} vec3 iY(vec3 c){float t=c.x-c.z;vec3 r=max(vec3(t+c.y,c.x+c.z,t-c.y),0.);return r/max(1.-max(r.r,max(r.g,r.b)),.004);}
-vec3 hist(vec2 uv){vec2 p=uv*uRes,c=floor(p-.5)+.5,f=p-c;vec2 w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f),w12=w1+w2;vec2 a=(c-1.)/uRes,b=(c+w2/w12)/uRes,d=(c+2.)/uRes;vec3 r=texture(tHist,vec2(b.x,a.y)).rgb*w12.x*w0.y+texture(tHist,vec2(a.x,b.y)).rgb*w0.x*w12.y+texture(tHist,b).rgb*w12.x*w12.y+texture(tHist,vec2(d.x,b.y)).rgb*w3.x*w12.y+texture(tHist,vec2(b.x,d.y)).rgb*w12.x*w3.y;float s=w12.x*w0.y+w0.x*w12.y+w12.x*w12.y+w3.x*w12.y+w12.x*w3.y;return max(r/s,0.);}
-void main(){vec2 px=1./uRes;vec2 best=vUv;float bz=1.;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 u=vUv+vec2(x,y)*px;float z=texture(tDepth,u).r;if(z<bz){bz=z;best=u;}}
- vec3 m=vec3(0.),m2=vec3(0.),cur=vec3(0.);float ws=0.;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec3 c=Y(texture(tCur,vUv+vec2(x,y)*px).rgb);m+=c;m2+=c*c;vec2 o=vec2(x,y)-uJit;float w=exp(-dot(o,o)*2.);cur+=c*w;ws+=w;}cur/=ws;m/=9.;vec3 sg=sqrt(max(m2/9.-m*m,0.));
+vec3 hist(vec2 uv){vec2 p=uv*uOut,c=floor(p-.5)+.5,f=p-c;vec2 w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f),w12=w1+w2;vec2 a=(c-1.)/uOut,b=(c+w2/w12)/uOut,d=(c+2.)/uOut;vec3 r=texture(tHist,vec2(b.x,a.y)).rgb*w12.x*w0.y+texture(tHist,vec2(a.x,b.y)).rgb*w0.x*w12.y+texture(tHist,b).rgb*w12.x*w12.y+texture(tHist,vec2(d.x,b.y)).rgb*w3.x*w12.y+texture(tHist,vec2(b.x,d.y)).rgb*w12.x*w3.y;float s=w12.x*w0.y+w0.x*w12.y+w12.x*w12.y+w3.x*w12.y+w12.x*w3.y;return max(r/s,0.);}
+void main(){vec2 px=1./uRes,ip=vUv*uRes,cc=floor(ip)+.5,dc=cc-ip,cu=cc*px,rk=uOut/uRes;vec2 best=cu;float bz=1.;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 u=cu+vec2(x,y)*px;float z=texture(tDepth,u).r;if(z<bz){bz=z;best=u;}}
+ vec3 m=vec3(0.),m2=vec3(0.),cur=vec3(0.);float ws=0.,wt=0.;vec3 cw=vec3(0.);for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec3 c=Y(texture(tCur,cu+vec2(x,y)*px).rgb);m+=c;m2+=c*c;vec2 o=dc+vec2(x,y)+uJit;float w=exp(-dot(o,o)*.9);cw+=c*w;wt+=w;o*=rk;w=exp(-dot(o,o)*2.);cur+=c*w;ws+=w;}float conf=sat(ws*.72);cur/=max(ws,1e-6);cw/=wt;m/=9.;vec3 sg=sqrt(max(m2/9.-m*m,0.));float up=sat((rk.x-1.)*4.);m=mix(m,cw,up);
  float dist=texture(tG2,best).a;vec2 pu=vUv;if(dist>2.2||dist<=0.){vec4 h=uInvVPn*vec4(vec3(best,bz)*2.-1.,1.);vec4 q=uPrevVPn*vec4(h.xyz/h.w,1.);pu=vUv+(q.xy/q.w*.5+.5-best);}
- float k=.08;if(any(lessThan(pu,vec2(0.)))||any(greaterThan(pu,vec2(1.)))||uReset>.5)k=1.;float sp=length((pu-vUv)*uRes);vec3 H=Y(hist(pu));vec3 e=sg*mix(1.35,.85,sat(sp/12.))+.0015;vec3 d=H-m;float q=max(abs(d.x/e.x),max(abs(d.y/e.y),abs(d.z/e.z)));if(q>1.)H=m+d/q;k=max(k,sat(sp/60.)*.2);k=max(k,smoothstep(.05,.30,cur.x-H.x)*.8); o0=vec4(sane(iY(mix(H,cur,k))),1.);}`;
+ float k=.08*mix(.3,1.,conf);if(any(lessThan(pu,vec2(0.)))||any(greaterThan(pu,vec2(1.)))||uReset>.5)k=1.;float sp=length((pu-vUv)*uOut);vec3 H=Y(hist(pu));vec3 e=sg*mix(1.35,.85,sat(sp/12.))+.0015;vec3 d=H-m;float q=max(abs(d.x/e.x),max(abs(d.y/e.y),abs(d.z/e.z)));if(q>1.)H=m+d/q;k=max(k,sat(sp/60.)*.2);k=max(k,smoothstep(.05,.30,cur.x-H.x)*.8);cur=mix(cur,cw,smoothstep(.12,.5,k)*up); o0=vec4(sane(iY(mix(H,cur,k))),1.);}`;
 
 export const DOWN = COMMON + IN + /* glsl */`
 uniform sampler2D tIn; uniform vec2 uPx; uniform float uFirst;

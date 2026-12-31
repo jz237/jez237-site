@@ -1,4 +1,9 @@
 // Shared shader pieces.
+// Parts of 1.7 taken back for a look side by side: ?old=a1,a3,a4 in the address
+export const old = k => new URLSearchParams(globalThis.location?.search || '').get('old')?.split(',').includes(k);
+// For passes over the whole picture: every plain look into a texture asks for its first level. Where a look may need a smaller copy it needs the pixel's neighbours too, and Direct3D then works out both sides of the `if` it stands in, loops and all.
+// Only for shaders whose textures have no smaller copies (textureGrad stays what it is). Put it round the finished text, after everything that searches in it
+export const flat = fs => old('a1') || fs.includes('#define texture(') ? fs : fs.replace(/precision highp usampler2D;/, m => m + '\n#define texture(a,b) textureLod(a,b,0.)\n');
 export const COMMON = /* glsl */`
 precision highp float; precision highp int; precision highp sampler3D; precision highp sampler2DArray; precision highp usampler2D;
 #define PI 3.14159265

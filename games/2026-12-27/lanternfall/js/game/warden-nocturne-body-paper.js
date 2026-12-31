@@ -63,9 +63,9 @@ vec4 paper(float id,vec2 m,float tone,float wash){return inked(id,printed(id,m),
 vec3 through(vec3 P,vec3 N,vec3 V,vec4 c,float layers,float sunV){vec3 g=vec3(1.,.77,.46)*mix(1.,.05,c.w)*(c.rgb+.20)*pow(.62,layers-1.);
  float b=sat(-dot(N,uSunA));vec3 k=uSunK;if(uDuskA.z>-900.){float h=max(P.y-(uDuskA.z+dot(P.xz,uDuskA.xy)*uDuskA.w),0.);k*=mix(vec3(1.),vec3(1.5,.42,.22),exp(-h*.13));}vec3 e=k*g*(b*(.175+.15*pow(sat(dot(-V,uSunA)),4.)))*sunV;
  if(uLitP.w>0.){vec3 l=uLitP.xyz-P;float d2=dot(l,l);l/=sqrt(d2);float s=dot(N,l);e+=vec3(1.,.50,.14)*(g*sat(.22-s)*1.7+c.rgb*sat(s)*.16)*uLitP.w*(60./(d2*.22+70.)+.26*exp(-d2*.00050));}return e;}
-// Paper right before the eye goes, whole sheets of it and not all of them half: every sheet has a distance of its own at which it lets the eye through, most of them early, and only along a narrow edge is it seen half. d metres, c: that distance
+// Paper right before the eye goes, whole sheets of it and not all of them half: every sheet has a distance of its own at which it lets the eye through, most of them early, and on that last metre and a half it is torn open in holes that grow. d metres, c: that distance, p: the place on the sheet
 float letGo(float id){float h=h11(id*1.37+.5);return mix(14.,4.6,h*h);}
-bool thinned(float d,float c,vec2 at){float g=uNear*smoothstep(c+.8,c-.5,d);return g>0.&&ign(at+uClock*37.)<g*1.02;}
+bool thinned(float d,float c,vec3 p){float g=uNear*sat((c+.8-d)/1.5);return g>0.&&vnoise(p)*.68+vnoise(p*3.7+5.)*.32<g*.9+.08;}
 `;
 // ---------------------------------------------------------------- wings
 export const WING_GLSL = /* glsl */`
@@ -111,7 +111,7 @@ float side=1.,id=floor(vQ.x+.5)*3.+floor(vG.x*41.)+vQ.z*5.,a=vM.z,x=abs(vM.w),wd
 // cut straight, with a tear here and there, and at the hem of the wing a little more of it. One corner in three is turned over: of the piece beyond the fold one sees the bare back
 float t0=vnoise(vec3(q*.9,id*3.1,0.))*.7+vnoise(vec3(q*3.1,id*3.1,4.))*.3,t1=vnoise(vec3(vM.x*.8,id*7.3,2.))*.7+vnoise(vec3(vM.x*2.9,id*7.3,6.))*.3;float ex=(1.-a)*len,ey=wd*.5-q*sign(h11(id*2.3)-.5),cut=ex-(last?1.1:.34)*t0*t0*t0*1.6,sid=(1.-x)*wd*.5-(last?.7:.30)*t1*t1*t1*smoothstep(0.,.35,a),ear=h11(id*1.7)>.62?1.6+2.2*h11(id*4.1):0.;
 float rim=min(cut,sid),turned=0.;if(ear>0.){rim=min(rim,(ex+ey-ear)*.707);turned=step(max(ex,ey),ear);}
-if(rim<0.||thinned(vDepth,letGo(id),gl_FragCoord.xy))discard;
+if(rim<0.||thinned(vDepth,letGo(id),vec3(vM.xy*.62,id)))discard;
 // where the wing is painted: tea has run out toward its hem in two bands, a cup has stood on it, and somebody has spilt ink
 float R=vQ.w,wob=(vnoise(vec3(vF.xy*.10,3.))-.5)*.10+(t0-.5)*.05;bool fore=vQ.z<1.5;float rr=R+wob;float tone=.16*h11(id*5.1)*h11(id*9.7)+.34*smoothstep(.045,.0,abs(rr-.845))+.26*smoothstep(.04,.0,abs(rr-.745))*(.5+.5*sin(vQ.y*40.))+.34*smoothstep(.93,1.,rr)+.30*smoothstep(.22,.04,R)+.18*smoothstep(.035,.0,abs(rr-.36));
 vec2 e=vF.xy-(fore?vec2(33.5,1.5):vec2(16.5,-20.5));float er=length(e)*(fore?1.:1.18)+(vnoise(vec3(vF.xy*.35,9.))-.5)*.9;float ring=smoothstep(.75,.15,abs(er-8.3))*(.55+.45*sin(atan(e.y,e.x)*1.+2.))+.8*smoothstep(.55,.10,abs(length(e-vec2(1.2,.7))-6.3)),disc=smoothstep(6.4,4.9,er);tone=mix(tone,.0,smoothstep(8.,6.8,er)*.8);tone+=ring*.85+disc*.35;float cres=smoothstep(.2,-.35,length(e-vec2(-.9,1.1))-2.35)*smoothstep(1.,1.6,length(e-vec2(-.2,.45))),wash=smoothstep(4.4,3.5,er)*(.86+.14*t0)*(1.-.92*cres);
@@ -136,5 +136,5 @@ export function loose(gfx, U, n) {
   for (const k of ['iP', 'iR', 'iS']) { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); } g.instanceCount = 0;
   const m = new THREE.Mesh(g, gfx.gMaterial({ name: 'nocturne-loose', side: THREE.DoubleSide, uniforms: U, uniformsGLSL: SHARED_GLSL, attributes: 'in vec4 iP,iR,iS;', varyings: 'vec4 vM; vec2 vI', vertexHead: 'vec3 qr(vec4 q,vec3 v){return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v);}', head: PAPER_GLSL,
     vertex: /* glsl */`vec2 e=position.xz*vec2(12.2,7.4);float b=iS.y,z=e.x*b*.16;vec3 p=vec3(e.x*(1.-z*z*.12),e.x*e.x*b*.022+sin(e.y*.5+uClock*3.+iS.x)*.22*abs(b)+e.x*e.y*.012*b,e.y),dn=normalize(vec3(-(e.x*b*.044+e.y*.012*b),1.,-(cos(e.y*.5+uClock*3.+iS.x)*.11*abs(b)+e.x*.012*b)));pos=iP.xyz+qr(iR,p*iP.w);nrm=qr(iR,dn);vM=vec4(e.x+6.1,e.y,position.x+.5,position.z*2.);vI=iS.xz;`,
-    surface: /* glsl */`float id=vI.x;float t0=vnoise(vec3(vM.y*1.3,id,0.)),t1=vnoise(vec3(vM.x*1.1,id,3.));float rim=min((.5-abs(vM.z-.5))*12.2-t0*t0*.9,(1.-abs(vM.w))*3.7-t1*t1*.8);vec4 c=paper(id,vM.xy,.18*h11(id*3.)+.12*smoothstep(.9,0.,rim),0.);if(rim<0.||thinned(vDepth,letGo(id),gl_FragCoord.xy))discard;c.rgb*=dot(vNrm,V)>0.?1.05:.76;vec3 n=s.normal;if(dot(n,V)<0.)n=-n;s.albedo=c.rgb;s.rough=.9;s.sss=.45;s.normal=n;s.emissive+=through(vPos,n,V,c,1.,uSunV[0]);` })); m.frustumCulled = false; m.visible = false; return m;
+    surface: /* glsl */`float id=vI.x;float t0=vnoise(vec3(vM.y*1.3,id,0.)),t1=vnoise(vec3(vM.x*1.1,id,3.));float rim=min((.5-abs(vM.z-.5))*12.2-t0*t0*.9,(1.-abs(vM.w))*3.7-t1*t1*.8);vec4 c=paper(id,vM.xy,.18*h11(id*3.)+.12*smoothstep(.9,0.,rim),0.);if(rim<0.||thinned(vDepth,letGo(id),vec3(vM.xy*.62,id)))discard;c.rgb*=dot(vNrm,V)>0.?1.05:.76;vec3 n=s.normal;if(dot(n,V)<0.)n=-n;s.albedo=c.rgb;s.rough=.9;s.sss=.45;s.normal=n;s.emissive+=through(vPos,n,V,c,1.,uSunV[0]);` })); m.frustumCulled = false; m.visible = false; return m;
 }

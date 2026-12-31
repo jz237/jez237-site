@@ -1,0 +1,84 @@
+// An even flight: how often the screen can show a picture, on which of its beats we draw, how long a step of the game is, and how sharp the picture may be while that holds.
+// Nothing here knows of three.js or of the page, so it can be run against made-up machines (scripts/lanternfall/steady-sim.mjs).
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ORDER = ['low', 'medium', 'high', 'ultra'], mid = a => a.sort((x, y) => x - y)[a.length >> 1];
+// What a frame costs against the same frame on high at full size (its own size counted in): from pictures drawn in software, so only a first guess, put right by what is measured
+export const WEIGHT = { low: .30, medium: .55, high: 1, ultra: 1.5 };
+export class Beat {
+  constructor() { this.T = 1 / 60; this.debt = this.lean = 0; this.ring = []; }
+  // Every call of requestAnimationFrame, drawn or not. A quicker beat is believed at once. A slower one is not: it may be our own doing, so it is only taken on when a look at the card has shown that it is the screen's (Steady: a laptop on its battery goes to 30)
+  hear(raw) {
+    if (raw > .2 || raw < .002) return; const R = this.ring; R.push(raw); if (R.length < 48) return; const s = R.splice(0).sort((a, b) => a - b), q = s[4], near = s.filter(v => v < q * 1.12), t = near.reduce((a, b) => a + b, 0) / near.length;
+    if (near.length < 8) return; if (t < this.T * .93) this.T = t; else if (t < this.T * 1.07) this.T += (t - this.T) * .25;
+  }
+  // The clock says 15.9, 17.4, 16.8; the screen shows a picture every 16.67. So a step is a whole number of beats, and what was left out is paid back in crumbs: the two clocks never drift apart. A screen that waits for us (variable refresh) has no beat of its own: there the clock leans to one side, and it is taken at its word
+  even(raw) {
+    const T = this.T, k = Math.max(1, Math.round(raw / T)), e = raw - k * T; if (k > 4) return raw; this.lean += (e - this.lean) * .05; if (Math.abs(this.lean) > T * .06 || Math.abs(e) > Math.min(.0042, T * .32)) { this.debt = 0; return raw; }
+    this.debt += e; const pay = clamp(this.debt, -.01 * T, .01 * T); this.debt -= pay; return k * T + pay;
+  }
+}
+// host: { quality, dyn, set(quality, dyn), weight(quality) cost of a frame there against high at full size }
+// limit: pictures a second at most (0: as the screen). full: every beat of the screen, if need be with a poorer picture. most: the best quality it may climb to
+// ask: true while the page should say when the card was done with a picture: done(ms). Where a picture is late, that tells a slow card from a slow screen
+export class Steady {
+  constructor(beat, host) { this.beat = beat; this.host = host; this.every = 1; this.limit = 0; this.auto = true; this.full = false; this.most = 'high'; this.kind = ''; this.wait = 10; this.hold = 4; this.wall = this.walls = 0; this.home = null; this.held = 0; this.heat = 1; this.cool = null; this.begin(); this.perch = null; }
+  // From here on it is judged afresh, and not before s seconds have gone by
+  rest(s = 1) { this.n = this.late = this.sum = this.poor = this.slow = this.lag = 0; this.gpu = []; this.D = []; this.W = []; this.ask = false; this.still = s; }
+  // Beats between two pictures: never faster than the limit asks, but a limit of 60 on a screen of 75 leaves it alone (one in two would be 37)
+  get least() { return this.limit ? Math.max(1, Math.floor(1.12 / (this.beat.T * this.limit))) : 1; }
+  get goal() { return Math.max(this.every, this.least) * this.beat.T; }
+  due(since) { return since > this.goal - this.beat.T * .4; } // is this beat one to draw on?
+  get flying() { return !!this.kind && this.kind !== 'title' && this.kind !== 'show'; }
+  get floor() { return this.host.quality === 'low' ? .75 : .7; }
+  done(ms) { if (this.D.length < 60) this.D.push(ms / 1000); }
+  // A flight begins
+  begin() { this.leap = this.trial = this.tries = null; this.ceil = 1; this.hold = 4; this.good = this.calm = this.wall = this.easy = 0; this.cool = null; this.mute = false; this.rest(1.5); this.mark(); this.perch = this.home; }
+  // What it has settled on, trials left out, and for how long. sharp: the sharpness of the last half minute. perch: the same for flights alone, for the title may be another weight
+  mark() { const h = this.host, l = this.leap || this.home && this.trial && { ...this.home, dyn: this.trial.from }, now = { quality: l?.quality || h.quality, dyn: l?.dyn ?? h.dyn, every: l?.every || this.every }, b = this.base; this.home = now; if (this.kind === 'fight') return; if (this.flying) this.perch = now; if (!b || b.quality !== now.quality || b.every !== now.every) { this.base = now; this.held = 0; this.sharp = now.dyn; } }
+  put(d) { this.host.set(this.host.quality, clamp(d, this.floor, 1)); this.rest(.25); this.mark(); }
+  // Behind the loading screen: the last flight is where the next one goes on, whatever the title has done since
+  resume() { const p = this.perch, h = this.host; if (!p) return; this.every = Math.max(this.least, p.every); if (p.quality !== h.quality || p.dyn !== h.dyn) h.set(p.quality, p.dyn); }
+  // No machine for this picture at all: to the simplest at once, and no counting
+  sink() { this.leap = this.trial = this.tries = null; this.every = this.least; this.host.set('low', .75); this.ceil = .75; this.hold = 12; this.rest(1); this.mark(); this.perch = this.home; }
+  // From a frame (ms on high at full size) to what may hold. High down to four fifths of its size shows more than medium whole
+  choose(ms) { const t = this.goal * 1000; for (const [q, least] of [['high', .8], ['medium', .78]]) { const L = ms * this.host.weight(q), F = L * .2, d = Math.sqrt(clamp((t * .8 - F) / (L - F), 0, 1)); if (d >= least) return [q, d]; } return ['low', clamp(t * .8 / (ms * this.host.weight('low')), .75, 1)]; }
+  // Once for every picture. kind: 'free' flight, 'near' something awake close by, 'fight' with a warden (nothing is made anew there), 'title', 'show' the end; '' is not judged
+  // real: seconds since the last one, ms: what the card says it needed for one (0: it says nothing), work: ms the page was busy with it
+  frame(kind, real, ms = 0, work = 0) {
+    if (kind !== this.kind) { const was = this.kind; this.kind = kind; if (kind === 'fight') this.steal(); else { if (this.cool && this.flying) { const c = this.cool; this.cool = null; this.every = Math.max(this.least, c.every); if (c.dyn !== this.host.dyn) this.put(c.dyn); } if (!kind || !was || was === 'fight') this.rest(); } } if (!this.auto || !kind) return;
+    const T = this.goal, h = this.host, B = this.beat, flying = this.flying; if (this.every > this.least && B.T * this.every > .036) this.every = this.least;
+    // Seconds for one picture. One of them is a hitch (or somebody was away). Two or three on end are a machine that cannot do this, if the card or the page was busy all that time
+    if (real > .25 && real > T * 4) { this.slow++; this.ask = true; this.n = this.late = this.sum = 0; if (flying) this.held += real; const D = this.D.at(-1); if (this.slow < (real > .9 ? 2 : 3) || kind === 'fight' || h.quality === 'low' && h.dyn < .76 || D && D < real * .5 && work < real * 500) return; return this.sink(); } this.slow = 0;
+    if (this.still > 0) { this.still -= real; return; }
+    this.n++; this.sum += real; if (real > T + B.T * .5) this.late++; if (ms > 0 && !this.mute) this.gpu.push(ms / 1000); this.W.push(work / 1000); if (this.sum < .5 || this.n < 12 && this.sum < 1.2) return;
+    const n = this.n, late = this.late, r = late / n, span = this.sum, mean = span / n, d = h.dyn, D = this.D.length > 3 ? mid(this.D) : 0, W = mid(this.W), at = ORDER.indexOf(h.quality), up = ORDER[at + 1], can = !!up && at < ORDER.indexOf(this.most), fast = B.T < .0111; let g = this.gpu.length > 5 ? this.gpu.sort((a, b) => a - b)[this.gpu.length * .8 | 0] : 0;
+    this.n = this.late = this.sum = 0; this.gpu = []; this.D = []; this.W = []; this.wall = Math.max(0, this.wall - span); if (flying && !this.leap) { this.held += span; this.sharp += (this.home.dyn - this.sharp) * Math.min(1, span / 15); }
+    this.lag += (r - this.lag) * Math.min(1, span / 3); const bad = late > 2 && r > .07 || late > 1 && this.lag > .05; // one or two late pictures are a hitch and not a slow machine: something was made or cleared away
+    if (this.leap) { const l = this.leap; l.t -= span; if (bad) { this.leap = null; this.calm = 0; this.wait = Math.min(600, this.wait * 3); this.every = l.every; h.set(l.quality, l.dyn); this.rest(); } else if (l.t < 0) { this.leap = null; this.calm = 0; this.wait = Math.max(10, this.wait * .5); this.ceil = 1; this.mark(); } return; }
+    if (this.trial) { const t = this.trial; t.t -= span; if (bad) { this.trial = null; this.easy = 0; this.ceil = t.from; this.hold = Math.min(120, this.hold * 2); return this.put(t.from); } if (t.t < 0) { this.trial = null; this.easy++; this.ceil = Math.max(this.ceil, d); this.hold = Math.max(4, this.hold * .7); this.mark(); } }
+    if (bad) {
+      this.calm = this.good = this.easy = 0; this.poor++; this.ask = true; if (!D) { if (this.poor < 3) return; } // first the card is asked how long it takes
+      else if (r > .9 && mean < .042 && (D < T * .95 || W < T * .7 && D - W < T * .8)) { B.T = mean; this.every = this.least; return this.rest(.5); } // all of it done in good time, and yet every picture late: this screen has slowed down by itself, and there is nothing to mend
+      else if (D < T * .75 && W < T * .75) { this.poor = 0; return; } // late now and then, but not for our picture
+      if (kind === 'fight') { this.heat = clamp(mean / T * 1.05, this.heat, 1.5); return this.slower(r, mean); } if (g && g < T * .72) { this.mute = true; g = 0; } /* it says that it has time to spare, but it is not done: it is not listened to any more */ this.poor = 0; const L = g || Math.min(mean, T * 3) * (r > .9 ? 1 : 1.03), F = L * .2, to = d * Math.sqrt(clamp((T * (g ? .80 : .88) - F) / (L - F), .3, .97)), q = this.tries;
+      if (q && mean > q.mean * .97) { if (++q.n >= (W > T * .85 ? 1 : 2)) { /* cuts, and nothing gained: it is not the picture. Give it back */ h.set(q.quality, q.dyn); this.tries = null; this.wall = 60 * 3 ** Math.min(3, this.walls++); if (r > .9 && mean < .042 && Math.abs(mean / B.T - Math.round(mean / B.T)) < .04) B.T = mean; else this.slower(r, mean); this.rest(); return this.mark(); } } else if (!q) this.tries = { mean, quality: h.quality, dyn: d, n: 0 };
+      if (this.wall > 0) return this.slower(r, mean); this.ceil = Math.min(this.ceil, d);
+      if (mean > T * 3.5 && kind !== 'show') { const [k, e] = this.choose(mean * 1000 / (h.weight(h.quality) * (.2 + .8 * d * d))), i = Math.max(kind === 'title' ? 1 : 0, ORDER.indexOf(k)); if (i < at) { h.set(ORDER[i], i === ORDER.indexOf(k) ? e : .7); this.ceil = 1; this.rest(.5); return this.mark(); } }
+      if (d > this.floor + .01) return this.put(to); if (kind === 'show') return;
+      if (B.T * this.every < .0125 && !this.full && h.quality === 'high') { this.every *= 2; this.ceil = 1; return this.put(1); } // on a fast screen every second beat with the whole picture is better than every beat with a poor one, unless the player asks for all of them
+      if (at > (kind === 'title' ? 1 : 0)) { const low = ORDER[at - 1]; h.set(low, clamp(to * Math.sqrt(h.weight(h.quality) / h.weight(low)), .8, 1)); this.ceil = 1; this.rest(.5); return this.mark(); } return this.slower(r, mean);
+    }
+    this.poor = 0; this.ask = false; if (r > .03) return; this.tries = null; if (kind !== 'free' && kind !== 'near') return;
+    // It holds, and with the whole picture: after a while the next better quality is tried for three seconds, or every beat instead of every second one. If that fails, the next try waits three times as long
+    if (d > .97) {
+      const half = this.every > this.least; if (g && !(half && fast) && g > T * .6 || !half && !can) return; if ((this.calm += span) < this.wait || kind !== 'free') return;
+      this.calm = 0; this.leap = { every: this.every, quality: h.quality, dyn: d, t: 3 }; if (half) { this.every = this.least; h.set(h.quality, h.quality === 'high' ? .78 : d); } else h.set(up, .8); return this.rest(.5);
+    }
+    // It holds with a smaller one: a little more, and each time it goes well (easy) in a larger step. Where the card says how much it has left, quickly; else a try, and it is remembered where it broke. (A card with time to spare slows itself down and then looks busier than it is, so now and then it is tried all the same)
+    this.calm = 0; this.good += span; if (kind !== 'free' || this.trial) return; if (g && g < T * .7 && this.good > 1) { this.good = 0; return this.put(Math.min(d + .05, d * Math.sqrt(T * .8 / g))); }
+    if (this.good > (g ? Math.max(20, this.hold) : d < this.ceil - .01 ? 2 : this.hold)) { this.good = 0; this.trial = { from: d, t: 3 }; this.put(d + .03 * Math.min(3, 1 + this.easy)); }
+  }
+  // A fight begins: whatever was only being tried is taken back, for from its second picture on nothing is changed any more. If the last fight was too much for the card, this one begins a little smaller (heat), and cool is what to go back to
+  steal() { const l = this.leap, t = this.trial, h = this.host; this.leap = this.trial = null; if (!this.auto || this.cool) return this.rest(); /* the same fight, after a fall or a pause */ if (l) this.every = l.every; const q = l?.quality || h.quality, was = l?.dyn ?? t?.from ?? h.dyn; let d = was; if (this.heat > 1.03) d = Math.max(this.floor, was * Math.sqrt(Math.max(.3, (1 / this.heat - .2) / .8))); if (q !== h.quality || d !== h.dyn) h.set(q, d); this.cool = { every: this.every, dyn: was }; this.rest(); this.mark(); this.perch = { ...this.home, dyn: was }; }
+  // Nothing in the picture helps: rather every second beat, evenly, than three out of four
+  slower(r, mean) { this.poor = 0; if (r > .3 && this.goal < .024 && mean < this.goal * 2.2) { this.every = Math.max(this.every, this.least) * 2; this.rest(2); this.mark(); } }
+}

@@ -3,9 +3,9 @@
 import { TYPES } from '../game/enemy-minds.js';
 import { h, bound, num, clock, flag } from './dom.js';
 import { hue, slide, morningSlide } from './emblem.js'; import { createSketches } from './sketchbook.js';
-import { vowsOf } from '../game/vows.js'; import { opened, opener } from '../world/levels.js';
+import { vowsOf } from '../game/vows.js'; import { GROUPS } from '../game/feats.js'; import { opened, opener } from '../world/levels.js';
 import { PLACE, glyph, LIGHTS, HEAVY, SECOND, CHOIR, GILDED, TROUBLES, WARDEN, WARDEN_FIRST, MOOD, SELF, GUEST, withGuest } from './lore.js';
-const CHAPTERS = [['hollows', 'Hollows'], ['wardens', 'Wardens'], ['choir', 'The choir'], ['chimes', 'Chimes'], ['weapons', 'Weapons'], ['sketches', 'Sketchbook'], ['mornings', 'Mornings'], ['marks', 'Marks'], ['last', 'The last page']];
+const CHAPTERS = [['hollows', 'Hollows'], ['wardens', 'Wardens'], ['choir', 'The choir'], ['chimes', 'Chimes'], ['weapons', 'Weapons'], ['sketches', 'Sketchbook'], ['mornings', 'Mornings'], ['marks', 'Marks'], ['feats', 'Achievements'], ['last', 'The last page']];
 const LATER = new Set(['align', 'sleeper', 'maypole', 'shunt']); // these came to hollows that had fallen long before, so they count once they are seen
 const KIND = { twin: 'sundered' }; // the maps call this trouble the twin; in the songbook that is a machine
 // One mark in the save for each thing met. A machine and a chime are both called the mirror, so the chime writes its own
@@ -46,6 +46,12 @@ export function createSongbook(G) {
     const done = list.filter(m => m[3] >= m[4]).length; return [h('section.songs', {}, h('h3', {}, 'Marks', h('small', {}, `${done} of ${list.length} finished`)), h('div.songrow.marksrow', {}, list.map(([art, name, line, n, of]) => h('article.song.mark' + (n >= of ? '.full' : ''), { tabindex: '-1', 'data-nav': true }, h('span.art', { html: glyph(art) }), h('div', {}, h('b', {}, name, h('small', {}, `${num(n)} of ${num(of)}`)), h('p', {}, line), h('i.bar', { style: `--k:${Math.min(1, n / Math.max(1, of)).toFixed(3)}` })))))),
       h('section.songs', {}, h('h3', {}, 'In all'), h('dl.stats.inall', {}, [['Machines silenced', num(P.kills)], ['Wardens quieted', num(P.runs)], ['Nights brought to morning', P.night.kept ? num(P.night.kept) : 'None yet'], ['Deepest fathom', P.fathom ? num(P.fathom) : 'Not yet'], ['Best score in the Fathoms', P.fathomScore ? num(P.fathomScore) : 'Not yet'], ['Shards in the purse', num(P.shards)]].map(([a, b]) => h('div', {}, h('dt', {}, a), h('dd', {}, b)))), done === list.length ? h('p.allin', {}, 'Nothing down there is left unlit.') : null)];
   }
+  // Achievements (game/feats.js). What is not yet had says how it is had; a few keep quiet until then
+  const ART = { first: 'ember', down: 'bell', places: 'lens', troubles: 'chorus', wardens: 'w-carillon', light: 'full', quiet: 'moth', pages: 'pencil', nights: 'night', fathoms: 'bell', stars: 'full' }, placeOf = id => { const L = all.find(q => q.id === id); return !L ? '' : opened(P, L) ? 'First met in ' + L.name.replace(/^The/, 'the') : L.door === 'up' ? 'Further on' : 'Further down'; };
+  function feats() {
+    const F = G.feats, card = f => { const on = F.has(f.id), mum = f.hidden && !on, of = F.of(f.id), n = F.value(f.id), where = mum ? '' : [placeOf(f.at), of > 1 && !on ? `${num(n)} of ${num(of)}` : ''].filter(Boolean).join('. '); return h('article.song.mark.feat' + (on ? '.full' : '') + (isNew['f-' + f.id] ? '.news' : ''), { tabindex: '-1', 'data-nav': true }, h('span.art', { html: glyph(ART[f.group]) }), h('div', {}, h('b', {}, mum ? 'Not yet known' : f.name, h('small', {}, `${f.pts} points`)), h('p', {}, mum ? 'This one is found by going on.' : f.line), where ? h('p.where', {}, where) : null, of > 1 && !mum ? h('i.bar', { style: `--k:${(n / of).toFixed(3)}` }) : null)); };
+    return [h('section.songs', {}, h('h3', {}, 'Achievements', h('small', {}, `${num(F.points)} of 1,000 points, ${F.count} of ${F.list.length}`)), h('p.hint', {}, 'For the way you did it. They pay in nothing but points.')), ...GROUPS.map(([id, title]) => { const list = F.list.filter(f => f.group === id); return h('section.songs', {}, h('h3', {}, title, h('small', {}, `${list.filter(f => F.has(f.id)).length} of ${list.length}`)), h('div.songrow.marksrow', {}, list.map(card))); })];
+  }
   // The mornings the guests have painted. A click hangs one behind the title, another click takes it away again
   function mornings() {
     const S = G.save.settings, list = Object.entries(GUEST), n = list.filter(([id]) => P.night.mornings[id]).length, cards = []; const paint = () => cards.forEach(([b, id, em]) => { const on = S.titleLook === id; b.setAttribute('aria-pressed', on); em.textContent = on ? 'On the title screen' : 'Hang it on the title screen'; });
@@ -59,7 +65,7 @@ export function createSongbook(G) {
   const PAGES = {
     hollows: () => [h('section.songs', {}, h('div.holpages', {}, all.map(hollowPage)))], wardens: () => [part('The wardens', 'One waits behind the gate of each hollow. None of them is cruel. They were told to keep the way shut.', WARDEN)],
     choir: () => [part('The choir', 'The machines that sing in the dark.', CHOIR), part('The gilded', 'Now and then one of the choir is touched with gold. It is worth more, and it cheats.', GILDED)], chimes: () => [part('Troubled chimes', 'Each hollow has three, and each needs something else from you.', TROUBLES), part('What moves in the deep', 'From hollow VI down, and behind the side doors, the places themselves have habits.', MOOD)],
-    weapons: () => [part('Lamp weapons', 'Made of light. All but the pulse drink it while they burn.', LIGHTS), part('Heavy weapons', 'Counted, and found as you go.', HEAVY), second()], mornings, marks, last: () => [lastPage()]
+    weapons: () => [part('Lamp weapons', 'Made of light. All but the pulse drink it while they burn.', LIGHTS), part('Heavy weapons', 'Counted, and found as you go.', HEAVY), second()], mornings, marks, feats, last: () => [lastPage()]
   };
   function screen({ head, backItem, sound }) {
     recall(); const page = h('div.scroll'), T = G.input.touch.active, tabs = CHAPTERS.map(([id, name]) => { const b = h('button.chapter', { type: 'button', role: 'tab', 'data-nav': true, 'data-first': id === open, onclick: () => turn(id) }, name, h('i.dot')); b._adjust = d => flip(d); return b; }), bar = h('nav.chapters', { role: 'tablist', 'aria-label': 'Chapters' }, tabs);

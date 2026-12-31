@@ -5,22 +5,25 @@ import { clamp, seedNoise } from '../core/noise.js';
 const T = new THREE.Vector3(), W = new THREE.Vector3();
 export class World {
   constructor(gfx) { this.gfx = gfx; this.group = new THREE.Group(); this.chunks = new Map(); this.level = null; this.onEdit = []; this.pending = []; this.scars = []; this.points = new Float32Array(0); this.editsInFlight = 0; }
-  build(level, onProgress) {
+  // The rock worker says how far it is all the time. If it falls silent (some phones put one to sleep and never wake it) it is begun once more, without helpers, and only then given up: a picture of loading must not stand for ever
+  build(level, onProgress, again = false) {
     this.dispose(); this.level = level; this.scars.length = 0; this.editsInFlight = 0; this.pending.length = 0;
     return new Promise((res, rej) => {
       const w = this.worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
-      w.onerror = e => rej(new Error('World builder: ' + (e.message || 'could not start')));
+      let clock = 0; const quiet = () => { clearTimeout(clock); clock = setTimeout(() => { clock = setTimeout(() => { if (this.worker !== w) return; if (again) { this.dispose(); rej(new Error('World builder: silent')); } else this.build(level, onProgress, true).then(res, rej); }, 4e3); }, again ? 12e4 : 6e4); };
+      w.onerror = e => { clearTimeout(clock); rej(new Error('World builder: ' + (e.message || 'could not start'))); };
       w.onmessage = e => {
-        if (this.worker !== w) return; const m = e.data;
+        if (this.worker !== w) return clearTimeout(clock); const m = e.data; if (clock) quiet();
         if (m.type === 'progress') onProgress?.(m.text, m.p);
         else if (m.type === 'chunk') this.setChunk(m);
         else if (m.type === 'edited') this.editsInFlight--;
         else if (m.type === 'ready') {
+          clearTimeout(clock); clock = 0;
           this.points = m.points; seedNoise(level.seed); this.land = m.open ? new Land(m.open.grid) : null; this.field = m.open ? new OpenField(level.n, level.vox, level.origin, m.field, null, this.land) : new Field(level.n, level.vox, level.origin, m.field); this.opened = m.open || null; if (level.open?.core) { this.field.core = level.open.core; level.open.ready?.(); } this.sight = new Sight(this.field); this.setProtect(level.protect);
           this.gfx.setVolume(this.field, level); res(this);
         }
       };
-      w.postMessage({ type: 'build', level: JSON.parse(JSON.stringify({ n: level.n, vox: level.vox, origin: level.origin, prims: level.prims, clear: level.clear, seed: level.seed, sculpt: level.sculpt, sculptAmp: level.sculptAmp, start: level.start, scatter: level.scatter, zones: level.zones?.map(z => ({ id: z.id, i: z.i, pos: z.pos, rad: z.rad, r: z.r, boxy: z.boxy, form: z.form, between: z.between })), tunnel: level.tunnel, land: level.land })) });
+      quiet(); w.postMessage({ type: 'build', alone: again, level: JSON.parse(JSON.stringify({ n: level.n, vox: level.vox, origin: level.origin, prims: level.prims, clear: level.clear, seed: level.seed, sculpt: level.sculpt, sculptAmp: level.sculptAmp, start: level.start, scatter: level.scatter, zones: level.zones?.map(z => ({ id: z.id, i: z.i, pos: z.pos, rad: z.rad, r: z.r, boxy: z.boxy, form: z.form, between: z.between })), tunnel: level.tunnel, land: level.land })) });
     });
   }
   setChunk(m) {
@@ -83,7 +86,7 @@ export class World {
     for (const [c, to] of tos) { const I = c.geometry.index.array; for (let i = 0; i < c.full; i += 3) { const A = to[I[i]], C = to[I[i + 1]], E = to[I[i + 2]]; if (A === C || C === E || A === E) continue; ind[q++] = A; ind[q++] = C; ind[q++] = E; } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); g.setAttribute('aData', new THREE.BufferAttribute(dat, 4, true)); g.setIndex(new THREE.BufferAttribute(ind.slice(0, q), 1)); g.computeBoundingSphere(); const M = b.mesh[step]; if (M) { M.geometry.dispose(); M.geometry = g; } else { const M = b.mesh[step] = new THREE.Mesh(g, this.gfx.terrainMaterial); M.matrixAutoUpdate = false; M.visible = false; this.group.add(M); }
   }
-  sees(p, r) { return !this.sight || this.sight.sees(p.x, p.y, p.z, r); }
+  sees(p, r) { return !this.sight || this.sight.seen(p, r); }
   // ---- navigation: the level graph's tunnel centre lines ----
   nearestNode(p) { let b = null, bd = 1e9; for (const n of this.level.nodeList) { const d = Math.hypot(p.x - n.pos[0], p.y - n.pos[1], p.z - n.pos[2]) - n.r * .6; if (d < bd) { bd = d; b = n; } } return b; }
   // Waypoints from one place to another along the tunnels. `open(edge)` may forbid an edge (a shut gate).

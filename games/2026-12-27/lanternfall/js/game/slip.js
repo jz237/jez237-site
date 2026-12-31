@@ -16,7 +16,7 @@ export function createSlip(G) {
   };
   // A shot undone: it feeds the lantern, and each one in the same slip rings a step higher
   function graze(pos, k = 1) {
-    const n = ++me.count, st = G.director.stats; if (st) st.grazes = (st.grazes || 0) + 1; P.refuel(5 * k); P.boost = clamp(P.boost + .05 * k); G.powers.gain?.(.018 * k); G.director.addScore?.(60 * Math.min(n, 5), pos.clone?.() || P.pos.clone(), n === 1 ? 'Slipped' : ''); G.audio.play('graze', { gain: .8, rate: Math.pow(2, [0, 2, 4, 7, 9, 12, 14, 16][Math.min(n - 1, 7)] / 12) });
+    const n = ++me.count, st = G.director.stats; if (st) st.grazes = (st.grazes || 0) + 1; P.refuel(5 * k); P.boost = clamp(P.boost + .05 * k); G.powers.gain?.(.018 * k); G.director.addScore?.(60 * Math.min(n, 5), pos.clone?.() || P.pos.clone(), n === 1 ? 'Slipped' : '', 'slip'); G.audio.play('graze', { gain: .8, rate: Math.pow(2, [0, 2, 4, 7, 9, 12, 14, 16][Math.min(n - 1, 7)] / 12) });
     V.copy(pos); G.weapons.pop?.(V, PALE, 2.6, 1.1); G.fx.sparks?.(V, W.subVectors(P.pos, V).normalize(), 9, { color: PALE, speed: 16, spread: .5, life: .45, size: .05 }); G.fx.flash?.(V, PALE, 90, 15, .2); G.events.emit('graze', { n, pos: V.clone() });
   }
   // The ship was struck while slipping (a beam, a claw, a wave): the blow goes through it, and still counts once
@@ -42,7 +42,7 @@ export function createSlip(G) {
     }
     // The view leans into it, less with less shake, and hardly at all where motion is unwelcome
     const soft = (reducedMotion.matches ? .12 : 1) * clamp(G.save.settings.shake ?? 1, 0, 1.2); if (me.active || tail < 1) { if (!me.active) tail += dt / .22; const k = clamp(me.t / LAST), a = me.active ? Math.sin(Math.min(1, k * 1.25) * Math.PI * .5) : (1 - tail) * Math.cos(tail * 5.2); P.lean = turn * .42 * a * soft; } else P.lean = 0;
-    const near = G.weapons.nearMiss || 0; if (near !== nearSeen) { nearSeen = near; if (near && nearT <= 0 && !me.active && G.state === 'play') { nearT = .3; P.refuel(1.5); G.powers.gain?.(.005); G.director.addScore?.(15, P.pos, ''); G.audio.play('graze', { gain: .22, rate: .75 }); G.events.emit('graze', { near: true, n: 0, pos: P.pos }); } }
+    const near = G.weapons.nearMiss || 0; if (near !== nearSeen) { nearSeen = near; if (near && nearT <= 0 && !me.active && G.state === 'play') { nearT = .3; P.refuel(1.5); G.powers.gain?.(.005); G.director.addScore?.(15, P.pos, '', 'near'); G.audio.play('graze', { gain: .22, rate: .75 }); G.events.emit('graze', { near: true, n: 0, pos: P.pos }); } }
   };
   me.end = () => { trails?.forEach(t => t.end()); trails = null; me.active = false; me.t = 0; tail = 1; cool = me.rest = 0; P.lean = 0; tap.a = ''; };
   me.load = () => { me.end(); nearSeen = G.weapons.nearMiss || 0; botT = 3; }; me.reset = me.end; G.events.on('player-dead', me.end);

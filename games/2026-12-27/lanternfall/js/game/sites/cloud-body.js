@@ -17,10 +17,11 @@ float t=ta+ign(gl_FragCoord.xy+fract(uTime*7.13)*vec2(61.,37.))*1.2,T=1.;vec3 S=
 vec3 shade=uShade*.26+uBelt*.32+uRim*.62+uBack*.16,sun=uSunC*uAirK.w;
 shade=mix(shade,vec3(dot(shade,vec3(.25,.60,.15)))*vec3(.94,.98,1.08)*3.2,.85*sat(1.-uAirK.w)); // by night it is a pale thing in a blue sky, and not the bluest thing in it
 for(int i=0;i<40;i++){if(t>tb||T<.03)break;vec3 p=o+rd*t;float d=heap(p);if(d>6.5){t+=max(d-5.,1.6);continue;}
- d=skin(p,d);if(d>1.4){t+=max(d*.7,.9);continue;}
+ float h0=d;d=skin(p,d);if(d>1.4){t+=max(d*.7,.9);continue;}
  float de=smoothstep(1.4,-3.2,d)*.55*smoothstep(2.,10.,t),st=1.5+t*.004,a=1.-exp(-de*st);
  float e1=heap(p+uSunD*5.5),e2=heap(p+uSunD*14.),in1=max(-e1+.8,0.)*.42+max(-e2,0.)*.22+max(-d,0.)*.10,lt=exp(-in1*.62);
- float up=sat(p.y/uSize.y*.42+.55);vec3 c0=shade*(.20+.70*up*up)+sun*(.165*lt+.008)+sun*lt*T*(.16*pow(sd,4.)+1.15*pow(sd,36.));
+ float form=(.24+.98*sat(.10+.90*(e1-h0)/5.5))*(.56+.56*smoothstep(-2.6,3.2,h0-d)); // how squarely a lump looks at the sun, and whether it is a hollow or a crest: without it he who has the sun behind him sees a white cloth
+ float up=sat(p.y/uSize.y*.42+.55);vec3 c0=shade*(.20+.70*up*up)+sun*(.165*lt*form+.008)+sun*lt*T*(.16*pow(sd,4.)+1.15*pow(sd,36.));
  S+=T*a*c0;T*=1.-a;t+=st;}
 float k0=1.-.45*smoothstep(3.,-5.,heap(o));S*=k0;float al=(1.-T)*k0;if(al<.004)discard; /* whoever is inside it still sees the land, through haze */ vec3 air=uRim*.9+uBelt*.12;float fg=1.-exp(-ta*.0011);c=vec4(mix(S,air*al,fg)*uTeat.w,al*uTeat.w);`;
 let kit = null;

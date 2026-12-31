@@ -1,7 +1,7 @@
 // What the camera could possibly see past the rock. Sight spreads outward from the eye through a coarse grid of the cave's air, each cell taking its share from the ones
 // nearer the eye, so whole rooms behind rock are never sent to the card. It errs towards seeing: the faintest share still counts, things get a cell of margin all round, the open cells next to the eye count as the eye (it may be peering round an edge), and everything is drawn when the eye itself is in rock.
 // Tried against 1.2 million rays through the eight hollows: at .03 nothing in plain view was left out, at .06 a few points were.
-const STEP = 4, FAINT = .015; // voxels to a cell; the least share of sight that still counts
+const P = { x: .1, y: .1, z: .1 }, STEP = 4, FAINT = .015; // voxels to a cell; the least share of sight that still counts
 export class Sight {
   constructor(field) {
     const f = this.f = field, n = this.n = [f.nx, f.ny, f.nz].map(v => Math.ceil(v / STEP)); this.s = f.vox * STEP; this.o = f.o; this.air = new Uint8Array(n[0] * n[1] * n[2]); this.v = new Float32Array(this.air.length); this.at = -1; this.all = true; this.count = 0;
@@ -37,9 +37,13 @@ export class Sight {
     for (let l = 2; l < this.mips.length; l++) { const a = this.mips[l - 1], b = this.mips[l]; b.d.fill(0); let q = 0; for (let z = 0; z < a.n[2]; z++) for (let y = 0; y < a.n[1]; y++) for (let x = 0; x < a.n[0]; x++, q++) if (a.d[q]) b.d[(x >> 1) + b.n[0] * ((y >> 1) + b.n[1] * (z >> 1))] = 1; }
   }
   // Could any of a ball be in view?
-  sees(x, y, z, r) {
-    if (this.all) return true; let l = 0; while (l < 4 && this.mips[l].s < r) l++; const m = this.mips[l], s = m.s, n = m.n, o = this.o, A = (c, i) => { const v = Math.floor((c - o[i]) / s); return v < 0 ? 0 : v >= n[i] ? n[i] - 1 : v; };
-    const x0 = A(x - r, 0), x1 = A(x + r, 0), y0 = A(y - r, 1), y1 = A(y + r, 1), z0 = A(z - r, 2), z1 = A(z + r, 2); for (let k = z0; k <= z1; k++) for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) if (m.d[i + n[0] * (j + n[1] * k)]) return true; return false;
+  sees(x, y, z, r) { if (this.all) return true; P.x = x; P.y = y; P.z = z; return this.seen(P, r); }
+  // The same for a thing with a place. Asked hundreds of times in a frame, so it hands no loose numbers on and makes nothing
+  seen(p, r = p.rad) {
+    if (this.all) return true; let l = 0; while (l < 4 && this.mips[l].s < r) l++; const m = this.mips[l], s = m.s, n = m.n, o = this.o, X = n[0] - 1, Y = n[1] - 1, Z = n[2] - 1;
+    let x0 = Math.floor((p.x - r - o[0]) / s), x1 = Math.floor((p.x + r - o[0]) / s), y0 = Math.floor((p.y - r - o[1]) / s), y1 = Math.floor((p.y + r - o[1]) / s), z0 = Math.floor((p.z - r - o[2]) / s), z1 = Math.floor((p.z + r - o[2]) / s);
+    if (x0 < 0) x0 = 0; else if (x0 > X) x0 = X; if (x1 < 0) x1 = 0; else if (x1 > X) x1 = X; if (y0 < 0) y0 = 0; else if (y0 > Y) y0 = Y; if (y1 < 0) y1 = 0; else if (y1 > Y) y1 = Y; if (z0 < 0) z0 = 0; else if (z0 > Z) z0 = Z; if (z1 < 0) z1 = 0; else if (z1 > Z) z1 = Z;
+    for (let k = z0; k <= z1; k++) for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) if (m.d[i + n[0] * (j + n[1] * k)]) return true; return false;
   }
   chunk(x, y, z) { if (this.all) return true; const m = this.mips[3]; return !!this.own[x + m.n[0] * (y + m.n[1] * z)]; }
 }

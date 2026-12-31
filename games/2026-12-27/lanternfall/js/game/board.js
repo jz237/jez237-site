@@ -1,0 +1,121 @@
+// The World board: what a flight is worth on the setting it was flown on, whether it may stand beside those of others, the best ones since 1.7, and sending and reading them.
+// The sender is the site's own (/shared/arcade-score-upload.mjs): it keeps what did not arrive and shows a box of its own. Nothing is sent before the pilot has said so, and never in flight. The words on the screens are in ui/world.js.
+// how: 100 for a second verse + 10 * difficulty + pace, the easiest setting of the whole flight. S.sent[board] = [score, day, tag]: what went out last. P.world: see core/save.js
+import { HOLLOWS } from '../world/levels.js';
+export const ENDPOINT = 'https://game-scores.jez237.workers.dev/scores/', FLOWN = [1, 1.2, 1.5], SWIFT = [1, 1, 1.1];
+export const factor = how => FLOWN[how.d] * SWIFT[how.p];
+// The easier of a carried setting (10 * d + p, or nothing yet) and this one, in the carried form
+export const least = (was, how) => was == null ? 10 * how.d + how.p : 10 * Math.min(Math.floor(was / 10) % 10, how.d) + Math.min(was % 10, how.p);
+const MOON = 'lanternfall', NIGHT = MOON + '-night-', FATHOMS = MOON + '-fathoms', FEATS = MOON + '-achievements', KNOWN = 12, FULL = 50, REST = 65e3, RANKS = ['Ember', 'Taper', 'Candle', 'Lantern', 'Beacon', 'Daystar'], PENDING = 'arcade.score.pending.v1:';
+const TAG = /^[A-Z0-9]{1,4}$/, clean = s => String(s ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4), isScore = v => Number.isInteger(v) && v >= 0 && v < 1e9, whole = v => Math.max(0, Math.min(999999999, Math.round(v) || 0));
+const utc = () => +new Date().toISOString().slice(0, 10).replace(/-/g, ''), day = n => Date.UTC(Math.floor(n / 1e4), Math.floor(n / 100) % 100 - 1, n % 100), DAY = 864e5, near = date => Math.abs(day(date) - day(utc())) <= DAY; // only a first sieve, by the clock of this device
+const nth = n => n.toLocaleString('en-US') + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'), wait = ms => new Promise(f => setTimeout(f, ms));
+export function createBoard(G) {
+  const S = G.save.settings, P = G.save.progress, E = G.events, state = {}, tried = {}, posts = [], cache = {}, stale = {}; let job = null, more = false, M = null, asks = 0, over = false, last = null;
+  // A page somebody plays, not one that tests or drives itself or changes the rock and the clock
+  const browser = () => !G.test && !navigator.webdriver && !['test', 'vox', 'pace'].some(k => G.params.has(k)), may = () => browser() && G.state !== 'play' && G.state !== 'loading' && S.world === 'on' && !!S.tag, emit = () => E.emit('board');
+  const hollow = id => MOON + '-' + id, night = date => NIGHT + date, sum = () => { let score = 0, n = 0; for (const h of HOLLOWS) if (P.world.h[h.id]) { score += P.world.h[h.id][0]; n++; } return { score: whole(score), n }; };
+
+  // ---- the flight
+  const B = {
+    fair: false, odd: false, how: { d: 1, p: 1 }, state,
+    spoil() { B.fair = false; B.odd = true; }, update() { if (!B.odd && G.player.god && G.mode !== 'climb') B.spoil(); }, load() { }, reset() { },
+    get tag() { if (S.tag) return S.tag; try { return clean(localStorage.getItem('jez237_initials')); } catch { return ''; } },
+    setTag(s) { s = clean(s); if (!s) return false; S.tag = s; G.save.write(); try { localStorage.setItem('jez237_initials', s); } catch { } emit(); return true; },
+    get asked() { return S.world !== ''; }, get on() { return S.world === 'on'; }, allow(yes) { S.world = yes ? 'on' : 'off'; G.save.write(); emit(); },
+    get waiting() { return mine().some(q => q.board !== MOON && q.board !== FEATS && q.score > (S.sent[q.board]?.[0] ?? 0)); },
+    flush, line, press, rows, boards: { moon: () => MOON, hollow, fathoms: () => FATHOMS, night, feats: () => FEATS },
+    local: {
+      moon() { const list = HOLLOWS.filter(h => P.world.h[h.id]).map(h => ({ id: h.id, ...B.local.hollow(h.id) })), s = sum(); return { sum: s.score, n: s.n, list }; },
+      hollow(id) { const v = P.world.h[id]; return v ? { score: v[0], how: v[1], seconds: v[2], rank: v[3] } : null; }, fathoms() { const v = P.world.f; return v.length ? { score: v[0], fathom: v[1], seed: v[2], how: v[3] } : null; },
+      night(date) { const v = P.world.n[date]; return v ? { score: v[0], relights: v[1], how: v[2] } : null; }, feats() { return { points: G.feats?.points || 0, count: G.feats?.count || 0 }; }
+    }
+  };
+  E.on('level-start', () => {
+    B.odd = ['vox', 'pace'].some(k => G.params.has(k)); B.fair = browser() && !G.demo && !G.run.carry?.spoilt && G.mode !== 'climb'; B.how = { d: S.difficulty, p: S.pace }; const now = G.mode === 'night' && G.run.hall ? G.run.carry?.now : null; if (now != null) { const v = least(now, B.how); B.how = { d: Math.floor(v / 10), p: v % 10 }; } /* gone on with from a door: the first half of this descent was flown on that */
+    if (G.demo) return; over = false; if (G.mode !== 'climb') last = null; for (const k in state) delete state[k];
+  });
+  E.on('state', ({ state: s }) => { if (s === 'play') { B.how.d = Math.min(B.how.d, S.difficulty); B.how.p = Math.min(B.how.p, S.pace); } });
+
+  // ---- what is written down. `flown` can come up to three times for one flight, so everything here takes the higher one
+  const note = (kind, board, was, score, put) => { if (!last || last.board !== board) last = { kind, board, best: false }; if (!isScore(score) || !score || score <= (was?.[0] ?? 0)) return; last.best = true; put(); G.save.write(); };
+  const deepest = (score, how) => note('fall', FATHOMS, P.world.f, score, () => { P.world.f = [score, whole((G.run.depth || 0) + 1), whole(G.run.seed), least(G.run.carry?.how, how)]; });
+  E.on('flown', ({ result: R, mode, id }) => {
+    if (!B.fair || !R) return; if (mode === 'campaign') { const h = id || G.level?.id; if (HOLLOWS.some(q => q.id === h)) note('tally', hollow(h), P.world.h[h], R.score, () => { P.world.h[h] = [R.score, 100 * (R.how.v || 0) + least(null, R.how), whole(R.stats.time), Math.max(0, RANKS.indexOf(R.rank))]; }); } else if (mode === 'fathoms') deepest(R.score, R.how);
+  });
+  E.on('fell', ({ score, how }) => { over = true; if (B.fair) deepest(score, how); });
+  E.on('night-done', ({ result: r, R }) => { const run = G.run; if (!B.fair || !r?.date || run.free || run.mine || run.known?.length !== KNOWN) return; note('night', night(r.date), P.world.n[r.date], R.score, () => { P.world.n[r.date] = [R.score, whole(r.relights), least(R.carry?.how, R.how)]; for (const k of Object.keys(P.world.n).sort().slice(0, -8)) delete P.world.n[k]; }); });
+
+  // ---- sending
+  const pending = board => { try { const L = JSON.parse(localStorage.getItem(PENDING + board)); return Array.isArray(L) && L.length > 0; } catch { return false; } };
+  // Everything there is to stand somewhere, the kind flown last first
+  function mine() {
+    const L = [], W = P.world, f = G.feats, s = sum(), falling = G.mode === 'fathoms' && G.state !== 'menu' && !over, hollows = HOLLOWS.filter(h => W.h[h.id]).map(h => { const v = W.h[h.id]; return { board: hollow(h.id), score: v[0], level: v[3], wave: v[1], phase: v[2] }; }), first = hollows.findIndex(q => q.board === last?.board); if (first > 0) hollows.unshift(...hollows.splice(first, 1));
+    const deep = W.f.length && !falling /* the fall goes on */ ? [{ board: FATHOMS, score: W.f[0], level: W.f[1], wave: W.f[3], phase: W.f[2] }] : [], nights = Object.keys(W.n).filter(d => near(+d)).sort().reverse().map(d => ({ board: night(d), score: W.n[d][0], level: W.n[d][1], wave: W.n[d][2], date: +d })), moon = s.score ? [{ board: MOON, score: s.score, level: s.n, wave: 0 }] : [], feats = f?.points > 0 ? [{ board: FEATS, score: whole(f.points), level: whole(f.count) }] : [];
+    if (last?.kind === 'fall') L.push(...deep.splice(0)); else if (last?.kind === 'night') L.push(...nights.splice(0, 1)); else L.push(...hollows.splice(0, 1), ...moon.splice(0)); L.push(...feats, ...moon, ...deep, ...nights, ...hollows); return L;
+  }
+  // The two sums grow in small steps: they go out when it is worth a row
+  const worth = q => { const was = S.sent[q.board]; if (!was) return true; if (q.score <= was[0]) return false; if (q.board !== MOON && q.board !== FEATS) return true; return q.score >= was[0] * 1.05 || Math.abs(day(utc()) - day(was[1])) >= 7 * DAY || !!cache[q.board]?.list.some(r => !r.mine && r.score > was[0] && r.score < q.score); };
+  const wanted = () => mine().map(q => ({ ...q, up: worth(q), kept: pending(q.board) })).filter(q => q.up || q.kept);
+  const mod = () => import('../../../../../shared/arcade-score-upload.mjs?v=1' + (asks++ ? '&again=' + asks : '')).catch(() => null); // some browsers remember a failed import for as long as the page lives
+  const said = () => document.querySelector('body>aside [role=status]')?.textContent || '', arrived = () => /^(World score saved|Score kept)/.test(said()); // the sender's own last word, true also where nothing can be stored
+  // By the clock of the server: the night is dealt by the one of this device
+  const today = async date => { const r = await fetch(location.pathname, { method: 'HEAD', cache: 'no-store' }), t = Date.parse(r.headers.get('date')); if (!(t > 0)) throw new Error('no date'); return Math.abs(day(date) - Math.floor(t / DAY) * DAY) <= DAY; };
+  // Before the sender is loaded, for it reads each list only once: an evening without a connection becomes one row for each board, and the best one
+  function tidy() {
+    const best = {}; for (const q of mine()) best[q.board] = q.score; if (P.world.f.length) best[FATHOMS] = P.world.f[0]; let wrote = false;
+    try {
+      for (const k of Object.keys(localStorage)) {
+        if (!k.startsWith(PENDING)) continue; const board = k.slice(PENDING.length); if (board !== MOON && !board.startsWith(MOON + '-')) continue; let L = []; try { L = JSON.parse(localStorage.getItem(k)); } catch { } L = (Array.isArray(L) ? L : []).filter(q => q && isScore(q.score)).sort((a, b) => b.score - a.score); const date = board.startsWith(NIGHT) ? +board.slice(NIGHT.length) : 0;
+        if (date && !near(date)) localStorage.removeItem(k); else if (!L.length || best[board] > L[0].score) { localStorage.removeItem(k); if (L.length && S.sent[board]) { S.sent[board] = [0, S.sent[board][1], S.sent[board][2]]; wrote = true; } } else if (L.length > 1) localStorage.setItem(k, JSON.stringify([L[0]]));
+      }
+    } catch { } if (wrote) G.save.write();
+  }
+  // The sender tries again only when its own button is pressed. True if there was one
+  async function poke(board) {
+    M.showPendingScore({ game: board }, ENDPOINT); const b = [...document.querySelectorAll('body>aside button')].find(q => q.textContent.startsWith('Retry')); if (!b) return false; b.click(); for (let i = 0; i < 80 && /^Uploading/.test(said()); i++) await wait(100); return true;
+  }
+  // The service takes three new boards and eight posts a minute from one address
+  const room = board => { const t = performance.now(); while (posts.length && t - posts[0].t > REST) posts.shift(); return posts.length < 6 && (!!S.sent[board] || posts.filter(q => q.fresh).length < 3); };
+  const early = board => performance.now() - (tried[board] ?? -1e9) < REST || !room(board), trying = board => { tried[board] = performance.now(); posts.push({ t: tried[board], fresh: !S.sent[board] }); state[board] = 'sending'; emit(); };
+  async function run() {
+    G.save.fold(); if (!M) tidy(); let n = 0; const list = wanted(); if (!list.length) return; M ||= await mod(); if (!M) { for (const q of list) state[q.board] = 'late'; return; }
+    for (const q of list) {
+      const b = q.board; if (n >= 3) { state[b] = 'late'; continue; } if (!may()) break; if (q.date) { if (stale[q.date]) { state[b] = 'notToday'; continue; } }
+      if (early(b)) { state[b] = 'late'; continue; } if (q.date) { let ok; try { ok = await today(q.date); } catch { state[b] = 'late'; continue; } if (!ok) { stale[q.date] = 1; state[b] = 'notToday'; continue; } if (!may()) break; }
+      trying(b); n++; let got = false;
+      if (q.kept) got = await poke(b) && arrived() && !q.up; // an older one is still on its way: it goes first, the new one next time
+      else {
+        const was = S.sent[b]; S.sent[b] = [q.score, utc(), S.tag]; G.save.write(); // from here on the sender keeps it, also over a reload
+        try { await M.queueArcadeScore({ game: b }, ENDPOINT, { initials: S.tag, score: q.score, ...(q.level != null && { level: q.level }), ...(q.wave != null && { wave: q.wave }), ...(q.phase != null && { phase: q.phase }) }); got = arrived(); } catch { if (was) S.sent[b] = was; else delete S.sent[b]; G.save.write(); } // it can throw before it has stored anything
+      }
+      state[b] = got ? await placeOf(b) : 'late'; emit();
+    }
+  }
+  // One at a time, also over several tabs
+  const alone = async f => { try { const L = navigator.locks; if (L) await L.request('lanternfall-world', { ifAvailable: true }, l => l && f()); else await f(); } catch (e) { console.warn('board', e); } };
+  function flush() { if (job) { more = true; return job; } if (!may()) return Promise.resolve(); return job = (async () => { do { more = false; await alone(run); } while (more && may()); job = null; emit(); })(); }
+  // One that waits, asked for by hand
+  async function press(board) { if (job) await job; if (!may() || !pending(board) || early(board)) return; await (job = (async () => { await alone(async () => { M ||= await mod(); if (!M) { state[board] = 'late'; return; } trying(board); state[board] = await poke(board) && arrived() ? await placeOf(board) : 'late'; }); job = null; emit(); })()); }
+
+  // ---- reading
+  const num = v => Number.isInteger(v) && Math.abs(v) < 1e9 ? v : undefined;
+  async function read(board, fresh) {
+    const c = cache[board]; if (c && !fresh && performance.now() - c.t < 6e4) return c.raw; const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 7000);
+    try { const r = await fetch(ENDPOINT + board, { cache: 'no-store', signal: ctl.signal }); if (!r.ok) return null; const L = await r.json(); if (!Array.isArray(L)) return null; const raw = L.slice(0, FULL).filter(q => q && TAG.test(q.initials) && isScore(q.score)).map(q => ({ tag: q.initials, score: q.score, level: num(q.level), wave: num(q.wave), phase: num(q.phase), ts: Number.isFinite(q.ts) ? q.ts : 0 })).sort((a, b) => b.score - a.score); raw.full = L.length >= FULL; cache[board] = { t: performance.now(), raw, list: [] }; return raw; } catch { return null; } finally { clearTimeout(timer); }
+  }
+  // One row for each tag, the best. Our own row is the one we sent, never guessed from the letters: a higher one with the same letters is somebody else and stands by itself
+  async function rows(board, fresh) {
+    const raw = await read(board, fresh); if (!raw) return { list: [], ok: false }; const sent = S.sent[board], own = sent?.[0] > 0 ? sent : null, list = [], have = new Set(); let me = null;
+    for (const q of raw) { if (own && q.tag === own[2]) { if (q.score < own[0]) continue; if (q.score === own[0]) { if (!me) list.push(me = { ...q, mine: true }); continue; } } if (have.has(q.tag)) continue; have.add(q.tag); list.push({ ...q, mine: false }); }
+    if (own && !me && !pending(board) && !(raw.full && raw.every(q => q.score >= own[0]))) { const q = mine().find(q => q.board === board && q.score === own[0]); me = { tag: own[2], score: own[0], level: q?.level, wave: q?.wave, phase: q?.phase, ts: day(own[1]), mine: true }; let i = 0; while (i < list.length && list[i].score >= own[0]) i++; list.splice(i, 0, me); } // the service is slow to show a new one
+    if (cache[board]) cache[board].list = list; return { list, ok: true };
+  }
+  const placeOf = async board => { const { list, ok } = await rows(board, true), i = list.findIndex(q => q.mine); return !ok ? 'sent' : i < 0 ? 'out' : i + 1; };
+  // What there is to say about the flight just over: kind 'tally', 'fall' or 'night'
+  function line(kind) {
+    if (!B.on || !last?.best || last.kind !== kind) return null; const v = state[last.board], moon = state[MOON]; if (typeof v === 'number') return kind === 'fall' ? `World: ${nth(v)} in the Fathoms` : kind === 'night' ? `World: ${nth(v)} tonight` : `World: ${nth(v)} here${typeof moon === 'number' ? `, ${nth(moon)} overall` : ''}`;
+    return { sending: 'On its way to the World board', sent: 'It is on the World board', out: 'Kept here. The first fifty are higher this time.', notToday: 'This night is not today\u2019s. It stays here.', late: 'Kept safe. It goes to the World board a little later.' }[v] || null;
+  }
+  return B;
+}

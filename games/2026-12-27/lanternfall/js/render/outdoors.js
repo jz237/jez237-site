@@ -2,7 +2,7 @@
 // lights, the bounce. A hollow without `land` compiles, binds and runs none of it. Everything here works in the caves of the same map as well: the light volume says there that neither sun nor sky comes in.
 // One truth: whatever stands before the sun is in sunK() here and in G.open.sunAt() (game/open.js), with the same numbers. Change one and you change the other.
 import * as THREE from '../../vendor/three.module.min.js';
-import { COMMON, VOLUME, LIGHTS, FULLVERT } from './glsl.js'; import * as PASS from './passes.js'; import { FAR, FN } from '../world/land.js';
+import { COMMON, VOLUME, LIGHTS, FULLVERT, flat } from './glsl.js'; import * as PASS from './passes.js'; import { FAR, FN } from '../world/land.js';
 import { AIR, SKY, paintSky } from './outdoors-sky.js';
 export { AIR, SKY };
 const u = v => ({ value: v }), v3 = (a = [0, 0, 0]) => new THREE.Vector3(...a), V4 = () => new THREE.Vector4(), many = n => Array.from({ length: n }, V4);
@@ -117,7 +117,7 @@ export function openPasses(gfx) {
   const U = { tFarG: u(null), tSky: u(null), tSure: u(null), uSkyN: u(new THREE.Vector4(1, 1, 1, 1)), uSunD: u(v3([0, 1, 0])), uSunX: u(v3([1, 0, 0])), uSunY: u(v3([0, 0, 1])), uSunC: u(v3()), uTop: u(v3()), uBelt: u(v3()), uRim: u(v3()), uRimS: u(v3()), uBack: u(v3()), uShade: u(v3()), uWorld: u(v3([0, .3, -1]).normalize()), uWorldX: u(v3()), uWorldY: u(v3()), uWorldL: u(v3([.7, .3, .5])), uGlobeK: u(.6), uSky0: u(0), tHigh: u(null), tGlobe: u(null),
     uAirK: u(new THREE.Vector4(1, 1, 0, 1)), uCast: u(many(12)), uCastN: u(12), uCloud: u(many(6)), uCloudY: u(Array.from({ length: 6 }, () => new THREE.Vector3(165, 12, 1))), uCloudN: u(6), uDust: u(many(12)), uDustN: u(0), uWing: u(many(4)), uWingC: u(many(4)), uWingN: u(0), uDusk: u(new THREE.Vector4(0, 1, -9999, 0)), uDuskR: u(0), uHeart: u(0), uLow: u(0),
     uLightP: u(gfx.lightData.subarray(0, 128)), uLightC: u(gfx.lightData.subarray(gfx.lightData.length / 2, gfx.lightData.length / 2 + 128)), uBounce: u(0), uSunE: u(V4()), uLampOut: u(1), uGust: u(new THREE.Vector4(1, 0, 0, 0)), uAmbK: u(1), uSharp: u(48), uDustK: u(.0004), uCab: u(new THREE.Vector4(0, 0, 0, 0)), uShip: u(new THREE.Matrix3()), uSunS: u(V4()), uHour: u(1), tSunMap: u(null), uSunM: u(new THREE.Matrix4()), uMapOn: u(0), uMapPx: u(1 / 2048) };
-  const pass = (fs, more) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: FULLVERT, fragmentShader: fs, uniforms: { ...gfx.U, ...more, ...U }, depthTest: false, depthWrite: false, blending: THREE.NoBlending });
+  const pass = (fs, more) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: FULLVERT, fragmentShader: flat(fs), uniforms: { ...gfx.U, ...more, ...U }, depthTest: false, depthWrite: false, blending: THREE.NoBlending });
   const art = paintSky(gfx); U.tHigh.value = art[0].texture; U.tGlobe.value = art[1].texture;
   return { U, art, gi: pass(B), light: pass(L), vol: pass(H), comp: pass(C, gfx.P.comp.uniforms), final: pass(E, gfx.P.final.uniforms) };
 }

@@ -1,7 +1,7 @@
 // The sketchbook's pencil. Look at the great thing of a room in peace for a moment, and a page is drawn from exactly where you were: one pass over the picture that has just been made, read back when it is ready, kept by ui/sketchbook.js. It never stops the game and takes no key.
 // main.js calls update() after the picture has been drawn. hud.js shows the pencil frame and the page in the corner.
 import * as THREE from '../../vendor/three.module.min.js';
-import { FULLVERT, COMMON } from './glsl.js';
+import { FULLVERT, COMMON, flat } from './glsl.js';
 import { clamp } from '../core/noise.js';
 import { createPages } from '../ui/sketchbook.js';
 import { outside } from '../world/zones.js';
@@ -40,16 +40,18 @@ void main(){
   vec3 col=paper*mix(vec3(1.),wash,leave); col=mix(col,vec3(.16,.145,.16),sat(line*grain*leave2*.92)); col=mix(col,vec3(.20,.18,.20),sat(hatch*leave)); o0=vec4(col,1.);
 }`;
 export function createSketch(G) {
-  const gfx = G.gfx, S = G.save.settings, pages = createPages(G), V = new THREE.Vector3(), last = new THREE.Vector3(0, 0, 1), again = new Set(), kinds = new Set(G.hollows.map(q => q.id)); let mat = null, rt = null, buf = null, ajar = 0, sure = null, sureT = 0, enough = false, busy = false, held = 0, on = null, shots = 0, quiet = 9, scan = 0, wakeful = false, told = false;
+  const gfx = G.gfx, S = G.save.settings, pages = createPages(G), V = new THREE.Vector3(), last = new THREE.Vector3(0, 0, 1), again = new Set(), kinds = new Set(G.hollows.map(q => q.id)); let mat = null, rt = null, buf = null, ajar = 0, sure = null, sureT = 0, enough = false, busy = false, held = 0, on = null, shots = 0, quiet = 9, scan = 0, wakeful = false, told = false, ready = false;
   const PW = Math.round(W * BIG), PH = Math.round(H * BIG);
   function make() {
     rt = new THREE.WebGLRenderTarget(PW, PH, { depthBuffer: false, generateMipmaps: false }); buf = new Uint8Array(PW * PH * 4);
-    mat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: FULLVERT, fragmentShader: PAGE, depthTest: false, depthWrite: false, uniforms: { tPic: { value: null }, tN: { value: null }, tD: { value: null }, tE: { value: null }, uInv: { value: new THREE.Matrix4() }, uEye: { value: new THREE.Vector3() }, uAt: { value: new THREE.Vector4(0, 0, 0, 1) }, uRes: { value: new THREE.Vector2(W, H) }, uCrop: { value: new THREE.Vector2(.73, .73) }, uGres: { value: new THREE.Vector2(1, 1) }, uSeed: { value: 1 }, uBox: { value: 1 }, uMoth: { value: Array.from({ length: 9 }, () => new THREE.Vector4(0, 0, 0, 0)) } } });
+    mat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: FULLVERT, fragmentShader: flat(PAGE), depthTest: false, depthWrite: false, uniforms: { tPic: { value: null }, tN: { value: null }, tD: { value: null }, tE: { value: null }, uInv: { value: new THREE.Matrix4() }, uEye: { value: new THREE.Vector3() }, uAt: { value: new THREE.Vector4(0, 0, 0, 1) }, uRes: { value: new THREE.Vector2(W, H) }, uCrop: { value: new THREE.Vector2(.73, .73) }, uGres: { value: new THREE.Vector2(1, 1) }, uSeed: { value: 1 }, uBox: { value: 1 }, uMoth: { value: Array.from({ length: 9 }, () => new THREE.Vector4(0, 0, 0, 0)) } } });
   }
   function draw(at, rad, seed) {
     if (!mat) make(); const u = mat.uniforms, cam = gfx.camera, asp = innerWidth / innerHeight, tall = asp < 1, page = tall ? 1 : W / H, w = asp > page ? .73 * page / asp : tall ? .96 : .73; cam.updateMatrixWorld();
     u.tPic.value = gfx.taa[0].texture; u.tN.value = gfx.g.textures[1]; u.tD.value = gfx.g.textures[2]; u.tE.value = gfx.expo[0].texture; u.uInv.value.copy(cam.matrixWorld).multiply(cam.projectionMatrixInverse); u.uEye.value.copy(cam.position); u.uAt.value.set(at.x, at.y, at.z, rad); u.uCrop.value.set(w, w * asp / page); u.uBox.value = tall ? H / W : 1; const moths = G.moths?.list || []; for (let i = 0; i < 9; i++) { const m = moths[i], on = m && (m.mode === 'sit' || m.mode === 'come'); u.uMoth.value[i].set(on ? m.pos.x : 0, on ? m.pos.y : 0, on ? m.pos.z : 0, on ? .15 : 0); } u.uGres.value.set(gfx.w, gfx.h); u.uSeed.value = seed; gfx.run(mat, rt); gfx.renderer.setRenderTarget(null);
   }
+  // Its shader is a long one: handed to the driver with all the others, and drawn with once behind the loading screen when it is there, instead of being waited for on the spot
+  gfx.ahead.push((r, there) => { if (!kinds.has(G.level?.id) || there && ready) return; if (there) { ready = true; return draw(V.set(0, 0, 0), 1, 1); } if (!mat) make(); r.setRenderTarget(rt); gfx.tri.material = mat; r.compile(gfx.triScene, gfx.triCam); });
   const idle = () => new Promise(f => (window.requestIdleCallback || (g => setTimeout(g, 30)))(() => f(), { timeout: 900 }));
   const blobOf = async c => { const make = (type, q) => new Promise(f => c.toBlob(f, type, q)), b = await make('image/webp', .7); return b && b.type === 'image/webp' ? b : make('image/jpeg', .75); };
   // Draws now, from the picture on the graphics card. Reading it back and pressing it into a file waits until there is time for it. at: what is looked at, rad: how large it is. -> { canvas, blob } or null
@@ -92,7 +94,7 @@ export function createSketch(G) {
     async of(hollow) { try { const p = await pages.any(hollow); return p ? await createImageBitmap(p.blob) : null; } catch { return null; } },
     // The next look at this room replaces its page
     redo(key) { again.add(key); }, redoing: key => again.has(key),
-    load(level) { if (!mat && kinds.has(level.id)) try { draw(V.set(0, 0, 0), 1, 1); } catch (e) { console.warn('sketch', e); } pages.look(level.id); shots = 0; held = ajar = 0; on = sure = null; quiet = 9; },
+    load(level) { pages.look(level.id); shots = 0; held = ajar = 0; on = sure = null; quiet = 9; },
     reset() { held = 0; on = null; G.hud.pencil?.(0); },
     update(dt, drawn = true) {
       if (G.state !== 'play' || !G.level || !kinds.has(G.level.id) || G.mode === 'climb' || dt <= 0) { if (held && G.state !== 'paused' && G.state !== 'photo') { held = 0; G.hud.pencil(0); } return; }

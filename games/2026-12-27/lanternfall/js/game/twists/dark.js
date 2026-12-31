@@ -6,7 +6,7 @@
 // For others: G.twists.current.k is how dark it is round the ship (0 light, 1 dark); quiet(true) brings the light back and holds it, quiet(false) lets the dark come even in a warden's room,
 // quiet() returns to the rule (light while a warden lives and in the fall); hold(k) sets it by hand, hold(null) lets go; lightAt(pos) how lit a place is, 0..1 and more; mark(pos, color, power, radius) leaves light there.
 import * as THREE from '../../../vendor/three.module.min.js';
-import { clamp, damp, smooth } from '../../core/noise.js'; import { COMMON, VOLUME, LIGHTS, FULLVERT } from '../../render/glsl.js'; import * as PASS from '../../render/passes.js';
+import { clamp, damp, smooth } from '../../core/noise.js'; import { COMMON, VOLUME, LIGHTS, FULLVERT, flat } from '../../render/glsl.js'; import * as PASS from '../../render/passes.js';
 const v3 = () => new THREE.Vector3(), V = v3(), W = v3(), TAU = Math.PI * 2;
 const NEAR = -24, FAR = 175, LIGHT = [30, 25, 21], DARK = [14, 20, 24], FALL = 7, RISE = 5.5; // metres: where the edge of the dark stands when it is all there, and when it is gone; seconds, by difficulty
 const N = 48, SIDE = 7, CELL = 2.5; // cells of memory each way, tiles across its sheet, metres to a cell
@@ -90,7 +90,7 @@ export function createDark(G) {
   };
   // ---- the copies of the passes, made once and kept ----
   const build = () => {
-    const mk = (fs, own) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: FULLVERT, fragmentShader: fs, uniforms: { ...own, ...U }, depthTest: false, depthWrite: false, blending: THREE.NoBlending }), of = k => mk(SRC[k](), gfx.P[k].uniforms);
+    const mk = (fs, own) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: FULLVERT, fragmentShader: flat(fs), uniforms: { ...own, ...U }, depthTest: false, depthWrite: false, blending: THREE.NoBlending }), of = k => mk(SRC[k](), gfx.P[k].uniforms);
     P = { map: new Map([[gfx.P.gi, of('gi')], [gfx.P.light, of('light')], [gfx.P.vol, of('vol')], [gfx.P.expose, of('expose')]]), memo: mk(MEMO, gfx.U) };
   };
   const sheet = () => new THREE.WebGLRenderTarget(N * SIDE, N * SIDE, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false });

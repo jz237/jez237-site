@@ -36,7 +36,7 @@ export function createEcho(G, D, c, i, { rnd, threat }) {
   function answer(B) {
     const same = B === last; if (same && G.time - lastT < .6) { lastT = G.time; return; } if (last && !same && G.time - lastT < .12) return; lastT = G.time;
     if (state === 'hush') { again('sing', .5); return; } if (state !== 'hear') { if (!same) { B.lit = Math.max(B.lit, .25); last = B; } return; }
-    if (B.b === seq[k]) { last = B; k++; t = 0; ring(B, 1, true); G.weapons.pop?.(B.mid, B.color, 3 + B.size, 1); c.charge = (stage + k / seq.length) / 3; D.addScore(40, B.mid); if (k >= seq.length) { state = 'sweet'; t = 0; misses = 0; stage++; } return; }
+    if (B.b === seq[k]) { last = B; k++; t = 0; ring(B, 1, true); G.weapons.pop?.(B.mid, B.color, 3 + B.size, 1); c.charge = (stage + k / seq.length) / 3; D.addScore(40, B.mid, undefined, 'note'); if (k >= seq.length) { state = 'sweet'; t = 0; misses = 0; stage++; } return; }
     if (same) return; // still ringing from the last shot
     // A wrong note comes straight back at you
     last = B; misses++; fails++; B.wrong = 1; B.lit = .6; G.audio.play('echo-wrong', { pos: B.mid }); G.audio.play('echo-right', { pos: B.mid, rate: B.note * .94, gain: .5 }); V.copy(P.pos).addScaledVector(P.fwd, 1.5); V.y -= .6; G.fx.arc(B.mid, V, BAD, .16, .35); G.fx.sparks(B.mid, UP, 18, { color: BAD, speed: 12, spread: 1.6, life: .6 }); P.light = Math.max(0, P.light - 10); P.shake(.22); G.gfx.shock(B.mid, 14, .03, .4); again('sour', 0);
