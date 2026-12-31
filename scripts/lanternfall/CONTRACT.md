@@ -379,3 +379,37 @@ The hill of paper is guarded twice, by the ball round the warden's room and by `
 - Scripts for the open: `machines-open.js` (every tell and answer of the three machines, half a minute), and behind `open-lib.js` (`"$(cat open-lib.js open-duel.js)"`) `open-duel.js` (four pilots against them), `open-hover.js` (standing and crossing in the sun), `open-natures.js` (the two second natures). `open-flight.js` flies the whole level and says what every second weighs, which machines struck and which words were said.
 - What a picture weighs: `G.gfx.renderer.info.render` after a step, `G.budget` for the packages, console lines `budget ...`.
 - Every hour is looked at: 20, 9.6, 4.5, 0, -6.
+
+## 1.7 hooks (smoothness, the World board, achievements)
+Nothing new in the world: what is here is how it runs and what is written down of a flight.
+
+**The loop** (`main.js` `frame`, `core/steady.js`; `scripts/lanternfall/steady-sim.mjs` runs it against made-up machines). `G.beat` knows the beat of the screen and makes even steps of it. `G.steady` decides quality, sharpness and on which beats to draw. `G.watched()` says what it may judge: `free near fight title show`, or nothing. In a warden fight nothing is made anew after its first picture.
+- Nobody sets `gfx.dyn` or calls `gfx.setQuality()` himself: `G.steady.host.set(quality, dyn)`, which lays the player's own Sharpness on it. After a change of `settings.quality limit sharp` call `G.tune()`.
+- `settings.steady` is what it had come to, for the next visit: written by `G.settle()` when a flight is left, read by `G.settled()`. The name of the card in it never leaves the browser.
+- Drag and every other loss must be the same at every frame rate: solve it whole with `Math.exp`, never `x *= .98` a frame.
+
+**The picture** (`render/gfx.js`). Two sizes: `w h` what is worked out, `ow oh` the history, the bloom and the canvas. `resize()` after a new `dyn` is cheap and not seen, only a new canvas throws the history away. `setQuality(name, dyn, later)`: with `later` finer stone is painted when the next hollow loads. `sideOf(name)`: how large a quality is on this screen. `clock()` milliseconds the card needs for a picture, 0 for "no answer". `card()` its name.
+- `gfx.ahead.push((renderer, there) => ...)`: shaders that are in no scene. Called twice, first to hand them over, then (`there`) to draw with them once.
+- The ending makes its own shaders ready in `prepare()` (`game/finale.js`), its five passes too, but not with `?test`: there it shows them as late.
+- A pass over the whole picture gets its finished text through `flat()` (`render/glsl.js`), as long as none of its textures has smaller copies. `sdf()` and `giAt()` ask without a slope by themselves. A loop and a plain `texture()` in one `if` is worked out for every pixel under Windows, so in a body shader use `textureLod(..., 0.)` there.
+- The order in which solid things are drawn: cockpit, the rest, the rock last.
+- `updateVolume` only notes a cut, it goes to the card in the next `render()`. A test that reads the texture draws one picture first.
+- `?old=a1,a3,a4` in the address takes three things back for a look side by side: single-level looks, the order, the history at canvas size.
+
+**Sight**: `world.sees(p, r)` and `sight.seen(p, r)` take a thing with x, y, z and make no garbage. `Models.least` (`game/weapons.js`): how many pixels wide a thing must be to be worth a draw.
+
+**A flight that is over**: event `flown { result, mode, id }` at the end of `settle()`, in every mode, never in a demo, up to three times for one flight, each time with at least as much: take the higher, never add. `fell { score, depth, how }` when a fall in the Fathoms has ended. `result.how` is `{ d, p, v }`, the easiest setting of the flight, `result.craft` what that has added. `D.from` is the score this descent began with.
+`D.addScore(n, pos, label, src)` returns whether it still paid: `MOST` in `director.js` says how often each source pays in one flight, by `src` or else by label, 24 if it is not named there. A machine that comes after the hollow was set out gets `e.extra = 1`. **Labels are hooks**: achievements listen to the words.
+
+**The board** `G.board` (`game/board.js`): `fair` may this flight stand on the World board, `odd` it counts for nothing (`?vox`, `?pace`, a jump, `god`), `spoil()` `how` `tag` `asked` `on` `waiting` `flush()` `rows(board)` `line(kind)` `sum()`. Event `board`, no payload. Nothing is sent before the player has said so, never in flight, never with `?test` or in a driven browser. The words are in `ui/world.js`, `SAY` in `board.js`. `html[data-world]` stands while one of our own screens tells about a score, and hides the shared sender's box.
+**Never let a test reach the service**: first a route that aborts everything that is not the copy, then one that answers for it. `board-check.mjs` has both.
+
+**Achievements** `G.feats` (`game/feats.js`): the table `FEATS` is the truth, sixty six with 1,000 points. `give(id)` `reach(id, n)` (the best so far) `add(id)` (one more), `flight` what this flight earned (all four descents of a night together). A new one needs a row, a listener, and its line in `SENT` of `feats-check.mjs` if only an event proves it.
+
+**The save**: `settings.world tag sent limit sharp steady`, `progress.world feats feated tally born`, explained in `core/save.js`. Whatever may be earned in two tabs at once goes into `fold()`.
+
+**Testing 1.7** (as before: own snapshot, one browser, `</dev/null`)
+- `check.mjs`, `open-check.mjs games/2026-12-27/lanternfall`, `night-deal.mjs`: a minute together. `BASE=... board-check.mjs` and `BASE=... feats-check.mjs`: three to eight minutes each, in the background. All end with `ok`.
+- `steady-sim.mjs` after any change in `core/steady.js`. `same-rock.mjs OLDFOLDER 0,7,14` after any in `world/field.js` or `sight.js`.
+- `BASE=... node real.cjs 640 360 40 0`: the real loop with its governor, without `?test`.
+- `feats-pilot.js` in front of a script: a pilot whose flights count. `feats-fly.js` flies the four hard ones.

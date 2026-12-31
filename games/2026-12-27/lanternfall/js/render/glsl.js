@@ -37,15 +37,15 @@ vec2 octE(vec3 n){n/=abs(n.x)+abs(n.y)+abs(n.z);if(n.z<0.)n.xy=(1.-abs(n.yx))*ve
 vec3 octD(vec2 e){vec3 n=vec3(e,1.-abs(e.x)-abs(e.y));float t=max(-n.z,0.);n.x+=n.x>=0.?-t:t;n.y+=n.y>=0.?-t:t;return normalize(n);}
 vec3 blackbody(float t){return vec3(1.,.38,.08)*smoothstep(.05,.5,t)*t*2.2+vec3(.2,.55,.35)*smoothstep(.45,1.,t)*t*2.+vec3(0.,.1,.75)*smoothstep(.75,1.25,t)*t;}
 `;
-// Distance volume + bounced-light volume lookups
+// Distance volume + bounced-light volume lookups. Neither has smaller copies, so they are asked for their first level: see flat() above, the same holds for the bodies that walk a ray through the rock
 export const VOLUME = /* glsl */`
 uniform sampler3D tSdf; uniform vec3 uVolO,uVolN; uniform float uVox; uniform sampler2D tGi; uniform vec3 uGiN,uGiS; uniform vec2 uGiT; uniform vec3 uAmb;
-float sdf(vec3 p){return texture(tSdf,((p-uVolO)/uVox+.5)/uVolN).r;}
+float sdf(vec3 p){return textureLod(tSdf,((p-uVolO)/uVox+.5)/uVolN,0.).r;}
 vec3 sdfN(vec3 p){float h=uVox*.8;return normalize(vec3(sdf(p+vec3(h,0,0))-sdf(p-vec3(h,0,0)),sdf(p+vec3(0,h,0))-sdf(p-vec3(0,h,0)),sdf(p+vec3(0,0,h))-sdf(p-vec3(0,0,h)))+1e-5);}
 vec2 giUV(vec2 xz,float y){vec2 t=vec2(mod(y,uGiT.x),floor(y/uGiT.x));return (t*uGiN.xz+clamp(xz,vec2(0.),uGiN.xz-1.)+.5)/(uGiT*uGiN.xz);}
 uniform vec4 uWave[4],uWaveC[4]; uniform float uWaveW[4];
 vec3 waveAt(vec3 p){vec3 c=vec3(0.);for(int i=0;i<4;i++){if(uWaveC[i].a<=0.)continue;float d=distance(p,uWave[i].xyz)-uWave[i].w,w=uWaveW[i];float k=exp(-d*d/(w*w))+step(d,0.)*.35*exp(d/(w*3.2));c+=uWaveC[i].rgb*k*uWaveC[i].a;}return c;}
-vec3 giAt(vec3 p){vec3 u=clamp((p-uVolO)/uGiS-.5,vec3(0.),uGiN-1.);float y=floor(u.y);return mix(texture(tGi,giUV(u.xz,y)).rgb,texture(tGi,giUV(u.xz,min(y+1.,uGiN.y-1.))).rgb,u.y-y)+uAmb;}
+vec3 giAt(vec3 p){vec3 u=clamp((p-uVolO)/uGiS-.5,vec3(0.),uGiN-1.);float y=floor(u.y);return mix(textureLod(tGi,giUV(u.xz,y),0.).rgb,textureLod(tGi,giUV(u.xz,min(y+1.,uGiN.y-1.)),0.).rgb,u.y-y)+uAmb;}
 // Bounced light arriving at a surface: bright from the side the surface faces
 vec3 giN(vec3 p,vec3 n){vec3 a=giAt(p+n*uGiS.x*.55),b=giAt(p+n*uGiS.x*1.6);return max(a*.6+b*.75-giAt(p-n*uGiS.x*.3)*.12,0.);}
 `;

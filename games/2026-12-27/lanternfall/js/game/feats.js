@@ -63,7 +63,7 @@ export const FEATS = [
   // quiet
   ['moths', 'They Trust You', 'Hold still in a quiet place until a moth settles on your ship. Do it three times.', 10, 3, 'quiet'],
   ['rest', 'Sit a While', 'Come to a stop beside a well in the open country and sit there.', 5, 1, 'quiet', 'string'],
-  ['softly', 'Hardly a Sound', 'Finish a hollow and silence no more than twelve machines.', 25, 1, 'quiet'],
+  ['softly', 'Hardly a Sound', 'Finish a hollow and silence no more than twelve machines yourself.', 25, 1, 'quiet'],
   ['wisps', 'Nobody Left Behind', 'Finish a hollow with every one of its wisps.', 10, 1, 'quiet'],
   // pages
   ['page', 'The First Page', 'Look at something great, in peace, for long enough to draw it.', 5, 1, 'pages'],
@@ -109,7 +109,7 @@ export function createFeats(G) {
     recall() {
       if (P.feated) return 0; P.feated = 1; let n = 0; for (const f of FEATS) if (COUNT[f.id] ? COUNT[f.id]() >= of(f.id) : ONCE[f.id]?.()) n += A.give(f.id, true) ? 1 : 0; if (n) { fresh('feats'); card = h('div.featcard', { role: 'status', 'aria-live': 'polite' }, h('b', {}, n === 1 ? 'One achievement was yours already.' : `${WORDS[n] || n} achievements were yours already.`), h('span', {}, n === 1 ? 'It is in the songbook, after the marks.' : 'They are in the songbook, after the marks.')); } write(); if (G.state === 'menu') show(); return n;
     },
-    load() { A.flight.length = queue.length = 0; askT = selves = 0; wait = 2; hurt = relit = false; wokeAt = -1; kills.fill(-9); P.feated = 1; /* after a wipe there is nothing old to look through */ },
+    load() { queue.length = 0; if (!(G.mode === 'night' && G.run.path)) A.flight.length = 0; /* the four descents of a night are told of together, in its morning */ askT = selves = 0; wait = 2; hurt = relit = false; wokeAt = -1; kills.fill(-9); P.feated = 1; /* after a wipe there is nothing old to look through */ },
     reset() { queue.length = 0; },
     // Four times a second: the chain, and the word about what was earned, once nobody is near
     update(dt) {

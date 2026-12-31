@@ -2,7 +2,7 @@
 // TIMER=1 the card tells its time (LIE=1.3: too much of it), NOASK=1 nobody can say when a card is done, FULL=1 `As the screen`, V=1 every change
 // spell: pictures a second / share of uneven ones. Models a queue of one picture, a beat, noise, a heavier fight every 40 s; it is a sketch of a machine and not one
 import { Beat, Steady, WEIGHT } from '../../games/2026-12-27/lanternfall/js/core/steady.js';
-const E = process.env, only = process.argv[2], TIMER = +E.TIMER || 0, LIE = +E.LIE || 1, Q = { low: { scale: .62, cap: 1 }, medium: { scale: .8, cap: 1.25 }, high: { scale: 1, cap: 1.5 } }, PX = { low: .77, medium: .85, high: 1 };
+const E = process.env, only = process.argv[2], TIMER = +E.TIMER || 0, LIE = +E.LIE || 1, Q = { low: { scale: .62, cap: 1 }, medium: { scale: .75, cap: 1.25 }, high: { scale: 1, cap: 1.5 } }, PX = { low: .77, medium: .85, high: 1 };
 export const cases = [
   { name: 'strong, 60', ms: 7 }, { name: 'just enough', ms: 14 }, { name: '57 fps', ms: 16 }, { name: '52 fps', ms: 17.6 }, { name: '49 fps', ms: 18.8 }, { name: '45 fps', ms: 20.6 }, { name: '35 fps', ms: 27 }, { name: '20 fps', ms: 48 }, { name: '12 fps', ms: 80 },
   { name: '144 Hz strong', hz: 144, ms: 4 }, { name: '144 Hz, does 100', hz: 144, ms: 8.5 }, { name: '144 Hz, does 65', hz: 144, ms: 14 }, { name: '120 Hz, does 90', hz: 120, ms: 9.6 }, { name: 'heats up after 5 min to x1.7', ms: 11, secs: 900, slow: t => t < 300 ? 1 : 1 + .7 * Math.min(1, (t - 300) / 60) },

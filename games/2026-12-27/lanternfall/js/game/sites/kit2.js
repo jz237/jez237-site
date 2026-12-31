@@ -22,8 +22,6 @@ class Parts {
 }
 const VERT = 'mat4 bn=uB[int(aB.x+.5)]; pos=(bn*vec4(position,1.)).xyz; mat3 b3=mat3(bn); nrm=b3*(normal/max(vec3(dot(b3[0],b3[0]),dot(b3[1],b3[1]),dot(b3[2],b3[2])),vec3(1e-9))); vB=aB;';
 // uFx: lit 0..1+, flash, wear 0..1, formed 0..1 · uPip: which detent, how many, beam on the glass, spare
-// A look at the rock and at the bounced light that asks for no slope: inside an if with a loop in it, some translators would otherwise work out the mirror for every pixel of every body
-const LOOKS = 'float sdM(vec3 p){return textureLod(tSdf,((p-uVolO)/uVox+.5)/uVolN,0.).r;}vec3 sdMN(vec3 p){vec2 h=vec2(uVox*.8,0.);return normalize(vec3(sdM(p+h.xyy)-sdM(p-h.xyy),sdM(p+h.yxy)-sdM(p-h.yxy),sdM(p+h.yyx)-sdM(p-h.yyx))+1e-5);}vec3 giM(vec3 p){vec3 u=clamp((p-uVolO)/uGiS-.5,vec3(0.),uGiN-1.);float y=floor(u.y);return mix(textureLod(tGi,giUV(u.xz,y),0.).rgb,textureLod(tGi,giUV(u.xz,min(y+1.,uGiN.y-1.)),0.).rgb,u.y-y)+uAmb;}\n';
 const SURF = /* glsl */`
 int id=int(vB.y+.5);vec3 q=vObj,N=s.normal;float al=vB.z,ph=vB.w,lit=uFx.x,far=smoothstep(75.,20.,vDepth),n1=vnoise(q*2.1+ph*9.),n2=mix(.5,vnoise(q*15.),far),nv=sat(dot(N,V));vec3 em=vec3(0.);
 if(uFx.w<.999){float d=vnoise(vPos*1.7)*.65+vnoise(vPos*6.)*.35;if(d>uFx.w*1.1)discard;em+=uCa*11.*smoothstep(.12,0.,uFx.w*1.1-d);}
@@ -32,8 +30,8 @@ else if(id==1){vec3 bone=mix(vec3(.72,.67,.58),vec3(.46,.39,.33),n1*n1);float e=
 else if(id==2){s.albedo=mix(vec3(.055,.058,.075),vec3(.14,.105,.085),n1);s.metal=.85;s.rough=.28+.3*n2;}
 else if(id==3){s.albedo=uCa*.2;s.rough=.35;float run=.6+.4*sin(al*9.-uTime*4.+ph*6.28);em+=mix(uCa,vec3(1.),.18)*(1.2+5.*lit)*run*(.4+.8*nv)*(al>.75?2.2:1.);}
 else if(id==4){ // a true mirror: each pixel walks the reflected ray through the cave and brings back the light it finds there
- float r=length(q.xy)/3.2;N=normalize(N+(h33(floor(q*2.))-.5)*.004+(vec3(vnoise(q*1.3),vnoise(q*1.3+7.),0.)-.5)*.020);vec3 R=reflect(-V,N);float t=.5,h=1.;for(int i=0;i<26;i++){h=sdM(vPos+R*t);if(h<.10||t>75.)break;t+=max(h*.93,.14);}vec3 hp=vPos+R*t,hn=sdMN(hp);
- vec3 lx=giM(hp+hn*1.7)*(.10+1.1*pow(vfbm(hp*.55),1.6))*(.25+.75*sat(dot(hn,-R)));lx=mix(giM(vPos+R*min(t,60.)),lx,smoothstep(.6,.2,h));float ring=smoothstep(.012,.0,abs(r-.90))+smoothstep(.008,.0,abs(r-.62))*.6;float sp=abs(sin(atan(q.y,q.x)*8.));ring+=smoothstep(.05,.0,sp*r)*step(.62,r)*step(r,.90)*.5;
+ float r=length(q.xy)/3.2;N=normalize(N+(h33(floor(q*2.))-.5)*.004+(vec3(vnoise(q*1.3),vnoise(q*1.3+7.),0.)-.5)*.020);vec3 R=reflect(-V,N);float t=.5,h=1.;for(int i=0;i<26;i++){h=sdf(vPos+R*t);if(h<.10||t>75.)break;t+=max(h*.93,.14);}vec3 hp=vPos+R*t,hn=sdfN(hp);
+ vec3 lx=giAt(hp+hn*1.7)*(.10+1.1*pow(vfbm(hp*.55),1.6))*(.25+.75*sat(dot(hn,-R)));lx=mix(giAt(vPos+R*min(t,60.)),lx,smoothstep(.6,.2,h));float ring=smoothstep(.012,.0,abs(r-.90))+smoothstep(.008,.0,abs(r-.62))*.6;float sp=abs(sin(atan(q.y,q.x)*8.));ring+=smoothstep(.05,.0,sp*r)*step(.62,r)*step(r,.90)*.5;
  s.albedo=mix(vec3(.24,.27,.31),vec3(1.,.72,.34),sat(ring));s.metal=1.;s.rough=.05+.25*sat(ring);em+=lx*vec3(.55,.62,.70)*(1.-.6*sat(ring))+uCa*ring*.25*(.3+lit*2.5);
  float bm=uPip.z;em+=mix(uCb,vec3(1.),.35)*bm*(exp(-r*r*60.)*30.+exp(-r*r*10.)*1.0+ring*1.3);}
 else if(id==5){vec3 fn=normalize(cross(dFdx(vPos),dFdy(vPos)));if(dot(fn,V)<0.)fn=-fn;N=fn;float f=sat(dot(N,V)),v=vfbm(q*2.4+vec3(0.,uTime*.25,ph*9.));s.albedo=uCa*.25;s.rough=.06;s.sss=.9;em+=uCa*uCa*(.25+2.6*lit*v)+mix(uCa,vec3(1.),.55)*pow(f,5.)*(.3+5.5*lit*(.7+.3*sin(uTime*6.+ph*9.)))+giAt(vPos+reflect(-V,N)*6.)*pow(1.-f,3.)*1.5;}
@@ -118,7 +116,7 @@ export class Rig {
   constructor(G, kind) {
     this.G = G; this.kind = kind; const g = bodyOf(kind), f = G.gfx; this.bones = Array.from({ length: BONES }, () => new THREE.Matrix4()); this.fx = new THREE.Vector4(0, 0, 0, 1); this.pip = new THREE.Vector4(); this.ca = new THREE.Color(); this.cb = new THREE.Color(); this.at = v3(); this.rad = 5;
     const U = { uB: { value: this.bones }, uFx: { value: this.fx }, uPip: { value: this.pip }, uCa: { value: this.ca }, uCb: { value: this.cb } }, o = { name: 'site-body', side: THREE.DoubleSide, attributes: 'in vec4 aB;', varyings: 'vec4 vB;', vertex: VERT, uniformsGLSL: `uniform mat4 uB[${BONES}]; uniform vec4 uFx,uPip; uniform vec3 uCa,uCb;`, uniforms: U };
-    this.meshes = []; const mk = (geo, mat, scene) => { const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.matrixAutoUpdate = false; m.visible = false; this.meshes.push(m); this.homes = [...(this.homes || []), scene]; return m; }; mk(g.solid, f.gMaterial({ ...o, head: LOOKS, surface: SURF }), f.gScene); if (g.clear) mk(g.clear, f.fxMaterial({ ...o, name: 'site-glass', fragment: GLASS }), f.fScene).renderOrder = 1;
+    this.meshes = []; const mk = (geo, mat, scene) => { const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; m.matrixAutoUpdate = false; m.visible = false; this.meshes.push(m); this.homes = [...(this.homes || []), scene]; return m; }; mk(g.solid, f.gMaterial({ ...o, surface: SURF }), f.gScene); if (g.clear) mk(g.clear, f.fxMaterial({ ...o, name: 'site-glass', fragment: GLASS }), f.fScene).renderOrder = 1;
   }
   static take(G, kind) { const L = spare[kind] ||= []; const r = L.pop() || new Rig(G, kind); r.fx.set(0, 0, 0, 1); r.pip.set(0, 0, 0, 0); r.free = false; r.meshes.forEach((m, i) => { m.visible = false; r.homes[i].add(m); }); return r; }
   // where: middle and reach of the whole body, so it is only drawn when it can be seen

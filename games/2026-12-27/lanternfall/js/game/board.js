@@ -6,10 +6,13 @@ export const ENDPOINT = 'https://game-scores.jez237.workers.dev/scores/', FLOWN 
 export const factor = how => FLOWN[how.d] * SWIFT[how.p];
 // The easier of a carried setting (10 * d + p, or nothing yet) and this one, in the carried form
 export const least = (was, how) => was == null ? 10 * how.d + how.p : 10 * Math.min(Math.floor(was / 10) % 10, how.d) + Math.min(was % 10, how.p);
-const MOON = 'lanternfall', NIGHT = MOON + '-night-', FATHOMS = MOON + '-fathoms', FEATS = MOON + '-achievements', KNOWN = 12, FULL = 50, REST = 65e3, RANKS = ['Ember', 'Taper', 'Candle', 'Lantern', 'Beacon', 'Daystar'], PENDING = 'arcade.score.pending.v1:';
-const TAG = /^[A-Z0-9]{1,4}$/, clean = s => String(s ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4), isScore = v => Number.isInteger(v) && v >= 0 && v < 1e9, whole = v => Math.max(0, Math.min(999999999, Math.round(v) || 0));
+const MOON = 'lanternfall', NIGHT = MOON + '-night-', FATHOMS = MOON + '-fathoms', FEATS = MOON + '-achievements', KNOWN = 12, FULL = 50, REST = 65e3, PENDING = 'arcade.score.pending.v1:';
+export const RANKS = ['Ember', 'Taper', 'Candle', 'Lantern', 'Beacon', 'Daystar'], clean = s => String(s ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4), nth = n => n.toLocaleString('en-US') + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+// What became of a score that was sent
+export const SAY = { sending: 'On its way to the World board', sent: 'It is on the World board', late: 'Kept safe. It goes to the World board a little later.', out: 'Kept here. The first fifty are higher this time.', notToday: 'This night is not today\u2019s. It stays here.' };
+const TAG = /^[A-Z0-9]{1,4}$/, isScore = v => Number.isInteger(v) && v >= 0 && v < 1e9, whole = v => Math.max(0, Math.min(999999999, Math.round(v) || 0));
 const utc = () => +new Date().toISOString().slice(0, 10).replace(/-/g, ''), day = n => Date.UTC(Math.floor(n / 1e4), Math.floor(n / 100) % 100 - 1, n % 100), DAY = 864e5, near = date => Math.abs(day(date) - day(utc())) <= DAY; // only a first sieve, by the clock of this device
-const nth = n => n.toLocaleString('en-US') + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'), wait = ms => new Promise(f => setTimeout(f, ms));
+const wait = ms => new Promise(f => setTimeout(f, ms));
 export function createBoard(G) {
   const S = G.save.settings, P = G.save.progress, E = G.events, state = {}, tried = {}, posts = [], cache = {}, stale = {}; let job = null, more = false, M = null, asks = 0, over = false, last = null;
   // A page somebody plays, not one that tests or drives itself or changes the rock and the clock
@@ -19,17 +22,13 @@ export function createBoard(G) {
   // ---- the flight
   const B = {
     fair: false, odd: false, how: { d: 1, p: 1 }, state,
-    spoil() { B.fair = false; B.odd = true; }, update() { if (!B.odd && G.player.god && G.mode !== 'climb') B.spoil(); }, load() { }, reset() { },
+    spoil() { B.fair = false; B.odd = true; }, update() { if (!B.odd && G.player.god && G.mode !== 'climb') B.spoil(); },
     get tag() { if (S.tag) return S.tag; try { return clean(localStorage.getItem('jez237_initials')); } catch { return ''; } },
     setTag(s) { s = clean(s); if (!s) return false; S.tag = s; G.save.write(); try { localStorage.setItem('jez237_initials', s); } catch { } emit(); return true; },
     get asked() { return S.world !== ''; }, get on() { return S.world === 'on'; }, allow(yes) { S.world = yes ? 'on' : 'off'; G.save.write(); emit(); },
     get waiting() { return mine().some(q => q.board !== MOON && q.board !== FEATS && q.score > (S.sent[q.board]?.[0] ?? 0)); },
-    flush, line, press, rows, boards: { moon: () => MOON, hollow, fathoms: () => FATHOMS, night, feats: () => FEATS },
-    local: {
-      moon() { const list = HOLLOWS.filter(h => P.world.h[h.id]).map(h => ({ id: h.id, ...B.local.hollow(h.id) })), s = sum(); return { sum: s.score, n: s.n, list }; },
-      hollow(id) { const v = P.world.h[id]; return v ? { score: v[0], how: v[1], seconds: v[2], rank: v[3] } : null; }, fathoms() { const v = P.world.f; return v.length ? { score: v[0], fathom: v[1], seed: v[2], how: v[3] } : null; },
-      night(date) { const v = P.world.n[date]; return v ? { score: v[0], relights: v[1], how: v[2] } : null; }, feats() { return { points: G.feats?.points || 0, count: G.feats?.count || 0 }; }
-    }
+    flush, line, rows, boards: { moon: () => MOON, hollow, fathoms: () => FATHOMS, night, feats: () => FEATS },
+    sum // { score, n }: the best of every hollow added up, and how many there are
   };
   E.on('level-start', () => {
     B.odd = ['vox', 'pace'].some(k => G.params.has(k)); B.fair = browser() && !G.demo && !G.run.carry?.spoilt && G.mode !== 'climb'; B.how = { d: S.difficulty, p: S.pace }; const now = G.mode === 'night' && G.run.hall ? G.run.carry?.now : null; if (now != null) { const v = least(now, B.how); B.how = { d: Math.floor(v / 10), p: v % 10 }; } /* gone on with from a door: the first half of this descent was flown on that */
@@ -95,8 +94,6 @@ export function createBoard(G) {
   // One at a time, also over several tabs
   const alone = async f => { try { const L = navigator.locks; if (L) await L.request('lanternfall-world', { ifAvailable: true }, l => l && f()); else await f(); } catch (e) { console.warn('board', e); } };
   function flush() { if (job) { more = true; return job; } if (!may()) return Promise.resolve(); return job = (async () => { do { more = false; await alone(run); } while (more && may()); job = null; emit(); })(); }
-  // One that waits, asked for by hand
-  async function press(board) { if (job) await job; if (!may() || !pending(board) || early(board)) return; await (job = (async () => { await alone(async () => { M ||= await mod(); if (!M) { state[board] = 'late'; return; } trying(board); state[board] = await poke(board) && arrived() ? await placeOf(board) : 'late'; }); job = null; emit(); })()); }
 
   // ---- reading
   const num = v => Number.isInteger(v) && Math.abs(v) < 1e9 ? v : undefined;
@@ -115,7 +112,7 @@ export function createBoard(G) {
   // What there is to say about the flight just over: kind 'tally', 'fall' or 'night'
   function line(kind) {
     if (!B.on || !last?.best || last.kind !== kind) return null; const v = state[last.board], moon = state[MOON]; if (typeof v === 'number') return kind === 'fall' ? `World: ${nth(v)} in the Fathoms` : kind === 'night' ? `World: ${nth(v)} tonight` : `World: ${nth(v)} here${typeof moon === 'number' ? `, ${nth(moon)} overall` : ''}`;
-    return { sending: 'On its way to the World board', sent: 'It is on the World board', out: 'Kept here. The first fifty are higher this time.', notToday: 'This night is not today\u2019s. It stays here.', late: 'Kept safe. It goes to the World board a little later.' }[v] || null;
+    return SAY[v] || null;
   }
   return B;
 }

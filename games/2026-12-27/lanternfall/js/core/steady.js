@@ -2,7 +2,7 @@
 // Nothing here knows of three.js or of the page, so it can be run against made-up machines (scripts/lanternfall/steady-sim.mjs).
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ORDER = ['low', 'medium', 'high', 'ultra'], mid = a => a.sort((x, y) => x - y)[a.length >> 1];
 // What a frame costs against the same frame on high at full size (its own size counted in): from pictures drawn in software, so only a first guess, put right by what is measured
-export const WEIGHT = { low: .30, medium: .55, high: 1, ultra: 1.5 };
+export const WEIGHT = { low: .30, medium: .50, high: 1, ultra: 1.5 };
 export class Beat {
   constructor() { this.T = 1 / 60; this.debt = this.lean = 0; this.ring = []; }
   // Every call of requestAnimationFrame, drawn or not. A quicker beat is believed at once. A slower one is not: it may be our own doing, so it is only taken on when a look at the card has shown that it is the screen's (Steady: a laptop on its battery goes to 30)

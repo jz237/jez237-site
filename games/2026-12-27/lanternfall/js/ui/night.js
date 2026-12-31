@@ -9,7 +9,7 @@ const NTH = ['First', 'Second', 'Third', 'Last'], MANY = { 2: 'two', 4: 'four' }
 export const nth = (step, steps) => `${step >= steps - 1 ? 'Last' : NTH[step] || 'Last'} of ${MANY[steps] || steps}`;
 const hollow = id => HOLLOWS.find(q => q.id === id), small = s => s.replace(/^The /, 'the '), names = list => (list || []).map(id => (LIGHTS[id] || HEAVY[id])?.[0]).filter(Boolean).join(', ');
 const relit = n => n ? `${['No', 'One', 'Two', 'Three'][n] || n} ${n === 1 ? 'relight' : 'relights'} used` : 'Never once relit';
-export function nightScreens(G, { item, hang, head, backItem, go, sound, songs, line }) {
+export function nightScreens(G, { item, hang, head, backItem, go, sound, songs, line, won }) {
   const P = G.save.progress, S = G.save.settings; let seed = null; // whose night the page shows: null is tonight
   const N = () => G.night, open = () => !!N()?.open, mornings = () => Object.keys(GUEST).filter(id => P.night.mornings[id]).length;
   const pane = (id, guest) => { const L = hollow(id); return L ? h('span.nightpane', { style: `--g:${hue(L.palette.glow)}` }, h('span.pane', { html: slide(id) }), GUEST[guest] ? h('i.guestmark', { html: glyph(GUEST[guest].glyph) }) : null) : null; };
@@ -38,10 +38,10 @@ export function nightScreens(G, { item, hang, head, backItem, go, sound, songs, 
     },
     leaving() { const st = N()?.state; return item(st?.step || st?.own ? 'Leave, and go on later' : 'Leave the night', () => N()?.leave ? N().leave() : G.quit(), { sure: 'This descent starts over then. Press again', cls: 'minor', back: true }); },
     nightend() {
-      const r = N()?.result || {}, g = GUEST[r.morning] || {}, lines = r.lines || [], won = G.feats?.flight.map(id => G.feats.list.find(f => f.id === id)?.name).filter(Boolean) || [];
+      const r = N()?.result || {}, g = GUEST[r.morning] || {}, lines = r.lines || [];
       const copier = item('Copy this night', () => { }, { first: true }); copier.addEventListener('click', () => copy(copier, N()?.card?.() || ''));
       return h('section.screen.side.nightend', { 'aria-label': 'The night is over' }, h('div.shade'), h('div.side-in', {}, head(g.morning || 'Morning', g.say || '', r.title), h('p.big', {}, num(r.score)), line('night'), h('p.bigsub', {}, `${relit(r.relights)}${r.best && r.first === false ? '. Your best for this night' : ''}`), r.first ? h('p.newmorning', {}, 'A morning for the songbook. The title can wear it.') : null, hang(copier, item('Another one', () => { G.quit(); go('night'); }), item('Back to the title', () => G.quit(), { cls: 'minor', back: true }))),
-        h('aside.nightcard', { 'aria-label': 'Where the night went' }, h('span.morningpane', { html: morningSlide(r.morning, g.sky) }), h('ol', {}, lines.map((d, i) => h('li', { style: `--i:${i}` }, pane(d.host, d.guest), h('div', {}, h('b', {}, hollow(d.host)?.name || ''), h('span', {}, withGuest(d.guest)))))), won.length ? h('p.feats', {}, `Achievement${won.length > 1 ? 's' : ''}: `, h('b', {}, won.length > 3 ? `${won.slice(0, 2).join(', ')} and ${won.length - 2} more` : won.join(', '))) : null));
+        h('aside.nightcard', { 'aria-label': 'Where the night went' }, h('span.morningpane', { html: morningSlide(r.morning, g.sky) }), h('ol', {}, lines.map((d, i) => h('li', { style: `--i:${i}` }, pane(d.host, d.guest), h('div', {}, h('b', {}, hollow(d.host)?.name || ''), h('span', {}, withGuest(d.guest)))))), won()));
     }
   };
 }

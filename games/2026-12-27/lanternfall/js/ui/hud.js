@@ -36,7 +36,7 @@ export function createHud(G) {
   // The frame display, by the clock on the wall: the mean of the last seconds, and of their slowest hundredth, which is what the eye catches on
   function frames() {
     const now = performance.now(), d = now - frameAt, F = frameTs; frameAt = now; if (d > 5000) { F.length = 0; frameSaid = now; return; } F.push(d); if (now - frameSaid < 500) return; frameSaid = now; let sum = 0, i = F.length; while (i > 0 && (sum < 1000 || F.length - i < 3)) sum += F[--i]; const rate = (F.length - i) * 1000 / sum;
-    if (F.length > 1200) F.splice(0, F.length - 600); let far = F.length, ms = 0; while (far > 0 && ms < 5000) ms += F[--far]; const L = F.slice(far).sort((a, b) => b - a), k = Math.max(1, Math.round(L.length / 100)), low = 1000 * k / L.slice(0, k).reduce((a, b) => a + b, 0), q = v => v < 9.5 ? v.toFixed(1) : Math.round(v); text(fps, q(rate) + ' fps, lowest ' + q(Math.min(low, rate)) + ', ' + G.gfx.quality + ', ' + Math.round(G.gfx.w / G.gfx.canvas.width * 100) + '% sharp');
+    if (F.length > 1200) F.splice(0, F.length - 600); let far = F.length, ms = 0; while (far > 0 && ms < 5000) ms += F[--far]; const L = F.slice(far).sort((a, b) => b - a), k = Math.max(1, Math.round(L.length / 100)), low = 1000 * k / L.slice(0, k).reduce((a, b) => a + b, 0), q = v => v < 9.5 ? v.toFixed(1) : Math.round(v); text(fps, q(rate) + ' fps, lowest ' + q(Math.min(low, rate)) + ', ' + G.gfx.quality + ', ' + Math.round(G.gfx.dyn * 100) + '% sharp, ' + G.gfx.w + ' x ' + G.gfx.h);
   }
   // A gauge: a slim arc beside the reticle that empties from the top. side -1 left, 1 right
   function gauge(cx, cy, side, v, ghost, col, heat, low) {
