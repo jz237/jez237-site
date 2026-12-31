@@ -32,7 +32,7 @@ export class Auger extends Boss {
   vent() { return this.mode === 'stall' ? 1 : .42; }
   meshes(on) { this.segs.visible = this.grille.visible = this.jaws.visible = this.cutter.visible = this.heartM.visible = on; this.hidden = !on; }
   enter() {
-    const G = this.G, guard = g => ({ x: g.x, y: g.y, z: g.z, r: 17 }); G.world.setProtect?.([guard(this.gate), guard(this.exitP)]); this.choose(true); G.audio.play?.('fall-rumble', { pos: this.W1, gain: 1.2 }); for (let i = 0; i < 4; i++) this.seq.at(.1 + i * .35, () => { this.inside(1.05, A); G.world.normal(A, B); G.fx.debris?.(A, 8, 9); G.fx.smoke?.(A, B.multiplyScalar(4), 5, 2.5); G.player.shake(.22); }); this.mode = 'tell'; this.modeT = -.6; this.passes = 1; this.seq.at(4.6, () => { this.state = 'fight'; this.vents.forEach(p => p.i < 3 && this.arm(p)); });
+    this.G.bot && (this.G.bot.dodge = this.dodgeF ||= mv => this.evade(mv)); const G = this.G, guard = g => ({ x: g.x, y: g.y, z: g.z, r: 17 }); G.world.setProtect?.([guard(this.gate), guard(this.exitP)]); this.choose(true); G.audio.play?.('fall-rumble', { pos: this.W1, gain: 1.2 }); for (let i = 0; i < 4; i++) this.seq.at(.1 + i * .35, () => { this.inside(1.05, A); G.world.normal(A, B); G.fx.debris?.(A, 8, 9); G.fx.smoke?.(A, B.multiplyScalar(4), 5, 2.5); G.player.shake(.22); }); this.mode = 'tell'; this.modeT = -.6; this.passes = 1; this.seq.at(4.6, () => { this.state = 'fight'; this.vents.forEach(p => p.i < 3 && this.arm(p)); });
   }
   // Picks where it will come through: a wall well away from the gate and the way out, with the player across from it
   choose(first) {
@@ -68,6 +68,18 @@ export class Auger extends Boss {
     this.pos.addScaledVector(this.dir, this.speed * dt); this.spine.move(this.pos); this.carveT -= dt; if (this.carveT <= 0) { const s = G.world.sd(this.pos.x, this.pos.y, this.pos.z), q = B.subVectors(this.pos, this.C).divide(this.rad).length(); if (s < 5.5 && q < 1.75) { this.carveT = .27; G.world.carve(this.pos, 6.4, { heat: 1, rough: .2 }); G.fx.debris?.(this.pos, 5, 14); if (this.r() < .4) G.audio.play?.('carve', { pos: this.pos }); } }
   }
   turn(to, rate, dt) { const an = Math.acos(clamp(this.dir.dot(to), -1, 1)); this.dir.lerp(to, an < 1e-3 ? 1 : Math.min(1, rate * dt / an)).normalize(); }
+  // ---- the autopilot ---- while it is in the rock: round the room, with an eye on the wall that glows, for whoever waits in the middle is run through
+  bot() {
+    if (this.state !== 'fight' && this.state !== 'enter' || !this.hidden) return null; const P = this.G.player, w = this.G.world, o = this.planO ||= { goal: V3(), look: null, at: V3() }, R = Math.min(this.rad.x, this.rad.z) * .5; A.subVectors(P.pos, this.C); let a = Math.atan2(A.z, A.x);
+    for (let i = 0; i < 6; i++) { a += .55; o.goal.set(this.C.x + Math.cos(a) * R, this.C.y + 4, this.C.z + Math.sin(a) * R); if (w.sd(o.goal.x, o.goal.y, o.goal.z) > 5 && w.clear(P.pos, o.goal, 1.9)) break; } o.look = this.mode === 'tell' && this.modeT > .2 ? o.at.copy(this.W1) : null; return o;
+  }
+  clean() { if (this.G.bot && this.G.bot.dodge === this.dodgeF) this.G.bot.dodge = undefined; }
+  // out of its line, and out from under its flanks
+  evade(mv) {
+    const P = this.G.player.pos, m = this.mode; if (m === 'tell' && this.modeT > .3) { A.subVectors(P, this.S1).normalize(); if (mv.lengthSq() > .01) mv.addScaledVector(A, -mv.dot(A) * .8); return; } if (this.hidden) return;
+    A.subVectors(P, this.pos); const z = A.dot(this.dir); if ((m === 'charge' || m === 'leave' || m === 'in') && z > -8 && z < 75) { A.addScaledVector(this.dir, -z); const d = A.length(); if (d < 15) { if (d < .6) A.crossVectors(this.dir, UP); mv.addScaledVector(A.normalize(), 2.6 * Math.min(1, (15 - d) / 6)); } }
+    let b = 11, k = -1; for (let i = 0; i < this.live; i++) { const d = this.sp[i].distanceTo(P); if (d < b) { b = d; k = i; } } if (k >= 0) mv.addScaledVector(A.subVectors(P, this.sp[k]).normalize(), (11 - b) / 3);
+  }
   // In a fathom a relight finds it as far undone as it was, like the wardens that came after it. In its own hollow it begins again, as it always has
   resume(n) { if (!this.level.spec?.fathom) return; this.won = n; for (const p of this.vents) if (n > 2 || p.i < 3) { p.hp = 0; p.done = true; } }
   partDead(p) { const G = this.G; if (p === this.heart) return; this.boom(p.pos, 10, this.fire, { debris: 6 }); G.fx.burst?.(p.pos, this.hotc, 60, 26); G.player.shake(.3); }

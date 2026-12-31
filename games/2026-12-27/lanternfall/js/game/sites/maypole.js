@@ -87,7 +87,7 @@ export function createMaypole(G, D, c, i, { level, rnd, threat }) {
       if (gone) return; const n = min(5, max(1, Math.ceil(dt / .02))); for (const L of lines) for (let q = 0; q < n; q++) cloth(L, dt / n); draw(dt); if (sung) return; const w = lines.reduce((q, L) => q + (L.done ? 1 : clamp(L.wound / TURNS)), 0) / 3; c.charge = w * .9; site.progress = w; G.props.setChime?.(i, { charge: c.charge, state: 'asleep' }); if (finale > 2.1) sing();
     },
     retry() { if (held) drop(held, false); },
-    bot() { const foe = K.foe(36), a = held ? angle(P.pos) + held.dir * 1.15 : 0; if (finale >= 0) return { goal: P.pos }; if (held) { BOT.set(c.pos.x + sin(a) * ring, orbitY, c.pos.z + cos(a) * ring); return { goal: BOT, peace: true, only: P.hull > 25 }; } const L = loose(); return { goal: L ? L.end : c.pos, peace: !foe, only: !foe }; },
+    bot() { const foe = K.foe(36), a = held ? angle(P.pos) + held.dir * 1.15 : 0; if (finale >= 0) return { goal: P.pos }; if (held) { BOT.set(c.pos.x + sin(a) * ring, orbitY, c.pos.z + cos(a) * ring); return { goal: BOT, run: true, only: P.hull > 25 }; } const L = loose(); return { goal: L ? L.end : c.pos, peace: !foe, only: !foe }; },
     dispose() { if (gone) return; gone = true; off?.(); K.drop(site); R.clear(); body.give(); }
   }, AIM = v3(), BOT = v3();
   // Everything wound: the pole takes a run, and the ribbons fly out from it like a carousel

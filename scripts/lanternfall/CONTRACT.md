@@ -408,6 +408,13 @@ Nothing new in the world: what is here is how it runs and what is written down o
 
 **The save**: `settings.world tag sent limit sharp steady`, `progress.world feats feated tally born`, explained in `core/save.js`. Whatever may be earned in two tabs at once goes into `fold()`.
 
+**Watch** (`ui/watch.js`, `G.menu.watch`): the page behind `Watch` on the title. All fifteen hollows, second verses, tonight's night with all twelve hosts known, the Fathoms, the climb, and the whole way down can be watched with an empty save. Everything it starts has `demo: true`.
+- `G.demo` keeps whatever is seen out of the save. **Who writes progress asks `!G.demo` first**, also before changing `G.save.progress` in memory: the next save would carry it to the disk. In a test compare `JSON.stringify(G.save.progress)` before and after.
+- In a demo `G.input.enabled` is false and menu keys sleep. Esc, Backspace, pad B `stop()` (back to the page, same hollow) · Space, P, pad Start `hold()` · N, right arrow, pad right or RB `next()`. Anything else only brings the line at the foot (`.watchbar`) back for five seconds.
+- `held` is the truth about standing still: a demo that is `paused` without it (hidden tab) goes on by itself. No pause menu in a demo. The morning stands still too.
+- `level-done` of a demo goes to `watch.done(r)`: a card for six seconds of play (`left`), then the next in order. `how` is `one all night fathoms climb` or empty.
+- All the way down starts the last hollow with `climb: true` (then the climb and the morning follow, as for a pilot). The morning of a demo shows every hollow awake and the sums of that one long flight.
+
 **Testing 1.7** (as before: own snapshot, one browser, `</dev/null`)
 - `check.mjs`, `open-check.mjs games/2026-12-27/lanternfall`, `night-deal.mjs`: a minute together. `BASE=... board-check.mjs` and `BASE=... feats-check.mjs`: three to eight minutes each, in the background. All end with `ok`.
 - `steady-sim.mjs` after any change in `core/steady.js`. `same-rock.mjs OLDFOLDER 0,7,14` after any in `world/field.js` or `sight.js`.

@@ -155,7 +155,7 @@ export function createConstellation(G, D, c, i, { rnd, threat, level }) {
     dispose() { dusk(0); K.drop(S0); R.clear(); sky.clear(); lure = null; },
     bot() {
       if (c.state !== 'asleep' || state === 'lit') return null; const peace = !K.foe(42); let a = walk[0], b = -1; for (let k = 0; k < m; k++) { const e = link(walk[k], walk[k + 1]); if (e.state !== 1) { if (cur === walk[k]) b = walk[k + 1]; else if (cur === walk[k + 1]) b = walk[k]; else a = walk[k]; break; } }
-      if (b >= 0) return { goal: stars[b].pos, peace, only: true }; const s = stars[a].pos, L = hypot(P.pos.x - s.x, P.pos.y - s.y, P.pos.z - s.z), z = (P.pos.x - mid.x) * N.x + (P.pos.z - mid.z) * N.z; if (state === 'dark' || L < 9) return { goal: s, peace, only: state !== 'dark' }; BOT.copy(s).addScaledVector(N, z < 0 ? -7 : 7); return { goal: world.air(BOT.x, BOT.y, BOT.z) > 2.6 ? BOT : s, peace, only: true };
+      if (b >= 0) return { goal: stars[b].pos, peace, only: true, run: true }; const s = stars[a].pos, L = hypot(P.pos.x - s.x, P.pos.y - s.y, P.pos.z - s.z), z = (P.pos.x - mid.x) * N.x + (P.pos.z - mid.z) * N.z; if (state === 'dark' || L < 9) return { goal: s, peace, only: state !== 'dark' }; BOT.copy(s).addScaledVector(N, z < 0 ? -7 : 7); return { goal: world.air(BOT.x, BOT.y, BOT.z) > 2.6 ? BOT : s, peace, only: true };
     }
   }, BOT = v3();
   function fly(dt) {

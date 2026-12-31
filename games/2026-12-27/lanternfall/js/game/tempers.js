@@ -75,7 +75,7 @@ export function createTempers(kit) {
   const snd = (n, o) => G.audio.play(n, o), cost = n => n * G.mods.get('cost'), nearSeg = (p, a, b, out) => { S.subVectors(b, a); const t = clamp(out.subVectors(p, a).dot(S) / Math.max(S.lengthSq(), 1e-4)); out.copy(a).addScaledVector(S, t); return t; };
   // ---------------------------------------------------------------- what the pilot has found
   // The autopilot only borrows what it picks up: nothing it does may touch the save
-  const lent = new Set(), book = () => { const p = G.save.progress, b = p.tempers; return b && typeof b === 'object' && !Array.isArray(b) ? b : p.tempers = {}; };
+  const lent = new Set(), book = () => { const p = G.save.progress, b = p.tempers; return b && typeof b === 'object' && !Array.isArray(b) ? b : G.demo ? {} : p.tempers = {}; };
   const T = {
     // in a dated night none of them is awake: everybody flies with the same. What is in the book stays there to be seen
     ids: Object.keys(SECOND), has: id => !!SECOND[id] && (lent.has(id) || Object.hasOwn(book(), id)), on: id => !G.night?.dated && (lent.has(id) || book()[id] === true && !!SECOND[id]),

@@ -27,14 +27,14 @@ export function createEnding(G, { flyOn, account, choosing }) {
   function lay(a) {
     a = { ...a, ten: a.hollows.filter(L => !L.aside) }; const T = SPAN, C = [], add = (from, to, make) => C.push({ from, to, make }), shift = a.natures.length ? 0 : GAP; Object.assign(SPAN, FULL); T.wardens -= shift; T.last -= shift; T.end -= shift; add(T.title, T.names - 1, () => h('h1.spoken', {}, 'Lanternfall'));
     for (let i = 0; i < a.ten.length; i++) { const at = T.names + Math.floor(i / 2) * T.pair + (i % 2) * T.pair * .5, end = T.names + Math.floor(i / 2) * T.pair + T.pair - .4 + (i % 2) * .15; add(at, end, () => h('div.passing.' + (i % 2 ? 'low' : 'high'), {}, place(a.ten[i], i))); }
-    add(T.sum, T.natures - .5, () => h('div.passing.mid.sums', {}, h('h2', {}, 'What you carried up'), h('dl', {}, facts(a).slice(0, 5).map(([k, v], i) => h('div', { style: `--i:${i}` }, h('dt', {}, k), h('dd', {}, v))))));
+    if (!G.demo || a.time) add(T.sum, T.natures - .5, () => h('div.passing.mid.sums', {}, h('h2', {}, 'What you carried up'), h('dl', {}, facts(a).slice(0, 5).map(([k, v], i) => h('div', { style: `--i:${i}` }, h('dt', {}, k), h('dd', {}, v))))));
     if (a.natures.length) add(T.natures, T.wardens - .5, () => h('div.passing.mid.natures', {}, h('h2', {}, 'Second natures'), h('ul', {}, a.natures.map((id, i) => h('li', { style: `--i:${i}` }, SECOND[id][0])))));
     const half = Math.ceil(a.ten.length / 2), page = (T.last - T.wardens) / 2; for (const p of [0, 1]) add(T.wardens + p * page, T.wardens + (p + 1) * page - .5, () => h('div.passing.mid.keepers', {}, h('h2', {}, p ? 'And those below them' : 'Those who kept the dark'), h('dl', {}, a.ten.slice(p * half, (p + 1) * half).filter(L => L.woken).map(keeper))));
     LAST.forEach((s, i) => add(T.last + [0, 1.9, 5][i], T.end + 9, () => h('p.lastline.l' + i, {}, s))); return C.sort((p, q) => p.from - q.from);
   }
   const drop = c => { c.el.classList.remove('in'); c.el.classList.add('gone'); const e = c.el; setTimeout(() => e.remove(), 1100); };
   function clean() { for (const c of cards) c.el?.remove(); cards.length = 0; next = 0; }
-  const touching = () => G.input.touch.active || G.input.device === 'touch', say = demo => demo ? 'Any key returns to the title' : touching() ? 'Drag to steer. Tap to go on.' : 'Steer if you like, or let the ship drift. Enter goes on.';
+  const touching = () => G.input.touch.active || G.input.device === 'touch', say = demo => demo ? '' /* the line of ui/watch.js stands there */ : touching() ? 'Drag to steer. Tap to go on.' : 'Steer if you like, or let the ship drift. Enter goes on.';
   const api = {
     begin(a, demo) { A = a; clean(); cues = lay(a); if (hint) { hint.textContent = say(demo); flag(hint, 'on', false); } },
     // { guest, lines: [{ host, guest }], title }

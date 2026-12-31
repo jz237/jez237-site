@@ -19,7 +19,7 @@ export function createNav(G, { root, back, sound }) {
     first(sel) { const r = root(), el = (sel && r?.querySelector(sel)) || r?.querySelector('[data-first]:not([disabled])') || items()[0]; focus(el, true); },
     // Polled each frame, because gamepads have no events
     pad(dt) {
-      const p = G.input.pad; if (!p) { padPrev = {}; return null; } const b = i => (p.buttons[i]?.value || 0) > .4, now = { a: b(0), b: b(1), start: b(9), y: b(3), x: b(2), l: b(4), r: b(5) }, hit = {}; for (const k in now) { hit[k] = now[k] && !padPrev[k] && padPrev.ready; } padPrev = { ...now, ready: true }; if (!enabled()) return hit; if (G.state === 'photo') { if (hit.b) back(); return hit; }
+      const p = G.input.pad; if (!p) { padPrev = {}; return null; } const b = i => (p.buttons[i]?.value || 0) > .4, now = { a: b(0), b: b(1), start: b(9), y: b(3), x: b(2), l: b(4), r: b(5), right: b(15) }, hit = {}; for (const k in now) { hit[k] = now[k] && !padPrev[k] && padPrev.ready; } padPrev = { ...now, ready: true }; if (!enabled()) return hit; if (G.state === 'photo') { if (hit.b) back(); return hit; }
       const dx = b(15) || p.axes[0] > .55 ? 1 : b(14) || p.axes[0] < -.55 ? -1 : 0, dy = b(13) || p.axes[1] > .55 ? 1 : b(12) || p.axes[1] < -.55 ? -1 : 0, key = dx + ',' + dy; if (dx || dy) { if (key !== repDir) { repDir = key; rep = .38; move(dy ? 0 : dx, dy); } else if ((rep -= dt) <= 0) { rep = .11; move(dy ? 0 : dx, dy); } } else repDir = ''; if (Math.abs(p.axes[3]) > .3) { const s = root()?.querySelector('.scroll'); if (s) s.scrollTop += p.axes[3] * dt * 900; }
       if (hit.l || hit.r) root()?._flip?.(hit.r ? 1 : -1); if (hit.a) (cur() || items()[0])?.click(); if (hit.b) back(); return hit;
     }

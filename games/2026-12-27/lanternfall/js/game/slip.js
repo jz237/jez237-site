@@ -5,7 +5,7 @@ import { bound, reducedMotion } from '../ui/dom.js';
 const V = new THREE.Vector3(), W = new THREE.Vector3(), D = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Quaternion(), Z = new THREE.Vector3(0, 0, 1), PALE = new THREE.Color(1, .86, .58), COOL = new THREE.Color(.62, .86, 1);
 const LAST = .3, REACH = 10, COST = .26, WIN = .27, REST = .6; // seconds, metres, share of a full boost, longest gap in a double tap, and how long after a slip the boost waits before it comes back (or a pilot could slip for ever)
 export function createSlip(G) {
-  const P = G.player, me = { active: false, t: 0, count: 0, rest: 0, cost: () => COST * (G.mods.has('slip3') ? .67 : 1) * (G.mods.has('thinskin') ? .7 : 1) }, tap = { a: '', t: 9 }, dir = new THREE.Vector3(); let sx = 1, sy = 0, base = 0, cool = 0, nearSeen = 0, nearT = 0, blocked = 0, side = 1, turn = 0, botT = 0, emptyT = 0, trails = null, tail = 0; const seen = new WeakSet();
+  const P = G.player, me = { active: false, t: 0, count: 0, rest: 0, cost: () => COST * (G.mods.has('slip3') ? .67 : 1) * (G.mods.has('thinskin') ? .7 : 1) }, tap = { a: '', t: 9 }, dir = new THREE.Vector3(); let sx = 1, sy = 0, base = 0, cool = 0, nearSeen = 0, nearT = 0, blocked = 0, side = 1, turn = 0, botT = 0, emptyT = 0, trails = null, tail = 0; const seen = new WeakMap(); /* when it last looked at this shot */
   const ease = k => 1.72 * (1 - k) * (1 - k) + .43; // integrates to 1: most of the way is covered at once, then it settles
   // x right, y up in ship space. Returns whether it went
   me.go = (x = 0, y = 0) => {
@@ -29,7 +29,7 @@ export function createSlip(G) {
   }
   // The autopilot slips aside from about half of what would have hit it
   function bot(dt) {
-    botT -= dt; if (botT > 0 || cool > 0 || P.boost < .4) return; const L = G.weapons.shots, n = G.weapons.shotCount(); for (let i = 0; i < n; i++) { const s = L[i]; if (s.kind === 3 || s.kind === 2 || seen.has(s)) continue; V.subVectors(P.pos, s.pos); const sp = s.vel.length() || 1, along = V.dot(s.vel) / sp; if (along < 0 || along / sp > .24) continue; const miss = Math.sqrt(Math.max(0, V.lengthSq() - along * along)); if (miss > 2.4) continue; seen.add(s); setTimeout(() => seen.delete(s), 800); if (Math.random() < .75) { V.crossVectors(s.vel, P.up).normalize(); const r = G.world.raycast(P.pos, V, 14), x = (r < 0 || r > 11 ? 1 : -1) * Math.sign(V.dot(P.right) || 1); if (me.go(x, 0)) { botT = 1.6; return; } } }
+    botT -= dt; if (botT > 0 || cool > 0 || P.boost < .4) return; const L = G.weapons.shots, n = G.weapons.shotCount(); for (let i = 0; i < n; i++) { const s = L[i]; if (s.kind === 3 || s.kind === 2 || Math.abs(G.time - (seen.get(s) ?? -9)) < .8) continue; V.subVectors(P.pos, s.pos); const sp = s.vel.length() || 1, along = V.dot(s.vel) / sp; if (along < 0 || along / sp > .24) continue; const miss = Math.sqrt(Math.max(0, V.lengthSq() - along * along)); if (miss > 2.4) continue; seen.set(s, G.time); if (Math.random() < .75) { V.crossVectors(s.vel, P.up).normalize(); const r = G.world.raycast(P.pos, V, 14), x = (r < 0 || r > 11 ? 1 : -1) * Math.sign(V.dot(P.right) || 1); if (me.go(x, 0)) { botT = 1.6; return; } } }
   }
   me.update = dt => {
     const rdt = G.rawDt || dt; emptyT -= rdt; nearT -= dt; cool = Math.max(0, cool - dt); me.rest = Math.max(0, me.rest - dt); if (G.state === 'play' && P.alive) { if (G.demo) bot(dt); else hands(rdt); }

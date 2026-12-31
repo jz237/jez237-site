@@ -280,7 +280,7 @@ function burr(e, C, dt) {
 
 export const MINDS = { gong, chorister, reliquary, tick, burr };
 export const systems = [{
-  load(C) { art = art || new Extra(C.G); this.clear(C); },
+  load(C) { art = art || new Extra(C.G); C.waves = waves; this.clear(C); },
   clear() { for (const w of waves) { w.on = false; w.from = null; } if (art) { art.nw = art.ns = 0; art.end(); } },
   update(C, dt) { if (!art) return; stepWaves(C, dt); stepThreads(C, dt); art.end(); for (const e of C.wrecks) if (e.split && !e.w.burst) e.w.life = 0; }
 }];

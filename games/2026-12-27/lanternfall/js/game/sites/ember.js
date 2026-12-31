@@ -75,7 +75,7 @@ export function createEmber(G, D, c, i, { rnd, threat }) {
     },
     retry() { if (state === 'carried') lose(true); },
     dispose() { loop?.stop(.2); loop = null; for (const f of offs) f(); K.drop(S); },
-    bot() { if (c.state === 'waking') return null; const foe = K.foe(55); return { goal: state === 'carried' ? c.pos : pos, peace: !foe, only: state === 'carried' }; }
+    bot() { if (c.state === 'waking') return null; const foe = K.foe(55); return { goal: state === 'carried' ? c.pos : pos, peace: !foe, only: state === 'carried', run: state === 'carried' }; }
   };
   // The flame goes up into the note
   function farewell() { loop?.stop(1.4); loop = null; for (const f of offs) f(); const at = c.pos.clone(); at.y += TOP; K.after(S, 1.8, f => { V.copy(at).setY(at.y + f * f * 9); LEAN.set(0, 0, 0); K.flame(V, 2.5 * (1 + f * .8), LEAN, 1 - smooth(.2, 1, f), root, i * .37 + .1); G.gfx.addLight(V, WHITE, 420 * (1 - f), 40); }); }

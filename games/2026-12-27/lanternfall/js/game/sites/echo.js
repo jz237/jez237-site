@@ -65,8 +65,11 @@ export function createEcho(G, D, c, i, { rnd, threat }) {
     // A phrase already given back goes on to the next by itself
     retry() { if (c.state === 'asleep' && state !== 'sweet') { state = 'hush'; t = 0; k = 0; at = 0; last = null; hits.length = 0; } },
     dispose() { unhook(); K.drop(S); },
-    bot() { if (c.state !== 'asleep') return null; const foe = K.foe(50); if (state === 'hush') return { goal: stand, peace: !foe }; return { goal: stand, target: state === 'hear' && G.time - lastT > .3 ? bells[seq[k]]?.target : null, first: !foe, peace: !foe && (state !== 'hear' || G.time - lastT <= .3), hold: true }; }
+    bot() { if (c.state !== 'asleep') return null; const foe = K.foe(50); if (state === 'hush') return { goal: stand, peace: !foe }; const B = bells[seq[k]], at = B ? post(B) : stand, now = state === 'hear' && G.time - lastT > .3 && (at.distanceTo(P.pos) < 2.5 || open(P.pos, B)); return { goal: at, target: now ? B?.target : null, first: !foe, peace: !foe && !now, hold: true, fine: true }; }
   };
+  // The autopilot shoots only where no other bell hangs before the one it means, and moves a little aside if from the best place one does
+  function open(from, B) { if (!B) return true; V.subVectors(B.mid, from); const L = V.length(); V.divideScalar(L || 1); return bells.every(o => { if (o === B) return true; const u = N.subVectors(o.mid, from).dot(V); return u < 0 || u > L + 1 || W.copy(from).addScaledVector(V, u).distanceTo(o.mid) > o.target.radius + .45; }) && G.world.clear(from, B.mid, .3, true); }
+  function post(B) { if (B.post) return B.post; if (open(stand, B)) return B.post = stand; const p = new THREE.Vector3(); for (const r of [3, 5, 8, 11]) for (let j = 0; j < 12; j++) { const a = j / 12 * 6.283; p.copy(stand).add(V.set(Math.cos(a) * r, (j % 3 - 1) * r * .5, Math.sin(a) * r)); if (G.world.sd(p.x, p.y, p.z) > 2.6 && G.world.clear(stand, p, 1.6, true) && open(p, B)) return B.post = p; } return B.post = stand; }
   function unhook() { for (const B of bells) { B.target.alive = false; const n = G.targets.indexOf(B.target); if (n >= 0) G.targets.splice(n, 1); } }
   function draw(dt, all) {
     const hot = state === 'hear' && c.state === 'asleep', kk = G.weapons.kit; let top = 0; for (const B of bells) top = Math.max(top, B.lit); quiet = damp(quiet, state === 'sing' ? .55 + .45 * top : top * .8, 10, dt); for (const B of bells) {
