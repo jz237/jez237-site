@@ -1,0 +1,3 @@
+// The places on and round the instrument, each in its own file: what is turned or forged (string-near-fine.js), what is paper (string-near-paper.js, its picture and its material in string-near-ink.js), the bowl of rain (string-near-cup.js) and the patch in the hall (string-near-mended.js).
+// Every place offers its handles as G.places.<use>; the head of each file says which, and how far it reaches.
+export { button, rosin, bow, curl } from './string-near-fine.js'; export { belly, page, hill } from './string-near-paper.js'; export { cup } from './string-near-cup.js'; export { mended } from './string-near-mended.js';

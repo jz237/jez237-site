@@ -52,6 +52,8 @@ const boulder = () => { const f = knob(1.3, .10); return [...modelRock(f), ...ma
 const folded = () => [...many(6, (i, a, b) => [lump(3, (x, y, z) => .9 / Math.pow(Math.abs(x) ** 5 + Math.abs(y) ** 3 + Math.abs(z) ** 5, 1 / 5) * (1 + .02 * Math.sin(x * 9 + i)), false), m(CLOTH, 0), [(a - .5) * .06, -.36 + i * .145, (b - .5) * .06], [0, (a - .5) * .12, (b - .5) * .06], [.62 - .02 * i, .10, .50 - .015 * i]]), [torus(.60, .030, 6, 30), m(WOOD, .5), [0, .02, 0], [0, 0, 0], [1.12, .84, 1]], [torus(.50, .030, 6, 30), m(WOOD, .5), [0, .02, 0], [0, H, 0], [1.1, 1.0, 1]], [torus(.10, .028, 6, 14), m(WOOD, .5), [.08, .60, 0], [0, .4, .4]], [torus(.10, .028, 6, 14), m(WOOD, .5), [-.08, .60, 0], [0, -.4, -.4]]];
 // A sheet over something round: it clings above and hangs in folds below, the hem uneven
 const drape = () => [[lathe([[0, 1.06], [.22, 1.045], [.46, .97], [.70, .80], [.88, .56], [.99, .26], [1.04, -.06], [1.07, -.40], [1.11, -.75], [1.17, -1.08], [1.24, -1.38]], 96, (x, y, z, a, r) => { const d = Math.max(0, (.75 - y) / 2.1), k = 1 + d * d * (.20 * Math.sin(a * 9 + 1.5 * Math.sin(a * 2)) + .11 * Math.sin(a * 17 + y * 2)) * 2.6; return [x * k, y + d * d * .30 * Math.sin(a * 4 + 1), z * k]; }), m(CLOTH, 1)]];
+// A lump of amber as it was broken off, with a skin of its own dust on one side
+const rosin = () => [[lump(2, (x, y, z) => .92 / Math.max(Math.abs(x) + Math.abs(y) * .3, Math.abs(y) * 1.1 + Math.abs(z) * .25, Math.abs(z) + Math.abs(x) * .3, .66)), m(GEM, .6), [0, 0, 0], [.3, .5, .2], [.66, .56, .62]], ...many(5, (i, a, b, c) => [lump(1, knob(2, .3)), m(GEM, c), [Math.cos(i * 2.4) * .56, (b - .5) * .7, Math.sin(i * 2.4) * .56], [a * 3, b * 3, c], .08 + .09 * a])];
 
 const COMMONSEASON = () => [ice(), bud(), melt(), leaves(), crown(), pool(), gust()];
 export const HANDFUL = {
@@ -68,7 +70,8 @@ export const HANDFUL = {
   almanac: { name: 'The season', land: 'season', snd: 'glass-crack', tint: c3(.80, .92, 1), shapes: COMMONSEASON },
   nightline: { name: 'Rail', land: 'rail', snd: 'shade-nail', dmg: 70, tint: c3(1, .74, .46), shapes: () => [rail(), spike()] },
   table: { name: 'A piece of the model', land: 'boulder', snd: 'hand-grow', dmg: 140, tint: c3(1, .82, .44), shapes: () => [pebble(), boulder()] },
-  covered: { name: 'Dust sheet', land: 'sheet', snd: 'drape-cover', tint: c3(.92, .88, .80), shapes: () => [folded(), drape()] }
+  covered: { name: 'Dust sheet', land: 'sheet', snd: 'drape-cover', tint: c3(.92, .88, .80), shapes: () => [folded(), drape()] },
+  string: { name: 'Rosin', land: 'dust', snd: 'rosin-burst', tint: c3(1, .58, .16), shapes: () => [rosin()] }
 };
 export const SEASONS = [c3(.55, .84, 1), c3(1, .70, .78), c3(1, .44, .10), c3(1, .52, .16)]; // winter, spring, summer, autumn
 

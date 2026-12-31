@@ -6,7 +6,9 @@ import { opened } from '../world/levels.js';
 import { emblem, slide, hue } from './emblem.js';
 import { glyph } from './lore.js';
 // Every room with a name and something great in it
-export const roomsOf = L => Object.entries(L.rooms || {}).filter(([, r]) => r.name && r.landmark && [].concat(r.landmark).length).map(([id, r]) => ({ id, key: L.id + '/' + id, name: r.name }));
+// In the open every place has a name, but only five make a page: the rim, the hall under the wood, the page of music, the canyon under the rosin, and the night from the scroll
+const OPEN = { string: { rim: 'The Crack', belly: 'The Belly', a: 'The Page', canyon: 'The Stone Country', exit: 'The Curl' } };
+export const roomsOf = L => OPEN[L.id] ? Object.entries(OPEN[L.id]).map(([id, name]) => ({ id, key: L.id + '/' + id, name: L.rooms?.[id]?.name || name })) : Object.entries(L.rooms || {}).filter(([, r]) => r.name && r.landmark && [].concat(r.landmark).length).map(([id, r]) => ({ id, key: L.id + '/' + id, name: r.name }));
 export function createPages(G) {
   const P = G.save.progress, mem = new Map() /* what could not be kept lives here */, wet = new Set(), hand = new Set(); let opening = null, state = '';
   const ask = r => new Promise((f, no) => { r.onsuccess = () => f(r.result); r.onerror = () => no(r.error); });
@@ -16,6 +18,7 @@ export function createPages(G) {
   // One thing asked of the store; a connection the browser has shut meanwhile is opened once more
   async function use(mode, f, twice) { const d = await base(); if (!d) throw new Error('off'); let t; try { t = d.transaction('pages', mode); } catch (e) { if (twice) throw e; opening = null; return use(mode, f, true); } const done = new Promise((ok, no) => { t.oncomplete = ok; t.onabort = t.onerror = () => no(t.error || new Error('aborted')); }), r = f(t.objectStore('pages')); if (mode === 'readwrite') { r.onerror = () => { }; await done; return r.result; } done.catch(() => { }); return ask(r); }
   const api = {
+    listed: key => { const [id, room] = key.split('/'); return !OPEN[id] || !!OPEN[id][room]; }, /* the open country has thirteen names and five pages */
     get state() { return state; }, has: key => hand.has(key) || mem.has(key) || !!P.pages[key] && !wet.has(key), wet: key => wet.has(key),
     // While it is being drawn a room counts as drawn
     hold(key) { hand.add(key); }, drop(key) { hand.delete(key); },

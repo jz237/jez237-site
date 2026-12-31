@@ -123,6 +123,34 @@ function table(s, c) {
   if (!war && !sing && Math.floor(n / 24) % 2) return;
   tell(SMALL, n % 24, (q, o) => { const at = t + o * U, m = s.midi(q.d + 7), v = q.u % 3 ? .15 : .18; s.note('comb', m, at, 0, v, 'lead', { pan: .25, must: 1 }); s.note('comb', m + 12, at + .008, 0, v * (sing > 1 ? .5 : .28), 'lead', { pan: .4 }); if (sing > 1 || war) s.note('paper', s.midi(under(chord.t, q.d) + 7), at + .012, 0, .13, 'lead', { pan: .5 }); if (sing > 2 && q.len > 1) s.note('hand', m, at, 0, .07, 'lead', { pan: 0 }); });
 }
+// ---------- outside: one cello over the wind ----------
+// Sixteen bars, four phrases. The first climbs the open strings, C G D A; the second climbs them from the next one up; the last comes down again
+export const CELLO = line([[-8, 2], [-4, 2], [0, 2], [4, 6], [5, 1], [4, 1], [2, 2], [-4, 2], [0, 2], [4, 2], [8, 5], [7, 1], [6, 1], [5, 1], [4, 2], [0, 2], [4, 2], [6, 3], [5, 1], [4, 2], [3, 2], [2, 4], [4, 2], [0, 2], [-4, 2], [-8, 6], [null, 4]]);
+function string(s, c) {
+  const { t, n, U, W, hot, sing, chord, ci } = c, at8 = n % 8; if (n === 0) s.turn = (s.turn || 0) + 1; if (!c.on('lead')) return;
+  // Before any chime sings only the first phrase and the last are played, and between them there is wind. In a fight the tune goes on, an octave down where it can
+  const v = hot ? .20 : .24, all = sing > 0 || hot;
+  tell(CELLO, n, (q, o) => { if (q.d === null || !all && q.u >= 16 && q.u < 48) return; const m = s.midi(q.d), d = q.len * U * .97, at = t + o * U + (hot ? 0 : R() * .02); s.note('cello', m, at, d, v * (q.len > 3 ? 1 : .88), 'lead', { at: hot ? .07 : q.len > 1 ? .22 : .1, rel: q.len > 3 ? 1.6 : .6, swell: q.len > 3 ? 1.2 : 1.06, pan: -.06, must: 1 });
+    // the third voice: another string, a third or more below, moving when the tune moves
+    if (sing > 1 && q.len > 1) s.note('cello', s.midi(under(chord.t, q.d + 7)), at + .03, d, v * .5, 'lead', { at: .3, rel: .9, pan: .4 });
+    // the fourth: what a bow finds when it hardly touches the string, two octaves up
+    if (sing > 2 && q.len > 1) s.note('glass', m + 24, at, d, .075, 'lead', { at: .5, rel: 1.6, pan: .15 }); });
+  // the second voice: a low string that only changes with the harmony, and plucked ones over it
+  if (sing > 0 && at8 === 0 && c.on('lead')) { const b = fold(s.midi(chord.b), 36, 47); s.note('cello', b, t, U * 7.8, .15, 'lead', { at: 1.2, rel: 1.4, pan: -.45, swell: 1.15 }); if (sing > 1) s.note('cello', b + 7, t + .05, U * 7.6, .08, 'lead', { at: 1.6, rel: 1.4, pan: .5 }); }
+  if (sing > 1 && !hot && c.on('bells')) { const q = (ci % 2 ? '0.2.1.3.' : '0.1.2...')[at8]; if (q !== '.') s.note('harp', fold(s.midi(chord.t[+q]), 50, 66), t + R() * .015, 0, .11 * (at8 ? .8 : 1), 'bells', { pan: .3 - .15 * +q }); }
+}
+// Hers. Four notes, a chord each, and four back; and what they turn into when the sun is gone
+export const SLOW = line([[-8, 6], [-4, 6], [0, 6], [4, 6], [6, 6], [5, 6], [3, 6], [0, 6]]), DANCE = line([[6, 2], [10, 1], [14, 3], [12, 2], [10, 1], [12, 3], [7, 2], [11, 1], [14, 2], [16, 1], [15, 2], [13, 1], [11, 3], [6, 2], [10, 1], [14, 2], [13, 1], [12, 3], [14, 2], [12, 1], [15, 2], [14, 1], [12, 2], [10, 1], [11, 6]]);
+function nocturne(s, c) {
+  const { t, n, U, chord } = c, b3 = n % 3, bar = Math.floor(n / 3), p = s.phase, night = p > 2; if (n === 0) s.turn = (s.turn || 0) + 1; if (!c.on('lead')) return;
+  if (night) {
+    if (b3 === 0) { s.note('cello', fold(s.midi(chord.b), 36, 47), t, U * .9, .17, 'bells', { at: .03, rel: .3, pan: -.35 }); s.note('harp', fold(s.midi(chord.b), 38, 50), t, 0, .17, 'bells', { pan: -.35 }); } else for (let i = 1; i < 3; i++) s.note('harp', fold(s.midi(chord.t[i]), 54, 67), t + i * .012, 0, b3 > 1 ? .06 : .085, 'bells', { pan: i * .4 - .2 });
+    tell(DANCE, n, (q, o) => { const m = s.midi(q.d), at = t + o * U, d = q.len * U * .94; s.note('cello', m, at, d, .23, 'lead', { at: .06, rel: .4, swell: 1.12, must: 1 }); s.note('hand', m + 12, at, 0, .10, 'lead', { pan: .35 }); if (q.len > 1) s.note('cello', s.midi(under(chord.t, q.d)), at + .02, d, .11, 'lead', { at: .09, rel: .4, pan: -.4 }); }); return;
+  }
+  // plucked: every note is answered twice, softer, on the next two bars' weak beats. Bowed: long, with the octave under it
+  tell(SLOW, n, (q, o) => { const m = s.midi(q.d), at = t + o * U; s.note('harp', m, at, 0, .30, 'lead', { pan: -.1, must: 1 }); s.note('harp', m + 12, at + .02, 0, .11, 'lead', { pan: .15 }); if (p > 1) { s.note('cello', m, at, U * 5.7, .25, 'lead', { at: .35, rel: .8, swell: 1.25, must: 1 }); s.note('cello', m + 12, at + U * 1.5, U * 4, .09, 'lead', { at: .8, rel: .8, pan: .35 }); } });
+  const u = n % 6; if (u === 2 || u === 4 || p > 1 && b3) s.note('harp', fold(s.midi(chord.t[(u + bar) % 4]), 55, 70), t, 0, u === 4 ? .07 : .10, 'bells', { pan: u === 2 ? .45 : -.45 });
+}
 // ---------- the way up ----------
 // Steps counted from the bass of the moment, which rises for ever; `seat` nudges each phrase until its long notes sit in the harmony. drop: the chord at which this voice slips down an octave, so that nobody hears the stair begin again
 const UP = {
@@ -175,7 +203,7 @@ function finale(s, c) {
 }
 // Afterwards one small bell now and then, each fainter, then only the valley
 function after(s, c) { s.pos = 88 + c.n % 8; const r = s.rest++; if (r % 8 === 0 && r < 40) s.note('hand', s.midi([14, 11, 9, 11, 7][r / 8]), c.t, 0, .10 * Math.pow(.72, r / 8), 'lead', { pan: [.3, -.3, .1, -.1, 0][r / 8] }); if (r === 44) for (const q of ['shimmer', 'drone']) s.L[q].g.gain.setTargetAtTime(0, c.t, 8); }
-export const PLAY = { stair, firstbell, almanac, nightline, covered, table, climb, finale };
+export const PLAY = { stair, firstbell, almanac, nightline, covered, table, string, nocturne, climb, finale };
 // ---------- what sounds when the music is silent ----------
 // [seconds after the cue, instrument, midi note, seconds held, level, pan]. The great bell falls A, F sharp, D beneath her song; the song is the motif, opened out until it reaches the top
 const A = 'ah', O = 'oo', H = 'hand', P = 'harp', G = 'glass';

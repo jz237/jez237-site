@@ -2,7 +2,7 @@
 // descent(seed, path, known): path '' is the first, then one digit for every door taken, 0 left, 1 right. known: ids of the hollows this pilot has kept (null: all twelve)
 // nightSpec(seed, path, known): the whole changed copy of the hollow, as verse() makes one; main.js calls it for G.start('night', { seed, path, known }).
 // Every kind of choice has dice of its own (`dice`), so that a boon or a trouble added later does not turn the hollows of an old date.
-import { HOLLOWS } from '../world/levels.js'; import { evening, GUEST } from './evenings.js';
+import { HOLLOWS, NO_LAND } from '../world/levels.js'; import { evening, GUEST } from './evenings.js';
 export const HOSTS = ['geode', 'nave', 'kiln', 'rime', 'heart', 'orrery', 'garden', 'shatter', 'stair', 'firstbell', 'almanac', 'nightline'];
 // Behind two doors stands always one guest that changes the sky and one that brings a rule
 export const SKY = ['almanac', 'shatter', 'stair', 'firstbell'], RULE = ['geode', 'kiln', 'orrery', 'nightline'];
@@ -62,7 +62,7 @@ export function nightSpec(seed, path = '', known = null) {
   const steps = length(known) || 2, step = path.length, last = step >= steps - 1, d = descent(seed, path, known), { host, guest } = d, base = HOLLOWS.find(h => h.id === host), E = GUESTS[guest], n = TROUBLES[steps][step] ?? 1, all = knows(known);
   const L = LEAVE[host], still = n > 1 ? [L[Math.floor(dice(seed, path, 0x5711)() * 2)]] : L.slice(), warden = !last ? 'none' : E.warden === 'firstsinger' && !all.includes('firstbell') ? base.warden : E.warden;
   // the dice of the light: which third of the rooms keeps the glow it had
-  return { ...base, solids: base.solids, ...evening(base, GUEST[guest]), aside: undefined, after: undefined, nodes: base.nodes.map(q => still.includes(q[0]) ? [...q.slice(0, 5), 'hub'] : q), still, sites: troubles(seed, path, n), siteOpts: null, twist: E.twist || base.twist, rail: E.twist ? undefined : base.rail, chimeBody: guest,
+  return { ...base, ...NO_LAND, solids: base.solids, ...evening(base, GUEST[guest]), aside: undefined, after: undefined, nodes: base.nodes.map(q => still.includes(q[0]) ? [...q.slice(0, 5), 'hub'] : q), still, sites: troubles(seed, path, n), siteOpts: null, twist: E.twist || base.twist, rail: E.twist ? undefined : base.rail, chimeBody: guest,
     plus: E.plus, opening: E.opening, captain: steps === 4 && step === 2 ? 'ragpicker' : undefined, warden, wardenHull: last ? .75 : undefined, doors: !last || undefined, home: last ? 'ride' : undefined, rank: RANKS[steps][step] ?? 7, gifts: ['well-core', 'well-core'], voices: [null, null, null],
     lines: { start: [E.line, E.name], ...(!last && { gate: ['', 'No warden tonight. Two doors.'] }) }, sub: ORDINAL[steps][step] || '', line: E.name + '. ' + E.line,
     night: { seed, path, step, steps, host, guest, still, rule: E.rule || null, lent: lent(seed, guest), doors: doors(seed, path, known) } };

@@ -8,7 +8,7 @@ export function createHearing(G) {
   const paint = createPaint(G), taken = new Set(), great = new Map(); let level = null, count = 0, called = false;
   const T = {
     paint, get count() { return count; },
-    load(l) { T.reset(); level = l; if (G.twists && !G.twists.bot) G.twists.bot = () => G.twists.current?.bot?.() || null; paint.load(); for (const w of l.wells || []) G.hear.keep(w.pos, 13); T.cloth.load(l); T.lamps.load(l); T.home.load(l); },
+    load(l) { T.reset(); level = l; paint.load(); for (const w of l.wells || []) G.hear.keep(w.pos, 13); T.cloth.load(l); T.lamps.load(l); T.home.load(l); },
     update(dt) { if (!level) return; paint.update(dt); if (!T.home.on) T.lamps.update(dt); if (!T.lamps.busy) T.cloth.update(dt); T.home.update(dt); if (T.home.on) T.lamps.update(dt); things(dt); staff(); },
     // Whoever flies by itself goes home on tiptoe too
     bot() { if (!T.home.on) return null; SOFT.goal = T.home.lead; return SOFT; },

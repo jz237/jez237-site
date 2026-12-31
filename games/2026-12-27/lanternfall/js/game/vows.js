@@ -6,7 +6,8 @@ const TABLE = {
   geode: [['wisps'], ['clean'], ['graze', 5]], nave: [['nodeath'], ['noalts'], ['time', 480]], kiln: [['combo', 4], ['warden', 120], ['wisps']], rime: [['graze', 12], ['whole', 100], ['wisps']], heart: [['nodeath'], ['time', 540], ['combo', 6]],
   orrery: [['time', 600], ['combo', 6], ['wisps']], garden: [['wisps'], ['noalts'], ['whole', 130]], shatter: [['graze', 18], ['nodeath'], ['warden', 170]],
   stair: [['nodeath'], ['time', 660], ['wisps']], firstbell: [['graze', 20], ['combo', 7], ['wisps']],
-  almanac: [['wisps'], ['combo', 5], ['whole', 120]], nightline: [['nodeath'], ['graze', 14], ['time', 660]], covered: [['nodeath'], ['softly', 6], ['time', 660]], table: [['wisps'], ['whole', 130], ['warden', 180]]
+  almanac: [['wisps'], ['combo', 5], ['whole', 120]], nightline: [['nodeath'], ['graze', 14], ['time', 660]], covered: [['nodeath'], ['softly', 6], ['time', 660]], table: [['wisps'], ['whole', 130], ['warden', 180]],
+  string: [['wisps'], ['nodeath'], ['whole', 130]] /* no clock out there: it is a place to look at. She grows quiet by herself in three minutes, and its bells sing without waking, so `warden` and `clean` would mean nothing */
 };
 const GENERAL = [[['wisps'], ['nodeath'], ['graze', 10]], [['time', 600], ['clean'], ['combo', 5]], [['warden', 150], ['noalts'], ['wisps']], [['graze', 15], ['nodeath'], ['time', 600]], [['whole', 120], ['wisps'], ['warden', 180]]];
 const mins = n => n % 60 ? clock(n) : n / 60 + (n === 60 ? ' minute' : ' minutes');

@@ -1,0 +1,13 @@
+// The hours of the open ground. e: height of the sun in degrees. sunC: its strength. top belt rim rimS: the sky overhead, half way up, at the ground where the night comes up, at the ground under the sun. back: the rose on both flanks of the sun, and its breath opposite.
+// shade: the light in a place the sun does not reach. globe: how brightly the ringed world shines. stars. dust: how thick the far air is. amb: how strongly the sky lights. expo: exposure. Between two of them everything is blended
+export const HOURS = [
+  { e: 24, sunC: [7.6, 5.3, 2.9], top: [.01, .03, .112], belt: [.042, .074, .262], rim: [.128, .142, .315], rimS: [.98, .6, .24], back: [.52, .235, .185], shade: [.105, .150, .330], globe: 1.45, stars: .6, dust: .00030, amb: 1.0, expo: 1.0 },
+  { e: 20, sunC: [7.4, 4.7, 2.25], top: [.009, .026, .1], belt: [.042, .066, .245], rim: [.122, .124, .3], rimS: [1.04, .56, .19], back: [.56, .225, .175], shade: [.098, .140, .320], globe: 1.45, stars: .75, dust: .00034, amb: 1.0, expo: 1.0 },
+  { e: 15, sunC: [6.6, 3.7, 1.52], top: [.008, .021, .084], belt: [.044, .056, .22], rim: [.116, .106, .275], rimS: [1.14, .52, .145], back: [.6, .21, .16], shade: [.090, .125, .300], globe: 1.35, stars: .9, dust: .00038, amb: 1.05, expo: 1.0 },
+  { e: 9.6, sunC: [5.9, 2.65, .88], top: [.007, .016, .068], belt: [.046, .046, .19], rim: [.108, .088, .24], rimS: [1.28, .46, .1], back: [.64, .19, .145], shade: [.082, .108, .270], globe: 1.2, stars: 1.05, dust: .00042, amb: 1.1, expo: 1.0 },
+  { e: 4.5, sunC: [4.9, 1.55, .42], top: [.0055, .012, .052], belt: [.044, .034, .155], rim: [.096, .064, .195], rimS: [1.32, .34, .062], back: [.56, .128, .135], shade: [.070, .088, .235], globe: .95, stars: 1.2, dust: .00046, amb: 1.15, expo: 1.05 },
+  { e: 0, sunC: [1.4, .32, .10], top: [.0045, .009, .04], belt: [.034, .025, .11], rim: [.07, .042, .135], rimS: [.8, .17, .055], back: [.27, .062, .11], shade: [.050, .064, .180], globe: .72, stars: 1.4, dust: .00046, amb: 1.25, expo: 1.1 },
+  { e: -6, sunC: [.40, .52, .86], top: [.0030, .0060, .020], belt: [.0105, .018, .050], rim: [.026, .038, .080], rimS: [.056, .058, .108], back: [.012, .020, .045], shade: [.018, .030, .072], globe: .52, stars: 1.7, dust: .00034, amb: 1.2, expo: 1.25 }
+];
+const KEYS = Object.keys(HOURS[0]);
+export function hourAt(e, out = {}, H = HOURS) { let i = 0; while (i < H.length - 2 && e < H[i + 1].e) i++; const a = H[i], b = H[i + 1], t = Math.max(0, Math.min(1, (a.e - e) / (a.e - b.e))); for (const k of KEYS) out[k] = Array.isArray(a[k]) ? a[k].map((v, j) => v + (b[k][j] - v) * t) : a[k] + (b[k] - a[k]) * t; out.e = e; return out; }

@@ -3,10 +3,11 @@ import * as THREE from '../../../vendor/three.module.min.js';
 import { clamp, damp, lerp, smooth } from '../../core/noise.js';
 import { siteKit, GOLD, WHITE, UP } from './kit.js';
 const V = new THREE.Vector3(), W = new THREE.Vector3(), N = new THREE.Vector3(), C = new THREE.Color();
-export const R = 8.2, HOLD = 32; // metres, and seconds of holding
+export const R = 8.2; const LONG = 32; // metres, and seconds of holding
 export function createSiege(G, D, c, i, { rnd, threat }) {
   const K = siteKit(G), P = G.player, pos = c.pos.clone(), hue = new THREE.Color(...(i % 2 ? G.level.palette.glow2 : G.level.palette.glow)); K.warm();
-  const few = G.level.chimes[i]?.opts?.crowd ?? 1, crowd = threat * few * (G.save.settings.difficulty === 2 ? .75 : 1); // the pilot cannot leave the song: on the hardest setting its crowds are no larger than on the middle one
+  // The book's own song is kinder than the others: smaller crowds, 27 s, and it mends the hull a little. Flown twenty times by the autopilot on the hardest setting: six deaths. With crowd .52 and only the 15 a page it was five
+  const O = G.level.chimes[i]?.opts || {}, kind = O.ring === 'pages', HOLD = kind ? 27 : LONG, few = kind ? [.45, .45, .3][G.save.settings.difficulty] ?? .45 : O.crowd ?? 1, crowd = threat * few * (G.save.settings.difficulty === 2 ? .75 : 1); // the pilot cannot leave the song: on the hardest setting its crowds are no larger than on the middle one
   let prog = 0, size = 0, on = false, inside = 0, was = false, pulseT = 9, thirds = 0, track = [], leg = 0, legT = 0, wait = 0, dir = 1, loop = null, told = 0, outT = 0, spin = 0, moteT = 0, strength = 0;
   // A slow way round the chime through open air: roomy points, each in plain view of the last, never through the chime itself
   const past = (a, b) => { W.subVectors(b, a); const t = clamp(V.subVectors(c.pos, a).dot(W) / Math.max(W.lengthSq(), .01)); return V.copy(a).addScaledVector(W, t).distanceTo(c.pos); };
@@ -18,7 +19,7 @@ export function createSiege(G, D, c, i, { rnd, threat }) {
   }
   // The song rings out: shots go out, the choir is thrown back, and the next of them hear it
   function pulse(n) {
-    pulseT = 0; G.audio.play('siege-pulse', { pos, gain: 1, rate: 1 + n * .12 }); G.gfx.shock(pos, 52, .06, .9); G.gfx.wave(pos, C.copy(hue).lerp(GOLD, .4), { speed: 48, life: 2.2, strength: 1.1 }); G.fx.ring(pos, UP, hue, 26, .9); G.fx.burst(pos, GOLD, 40, 24, { radius: size * R, size: .07 }); G.weapons.kit.wipeShots(pos, 27); G.weapons.kit.splash(pos, 25, 70, 'song', 9); P.shake(.22);
+    pulseT = 0; if (kind) P.heal(15); /* a page turned is a breath */ G.audio.play('siege-pulse', { pos, gain: 1, rate: 1 + n * .12 }); G.gfx.shock(pos, 52, .06, .9); G.gfx.wave(pos, C.copy(hue).lerp(GOLD, .4), { speed: 48, life: 2.2, strength: 1.1 }); G.fx.ring(pos, UP, hue, 26, .9); G.fx.burst(pos, GOLD, 40, 24, { radius: size * R, size: .07 }); G.weapons.kit.wipeShots(pos, 27); G.weapons.kit.splash(pos, 25, 70, 'song', 9); P.shake(.22);
     c.wave.push(...D.muster(pos, c.r * .8, (n === 1 ? 2.8 : 3.6) * crowd, true)); K.say(n === 1 ? 'The song is a third grown' : 'Nearly a whole note', n === 1 ? 'More of the choir has heard it.' : 'One last crowd is coming. Stay in the light.', 'warn', 3.2);
   }
   function finish() {
@@ -31,13 +32,13 @@ export function createSiege(G, D, c, i, { rnd, threat }) {
     text() { return !on ? 'Strike the chime' : `${inside > .5 ? 'Stay inside the song' : prog ? 'Get back inside the song' : 'Fly into the song'}, ${Math.floor(prog * 100)}%`; },
     hit(amount) {
       if (c.state !== 'asleep') return; if (c.charge === 0) G.enemies.alarm?.(c.pos, 60); c.charge = Math.min(1, c.charge + amount / 260); c.t = 0; S.busy = true; if (c.charge < 1) return;
-      lay(); pos.copy(track[0]); on = true; leg = 0; legT = 0; dir = 1; wait = 4; size = 0; prog = 0; thirds = 0; D.wake(c, i, { budget: .5 * few, line: null }); loop = G.audio.loop('siege-loop', { pos, gain: .4 }); G.fx.flash(pos, hue, 500, 45, .8); G.gfx.shock(pos, 36, .05, .8); K.say('Hold inside the song', 'It grows only while you are in it, and it drifts. Shots fizzle when it rings.', 'warn', 6);
+      if (kind) P.heal(Math.max(0, 60 - P.hull)); /* nobody begins it half gone: the only well is a long way off */ lay(); pos.copy(track[0]); on = true; leg = 0; legT = 0; dir = 1; wait = 4; size = 0; prog = 0; thirds = 0; D.wake(c, i, { budget: .5 * few, line: null }); loop = G.audio.loop('siege-loop', { pos, gain: .4 }); G.fx.flash(pos, hue, 500, 45, .8); G.gfx.shock(pos, 36, .05, .8); K.say('Hold inside the song', 'It grows only while you are in it, and it drifts. Shots fizzle when it rings.', 'warn', 6);
     },
     update(dt) {
       if (c.state === 'asleep') { if (c.charge > 0 && c.t > 2) c.charge = Math.max(0, c.charge - dt * .05); if (!c.charge) S.busy = false; G.props.setChime?.(i, { charge: c.charge, state: 'asleep' }); return; }
       const d = P.pos.distanceTo(pos), r = R * size, here = P.alive && d < r + .9; size = damp(size, 1, 2.2, dt); pulseT += dt; if (here !== was) { was = here; if (here) { G.audio.play('siege-pulse', { gain: .3, rate: 1.6 }); G.fx.ring(P.pos, V.subVectors(P.pos, pos), hue, 5, .4); } } inside = damp(inside, here ? 1 : 0, 9, dt); outT = here ? 0 : outT + dt;
       // what has rung out stays rung: outside, the song sinks back only as far as its last third
-      if (here) { prog = Math.min(1, prog + dt / HOLD); P.refuel(5 * dt); } else prog = Math.max(thirds / 3, prog - dt * .014);
+      if (here) { prog = Math.min(1, prog + dt / HOLD); P.refuel(5 * dt); if (kind) P.heal(3 * dt); } else prog = Math.max(thirds / 3, prog - dt * .014);
       if (outT > 4 && told < 2 && P.alive) { told++; outT = -12; K.say('The song is sinking', 'Fly back into the bubble and stay there.', 'warn', 3); }
       while (thirds < 2 && prog >= (thirds + 1) / 3) pulse(++thirds); if (prog >= 1) { finish(); return; }
       // it drifts while you are in it, and waits when you are not

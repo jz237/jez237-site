@@ -39,10 +39,10 @@ export class Carillon extends Boss {
   }
   place() {
     this.pos.copy(this.C); this.pivot.copy(this.C).add(A.set(0, H - DROP, 0)); this.sw = 0; this.swV = 0; this.lift = 1; this.lit = .10; this.ringA[0] = this.ringA[1] = 0; this.spin = 0; this.flare = 0; this.openK = 0; this.clapA = 0; this.next = 1.2; this.step = 0; this.fall = 0;
-    this.bells = []; for (let i = 0; i < N; i++) { const p = this.part(i < OUT ? 5.2 : 6.2, 2.9); p.i = i; p.chg = 0; this.bells.push(p); } this.heart = this.part(34, 4.1); this.matG.uniforms.uGone.value = 0; this.mat.uniforms.uGone.value = 0; for (const r of this.matR) r.uniforms.uGone.value = 0; this.skin.visible = this.bell.visible = this.spikes.visible = this.clap.visible = this.chain.visible = true; this.rings.forEach(r => { r.visible = true; r.userData.fall = 0; }); this.pose(0);
+    this.won = 0; this.bells = []; for (let i = 0; i < N; i++) { const p = this.part(i < OUT ? 5.2 : 6.2, 2.9); p.i = i; p.chg = 0; this.bells.push(p); } this.heart = this.part(34, 4.1); this.matG.uniforms.uGone.value = 0; this.mat.uniforms.uGone.value = 0; for (const r of this.matR) r.uniforms.uGone.value = 0; this.skin.visible = this.bell.visible = this.spikes.visible = this.clap.visible = this.chain.visible = true; this.rings.forEach(r => { r.visible = true; r.userData.fall = 0; }); this.pose(0);
   }
   enter() {
-    const s = this.seq, G = this.G; this.swV = .25; for (let i = 0; i < N; i++) s.at(.35 + i * .16, () => { const p = this.bells[i]; p.awake = true; p.chg = 1.6; G.audio.play?.('chime-ring', { pos: p.pos, rate: .7 + i * .07, gain: .7 }); G.fx.ring?.(p.pos, UP, this.vio, 5, .7); });
+    const s = this.seq, G = this.G; this.swV = .25; for (let i = 0; i < N; i++) s.at(.35 + i * .16, () => { const p = this.bells[i]; if (p.done) return; p.awake = true; p.chg = 1.6; G.audio.play?.('chime-ring', { pos: p.pos, rate: .7 + i * .07, gain: .7 }); G.fx.ring?.(p.pos, UP, this.vio, 5, .7); });
     s.at(2.9, () => { this.kickBell(1.5); G.audio.play?.('alert'); }); s.at(3.7, () => { this.strike(); G.gfx.shock(this.lip, 60, .07, 1.2); G.player.shake(.5); }); s.at(4.3, () => { this.state = 'fight'; this.bells.forEach(p => p.i < OUT && this.arm(p)); });
   }
   kickBell(v) { this.axis.set(this.r() - .5, 0, this.r() - .5).normalize(); this.swV = v * .45; }
@@ -66,8 +66,10 @@ export class Carillon extends Boss {
     else if (this.phase === 2) { if (k === 0) { this.belts(2, 18); this.next = 4.2; } else if (k === 2) { this.toll(18, 3, .54); this.arpeggio(.4, 4); this.next = 4.4; } else { this.arpeggio(.26, 9); this.next = 3.4; } }
     else { if (k === 0) { this.toll(19, 3, .54, 1.2); this.seq.at(1.9, () => this.state === 'fight' && this.toll(19, 4, .56, 1.1)); this.next = 5.4; } else if (k === 2) { this.belts(3, 20); this.next = 4.8; } else { this.spray(); this.next = 3.3; } }
   }
-  dropRing(i) { const r = this.rings[i], G = this.G, R = RINGS[i].R; r.userData.fall = .01; for (let j = 0; j < 7; j++) this.seq.at(j * .11, () => { A.set(Math.cos(j * 2.4) * R, 0, Math.sin(j * 2.4) * R).applyMatrix4(this.ringM[i]); this.boom(A, 6, this.vio, { smoke: .5 }); G.fx.shards?.(A, 14, this.vio, 22); }); }
+  dropRing(i) { const r = this.rings[i]; if (r.userData.fall > 0) return; const G = this.G, R = RINGS[i].R; r.userData.fall = .01; for (let j = 0; j < 7; j++) this.seq.at(j * .11, () => { A.set(Math.cos(j * 2.4) * R, 0, Math.sin(j * 2.4) * R).applyMatrix4(this.ringM[i]); this.boom(A, 6, this.vio, { smoke: .5 }); G.fx.shards?.(A, 14, this.vio, 22); }); }
   shatterSkin() { const G = this.G; this.openK = .001; G.audio.play?.('shatter', { pos: this.lip, gain: 1.4 }); G.slowmo = Math.max(G.slowmo, .5); G.gfx.shock(this.lip, 60, .09, 1); for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, y = 2 + (i * 5 % 14), r = rAt(y); A.set(Math.cos(a) * r, y, Math.sin(a) * r).applyMatrix4(this.bell.matrixWorld); G.fx.shards?.(A, 16, this.vio, 26); } G.fx.flash?.(this.core, this.vio, 900, 60, .9); }
+  // In a fathom a relight finds it as far undone as it was: what the phases already won broke is gone, and the fight begins there
+  resume(n) { if (!this.level.spec?.fathom) return; this.won = n; for (const p of this.bells) if (n > 2 || p.i < OUT) { p.hp = 0; p.done = true; } this.rings.forEach((r, i) => { if (i < n - 1) { r.userData.fall = 9; r.visible = false; } }); this.pose(0); }
   partDead(p) { const G = this.G; if (p === this.heart) return; this.boom(p.pos, 6.5, this.vio, { smoke: .35, debris: .4 }); G.fx.shards?.(p.pos, 34, this.vio, 24); G.audio.play?.('shatter', { pos: p.pos }); G.audio.play?.('chime-ring', { pos: p.pos, rate: .45, gain: .9 }); G.fx.ring?.(p.pos, UP, this.cya, 12, .6); }
   pose(dt) {
     const t = this.T, C0 = this.pivot; // the great bell swings from its yoke
