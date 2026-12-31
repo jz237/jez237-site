@@ -2,7 +2,8 @@
    data.js — Home network topology + behavior data for the map.
    Generated from an OpenClaw LAN scan on 2026-07-06 (74 responding
    devices; noisy IoT categories grouped so the public map stays
-   readable). This file is published on the public site, so it carries
+   readable). Server roles updated 2026-12-30.
+   This file is published on the public site, so it carries
    no real addressing: MAC addresses are omitted, every "ip" is a
    made-up placeholder (10.0.0.x in listing order), and labels/notes
    must not contain real addresses, address fragments or hardware IDs.
@@ -46,10 +47,10 @@ window.NETMAP_DATA = {
     { "id": "net-admin", "type": "switch", "label": "Network Admin Device", "tier": 2, "cluster": "core", "uplink": "router", "media": "ethernet", "linkMbps": 1000, "ip": "10.0.0.4", "notes": "Local web/admin page; role likely switch/infrastructure" },
     { "id": "extender", "type": "ap", "label": "Wi-Fi Extender", "tier": 2, "cluster": "mobile", "uplink": "router", "media": "ethernet", "linkMbps": 1000, "ip": "10.0.0.5", "notes": "Wi-Fi extender; its telemetry reports under two addresses" },
 
-    { "id": "openclaw-evo-x2", "type": "server", "label": "OpenClaw host / EVO X2", "cluster": "lab", "uplink": "router", "media": "ethernet", "linkMbps": 1000, "profile": "server", "ip": "10.0.0.6", "notes": "Fresh scan source host; also has a Wi-Fi interface" },
+    { "id": "openclaw-evo-x2", "type": "server", "label": "EVO X2 (standby)", "cluster": "lab", "uplink": "router", "media": "ethernet", "linkMbps": 1000, "profile": "server", "ip": "10.0.0.6", "notes": "Standby server; previous OpenClaw host; also has a Wi-Fi interface" },
     { "id": "vengeance", "type": "workstation", "label": "VENGEANCE", "cluster": "lab", "uplink": "router", "media": "ethernet", "linkMbps": 1000, "profile": "workstation", "ip": "10.0.0.7", "notes": "Windows RTX workstation" },
     { "id": "spark", "type": "server", "label": "Spark", "cluster": "lab", "uplink": "router", "media": "ethernet", "linkMbps": 1000, "profile": "server", "ip": "10.0.0.8", "notes": "Local AI/Ollama host" },
-    { "id": "hermes", "type": "server", "label": "Hermes computer", "cluster": "lab", "uplink": "router", "media": "ethernet", "linkMbps": 1000, "profile": "server", "ip": "10.0.0.9", "notes": "Linux/mini-PC/SSH host" },
+    { "id": "hermes", "type": "server", "label": "OpenClaw + Hermes host / MS-S1 MAX", "cluster": "lab", "uplink": "router", "media": "ethernet", "linkMbps": 1000, "profile": "server", "ip": "10.0.0.9", "notes": "Linux mini-PC; runs OpenClaw and Hermes" },
     { "id": "jez-pc", "type": "workstation", "label": "Jez-PC", "cluster": "lab", "uplink": "router", "media": "ethernet", "linkMbps": 1000, "profile": "workstation", "ip": "10.0.0.10", "notes": "Windows/media PC" },
     { "id": "camera-laptop", "type": "laptop", "label": "CAMERA-LAPTOP", "cluster": "lab", "uplink": "router", "media": "ethernet", "linkMbps": 1000, "profile": "workstation", "ip": "10.0.0.11", "notes": "Laptop, likely camera-related" },
     { "id": "predator-laptop", "type": "laptop", "label": "Predator-Laptop", "cluster": "mobile", "uplink": "router", "media": "wifi", "linkMbps": 144, "profile": "workstation", "ip": "10.0.0.12", "notes": "2.4 GHz Wi-Fi, signal -20 dBm" },
