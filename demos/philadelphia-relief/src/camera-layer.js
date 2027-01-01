@@ -65,8 +65,12 @@ export function createCameraLayer(THREE, { stage, projection, sampleElevation, p
           + 'Gold/purple pins open their camera; numbers let you choose. Public coverage is incomplete.'
           : 'Some camera sources unavailable; toggle to retry.');
   }
-  async function load() {
-    if (loaded || loading || disposed) return;
+  let pending;
+  function load() {
+    if (!loaded && !loading && !disposed) pending = fetchItems();
+    return pending;
+  }
+  async function fetchItems() {
     loading = true; report(); request = new AbortController();
     const timeout = setTimeout(() => request?.abort(), 12000);
     try {
@@ -254,6 +258,7 @@ export function createCameraLayer(THREE, { stage, projection, sampleElevation, p
   if (toggle.checked) changed();
 
   return {
+    async catalog() { await load(); return items; },
     update(camera, ctx) {
       if (!enabled || disposed) return;
       viewWidth = ctx.width; viewHeight = ctx.height; lastDistance = ctx.pose.dist;

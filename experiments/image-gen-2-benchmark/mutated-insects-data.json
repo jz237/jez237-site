@@ -1,5 +1,47 @@
 [
  {
+  "id": "2026-12-30-mutated-insects-discord-1587991751845478452",
+  "title": "Forkvault Earwig",
+  "description": "",
+  "prompt": "Original prompt not available in the generation records.",
+  "image": "images/mutated-insects/2026-12-30-forkvault-earwig-a40e579d.jpg",
+  "thumb": "images/mutated-insects/thumbs/2026-12-30-forkvault-earwig-a40e579d.jpg",
+  "date": "2026-12-30",
+  "slot": "2026-12-30T19:32",
+  "size": "1199x1312",
+  "model": "Not recorded",
+  "source": "Discord #mutated-insects",
+  "discordMessageId": "1587991751749017634"
+ },
+ {
+  "id": "2026-12-29-mutated-insects-discord-1587629360528236656",
+  "title": "Crookjaw Lacewing",
+  "description": "",
+  "prompt": "Original prompt not available in the generation records.",
+  "image": "images/mutated-insects/2026-12-29-crookjaw-lacewing-2467f7a9.jpg",
+  "thumb": "images/mutated-insects/thumbs/2026-12-29-crookjaw-lacewing-2467f7a9.jpg",
+  "date": "2026-12-29",
+  "slot": "2026-12-29T19:32",
+  "size": "1086x1448",
+  "model": "Not recorded",
+  "source": "Discord #mutated-insects",
+  "discordMessageId": "1587629360716849264"
+ },
+ {
+  "id": "2026-12-28-mutated-insects-cellular-spoolwing-cicada-fused-spade-glacial-wrack",
+  "title": "Spoolwing Cicada",
+  "description": "A fictional mutant climbs flood wrack on a fused shovel-like foreleg, with unequal eyestalks and two right wings rolled into hollow tubes; the inset shows figure-eight cells with mismatched lobes.",
+  "prompt": "Vertical photorealistic field macro of ONE original fictional mutant cicada, living and visibly alarming at first glance, levering itself over a weathered strand of flood wrack on a gravel bar beside a braided glacial river. Low side three-quarter view from its right front, slightly above the substrate so the front appendage, eye stalk bases and wing tubes can all be read in the same shot. Show the entire insect and leave a little room at bottom left. Its heavy cicada frame is recognizable by the wedge-shaped head, stout ribbed abdomen and fine glassy reticulation of the wing membranes, but its body plan is radically remodeled in three instantly legible ways. First, two thick bendable stalks sprout directly from the head where the eyes should sit and terminate in enormous faceted insect eyes; the right stalk hooks high above the head on a long jointed neck, the left one is much shorter and projects sideways. Second, the two entire forelegs grow together into a single broad central shovel-shaped limb: two shoulder sockets visibly converge into one wide hinged chitin shank ending in one scalloped scoop that is currently lifting a twig; the rear legs separate clearly and grip the debris. Third, the two right wings each grew tightly rolled lengthwise into rigid hollow cylinders instead of blades. The two tubes remain visibly attached at the cicada's own wing hinges and jut at two angles off the right flank, with obvious open circular mouths facing the camera and clear wing veins winding around the tubular walls. Flat translucent wing blades on the left make the deformity immediately obvious. Epidermal continuity at each root, flexible membranes between hard cuticular segments, integrated muscle loading, and fine natural wear and droplets make this feel like one animal that grew this way. Fully insectoid nonhuman head and mouth. No gore. Blue overcast light around a glacial riverbank, pewter silt, charcoal flood twigs, water-worn quartz, olive-black cuticle and oxidized copper eye facets; a narrow slant of pale late light catches the wing tube rims. Crisp stacked macro focus on the insect with a naturally soft receding river background. One small, clearly separate rectangular microscope-style inset at bottom left, occupying about one sixth of the frame width and not obscuring the insect: a fictional tissue sample from this very animal with dramatically misshapen connected figure-eight cells, each pinched at the waist, one lobe dense violet with two eccentric nuclei and the other bloated and nearly clear with a pale amber lattice. Uneven overlapping cell boundaries, plausible transmitted-light micrograph texture. The living whole insect dominates. No text, labels, scale markings, watermark, extra animals, or illustration.",
+  "image": "images/mutated-insects/2026-12-28-spoolwing-cicada-4e01a8fb.jpg",
+  "thumb": "images/mutated-insects/thumbs/2026-12-28-spoolwing-cicada-4e01a8fb.jpg",
+  "date": "2026-12-28",
+  "slot": "2026-12-28T19:30",
+  "size": "1024x1536",
+  "model": "openai/gpt-image-2.6-sunburst",
+  "source": "Discord #mutated-insects",
+  "discordMessageId": "1587267011199893656"
+ },
+ {
   "id": "2026-12-27-mutated-insects-cellular-forkback-earwig-split-abdomen-ochre-seep",
   "title": "Forkback Earwig",
   "description": "A fictional mutant with a split abdomen, oversized pincers rising from its back, and exposed breathing fans; the inset shows fused, star-shaped cells with several nuclei each.",

@@ -1,0 +1,192 @@
+[
+  {
+    "id": "2027-01-01-worlds-fair-world-s-fairs-that-never-were-the-chamber-of-a-",
+    "title": "World’s Fairs That Never Were: The Chamber of a Thousand Echoes",
+    "tests": "; archive_slot=2027-01-01T04:20; concept=ceramic-horn-array-steers-whisper-across-amphitheater; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: The Chamber of a Thousand Echoes — steerable ceramic acoustic array",
+    "prompt": "Create one richly observed period color photograph of a fictional retro-futuristic exhibition: the Chamber of a Thousand Echoes at the imagined 1957 İzmir Sound Exposition. A single instant, seen across a sunken semicircular limestone amphitheater from the side of the receiving terrace. Slight long-lens compression brings the distant demonstrator and the near listener into an intelligible diagonal: at far left across the bowl a technician in rolled shirtsleeves bends to speak softly into a little cream mouthpiece at the throat of a flaring ceramic horn; at near right, in clear three-quarter profile, a girl with a dark braided ponytail leans toward the small listening end of a separate receiving horn while her grandmother waits half a step behind. Their two gestures carry the story without diagrams or visible sound waves. Behind the technician the centerpiece is an impressive crescent of individually aimed, deeply fluted earthenware horns in salt turquoise, smoked amber and eggshell, mounted on dark cast-bronze trunnions with exposed hand-cranked worm gears. The horns have wide oval mouths, glazed rims catching oblique sun, and thick matte clay undersides with kiln marks. Make the machinery plausible as a 1950s exhibition fantasy, with substantial brackets bolted to the limestone and a maintenance worker checking one graduated brass pivot. A spare dismantled horn sits cushioned in a shallow wooden transit crate behind the railing. Sweeping stone benches with children, older visitors and a few ushers in varied period summer clothes trace the space; faded red seat numbers may be suggested but no readable signage is needed. Dust and scuff marks on stair nosings, ticket stubs tucked into hands, deep-blue shadows under the gallery, and a sliver of the bright Aegean beyond a striped awning. Pale coastal haze and hard late-afternoon light pick out the bronze and the fine crazing in the glazes. Midcentury Kodachrome travel-reportage feeling: restrained saturation, warm limestone, cool marine blues, subtle grain, believable anatomy and candid gestures, composed but not polished like CGI. One edge-to-edge scene only, no inset, panels, chronology, infographic, comparison, title overlay, or watermark.",
+    "image": "images/2027-01-01-worlds-fair-world-s-fairs-that-never-were-the-chamber-of-a-.jpg",
+    "thumb": "thumbs/2027-01-01-worlds-fair-world-s-fairs-that-never-were-the-chamber-of-a-.webp",
+    "color": "#897b73",
+    "date": "2027-01-01",
+    "batch": "Daily Prompt",
+    "slot": "worlds-fair",
+    "model": "openai/gpt-image-2.6-flare",
+    "size": "1536x1024",
+    "dedup": {
+      "conceptKey": "ceramic-horn-array-steers-whisper-across-amphitheater",
+      "imageSha256": "a77829ecb60ac0aef5caf9f7eeaad9d94a95c3f4dae59882d1aac8eab3136ef2",
+      "imageDHash": "e7b79b856741ac4c"
+    }
+  },
+  {
+    "id": "2027-01-01-lost-prog-album-lost-prog-album-the-vellum-tribunal-the-que",
+    "title": "Lost Prog Album: The Vellum Tribunal — The Queue Eats Its Tail",
+    "tests": "; archive_slot=2027-01-01T12:20; concept=elongated-clerks-queue-ticket-window-coat-hem; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: The Vellum Tribunal — The Queue Eats Its Tail; cover_artist_style: Gerald Scarfe",
+    "prompt": "One square editorial photograph of the original 12-inch sleeve for a fictional 1976 Belgian theatrical avant-prog album. The sleeve lies slightly askew, shot nearly overhead on a scarlet record-shop counter. A glimpse of brown wrapping paper at left and plain cream inner sleeve at right frame the object without competing; the sleeve fills 88 percent of the image. Show matte yellowed board, a short center seam split, fine ink rub along the bottom, modest partial ring wear, and the thin cast shadow underneath. The printed illustration is a savage theatrical caricature in scratchy black dip pen and dirty watercolor on warm off-white paper. A queue of invented clerks with impossibly elongated elbows, necks and trouser legs curls into a near-circle, seen from above; the first clerk bows at a tiny ticket window built into the last clerk's enormous coat hem. The angular knees and snapping coattails form hooks; each face is distinct and expressive, none based on a real person. The mood is absurd officious despair, no violence. Use thin nervous crosshatching, slashing dry-brush shadows, bruised violet washes under the queue and one sickly mustard pool beneath the ticket window. Keep the center raw warm paper for contrast. No ornamental frame, polished digital gradients, existing album artwork, or real logos. Across the upper left, tall compressed hand lettering reads exactly \"THE VELLUM TRIBUNAL\"; broken black capitals at lower right read exactly \"THE QUEUE EATS ITS TAIL\". A small boxed fictional imprint at lower left reads \"HINGE SPOOL\" over \"HS 076\". No other readable text. Rich analog ink, washed pigment, lightly abraded offset printing, believable paper fibers. Finished collectible record sleeve, not a screen or prompt mockup.",
+    "image": "images/2027-01-01-lost-prog-album-lost-prog-album-the-vellum-tribunal-the-que.jpg",
+    "thumb": "thumbs/2027-01-01-lost-prog-album-lost-prog-album-the-vellum-tribunal-the-que.webp",
+    "color": "#ba977e",
+    "date": "2027-01-01",
+    "batch": "Daily Prompt",
+    "slot": "lost-prog-album",
+    "model": "openai/gpt-image-2.6-flare",
+    "size": "1254x1254",
+    "dedup": {
+      "conceptKey": "elongated-clerks-queue-ticket-window-coat-hem",
+      "imageSha256": "1b2dc728642cdedffbb96549b4f986111cd6f627882a0ccd63dd8eda09077b8f",
+      "imageDHash": "197cc606066e486d"
+    }
+  },
+  {
+    "id": "2027-01-01-factual-infographic-factual-infographic-the-feline-urine-pa",
+    "title": "Factual infographic: The Feline Urine Pathway",
+    "tests": "factual_subtype: cat-infographic; cat_category: inside-the-cat; ; archive_slot=2027-01-01T08:20; concept=feline-kidneys-ureters-bladder-urine-route; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Design the finished Cat Atlas plate directly, tall flowing fine-art veterinary illustration, not a photo of a poster. Title exactly “The Feline Urine Pathway” and small kicker “CAT ATLAS • INSIDE THE CAT”. Use deep slate indigo fading to creamy paper, layered sage and smoky copper watercolor with delicate pencil and ink linework. Hero is a naturally posed adult blue-gray domestic shorthair in a long three-quarter side view, forequarters at upper left and hindquarters lower right, with silver guard hairs and softly lit whiskers. Open a clean non-gory schematic window from the dorsal abdomen to the pelvis. Keep the tissues muted so the urinary organs read clearly. Show two bean-shaped kidneys in the dorsal abdominal region, paired slender ureters, one bladder in the caudal abdomen near the pelvis and one urethra leading out caudally from the bladder neck. Use fine amber directional arrows within or beside the tubing, always from each kidney toward the bladder then outward through the urethra. Never connect either ureter to the urethra or depict a second bladder. Label the main window “Schematic anatomy”.\nTie the kidneys to a softly edged magnified ink study of one kidney and its emerging ureter; do not invent nephron detail. Let its broken contour join the annotation “Kidneys • Make urine.” and immediately below “Waste removal and water and salt balance are jobs of the urinary system.” Follow the tracing path with the open label “Ureters • Carry urine from each kidney to the bladder.” At the lower flank integrate an enlarged bladder-neck study at a different scale, with paired inlet paths distinguished from the single outlet by direction arrows. Give it a fine curved open bracket marked “Lower urinary tract” containing “Bladder • Stores urine before it leaves the body.” and “Urethra • Carries urine from the bladder out of the body.” Add one final readable short line at the study: “Ureters lead in. The urethra leads out.” The route, inlet/outlet contrast and labels must remain clear at thumbnail-to-reading zoom; no numbers, disease, treatment, pathology, sex-specific details, internal microstructure, imaginary anatomy, filler labels or hard-grid boxes. Make the silhouette and rich coat painting the focus, staggering explanations in the open space around the artwork with elegant dark serif headings and high-contrast sans-serif annotations. No logos or borders.",
+    "image": "images/2027-01-01-factual-infographic-factual-infographic-the-feline-urine-pa.jpg",
+    "thumb": "thumbs/2027-01-01-factual-infographic-factual-infographic-the-feline-urine-pa.webp",
+    "color": "#b1a395",
+    "date": "2027-01-01",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "feline-kidneys-ureters-bladder-urine-route",
+      "imageSha256": "a6bad9e067febe05a909bd7ded68f5e9ea3b4c281932ee507a04dc897ee67f94",
+      "imageDHash": "c69a82c8aebdced6"
+    },
+    "factualInfographic": {
+      "topic": "How the kidneys, ureters, bladder and urethra form the normal feline urine pathway",
+      "description": "A normal feline anatomy plate following urine from paired kidneys through the ureters to the bladder and out through the urethra, with an enlarged inlet-and-outlet study.",
+      "sourceNote": "MSD Veterinary Manual explains urine production, transit, storage and exit (https://www.msdvetmanual.com/cat-owners/kidney-and-urinary-tract-disorders-of-cats/the-urinary-system-of-cats); Cornell University College of Veterinary Medicine identifies the bladder and urethra as components of the feline lower urinary tract (https://www.vet.cornell.edu/departments-centers-and-institutes/cornell-feline-health-center/health-information/feline-health-topics/feline-lower-urinary-tract-disease).",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2027-01-01T13:21:37.401368+00:00",
+        "sources": [
+          {
+            "id": "msd",
+            "publisher": "MSD Veterinary Manual",
+            "title": "The Urinary System of Cats",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://www.msdvetmanual.com/cat-owners/kidney-and-urinary-tract-disorders-of-cats/the-urinary-system-of-cats"
+          },
+          {
+            "id": "cornell",
+            "publisher": "Cornell University College of Veterinary Medicine",
+            "title": "Feline Lower Urinary Tract Disease",
+            "sourceType": "university",
+            "url": "https://www.vet.cornell.edu/departments-centers-and-institutes/cornell-feline-health-center/health-information/feline-health-topics/feline-lower-urinary-tract-disease"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "The feline urinary system includes paired kidneys and ureters, a bladder and a urethra. The kidneys produce urine.",
+            "sourceIds": [
+              "msd"
+            ]
+          },
+          {
+            "claim": "The ureters carry urine from the kidneys to the bladder, where it is stored before leaving the body.",
+            "sourceIds": [
+              "msd"
+            ]
+          },
+          {
+            "claim": "The urethra is the outlet tube. It carries urine from the bladder to the outside, not from the kidneys to the bladder. The bladder and urethra belong to the lower urinary tract.",
+            "sourceIds": [
+              "msd",
+              "cornell"
+            ]
+          },
+          {
+            "claim": "The urinary system removes waste and helps maintain water and electrolyte balance. Electrolytes include salts.",
+            "sourceIds": [
+              "msd",
+              "cornell"
+            ]
+          }
+        ]
+      },
+      "group": "cats"
+    }
+  },
+  {
+    "id": "2027-01-01-factual-infographic-factual-infographic-minoxidil-and-cats-",
+    "title": "Factual infographic: Minoxidil and Cats — The Risk of Residue",
+    "tests": "factual_subtype: cat-infographic; cat_category: household-hazards; ; archive_slot=2027-01-01T00:20; concept=cat-minoxidil-pillow-residue-grooming; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create the finished CAT ATLAS / HOUSEHOLD HAZARDS educational art plate, not a framed print. Wide editorial naturalist gouache with delicate graphite and credible feline anatomy. A finely detailed smoke-blue longhaired cat sits in a sidelit bedroom and raises its forepaw to groom. Render the curve of the spine and individual silver guard hairs, warm afternoon light on fine linen and a deep indigo shadow under the cat. Make the animal and its gesture the focus. Along one arc of warm off-white linen, integrate enlarged illustrative studies of a pillow seam, a curl of fur, and a grooming tongue, led by slender arrows from cloth to fur to mouth. Show them as conceptual exposure routes, not a claim that residue is normally visible. A small unbranded minoxidil bottle and an open brushwork silhouette of lungs and a widening blood vessel balance the composition. No rigid boxes or grid; comfortable cream text ground, deep ink serif heading and generously sized high-contrast sans serif copy. Use negative space strategically but make the information substantive. Print the following text exactly next to its matching artwork. No additional printed facts, doses, branding, or treatment instructions.\nMain headline: 'Minoxidil and Cats'\nSubtitle: 'A human hair regrowth medicine can be dangerous to cats, even in very small amounts.'\nNear bottle: 'Topical foam or solution'\nAlong the linen-to-fur-to-mouth studies: 'Residue on a pillow can get onto fur and be swallowed during grooming.'\nAlong the bottle and a tiny spill study: 'A cat can lick solution spilled on its coat or lick treated skin.'\nNear vessel and lungs: 'Minoxidil widens blood vessels. Poisoning can cause dangerously low blood pressure, an abnormal heart rhythm, and fluid buildup in the lungs.'\nAlong the lower margin as readable flowing annotations: 'Watch for weakness, lethargy, or trouble breathing. Signs can be delayed.' and 'Store products securely, clean spills promptly and thoroughly, and keep cats away from treated skin and items that may hold residue.'\nClearly isolated urgent footer in deep rust on pale ground: 'Suspect exposure? Seek veterinary care immediately. Do not wait for signs.'\nDo not show the cat intentionally interacting with an open container or present any exposure as safe. No diagrams suggesting exact dose, time, or diagnostic certainty.",
+    "image": "images/2027-01-01-factual-infographic-factual-infographic-minoxidil-and-cats-.jpg",
+    "thumb": "thumbs/2027-01-01-factual-infographic-factual-infographic-minoxidil-and-cats-.webp",
+    "color": "#bba997",
+    "date": "2027-01-01",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1536x1024",
+    "dedup": {
+      "conceptKey": "cat-minoxidil-pillow-residue-grooming",
+      "imageSha256": "151985102427b299390f4e8be3fefbfc975cd843b8c2c8d00950b9e3793242bb",
+      "imageDHash": "88b9b0727260d888"
+    },
+    "factualInfographic": {
+      "topic": "Topical minoxidil exposure in cats",
+      "description": "An illustrated cat safety atlas about topical minoxidil, residue transfer onto fur, exposure during grooming, and the need for immediate veterinary care after suspected exposure.",
+      "sourceNote": "ASPCA exposure and prevention guidance: https://www.aspca.org/news/minoxidil-and-pets-what-you-need-know ; independent feline case report in Veterinary Sciences: https://europepmc.org/articles/PMC11511512",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2027-01-01T05:21:37.147800+00:00",
+        "sources": [
+          {
+            "id": "asp",
+            "publisher": "ASPCA",
+            "title": "Minoxidil and Pets: What You Need to Know",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://www.aspca.org/news/minoxidil-and-pets-what-you-need-know"
+          },
+          {
+            "id": "vet",
+            "publisher": "Veterinary Sciences",
+            "title": "A Case Report of Successful Treatment of Minoxidil Toxicosis Using Hemodialysis in a Cat",
+            "sourceType": "peer-reviewed-journal",
+            "url": "https://europepmc.org/articles/PMC11511512"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Minoxidil is a human hair regrowth medication sold as topical foam or solution. Even very small exposures can cause life-threatening complications in cats.",
+            "sourceIds": [
+              "asp"
+            ]
+          },
+          {
+            "claim": "Exposure can occur from licking treated skin or from grooming after contact with residue on bedding such as a pillow. A published feline case describes a cat licking topical solution spilled on its coat.",
+            "sourceIds": [
+              "asp",
+              "vet"
+            ]
+          },
+          {
+            "claim": "Minoxidil widens blood vessels. Exposure can cause dangerously low blood pressure, abnormal heart rhythm and fluid buildup in the lungs.",
+            "sourceIds": [
+              "asp"
+            ]
+          },
+          {
+            "claim": "Weakness, lethargy or difficulty breathing can occur. Signs after swallowing may be delayed, and suspected exposure warrants immediate veterinary care even if the cat does not yet look ill.",
+            "sourceIds": [
+              "asp",
+              "vet"
+            ]
+          },
+          {
+            "claim": "ASPCA guidance includes securely storing products, cleaning spills promptly and thoroughly, and keeping cats away from treated skin and items that may hold residue.",
+            "sourceIds": [
+              "asp"
+            ]
+          }
+        ]
+      },
+      "group": "cats"
+    }
+  }
+]

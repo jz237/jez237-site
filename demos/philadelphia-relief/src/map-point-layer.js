@@ -106,7 +106,7 @@ export function createMapPoints(THREE, { scene, stage, projection, sampleElevati
             else onSelect(g.type, g.members[0].data); };
         }
         entry.cluster = cluster;
-        const symbol = type === 'ship' ? '▲' : type === 'gauge' ? '≈' : type === 'outage' ? 'ϟ' : '◆';
+        const symbol = { ship: '▲', gauge: '≈', outage: 'ϟ', photo: '▣', permit: '!' }[type] || '◆';
         const total = type === 'outage' ? members.reduce((n, p) => n + p.data.outages, 0) : members.length;
         entry.pin.classList.toggle('cluster', total > 1);
         const text = total > 1 ? `${symbol} ${total}` : symbol;

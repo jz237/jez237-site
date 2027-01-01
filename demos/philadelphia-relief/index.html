@@ -21,11 +21,12 @@
 <meta name="twitter:description" content="Real elevation, real footprints, schematic bridges and landmarks, flood zones, a simulated clock and honest historical views of the Delaware Valley. Runs entirely in your browser." />
 <meta name="twitter:image" content="https://jez237.com/demos/assets/philadelphia-city-hall-20261015.webp" />
 <link rel="icon" type="image/svg+xml" href="/assets/brand.svg" />
-<link rel="stylesheet" href="load/style-d53329a43e41.css" />
+<link rel="stylesheet" href="load/style-4ecfd7cb0bdc.css" />
 <link rel="preload" as="image" href="data/heightmap.webp" fetchpriority="high" />
 <link rel="preload" as="fetch" href="data/terrain.json" crossorigin />
 <link rel="preload" as="image" href="data/imagery.webp?v=aligned2" />
-<link rel="modulepreload" href="load/app-WTHGDKXI.js" />
+<link rel="modulepreload" href="load/app-FIABYQVA.js" />
+<link rel="modulepreload" href="load/chunk-R26DYH53.js" />
 <link rel="modulepreload" href="load/chunk-AEXPLQJR.js" />
 <link rel="modulepreload" href="load/chunk-WOT6VMZA.js" />
 </head>
@@ -146,6 +147,7 @@
   <button type="button" id="openCustomize" aria-controls="studio">Customize <span aria-hidden="true">☷</span></button>
   <button type="button" id="btnInspect" aria-pressed="false" title="Street inspection (I)">Street inspection</button>
   <button type="button" id="openLocalViews">Cameras &amp; local views <span aria-hidden="true">◉</span></button>
+  <button type="button" class="nearby-shortcut" data-discover="nearby">What’s nearby?</button>
 </nav>
 <section id="cityFeaturePanel" class="city-feature-panel" hidden aria-labelledby="cityFeatureTitle">
   <p class="story-eyebrow">DISCOVER THE CITY</p>
@@ -208,10 +210,21 @@
     </div>
   </section>
 </dialog>
+<section id="discover" hidden aria-labelledby="discoverTitle">
+  <header><h2 id="discoverTitle" tabindex="-1">Explore this area</h2>
+    <button type="button" id="discoverClose" aria-label="Close explorer">×</button></header>
+  <div id="discoverBody"></div>
+</section>
 <!-- ── control studio ──────────────────────────────────────────────────── -->
 <details id="mapControls" class="photo-controls" aria-label="Map presentation">
   <summary class="map-controls-summary">View &amp; layers <span aria-hidden="true">⌄</span></summary>
   <div class="map-controls-body">
+  <div class="discover-links">
+    <button type="button" data-discover="nearby">What’s nearby?</button>
+    <button type="button" data-discover="photos">Historic photos</button>
+    <button type="button" data-discover="compare">Compare cameras</button>
+    <button type="button" data-discover="tour">Make a tour</button>
+  </div>
   <div class="photo-choice">
     <label for="photoMode">View</label>
     <select id="photoMode">
@@ -307,11 +320,32 @@
     </div>
   </div>
   <details id="moreMapLayers" class="more-map-layers">
-    <summary>More map layers <span>Power outages · water · weather · history</span></summary>
+    <summary>More map layers <span>Street work · power outages · water · weather · history</span></summary>
+    <div class="extra-layer">
+      <label><input id="workToggle" type="checkbox"> Street closures &amp; construction</label>
+      <div id="workOptions" hidden>
+        <p id="workStatus" role="status"></p>
+        <button type="button" data-discover="work">Search this area</button>
+        <button type="button" data-discover="city">Center City</button>
+        <select id="workSelect" aria-label="Choose a street permit"></select>
+        <small>Philadelphia permits for full or partial closures. Actual work may vary.</small>
+      </div>
+    </div>
     <div class="extra-layer">
       <label><input id="outagesToggle" type="checkbox"> PECO power outages</label>
       <div id="outagesOptions" hidden>
         <p id="outagesStatus" role="status"></p>
+        <select id="outageRange" aria-label="Outage search area">
+          <option value="0">Whole region</option><option value="2">Within 2 miles</option>
+          <option value="5">Within 5 miles</option><option value="15">Within 15 miles</option>
+        </select>
+        <select id="outageMinimum" aria-label="Minimum customers affected">
+          <option value="0">All customer counts</option><option value="5">5+ customers</option>
+          <option value="50">50+ customers</option><option value="500">500+ customers</option>
+        </select>
+        <button id="outageHere" type="button">Use map center</button>
+        <button id="outageLargest" type="button" disabled>Largest reported</button>
+        <p id="outageResults" role="status"></p>
         <select id="outageSelect" aria-label="Find a PECO outage"><option value="">Choose an outage…</option></select>
         <small>Orange ϟ markers · approximate locations and groups, not affected-property boundaries.
           PECO updates about every 10 minutes; this layer checks every 5 minutes while visible.
@@ -844,7 +878,7 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script type="module" src="load/app-WTHGDKXI.js"></script>
+<script type="module" src="load/app-FIABYQVA.js"></script>
 <noscript>
   <div class="noscript">
     This map is a WebGL application and needs JavaScript. The elevation data it

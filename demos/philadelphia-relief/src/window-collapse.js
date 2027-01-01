@@ -1,5 +1,6 @@
 // Observe only popup roots, never map animation, marker positions or the full DOM.
 export const COLLAPSIBLE_WINDOWS = [
+  ['#discover', 'Explorer'],
   ['#cityFeaturePanel', 'City discovery'],
   ['#card', 'Place details'], ['.camera-map-card', 'Camera preview'],
   ['.aircraft-card', 'Aircraft details'], ['.map-data-card', 'Map details'],

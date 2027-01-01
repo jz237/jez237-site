@@ -245,9 +245,14 @@ export function tourFrame(tour, t) {
     if (time < shot.travel) {
       const next = tour.shots[(i + 1) % tour.shots.length];
       const localT = shot.travel > 0 ? time / shot.travel : 1;
+      const patch = blendPatches(shotPatch(shot), shotPatch(next), localT);
+      if (patch && shot.pullback) {
+        const weight = Math.sin(Math.PI * localT) ** 2;
+        patch.camDist += (shot.pullback - patch.camDist) * weight;
+      }
       return {
         index: i, shot, nextShot: next, phase: 'travel', localT,
-        patch: blendPatches(shotPatch(shot), shotPatch(next), localT),
+        patch,
         caption: localT < 0.5 ? shot.caption : next.caption,
       };
     }

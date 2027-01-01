@@ -13,6 +13,7 @@ const mock = (missing = '') => async url => {
   const [status, body] = {
     'detail-imagery': [400, 'Invalid detail imagery request'],
     'street-detail': [400, '{"error":"Invalid neighborhood"}'],
+    'street-work': [400, '{"error":"Invalid street work area"}'],
     aircraft: [405, 'Method not allowed'],
     'peco-outages': [405, 'Method not allowed'],
   }[path];
@@ -67,7 +68,7 @@ for (const failure of ['', 'entry', 'manifest', 'entry bytes', 'chunk bytes', 'c
 test('rejects static-only deployment despite successful page response', async () => {
   await assert.rejects(checkPhillyLive('https://example.test', mock('policy')), /Cesium/);
 });
-for (const route of ['detail-imagery', 'street-detail', 'aircraft', 'peco-outages']) {
+for (const route of ['detail-imagery', 'street-detail', 'street-work', 'aircraft', 'peco-outages']) {
   test(`rejects missing ${route} even with working Cesium policy`, async () => {
     await assert.rejects(checkPhillyLive('https://example.test', mock(route)), /Function/);
   });

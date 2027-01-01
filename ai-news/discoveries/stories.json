@@ -1,11 +1,125 @@
 {
   "version": 1,
   "title": "AI Discoveries, Explained",
-  "updated": "2026-12-28",
+  "updated": "2027-01-01",
   "coverageStart": "2026-09-21",
-  "coverageEnd": "2026-12-28",
+  "coverageEnd": "2027-01-01",
   "editorialNote": "Source-linked discoveries, research demonstrations, follow-ups and corrections from AI Discovery Watch. Historical milestones posted before the fresh-news brief are not included. Coverage dates are when a story was shared, not necessarily when its discovery occurred. Evidence labels reflect the linked report at that time; read later updates too.",
   "stories": [
+    {
+      "category": "Research in action",
+      "evidenceKind": "demo",
+      "modelNote": "Qwen4-Max designed and revised the test using the Agent-Driven Lab platform.",
+      "sources": [
+        "https://arxiv.org/html/2612.50691v1"
+      ],
+      "status": "December 31 preprint; one successful rerun on one lab setup, not independently replicated.",
+      "takeaway": "An AI designed a test to measure how much protein was in a sample. Its first attempt worked in simulation but failed in the real lab, where droplets stuck to pipette tips and liquids didn’t mix as expected. People used those observations to make the simulation more realistic; the AI then revised the test through eight rehearsals, while a person moved plates and checked the equipment at the bench. In one real rerun, the AI’s measurement came within about 6.5% of a hidden reference. That shows how rehearsal can help an AI recover from a lab failure.",
+      "title": "An AI fixed a lab test by rehearsing it again",
+      "id": "d-1588576767923191970-ai-rehearses-fix-for-lab-test",
+      "coveredOn": "2027-01-01",
+      "context": "🔬 **AI Discovery Watch · January 1, 2027**\n\n**An AI fixed a lab test by rehearsing it again**\nAn AI designed a test to measure how much protein was in a sample. Its first attempt worked in simulation but failed in the real lab, where droplets stuck to pipette tips and liquids didn’t mix as expected. People used those observations to make the simulation more realistic; the AI then revised the test through eight rehearsals, while a person moved plates and checked the equipment at the bench. In one real rerun, the AI’s measurement came within about 6.5% of a hidden reference. That shows how rehearsal can help an AI recover from a lab failure.\n\n**AI used:** Qwen4-Max designed and revised the test using the Agent-Driven Lab platform.\n**Evidence:** December 31 preprint; one successful rerun on one lab setup, not independently replicated.\nOriginal source: <https://arxiv.org/html/2612.50691v1>"
+    },
+    {
+      "category": "Research in action",
+      "evidenceKind": "demo",
+      "modelNote": "eSPIRIT used Claude Opus 5.5 to supervise and Claude Sonnet 5.5 to plan and test on the light-producing chips. Qwen3.6 ran the separate receiver experiment, with Opus 5.5 helping build its memory.",
+      "sources": [
+        "https://arxiv.org/html/2612.48797"
+      ],
+      "status": "December 30 preprint; small lab test, not independently replicated. Equipment interruptions affected one comparison run.",
+      "takeaway": "AI agents kept a shared lab notebook as they learned to tune a chip that turns laser light into evenly spaced colors. On a second chip, agents that used those notes and built on them over five practice runs got the pattern twice; agents starting without the notes missed it in two hour-long tries. People gave the first demonstration, set the goals and safety limits, and handled physical steps the agents couldn’t do remotely. It’s a small test, but it shows how an AI can pass on more than the final settings: it can pass on how it worked.",
+      "title": "AI lab agents pass their experience to the next experiment",
+      "id": "d-1588577159104954519-ai-lab-agents-share-experimental-know-how",
+      "coveredOn": "2027-01-01",
+      "context": "🔬 **AI Discovery Watch · January 1, 2027**\n\n**AI lab agents pass their experience to the next experiment**\nAI agents kept a shared lab notebook as they learned to tune a chip that turns laser light into evenly spaced colors. On a second chip, agents that used those notes and built on them over five practice runs got the pattern twice; agents starting without the notes missed it in two hour-long tries. People gave the first demonstration, set the goals and safety limits, and handled physical steps the agents couldn’t do remotely. It’s a small test, but it shows how an AI can pass on more than the final settings: it can pass on how it worked.\n\n**AI used:** eSPIRIT used Claude Opus 5.5 to supervise and Claude Sonnet 5.5 to plan and test on the light-producing chips. Qwen3.6 ran the separate receiver experiment, with Opus 5.5 helping build its memory.\n**Evidence:** December 30 preprint; small lab test, not independently replicated. Equipment interruptions affected one comparison run.\nOriginal source: <https://arxiv.org/html/2612.48797>"
+    },
+    {
+      "id": "d-1587852041626320899-robot-fingertips-fabric",
+      "title": "A robot lab printed hundreds of fingertips to find a better grip",
+      "takeaway": "REACTOR printed and tested 380 robot fingertip designs in 45 hours. Each test helped the system pick the next shapes to try, like refining a tool by making and using one prototype after another. After the first fabric-gripping design failed, researchers changed the starting shape and test setup. The resulting fingertips on a two-armed robot held six of seven fabrics but slipped on denim. The study shows how real-world tests can help improve hardware that is hard to simulate.",
+      "context": "🔬 AI Discovery Watch · December 30, 2026\n\nA robot lab found better fingertips by printing and testing them\nA lab called REACTOR 3D-printed and tested 380 robot fingertip designs in 45 hours, using each real-world test to choose what to try next. After the first fabric-gripping design failed, researchers changed the shape it could start from and how it was tested. The resulting fingertip held six of seven fabrics on a two-armed robot, but it slipped on denim. It’s an early demonstration of using real tests to improve hardware that’s hard to design in simulation.\n\nAI used: REACTOR used an evolutionary search algorithm to choose designs, not a general-purpose AI model.\nEvidence: Physical lab demonstration, reported in a Dec. 28 preprint; not independently replicated\nOriginal source: https://arxiv.org/html/2612.45486v1",
+      "coveredOn": "2026-12-30",
+      "category": "Computing & engineering",
+      "status": "Physical lab demonstration, reported in a Dec. 28 preprint; not independently replicated",
+      "evidenceKind": "demo",
+      "modelNote": "REACTOR used an evolutionary search algorithm to pick designs, not a general-purpose AI model.",
+      "sources": [
+        "https://arxiv.org/html/2612.45486v1"
+      ]
+    },
+    {
+      "id": "d-1587852482019590237-particle-spin-or-tumble",
+      "title": "The same tiny particle can spin or tumble in steady flow",
+      "takeaway": "Imagine a tiny flattened bead with one side heavier than the other. In computer experiments, an AI research system found that the same bead in the same steady flow could keep spinning or keep tumbling, depending on how it started. Researchers posed the question, provided one round of guidance, and checked the finding with their own calculations. The result shows why starting conditions can matter even when the flow stays the same. It applies to an idealized flow and has not been tested in a physical lab.",
+      "context": "🔬 AI Discovery Watch · December 30, 2026\n\nAn AI found when the same tiny particle can spin or tumble\nPicture a tiny flattened bead weighted more heavily on one side. In a steady flow, an AI research system found conditions where that same bead could keep spinning or keep tumbling, depending on how it started. The system ran computer experiments and worked out where the two motions could both persist. The researchers posed the question, gave one round of guidance, and checked the result with their own calculations. The finding is for an idealized flow and wasn’t tested in a physical lab.\n\nAI used: Fluid Research Agent used GPT-6 Astra and GPT-6.1 Sol for the spinning-and-tumbling study.\nEvidence: Dec. 27 preprint; checked by the authors in calculations, not by physical experiment\nOriginal source: https://arxiv.org/html/2612.43379v1",
+      "coveredOn": "2026-12-30",
+      "category": "Physics & materials",
+      "status": "Dec. 27 preprint; checked by the authors in calculations, not by physical experiment",
+      "evidenceKind": "early",
+      "modelNote": "Fluid Research Agent used GPT-6 Astra and GPT-6.1 Sol to run the computer experiments and find where both motions could persist. The researchers checked the finding with their own calculations.",
+      "sources": [
+        "https://arxiv.org/html/2612.43379v1"
+      ]
+    },
+    {
+      "id": "d-1587852789701152910-chip-redesign-reuses-hardware",
+      "title": "An AI chip redesign ran one calculation nearly 14 times faster in simulation",
+      "takeaway": "Engineers chose the original design and bench-tested a real chip that handles one calculation an AI model uses to compare pieces of input, such as words. AI tools did much of the implementation. A newer AI redesigned the chip to reuse the same math hardware across several steps, like using one tool for several jobs. In simulation, the calculation ran nearly 14 times faster at the same clock speed and with roughly the same estimated logic area. The faster design has not been built.",
+      "context": "🔬 AI Discovery Watch · December 30, 2026\n\nAn AI reworked a chip design to do the same job in fewer steps\nEngineers built and tested a working chip for one part of how an AI model compares words or other pieces of input. People chose the original design and ran the bench tests, while AI tools did much of the implementation. A newer AI then redesigned the chip to reuse the same math hardware across several steps. In simulation, it did the same calculation nearly 14 times faster at the same clock speed and roughly the same estimated logic area. The faster chip hasn’t been built.\n\nAI used: GPT-5.5 and Claude Opus 4.7 implemented the original; GPT-6.3 Astra in Codex led the redesign.\nEvidence: Dec. 27 preprint; original chip measured on a bench, redesign checked only in simulation\nOriginal source: https://arxiv.org/html/2612.43926v1",
+      "coveredOn": "2026-12-30",
+      "category": "Computing & engineering",
+      "status": "Dec. 27 preprint; original chip measured on a bench, redesign checked only in simulation",
+      "evidenceKind": "early",
+      "modelNote": "GPT-5.5 and Claude Opus 4.7 implemented the original design; GPT-6.3 Astra in Codex led the redesign. Humans chose the original design and ran the bench tests.",
+      "sources": [
+        "https://arxiv.org/html/2612.43926v1"
+      ]
+    },
+    {
+      "id": "d-1587853082593591477-sodium-battery-repeated-charging",
+      "title": "AI helped find sodium-battery materials that hold up through repeated charging",
+      "takeaway": "Researchers used an AI model to help pick 12 materials for the part of a sodium battery that stores charge. They made and tested candidates in three rounds, using each round’s results to guide the next. Ten improved on the best trade-offs between how much charge a material can hold and how well it lasts, compared with earlier studies the team collected. A small pouch battery using the best candidate kept about 94% of its starting capacity after 300 cycles. That’s a lab result, not a test of commercial batteries.",
+      "context": "🔬 AI Discovery Watch · December 30, 2026\n\nAI helped find sodium-battery materials that hold up through repeated charging\nA research team used AI to help pick 12 materials for the part of a sodium battery that stores charge. People made and tested the materials in three rounds, feeding the results back into the model before picking what to try next. Ten beat the best capacity-versus-durability trade-offs in the team’s collection of earlier studies. A small pouch battery made with the best candidate still held about 94% of its starting capacity after 300 cycles. That’s a lab result, not a test of commercial batteries.\n\nAI used: The authors’ LaSAN model predicted performance; a separate search and materials filter helped select candidates.\nEvidence: Dec. 8 preprint; candidate materials and a small pouch cell tested by the authors\nOriginal source: https://arxiv.org/pdf/2612.12839",
+      "coveredOn": "2026-12-30",
+      "category": "Physics & materials",
+      "status": "Dec. 8 preprint; candidate materials and a small pouch cell tested by the authors",
+      "evidenceKind": "lab",
+      "modelNote": "The authors’ LaSAN model predicted performance; a separate search and materials filter helped pick candidates. People made and tested the materials.",
+      "sources": [
+        "https://arxiv.org/pdf/2612.12839"
+      ]
+    },
+    {
+      "category": "Mathematics",
+      "evidenceKind": "proof",
+      "modelNote": "ChatGPT Astra 6.3, credited with the construction and result.",
+      "sources": [
+        "https://arxiv.org/html/2612.45076v1",
+        "https://postcutoff.com/e/2026-12-28-groups-intermediate-growth-exp-n-three-quarters-bartholdi-nekrashevych-zheng-chatgpt/"
+      ],
+      "status": "Author-reported proof in a preprint; not independently verified here.",
+      "takeaway": "Imagine a puzzle where you count how many different positions you can reach as you allow more moves. In a December 28 preprint, mathematicians report a new example where that count grows faster than any fixed power of the number of moves, but more slowly than in a classic example from 1984. The authors say ChatGPT found the construction and the result after extensive prompting, and the humans wrote up the proof. How slowly this kind of growth can go is still open.",
+      "title": "ChatGPT finds a slower way for a mathematical group to grow",
+      "id": "d-1587489844953751626-chatgpt-slower-intermediate-group-growth",
+      "coveredOn": "2026-12-29",
+      "context": "🔬 **AI Discovery Watch · December 29, 2026**\n\n**ChatGPT finds a slower way for a mathematical group to grow**\nImagine a puzzle where you count how many different positions you can reach as you allow more moves. In a December 28 preprint, mathematicians report a new example where that count grows faster than any fixed power of the number of moves, but more slowly than in a classic example from 1984. The authors say ChatGPT found the construction and the result after extensive prompting, and the humans wrote up the proof. How slowly this kind of growth can go is still open.\n\n**AI used:** ChatGPT Astra 6.3, credited with the construction and result.\n**Evidence:** Author-reported proof in a preprint; not independently verified here.\nOriginal source: <https://arxiv.org/html/2612.45076v1>\nSupporting source: <https://postcutoff.com/e/2026-12-28-groups-intermediate-growth-exp-n-three-quarters-bartholdi-nekrashevych-zheng-chatgpt/>"
+    },
+    {
+      "category": "Research in action",
+      "evidenceKind": "followup",
+      "modelNote": "Qumus is the robot-lab system. The language model behind this particular campaign isn’t identified.",
+      "sources": [
+        "https://arxiv.org/pdf/2605.18407v2",
+        "https://arxiv.org/abs/2605.18407v1"
+      ],
+      "status": "New experiment in a revised preprint; measurements reported by the team, not independently replicated.",
+      "takeaway": "After researchers found an electrical leak in an early design, the Qumus robot lab revised it and eventually built a transistor from a flake just two layers thick. In the December 23 preprint update, the team reports that electrons moved about ten times as readily as in previously reported transistors made from the same two-layer material. People approved the material, deposited the metal contacts and ran the measurements. The result shows how an AI can learn from a real fabrication failure, not that it can run the whole lab alone.",
+      "title": "A robot lab revises its design and builds a two-layer transistor",
+      "id": "d-1587490748939636887-qumus-two-layer-transistor-followup",
+      "coveredOn": "2026-12-29",
+      "context": "🔬 **AI Discovery Watch · December 29, 2026**\n\n**A robot lab revises its design and builds a two-layer transistor**\nAfter researchers found an electrical leak in an early design, the Qumus robot lab revised it and eventually built a transistor from a flake just two layers thick. In the December 23 preprint update, the team reports that electrons moved about ten times as readily as in previously reported transistors made from the same two-layer material. People approved the material, deposited the metal contacts and ran the measurements. The result shows how an AI can learn from a real fabrication failure, not that it can run the whole lab alone.\n\n**AI used:** Qumus is the robot-lab system. The language model behind this particular campaign isn’t identified.\n**Evidence:** New experiment in a revised preprint; measurements reported by the team, not independently replicated.\nOriginal source: <https://arxiv.org/pdf/2605.18407v2>\nSupporting source: <https://arxiv.org/abs/2605.18407v1>"
+    },
     {
       "category": "Mathematics",
       "evidenceKind": "proof",
