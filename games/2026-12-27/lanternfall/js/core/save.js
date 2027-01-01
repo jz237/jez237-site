@@ -14,7 +14,7 @@ const row = (v, n) => Array.isArray(v) && v.length === n && v.every(q => Number.
 const DAYS = 60, isDay = k => { if (!/^20\d{6}$/.test(k)) return false; const m = +k.slice(4, 6), d = +k.slice(6); return m > 0 && m < 13 && d > 0 && d < 32; }, isPath = v => typeof v === 'string' && /^[01]{0,3}$/.test(v), isDone = v => Array.isArray(v) && v.length === 4 && Number.isFinite(v[0]) && v[0] >= 0 && isPath(v[1]) && typeof v[2] === 'string' && Number.isInteger(v[3]) && v[3] >= 0;
 function mendNight(N) {
   N.kept = whole(N.kept, 0, 1e6); keep(N.mornings, v => !!v); for (const k in N.mornings) N.mornings[k] = 1; for (const k in N.days) if (!isDay(k) || !isDone(N.days[k])) delete N.days[k]; for (const k of Object.keys(N.days).sort().slice(0, -DAYS)) delete N.days[k];
-  const n = N.now; if (!n) return; if (!(plain(n) && Number.isInteger(n.seed) && n.seed > 0 && n.seed < 1e9 && isPath(n.path) && (n.carry == null || plain(n.carry)) && (n.known == null || Array.isArray(n.known) && n.known.every(v => typeof v === 'string')))) { N.now = null; return; }
+  if (!plain(N.told)) delete N.told; const n = N.now; if (!n) return; if (!(plain(n) && Number.isInteger(n.seed) && n.seed > 0 && n.seed < 1e9 && isPath(n.path) && (n.carry == null || plain(n.carry)) && (n.known == null || Array.isArray(n.known) && n.known.every(v => typeof v === 'string')))) { N.now = null; return; }
   // what is carried from door to door: numbers have to be numbers, or the ship could neither die nor be mended
   n.used = whole(n.used, 0, 99); const c = n.carry; if (!c) return; const lies = (k, hi, or) => Number.isFinite(c[k]) ? Math.max(0, Math.min(hi, c[k])) : or; Object.assign(c, { score: whole(c.score, 0, 1e9), lives: whole(lies('lives', 9, 3), 0, 9), hull: lies('hull', 999, 60), light: lies('light', 999, 100), dawn: lies('dawn', 99, 0), winds: whole(c.winds, 0, 99) }); c.boons = plain(c.boons) ? c.boons : {}; for (const k in c.boons) if (!(Number.isInteger(c.boons[k]) && c.boons[k] > 0)) delete c.boons[k]; if (!Array.isArray(c.heaps)) delete c.heaps;
   // What the board needs to know of it: the score this descent began with, the easiest setting of what is settled and of the descent still open (each may be missing). A night that began before 1.7 knew no caps, so it stays here
@@ -66,7 +66,7 @@ export function loadSave() {
     // Forgotten over there: that holds as a whole, and of what was sent only what has arrived
     const wiped = Q.born > P.born; if (wiped) { for (const k in P) delete P[k]; Object.assign(P, Q); for (const k in a.sent) if (a.sent[k].length > 3) { if (a.sent[k][3]) a.sent[k] = a.sent[k][3]; else delete a.sent[k]; } }
     for (const k in b.sent) { const p = a.sent[k], q = b.sent[k]; if ((!(p?.[0] >= q[0]) || p[0] === q[0] && q.length < p.length /* it has arrived */) && (!wiped && P.born === Q.born || q.length < 4 /* what never arrived was forgotten in the wipe */)) a.sent[k] = q; }
-    if (!wiped && P.born === Q.born) join(P, mine.progress, Q, B, back); return back;
+    if (!wiped && P.born === Q.born) join(P, mine.progress, Q, B, back); return back || Object.keys(P.feats).some(k => !Q.feats[k]); /* a tab of 1.6 knows no achievements and writes them off the disk */
   };
   addEventListener('storage', e => { if (e.key === KEY && s.fold()) s.write(); }); return s;
 }
