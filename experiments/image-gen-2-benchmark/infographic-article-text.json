@@ -24608,5 +24608,75 @@
     ]
    }
   ]
+ },
+ "2026-12-31-factual-infographic-factual-infographic-keratoconus-when-th": {
+  "dek": "Keratoconus changes the shape of the clear front surface of the eye. As the cornea thins and bulges, it becomes harder for the eye to focus.",
+  "glance": [
+   [
+    "Affected tissue",
+    "Cornea, the clear front surface of the eye"
+   ],
+   [
+    "Shape change",
+    "A rounded dome develops a cone-like bulge"
+   ],
+   [
+    "Common symptoms",
+    "Blurred vision, glare, and light sensitivity"
+   ],
+   [
+    "Monitoring",
+    "Corneal maps and vision tests"
+   ],
+   [
+    "Care goals",
+    "Improve focus and, when needed, slow progression"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "Why vision changes",
+    "body": [
+     "The cornea normally has a smooth, rounded shape. In keratoconus, it thins and develops a cone-like bulge. The change in shape can cause nearsightedness and astigmatism, which can blur vision. Glare or light sensitivity can occur, and glasses prescriptions may change frequently. The pace and severity of progression vary.",
+     "The exact cause is unknown. Genetic and environmental factors may contribute. Eye rubbing and allergies may speed corneal damage."
+    ],
+    "sources": [
+     "ml",
+     "mf"
+    ]
+   },
+   {
+    "heading": "Mapping the cornea",
+    "body": [
+     "Corneal topography maps the curvature of the cornea. Corneal scans and vision tests can help eye specialists monitor changes over time."
+    ],
+    "sources": [
+     "ml",
+     "dx",
+     "cx"
+    ]
+   },
+   {
+    "heading": "Clearer vision and slower progression",
+    "body": [
+     "Glasses or soft lenses may improve vision early. Rigid contact lenses may help as the condition progresses. Contact lenses improve focus, but they do not stop the cornea from changing.",
+     "A specialist may recommend corneal cross-linking if the condition is progressing. The treatment uses riboflavin and ultraviolet light to stiffen the cornea. Its goal is to slow or stop progression, not to cure keratoconus or guarantee sharper vision. In very advanced cases, a corneal transplant may be considered if contact lenses no longer provide adequate vision."
+    ],
+    "sources": [
+     "ml",
+     "cx"
+    ]
+   },
+   {
+    "heading": "When vision changes suddenly",
+    "body": [
+     "In uncommon cases, fluid can enter a very thin cornea and cause sudden, painful vision loss. This is called acute corneal hydrops. Sudden loss of sight or sudden severe eye pain calls for emergency assessment, rather than assuming it is routine progression."
+    ],
+    "sources": [
+     "mf",
+     "nhs"
+    ]
+   }
+  ]
  }
 }

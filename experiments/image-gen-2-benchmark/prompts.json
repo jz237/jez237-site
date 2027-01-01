@@ -48079,5 +48079,130 @@
       },
       "group": "health"
     }
+  },
+  {
+    "id": "2026-12-31-factual-infographic-factual-infographic-keratoconus-when-th",
+    "title": "Factual infographic: Keratoconus — When the Cornea Changes Shape",
+    "tests": "factual_subtype: medical-health-infographic; ; archive_slot=2026-12-31T23:20; concept=keratoconus-corneal-thinning-optical-distortion; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create one finished, artwork-led ophthalmology infographic directly on canvas, portrait-leaning if the auto canvas permits. A luminous anatomical painting in glazed cyan and frost green, warm copper engraved leaders and a rich midnight navy field. No frame, physical poster, mockup, boxes, UI, tiny source text, logo or watermark. Set the headline 'KERATOCONUS' in large crisp ivory type and 'When the cornea changes shape' directly below. Build a dramatic diagonal around a single giant oblique eye cutaway tilted slightly upward. Render the iris with layered radial fibers and a restrained limbal reflection; keep the clear corneal shell separate and in front of the iris, anchored at the surrounding corneal rim, with localized thinning where the surface steepens into a smooth, rounded cone-like bulge, not a pointed spike. No injury, rupture or redness. Let the concave dark space around the shell carry text. Use varied scales and deliberate negative space; the supporting artwork should flow along the curve of the eye instead of forming a grid.\n\nNear the apex, use a paired fine-line profile study with the same scale and orientation, labeled 'Rounded cornea' and 'Thinned, steeper cornea'. Only the corneal front changes. Connect to hero with one gold hairline with the label 'Cornea: the clear front surface'. Set nearby: 'Thinning creates a cone-like bulge. The altered curve makes it harder for the eye to focus.' Make the comparison obviously schematic, with no fabricated measurements, numeric legend, ray tracing, layer names, diagnosis thresholds or unsupported anatomy. On the adjacent navy field add a pair of small, atmospheric nondescript light halos as a vision experience illustration, with 'What vision can feel like' and 'Blur, glare and light sensitivity can occur. Nearsightedness and astigmatism may increase; prescriptions may change.' Small open line below: 'The exact cause is unknown. Genes and environment may play a role. Eye rubbing and allergies may speed damage.'\n\nLet a curved, unboxed scientific vignette of corneal contours emerge in jade from the edge of the cutaway, with no numbers, clinical scale or invented diagnostic criteria. Print 'Mapping the curve' and 'Corneal topography maps curvature. Scans and vision tests track changes over time.' Label the contours 'Schematic'. In the lower display area run two separated open clusters with a small transparent rigid lens silhouette and a small, symbolic violet-light/amber droplet motif. Use the following exact text as readable short sections: 'Improve focus' / 'Glasses or soft lenses may help early. Rigid lenses can improve vision without stopping progression.' And 'Slow progression' / 'Cross-linking uses riboflavin and ultraviolet light to stiffen the cornea. Its goal is to slow or stop progression, not cure it.' Along the care pathway place 'Very advanced cases may need a corneal transplant if lenses no longer provide adequate vision.' No treatment procedure, dosages or DIY directions.\n\nAt the lower rim place a clearly readable coral-accented warning in open type, not a box: 'Sudden changes are different' / 'Rarely, fluid enters a very thin cornea (acute hydrops), causing sudden painful vision loss. Sudden loss of sight or sudden severe eye pain needs emergency assessment.' End in small but readable type 'General education, not a diagnosis.' Use exceptionally crisp correctly spelled American English. Keep the contrast and type sizes sufficient; omit purely decorative marks before touching substantive text. Do not add facts, numerical claims, labels, or stray glyphs.",
+    "image": "images/2026-12-31-factual-infographic-factual-infographic-keratoconus-when-th.jpg",
+    "thumb": "thumbs/2026-12-31-factual-infographic-factual-infographic-keratoconus-when-th.webp",
+    "color": "#303f47",
+    "date": "2026-12-31",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "keratoconus-corneal-thinning-optical-distortion",
+      "imageSha256": "fcd38191f91f54f1712d071e44e30d266c63ca4925b7860b94691d6bc6ca79ab",
+      "imageDHash": "65f9db753313653f"
+    },
+    "factualInfographic": {
+      "topic": "Keratoconus",
+      "description": "How thinning changes the shape and focusing ability of the cornea, how eye specialists assess it, and why improving vision and slowing progression are different goals.",
+      "sourceNote": "Sources: MedlinePlus (U.S. National Library of Medicine), Keratoconus: https://medlineplus.gov/ency/article/001013.htm; Moorfields Eye Hospital NHS Foundation Trust, Keratoconus: https://www.moorfields.nhs.uk/eye-conditions/keratoconus; Moorfields Eye Hospital NHS Foundation Trust, Keratoconus diagnosis and treatment: https://www.moorfields.nhs.uk/eye-conditions/keratoconus/diagnosis-and-treatment; Moorfields Eye Hospital NHS Foundation Trust, Corneal cross linking: https://www.moorfields.nhs.uk/eye-conditions/keratoconus/corneal-cross-linking; NHS, Vision loss: https://www.nhs.uk/conditions/vision-loss/. Covers corneal shape and focus, symptoms and risk context, assessment, management and acute warning signs.",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2027-01-01T04:22:04.141048+00:00",
+        "sources": [
+          {
+            "id": "ml",
+            "publisher": "MedlinePlus (U.S. National Library of Medicine)",
+            "title": "Keratoconus",
+            "sourceType": "government-agency",
+            "url": "https://medlineplus.gov/ency/article/001013.htm"
+          },
+          {
+            "id": "mf",
+            "publisher": "Moorfields Eye Hospital NHS Foundation Trust",
+            "title": "Keratoconus",
+            "sourceType": "government-agency",
+            "url": "https://www.moorfields.nhs.uk/eye-conditions/keratoconus"
+          },
+          {
+            "id": "dx",
+            "publisher": "Moorfields Eye Hospital NHS Foundation Trust",
+            "title": "Keratoconus diagnosis and treatment",
+            "sourceType": "government-agency",
+            "url": "https://www.moorfields.nhs.uk/eye-conditions/keratoconus/diagnosis-and-treatment"
+          },
+          {
+            "id": "cx",
+            "publisher": "Moorfields Eye Hospital NHS Foundation Trust",
+            "title": "Corneal cross linking",
+            "sourceType": "government-agency",
+            "url": "https://www.moorfields.nhs.uk/eye-conditions/keratoconus/corneal-cross-linking"
+          },
+          {
+            "id": "nhs",
+            "publisher": "NHS",
+            "title": "Vision loss",
+            "sourceType": "government-agency",
+            "url": "https://www.nhs.uk/conditions/vision-loss/"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "The cornea is the clear front surface of the eye. In keratoconus it thins and develops a cone-like bulge instead of maintaining a smooth, rounded dome. The change interferes with focus. A matched schematic compares the two front profiles without suggesting changes to the rest of the eye.",
+            "sourceIds": [
+              "ml",
+              "mf"
+            ]
+          },
+          {
+            "claim": "Blurred vision, glare and light sensitivity can occur. The changing corneal shape can cause nearsightedness and astigmatism; prescriptions may change frequently. The speed and severity of progression vary.",
+            "sourceIds": [
+              "ml",
+              "mf"
+            ]
+          },
+          {
+            "claim": "The exact cause is unknown. Genetic and environmental factors may contribute; eye rubbing and allergies may speed damage.",
+            "sourceIds": [
+              "ml",
+              "mf"
+            ]
+          },
+          {
+            "claim": "Corneal topography maps the curve of the cornea. Corneal scans and vision tests can help monitor changes over time. The illustration is schematic and not a diagnostic scan.",
+            "sourceIds": [
+              "ml",
+              "dx",
+              "cx"
+            ]
+          },
+          {
+            "claim": "Glasses or soft lenses may improve vision early; rigid contact lenses may help as the condition progresses. Contact lenses improve focus but do not stop progression.",
+            "sourceIds": [
+              "ml",
+              "cx"
+            ]
+          },
+          {
+            "claim": "When keratoconus is progressing, a specialist may recommend corneal cross-linking. Riboflavin and ultraviolet light stiffen the cornea. The goal is to slow or stop further progression, not to cure keratoconus or guarantee sharper vision.",
+            "sourceIds": [
+              "ml",
+              "cx"
+            ]
+          },
+          {
+            "claim": "A corneal transplant may be considered in very advanced cases when contact lenses no longer provide adequate vision.",
+            "sourceIds": [
+              "ml",
+              "cx"
+            ]
+          },
+          {
+            "claim": "Uncommonly, fluid can enter a very thin cornea, causing sudden painful vision loss (acute corneal hydrops). Sudden loss of sight or sudden severe eye pain needs emergency assessment and should not be assumed to be routine keratoconus progression.",
+            "sourceIds": [
+              "mf",
+              "nhs"
+            ]
+          }
+        ]
+      },
+      "group": "health"
+    }
   }
 ]
