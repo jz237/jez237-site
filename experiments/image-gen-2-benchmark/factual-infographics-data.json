@@ -37154,5 +37154,78 @@
       },
       "group": "cats"
     }
+  },
+  {
+    "id": "2027-01-01-factual-infographic-factual-infographic-the-feline-urine-pa",
+    "title": "Factual infographic: The Feline Urine Pathway",
+    "tests": "factual_subtype: cat-infographic; cat_category: inside-the-cat; ; archive_slot=2027-01-01T08:20; concept=feline-kidneys-ureters-bladder-urine-route; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Design the finished Cat Atlas plate directly, tall flowing fine-art veterinary illustration, not a photo of a poster. Title exactly “The Feline Urine Pathway” and small kicker “CAT ATLAS • INSIDE THE CAT”. Use deep slate indigo fading to creamy paper, layered sage and smoky copper watercolor with delicate pencil and ink linework. Hero is a naturally posed adult blue-gray domestic shorthair in a long three-quarter side view, forequarters at upper left and hindquarters lower right, with silver guard hairs and softly lit whiskers. Open a clean non-gory schematic window from the dorsal abdomen to the pelvis. Keep the tissues muted so the urinary organs read clearly. Show two bean-shaped kidneys in the dorsal abdominal region, paired slender ureters, one bladder in the caudal abdomen near the pelvis and one urethra leading out caudally from the bladder neck. Use fine amber directional arrows within or beside the tubing, always from each kidney toward the bladder then outward through the urethra. Never connect either ureter to the urethra or depict a second bladder. Label the main window “Schematic anatomy”.\nTie the kidneys to a softly edged magnified ink study of one kidney and its emerging ureter; do not invent nephron detail. Let its broken contour join the annotation “Kidneys • Make urine.” and immediately below “Waste removal and water and salt balance are jobs of the urinary system.” Follow the tracing path with the open label “Ureters • Carry urine from each kidney to the bladder.” At the lower flank integrate an enlarged bladder-neck study at a different scale, with paired inlet paths distinguished from the single outlet by direction arrows. Give it a fine curved open bracket marked “Lower urinary tract” containing “Bladder • Stores urine before it leaves the body.” and “Urethra • Carries urine from the bladder out of the body.” Add one final readable short line at the study: “Ureters lead in. The urethra leads out.” The route, inlet/outlet contrast and labels must remain clear at thumbnail-to-reading zoom; no numbers, disease, treatment, pathology, sex-specific details, internal microstructure, imaginary anatomy, filler labels or hard-grid boxes. Make the silhouette and rich coat painting the focus, staggering explanations in the open space around the artwork with elegant dark serif headings and high-contrast sans-serif annotations. No logos or borders.",
+    "image": "images/2027-01-01-factual-infographic-factual-infographic-the-feline-urine-pa.jpg",
+    "thumb": "thumbs/2027-01-01-factual-infographic-factual-infographic-the-feline-urine-pa.webp",
+    "color": "#b1a395",
+    "date": "2027-01-01",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "feline-kidneys-ureters-bladder-urine-route",
+      "imageSha256": "a6bad9e067febe05a909bd7ded68f5e9ea3b4c281932ee507a04dc897ee67f94",
+      "imageDHash": "c69a82c8aebdced6"
+    },
+    "factualInfographic": {
+      "topic": "How the kidneys, ureters, bladder and urethra form the normal feline urine pathway",
+      "description": "A normal feline anatomy plate following urine from paired kidneys through the ureters to the bladder and out through the urethra, with an enlarged inlet-and-outlet study.",
+      "sourceNote": "MSD Veterinary Manual explains urine production, transit, storage and exit (https://www.msdvetmanual.com/cat-owners/kidney-and-urinary-tract-disorders-of-cats/the-urinary-system-of-cats); Cornell University College of Veterinary Medicine identifies the bladder and urethra as components of the feline lower urinary tract (https://www.vet.cornell.edu/departments-centers-and-institutes/cornell-feline-health-center/health-information/feline-health-topics/feline-lower-urinary-tract-disease).",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2027-01-01T13:21:37.401368+00:00",
+        "sources": [
+          {
+            "id": "msd",
+            "publisher": "MSD Veterinary Manual",
+            "title": "The Urinary System of Cats",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://www.msdvetmanual.com/cat-owners/kidney-and-urinary-tract-disorders-of-cats/the-urinary-system-of-cats"
+          },
+          {
+            "id": "cornell",
+            "publisher": "Cornell University College of Veterinary Medicine",
+            "title": "Feline Lower Urinary Tract Disease",
+            "sourceType": "university",
+            "url": "https://www.vet.cornell.edu/departments-centers-and-institutes/cornell-feline-health-center/health-information/feline-health-topics/feline-lower-urinary-tract-disease"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "The feline urinary system includes paired kidneys and ureters, a bladder and a urethra. The kidneys produce urine.",
+            "sourceIds": [
+              "msd"
+            ]
+          },
+          {
+            "claim": "The ureters carry urine from the kidneys to the bladder, where it is stored before leaving the body.",
+            "sourceIds": [
+              "msd"
+            ]
+          },
+          {
+            "claim": "The urethra is the outlet tube. It carries urine from the bladder to the outside, not from the kidneys to the bladder. The bladder and urethra belong to the lower urinary tract.",
+            "sourceIds": [
+              "msd",
+              "cornell"
+            ]
+          },
+          {
+            "claim": "The urinary system removes waste and helps maintain water and electrolyte balance. Electrolytes include salts.",
+            "sourceIds": [
+              "msd",
+              "cornell"
+            ]
+          }
+        ]
+      },
+      "group": "cats"
+    }
   }
 ]

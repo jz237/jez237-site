@@ -24726,5 +24726,57 @@
     ]
    }
   ]
+ },
+ "2027-01-01-factual-infographic-factual-infographic-the-feline-urine-pa": {
+  "dek": "A cat’s kidneys make urine, the ureters carry it to the bladder, and the urethra carries it out of the body.",
+  "glance": [
+   [
+    "Kidneys",
+    "Produce urine"
+   ],
+   [
+    "Ureters",
+    "Carry urine to the bladder"
+   ],
+   [
+    "Bladder",
+    "Stores urine"
+   ],
+   [
+    "Urethra",
+    "Carries urine out of the body"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "From kidneys to bladder",
+    "body": [
+     "The kidneys make urine. A ureter from each kidney carries urine to the same destination: the bladder. The bladder stores urine before it leaves the body."
+    ],
+    "sources": [
+     "msd"
+    ]
+   },
+   {
+    "heading": "The lower urinary tract",
+    "body": [
+     "The bladder and urethra are part of the lower urinary tract. The urethra is the outlet from the bladder. It has a different job from the ureters, which bring urine into the bladder from the kidneys."
+    ],
+    "sources": [
+     "msd",
+     "cornell"
+    ]
+   },
+   {
+    "heading": "Waste and water balance",
+    "body": [
+     "Carrying urine out of the body is part of the urinary system’s job of removing waste. The system also helps keep water and electrolytes in balance. Electrolytes include salts."
+    ],
+    "sources": [
+     "msd",
+     "cornell"
+    ]
+   }
+  ]
  }
 }
