@@ -24678,5 +24678,53 @@
     ]
    }
   ]
+ },
+ "2027-01-01-factual-infographic-factual-infographic-minoxidil-and-cats-": {
+  "dek": "Topical minoxidil is a human hair regrowth medicine that can cause life-threatening illness in cats. Exposure can happen indirectly, including through grooming after contact with residue.",
+  "glance": [
+   [
+    "Product forms",
+    "Topical foam or solution"
+   ],
+   [
+    "Indirect exposure",
+    "Grooming after contact with contaminated bedding"
+   ],
+   [
+    "Suspected exposure",
+    "Immediate veterinary care"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "How residue reaches a cat",
+    "body": [
+     "A cat can lick minoxidil from treated skin. Residue on bedding, such as a pillow, can also get onto a cat and be swallowed during grooming. In one published case, a cat knocked over a bottle of topical solution and licked the spill from its coat."
+    ],
+    "sources": [
+     "asp",
+     "vet"
+    ]
+   },
+   {
+    "heading": "Effects on circulation and breathing",
+    "body": [
+     "Minoxidil widens blood vessels. In cats, even very small exposures can cause serious complications, including dangerously low blood pressure, an abnormal heart rhythm, or fluid buildup in the lungs. Weakness, lethargy, and difficulty breathing are possible signs."
+    ],
+    "sources": [
+     "asp",
+     "vet"
+    ]
+   },
+   {
+    "heading": "When exposure is suspected",
+    "body": [
+     "Signs can be delayed after swallowing minoxidil. The ASPCA advises immediate veterinary care for suspected exposure, even before signs appear. Its prevention guidance includes securing products, cleaning spills promptly and thoroughly, and keeping cats away from treated skin and items that may hold residue."
+    ],
+    "sources": [
+     "asp"
+    ]
+   }
+  ]
  }
 }

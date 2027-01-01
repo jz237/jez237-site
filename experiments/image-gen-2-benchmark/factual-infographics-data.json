@@ -37075,5 +37075,84 @@
       },
       "group": "health"
     }
+  },
+  {
+    "id": "2027-01-01-factual-infographic-factual-infographic-minoxidil-and-cats-",
+    "title": "Factual infographic: Minoxidil and Cats — The Risk of Residue",
+    "tests": "factual_subtype: cat-infographic; cat_category: household-hazards; ; archive_slot=2027-01-01T00:20; concept=cat-minoxidil-pillow-residue-grooming; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create the finished CAT ATLAS / HOUSEHOLD HAZARDS educational art plate, not a framed print. Wide editorial naturalist gouache with delicate graphite and credible feline anatomy. A finely detailed smoke-blue longhaired cat sits in a sidelit bedroom and raises its forepaw to groom. Render the curve of the spine and individual silver guard hairs, warm afternoon light on fine linen and a deep indigo shadow under the cat. Make the animal and its gesture the focus. Along one arc of warm off-white linen, integrate enlarged illustrative studies of a pillow seam, a curl of fur, and a grooming tongue, led by slender arrows from cloth to fur to mouth. Show them as conceptual exposure routes, not a claim that residue is normally visible. A small unbranded minoxidil bottle and an open brushwork silhouette of lungs and a widening blood vessel balance the composition. No rigid boxes or grid; comfortable cream text ground, deep ink serif heading and generously sized high-contrast sans serif copy. Use negative space strategically but make the information substantive. Print the following text exactly next to its matching artwork. No additional printed facts, doses, branding, or treatment instructions.\nMain headline: 'Minoxidil and Cats'\nSubtitle: 'A human hair regrowth medicine can be dangerous to cats, even in very small amounts.'\nNear bottle: 'Topical foam or solution'\nAlong the linen-to-fur-to-mouth studies: 'Residue on a pillow can get onto fur and be swallowed during grooming.'\nAlong the bottle and a tiny spill study: 'A cat can lick solution spilled on its coat or lick treated skin.'\nNear vessel and lungs: 'Minoxidil widens blood vessels. Poisoning can cause dangerously low blood pressure, an abnormal heart rhythm, and fluid buildup in the lungs.'\nAlong the lower margin as readable flowing annotations: 'Watch for weakness, lethargy, or trouble breathing. Signs can be delayed.' and 'Store products securely, clean spills promptly and thoroughly, and keep cats away from treated skin and items that may hold residue.'\nClearly isolated urgent footer in deep rust on pale ground: 'Suspect exposure? Seek veterinary care immediately. Do not wait for signs.'\nDo not show the cat intentionally interacting with an open container or present any exposure as safe. No diagrams suggesting exact dose, time, or diagnostic certainty.",
+    "image": "images/2027-01-01-factual-infographic-factual-infographic-minoxidil-and-cats-.jpg",
+    "thumb": "thumbs/2027-01-01-factual-infographic-factual-infographic-minoxidil-and-cats-.webp",
+    "color": "#bba997",
+    "date": "2027-01-01",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1536x1024",
+    "dedup": {
+      "conceptKey": "cat-minoxidil-pillow-residue-grooming",
+      "imageSha256": "151985102427b299390f4e8be3fefbfc975cd843b8c2c8d00950b9e3793242bb",
+      "imageDHash": "88b9b0727260d888"
+    },
+    "factualInfographic": {
+      "topic": "Topical minoxidil exposure in cats",
+      "description": "An illustrated cat safety atlas about topical minoxidil, residue transfer onto fur, exposure during grooming, and the need for immediate veterinary care after suspected exposure.",
+      "sourceNote": "ASPCA exposure and prevention guidance: https://www.aspca.org/news/minoxidil-and-pets-what-you-need-know ; independent feline case report in Veterinary Sciences: https://europepmc.org/articles/PMC11511512",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2027-01-01T05:21:37.147800+00:00",
+        "sources": [
+          {
+            "id": "asp",
+            "publisher": "ASPCA",
+            "title": "Minoxidil and Pets: What You Need to Know",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://www.aspca.org/news/minoxidil-and-pets-what-you-need-know"
+          },
+          {
+            "id": "vet",
+            "publisher": "Veterinary Sciences",
+            "title": "A Case Report of Successful Treatment of Minoxidil Toxicosis Using Hemodialysis in a Cat",
+            "sourceType": "peer-reviewed-journal",
+            "url": "https://europepmc.org/articles/PMC11511512"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Minoxidil is a human hair regrowth medication sold as topical foam or solution. Even very small exposures can cause life-threatening complications in cats.",
+            "sourceIds": [
+              "asp"
+            ]
+          },
+          {
+            "claim": "Exposure can occur from licking treated skin or from grooming after contact with residue on bedding such as a pillow. A published feline case describes a cat licking topical solution spilled on its coat.",
+            "sourceIds": [
+              "asp",
+              "vet"
+            ]
+          },
+          {
+            "claim": "Minoxidil widens blood vessels. Exposure can cause dangerously low blood pressure, abnormal heart rhythm and fluid buildup in the lungs.",
+            "sourceIds": [
+              "asp"
+            ]
+          },
+          {
+            "claim": "Weakness, lethargy or difficulty breathing can occur. Signs after swallowing may be delayed, and suspected exposure warrants immediate veterinary care even if the cat does not yet look ill.",
+            "sourceIds": [
+              "asp",
+              "vet"
+            ]
+          },
+          {
+            "claim": "ASPCA guidance includes securely storing products, cleaning spills promptly and thoroughly, and keeping cats away from treated skin and items that may hold residue.",
+            "sourceIds": [
+              "asp"
+            ]
+          }
+        ]
+      },
+      "group": "cats"
+    }
   }
 ]
