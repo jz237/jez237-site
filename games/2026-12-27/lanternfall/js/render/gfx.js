@@ -122,8 +122,8 @@ export class Gfx {
   }
   run(mat, target) { this.tri.material = this.other?.get(mat) || mat; /* a hollow may bring its own copy of a pass: game/twists/dark.js */ this.renderer.setRenderTarget(target); if (target) this.renderer.getContext().invalidateFramebuffer(36160, [36064]); /* every point is written anew: a phone need not fetch the old ones first */ this.renderer.render(this.triScene, this.triCam); }
   bounce(n = 1) { for (let i = 0; i < n; i++) { this.U.tGi.value = this.gi[0].texture; this.run(this.P.gi, this.gi[1]); this.gi.reverse(); } this.U.tGi.value = this.gi[0].texture; }
-  // What the card is called, for whoever remembers how it did last time. It never leaves the device
-  card() { const gl = this.renderer.getContext(); try { return String(gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL || gl.RENDERER)).slice(0, 120); } catch { return '?'; } }
+  // What the card is called, for whoever remembers how it did last time. It never leaves the device. A card that has dropped out says nothing any more, so its first answer is kept
+  card() { if (this.named) return this.named; const gl = this.renderer.getContext(); try { const s = gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL || gl.RENDERER); if (s) this.named = String(s).slice(0, 120); } catch { } return this.named || '?'; }
   // How long the card works on one picture (ms, some pictures old), told by a clock on the card itself; 0 where there is none. It runs from the first time somebody asks
   clock() { this.timer ??= { x: this.renderer.getContext().getExtension('EXT_disjoint_timer_query_webgl2'), asked: [], free: [], ms: 0 }; return this.timer.ms; }
   render(dt, world) {

@@ -20,7 +20,7 @@ export function createBoard(G) {
   const S = G.save.settings, P = G.save.progress, E = G.events, state = {}, cache = {}, stale = {}; let job = null, more = false, anew = false, M = null, asks = 0, over = false, last = null, posts = []; try { const L = JSON.parse(sessionStorage.getItem(POSTS)); if (Array.isArray(L)) posts = L.filter(q => q && Number.isFinite(q.t)); } catch { } // what has just gone out, also over a reload
   // A page somebody plays, not one that tests or drives itself or changes the rock and the clock
   const browser = () => !G.test && !navigator.webdriver && !['test', 'vox', 'pace'].some(k => G.params.has(k)), may = () => browser() && !G.demo && G.state !== 'play' && G.state !== 'loading' && S.world === 'on' && !!S.tag, emit = () => E.emit('board');
-  const chosen = f => { G.save.fold(); f(); S.worldAt = Math.max(Date.now(), S.worldAt + 1); G.save.write(); }; addEventListener('storage', e => { if (e.key === 'lanternfall.v1') emit(); }); // another tab: core/save.js has taken it in already
+  const chosen = f => { G.save.fold(); f(); S.worldAt = Math.max(Date.now(), S.worldAt + 1); G.save.write(); }, hide = () => { if (S.world === 'off') for (const e of document.querySelectorAll('body>aside')) e.hidden = true; }; /* after a no the sender's box must not offer to send */ let born = P.born; addEventListener('storage', e => { if (e.key !== 'lanternfall.v1') return; if (P.born !== born) B.forget(); hide(); emit(); }); // another tab: core/save.js has taken it in already
   const hollow = id => MOON + '-' + id, night = date => NIGHT + date, sum = () => { let score = 0, n = 0; for (const h of HOLLOWS) if (P.world.h[h.id]) { score += P.world.h[h.id][0]; n++; } return { score: whole(score), n }; };
 
   // ---- the flight
@@ -29,8 +29,8 @@ export function createBoard(G) {
     spoil() { B.fair = false; B.odd = true; }, update() { if (!B.odd && G.player.god && G.mode !== 'climb') B.spoil(); },
     get tag() { if (S.tag) return S.tag; try { return clean(localStorage.getItem('jez237_initials')); } catch { return ''; } },
     setTag(s) { s = clean(s); if (!s) return false; chosen(() => { S.tag = s; }); try { localStorage.setItem('jez237_initials', s); } catch { } emit(); return true; },
-    get asked() { return S.world === 'off' || B.on; }, get on() { return S.world === 'on' && !!S.tag; } /* a yes without letters is not finished yet */, allow(yes) { chosen(() => { S.world = yes ? 'on' : 'off'; }); emit(); },
-    forget() { last = null; anew = true; if (!job) drop(); }, // the progress has been wiped
+    get asked() { return S.world === 'off' || B.on; }, get on() { return S.world === 'on' && !!S.tag; } /* a yes without letters is not finished yet */, allow(yes) { chosen(() => { S.world = yes ? 'on' : 'off'; }); hide(); emit(); },
+    forget() { born = P.born; last = null; anew = true; if (!job) drop(); }, // the progress has been wiped
     get waiting() { return mine().some(q => q.board !== MOON && q.board !== FEATS && q.score > (S.sent[q.board]?.[0] ?? 0)); },
     flush, line, rows, boards: { moon: () => MOON, hollow, fathoms: () => FATHOMS, night, feats: () => FEATS },
     sum // { score, n }: the best of every hollow added up, and how many there are
@@ -64,7 +64,7 @@ export function createBoard(G) {
   const mod = () => import('../../../../../shared/arcade-score-upload.mjs?v=1' + (asks++ ? '&again=' + asks : '')).catch(() => null); // some browsers remember a failed import for as long as the page lives
   const said = () => document.querySelector('body>aside [role=status]')?.textContent || '', arrived = () => /^(World score saved|Score kept)/.test(said()); // the sender's own last word, true also where nothing can be stored
   // By the clock of the server: the night is dealt by the one of this device
-  const today = async date => { const r = await fetch(location.pathname, { method: 'HEAD', cache: 'no-store' }), t = Date.parse(r.headers.get('date')); if (!(t > 0)) throw new Error('no date'); return Math.abs(day(date) - Math.floor(t / DAY) * DAY) <= DAY; };
+  const today = async date => { const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 7000); /* the rows behind this one are waiting */ try { const r = await fetch(location.pathname, { method: 'HEAD', cache: 'no-store', signal: ctl.signal }), t = Date.parse(r.headers.get('date')); if (!(t > 0)) throw new Error('no date'); return Math.abs(day(date) - Math.floor(t / DAY) * DAY) <= DAY; } finally { clearTimeout(timer); } };
   // Before the sender is loaded, for it reads each list only once: an evening without a connection becomes one row for each board, and the best one
   function tidy() {
     const best = {}; for (const q of mine()) best[q.board] = q.score; if (P.world.f.length) best[FATHOMS] = P.world.f[0]; let wrote = false; const gone = (k, b) => { localStorage.removeItem(k); const s = S.sent[b]; if (!s) return; if (s[3]) S.sent[b] = s[3]; else delete S.sent[b]; wrote = true; }; // it has never arrived, so what had before it is the last again
@@ -77,9 +77,9 @@ export function createBoard(G) {
   }
   // After a wipe nothing that waited goes out any more. The sender knows its rows by heart, so the next score gets a new one, and the box of the old one goes
   function drop() { anew = false; for (const k in state) delete state[k]; if (M) { M = null; for (const e of document.querySelectorAll('body>aside')) e.remove(); } tidy(); emit(); }
-  // The sender tries again only when its own button is pressed. True if there was one
+  // The sender tries again only when its own button is pressed. True if there was one, false if it knows of no such row, null if it is busy
   async function poke(board) {
-    M.showPendingScore({ game: board }, ENDPOINT); const b = [...document.querySelectorAll('body>aside button')].find(q => q.textContent.startsWith('Retry')); if (!b) return false; b.click(); for (let i = 0; i < 80 && /^Uploading/.test(said()); i++) await wait(100); return true;
+    const word = () => document.querySelector('body>aside [role=status]'), was = word(); M.showPendingScore({ game: board }, ENDPOINT); if (word() === was) /* then the button in the box, if any, belongs to another board */ return /^Uploading/.test(said()) ? null : false; const b = [...document.querySelectorAll('body>aside button')].find(q => q.textContent.startsWith('Retry')); if (!b) return false; b.click(); for (let i = 0; i < 80 && /^Uploading/.test(said()); i++) await wait(100); return true;
   }
   // The service takes three new boards and eight posts a minute from one address
   const early = board => { const t = Date.now(); posts = posts.filter(q => q.t <= t && t - q.t < REST); return posts.length > 5 || posts.some(q => q.board === board) || !S.sent[board] && posts.filter(q => q.fresh).length > 2; };
@@ -89,10 +89,10 @@ export function createBoard(G) {
     for (const q of list) {
       const b = q.board; if (anew) break; if (n >= 3) { state[b] = 'late'; continue; } if (!may()) break; if (q.date) { if (stale[q.date]) { state[b] = 'notToday'; continue; } }
       if (early(b)) { state[b] = 'late'; continue; } if (q.date) { let ok; try { ok = await today(q.date); } catch { state[b] = 'late'; continue; } if (!ok) { stale[q.date] = 1; state[b] = 'notToday'; continue; } if (anew || !may()) break; }
-      trying(b); n++; let got = false;
-      if (q.kept) { if (await poke(b) && arrived()) { home(b); got = !q.up && q.score === S.sent[b]?.[0]; } } // an older one is still on its way: it goes first, the new one next time
-      else {
-        const was = S.sent[b]; S.sent[b] = [q.score, utc(), S.tag, was ? was.slice(0, 3) : 0]; G.save.write(); // from here on the sender keeps it, also over a reload
+      trying(b); n++; let got = false; const there = q.kept ? await poke(b) : false;
+      if (there !== false) { if (there && arrived()) { home(b); got = !q.up && q.score === S.sent[b]?.[0]; } } // an older one is still on its way: it goes first, the new one next time
+      else { // also a row another tab has left behind: the sender of this one has a list of its own, and puts the best over it
+        const was = S.sent[b]; S.sent[b] = [q.score, utc(), S.tag, was?.length > 3 ? was[3] : was || 0]; G.save.write(); // from here on the sender keeps it, also over a reload
         try { await M.queueArcadeScore({ game: b }, ENDPOINT, { initials: S.tag, score: q.score, ...(q.level != null && { level: q.level }), ...(q.wave != null && { wave: q.wave }), ...(q.phase != null && { phase: q.phase }) }); got = arrived(); if (got) home(b); } catch { if (was) S.sent[b] = was; else delete S.sent[b]; G.save.write(); } // it can throw before it has stored anything
       }
       state[b] = got ? await placeOf(b) : 'late'; emit();
@@ -110,7 +110,7 @@ export function createBoard(G) {
   }
   // One row for each tag, the best. Our own row is the one we sent, never guessed from the letters: a higher one with the same letters is somebody else and stands by itself
   async function rows(board, fresh) {
-    const raw = await read(board, fresh); if (!raw) return { list: [], ok: false }; const sent = S.sent[board], own = sent?.[0] > 0 ? sent : null, list = [], have = new Set(); let me = null;
+    const raw = await read(board, fresh); if (!raw) return { list: [], ok: false }; const s = S.sent[board], sent = s?.length > 3 && !raw.some(q => q.tag === s[2] && q.score === s[0]) ? s[3] /* the last is still on its way: until then the one before it is ours */ : s, own = sent?.[0] > 0 ? sent : null, list = [], have = new Set(); let me = null;
     for (const q of raw) { if (own && q.tag === own[2]) { if (q.score < own[0]) continue; if (q.score === own[0]) { if (!me) list.push(me = { ...q, mine: true }); continue; } } if (have.has(q.tag)) continue; have.add(q.tag); list.push({ ...q, mine: false }); }
     if (own && !me && !pending(board) && !(raw.full && raw.every(q => q.score >= own[0]))) { const q = mine().find(q => q.board === board && q.score === own[0]); me = { tag: own[2], score: own[0], level: q?.level, wave: q?.wave, phase: q?.phase, ts: day(own[1]), mine: true }; let i = 0; while (i < list.length && list[i].score >= own[0]) i++; list.splice(i, 0, me); } // the service is slow to show a new one
     if (cache[board]) cache[board].list = list; return { list, ok: true };

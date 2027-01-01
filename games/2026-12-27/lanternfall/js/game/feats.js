@@ -143,7 +143,7 @@ export function createFeats(G) {
   E.on('flown', ({ result: r, mode }) => {
     if (off()) return; count(); if (mode === 'campaign') { const s = r.stats; A.give('home'); if (r.vows?.some(v => v.state === 'kept')) A.give('promise'); if (s.kills - spared <= 12) A.give('softly'); if (s.wispsMax > 0 && s.wisps >= s.wispsMax) A.give('wisps'); if (r.rank === 'Daystar') A.give('daystar'); if (r.how?.d === 2) A.give('merciless'); if (s.time < 180) A.give('swift'); } if (dirty) write();
   });
-  E.on('night-done', ({ result: r } = {}) => { count(); if (r?.relights === 0 && r.lines?.length === 4) A.give('unlit'); if (P.night.told) delete P.night.told[G.run?.seed]; }); E.on('climb-done', e => { if (e.rings > 0 && e.taken >= e.rings) A.give('rings'); }); E.on('verse-kept', () => A.give('verse')); E.on('temper', count); E.on('page', count);
+  E.on('night-done', ({ result: r } = {}) => { count(); if (r?.relights === 0 && r.lines?.length === 4) A.give('unlit'); if (!G.demo && P.night.told) delete P.night.told[G.run?.seed]; }); E.on('climb-done', e => { if (e.rings > 0 && e.taken >= e.rings) A.give('rings'); }); E.on('verse-kept', () => A.give('verse')); E.on('temper', count); E.on('page', count);
   // The bench stands outside every flight, so what the last one was does not matter to it
   E.on('bench', () => { if (G.demo || G.params.has('vox') || G.params.has('pace')) return; for (const id of ['bench', 'upgrades']) if (COUNT[id]() >= of(id)) A.give(id, false, true); });
   E.on('state', e => { if (e.state === 'finale' && P.morning) A.give('morning'); if (e.state === 'menu') { A.flight.length = 0; show(); } if (dirty && e.state !== 'play') write(); });
