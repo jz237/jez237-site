@@ -1,0 +1,434 @@
+{
+  "currentDate": "2027-01-01",
+  "historicDate": "1986-06-30",
+  "displayDate": "Week of June 30–July 6, 1986",
+  "edition": "Issue 205 - Weekly 1986 Computer & Culture Chronicle",
+  "sources": [
+    {
+      "title": "Popular Computing Weekly, p. 46, Gallup Atari chart (archived transcription)",
+      "url": "https://computerhits.org/archive/popular%20computing%20weekly_1986-07-03_atari/",
+      "date": "1986-07-03"
+    },
+    {
+      "title": "Computer Gaming World no. 29, pp. 16–17 and 30–31",
+      "url": "https://cgwmuseum.org/galleries/issues/cgw_29.pdf",
+      "date": "1986-06/1986-07"
+    },
+    {
+      "title": "COMPUTE! no. 74, Firebird news, p. 117",
+      "url": "https://www.atarimagazines.com/compute/issue74/news_and_products_5.php",
+      "date": "1986-07"
+    },
+    {
+      "title": "COMPUTE! no. 74, Hex War, p. 36",
+      "url": "https://www.atarimagazines.com/compute/issue74/hex_war.php",
+      "date": "1986-07"
+    },
+    {
+      "title": "COMPUTE! no. 74, The Top Five Free Programs, p. 34",
+      "url": "https://www.atarimagazines.com/compute/issue74/top_5_free_programs.php",
+      "date": "1986-07"
+    },
+    {
+      "title": "COMPUTE! no. 74, C and the 68000, p. 28",
+      "url": "https://www.atarimagazines.com/compute/issue74/c_and_the_68000.php",
+      "date": "1986-07"
+    },
+    {
+      "title": "Billboard Mainstream Rock Airplay",
+      "url": "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-07-05/",
+      "date": "1986-07-05"
+    },
+    {
+      "title": "Box Office Mojo domestic weekend 27",
+      "url": "https://www.boxofficemojo.com/weekend/1986W27/",
+      "date": "1986-07-04/1986-07-06"
+    },
+    {
+      "title": "Reagan Library, remarks at the lighting of the Statue of Liberty torch",
+      "url": "https://www.reaganlibrary.gov/archives/speech/remarks-lighting-torch-statue-liberty-new-york-new-york",
+      "date": "1986-07-03"
+    },
+    {
+      "title": "MacUser July 1986, copy-protection editorial",
+      "url": "https://archive.org/stream/MacUser8607July1986/MacUser_8607_July_1986_djvu.txt",
+      "date": "1986-07"
+    }
+  ],
+  "masthead": {
+    "title": "Computer Chronicle",
+    "subtitle": "Issue 205 - Weekly 1986 Computer & Culture Chronicle",
+    "dateline": "Week of June 30–July 6, 1986",
+    "price": "75 cents"
+  },
+  "visualProfile": {
+    "tone": "Warm aged 1986 newsprint with brick red and navy accents",
+    "motifs": [
+      "Atari CRT and British cassette game rack",
+      "Double-sided Commodore floppy",
+      "Tiny Statue of Liberty torch halftone"
+    ],
+    "layout": "Dense ruled columns, dominant Atari gaming headline, boxed charts and small columns to the bottom edge"
+  },
+  "layoutPlan": {
+    "leadPlacement": "Dominant Mastertronic headline over Atari CRT and cassette retail halftone",
+    "secondaryRail": "Three readable Top 5 charts, price watch and a small boxed World This Week bulletin"
+  },
+  "sectionChrome": {
+    "primary": "brick red",
+    "secondary": "navy",
+    "texture": "Paper grain, halftones and slight ink bleed"
+  },
+  "heroImage": {
+    "src": "media/computer-chronicle-gpt-image-2-week-1986-06-30.jpg",
+    "alt": "Newspaper-style Computer Chronicle front page for June 30–July 6, 1986",
+    "caption": "A newspaper-style front page generated from structured Chronicle issue data.",
+    "confidence": "Generated visual based on verified structured issue data; webpage text and sources remain canonical"
+  },
+  "editorNote": "From the Atari cassette rack to a dungeon down the telephone line, there is more than one place to find a game.",
+  "morningLine": "Mastertronic leads the British Atari chart, Firebird fits two games on one disk, and CompuServe’s dungeon has room for fifty.",
+  "lead": {
+    "headline": "Mastertronic takes four of the top five places on the British Atari chart",
+    "dek": "Kikstart leads a four-game sweep in the Gallup figures printed July 3.",
+    "body": [
+      "Mastertronic owns the top of the Atari table in the July 3 Popular Computing Weekly. Kikstart leads the Gallup ranking, followed by The Last V8, Vegas Jackpot and Action Biker. One Man and His Droid gives the publisher another entry just outside the top five, at No. 6.",
+      "The publisher does not put all those titles under the same banner. The Last V8 appears under Mastertronic Added Dimension, while the other four Mastertronic entries carry the 199 marking. Those labels are visible right alongside the titles on the chart.",
+      "Americana Software, US Gold’s label, breaks up the run with New York City at No. 5. Its Ollie’s Follies and Shamus take seventh and eighth. This is a British Atari sales table, not a worldwide or all-format tally.",
+      "The date on the paper is July 3, not the end of the sales period. The figures give readers a look back at what was moving at Atari counters, rather than a list of games newly released this week."
+    ],
+    "confidence": "exact-date",
+    "sourceRefs": [
+      0
+    ]
+  },
+  "stories": [
+    {
+      "headline": "Firebird puts two Commodore games on one $19.95 disk",
+      "dek": "A double-sided disk pairs two games; a separate music package offers a step up to MIDI.",
+      "body": [
+        "Firebird’s $19.95 disk for the Commodore 64 and 128 puts Gerry The Germ alongside Microcosm. One sends the player through the human body; the other puts a disabled freighter’s agricultural cargo under attack by mutant insects. Both take keyboard or joystick input.",
+        "The July issue of COMPUTE! also lists Firebird’s Music System at $39.95 and the advanced version at $79.95. The dearer edition works with S.I.E.L. or Passport Designs MIDI interfaces, supports six MIDI tracks or devices, and can print sheet music."
+      ],
+      "confidence": "same-month",
+      "sourceRefs": [
+        2
+      ]
+    },
+    {
+      "headline": "CompuServe dungeon brings up to fifty players together",
+      "dek": "Computer Gaming World tours Island of Kesmai, where a party can be as useful as a sword.",
+      "body": [
+        "CompuServe’s Island of Kesmai, live since December, lets as many as fifty players share a fantasy game. John Taylor and Kelton Flinn, the pair behind MegaWars III, give newcomers a choice of homeland and class before sending them out to explore alone or with a party.",
+        "The scenery is drawn in text symbols. Patricia Fitzgibbons points readers toward cursor-addressable terminals such as the VT100 and VT52. The command summary takes four pages; the full manual runs to about 160. Players can use the forum’s message board to arrange trips together."
+      ],
+      "confidence": "same-month",
+      "sourceRefs": [
+        1
+      ]
+    },
+    {
+      "headline": "COMPUTE! adapts Hex War for six computer families",
+      "dek": "A two-player strategy listing comes in versions for six home-computer families.",
+      "body": [
+        "Todd Heimarck’s Hex War lays out a 61-hex board and five scenarios. One player can win by claiming 40 hexes in one scenario; in others the objective is to capture capitals or cities. The July COMPUTE! feature starts with the Commodore 128 original.",
+        "Listings also cover the C64, Apple II, IBM PC and PCjr, Atari 8-bit machines and Amiga. The Atari version needs 48K and a joystick; the Amiga asks for 512K. IBM players need Cartridge BASIC on the PCjr or BASICA and a color/graphics adapter on the PC."
+      ],
+      "confidence": "same-month",
+      "sourceRefs": [
+        3
+      ]
+    }
+  ],
+  "computerItems": [
+    {
+      "title": "Kikstart",
+      "summary": "No. 1 in the UK Atari chart published July 3.",
+      "confidence": "exact-date",
+      "sourceRefs": [
+        0
+      ]
+    },
+    {
+      "title": "Psi-5 Trading Co.",
+      "summary": "Johnny Wilson reviewed Mike Lorenzen’s single-player real-time space game for Accolade; CGW lists C64/128 and Apple at $35.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        1
+      ]
+    },
+    {
+      "title": "Gerry The Germ / Microcosm",
+      "summary": "Firebird double feature for C64/128.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        2
+      ]
+    },
+    {
+      "title": "Hex War",
+      "summary": "Two-player type-in game with five scenarios.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        3
+      ]
+    },
+    {
+      "title": "Motorola 68000 home computers",
+      "summary": "Kathy Yakal’s July feature compares the programming ecosystem of the Atari ST, Commodore Amiga and Apple Macintosh and explains why C appealed to programmers on these machines. This is platform context, not a launch.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        5
+      ]
+    },
+    {
+      "title": "S.I.E.L. and Passport Designs MIDI interfaces",
+      "summary": "COMPUTE! names both interfaces as compatible with Firebird’s advanced Commodore Music System.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        2
+      ]
+    }
+  ],
+  "softwareList": [
+    {
+      "name": "Psi-5 Trading Co.",
+      "detail": "Johnny Wilson reviewed Mike Lorenzen’s single-player real-time space game for Accolade; CGW lists C64/128 and Apple at $35.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        1
+      ]
+    },
+    {
+      "name": "Gerry The Germ / Microcosm",
+      "detail": "Firebird double feature for C64/128.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        2
+      ]
+    },
+    {
+      "name": "Hex War",
+      "detail": "Two-player type-in game with five scenarios.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        3
+      ]
+    },
+    {
+      "name": "The Music System",
+      "detail": "Standard edition edits and records SID sounds; advanced edition adds MIDI sequencing and score printing.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        2
+      ]
+    }
+  ],
+  "storeShelves": [
+    {
+      "label": "Top 5 Computer Games — Gallup British Atari chart printed July 3",
+      "items": [
+        "Kikstart",
+        "The Last V8",
+        "Vegas Jackpot",
+        "Action Biker",
+        "New York City"
+      ],
+      "sourceRefs": [
+        0
+      ]
+    },
+    {
+      "label": "Top 5 Movies — July 4–6 domestic box office",
+      "items": [
+        "The Karate Kid Part II",
+        "Ruthless People",
+        "Back to School",
+        "Top Gun",
+        "Legal Eagles"
+      ],
+      "sourceRefs": [
+        7
+      ]
+    }
+  ],
+  "priceWatch": [
+    {
+      "item": "Gerry The Germ / Microcosm",
+      "price": "$19.95",
+      "note": "Reported retail price for both on one disk.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        2
+      ]
+    },
+    {
+      "item": "The Music System",
+      "price": "$39.95",
+      "note": "Suggested retail, standard.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        2
+      ]
+    },
+    {
+      "item": "The Music System Advanced",
+      "price": "$79.95",
+      "note": "Suggested retail, advanced.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        2
+      ]
+    },
+    {
+      "item": "Psi-5 Trading Co.",
+      "price": "$35.00",
+      "note": "Price in CGW review box.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        1
+      ]
+    }
+  ],
+  "briefs": [
+    {
+      "headline": "C and the 68000",
+      "summary": "July COMPUTE! argued C offered a useful balance of portability and machine-level control for 68000 developers; it did not suggest programs would automatically run unchanged across systems.",
+      "confidence": "same-month",
+      "sourceRefs": [
+        5
+      ]
+    }
+  ],
+  "musicChart": [
+    {
+      "rank": 1,
+      "title": "Secret Separation",
+      "artist": "The Fixx",
+      "chart": "Billboard rock chart (currently labeled Mainstream Rock Airplay)",
+      "chartDate": "1986-07-05",
+      "sourceUrls": [
+        "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-07-05/"
+      ],
+      "confidence": "exact-date",
+      "sourceRefs": [
+        6
+      ]
+    },
+    {
+      "rank": 2,
+      "title": "Touch And Go",
+      "artist": "Emerson, Lake & Powell",
+      "chart": "Billboard rock chart (currently labeled Mainstream Rock Airplay)",
+      "chartDate": "1986-07-05",
+      "sourceUrls": [
+        "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-07-05/"
+      ],
+      "confidence": "exact-date",
+      "sourceRefs": [
+        6
+      ]
+    },
+    {
+      "rank": 3,
+      "title": "Invisible Touch",
+      "artist": "Genesis",
+      "chart": "Billboard rock chart (currently labeled Mainstream Rock Airplay)",
+      "chartDate": "1986-07-05",
+      "sourceUrls": [
+        "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-07-05/"
+      ],
+      "confidence": "exact-date",
+      "sourceRefs": [
+        6
+      ]
+    },
+    {
+      "rank": 4,
+      "title": "Higher Love",
+      "artist": "Steve Winwood",
+      "chart": "Billboard rock chart (currently labeled Mainstream Rock Airplay)",
+      "chartDate": "1986-07-05",
+      "sourceUrls": [
+        "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-07-05/"
+      ],
+      "confidence": "exact-date",
+      "sourceRefs": [
+        6
+      ]
+    },
+    {
+      "rank": 5,
+      "title": "Sledgehammer",
+      "artist": "Peter Gabriel",
+      "chart": "Billboard rock chart (currently labeled Mainstream Rock Airplay)",
+      "chartDate": "1986-07-05",
+      "sourceUrls": [
+        "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-07-05/"
+      ],
+      "confidence": "exact-date",
+      "sourceRefs": [
+        6
+      ]
+    }
+  ],
+  "periodAd": {
+    "headline": "Firebird’s $19.95 double feature",
+    "summary": "July COMPUTE! reports a two-game Commodore 64/128 disk at $19.95.",
+    "tagline": "Gerry The Germ / Microcosm",
+    "sourceRefs": [
+      2
+    ]
+  },
+  "market": {
+    "headline": "Mastertronic and Americana fill the first eight places",
+    "summary": "Five of the first eight Atari titles in the July 3 table are from Mastertronic; three are on US Gold’s Americana label.",
+    "confidence": "exact-date",
+    "sourceRefs": [
+      0
+    ]
+  },
+  "worldAnchor": {
+    "headline": "Statue of Liberty torch relit for centennial",
+    "summary": "President Ronald Reagan delivered remarks at the torch-lighting ceremony in New York on July 3, 1986.",
+    "confidence": "exact-date",
+    "sourceRefs": [
+      8
+    ]
+  },
+  "bbsNote": {
+    "headline": "Dungeon parties and software exchanges on dial-up",
+    "summary": "Two period magazines document the social uses of dial-up: multiplayer dungeon parties and a poll of software shared among telecomputing enthusiasts.",
+    "posts": [
+      {
+        "topic": "Island of Kesmai",
+        "platform": "CompuServe",
+        "text": "CGW describes parties making scheduled dungeon trips and points readers to the Island of Kesmai message board in the Multi-Player Games Forum."
+      },
+      {
+        "topic": "Public-domain software survey",
+        "platform": "CompuServe, The Source and Delphi",
+        "text": "The July COMPUTE! report says its informal April poll used these three services; Levitan notes many favorites were terminal programs, likely reflecting who answered."
+      }
+    ],
+    "sourceRefs": [
+      1,
+      4
+    ]
+  },
+  "curiosity": {
+    "headline": "One floppy, two very different infestations",
+    "summary": "Firebird put a trip through the human body and a fight against mutant insects on one $19.95 Commodore flippy disk.",
+    "detail": "Both games could use a joystick or keyboard; COMPUTE! reported the double feature on p. 117.",
+    "sourceRefs": [
+      2
+    ]
+  },
+  "accuracyLedger": {
+    "items": [
+      "July 3 is the chart publication date, not the close of the sales period.",
+      "Firebird and Hex War appear in the July issue of COMPUTE!; exact days were not established.",
+      "Island of Kesmai is period coverage, not a launch this week.",
+      "Billboard chart dated July 5; film rankings use the July 4–6 domestic weekend."
+    ]
+  }
+}

@@ -6,7 +6,14 @@
     <atom:link href="https://jez237.com/computer-chronicle/feed.xml" rel="self" type="application/rss+xml"/>
     <description>A weekly early-1980s computer newspaper rebuilt from the historical record — games, software, hardware, prices, charts, and culture, one week at a time.</description>
     <language>en-us</language>
-    <lastBuildDate>Wed, 30 Dec 2026 12:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Fri, 01 Jan 2027 12:00:00 GMT</lastBuildDate>
+    <item>
+      <title>Week of June 30–July 6, 1986 — Mastertronic takes four of the top five places on the British Atari chart</title>
+      <link>https://jez237.com/computer-chronicle/?date=1986-06-30</link>
+      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1986-06-30</guid>
+      <pubDate>Fri, 01 Jan 2027 12:00:00 GMT</pubDate>
+      <description>Kikstart leads a four-game sweep in the Gallup figures printed July 3. Mastertronic owns the top of the Atari table in the July 3 Popular Computing Weekly. Kikstart leads the Gallup ranking, followed by The Last V8, Vegas Jackpot and Action Biker. One Man and His Droid gives the publisher another entry just outside the top five, at No. 6. Also this week: Firebird puts two Commodore games on one $19.95 disk · CompuServe dungeon brings up to fifty players together · COMPUTE! adapts Hex War for six computer families.</description>
+    </item>
     <item>
       <title>Week of June 23–29, 1986 — Electronic Arts puts strategy and arcade puzzlers on the same June slate</title>
       <link>https://jez237.com/computer-chronicle/?date=1986-06-23</link>
@@ -139,13 +146,6 @@
       <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1986-02-17</guid>
       <pubDate>Thu, 10 Dec 2026 12:00:00 GMT</pubDate>
       <description>A new Japanese adventure and a rewritable disk peripheral put persistent exploration at the heart of console play. Nintendo brings a new adventure to Japanese living rooms on February 21. The Legend of Zelda arrives alongside the Family Computer Disk System, pairing an overhead world of exploration and puzzles with a rewritable disk format. This is the Japanese launch, not an American cartridge release. Also this week: Sinclair explores discs and CP/M beyond the Spectrum 128 · Commodore balances losses against a £199.99 C64 package · Amstrad communications kit reaches beyond the terminal.</description>
-    </item>
-    <item>
-      <title>Week of February 10-16, 1986 — Sinclair brings the 128K Spectrum home to Britain</title>
-      <link>https://jez237.com/computer-chronicle/?date=1986-02-10</link>
-      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1986-02-10</guid>
-      <pubDate>Wed, 09 Dec 2026 12:00:00 GMT</pubDate>
-      <description>London presentation puts more memory, three-channel sound and a new BASIC in the familiar games-computer family. Sinclair presented the Spectrum 128 in London on February 13, bringing Britain a new version of a machine already sold in Spain. The British launch price is £179.95. This is a regional introduction, not the computer’s first appearance anywhere in the world. Also this week: Carmen Sandiego turns the family Apple into a geography detective bureau · Galactic empires demand diplomacy as well as warships · The Atari ST learns to work the overnight phone shift.</description>
     </item>
   </channel>
 </rss>

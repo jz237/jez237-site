@@ -2,6 +2,22 @@
   "mode": "weekly-1982",
   "issues": [
     {
+      "currentDate": "2027-01-01",
+      "historicDate": "1986-06-30",
+      "displayDate": "Week of June 30–July 6, 1986",
+      "edition": "Issue 205 - Weekly 1986 Computer & Culture Chronicle",
+      "morningLine": "Mastertronic leads the British Atari chart, Firebird fits two games on one disk, and CompuServe’s dungeon has room for fifty.",
+      "leadHeadline": "Mastertronic takes four of the top five places on the British Atari chart",
+      "storyHeadlines": [
+        "Firebird puts two Commodore games on one $19.95 disk",
+        "CompuServe dungeon brings up to fifty players together",
+        "COMPUTE! adapts Hex War for six computer families"
+      ],
+      "hero": "media/computer-chronicle-gpt-image-2-week-1986-06-30.jpg",
+      "thumb": "media/thumbs/1986-06-30.webp",
+      "milestone": false
+    },
+    {
       "currentDate": "2026-12-30",
       "historicDate": "1986-06-23",
       "displayDate": "Week of June 23–29, 1986",
