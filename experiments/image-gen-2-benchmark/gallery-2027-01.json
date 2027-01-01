@@ -19,6 +19,25 @@
     }
   },
   {
+    "id": "2027-01-01-lost-prog-album-lost-prog-album-the-vellum-tribunal-the-que",
+    "title": "Lost Prog Album: The Vellum Tribunal — The Queue Eats Its Tail",
+    "tests": "; archive_slot=2027-01-01T12:20; concept=elongated-clerks-queue-ticket-window-coat-hem; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: The Vellum Tribunal — The Queue Eats Its Tail; cover_artist_style: Gerald Scarfe",
+    "prompt": "One square editorial photograph of the original 12-inch sleeve for a fictional 1976 Belgian theatrical avant-prog album. The sleeve lies slightly askew, shot nearly overhead on a scarlet record-shop counter. A glimpse of brown wrapping paper at left and plain cream inner sleeve at right frame the object without competing; the sleeve fills 88 percent of the image. Show matte yellowed board, a short center seam split, fine ink rub along the bottom, modest partial ring wear, and the thin cast shadow underneath. The printed illustration is a savage theatrical caricature in scratchy black dip pen and dirty watercolor on warm off-white paper. A queue of invented clerks with impossibly elongated elbows, necks and trouser legs curls into a near-circle, seen from above; the first clerk bows at a tiny ticket window built into the last clerk's enormous coat hem. The angular knees and snapping coattails form hooks; each face is distinct and expressive, none based on a real person. The mood is absurd officious despair, no violence. Use thin nervous crosshatching, slashing dry-brush shadows, bruised violet washes under the queue and one sickly mustard pool beneath the ticket window. Keep the center raw warm paper for contrast. No ornamental frame, polished digital gradients, existing album artwork, or real logos. Across the upper left, tall compressed hand lettering reads exactly \"THE VELLUM TRIBUNAL\"; broken black capitals at lower right read exactly \"THE QUEUE EATS ITS TAIL\". A small boxed fictional imprint at lower left reads \"HINGE SPOOL\" over \"HS 076\". No other readable text. Rich analog ink, washed pigment, lightly abraded offset printing, believable paper fibers. Finished collectible record sleeve, not a screen or prompt mockup.",
+    "image": "images/2027-01-01-lost-prog-album-lost-prog-album-the-vellum-tribunal-the-que.jpg",
+    "thumb": "thumbs/2027-01-01-lost-prog-album-lost-prog-album-the-vellum-tribunal-the-que.webp",
+    "color": "#ba977e",
+    "date": "2027-01-01",
+    "batch": "Daily Prompt",
+    "slot": "lost-prog-album",
+    "model": "openai/gpt-image-2.6-flare",
+    "size": "1254x1254",
+    "dedup": {
+      "conceptKey": "elongated-clerks-queue-ticket-window-coat-hem",
+      "imageSha256": "1b2dc728642cdedffbb96549b4f986111cd6f627882a0ccd63dd8eda09077b8f",
+      "imageDHash": "197cc606066e486d"
+    }
+  },
+  {
     "id": "2027-01-01-factual-infographic-factual-infographic-the-feline-urine-pa",
     "title": "Factual infographic: The Feline Urine Pathway",
     "tests": "factual_subtype: cat-infographic; cat_category: inside-the-cat; ; archive_slot=2027-01-01T08:20; concept=feline-kidneys-ureters-bladder-urine-route; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
