@@ -4,7 +4,7 @@
 import * as THREE from '../../vendor/three.module.min.js';
 import { clamp, lerp, smooth, rng } from '../core/noise.js';
 import { SUNS } from './finale-land.js';
-import { FULLVERT } from '../render/glsl.js';
+import { FULLVERT, flat } from '../render/glsl.js';
 import { Form, V3, place } from '../world/landmarks/firstbell-far-kit.js';
 const TAU = Math.PI * 2, A = V3(), HEAD = 'uniform float uGt,uGk; uniform vec4 uGa,uGm[7];float glum(vec3 c){return dot(c,vec3(.3,.58,.12));}\n';
 const VEG = 'float veg=smoothstep(.35,.6,sss)*(1.-M),n=vnoise(P*.9),fine=vnoise(P*4.),lu=glum(al);bool leaf=R>.965;';
@@ -60,7 +60,7 @@ function carriage() {
 export function createMornings(G) {
   const gfx = G.gfx, calm = () => !!G.save.settings.reducedFlash, still = matchMedia('(prefers-reduced-motion: reduce)'); let id = null, S = null, own = null, W = null;
   const ground = (x, z) => S.land.at(x, z);
-  function variant(m, src, U) { return new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: FULLVERT, fragmentShader: src, uniforms: { ...m.uniforms, ...U }, depthTest: false, depthWrite: false, blending: THREE.NoBlending }); }
+  function variant(m, src, U) { return new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: FULLVERT, fragmentShader: flat(src), uniforms: { ...m.uniforms, ...U }, depthTest: false, depthWrite: false, blending: THREE.NoBlending }); }
   function paint(src, Q, light) {
     let s = put(src, 'vec3 air(vec3 d){', HEAD + 'vec3 air0(vec3 d){'); s = put(s, 'float ridge(vec2 a', `vec3 air(vec3 d){vec3 k=air0(d);float up=max(d.y,0.),h=length(d.xz)+1e-4,to=.5+.5*dot(d.xz,uSun.xz)/h/max(length(uSun.xz),.1),near=to*to;${Q.AIR || ''}return k;}\nfloat ridge(vec2 a`); s = put(s, 'vec3 sky(vec3 d){', 'vec3 sky0(vec3 d){');
     s = put(s, light ? 'vec3 wpos(vec2 uv' : 'void main(){', `vec3 sky(vec3 d){vec3 k=sky0(d);float sd=max(dot(d,uSun),0.);vec2 a=d.xz/max(length(d.xz),1e-3);${light ? Q.SKY || '' : ''}return k;}\n${light ? `void dress(inout vec3 al,inout float R,inout float M,inout float sss,inout vec3 N,vec3 P,inout vec3 gl){if(distance(P,uShip.xyz)<3.4)return;${Q.DRESS}}\nvec3 wpos(vec2 uv` : 'void main(){'}`);

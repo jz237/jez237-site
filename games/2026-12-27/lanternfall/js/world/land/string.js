@@ -78,6 +78,7 @@ export default {
   box: [-HALF, -80, -HALF, HALF, 104, HALF], column, shape,
   rim: body, // what rough() wants to know of a column: asked once for each
   rough: (x, y, z, b = body(x, z)) => { return b > -14 || z < -120 && Math.abs(x) < 62 || x > 60 && z > 130 && x < 130 || x > 165 && x < 240 ? 0 : x < -150 && x > -325 ? Math.hypot(x + 212, z - 110) < 46 && y > -21 ? 0 : .55 * M.smooth(-14, -30, b) : 0; },
+  ready: () => { body(0, 0); bridge2(0, 0); scroll2(-300, 0); }, // tables that are made when first asked for: asked for while the hollow loads
   // The last 26 metres, and the bottom, belong to the seam with the far ground
   core: (x, y, z, bare) => { const hem = Math.min(HALF - Math.abs(x), HALF - Math.abs(z)) - 26, base = Math.min(hem, y - DEEP); if (base < 0) return base; const c = column(x, z); if (bare) c.hill = -1; if (c.b > -1 && c.b < 8 && patch(x, y, z) < .8 && x < -60 && z > 230) return base; return Math.min(base, Math.max(named(c, x, y, z), cuts(x, y, z, c.b)) + (x > 60 && x < 130 && z > 140 && y > 2 ? .3 /* the page is thin */ : 1.2)); },
   fine: (x, z) => body(x, z) > -10 || z < -120 && Math.abs(x) < 64 || x > 160 && x < 240 && z < 210

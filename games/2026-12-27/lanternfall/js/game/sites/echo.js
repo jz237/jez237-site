@@ -36,7 +36,7 @@ export function createEcho(G, D, c, i, { rnd, threat }) {
   function answer(B) {
     const same = B === last; if (same && G.time - lastT < .6) { lastT = G.time; return; } if (last && !same && G.time - lastT < .12) return; lastT = G.time;
     if (state === 'hush') { again('sing', .5); return; } if (state !== 'hear') { if (!same) { B.lit = Math.max(B.lit, .25); last = B; } return; }
-    if (B.b === seq[k]) { last = B; k++; t = 0; ring(B, 1, true); G.weapons.pop?.(B.mid, B.color, 3 + B.size, 1); c.charge = (stage + k / seq.length) / 3; D.addScore(40, B.mid); if (k >= seq.length) { state = 'sweet'; t = 0; misses = 0; stage++; } return; }
+    if (B.b === seq[k]) { last = B; k++; t = 0; ring(B, 1, true); G.weapons.pop?.(B.mid, B.color, 3 + B.size, 1); c.charge = (stage + k / seq.length) / 3; D.addScore(40, B.mid, undefined, 'note'); if (k >= seq.length) { state = 'sweet'; t = 0; misses = 0; stage++; } return; }
     if (same) return; // still ringing from the last shot
     // A wrong note comes straight back at you
     last = B; misses++; fails++; B.wrong = 1; B.lit = .6; G.audio.play('echo-wrong', { pos: B.mid }); G.audio.play('echo-right', { pos: B.mid, rate: B.note * .94, gain: .5 }); V.copy(P.pos).addScaledVector(P.fwd, 1.5); V.y -= .6; G.fx.arc(B.mid, V, BAD, .16, .35); G.fx.sparks(B.mid, UP, 18, { color: BAD, speed: 12, spread: 1.6, life: .6 }); P.light = Math.max(0, P.light - 10); P.shake(.22); G.gfx.shock(B.mid, 14, .03, .4); again('sour', 0);
@@ -65,8 +65,11 @@ export function createEcho(G, D, c, i, { rnd, threat }) {
     // A phrase already given back goes on to the next by itself
     retry() { if (c.state === 'asleep' && state !== 'sweet') { state = 'hush'; t = 0; k = 0; at = 0; last = null; hits.length = 0; } },
     dispose() { unhook(); K.drop(S); },
-    bot() { if (c.state !== 'asleep') return null; const foe = K.foe(50); if (state === 'hush') return { goal: stand, peace: !foe }; return { goal: stand, target: state === 'hear' && G.time - lastT > .3 ? bells[seq[k]]?.target : null, first: !foe, peace: !foe && (state !== 'hear' || G.time - lastT <= .3), hold: true }; }
+    bot() { if (c.state !== 'asleep') return null; const foe = K.foe(50); if (state === 'hush') return { goal: stand, peace: !foe }; const B = bells[seq[k]], at = B ? post(B) : stand, now = state === 'hear' && G.time - lastT > .3 && (at.distanceTo(P.pos) < 2.5 || open(P.pos, B)); return { goal: at, target: now ? B?.target : null, first: !foe, peace: !foe && !now, hold: true, fine: true }; }
   };
+  // The autopilot shoots only where no other bell hangs before the one it means, and moves a little aside if from the best place one does
+  function open(from, B) { if (!B) return true; V.subVectors(B.mid, from); const L = V.length(); V.divideScalar(L || 1); return bells.every(o => { if (o === B) return true; const u = N.subVectors(o.mid, from).dot(V); return u < 0 || u > L + 1 || W.copy(from).addScaledVector(V, u).distanceTo(o.mid) > o.target.radius + .45; }) && G.world.clear(from, B.mid, .3, true); }
+  function post(B) { if (B.post) return B.post; if (open(stand, B)) return B.post = stand; const p = new THREE.Vector3(); for (const r of [3, 5, 8, 11]) for (let j = 0; j < 12; j++) { const a = j / 12 * 6.283; p.copy(stand).add(V.set(Math.cos(a) * r, (j % 3 - 1) * r * .5, Math.sin(a) * r)); if (G.world.sd(p.x, p.y, p.z) > 2.6 && G.world.clear(stand, p, 1.6, true) && open(p, B)) return B.post = p; } return B.post = stand; }
   function unhook() { for (const B of bells) { B.target.alive = false; const n = G.targets.indexOf(B.target); if (n >= 0) G.targets.splice(n, 1); } }
   function draw(dt, all) {
     const hot = state === 'hear' && c.state === 'asleep', kk = G.weapons.kit; let top = 0; for (const B of bells) top = Math.max(top, B.lit); quiet = damp(quiet, state === 'sing' ? .55 + .45 * top : top * .8, 10, dt); for (const B of bells) {

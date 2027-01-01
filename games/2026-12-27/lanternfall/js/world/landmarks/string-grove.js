@@ -49,12 +49,12 @@ vH=pos.y;`;
 const LOOK = /* glsl */`
 vec3 up=vec3(0.,1.,0.),wd=vec3(${WIND.slice(1, -1).replace(',', ',0.,')});float tone=h11(vSeed*77.);
 if(vK.x>.5&&vK.x<1.5){
- vec4 b=texture(tBough,vUv);
+ vec4 b=texture(tBough,vUv);float cut=.5;
 #ifdef NEAR
  {vec2 q=vUv*vec2(150.,330.);float big=smoothstep(.45,.12,fwidth(q.x)+fwidth(q.y)); /* right before the eye the needles come one by one */ if(big>0.){float e=vnoise(vec3(q.x+abs(fract(vUv.y*2.)-.5)*90.,q.y*.55,3.))-.5;b.a+=e*1.1*big*step(.2,b.a);b.r=sat(b.r+e*.9*big);}
- if(vDepth<3.3&&fract(52.9829189*fract(dot(gl_FragCoord.xy+fract(uTime*7.13)*vec2(47.,17.),vec2(.06711056,.00583715))))>smoothstep(2.,3.3,vDepth))discard; /* it does not blind the one who flies through it */}
+ cut=.5+.62*smoothstep(4.2,2.7,vDepth);b.a=min(b.a,1.); /* the last metre and a half before the glass its needles draw in, and from three metres on it is not there: it does not blind the one who flies through it */}
 #endif
- float a=(b.a-.5)/max(fwidth(b.a)*1.2,.02)+.5;if(a<.5)discard;
+ float a=(b.a-cut)/max(fwidth(b.a)*1.2,.02)+.5;if(a<.5)discard;
  // how deep inside the crown this lies: by the trunk it is nearly night
  float deep=smoothstep(.05,.62,vK.y),y=b.g*(.35+.65*vK.y);
  vec3 old=mix(vec3(.018,.044,.030),vec3(.030,.068,.042),tone),mid=mix(vec3(.050,.092,.046),vec3(.072,.106,.042),tone),tip=mix(vec3(.185,.270,.090),vec3(.250,.290,.095),tone);

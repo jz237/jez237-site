@@ -97,7 +97,7 @@ export const MINDS = {
   }
 };
 export const systems = [{
-  load(C) { C.purse = begin(C); },
+  load(C) { C.purse = begin(C); if (C.G.level?.land) marks(C.G); /* made now, so that its shader is ready with the others */ },
   clear(C) { C.purse?.tone?.stop?.(.1); C.purse = null; if (C.G.shadows?.on) marks(C.G).clear(); },
   update(C, dt) {
     const G = C.G; if (!G.shadows?.on) { if (C.drawn) { C.drawn = false; marks(G).clear(); } return; } /* the marks are made where there is a sun, and nowhere else */ C.drawn = true; const K = marks(G); const S0 = C.purse ||= begin(C); let red = 0, near = null; tied(C, S0.tie); S0.wait = Math.max(0, S0.wait - dt); if ((S0.barT -= dt) <= 0) { S0.barT = .2; S0.bar = barred(C); } if (dt > 0) meet(C, dt);

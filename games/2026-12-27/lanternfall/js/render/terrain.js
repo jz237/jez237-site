@@ -34,9 +34,11 @@ vec4 mat(vec2 u){float w=fb(u,4.,5);
  if(uKind<10.5){vec2 q=u+vec2(n2(u*6.,6.),n2(u*6.+3.,6.))*.07;vec4 a=cel(q,4.);float k=n2(u*9.,9.);float t=.018+.05*k*k;float g=smoothstep(t,t*.55,a.x);float b2=cel(q+.27,9.).x;g=max(g,smoothstep(.030,.012,b2)*smoothstep(.55,.62,n2(u*4.+9.,4.)));vec4 fl=cel(u,40.);g=max(g,smoothstep(.20,.12,length(fl.zw))*step(.93,fl.y));vec2 d=normalize(vec2(h11(a.y*91.),h11(a.y*37.))-.5+1e-3);float h=.4+dot(a.zw,d)*.18+g*.16+fb(u,10.,3)*.06;return vec4(h,g,.7+.3*g,mix(.07+.1*a.y,.20,g));}
  vec4 v=cel(u+w*.03,9.);float h=dot(v.zw,v.zw)*.42+rg(u+w*.05,5.,3)*.35+fb(u,22.,3)*.12;return vec4(h,.35+w*.6,.7+.3*smoothstep(0.,.08,v.x),.18+.22*w);}
 void main(){vec2 u=vUv;float e=1./uSize;vec4 m=mat(fract(u));float hx=mat(fract(u+vec2(e,0))).x-m.x,hy=mat(fract(u+vec2(0,e))).x-m.x;vec2 n=clamp(-vec2(hx,hy)*uSize*.055,-1.,1.);o0=vec4(sat(m.x),sat(m.y),sat(m.z),vein(fract(u),sat(m.x)));o1=vec4(n*.5+.5,sat(m.w),1.);}`;
-export function bakeMaterials(renderer, size) {
+// The ground at a slant: eight looks along it are seen on high, four are enough where the picture is coarser
+export const reachOf = quality => quality === 'low' || quality === 'medium' ? 4 : 8;
+export function bakeMaterials(renderer, size, reach = 8) {
   const rt = new THREE.WebGLArrayRenderTarget(size, size, MATS.length, { count: 2, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, type: THREE.UnsignedByteType });
-  for (const t of rt.textures) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.wrapR = THREE.ClampToEdgeWrapping; t.anisotropy = Math.max(1, Math.min(8, renderer.capabilities.getMaxAnisotropy())); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; }
+  for (const t of rt.textures) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.wrapR = THREE.ClampToEdgeWrapping; t.anisotropy = Math.max(1, Math.min(reach, renderer.capabilities.getMaxAnisotropy())); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; }
   const mat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: FULLVERT, fragmentShader: BAKE, uniforms: { uKind: { value: 0 }, uSize: { value: size } }, depthTest: false, depthWrite: false });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); const m = new THREE.Mesh(g, mat); m.frustumCulled = false; const s = new THREE.Scene(); s.add(m); const cam = new THREE.Camera();
   for (let i = 0; i < MATS.length; i++) { mat.uniforms.uKind.value = i; renderer.setRenderTarget(rt, i); renderer.render(s, cam); } renderer.setRenderTarget(null); mat.dispose(); g.dispose(); return rt;
@@ -67,8 +69,8 @@ void roomIn(vec3 p){zKinds=uKinds;zRockA=uRockA;zRockB=uRockB;zRockC=uRockC;zCut
 #define uVein zVein
 #endif
 void tri(vec3 p,vec3 n,vec3 w,float k,float sc,out vec4 A,out vec3 N,out float R){
- p*=sc; vec4 ax=texture(tMatA,vec3(p.zy,k)),ay=texture(tMatA,vec3(p.xz,k)),az=texture(tMatA,vec3(p.xy,k)); vec4 bx=texture(tMatB,vec3(p.zy,k)),by=texture(tMatB,vec3(p.xz,k)),bz=texture(tMatB,vec3(p.xy,k));
- vec3 q=w*(vec3(ax.r,ay.r,az.r)+.25); q=pow(q,vec3(2.)); q/=q.x+q.y+q.z+1e-5; A=ax*q.x+ay*q.y+az*q.z; vec2 tx=bx.xy*2.-1.,ty=by.xy*2.-1.,tz=bz.xy*2.-1.;
+ p*=sc; vec4 ax=vec4(0.),ay=ax,az=ax,bx=ax,by=ax,bz=ax; vec3 on=step(.02,w); if(on.x>0.){ax=texture(tMatA,vec3(p.zy,k));bx=texture(tMatB,vec3(p.zy,k));} if(on.y>0.){ay=texture(tMatA,vec3(p.xz,k));by=texture(tMatB,vec3(p.xz,k));} if(on.z>0.){az=texture(tMatA,vec3(p.xy,k));bz=texture(tMatB,vec3(p.xy,k));}
+ vec3 q=w*on*(vec3(ax.r,ay.r,az.r)+.25); q=pow(q,vec3(2.)); q/=q.x+q.y+q.z+1e-5; A=ax*q.x+ay*q.y+az*q.z; vec2 tx=bx.xy*2.-1.,ty=by.xy*2.-1.,tz=bz.xy*2.-1.;
  N=vec3(0.,tx.y,tx.x)*q.x+vec3(ty.x,0.,ty.y)*q.y+vec3(tz.x,tz.y,0.)*q.z; R=dot(vec3(bx.z,by.z,bz.z),q); }
 // Tiny mirrors set in the rock that wink as you move. Cells live in world space, so they stay put.
 float glint(vec3 p,vec3 n,vec3 V,float k,float dens){vec3 q=p*k,i=floor(q),f=fract(q)-.5;vec3 r=h33(i);if(r.x>dens)return 0.;vec3 o=(h33(i+7.7)-.5)*.6;float d=length(f-o);vec3 m=normalize(n*.9+(h33(i+3.1)-.5)*1.5);return smoothstep(.30,.0,d)*pow(sat(dot(m,V)),70.)*(.4+r.y);}`,
@@ -81,8 +83,7 @@ vec3 w=pow(abs(n),vec3(5.)); w/=w.x+w.y+w.z; float big=vfbm(p*.045),mid=vnoise(p
 vec4 A,A2,M; vec3 N,N2,MN; float R,R2,MR; float grown=smoothstep(.66,.90,vNew); /* told apart at the corners: a blast hole's edge also passes through the middle value */ float cut=smoothstep(.15,.6,vDat.y)*(1.-grown);
 tri(p,n,w,uKinds.x,.021,M,MN,MR); // the same rock at the scale of a room: great slabs and stains
 float up=smoothstep(.35,.85,n.y+(big-.5)*.8+(M.r-.5)*.4);
-tri(p,n,w,uKinds.x,.085,A,N,R); tri(p,n,w,uKinds.y,.13,A2,N2,R2); float m=smoothstep(-.10,.14,(A2.r-A.r)*.8+(up*1.5-.80)+(big-.47)*1.6+(mid-.5)*.4);
-A=mix(A,A2,m);N=mix(N,N2,m);R=mix(R,R2,m); float far=smoothstep(60.,10.,vDepth);
+tri(p,n,w,uKinds.x,.085,A,N,R); float m0=(up*1.5-.80)+(big-.47)*1.6+(mid-.5)*.4,m=0.;if(m0+(1.-A.r)*.8>-.10){tri(p,n,w,uKinds.y,.13,A2,N2,R2);m=smoothstep(-.10,.14,(A2.r-A.r)*.8+m0);A=mix(A,A2,m);N=mix(N,N2,m);R=mix(R,R2,m);} float far=smoothstep(60.,10.,vDepth);
 if(cut>.01){tri(p,n,w,uKinds.z,.17,A2,N2,R2);float c=smoothstep(.3,.7,cut+(A2.r-.5)*.5);A=mix(A,A2,c);N=mix(N,N2,c);R=mix(R,R2,c);cut=c;}
 s.normal=normalize(n+N*(.9+1.0*far)+MN*1.15);
 // colour: two rock tones, then a third that stains it in broad bands, then grime in the closed corners

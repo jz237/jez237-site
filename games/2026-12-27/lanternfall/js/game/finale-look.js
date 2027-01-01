@@ -1,7 +1,7 @@
 // How the morning looks: the sky, the light, the mist, and the matter of everything that grows and stands in the valley. The picture goes through the same chain as every hollow
 // (G-buffer, light, haze, temporal resolve, bloom, grade); only the four passes that think there is rock all round are swapped for ones that know a sun.
 import * as THREE from '../../vendor/three.module.min.js';
-import { COMMON, VOLUME, LIGHTS, FULLVERT } from '../render/glsl.js';
+import { COMMON, VOLUME, LIGHTS, FULLVERT, flat } from '../render/glsl.js';
 import { TAA, FINAL } from '../render/passes.js';
 const IN = 'in vec2 vUv; layout(location=0) out vec4 o0;\n';
 export const LAND = /* glsl */`
@@ -65,9 +65,9 @@ void main(){float dist=texture(tG2,vUv).a;vec4 h=uInvVP*vec4(vUv*2.-1.,.5,1.);ve
  o0=vec4(min(sane(S),vec3(40.)),sane(T));}`;
 const GI = COMMON + IN + 'uniform vec3 uSoft;void main(){o0=vec4(uSoft,1.);}';
 export function passes(gfx, U) { // U: the morning's own numbers
-  const pass = fs => { const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: FULLVERT, fragmentShader: fs, uniforms: { ...gfx.U, ...U }, depthTest: false, depthWrite: false, blending: THREE.NoBlending }); return m; }; 
+  const pass = fs => { const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: FULLVERT, fragmentShader: flat(fs), uniforms: { ...gfx.U, ...U }, depthTest: false, depthWrite: false, blending: THREE.NoBlending }); return m; }; 
   // The two passes that ask where each point was a moment ago learn that the ship travels with the eye; and daylight gets a clearer, richer print
-  const again = (m, src) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: FULLVERT, fragmentShader: src, uniforms: { ...m.uniforms, uShip: U.uShip, uMove: U.uMove }, depthTest: false, depthWrite: false, blending: THREE.NoBlending }), carry = (s, name) => s.replace(`vec4 ${name}=uPrevVPn*vec4(h.xyz/h.w,1.);`, `vec3 wp=h.xyz/h.w;if(length(wp-uShip.xyz)<3.3)wp-=uMove;vec4 ${name}=uPrevVPn*vec4(wp,1.);`).replace('void main(){', 'uniform vec4 uShip;uniform vec3 uMove;void main(){');
+  const again = (m, src) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: FULLVERT, fragmentShader: flat(src), uniforms: { ...m.uniforms, uShip: U.uShip, uMove: U.uMove }, depthTest: false, depthWrite: false, blending: THREE.NoBlending }), carry = (s, name) => s.replace(`vec4 ${name}=uPrevVPn*vec4(h.xyz/h.w,1.);`, `vec3 wp=h.xyz/h.w;if(length(wp-uShip.xyz)<3.3)wp-=uMove;vec4 ${name}=uPrevVPn*vec4(wp,1.);`).replace('void main(){', 'uniform vec4 uShip;uniform vec3 uMove;void main(){');
   return { light: pass(LIGHT), vol: pass(VOL), gi: pass(GI), taa: again(gfx.P.taa, carry(TAA, 'q')), final: again(gfx.P.final, carry(FINAL, 'p').replace('1.38);c=l+(c-l)*1.38', '1.30);c=l+(c-l)*1.62').replace('c*=1.-rr*.85', 'c*=1.-rr*.45').replace('*uBlur;float l', '*uBlur*.5;float l').replace('c=tone(c);', 'c=tone(c);c=mix(c,c*c*(3.-2.*c),.22);')) };
 }
 export const GLSL_U = 'uniform sampler2D tLand,tShade; uniform vec4 uLand,uSw; uniform vec3 uSun,uSunC; uniform float uDay;';

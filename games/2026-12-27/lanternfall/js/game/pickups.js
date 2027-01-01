@@ -45,7 +45,7 @@ const KIND = {
 const WEAPON_TINT = { pulse: col(.42, .84, 1), prism: col(.70, .86, 1), auger: col(1, .58, .22), arc: col(.42, .50, 1), darts: col(.46, 1, .88), nova: col(1, .50, .16), singularity: col(.66, .34, 1) }, HEAVY = { dart: { darts: 3, seedstone: 2, couplet: 1, silhouette: 1 }, nova: { nova: 1, singularity: 1, vesper: 1, seedstone: 3, stillwater: 1, couplet: 2, kinsong: 1, silhouette: 2 } } /* the Handful fills itself */, WISP = [col(1, .84, .56), col(.72, .92, 1), col(1, .74, .80), col(.80, 1, .78), col(.90, .80, 1)];
 
 export function createPickups(G) {
-  const gfx = G.gfx, P = G.player, list = [], home = [], models = {}, CAP = { light: 48, hull: 24, dart: 24, nova: 12, core: 8, gimbal: 24, shard: 130 }; for (const k in MODEL) models[k] = new Models(G, MODEL[k](), CAP[k] || 3); const pools = Object.values(models), order = [];
+  const gfx = G.gfx, P = G.player, list = [], home = [], models = {}, CAP = { light: 48, hull: 24, dart: 24, nova: 12, core: 8, gimbal: 24, shard: 130 }; for (const k in MODEL) models[k] = new Models(G, MODEL[k](), CAP[k] || 3); const pools = Object.values(models), order = []; for (const m of pools) m.least = 5;
   const K = { list, home, get wisps() { return home.length; } }; let shardTint = col(.5, .9, 1);
   // kind: light hull dart nova well-core wisp shard weapon:<id> temper:<id>
   K.drop = (kind, pos, vel) => {

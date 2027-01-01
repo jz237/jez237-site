@@ -2,12 +2,13 @@
 // lights, the bounce. A hollow without `land` compiles, binds and runs none of it. Everything here works in the caves of the same map as well: the light volume says there that neither sun nor sky comes in.
 // One truth: whatever stands before the sun is in sunK() here and in G.open.sunAt() (game/open.js), with the same numbers. Change one and you change the other.
 import * as THREE from '../../vendor/three.module.min.js';
-import { COMMON, VOLUME, LIGHTS, FULLVERT } from './glsl.js'; import * as PASS from './passes.js'; import { FAR, FN } from '../world/land.js';
+import { COMMON, VOLUME, LIGHTS, FULLVERT, flat } from './glsl.js'; import * as PASS from './passes.js'; import { FAR, FN } from '../world/land.js';
 import { AIR, SKY, paintSky } from './outdoors-sky.js';
 export { AIR, SKY };
 const u = v => ({ value: v }), v3 = (a = [0, 0, 0]) => new THREE.Vector3(...a), V4 = () => new THREE.Vector4(), many = n => Array.from({ length: n }, V4);
+const need = (s, a, b) => { if (!s.includes(a)) throw new Error('outdoors: the pass has changed, not found: ' + a.slice(0, 60)); return s.replace(a, () => b); };
 // Past its sides the distance volume is continued by the height of the far ground, above its top by what stands highest in it (the same line as OpenField.sample)
-const OPEN = VOLUME.replace('float sdf(vec3 p){return texture(tSdf,((p-uVolO)/uVox+.5)/uVolN).r;}', /* glsl */`
+const OPEN = need(VOLUME, 'float sdf(vec3 p){return textureLod(tSdf,((p-uVolO)/uVox+.5)/uVolN,0.).r;}', /* glsl */`
 uniform sampler2D tFarG; uniform sampler3D tSky; uniform vec4 uSkyN,uSunE;
 vec4 farAt(vec2 q){return texture(tFarG,(q/${(2 * FAR).toFixed(1)}+.5)*${((FN - 1) / FN).toFixed(6)}+${(.5 / FN).toFixed(6)});}
 float sdf(vec3 p){vec3 q=((p-uVolO)/uVox+.5)/uVolN;if(max(abs(q.x-.5),abs(q.z-.5))>.4985)return min((p.y-farAt(p.xz).r)*.8+3.,60.);/* the far grid is ten metres coarse: three metres of doubt, so that the ground never shades itself */if(q.y>.995)return min((q.y-.995)*uVolN.y*uVox+texture(tSdf,vec3(q.x,.995,q.z)).r,60.);return texture(tSdf,q).r;}`);
@@ -48,7 +49,6 @@ float sunSharp(vec3 p,vec3 n,float j,float steps,bool dune,out float t){t=.7+j*.
   if(t>=tb||ta>1e5){if(q.y>104.||t>640.)return smoothstep(0.,1.,sat(r))*hk;/* the top of the bridge throws its edge four hundred metres */if(t>(uLow>.5?4.5:7.)&&h>1.6&&mod(i,2.)>.5){float s=sureAt(q);if(s>.9)return smoothstep(0.,1.,sat(r))*hk;if(s<.1)return 0.;}}t+=uLow>.5?clamp(h*1.04,.55+min(t*.07,1.6),30.):clamp(h*.92,.35+min(t*.028,1.8),30.);}
  float k=smoothstep(0.,1.,sat(r))*hk;return k>0.&&(t>=tb||ta>1e5)?k*lightAt(p+n+uSunD*t).x:k;}
 `;
-const need = (s, a, b) => { if (!s.includes(a)) throw new Error('outdoors: the pass has changed, not found: ' + a.slice(0, 60)); return s.replace(a, () => b); };
 // ---------------------------------------------------------------- light
 let L = need(PASS.LIGHT, VOLUME, OPEN); L = need(L, 'vec3 wpos(', SKYLIGHT + SKY + SUN + 'uniform vec4 uCab; uniform mat3 uShip;\nvec3 wpos(');
 L = need(L, 'vec4 a=texture(tG0,uv),b=texture(tG1,uv),c=texture(tG2,uv);if(z>=1.){o0=vec4(uFog*.5,1.);return;}', 'if(z>=1.){vec3 rd=normalize(wpos(uv,.5)-uEye),dx=normalize(wpos(uv+vec2(1./uRes.x,0.),.5)-uEye)-rd,dy=normalize(wpos(uv+vec2(0.,1./uRes.y),.5)-uEye)-rd;o0=vec4(min(sane(skyG(rd,dx,dy,uTime)),vec3(60.)),1.);return;}vec4 a=texture(tG0,uv),b=texture(tG1,uv),c=texture(tG2,uv);');
@@ -117,7 +117,7 @@ export function openPasses(gfx) {
   const U = { tFarG: u(null), tSky: u(null), tSure: u(null), uSkyN: u(new THREE.Vector4(1, 1, 1, 1)), uSunD: u(v3([0, 1, 0])), uSunX: u(v3([1, 0, 0])), uSunY: u(v3([0, 0, 1])), uSunC: u(v3()), uTop: u(v3()), uBelt: u(v3()), uRim: u(v3()), uRimS: u(v3()), uBack: u(v3()), uShade: u(v3()), uWorld: u(v3([0, .3, -1]).normalize()), uWorldX: u(v3()), uWorldY: u(v3()), uWorldL: u(v3([.7, .3, .5])), uGlobeK: u(.6), uSky0: u(0), tHigh: u(null), tGlobe: u(null),
     uAirK: u(new THREE.Vector4(1, 1, 0, 1)), uCast: u(many(12)), uCastN: u(12), uCloud: u(many(6)), uCloudY: u(Array.from({ length: 6 }, () => new THREE.Vector3(165, 12, 1))), uCloudN: u(6), uDust: u(many(12)), uDustN: u(0), uWing: u(many(4)), uWingC: u(many(4)), uWingN: u(0), uDusk: u(new THREE.Vector4(0, 1, -9999, 0)), uDuskR: u(0), uHeart: u(0), uLow: u(0),
     uLightP: u(gfx.lightData.subarray(0, 128)), uLightC: u(gfx.lightData.subarray(gfx.lightData.length / 2, gfx.lightData.length / 2 + 128)), uBounce: u(0), uSunE: u(V4()), uLampOut: u(1), uGust: u(new THREE.Vector4(1, 0, 0, 0)), uAmbK: u(1), uSharp: u(48), uDustK: u(.0004), uCab: u(new THREE.Vector4(0, 0, 0, 0)), uShip: u(new THREE.Matrix3()), uSunS: u(V4()), uHour: u(1), tSunMap: u(null), uSunM: u(new THREE.Matrix4()), uMapOn: u(0), uMapPx: u(1 / 2048) };
-  const pass = (fs, more) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: FULLVERT, fragmentShader: fs, uniforms: { ...gfx.U, ...more, ...U }, depthTest: false, depthWrite: false, blending: THREE.NoBlending });
+  const pass = (fs, more) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: FULLVERT, fragmentShader: flat(fs), uniforms: { ...gfx.U, ...more, ...U }, depthTest: false, depthWrite: false, blending: THREE.NoBlending });
   const art = paintSky(gfx); U.tHigh.value = art[0].texture; U.tGlobe.value = art[1].texture;
   return { U, art, gi: pass(B), light: pass(L), vol: pass(H), comp: pass(C, gfx.P.comp.uniforms), final: pass(E, gfx.P.final.uniforms) };
 }

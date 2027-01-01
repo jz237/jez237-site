@@ -55,7 +55,7 @@ export function createSiege(G, D, c, i, { rnd, threat }) {
     // After a death the song has sunk to its last whole third and waits where it was. It rings once as the ship comes back, so the crowd that won is not all still there
     retry() { if (on) { prog = thirds / 3; outT = -6; wait = 3; pulseT = 0; G.audio.play('siege-pulse', { pos, gain: 1 }); G.fx.ring(pos, UP, hue, 26, .9); G.weapons.kit.splash(pos, 45, 80, 'song', 12); } },
     dispose() { loop?.stop(.2); loop = null; K.drop(S); },
-    bot() { if (!on) return null; return { goal: pos, only: true, peace: P.pos.distanceTo(pos) > R * .75 }; }
+    bot() { if (!on) return null; return { goal: pos, only: true, stay: R * .8, peace: P.pos.distanceTo(pos) > R * 1.8 }; }
   };
   return S;
 }

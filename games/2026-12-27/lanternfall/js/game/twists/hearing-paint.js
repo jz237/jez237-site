@@ -4,7 +4,7 @@
 // createPaint(G) -> { load(), update(dt), reset(), back(i, now), backs, listen(), awake } . back(0 red | 1 blue | 2 yellow): that colour is there again for good. listen(): turns this frame's noise into rings.
 // G.hear.ring/wipe/show/keep reach it by G.hear.sink. Limits for whoever builds a room: "How sound paints" in scripts/lanternfall/DESIGN-1.5.md.
 import * as THREE from '../../../vendor/three.module.min.js';
-import { COMMON, VOLUME, FULLVERT } from '../../render/glsl.js'; import * as PASS from '../../render/passes.js'; import { createHear } from '../hear.js';
+import { COMMON, VOLUME, FULLVERT, flat } from '../../render/glsl.js'; import * as PASS from '../../render/passes.js'; import { createHear } from '../hear.js';
 // rings drawn sharp, rings in the memory, balls that stay, balls that show themselves, balls wiped clean, seconds paint lives, seconds between two steps of the memory (half floats stand still under smaller ones)
 const SHARP = 6, INK = 14, KEEP = 12, SEEN = 12, WIPE = 6, LIFE = 20, STEP = .1;
 const UNI = `uniform sampler2D tPaint;uniform vec4 uHear[${SHARP}],uHearC[${SHARP}],uSeen[${SEEN}];uniform vec3 uBack;uniform vec4 uHearN;\n`; // uHearN: how many rings, how many balls, fine edges (0 on low), how strong a front is
@@ -42,7 +42,7 @@ export function createPaint(G) {
   G.hear ||= createHear(G); const gfx = G.gfx, vec = n => ({ value: Array.from({ length: n }, () => new THREE.Vector4()) });
   const U = { tPaint: { value: null }, uHear: vec(SHARP), uHearC: vec(SHARP), uSeen: vec(SEEN), uBack: { value: new THREE.Vector3() }, uHearN: { value: new THREE.Vector4(0, 0, 1, 1) } }, M = { uInk: vec(INK), uInkC: { value: Array.from({ length: INK }, () => new THREE.Vector3()) }, uKeep: vec(KEEP), uWipe: vec(WIPE), uMemN: { value: new THREE.Vector4() } };
   let P = null, mem = null, on = false, acc = 0, lastT = 0, cur = 0, shown = 0, wiped = 0; const goal = [0, 0, 0], kept = [], when = {}, at = {}, sharp = [], awake = Array.from({ length: SEEN }, () => ({ e: null, d: 0 })); let awakeN = 0;
-  const mk = (fs, own, more) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: FULLVERT, fragmentShader: fs, uniforms: { ...own, ...U, ...more }, depthTest: false, depthWrite: false, blending: THREE.NoBlending });
+  const mk = (fs, own, more) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: FULLVERT, fragmentShader: flat(fs), uniforms: { ...own, ...U, ...more }, depthTest: false, depthWrite: false, blending: THREE.NoBlending });
   const build = () => { P = { map: new Map([[gfx.P.light, mk(light(), gfx.P.light.uniforms)], [gfx.P.vol, mk(mist(), gfx.P.vol.uniforms)]]), memo: mk(MEMO, gfx.U, M) }; };
   const low = () => gfx.quality === 'low', sheet = () => new THREE.WebGLRenderTarget(gfx.gi[0].width, gfx.gi[0].height, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false });
   // Small old rings give up their sharp edge first; the memory takes all of them
@@ -71,7 +71,7 @@ export function createPaint(G) {
   const heard = e => { const k = PAINT[e.kind]; if (!k) return; const far = e.kind === 'hit' && at.hit && at.hit.distanceTo(e.pos) > 12; if (G.time - (when[e.kind] ?? -9) < (far ? .15 : k[2]) && G.time >= when[e.kind]) return; when[e.kind] = G.time; if (e.kind === 'hit') (at.hit ||= new THREE.Vector3()).copy(e.pos); G.hear.ring(e.pos, k[0], k[1], 40, e.kind); };
   const T = {
     awake, get backs() { return goal; }, get on() { return on; }, uniforms: U, PAINT,
-    load() { T.reset(); if (!P) build(); mem = [sheet(), sheet()]; for (const m of mem) { gfx.renderer.setRenderTarget(m); gfx.renderer.setClearColor(0, 0); gfx.renderer.clear(true, false, false); } gfx.renderer.setRenderTarget(null); U.tPaint.value = mem[0].texture; lastT = gfx.time; acc = 0; cur = G.noise?.n ?? 0; on = true; gfx.other = P.map; gfx.paint = paint; G.hear.sink = sink; },
+    load() { T.reset(); if (!P) { build(); gfx.ahead.push(r => { if (!on) return; r.setRenderTarget(mem[1]); gfx.tri.material = P.memo; r.compile(gfx.triScene, gfx.triCam); }); } mem = [sheet(), sheet()]; for (const m of mem) { gfx.renderer.setRenderTarget(m); gfx.renderer.setClearColor(0, 0); gfx.renderer.clear(true, false, false); } gfx.renderer.setRenderTarget(null); U.tPaint.value = mem[0].texture; lastT = gfx.time; acc = 0; cur = G.noise?.n ?? 0; on = true; gfx.other = P.map; gfx.paint = paint; G.hear.sink = sink; },
     update(dt) { if (!on || !(dt > 0)) return; G.hear.update(); T.listen(); machines(); },
     listen() { if (G.noise) cur = G.noise.read(cur, heard); },
     back(i, now) { goal[i] = 1; if (now) U.uBack.value.setComponent(i, 1); },

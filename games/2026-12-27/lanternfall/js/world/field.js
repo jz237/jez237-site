@@ -36,14 +36,15 @@ export class Field {
     const { x, y, z, r } = op, fill = !!op.fill, rough = op.rough ?? .18, v = this.vox, R = r * (1 + rough) + v * 2;
     const lo = [0, 0, 0], hi = [0, 0, 0], c = [x, y, z];
     for (let a = 0; a < 3; a++) { lo[a] = Math.max(3, Math.floor((c[a] - R - this.o[a]) / v)); hi[a] = Math.min(this.n[a] - 4, Math.ceil((c[a] + R - this.o[a]) / v)); if (lo[a] > hi[a]) return null; }
-    let volume = 0, touched = false;
-    for (let k = lo[2]; k <= hi[2]; k++) for (let j = lo[1]; j <= hi[1]; j++) for (let i = lo[0]; i <= hi[0]; i++) {
-      const px = this.o[0] + i * v, py = this.o[1] + j * v, pz = this.o[2] + k * v;
-      let guarded = false; for (const g of this.protect) { const dx = px - g.x, dy = py - g.y, dz = pz - g.z; if (dx * dx + dy * dy + dz * dz < g.r * g.r) { guarded = true; break; } }
-      if (guarded && !op.bare) continue;
-      const D = Math.hypot(px - x, py - y, pz - z), w = rough * r * (noise(px * .23, py * .23, pz * .23) * .7 + (hash3(i, j, k) - .5) * .35);
-      const q = this.idx(i, j, k), was = this.d[q]; let now = fill ? Math.min(was, D - r - w) : Math.max(was, r + w - D); if (!fill && this.core && now > was) now = Math.max(was, Math.min(now, this.core(px, py, pz, op.bare)));
-      if (now !== was) { this.d[q] = now; if (Math.abs(now) < v * 2.5 && this.cut) this.cut[q] = op.cut ?? (fill ? 128 : 255); if (Math.abs(now) < 6 || was < 0 !== now < 0) touched = true; if (was < 0 && now >= 0) volume++; if (fill && was >= 0 && now < 0) volume++; }
+    // Most of the box lies where nothing can change (the open air of a cave, the rock beyond the blast): that is told from the distance alone, for `most` is more than the roughness can ever be, and only the rest is asked for its noise
+    let volume = 0, touched = false; const d = this.d, o = this.o, nx = this.nx, most = rough * r * 1.3 + 1e-3, half = (hi[0] - lo[0] + hi[1] - lo[1] + hi[2] - lo[2]) * v, guards = op.bare ? [] : this.protect.filter(g => Math.hypot(g.x - x, g.y - y, g.z - z) < g.r + half);
+    for (let k = lo[2]; k <= hi[2]; k++) for (let j = lo[1]; j <= hi[1]; j++) {
+      const py = o[1] + j * v, pz = o[2] + k * v, ey = py - y, ez = pz - z, e = ey * ey + ez * ez; for (let i = lo[0], q = this.idx(i, j, k); i <= hi[0]; i++, q++) {
+        const px = o[0] + i * v, ex = px - x, was = d[q], s = Math.sqrt(ex * ex + e); if (fill ? s - r - most >= was : r + most - s <= was) continue;
+        let guarded = false; for (const g of guards) { const dx = px - g.x, dy = py - g.y, dz = pz - g.z; if (dx * dx + dy * dy + dz * dz < g.r * g.r) { guarded = true; break; } } if (guarded) continue;
+        const D = Math.hypot(ex, ey, ez), w = rough ? rough * r * (noise(px * .23, py * .23, pz * .23) * .7 + (hash3(i, j, k) - .5) * .35) : 0; let now = fill ? Math.min(was, D - r - w) : Math.max(was, r + w - D); if (!fill && this.core && now > was) now = Math.max(was, Math.min(now, this.core(px, py, pz, op.bare)));
+        if (now !== was) { d[q] = now; if (Math.abs(now) < v * 2.5 && this.cut) this.cut[q] = op.cut ?? (fill ? 128 : 255); if (Math.abs(now) < 6 || was < 0 !== now < 0) touched = true; if (was < 0 && now >= 0) volume++; if (fill && was >= 0 && now < 0) volume++; }
+      }
     }
     return touched ? { lo, hi, volume: volume * v * v * v } : null;
   }
