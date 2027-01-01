@@ -1,7 +1,7 @@
 // The flight display. Everything that tracks the world is inked on one 2D canvas; words are DOM and only touched when they change.
 import * as THREE from '../../vendor/three.module.min.js';
 import { clamp, damp } from '../core/noise.js';
-import { h, text, flag, clock, num, bound } from './dom.js';
+import { h, text, flag, clock, num, bound, svg } from './dom.js';
 import { glyph, inkPath, CHOIR, GILDED, SITE_NAME } from './lore.js';
 import { createRack } from './rack.js'; import { createWords } from './words.js';
 const TAU = Math.PI * 2, IVORY = '#fbf1dd', GOLD = '#ffc978', RED = '#ff6a48', PALE = '#ffe6b0', INK = 'rgba(6,4,8,', V = new THREE.Vector3(), V2 = new THREE.Vector3(), L = new THREE.Vector3(), FACE = "Federo, 'Trebuchet MS', sans-serif";
@@ -124,8 +124,10 @@ export function createHud(G) {
   }
   // ---- words ----
   // Words that teach come one at a time and none is lost: while one is up the next ones wait in line, and whoever has others behind it stays only as long as reading takes. One that was pushed away before it could be read goes back to the front. After forty seconds it would speak of something long gone. Warnings, good news and short answers to a key do not wait
+  // The mark of an achievement: a small star in two rings. Nothing that tells the pilot what to do carries it
+  const SEAL = svg(32, 32, '<circle cx="16" cy="16" r="14.6" stroke-width="1.5"/><circle cx="16" cy="16" r="11.4" stroke-width=".7" stroke-dasharray=".1 2.28"/><path d="M16 7.600l2.100 6.300 6.300 2.100-6.300 2.100-2.100 6.300-2.100-6.300-6.300-2.100 6.300-2.100z" fill="currentColor" stroke-width=".8"/>');
   const line = []; function nextWord(dt) { for (let i = line.length - 1; i >= 0; i--) if ((line[i].t += dt) > 40) line.splice(i, 1); if (line.length && toastQ.every(q => q.t > q.life)) toast(line.shift().o, true); }
-  function toast(o, turn) { if (typeof o === 'string') o = { text: o }; if (!o.text && !o.sub) return; if (turn !== true && (o.tone || 'info') === 'info' && !(o.time < 3) && G.state === 'play' && (line.length || toastQ.some(q => q.t <= q.life))) { if (line.length < 8 && !line.some(q => q.o.text === o.text && q.o.sub === o.sub)) line.push({ o, t: 0 }); return; } const el = h('div.toast.' + (o.tone || 'info'), {}, o.text ? h('b', {}, o.text) : null, o.sub ? h('span', {}, o.sub) : null), life = o.time || 2.6 + ((o.text || '').length + (o.sub || '').length) * .028; toastQ.push({ el, t: 0, life, full: life, note: turn === true || (o.tone || 'info') === 'info' && !(o.time < 3) ? o : null }); toasts.append(el); while (toastQ.length > 2) { const q = toastQ.shift(); q.el.remove(); if (q.note && q.t < 2 && G.state === 'play') line.unshift({ o: q.note, t: 0 }); } }
+  function toast(o, turn) { if (typeof o === 'string') o = { text: o }; if (!o.text && !o.sub) return; for (const q of toastQ) if (q.feat) q.life = Math.min(q.life, (o.tone || 'info') === 'info' ? Math.max(q.t, 1.8) : q.t); /* the word about an achievement makes room for any other */ if (turn !== true && (o.tone || 'info') === 'info' && !(o.time < 3) && G.state === 'play' && (line.length || toastQ.some(q => q.t <= q.life))) { if (line.length < 8 && !line.some(q => q.o.text === o.text && q.o.sub === o.sub)) line.push({ o, t: 0 }); return; } const el = h('div.toast.' + (o.tone || 'info'), {}, o.tone === 'feat' ? h('i', { html: SEAL }) : null, o.text ? h('b', {}, o.text) : null, o.sub ? h('span', {}, o.sub) : null), life = o.time || 2.6 + ((o.text || '').length + (o.sub || '').length) * .028; toastQ.push({ el, t: 0, life, full: life, feat: o.tone === 'feat', note: turn === true || (o.tone || 'info') === 'info' && !(o.time < 3) ? o : null }); toasts.append(el); while (toastQ.length > 2) { const q = toastQ.shift(); q.el.remove(); if (q.note && q.t < 2 && G.state === 'play') line.unshift({ o: q.note, t: 0 }); } }
   // Four numbers, up to three weapons under each, and the one in hand burns.
   function pips(el, list, at) {
     while (el.children.length < 4) el.append(h('span.pair')); for (let k = 0; k < 4; k++) { const box = el.children[k]; let n = 0; while (k + n * 4 < list.length) n++; while (box.children.length < n) box.append(h('i')); flag(box, 'at', at % 4 === k); for (let j = 0; j < n; j++) { const i = k + j * 4, w = list[i], e = box.children[j]; flag(e, 'on', i === at); flag(e, 'has', !!w.unlocked); flag(e, 'out', !!w.max && w.ammo === 0); if (e._w !== w) { e._w = w; e.style.setProperty('--c', css(w.color, .25)); } else if (e._col !== w.color.getHex()) { e._col = w.color.getHex(); e.style.setProperty('--c', css(w.color, .25)); } } }
@@ -151,6 +153,8 @@ export function createHud(G) {
   }
   const api = {
     target: null, helm: false, toast, guide,
+    // Whether anything stands to be read, or waits for its turn. hush(): the word about an achievement goes at once
+    get talking() { return !!(toastQ.length || line.length || placeNext) || cardT > 0 || subT > 0 || placeT > 0 || racked; }, hush() { for (const q of toastQ) if (q.feat) q.life = Math.min(q.life, q.t); },
     // The large title that names a hollow or a warden
     card(top, name, line, time = 4.6) { const [a, b, d] = card.children; text(a, top || ''); text(b, cap(name)); text(d, line || ''); card.classList.remove('on'); card._con = false; void card.offsetWidth; flag(card, 'on', true); cardT = time; },
     subtitle(s, time) { text(subs, s); flag(subs, 'on', !!s); subT = time || 1.6 + s.length * .055; }, tick(kind = 'hit') { if (ticks.kind === 'kill' && ticks.t < .12 && kind !== 'kill') return; ticks.kind = kind; ticks.t = 0; },

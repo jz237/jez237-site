@@ -35,7 +35,7 @@ export const FEATS = [
   ['firstbell', 'In Her Order', 'Answer the First Singer note for note.', 15, 1, 'places', 'firstbell'],
   ['almanac', 'Every Leaf', 'Take all twenty four golden leaves on the ride home.', 20, 24, 'places', 'almanac'],
   ['nightline', 'Never Late', 'Stop the gold carriage under the gold arch at the first try, every time.', 10, 1, 'places', 'nightline'],
-  ['covered', 'Do Not Wake the House', 'Fly home through every room and wake nobody.', 20, 1, 'places', 'covered'],
+  ['covered', 'Do Not Wake the House', 'Fly home through the house and wake nobody.', 20, 1, 'places', 'covered'],
   ['table', 'Smaller Than You Were', 'Go into the small hollow that stands on the table.', 10, 1, 'places', 'table'],
   ['string', 'Fourteen Answers', 'On the way home, touch all fourteen things that answer a wing.', 20, 14, 'places', 'string'],
   // troubles
@@ -87,7 +87,7 @@ export const FEATS = [
 // What an event of the kind `score` says is enough for these: the words stand in sites/, twists/ and warden-firstsinger.js
 const LABEL = { 'Nothing was missing': 'geode', 'Never fell': 'rime', 'Voice brought home': 'heart', 'In her order': 'firstbell', 'Never late': 'nightline', 'Quiet now': 'covered', 'Perfect ear': 'ear', 'Not one thread wasted': 'thread', 'It never woke': 'asleep', 'One pair of hands': 'hands', 'Never let go': 'ribbon', 'Moonfall': 'moonfall', 'Caught a star': 'star' };
 const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen', 'Twenty'];
-const today = () => { const t = new Date(); return t.getFullYear() * 1e4 + (t.getMonth() + 1) * 100 + t.getDate(); }, own = Object.hasOwn;
+const today = () => { const t = new Date(); return t.getFullYear() * 1e4 + (t.getMonth() + 1) * 100 + t.getDate(); }, own = Object.hasOwn, SHOWN = 3.8;
 export function createFeats(G) {
   const P = G.save.progress, E = G.events, BY = Object.fromEntries(FEATS.map(f => [f.id, f])), N = () => P.night || {}, sum = o => Object.values(o || {}).reduce((a, b) => a + (+b || 0), 0), size = o => Object.keys(o || {}).length;
   // Counts that stand in the save already: read again each time, so they cannot drift
@@ -95,49 +95,57 @@ export function createFeats(G) {
   const COUNT = { bench: () => sum(P.upgrades), upgrades: () => sum(P.upgrades), five: () => flownOf(L => !L.aside), ten: () => flownOf(L => !L.aside), doors: () => flownOf(L => L.aside), morning: () => P.morning ? 1 : 0, verse: verses, verses, wardens: () => P.runs, nature: natures, natures, page: drawn, pages: drawn, book: drawn, night: () => N().kept || 0, week: () => size(N().days), mornings: () => size(N().mornings), fathom3: () => P.fathom, fathom6: () => P.fathom, fathom9: () => P.fathom, vows: () => sum(Object.fromEntries(Object.entries(P.vows || {}).map(([k, v]) => [k, size(v)]))) };
   // What else an older save can prove, and only that
   const kept = re => Object.values(P.vows || {}).some(v => Object.keys(v).some(k => re.test(k))), best = f => Object.values(P.best).some(f), star = b => b?.rank === 'Daystar', ONCE = { heard: () => size(P.best), home: () => size(P.best), slip: () => kept(/^graze/), promise: () => kept(/./), nave: () => P.best.nave, kiln: () => P.best.kiln, stair: () => P.best.stair, wisps: () => kept(/^wisps/) || best(star), daystar: () => best(star) || Object.values(P.verses || {}).some(star), swift: () => best(b => b.time > 0 && b.time < 180), unlit: () => Object.values(N().days || {}).some(d => d[3] === 0 && d[1].length === 3) };
-  const queue = []; let dirty = false, askT = 0, wait = 0, hurt = false, relit = false, wokeAt = -1, card = null, selves = 0; const kills = [-9, -9, -9, -9, -9]; let kill = 0;
+  const queue = []; let dirty = false, askT = 0, wait = 0, hurt = false, relit = false, wokeAt = -1, card = null, spared = 0, quiet = 0, up = null; const kills = [-9, -9, -9, -9, -9]; let kill = 0;
   const of = id => { const n = BY[id]?.of ?? 1; return typeof n === 'function' ? n(G) : n; }, write = () => { dirty = false; G.save.write(); };
   // Nothing counts while the ship flies itself, or in a flight that is no fair one
   const off = () => G.demo || !!G.board?.odd, fresh = id => { (P.unread ||= {})[id] = 'feats'; };
   const A = {
     list: FEATS, flight: [], of, has: id => !!P.feats[id], value: id => P.feats[id] ? of(id) : Math.min(of(id), Math.floor(COUNT[id]?.() ?? P.tally[id] ?? 0)),
     get points() { return FEATS.reduce((n, f) => n + (P.feats[f.id] ? f.pts : 0), 0); }, get count() { return FEATS.reduce((n, f) => n + (P.feats[f.id] ? 1 : 0), 0); },
-    give(id, quiet, free) { if (!BY[id] || P.feats[id] || !quiet && !free && off()) return false; P.feats[id] = today(); if (quiet) return true; A.flight.push(id); fresh('f-' + id); write(); queue.push(BY[id]); E.emit('feat', { id }); return true; },
+    give(id, quiet, free) { if (!BY[id] || P.feats[id] || !quiet && !free && off()) return false; P.feats[id] = today(); if (quiet) return true; if (G.state !== 'menu') { A.flight.push(id); if (G.mode === 'night') (P.night.told ||= {})[G.run.seed] = [...A.flight]; } fresh('f-' + id); write(); queue.push(BY[id]); E.emit('feat', { id }); return true; },
     // the best so far, and one more each time
     reach(id, n) { n = Math.floor(n); if (P.feats[id] || off() || !(n > (P.tally[id] || 0))) return; const m = of(id); P.tally[id] = Math.min(m, n); dirty = true; if (n >= m) A.give(id); }, add(id, n = 1) { A.reach(id, (P.tally[id] || 0) + n); },
     // Once, at the first start with this version: what the old save can prove is given without a sound, and the title says so in one line
     recall() {
       if (P.feated) return 0; P.feated = 1; let n = 0; for (const f of FEATS) if (COUNT[f.id] ? COUNT[f.id]() >= of(f.id) : ONCE[f.id]?.()) n += A.give(f.id, true) ? 1 : 0; if (n) { fresh('feats'); card = h('div.featcard', { role: 'status', 'aria-live': 'polite' }, h('b', {}, n === 1 ? 'One achievement was yours already.' : `${WORDS[n] || n} achievements were yours already.`), h('span', {}, n === 1 ? 'It is in the songbook, after the marks.' : 'They are in the songbook, after the marks.')); } write(); if (G.state === 'menu') show(); return n;
     },
-    load() { queue.length = 0; if (!(G.mode === 'night' && G.run.path)) A.flight.length = 0; /* the four descents of a night are told of together, in its morning */ askT = selves = 0; wait = 2; hurt = relit = false; wokeAt = -1; kills.fill(-9); P.feated = 1; /* after a wipe there is nothing old to look through */ },
-    reset() { queue.length = 0; },
-    // Four times a second: the chain, and the word about what was earned, once nobody is near
+    load() {
+      queue.length = 0; up = null; if (G.mode !== 'climb') A.flight.length = 0; /* the climb belongs to the flight before it, and the page after it tells of both */
+      // The descents of a night are told of together, in its morning, also when it was left at a door: its list stands in the save, under its seed
+      if (G.mode === 'night' && !G.demo) { const { seed, path, hall, used, free } = G.run, N = P.night, T = N.told || {}, was = (path || hall || used || free) && Array.isArray(T[seed]) ? T[seed].filter(id => BY[id] && P.feats[id]) : []; N.told = { [seed]: was }; const n = N.now?.seed; if (n && n !== seed && Array.isArray(T[n])) N.told[n] = T[n]; A.flight.push(...was); }
+      askT = spared = quiet = 0; wait = 2; hurt = relit = false; wokeAt = -1; kills.fill(-9); P.feated = 1; /* after a wipe there is nothing old to look through */
+    },
+    reset() { queue.length = 0; up = null; },
+    // Four times a second: the chain, and the word about what was earned, once nobody is near and the display has said all it had to say. If somebody wakes, the word goes at once; one that could not be read yet comes again
     update(dt) {
-      wait -= dt; if ((askT -= dt) > 0) return; askT = .25; const b = G.director.stats?.best || 0; if (b >= 2) A.reach('chain', b);
-      if (queue.length && wait <= 0 && G.state === 'play' && G.peace.calm && !G.map.open) { const f = queue.shift(); wait = 6; E.emit('toast', { text: f.name, sub: f.line, tone: 'info', time: 4.2 }); G.audio.play('vow', { gain: .5 }); }
+      wait -= dt; if (up) { up.t += dt; if (!G.peace.calm) { G.hud.hush?.(); if (up.t < 1.4) queue.unshift(up.f); up = null; } else if (up.t > SHOWN) up = null; } if ((askT -= dt) > 0) return; askT = .25; const b = G.director.stats?.best || 0; if (b >= 2) A.reach('chain', b);
+      quiet = G.peace.calm && !G.hud.talking && !G.map.open ? quiet + .25 : 0;
+      if (queue.length && wait <= 0 && quiet > 1 && G.state === 'play') { const f = queue.shift(); wait = 6; up = { f, t: 0 }; E.emit('toast', { text: f.name, sub: `Achievement, ${f.pts} points`, tone: 'feat', time: SHOWN }); G.audio.play('vow', { gain: .5 }); }
     }
   };
   // The one quiet card on the title: nine seconds, and never over another page
   function show() { const el = card; if (!el) return; card = null; document.getElementById('ui').append(el); const on = () => !!document.querySelector('#ui .screen.title'), t0 = performance.now(); let seen = 0; const i = setInterval(() => { if (on()) seen ||= performance.now(); el.classList.toggle('on', on() && performance.now() - seen < 9e3); if (seen && (!on() || performance.now() - seen > 1e4) || performance.now() - t0 > 6e4) { clearInterval(i); el.remove(); } }, 100); }
   const count = () => { if (off()) return; for (const id in COUNT) if (!P.feats[id] && COUNT[id]() >= of(id)) A.give(id); };
   E.on('score', e => { const id = LABEL[e.label]; if (id) A.give(id); });
-  E.on('chime-singing', ({ i }) => { if (G.run?.hall) return; /* going on from a door they all sing once more */ A.give('heard'); const s = G.level?.spec.id, k = G.director.chimes[i]?.kind; if (s === 'nave' && k === 'ember') A.give('nave'); if (s === 'kiln' && k === 'snarl') A.give('kiln'); });
-  E.on('graze', e => { if (!e.near) A.give('slip'); }); E.on('comet-end', e => { if (e.bored > 400) A.give('comet'); }); E.on('daybreak', () => A.give('daybreak')); E.on('slip-many', e => A.reach('between', e.n)); E.on('parasol', e => { if (e.clean) A.add('parasol'); });
+  E.on('chime-singing', ({ i }) => { if (G.run?.hall) return; /* going on from a door they all sing once more */ A.give('heard'); const k = G.director.chimes[i]?.kind; if (k === 'ember') A.give('nave'); if (k === 'snarl') A.give('kiln'); });
+  E.on('graze', e => { if (!e.near && !e.cloth) A.give('slip'); }); E.on('comet-end', e => { if (e.bored > 400) A.give('comet'); }); E.on('daybreak', () => A.give('daybreak')); E.on('slip-many', e => A.reach('between', e.n)); E.on('parasol', e => { if (e.clean) A.add('parasol'); });
   E.on('orrery', e => { if (e.state === 'back') A.give('orrery'); }); E.on('geyser', () => A.add('garden')); E.on('ride-ring', e => A.reach('almanac', e.n)); E.on('went-in', () => A.give('table')); E.on('wing-touch', e => A.reach('string', e.n)); E.on('moth', () => A.add('moths')); E.on('rest', e => { if (e.on) A.give('rest'); });
   E.on('enemy-dead', e => {
-    if (e.kind === 'self' && G.director.phase !== 'done') selves++; if (e.kind === 'self' || G.arrive?.waiting) return; /* a train may run something over while the pilot only looks */ const t = G.time; kills[kill = (kill + 1) % 5] = t; let n = 0; for (let i = 0; i < 5; i++) if (t - kills[i] <= .5 && t >= kills[i]) n++; if (n > 1) A.reach('stroke', n);
-    if (e.kind === 'storm') A.add('shatter'); else if (e.kind === 'train') A.give('train'); else if (e.kind === 'kin' && G.enemies.list?.some(q => q.friend)) A.add('kin'); /* the voice of Elsewhere strikes under the same name */
+    // Whose doing it was: the storm, a train and a friend do it by themselves, and `staged` is what a warden's own scene clears away
+    const friend = e.kind === 'kin' && G.enemies.list?.some(q => q.friend) /* the voice of Elsewhere strikes under the same name */, mine = !friend && !e.enemy?.staged && !['self', 'storm', 'train'].includes(e.kind); if (!mine && G.director.phase !== 'done') spared++;
+    if (e.kind === 'self' || G.arrive?.waiting) return; /* a train may run something over while the pilot only looks */ if (mine) { const t = G.time; kills[kill = (kill + 1) % 5] = t; let n = 0; for (let i = 0; i < 5; i++) if (t - kills[i] <= .5 && t >= kills[i]) n++; if (n > 1) A.reach('stroke', n); }
+    if (e.kind === 'storm') A.add('shatter'); else if (e.kind === 'train') A.give('train'); else if (friend) A.add('kin');
   });
   // Wardens. A relight wakes them again, but it does not undo what happened before it
   E.on('warden-start', () => { if (wokeAt < 0) wokeAt = G.director.stats?.time ?? 0; }); E.on('player-hit', e => { if (e.amount > 0 && wokeAt >= 0 && G.wardens.active && G.wardens.current.state !== 'dying') hurt = true; }); E.on('player-dead', () => { hurt = true; if (wokeAt >= 0) relit = true; });
   E.on('warden-dead', () => { if (G.wardens.current?.kind === 'other') A.give('stair'); if (wokeAt < 0) return; if (!relit && G.director.stats.time - wokeAt <= 90) A.give('brief'); if (!hurt) A.give('whole'); });
   // The end of a flight. It can come up to three times for one, each time with at least as much: everything here may be heard twice
   E.on('flown', ({ result: r, mode }) => {
-    if (off()) return; count(); if (mode === 'campaign') { const s = r.stats; A.give('home'); if (r.vows?.some(v => v.state === 'kept')) A.give('promise'); if (s.kills - selves <= 12 && G.level.spec.id !== 'covered' && G.level.spec.id !== 'string') A.give('softly'); /* almost nobody comes to those two to fight. A mote that bursts against the rock or the hull has silenced itself */ if (s.wispsMax > 0 && s.wisps >= s.wispsMax) A.give('wisps'); if (r.rank === 'Daystar') A.give('daystar'); if (r.how?.d === 2) A.give('merciless'); if (s.time < 180) A.give('swift'); } if (dirty) write();
+    if (off()) return; count(); if (mode === 'campaign') { const s = r.stats; A.give('home'); if (r.vows?.some(v => v.state === 'kept')) A.give('promise'); if (s.kills - spared <= 12) A.give('softly'); if (s.wispsMax > 0 && s.wisps >= s.wispsMax) A.give('wisps'); if (r.rank === 'Daystar') A.give('daystar'); if (r.how?.d === 2) A.give('merciless'); if (s.time < 180) A.give('swift'); } if (dirty) write();
   });
-  E.on('night-done', ({ result: r } = {}) => { count(); if (r?.relights === 0 && r.lines?.length === 4) A.give('unlit'); }); E.on('climb-done', e => { if (e.rings > 0 && e.taken >= e.rings) A.give('rings'); }); E.on('verse-kept', () => A.give('verse')); E.on('temper', count); E.on('page', count);
+  E.on('night-done', ({ result: r } = {}) => { count(); if (r?.relights === 0 && r.lines?.length === 4) A.give('unlit'); if (P.night.told) delete P.night.told[G.run?.seed]; }); E.on('climb-done', e => { if (e.rings > 0 && e.taken >= e.rings) A.give('rings'); }); E.on('verse-kept', () => A.give('verse')); E.on('temper', count); E.on('page', count);
   // The bench stands outside every flight, so what the last one was does not matter to it
   E.on('bench', () => { if (G.demo || G.params.has('vox') || G.params.has('pace')) return; for (const id of ['bench', 'upgrades']) if (COUNT[id]() >= of(id)) A.give(id, false, true); });
-  E.on('state', e => { if (e.state === 'finale' && P.morning) A.give('morning'); if (e.state === 'menu') show(); if (dirty && e.state !== 'play') write(); });
+  E.on('state', e => { if (e.state === 'finale' && P.morning) A.give('morning'); if (e.state === 'menu') { A.flight.length = 0; show(); } if (dirty && e.state !== 'play') write(); });
   return A;
 }

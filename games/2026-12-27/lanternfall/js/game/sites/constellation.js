@@ -155,6 +155,8 @@ export function createConstellation(G, D, c, i, { rnd, threat, level }) {
     dispose() { dusk(0); K.drop(S0); R.clear(); sky.clear(); lure = null; },
     bot() {
       if (c.state !== 'asleep' || state === 'lit') return null; const peace = !K.foe(42); let a = walk[0], b = -1; for (let k = 0; k < m; k++) { const e = link(walk[k], walk[k + 1]); if (e.state !== 1) { if (cur === walk[k]) b = walk[k + 1]; else if (cur === walk[k + 1]) b = walk[k]; else a = walk[k]; break; } }
+      if (b < 0 && cur >= 0) for (const e of edges) if (e.state !== 1 && (e.a === cur || e.b === cur)) { b = e.a === cur ? e.b : e.a; break; } /* off the walk (a star touched in passing): any line from where it stands will do */
+      if (b >= 0 && stars[b].in) { V.subVectors(P.pos, stars[b].pos); if (V.lengthSq() < .5) V.copy(P.fwd); BOT.copy(stars[b].pos).addScaledVector(V.normalize(), 9); if (world.air(BOT.x, BOT.y, BOT.z) < 2.6) BOT.copy(stars[b].pos).addScaledVector(N, 9); return { goal: BOT, peace, only: true }; } /* it stands in that star already: out, and in again */
       if (b >= 0) return { goal: stars[b].pos, peace, only: true, run: true }; const s = stars[a].pos, L = hypot(P.pos.x - s.x, P.pos.y - s.y, P.pos.z - s.z), z = (P.pos.x - mid.x) * N.x + (P.pos.z - mid.z) * N.z; if (state === 'dark' || L < 9) return { goal: s, peace, only: state !== 'dark' }; BOT.copy(s).addScaledVector(N, z < 0 ? -7 : 7); return { goal: world.air(BOT.x, BOT.y, BOT.z) > 2.6 ? BOT : s, peace, only: true };
     }
   }, BOT = v3();

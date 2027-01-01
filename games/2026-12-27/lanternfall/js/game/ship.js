@@ -16,7 +16,7 @@ class Wake {
   reset() { this.age.fill(9); this.data.fill(0); this.at.needsUpdate = true; this.mesh.visible = false; }
 }
 export function createShip(G) {
-  const gfx = G.gfx, model = new LanternShip(G), pit = new Cockpit(G), title = new TitleScene(G, model), wake = new Wake(G), st = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, boost: 0, speed: 0, heart: 1, hurt: 0, ax: 0, ay: 0, az: 0, fire: 1, turnX: 0, turnY: 0, wake: 1, sweep: 1, firing: false, color: null }, lastVel = V(), acc = V(); let arrive = 9, dead = -1, chaseWas = false, lastRecoil = 0, side = 1, trails = null, pop = 0, view = 'none';
+  const gfx = G.gfx, model = new LanternShip(G), pit = new Cockpit(G), title = new TitleScene(G, model), wake = new Wake(G), st = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, boost: 0, speed: 0, heart: 1, hurt: 0, ax: 0, ay: 0, az: 0, fire: 1, turnX: 0, turnY: 0, wake: 1, sweep: 1, firing: false, color: null }, lastVel = V(), acc = V(); let arrive = 9, dead = -1, chaseWas = false, lastRecoil = 0, side = 1, trails = null, pop = 0, view = 'none'; gfx.pit = pit.group; /* what sways before the eye: gfx.sway */
   const dropTrails = () => { if (trails) for (const t of trails) t.end?.(); trails = null; };
   function begin(soft) { arrive = 0; dead = -1; model.mend(); model.wake = 0; pit.rise = 0; lastVel.copy(G.player.vel); const P = G.player; if (!soft) { G.fx.flash?.(A.copy(P.pos).addScaledVector(P.fwd, 3), HEART, 90, 34, .8); G.fx.ring?.(B.copy(P.pos).addScaledVector(P.fwd, 7), P.fwd, HEART, 9, 1.0); G.fx.burst?.(B, HEART, 36, 7, { life: 1.6 }); } }
   function die() {

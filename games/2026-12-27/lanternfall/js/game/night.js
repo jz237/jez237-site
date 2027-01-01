@@ -20,7 +20,7 @@ export function createNight(G) {
   const begin = ({ seed = today(), own = false, mine = false, path = '', demo, want, known: K } = {}) => { if (own && dateOf(seed)) seed = 1 + Math.floor(Math.random() * 9e5); K ||= known(); go({ seed, path, known: K, carry: null, own: !!mine, mine: !!mine, free: !!own, used: 0, ...(demo && { demo: true }), ...(want && { want }) }); };
   const A = {
     doors, get open() { return length(known()) > 0; },
-    tonight(seed = today()) { const K = known(), n = length(K), d = n ? descent(seed, '', K) : null; return { seed, date: dateOf(seed), title: title(seed), steps: n, first: d && { host: d.host, guest: d.guest }, lent: d ? lent(seed, d.guest) : [], all: K.length === HOSTS.length, known: K.length }; },
+    tonight(seed = today()) { const K = known(), n = length(K), d = n ? descent(seed, '', K) : null; return { seed, date: dateOf(seed), title: title(seed), steps: n, first: d && { host: d.host, guest: d.guest }, lent: d ? lent(seed, d.guest) : [], all: K.length === HOSTS.length, known: K.length, dark: HOSTS.filter(id => !K.includes(id)) }; },
     get now() { const n = waiting(); if (!n) return null; const K = n.known || known(); return { seed: n.seed, path: n.path, step: n.path.length + (n.hall ? 1 : 0), steps: length(K), date: dateOf(n.seed), own: !!n.free }; },
     begin, go() { const n = waiting(); if (!n) return begin(); go({ seed: n.seed, path: n.path, known: n.known || known(), carry: n.carry || null, own: !!n.mine, mine: !!n.mine, free: !!n.free, used: n.used || 0, hall: !!n.hall }); },
     // The same descent once more, as it began, with three relights: this can always be done

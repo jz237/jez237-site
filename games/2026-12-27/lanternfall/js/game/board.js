@@ -1,22 +1,26 @@
 // The World board: what a flight is worth on the setting it was flown on, whether it may stand beside those of others, the best ones since 1.7, and sending and reading them.
 // The sender is the site's own (/shared/arcade-score-upload.mjs): it keeps what did not arrive and shows a box of its own. Nothing is sent before the pilot has said so, and never in flight. The words on the screens are in ui/world.js.
-// how: 100 for a second verse + 10 * difficulty + pace, the easiest setting of the whole flight. S.sent[board] = [score, day, tag]: what went out last. P.world: see core/save.js
+// how: 100 for a second verse + 10 * difficulty + pace, the easiest setting of the whole flight. S.sent[board] = [score, day, tag]: what went out last, with the one before it as a fourth until it has arrived. P.world: see core/save.js
 import { HOLLOWS } from '../world/levels.js';
 export const ENDPOINT = 'https://game-scores.jez237.workers.dev/scores/', FLOWN = [1, 1.2, 1.5], SWIFT = [1, 1, 1.1];
 export const factor = how => FLOWN[how.d] * SWIFT[how.p];
 // The easier of a carried setting (10 * d + p, or nothing yet) and this one, in the carried form
 export const least = (was, how) => was == null ? 10 * how.d + how.p : 10 * Math.min(Math.floor(was / 10) % 10, how.d) + Math.min(was % 10, how.p);
-const MOON = 'lanternfall', NIGHT = MOON + '-night-', FATHOMS = MOON + '-fathoms', FEATS = MOON + '-achievements', KNOWN = 12, FULL = 50, REST = 65e3, PENDING = 'arcade.score.pending.v1:';
+const MOON = 'lanternfall', NIGHT = MOON + '-night-', FATHOMS = MOON + '-fathoms', FEATS = MOON + '-achievements', KNOWN = 12, FULL = 50, REST = 65e3, PENDING = 'arcade.score.pending.v1:', POSTS = 'lanternfall.posts';
 export const RANKS = ['Ember', 'Taper', 'Candle', 'Lantern', 'Beacon', 'Daystar'], clean = s => String(s ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4), nth = n => n.toLocaleString('en-US') + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 // What became of a score that was sent
 export const SAY = { sending: 'On its way to the World board', sent: 'It is on the World board', late: 'Kept safe. It goes to the World board a little later.', out: 'Kept here. The first fifty are higher this time.', notToday: 'This night is not today\u2019s. It stays here.' };
 const TAG = /^[A-Z0-9]{1,4}$/, isScore = v => Number.isInteger(v) && v >= 0 && v < 1e9, whole = v => Math.max(0, Math.min(999999999, Math.round(v) || 0));
 const utc = () => +new Date().toISOString().slice(0, 10).replace(/-/g, ''), day = n => Date.UTC(Math.floor(n / 1e4), Math.floor(n / 100) % 100 - 1, n % 100), DAY = 864e5, near = date => Math.abs(day(date) - day(utc())) <= DAY; // only a first sieve, by the clock of this device
+// What no flight can have done. Whoever writes such a row has not flown it, and it would only make the light of all the others short. One hollow: every source of points as often as it pays (MOST in director.js) with the chain at eight all the way comes to about HOLLOW. The best flights so far had a few hundred thousand
+const HOLLOW = 5e6, inside = (v, lo, hi) => v === undefined || v >= lo && v <= hi, flown = v => inside(v, 0, 122) && !(v % 10 > 2 || v / 10 % 10 >= 3);
+const canBe = (board, q, feats) => board === FEATS ? q.score <= 1000 && q.level >= 0 && q.level <= feats : board === MOON ? q.level >= 1 && q.level <= HOLLOWS.length && q.score <= q.level * HOLLOW : flown(q.wave) && (board === FATHOMS ? inside(q.level, 1, 999) && inside(q.phase, 0, 1e9) && q.score <= (q.level ?? 1) * HOLLOW : board.startsWith(NIGHT) ? inside(q.level, 0, 999) && q.score <= 4 * HOLLOW : inside(q.level, 0, 5) && inside(q.phase, 0, 86400) && q.score <= HOLLOW);
 const wait = ms => new Promise(f => setTimeout(f, ms));
 export function createBoard(G) {
-  const S = G.save.settings, P = G.save.progress, E = G.events, state = {}, tried = {}, posts = [], cache = {}, stale = {}; let job = null, more = false, M = null, asks = 0, over = false, last = null;
+  const S = G.save.settings, P = G.save.progress, E = G.events, state = {}, cache = {}, stale = {}; let job = null, more = false, anew = false, M = null, asks = 0, over = false, last = null, posts = []; try { const L = JSON.parse(sessionStorage.getItem(POSTS)); if (Array.isArray(L)) posts = L.filter(q => q && Number.isFinite(q.t)); } catch { } // what has just gone out, also over a reload
   // A page somebody plays, not one that tests or drives itself or changes the rock and the clock
-  const browser = () => !G.test && !navigator.webdriver && !['test', 'vox', 'pace'].some(k => G.params.has(k)), may = () => browser() && G.state !== 'play' && G.state !== 'loading' && S.world === 'on' && !!S.tag, emit = () => E.emit('board');
+  const browser = () => !G.test && !navigator.webdriver && !['test', 'vox', 'pace'].some(k => G.params.has(k)), may = () => browser() && !G.demo && G.state !== 'play' && G.state !== 'loading' && S.world === 'on' && !!S.tag, emit = () => E.emit('board');
+  const chosen = f => { G.save.fold(); f(); S.worldAt = Math.max(Date.now(), S.worldAt + 1); G.save.write(); }; addEventListener('storage', e => { if (e.key === 'lanternfall.v1') emit(); }); // another tab: core/save.js has taken it in already
   const hollow = id => MOON + '-' + id, night = date => NIGHT + date, sum = () => { let score = 0, n = 0; for (const h of HOLLOWS) if (P.world.h[h.id]) { score += P.world.h[h.id][0]; n++; } return { score: whole(score), n }; };
 
   // ---- the flight
@@ -24,8 +28,9 @@ export function createBoard(G) {
     fair: false, odd: false, how: { d: 1, p: 1 }, state,
     spoil() { B.fair = false; B.odd = true; }, update() { if (!B.odd && G.player.god && G.mode !== 'climb') B.spoil(); },
     get tag() { if (S.tag) return S.tag; try { return clean(localStorage.getItem('jez237_initials')); } catch { return ''; } },
-    setTag(s) { s = clean(s); if (!s) return false; S.tag = s; G.save.write(); try { localStorage.setItem('jez237_initials', s); } catch { } emit(); return true; },
-    get asked() { return S.world !== ''; }, get on() { return S.world === 'on'; }, allow(yes) { S.world = yes ? 'on' : 'off'; G.save.write(); emit(); },
+    setTag(s) { s = clean(s); if (!s) return false; chosen(() => { S.tag = s; }); try { localStorage.setItem('jez237_initials', s); } catch { } emit(); return true; },
+    get asked() { return S.world === 'off' || B.on; }, get on() { return S.world === 'on' && !!S.tag; } /* a yes without letters is not finished yet */, allow(yes) { chosen(() => { S.world = yes ? 'on' : 'off'; }); emit(); },
+    forget() { last = null; anew = true; if (!job) drop(); }, // the progress has been wiped
     get waiting() { return mine().some(q => q.board !== MOON && q.board !== FEATS && q.score > (S.sent[q.board]?.[0] ?? 0)); },
     flush, line, rows, boards: { moon: () => MOON, hollow, fathoms: () => FATHOMS, night, feats: () => FEATS },
     sum // { score, n }: the best of every hollow added up, and how many there are
@@ -62,44 +67,46 @@ export function createBoard(G) {
   const today = async date => { const r = await fetch(location.pathname, { method: 'HEAD', cache: 'no-store' }), t = Date.parse(r.headers.get('date')); if (!(t > 0)) throw new Error('no date'); return Math.abs(day(date) - Math.floor(t / DAY) * DAY) <= DAY; };
   // Before the sender is loaded, for it reads each list only once: an evening without a connection becomes one row for each board, and the best one
   function tidy() {
-    const best = {}; for (const q of mine()) best[q.board] = q.score; if (P.world.f.length) best[FATHOMS] = P.world.f[0]; let wrote = false;
+    const best = {}; for (const q of mine()) best[q.board] = q.score; if (P.world.f.length) best[FATHOMS] = P.world.f[0]; let wrote = false; const gone = (k, b) => { localStorage.removeItem(k); const s = S.sent[b]; if (!s) return; if (s[3]) S.sent[b] = s[3]; else delete S.sent[b]; wrote = true; }; // it has never arrived, so what had before it is the last again
     try {
       for (const k of Object.keys(localStorage)) {
         if (!k.startsWith(PENDING)) continue; const board = k.slice(PENDING.length); if (board !== MOON && !board.startsWith(MOON + '-')) continue; let L = []; try { L = JSON.parse(localStorage.getItem(k)); } catch { } L = (Array.isArray(L) ? L : []).filter(q => q && isScore(q.score)).sort((a, b) => b.score - a.score); const date = board.startsWith(NIGHT) ? +board.slice(NIGHT.length) : 0;
-        if (date && !near(date)) localStorage.removeItem(k); else if (!L.length || best[board] > L[0].score) { localStorage.removeItem(k); if (L.length && S.sent[board]) { S.sent[board] = [0, S.sent[board][1], S.sent[board][2]]; wrote = true; } } else if (L.length > 1) localStorage.setItem(k, JSON.stringify([L[0]]));
+        if (!L.length) localStorage.removeItem(k); else if (date && !near(date) || best[board] !== L[0].score /* there is a better one, or this one was forgotten in a wipe */) gone(k, board); else if (L.length > 1) localStorage.setItem(k, JSON.stringify([L[0]]));
       }
     } catch { } if (wrote) G.save.write();
   }
+  // After a wipe nothing that waited goes out any more. The sender knows its rows by heart, so the next score gets a new one, and the box of the old one goes
+  function drop() { anew = false; for (const k in state) delete state[k]; if (M) { M = null; for (const e of document.querySelectorAll('body>aside')) e.remove(); } tidy(); emit(); }
   // The sender tries again only when its own button is pressed. True if there was one
   async function poke(board) {
     M.showPendingScore({ game: board }, ENDPOINT); const b = [...document.querySelectorAll('body>aside button')].find(q => q.textContent.startsWith('Retry')); if (!b) return false; b.click(); for (let i = 0; i < 80 && /^Uploading/.test(said()); i++) await wait(100); return true;
   }
   // The service takes three new boards and eight posts a minute from one address
-  const room = board => { const t = performance.now(); while (posts.length && t - posts[0].t > REST) posts.shift(); return posts.length < 6 && (!!S.sent[board] || posts.filter(q => q.fresh).length < 3); };
-  const early = board => performance.now() - (tried[board] ?? -1e9) < REST || !room(board), trying = board => { tried[board] = performance.now(); posts.push({ t: tried[board], fresh: !S.sent[board] }); state[board] = 'sending'; emit(); };
+  const early = board => { const t = Date.now(); posts = posts.filter(q => q.t <= t && t - q.t < REST); return posts.length > 5 || posts.some(q => q.board === board) || !S.sent[board] && posts.filter(q => q.fresh).length > 2; };
+  const trying = board => { posts.push({ t: Date.now(), board, fresh: !S.sent[board] }); try { sessionStorage.setItem(POSTS, JSON.stringify(posts)); } catch { } state[board] = 'sending'; emit(); }, home = board => { if (S.sent[board]?.length > 3) { S.sent[board] = S.sent[board].slice(0, 3); G.save.write(); } };
   async function run() {
     G.save.fold(); if (!M) tidy(); let n = 0; const list = wanted(); if (!list.length) return; M ||= await mod(); if (!M) { for (const q of list) state[q.board] = 'late'; return; }
     for (const q of list) {
-      const b = q.board; if (n >= 3) { state[b] = 'late'; continue; } if (!may()) break; if (q.date) { if (stale[q.date]) { state[b] = 'notToday'; continue; } }
-      if (early(b)) { state[b] = 'late'; continue; } if (q.date) { let ok; try { ok = await today(q.date); } catch { state[b] = 'late'; continue; } if (!ok) { stale[q.date] = 1; state[b] = 'notToday'; continue; } if (!may()) break; }
+      const b = q.board; if (anew) break; if (n >= 3) { state[b] = 'late'; continue; } if (!may()) break; if (q.date) { if (stale[q.date]) { state[b] = 'notToday'; continue; } }
+      if (early(b)) { state[b] = 'late'; continue; } if (q.date) { let ok; try { ok = await today(q.date); } catch { state[b] = 'late'; continue; } if (!ok) { stale[q.date] = 1; state[b] = 'notToday'; continue; } if (anew || !may()) break; }
       trying(b); n++; let got = false;
-      if (q.kept) got = await poke(b) && arrived() && !q.up; // an older one is still on its way: it goes first, the new one next time
+      if (q.kept) { if (await poke(b) && arrived()) { home(b); got = !q.up && q.score === S.sent[b]?.[0]; } } // an older one is still on its way: it goes first, the new one next time
       else {
-        const was = S.sent[b]; S.sent[b] = [q.score, utc(), S.tag]; G.save.write(); // from here on the sender keeps it, also over a reload
-        try { await M.queueArcadeScore({ game: b }, ENDPOINT, { initials: S.tag, score: q.score, ...(q.level != null && { level: q.level }), ...(q.wave != null && { wave: q.wave }), ...(q.phase != null && { phase: q.phase }) }); got = arrived(); } catch { if (was) S.sent[b] = was; else delete S.sent[b]; G.save.write(); } // it can throw before it has stored anything
+        const was = S.sent[b]; S.sent[b] = [q.score, utc(), S.tag, was ? was.slice(0, 3) : 0]; G.save.write(); // from here on the sender keeps it, also over a reload
+        try { await M.queueArcadeScore({ game: b }, ENDPOINT, { initials: S.tag, score: q.score, ...(q.level != null && { level: q.level }), ...(q.wave != null && { wave: q.wave }), ...(q.phase != null && { phase: q.phase }) }); got = arrived(); if (got) home(b); } catch { if (was) S.sent[b] = was; else delete S.sent[b]; G.save.write(); } // it can throw before it has stored anything
       }
       state[b] = got ? await placeOf(b) : 'late'; emit();
     }
   }
   // One at a time, also over several tabs
-  const alone = async f => { try { const L = navigator.locks; if (L) await L.request('lanternfall-world', { ifAvailable: true }, l => l && f()); else await f(); } catch (e) { console.warn('board', e); } };
-  function flush() { if (job) { more = true; return job; } if (!may()) return Promise.resolve(); return job = (async () => { do { more = false; await alone(run); } while (more && may()); job = null; emit(); })(); }
+  const alone = async f => { let began = false; const go = () => { began = true; return f(); }; try { const L = navigator.locks; if (L) await L.request('lanternfall-world', { ifAvailable: true }, l => l && go()); else await go(); } catch (e) { console.warn('board', e); if (!began) try { await f(); } catch (e) { console.warn('board', e); } /* a browser that keeps nothing refuses the lock as well */ } };
+  function flush() { if (job) { more = true; return job; } if (!may()) return Promise.resolve(); return job = (async () => { do { more = false; await alone(run); } while (more && !anew && may()); job = null; if (anew) drop(); else emit(); })(); }
 
   // ---- reading
   const num = v => Number.isInteger(v) && Math.abs(v) < 1e9 ? v : undefined;
   async function read(board, fresh) {
     const c = cache[board]; if (c && !fresh && performance.now() - c.t < 6e4) return c.raw; const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 7000);
-    try { const r = await fetch(ENDPOINT + board, { cache: 'no-store', signal: ctl.signal }); if (!r.ok) return null; const L = await r.json(); if (!Array.isArray(L)) return null; const raw = L.slice(0, FULL).filter(q => q && TAG.test(q.initials) && isScore(q.score)).map(q => ({ tag: q.initials, score: q.score, level: num(q.level), wave: num(q.wave), phase: num(q.phase), ts: Number.isFinite(q.ts) ? q.ts : 0 })).sort((a, b) => b.score - a.score); raw.full = L.length >= FULL; cache[board] = { t: performance.now(), raw, list: [] }; return raw; } catch { return null; } finally { clearTimeout(timer); }
+    try { const r = await fetch(ENDPOINT + board, { cache: 'no-store', signal: ctl.signal }); if (!r.ok) return null; const L = await r.json(); if (!Array.isArray(L)) return null; const raw = L.slice(0, FULL).filter(q => q && TAG.test(q.initials) && isScore(q.score)).map(q => ({ tag: q.initials, score: q.score, level: num(q.level), wave: num(q.wave), phase: num(q.phase), ts: Number.isFinite(q.ts) ? q.ts : 0 })).filter(q => canBe(board, q, G.feats?.list.length || 66)).sort((a, b) => b.score - a.score); raw.full = L.length >= FULL; cache[board] = { t: performance.now(), raw, list: [] }; return raw; } catch { return null; } finally { clearTimeout(timer); }
   }
   // One row for each tag, the best. Our own row is the one we sent, never guessed from the letters: a higher one with the same letters is somebody else and stands by itself
   async function rows(board, fresh) {
