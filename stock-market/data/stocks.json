@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2027-01-01T21:27:42.356Z",
+  "updatedAt": "2027-01-01T22:08:44.098Z",
   "source": "yahoo-finance-chart",
   "stocks": [
     {
@@ -131,7 +131,7 @@
       "change": -3.2028,
       "changeAmount": -12.8,
       "prevClose": 399.65,
-      "dayLow": 385.25,
+      "dayLow": 385.26,
       "dayHigh": 391.845,
       "range52w": [
         278,
@@ -642,7 +642,7 @@
       "change": -0.6301,
       "changeAmount": -2.9,
       "prevClose": 460.21,
-      "dayLow": 452.97,
+      "dayLow": 452.99,
       "dayHigh": 462.6,
       "range52w": [
         349.2,
@@ -2464,17 +2464,17 @@
         "Dollar/yield moves"
       ],
       "kind": "instrument",
-      "price": 47825.2,
-      "change": -2.3278,
-      "changeAmount": -1139.83,
+      "price": 47736.4,
+      "change": -2.5092,
+      "changeAmount": -1228.63,
       "prevClose": 48965.03,
-      "dayLow": 47796.06,
+      "dayLow": 47546.836,
       "dayHigh": 49581.598,
       "range52w": [
         40863.93,
         97860.6
       ],
-      "volume": 14784040960,
+      "volume": 16011448320,
       "currency": "USD",
       "exchange": "CCC",
       "chart": [
@@ -2537,10 +2537,10 @@
         48033.0781,
         49938.2031,
         49323.1875,
-        47825.1992
+        47736.3984
       ],
       "quoteSource": "yahoo-finance-chart",
-      "quoteUpdatedAt": "2027-01-01T21:27:56.000Z",
+      "quoteUpdatedAt": "2027-01-01T22:08:50.000Z",
       "yahooSymbol": "BTC-USD"
     },
     {
