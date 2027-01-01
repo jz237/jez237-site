@@ -22,7 +22,7 @@ export function controlBoxes(root = document) {
   // All overlay systems in this frame share one layout read. Drop the cache
   // before the next task so drawer changes and resize are never left stale.
   if (measuredBoxes.has(root)) return measuredBoxes.get(root);
-  const selectors = '.topbar,.explore-nav,.readout-preset,.readout,.orientation'
+  const selectors = '.topbar,.explore-nav,.readout-preset,.readout,.orientation,#discover'
     + ',#mobileBar,.caption,.map-navigation,.photo-controls,.panel:not(.collapsed),.aircraft-ride-bar';
   const boxes = [...root.querySelectorAll(selectors)].filter(el => {
     const style = getComputedStyle(el);

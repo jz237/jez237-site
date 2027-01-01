@@ -2014,3 +2014,62 @@ body.notes-collapsed .readout-preset .notes-toggle { margin: 0; }
    Showing the uninitialized panels behind the loader caused a large layout jump. */
 body.map-loading :is(.topbar, .readout, .orientation, .map-navigation,
   #mapControls, #pageTools, #studio, #shots) { visibility: hidden; }
+
+/* The explorer leaves the center of the model open. */
+.discover-links { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin:6px 0 14px; }
+.discover-links button, #discover button:not(.window-collapse), #discover select, #discover input {
+  min-height:34px; max-width:100%; padding:7px 9px; border:1px solid #92b6bd55; border-radius:9px;
+  font:600 12px/1.35 var(--font); background:#223e49; color:#fff2da; cursor:pointer; }
+.discover-links button { padding:8px 4px; font-size:12px; }
+.discover-links button:hover, #discover button:not(.window-collapse):hover { background:#315866; }
+#discover .discover-line .primary { background:#f2c37c; color:#122b34; }
+#discover { position:fixed; left:24px; top:150px; z-index:52; width:366px;
+  max-height:calc(100dvh - 248px); display:flex; flex-direction:column; background:#0d222ef7;
+  border:1px solid #bdd6d74d; border-radius:17px; color:#faf8ef; box-shadow:0 12px 36px #03141d47;
+  font:13px/1.45 var(--font); overflow:hidden; }
+#discover[hidden], body.cinema #discover, body.sheet-open #discover,
+body:has(#discover:not([hidden])) .readout-preset { display:none; }
+#discover header { display:flex; align-items:center; gap:8px; justify-content:space-between;
+  padding:10px 12px 10px 16px; border-bottom:1px solid #a4c9d329; }
+#discover > .window-collapse { position:absolute; right:58px; top:12px; }
+#discoverTitle { margin:0; font:600 20px Georgia,serif; outline:none; }
+#discover #discoverClose { font-size:18px; width:34px; padding:0; }
+#discoverBody { min-height:0; padding:12px 16px 16px; overflow:auto; overscroll-behavior:contain;
+  scrollbar-color:#638689 transparent; scrollbar-width:thin; }
+#discover h3 { margin:13px 0 7px; font-size:15px; color:#ffcf87; }
+#discover h3:first-child { margin-top:0; }
+#discover p { color:#c9dbe1; margin:6px 0 10px; }
+#discover a { text-decoration:none; color:#99e2d8; font-weight:600; padding:5px 0; }
+#discover a:hover { text-decoration:underline; }
+#discover img { display:block; width:100%; border-radius:9px; }
+#discover input, #discover select { width:100%; min-width:0; background:#142e38; color:white; }
+#discover input { cursor:text; font-weight:400; }
+#discover .discover-line { display:flex; align-items:center; gap:6px; flex-wrap:wrap; padding:5px 0; }
+#discover .discover-line:has(.discover-jump) { border-bottom:1px solid #a4c9d329; }
+#discover .discover-line input { flex:1; }
+#discover .discover-line span, #discover small { color:#bad1d7; font-size:12px; }
+#discover .discover-line .discover-jump { background:transparent; color:#fff; text-align:left;
+  border:0; padding:4px; flex:1 0 105px; overflow-wrap:anywhere; font-size:13px; }
+#discover button:disabled { opacity:.35; cursor:default; }
+#discover :is(button,select,input,a):focus-visible { outline:2px solid #ffcc81; outline-offset:1px; }
+#discover[data-tool=compare] { width:min(640px,52vw); }
+.discover-cameras { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; font-size:12px; }
+.discover-cameras select { margin-bottom:8px; text-overflow:ellipsis; }
+.discover-cameras .camera-preview-image .camera-provider-player { width:100%; height:100%; pointer-events:auto; }
+.extra-map-pin.photo { background:#673f29; border-color:#f6d89f; color:#fff5db; }
+.extra-map-pin.permit { background:#f3a341; color:#192838; border-color:#ffe2b2; font-weight:900; }
+@media(max-width:1240px) { .explore-nav .nearby-shortcut { display:none; } }
+@media(max-width:1024px),(max-height:590px) {
+  #discover, #discover[data-tool=compare] { top:auto; bottom:78px; left:12px; width:min(410px,100vw - 24px);
+    max-height:53dvh; z-index:54; }
+  #discover[data-tool=compare] { width:min(610px,100vw - 24px); }
+  .discover-links button, #discover button:not(.window-collapse), #discover select, #discover input {
+    min-height:40px; }
+  #discover .window-collapse { min-height:36px; }
+  #discoverTitle { font-size:17px; }
+  #discoverBody { padding:10px 12px; }
+}
+@media(max-width:540px) {
+  .discover-cameras { grid-template-columns:1fr; }
+  #discover .discover-line .discover-jump { flex-basis:84px; }
+}

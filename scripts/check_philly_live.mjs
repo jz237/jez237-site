@@ -54,6 +54,7 @@ export async function checkPhillyLive(base, fetcher = fetch,
   for (const [path, method, status, text] of [
     ['detail-imagery', 'GET', 400, 'Invalid detail imagery request'],
     ['street-detail', 'GET', 400, 'Invalid neighborhood'],
+    ['street-work', 'GET', 400, 'Invalid street work area'],
     ['aircraft', 'POST', 405, 'Method not allowed'],
     ['peco-outages', 'POST', 405, 'Method not allowed'],
   ]) {

@@ -1,5 +1,6 @@
 import { createMapSurfaces } from './map-surface.js?v=philly-2026092121';
 import { createMapPoints } from './map-point-layer.js?v=philly-2026092121';
+import { distanceLabel, filterOutages, miles } from './discovery-data.js?v=philly-2027010101';
 import { ageLabel, gaugeTrend } from './map-layer-data.js?v=philly-2026092121';
 
 const el = (tag, text = '', cls = '') => {
@@ -18,14 +19,15 @@ const fetchDoc = async (url, signal) => {
 };
 
 export function createMapLayers(THREE, { scene, stage, projection, sampleElevation, photographic,
+  discover, closeDiscovery,
   landmarks, motion, getPose, camera, onLandmark, onArchive = () => {}, invalidate = () => {} }) {
   const card = el('section', '', 'map-data-card'); card.hidden = true;
   card.setAttribute('aria-label', 'Map layer details'); document.body.append(card);
   let disposed = false, selected, cardRequest, lastUpdate = 0, press;
   let frames = [], frameIndex = 0, playing = false, animation, radarBusy = false;
   let radarRevision = 0, frameRevision = 0;
-  const jobs = new Map(), rows = { ship: [], gauge: [], outage: [] };
-  let outageSnapshot;
+  const jobs = new Map(), rows = { ship: [], gauge: [], outage: [], photo: [], permit: [] };
+  let outageSnapshot, origin;
   function status(type, text) { $(`${type}Status`).textContent = text; }
   const surfaces = createMapSurfaces(THREE, { scene, projection, sampleElevation, status });
   const points = createMapPoints(THREE, { scene, stage, projection, sampleElevation, photographic,
@@ -34,6 +36,7 @@ export function createMapLayers(THREE, { scene, stage, projection, sampleElevati
       if (type === 'ship') showShip(data);
       else if (type === 'gauge') void showGauge(data);
       else if (type === 'outage') showOutage(data);
+      else if (type === 'photo' || type === 'permit') discover(type, data);
       else { close(); onLandmark(data.name); }
     } });
   function close() {
@@ -41,6 +44,7 @@ export function createMapLayers(THREE, { scene, stage, projection, sampleElevati
     card.dispatchEvent(new Event('map-window-dismiss'));
   }
   function open(type, title, id) {
+    closeDiscovery?.();
     if (window.matchMedia('(max-width: 1024px)').matches) $('mapControls').open = false;
     close(); selected = { type, id }; card.hidden = false; card.replaceChildren();
     const head = el('div', '', 'map-data-head'), x = el('button', '×'); x.type = 'button';
@@ -60,6 +64,7 @@ export function createMapLayers(THREE, { scene, stage, projection, sampleElevati
         if (!current) {
           button.disabled = true; button.textContent = `${row.name} · no longer in feed`; return;
         }
+        if (type === 'photo' || type === 'permit') return discover(type, current);
         if (type === 'ship') showShip(current);
         else if (type === 'outage') showOutage(current); else void showGauge(current);
         motion.flyTo({ ...current, camDist: type === 'ship' ? 4500 : 6500 }, { label: current.name });
@@ -132,8 +137,12 @@ export function createMapLayers(THREE, { scene, stage, projection, sampleElevati
   function populate(type, list) {
     const select = $(`${type}Select`), previous = select.value;
     select.replaceChildren(el('option', `Choose a ${type}…`)); select.firstChild.value = '';
-    for (const row of [...list].sort((a, b) => a.name.localeCompare(b.name))) {
-      const option = el('option', row.name); option.value = row.id; select.append(option);
+    const outage = type === 'outage';
+    if (outage) select.firstChild.textContent = 'Choose an outage…';
+    for (const row of outage ? list : [...list].sort((a, b) => a.name.localeCompare(b.name))) {
+      const name = outage ? row.customersLabel + ' affected · ' + distanceLabel(miles(origin, row))
+        + ' · ' + row.name : row.name;
+      const option = el('option', name); option.value = row.id; select.append(option);
     }
     select.value = previous;
   }
@@ -153,7 +162,7 @@ export function createMapLayers(THREE, { scene, stage, projection, sampleElevati
         accept(doc);
       } catch { if (jobs.get(name) === job && ticket === job.revision) {
         if (name === 'outages') {
-          rows.outage = []; points.set('outage', []); populate('outage', []);
+          outageSnapshot = null; applyOutages();
           if (selected?.type === 'PECO power outage') close();
         }
         status(name, name === 'ships'
@@ -214,20 +223,34 @@ export function createMapLayers(THREE, { scene, stage, projection, sampleElevati
     const zoom = el('button', 'Zoom to outage area', 'map-data-action'); zoom.type = 'button';
     zoom.onclick = () => motion.flyTo({ ...row, camDist: 6500 }, { label: 'PECO outage area' });
     card.append(zoom);
+    const cameras = el('button', 'Find closest cameras', 'map-data-action');
+    cameras.type = 'button'; cameras.onclick = () => discover('cameras', row);
+    card.append(cameras);
+  }
+  function applyOutages() {
+    const range = Number($('outageRange').value), min = Number($('outageMinimum').value);
+    rows.outage = filterOutages(outageSnapshot?.outages || [], origin, range, min);
+    points.set('outage', rows.outage); populate('outage', rows.outage);
+    $('outageLargest').disabled = !Number.isInteger(rows.outage[0]?.customers);
+    $('outageResults').textContent = outageSnapshot ? rows.outage.length + ' matches · largest first'
+      + ' · from ' + origin.lat.toFixed(3) + ', ' + origin.lon.toFixed(3)
+      + (min ? ' · undisclosed counts excluded' : '') : '';
+    if (selected?.type === 'PECO power outage' && !rows.outage.some(r => r.id === selected.id)) close();
+    invalidate();
   }
   function outageChanged() {
     const on = $('outagesToggle').checked; $('outagesOptions').hidden = !on; points.enable('outage', on);
     if (selected?.type === 'PECO power outage') close();
-    if (!on) { cancelJob('outages'); rows.outage = []; points.set('outage', []); return; }
+    if (!on) { cancelJob('outages'); outageSnapshot = null; origin = null; applyOutages(); return; }
+    origin ??= getPose();
     status('outages', 'Loading PECO’s public outage reports…');
     startJob('outages', 'peco-outages', 300000, doc => {
       if (!Array.isArray(doc.outages) || !doc.serviceTotals || !Number.isFinite(Date.parse(doc.updatedAt))) {
         throw new Error('Invalid outage feed');
       }
-      outageSnapshot = doc; rows.outage = doc.outages; points.set('outage', rows.outage);
-      populate('outage', rows.outage);
+      outageSnapshot = doc; applyOutages();
       const delayed = Date.now() - Date.parse(doc.updatedAt) > 1800000;
-      const locations = rows.outage.length ? `${rows.outage.length} outage locations / groups in this region`
+      const locations = doc.outages.length ? `${doc.outages.length} outage locations / groups in this region`
         : 'No outage locations reported in this region';
       status('outages', `${delayed ? 'Delayed report · ' : ''}${locations}`
         + ` · ${doc.serviceTotals.outages.toLocaleString()} outages / `
@@ -399,6 +422,13 @@ export function createMapLayers(THREE, { scene, stage, projection, sampleElevati
   card.addEventListener('map-window-restore', restore);
   $('shipsToggle').onchange = shipChanged; $('gaugesToggle').onchange = gaugeChanged;
   $('outagesToggle').onchange = outageChanged;
+  $('outageMinimum').onchange = applyOutages;
+  $('outageRange').onchange = $('outageHere').onclick = () => { origin = getPose(); applyOutages(); };
+  $('outageLargest').onclick = () => {
+    if (!Number.isInteger(rows.outage[0]?.customers)) return;
+    const select = $('outageSelect'); select.value = rows.outage[0].id;
+    select.onchange({ target: select });
+  };
   $('outageSelect').onchange = e => { const row = rows.outage.find(r => r.id === e.target.value);
     if (row) { showOutage(row); motion.flyTo({ ...row, camDist: 8500 }, { label: 'PECO outage area' }); } };
   $('radarToggle').onchange = radarChanged; $('archiveYear').onchange = archiveChanged;
@@ -416,6 +446,7 @@ export function createMapLayers(THREE, { scene, stage, projection, sampleElevati
     camPitch: 10 }, { label: 'Center City historical aerial survey' });
   $('propertyCenter').onclick = () => { const pose = getPose(); void inspect(pose.lon, pose.lat); };
   $('refreshMapLayers').onclick = () => {
+    if ($('workToggle').checked) discover('work');
     if ($('outagesToggle').checked) outageChanged();
     if ($('shipsToggle').checked) shipChanged(); if ($('gaugesToggle').checked) gaugeChanged();
     if ($('radarToggle').checked) radarChanged();
@@ -444,6 +475,12 @@ export function createMapLayers(THREE, { scene, stage, projection, sampleElevati
       }
     },
     inspect,
+    close,
+    setDiscovery(type, list) {
+      if (type !== 'photo' && type !== 'permit') return;
+      rows[type] = list; points.set(type, list); points.enable(type, !!list.length); invalidate();
+      if (selected?.id === 'cluster') close();
+    },
     update(activeCamera, ctx) {
       lastExag = ctx.exaggeration; points.update(activeCamera, ctx);
       if (performance.now() - lastUpdate > 250) {

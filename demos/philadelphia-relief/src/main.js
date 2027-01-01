@@ -572,7 +572,24 @@ async function boot() {
     sampleElevation, photographic, motion });
   const aircraftLayer = createAircraftLayer(THREE, { stage: dom.stage, scene, projection,
     sampleElevation, photographic, store, motion });
+  let discovery, discoveryTask;
+  async function discover(kind, item) {
+    try {
+      discoveryTask ??= import('./discovery.js?v=philly-2027010101');
+      const module = await discoveryTask;
+      if (sceneDisposed) return;
+      discovery ??= module.createDiscovery({ getPose: () => rig.pose(), motion, mapLayers, cameraLayer,
+        landmarks: data.landmarks?.landmarks || [], places: data.places?.features || [],
+        openPlace: name => ui.openCard(name), closeTemporaryViews, toast });
+      discovery.open(kind, item);
+    } catch (error) {
+      discoveryTask = null;
+      console.warn('Explorer unavailable', error.message);
+      toast('Could not open explorer. Try again.');
+    }
+  }
   const mapLayers = createMapLayers(THREE, { scene, stage: dom.stage, projection, sampleElevation,
+    discover, closeDiscovery: () => discovery?.close(),
     photographic, landmarks: data.landmarks, motion, getPose: () => rig.pose(), camera: rig.camera,
     onLandmark: name => ui.openCard(name), invalidate: () => wake(),
     onArchive: () => { cityFeatures?.close(); bathymetry?.disable();
@@ -584,6 +601,17 @@ async function boot() {
     clearArchive: () => { cityFeatures?.close(); mapLayers.clearArchive(); }, invalidate: () => wake() });
 
   const disposeWindows = wireWindowCollapse();
+  for (const button of document.querySelectorAll('[data-discover]')) {
+    button.onclick = () => discover(button.dataset.discover);
+  }
+  $('workToggle').onchange = () => discover('work');
+  if ($('workToggle').checked) void discover('work');
+  function sharedTour() {
+    const text = new URLSearchParams(location.hash.slice(1)).get('itinerary');
+    if (text) void discover('shared', text);
+  }
+  sharedTour();
+  window.addEventListener('hashchange', sharedTour);
 
   // Optional regional decoration and district photographs never hold up the map.
   // Fetch at most one supplemental asset at a time, after the first useful frame.
@@ -1353,6 +1381,8 @@ async function boot() {
     cityFeatures?.dispose();
     bathymetry.dispose();
     streetLife.dispose(); cityLighting.dispose(); postfx.dispose();waterSurface?.dispose();
+    window.removeEventListener('hashchange', sharedTour);
+    discovery?.dispose();
     mapLayers.dispose();
     photographic.dispose();
     cameraLayer.dispose();
@@ -1596,6 +1626,7 @@ function createMotion(store, projection) {
   let tourTime = 0;
   let playing = false;
   let tour = getTour(DEFAULT_TOUR);
+  let personal;
   let caption = null;
   const listeners = new Set();
 
@@ -1623,7 +1654,8 @@ function createMotion(store, projection) {
 
     /** Switch tours; playback restarts from that tour's first shot. */
     setTour(id) {
-      const next = getTour(id);
+      if (id?.id === 'personal') personal = id;
+      const next = id === 'personal' ? personal : typeof id === 'string' ? getTour(id) : id;
       if (!next || next === tour) return;
       const wasPlaying = playing;
       this.stop();
@@ -2017,12 +2049,15 @@ function wireInterface(deps) {
   const captionText = $('captionText');
   const captionSource = $('captionSource');
   let lastCaption = null;
-  let lastTourId = motion.tour.id;
+  let lastTour = motion.tour;
 
   motion.onChange(({ playing, tourTime, tour, caption }) => {
-    if (tour.id !== lastTourId) {
-      lastTourId = tour.id;
+    if (tour !== lastTour) {
+      lastTour = tour;
       buildMarkers(tour);
+      if (tour.id === 'personal' && !tourSelect.querySelector('[value=personal]')) {
+        tourSelect.add(new Option(tour.name, tour.id));
+      }
       if (tourSelect.value !== tour.id) tourSelect.value = tour.id;
     }
     dom.btnPlay.setAttribute('aria-pressed', String(playing));
