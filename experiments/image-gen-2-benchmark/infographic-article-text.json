@@ -24778,5 +24778,59 @@
     ]
    }
   ]
+ },
+ "2027-01-01-factual-infographic-factual-infographic-chartreux-a-french-": {
+  "dek": "The Chartreux is a French shorthair with a sturdy build, a dense grayish-blue coat, and rounded gold to copper eyes.",
+  "glance": [
+   [
+    "Origin",
+    "France"
+   ],
+   [
+    "Coat",
+    "Dense, slightly woolly, medium-short and uniformly grayish blue"
+   ],
+   [
+    "Eyes",
+    "Gold to copper"
+   ],
+   [
+    "Build",
+    "Broad shoulders, muscular body and relatively fine-boned legs"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "French roots",
+    "body": [
+     "The Chartreux is a French breed. Selective breeding in France began in the 1920s, drawing on local blue cats. The story of Carthusian monk origins is a legend, not documented ancestry."
+    ],
+    "sources": [
+     "cfa",
+     "gccf"
+    ]
+   },
+   {
+    "heading": "Head and frame",
+    "body": [
+     "A broad head with rounded contours and full cheeks narrows to a relatively small muzzle. Whisker pads help create a smile-like outline. Its rounded eyes range from gold to copper.",
+     "The sturdy muscular body has broad shoulders and relatively fine-boned legs and feet. Females can be considerably smaller, while still robust and muscular."
+    ],
+    "sources": [
+     "cfa",
+     "gccf"
+    ]
+   },
+   {
+    "heading": "The blue coat",
+    "body": [
+     "The dense, slightly woolly, medium-short coat has an abundant undercoat beneath a longer protective topcoat. The coat can be any uniform shade of grayish blue. Its woolly texture can vary, and mature males tend to have the heaviest coats."
+    ],
+    "sources": [
+     "cfa",
+     "gccf"
+    ]
+   }
+  ]
  }
 }

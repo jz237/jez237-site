@@ -188,5 +188,87 @@
       },
       "group": "cats"
     }
+  },
+  {
+    "id": "2027-01-01-factual-infographic-factual-infographic-chartreux-a-french-",
+    "title": "Factual infographic: Chartreux — A French Blue Cat",
+    "tests": "factual_subtype: cat-infographic; cat_category: cat-breeds; ; archive_slot=2027-01-01T16:20; concept=chartreux-woolly-coat-broad-shoulders-copper-eyes; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create the finished portrait-format Cat Atlas breed plate directly, a richly rendered gouache-and-colored-pencil natural history illustration on a pale clay-colored ground. Cool slate and pewter fur, very fine dry-brushed nap, warm amber glazing in the eyes, restrained oxblood and charcoal annotation ink. Hero is a large mature male Chartreux in relaxed three-quarter standing profile on an unadorned low stone ledge, turning his face gently toward the viewer. Broad shoulders, substantial well-muscled trunk, relatively fine legs and small feet; natural feline posture and anatomy. Uniform slate-blue coat, no white or stripes. Rounded broad head, full cheeks, upright ears, narrow but not pointed muzzle. Put the large title 'Chartreux' over a small subtitle 'Cat Atlas • French breed profile'. Arrange distinct studies like islands in the negative space around the silhouette, never in boxes. Flow from a subtle open outline map of France at upper left to the face, coat and finally the comparison along the lower margin. Feather illustrations into the ground, with spare hand-drawn leaders and softly blended cast shadows. Precisely typeset readable text, with strong hierarchy and dark letters on flat light areas, no copied or fabricated labels.\nMap note: 'French roots' then 'Selective breeding began in France in the 1920s, drawing on local blue cats. The Carthusian monk story is a legend, not documented ancestry.' Do not illustrate the legend as fact.\nA small frontal head study with a contour leader to whisker pads: 'The smile-like outline' then 'Full cheeks taper to a narrow muzzle. Whisker pads shape the expression.' Below it, paint round eye studies gold and copper with the line 'Rounded eyes range from gold to copper.'\nUse a magnified parted patch of blue shoulder fur, not a skin cross-section. Mark shorter dense hairs 'Abundant undercoat' and longer hairs 'Protective topcoat'. Include two adjacent unboxed blue-gray swatches, each internally uniform, with the copy 'One coat color, many shades. The coat is uniformly grayish blue. Woolliness varies; mature males tend to have the heaviest coats.'\nA fine leader from hero shoulders and another from forelegs: 'Broad, muscular shoulders' and 'Relatively fine-boned legs and feet'. At the foot, comparable-scale sketch silhouettes of a muscular adult male and a smaller, still sturdy female: 'Females can be considerably smaller, but still robust and muscular.' These are representative illustrations, no numeric scale or precise size claim. Prioritize all supplied factual wording over ornaments. No grid, cards, book mockup, watermarks, citations or additional text.",
+    "image": "images/2027-01-01-factual-infographic-factual-infographic-chartreux-a-french-.jpg",
+    "thumb": "thumbs/2027-01-01-factual-infographic-factual-infographic-chartreux-a-french-.webp",
+    "color": "#b29d8c",
+    "date": "2027-01-01",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "chartreux-woolly-coat-broad-shoulders-copper-eyes",
+      "imageSha256": "4acf28042a6b5581757804a5b3c3c3b3c585ad6586049fd0df2242b243bce282",
+      "imageDHash": "699890d0d4968c89"
+    },
+    "factualInfographic": {
+      "topic": "Chartreux",
+      "description": "A French breed profile tracing the Chartreux’s documented breeding history and distinguishing coat, head, eyes and proportions.",
+      "sourceNote": "Breed history and standards: https://cfa.org/breed/chartreux/; https://www.gccfcats.org/getting-a-cat/choosing/cat-breeds/chartreux/",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2027-01-01T21:21:24.912317+00:00",
+        "sources": [
+          {
+            "id": "cfa",
+            "publisher": "Cat Fanciers’ Association",
+            "title": "Chartreux",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://cfa.org/breed/chartreux/"
+          },
+          {
+            "id": "gccf",
+            "publisher": "Governing Council of the Cat Fancy",
+            "title": "Chartreux",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://www.gccfcats.org/getting-a-cat/choosing/cat-breeds/chartreux/"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "The Chartreux is a French breed. Selective breeding in France began in the 1920s, drawing on local blue cats. The story of Carthusian monk origins is a legend, not documented ancestry.",
+            "sourceIds": [
+              "cfa",
+              "gccf"
+            ]
+          },
+          {
+            "claim": "A broad head with rounded contours and full cheeks narrows to a relatively small muzzle. Whisker pads help create a smile-like outline.",
+            "sourceIds": [
+              "cfa",
+              "gccf"
+            ]
+          },
+          {
+            "claim": "Rounded eyes range from gold to copper. The coat can be any uniform shade of grayish blue.",
+            "sourceIds": [
+              "cfa",
+              "gccf"
+            ]
+          },
+          {
+            "claim": "The dense, slightly woolly medium-short coat has an abundant undercoat and a longer protective topcoat. Its woolly texture can vary; mature males tend to have the heaviest coats.",
+            "sourceIds": [
+              "cfa",
+              "gccf"
+            ]
+          },
+          {
+            "claim": "The sturdy muscular body has broad shoulders and relatively fine-boned legs and feet. Females can be considerably smaller, while still robust and muscular.",
+            "sourceIds": [
+              "cfa",
+              "gccf"
+            ]
+          }
+        ]
+      },
+      "group": "cats"
+    }
   }
 ]
