@@ -13,5 +13,5 @@ export function castAt(light: THREE.SpotLight, size: number) {
   const depth = new THREE.DepthTexture(size, size, THREE.UnsignedIntType);
   depth.name = light.name + '.shadowMap'; depth.format = THREE.DepthFormat; depth.compareFunction = THREE.LessEqualCompare; depth.minFilter = depth.magFilter = THREE.LinearFilter;
   shadow.map = new THREE.WebGLRenderTarget(size, size, {format: THREE.RedFormat, type: THREE.UnsignedByteType, depthTexture: depth});
-  shadow.camera.updateProjectionMatrix();
+  shadow.camera.updateProjectionMatrix(); shadow.needsUpdate = true;
 }

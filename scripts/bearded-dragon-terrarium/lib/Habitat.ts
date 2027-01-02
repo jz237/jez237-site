@@ -240,7 +240,7 @@ export class Habitat {
     // A simple neutral room and tabletop catch warm and cool reflections.
     const table=new THREE.Mesh(new THREE.PlaneGeometry(15,15),new THREE.MeshStandardMaterial({color:0x5b554e,roughness:.82}));table.rotation.x=-Math.PI/2;table.position.y=-.025;table.receiveShadow=true;g.add(table);
     const wall=new THREE.Mesh(new THREE.PlaneGeometry(14,8),new THREE.MeshStandardMaterial({color:0x585753,roughness:1}));wall.position.set(0,3,-3);g.add(wall);this.outside.push(table,wall);
-    g.add(new Merged(frame,black));
+    const whole=new Merged(frame,black);whole.name='frame';g.add(whole);
     this.ready=Promise.all([this.loadLog(),loadPlantReferences(),sceneryReady,rock.userData.ready]).then(()=>{});
   }
 
@@ -253,7 +253,9 @@ export class Habitat {
     for(const side of [-1,1]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.0024,.0024,.146,8),new THREE.MeshStandardMaterial({color:0x151a1f,metalness:.7,roughness:.4}));p.position.set(x+side*.075,TANK.h+.057,z-.024);p.rotation.z=side*.48;this.group.add(p);}
     const cable=new THREE.CatmullRomCurve3([new THREE.Vector3(x,TANK.h+.116,z),new THREE.Vector3(x+.014,TANK.h+.13,z-.03),new THREE.Vector3(x+.022,TANK.h+.1,z-.105),new THREE.Vector3(x+.035,TANK.h+.025,-TANK.d/2-.01)]);
     this.group.add(new THREE.Mesh(new THREE.TubeGeometry(cable,20,.0028,6,false),new THREE.MeshStandardMaterial({color:0x080b0e,roughness:.6})));
-    const l=new THREE.SpotLight(color,basking?LAMP.warm:LAMP.cool,2,basking?.74:1.05,.75,2);l.position.set(x,TANK.h-.014,z);l.target.position.set(x,.09,z);l.castShadow=true;l.shadow.mapSize.setScalar(2048);l.shadow.bias=-.00012;l.shadow.normalBias=.0009;l.shadow.camera.near=.03;l.shadow.camera.far=2;this.group.add(l,l.target);return l;
+    const l=new THREE.SpotLight(color,basking?LAMP.warm:LAMP.cool,2,basking?.74:1.05,.75,2);l.position.set(x,TANK.h-.014,z);l.target.position.set(x,.09,z);l.castShadow=true;l.shadow.mapSize.setScalar(2048);l.shadow.bias=-.00012;l.shadow.normalBias=.0009;l.shadow.camera.near=.03;l.shadow.camera.far=2;
+    // (In a group of their own, which is what moves with the furniture: at night the two stand for the moon, see Night.ts.)
+    const both=new THREE.Group();both.userData.light=true;both.add(l,l.target);this.group.add(both);return l;
   }
 
   bendPlants(dt: number, contacts: readonly PlantContact[]) {for (const plant of this.plants) plant.update(dt, contacts);}

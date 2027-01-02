@@ -7,6 +7,7 @@ import {TANK} from './Case';
 import {LAYOUT} from './Layout';
 import {extras} from './Places';
 import {foliageUniforms} from './Foliage';
+import {swaying} from './Wind';
 import {PlantFlex, bindShoot, type FlexibleShoot} from './PlantFlex';
 
 const TAU = Math.PI * 2, UP = new THREE.Vector3(0, 1, 0);
@@ -84,18 +85,20 @@ reflectedLight.indirectDiffuse+=diffuseColor.rgb*uPlantKeyColor*throughLeaf*uPla
   return material;
 }
 
+/** How far a storm bends the tips of thick leaves and of thin twigs (m). */
+const FLESHY = .004, DRY = .022;
 let materials: ReturnType<typeof makeMaterials> | undefined;
 function makeMaterials() {
   const bark = dataTexture(128, 256, (x, y, out) => {
     const shade = 0.75 + tileFbm(x / 16, y / 32, 8, 3, 12) * 0.35 + Math.sin(x * 2.8 + y * 0.04) * 0.065;
     out[0] = 129 * shade; out[1] = 113 * shade; out[2] = 87 * shade;
   });
-  return {aloe: surface('aloe'), cactus: surface('cactus'), sage: surface('sage'),
-    bark: new THREE.MeshStandardMaterial({map: bark, roughness: 0.97}),
-    teeth: new THREE.MeshStandardMaterial({color: 0xd9cfa2, roughness: 0.89}),
+  return {aloe: swaying(surface('aloe'), FLESHY), cactus: surface('cactus'), sage: swaying(surface('sage'), DRY),
+    bark: swaying(new THREE.MeshStandardMaterial({map: bark, roughness: 0.97}), DRY),
+    teeth: swaying(new THREE.MeshStandardMaterial({color: 0xd9cfa2, roughness: 0.89}), FLESHY),
     areoles: new THREE.MeshStandardMaterial({color: 0xd0c5ab, roughness: 1}),
     needles: new THREE.MeshStandardMaterial({color: 0xb99e6e, roughness: 0.78}),
-    seeds: new THREE.MeshStandardMaterial({color: 0x9e865b, roughness: 0.94})};
+    seeds: swaying(new THREE.MeshStandardMaterial({color: 0x9e865b, roughness: 0.94}), DRY)};
 }
 const mats = () => materials ??= makeMaterials();
 function joined(parts: THREE.BufferGeometry[], material: THREE.Material, group: THREE.Group, name: string) {

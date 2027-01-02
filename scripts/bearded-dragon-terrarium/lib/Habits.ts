@@ -10,6 +10,13 @@ const swell = (t: number, a: number, b: number, c: number, d: number) => ease((t
 export type Habit = 'yawn' | 'sneeze' | HabitKind;
 const SAYS: Record<Habit, string> = {yawn: 'Yawning', sneeze: 'Sneezing', stretch: 'Stretching a leg', scratch: 'Scratching its side', wipe: 'Rubbing its face'};
 
+/** So long before it begins one it can be told (s): time for a camera to get there. */
+export const LEAD = 1.3;
+/** One of them, under way or about to begin: for how long already (s, below 0: not yet), on which side, and where the working paw will be (see Director). */
+export interface Doing {what: Habit; t: number; side: -1 | 1; paw: THREE.Vector3 | null}
+/** From where the foot stood to where it works: ahead, out from the body, and up (m). */
+const WORKS: Record<HabitKind, [number, number, number]> = {stretch: [-.064, -.033, .020], scratch: [.034, -.021, .014], wipe: [.026, -.036, .038]};
+
 /**
  * The small things an animal does while it does nothing: it yawns, stretches a
  * hind leg, scratches itself, rubs its face, and sneezes the sand out of its nose
@@ -20,8 +27,14 @@ export class Habits {
   /** What it is at. */
   doing: Habit | null = null;
   on = true;
-  /** A sneeze, for the grains it blows away: from the nostrils, and which way. */
+  /** A sneeze begins: from the nostrils, and which way. */
   onSneeze?: (at: THREE.Vector3, dir: THREE.Vector3, strength: number) => void;
+  /** In every step in which it blows: for the grains that fly, which leave the nose while the head comes down. */
+  onBlow?: (at: THREE.Vector3, dir: THREE.Vector3, strength: number) => void;
+  /** A yawn, for whoever listens: the breath goes in, out again, and the lips have met. */
+  onYawn?: (at: THREE.Vector3, part: 'in' | 'out' | 'shut') => void;
+  /** A paw begins one stroke over its skin: claws over the side, or the palm over the face. Where, and how hard. */
+  onStroke?: (what: 'scratch' | 'wipe', at: THREE.Vector3, strength: number) => void;
   private t = 0;
   private wait: number;
   private next: Habit | null = null;
@@ -30,6 +43,7 @@ export class Habits {
   private worked = false;
   private otherwise = '';
   private dusty = false; private drowsy = false;
+  /** Bursts of a sneeze, parts of a yawn, strokes of a paw that have been told of. */
   private bursts = 0;
   private look = new THREE.Vector3();
 
@@ -41,6 +55,22 @@ export class Habits {
 
   /** A paw is busy with one, or about to be. */
   get busy() {return this.doing !== null && this.doing !== 'yawn' && this.doing !== 'sneeze';}
+
+  /** What can be seen of it now, or in a moment. Asking changes nothing: the dice are put back. */
+  get now(): Doing | null {
+    const b = this.brain;
+    if (this.doing) return {what: this.doing, t: this.t, side: this.side, paw: this.works};
+    if (this.wait > LEAD || this.wait <= 0 || !this.free) return null;
+    const {seed, bag, side} = this, {holdFor, baskFor} = b as unknown as {holdFor: number; baskFor: number}; this.bag = [...bag];
+    const what = this.next ?? this.draw(), can = this.can(what), at: Doing = {what, t: -this.wait, side: this.side, paw: can ? this.place(what) : null}; b.stay(9); const time = b.rests >= 7;
+    Object.assign(this, {seed, bag, side}); Object.assign(b, {holdFor, baskFor}); return can && time ? at : null;
+  }
+  private works: THREE.Vector3 | null = null;
+  private place(what: Habit) {
+    if (what === 'yawn' || what === 'sneeze') return null;
+    const {rig} = this.brain, [ahead, out, up] = WORKS[what], leg = rig['legs'].find(l => l.front === (what === 'wipe') && l.side === this.side)!, p = leg.planted.clone().addScaledVector(rig['bodyFwd'], ahead).addScaledVector(rig['bodyRight'], out * this.side);
+    p.y = leg.planted.y + up; return p;
+  }
 
   /** Nothing else going on: awake, settled, and nobody to keep an eye on. */
   private get free() {
@@ -77,14 +107,19 @@ export class Habits {
 
   /** Begins one, if it can be done where it is. */
   begin(what: Habit): boolean {
+    if (!this.can(what)) return false;
+    this.brain.stay(9); if (this.brain.rests < 7) return false;
+    this.doing = what; this.t = 0; this.worked = false; this.bursts = 0; this.otherwise = this.brain.status; this.works = this.place(what);
+    return true;
+  }
+  /** Whether there is room for it, and with which foot. */
+  private can(what: Habit): boolean {
     const {rig} = this.brain;
     if (what !== 'yawn' && what !== 'sneeze') {
       const first: -1 | 1 = this.rnd() < .5 ? -1 : 1, side = ([first, -first] as (-1 | 1)[]).find(s => rig.canDig(what, s));
       if (!side || this.brain['inDen']) return false;
       this.side = side;
     } else if (what === 'sneeze' && this.brain['inDen']) return false;
-    this.brain.stay(9); if (this.brain.rests < 7) return false;
-    this.doing = what; this.t = 0; this.worked = false; this.bursts = 0; this.otherwise = this.brain.status;
     return true;
   }
 
@@ -110,6 +145,8 @@ export class Habits {
     I.jaw = Math.max(I.jaw, 1.28 * wide, settle);
     b.hold({headPitch: Math.min(.6, b.poseGoal.headPitch + .34 * wide), lid: Math.min(b.poseGoal.lid, 1 - 1.02 * swell(t, .5, 1.2, 2.5, 3.2)), breath: 1 + .8 * wide});
     if (wide > .05) I.look = null;
+    const next = ([['in', .16], ['out', 2.28], ['shut', 3.27], ['shut', 3.86]] as const)[this.bursts];
+    if (next && t >= next[1]) {this.bursts++; this.onYawn?.(b.rig.snout.clone(), next[0]);}
     return t > 4.3;
   }
 
@@ -119,6 +156,8 @@ export class Habits {
     [[.55, 1], [1.25, .75]].forEach(([at, force], k) => {
       nod += force * (.14 * swell(t, at - .42, at - .06, at - .05, at + .02) - .52 * swell(t, at - .02, at + .06, at + .08, at + .42));
       shut = Math.max(shut, swell(t, at - .3, at - .05, at + .25, at + .5)); I.jaw = Math.max(I.jaw, .34 * force * swell(t, at - .03, at + .04, at + .08, at + .24));
+      const blows = swell(t, at, at + .04, at + .07, at + .17);
+      if (blows > .1 && this.onBlow) {const dir = b.rig.headForward.clone(); dir.y -= .45; this.onBlow(b.rig.snout.clone(), dir.normalize(), force * blows);}
       if (this.bursts === k && t >= at + .03) {
         this.bursts++; const dir = b.rig.headForward.clone(); dir.y -= .35;
         this.onSneeze?.(b.rig.snout.clone(), dir.normalize(), force);
@@ -149,6 +188,11 @@ export class Habits {
       this.worked = rig.beginDig(what, side, what === 'stretch' ? 1 : what === 'scratch' ? 8 + Math.floor(this.rnd() * 9) : 4 + Math.floor(this.rnd() * 3));
       return !this.worked && this.t > 2.2;
     }
-    return !rig.digging;
+    // (The first stroke brings the paw to the skin and the last takes it back to the ground.)
+    const now = rig.digging;
+    if (this.onStroke && now && what !== 'stretch' && now.stroke > 1 && now.stroke > this.bursts && now.phase < 1 && now.phase > (what === 'scratch' ? .32 : .38)) {
+      this.bursts = now.stroke; const paw = rig['dig']; if (paw && now.stroke < paw.strokes) this.onStroke(what, paw.foot.clone(), .72 + .28 * Math.abs(Math.sin(now.stroke * 2.4)));
+    }
+    return !now;
   }
 }

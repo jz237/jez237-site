@@ -12,8 +12,8 @@ export interface Sighting {
   moment: Moment;
   /** How good this very instant of it is for a picture (0..1): the arm up, the jaws open. Below LEAST the act is not well under way. */
   worth: number;
-  /** What the picture is about: its head, all of it, or what is to be seen of it from outside when it lies in the hide. */
-  about: 'face' | 'body' | 'hind';
+  /** What the picture is about: its head, all of it, a hind leg at work, or what is to be seen of it from outside when it lies in the hide. */
+  about: 'face' | 'body' | 'leg' | 'hind';
   /** What must be in the picture besides: the prey in its jaws, the raised paw. Seen, not only framed. */
   look?: V[];
   /** What makes it a better picture if it can be seen: the paw that digs. */
@@ -58,7 +58,21 @@ export function sightings({brain: b, raised}: Scene): Sighting[] {
     if (phase === 'chew') add(moment, (.45 + .55 * open) * (.4 + .6 * whole), 'face', {look: [rig.mouth.clone()]});
     return out;
   }
-  const d = rig.digging;
+  const d = rig.digging, now = b.habits.doing ? b.habits.now : null;
+  // Its small habits, each at the instant that shows what it is. (No portrait is taken meanwhile: a yawn is not basking.)
+  if (now) {
+    const {what, t: at, side} = now, paw = what === 'yawn' || what === 'sneeze' ? null : limb(b, side, what !== 'wipe'), busy = d?.phase ?? 0;
+    if (what === 'yawn') add('yawn', smoothstep(I.jaw, .95, 1.24), 'face', {look: [rig.mouth.clone()]});
+    // The breath is out and the head down.
+    else if (what === 'sneeze') add('sneeze', Math.max(...[.55, 1.25].map(s => smoothstep(at, s + .02, s + .07) * (1 - smoothstep(at, s + .12, s + .24)))), 'face');
+    else if (what === 'stretch') add('stretch', smoothstep(busy, .33, .41) * (1 - smoothstep(busy, .74, .80)), 'leg', {look: [paw!]});
+    else if (d && d.stroke > 1 && busy < 1) {
+      // (Not when it is on its way down again.)
+      const there = 1 - smoothstep(paw!.distanceTo(now.paw!), .018, .032);
+      if (what === 'scratch') add('scratch', there * (.6 + .4 * Math.sin(Math.PI * busy)), 'leg', {look: [paw!]}); else add('wipe', there * (.35 + .65 * (1 - smoothstep(paw!.distanceTo(rig.snout), .043, .056))), 'face', {look: [paw!]});
+    }
+    return out;
+  }
   if (d?.kind === 'wave') {
     const paw = limb(b, d.side, false), elbow = limb(b, d.side, false, 'lower'), up = paw.y - b.surface.groundAt(paw.x, paw.z);
     add('wave', smoothstep(up, .018, .048) * awake, 'face', {look: [paw], arm: [limb(b, d.side, false, 'upper').lerp(elbow, .5), elbow, elbow.clone().lerp(paw, .5), paw]});
@@ -141,6 +155,9 @@ export function clarity(it: Sighting, scene: Scene, eye: Eye): number {
   if (it.about === 'hind') {
     const all = [snout, spine[3], spine[4], spine[5], tail[0], tail[1]], n = all.filter(shown).length;
     if (n < 2) return 0; clear = n / all.length;
+  } else if (it.about === 'leg') {
+    // (The leg itself is asked for below.)
+    const all = [spine[1], spine[2], spine[3], spine[4]], n = all.filter(shown).length; if (n < 2) return 0; clear = n / all.length;
   } else {
     // Its head, always; and of the rest as much as may be.
     const head = snout.clone().lerp(spine[0], .35); if (!shown(head) || !shown(spine[0])) return 0;
@@ -149,11 +166,14 @@ export function clarity(it: Sighting, scene: Scene, eye: Eye): number {
     if (it.about === 'body' && n < 2) return 0; clear = (n + 1) / 4;
   }
   for (const q of it.look ?? []) if (!shown(p.copy(q).add(scene.raised).clone()) || hidden(from, q.clone().add(scene.raised), dragon)) return 0;
+  // (A foot stretched out lies beside the root of the tail, and a paw on a cheek beside the head: either may be behind that.)
+  const rod = it.about === 'leg' ? [spine[5], tail[1]] : it.moment === 'wipe' ? [spine[0], snout] : null;
+  if (rod) for (const q of it.look!) if ([0, .33, .67, 1].some(k => before(from, q.clone().add(scene.raised), rod[0].clone().lerp(rod[1], k), .013))) return 0;
   const wished = !it.wish || it.wish.every(q => shown(q.clone().add(scene.raised)) && !hidden(from, q.clone().add(scene.raised), dragon));
   // From behind there is no face to be seen; best is from the side or half in front.
   const {forward} = dragon, away = p.subVectors(from, snout).setY(0).normalize(), turned = away.x * forward.x + away.z * forward.z, face = smoothstep(turned, -.85, -.05);
   if (it.about === 'face' && turned < -.55) return 0;
-  return (it.about === 'hind' ? 1 : .4 + .6 * face) * (.84 + .16 * smoothstep(size, SMALL, LARGE)) * (.6 + .4 * clear) * (wished ? 1 : .55) * (covered ? .4 : 1);
+  return (it.about === 'hind' || it.about === 'leg' ? 1 : .4 + .6 * face) * (.84 + .16 * smoothstep(size, SMALL, LARGE)) * (.6 + .4 * clear) * (wished ? 1 : .55) * (covered ? .4 : 1);
 }
 /** Something as thick as that (radius, m) round `c` lies before `q`. */
 function before(from: V, q: V, c: V, r: number) {
@@ -166,21 +186,21 @@ const hidden = (from: V, q: V, {spine}: ReturnType<typeof shape>) => spine.slice
 /** A part of the picture, in shares of its half height, the middle at 0: its centre, and its size. */
 export interface Frame {x: number; y: number; w: number; h: number}
 /** The least that is shown across (m): nearer than that it is a study of scales. */
-const NARROW = {face: .175, body: .34, hind: .36};
+const NARROW = {face: .175, body: .34, leg: .22, hind: .36};
 export const ASPECT = 4 / 3;
 
 /** What a photographer standing there would take: the animal large, with room before its nose. */
 export function frame(it: Sighting, scene: Scene, camera: THREE.PerspectiveCamera): Frame {
   const {snout, spine, tail, forward} = shape(scene), {raised} = scene, up = (p: V) => p.clone().add(raised);
   const paws = scene.brain.rig.pawPlaces.map(up), tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-  const parts = it.about === 'face' ? [snout, spine[0], spine[1]] : it.about === 'body' ? [snout, ...spine, tail[0], ...paws] : [...spine.slice(3), ...tail];
+  const parts = it.about === 'face' ? [snout, spine[0], spine[1]] : it.about === 'body' ? [snout, ...spine, tail[0], ...paws] : it.about === 'leg' ? [spine[2], spine[4], tail[0]] : [...spine.slice(3), ...tail];
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
   const take = (q: V, r: number) => {
     const v = q.clone().applyMatrix4(camera.matrixWorldInverse), z = Math.max(.02, -v.z);
     x0 = Math.min(x0, (v.x - r) / z); x1 = Math.max(x1, (v.x + r) / z); y0 = Math.min(y0, (v.y - r) / z); y1 = Math.max(y1, (v.y + r) / z);
   };
   for (const q of parts) take(q, .020);
-  for (const q of it.look ?? []) take(up(q), .014);
+  for (const q of it.look ?? []) take(up(q), it.about === 'leg' ? .028 : .014);
   // (What stands about it widens the picture, but does not make a small thing of the dragon.)
   const near = Math.max(.02, -spine[2].clone().applyMatrix4(camera.matrixWorldInverse).z), own = {x0, x1, y0, y1}, most = .62 / near;
   for (const q of it.round ?? []) {take(up(q), .01); if (x1 - x0 > most || y1 - y0 > most) ({x0, x1, y0, y1} = own);}
@@ -189,8 +209,8 @@ export function frame(it: Sighting, scene: Scene, camera: THREE.PerspectiveCamer
   const side = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0).dot(forward);
   // Never more than a little beyond what the visitor sees.
   const view = 1.15 * Math.min(2 * tan * camera.aspect, 2 * tan * ASPECT), k = Math.min(1, view / w);
-  const cx = (x0 + x1) / 2 + side * w * (it.about === 'hind' ? 0 : .06), cy = (y0 + y1) / 2 + h * .02, head = up(scene.brain.rig.snout).applyMatrix4(camera.matrixWorldInverse), z = Math.max(.02, -head.z);
-  // Cut short, it is the head that stays in.
+  const cx = (x0 + x1) / 2 + side * w * (it.about === 'hind' || it.about === 'leg' ? 0 : .06), cy = (y0 + y1) / 2 + h * .02, head = up(it.about === 'leg' ? it.look![0] : scene.brain.rig.snout).applyMatrix4(camera.matrixWorldInverse), z = Math.max(.02, -head.z);
+  // Cut short, it is the head that stays in, or the leg that this is about.
   const f = {x: THREE.MathUtils.lerp(head.x / z, cx, k * k), y: THREE.MathUtils.lerp(head.y / z, cy, k * k), w: w * k, h: h * k};
   return {x: f.x / tan, y: f.y / tan, w: f.w / tan, h: f.h / tan};
 }

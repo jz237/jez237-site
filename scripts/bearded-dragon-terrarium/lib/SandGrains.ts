@@ -36,8 +36,8 @@ export class SandGrains {
   get flying() {return this.grains.reduce((n, g) => n + (g.live && g.rest < 0 ? 1 : 0), 0);}
   get idle() {return this.live === 0;}
 
-  /** Throws `count` grains from `at` along `dir`; `strength` 1 is a hind kick of about 1 m/s, a forepaw's scoop about .4. */
-  spray(at: THREE.Vector3, dir: THREE.Vector3, strength: number, count: number) {
+  /** Throws `count` grains from `at` along `dir`; `strength` 1 is a hind kick of about 1 m/s, a forepaw's scoop about .4. `rise`: how much of it is thrown up besides; `wide`: across how much they start (m). */
+  spray(at: THREE.Vector3, dir: THREE.Vector3, strength: number, count: number, rise = 1, wide = .014) {
     const R = this.random, length = dir.length() || 1;
     for (let i = 0; i < Math.min(count, COUNT); i++) {
       // When all are in use the oldest is thrown again.
@@ -45,11 +45,11 @@ export class SandGrains {
       if (!g.live) this.live++;
       g.live = true; g.rest = -1; g.size = .0002 + R() * R() * .00035;
       const speed = strength * (.35 + R() * .75);
-      g.p.set(at.x + (R() - .5) * .014, at.y + R() * .004, at.z + (R() - .5) * .014);
+      g.p.set(at.x + (R() - .5) * wide, at.y + R() * .004, at.z + (R() - .5) * wide);
       g.p.y = Math.max(g.p.y, this.floor(g.p.x, g.p.z) + g.size);
       g.from.copy(g.p);
       g.v.copy(dir).multiplyScalar(speed / length);
-      g.v.x += (R() - .5) * .5 * speed; g.v.z += (R() - .5) * .5 * speed; g.v.y += (.35 + R() * .7) * speed;
+      g.v.x += (R() - .5) * .5 * speed; g.v.z += (R() - .5) * .5 * speed; g.v.y += (.35 + R() * .7) * speed * rise;
       g.turn.set(R() * 6, R() * 6, R() * 6); g.spin.set(R() - .5, R() - .5, R() - .5).multiplyScalar(40);
     }
     this.mesh.visible = this.live > 0;

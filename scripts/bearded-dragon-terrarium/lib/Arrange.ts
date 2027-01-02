@@ -263,10 +263,11 @@ export class Arrange implements Feature, Big {
       s.x += (to.x - s.x) * k; s.z += (to.z - s.z) * k; s.up += (up - s.up) * k; moving ||= away > .0008 || Math.abs(up - s.up) > .0008;
       for (const o of this.pieces[p]) {
         const h = this.home.get(o)!;
-        o.position.set(h.x + s.x - LAYOUT[p].x, h.y + (h.y > .55 || (o as THREE.SpotLight).isLight ? 0 : s.up), h.z + s.z - LAYOUT[p].z);
+        // (By night the two lamps' light is the moon's, which stays where it is.)
+        if (o.userData.light && this.app.night.moonlit) {o.position.copy(h); continue;}
+        o.position.set(h.x + s.x - LAYOUT[p].x, h.y + (h.y > .55 || o.userData.light ? 0 : s.up), h.z + s.z - LAYOUT[p].z);
       }
     }
-    // (A SpotLight's target hangs low and stays on the sand; the light follows it.)
     const by = tubeOver({x: this.shown.ledge.x}) - tubeOver(LAYOUT.ledge); for (const o of habitat.tube) o.position.x = this.home.get(o)!.x + by;
     this.drift(habitat.outcrop, outcropAt(this.plan) - outcropAt(LAYOUT), 0, k, now, .30);
     PLANTS.forEach((make, i) => {

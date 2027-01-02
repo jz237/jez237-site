@@ -37,6 +37,16 @@ export class View {
   /** Farthest the visitor may go back (m). */
   farthest = 4.5;
   private aspect = 0;
+  /** 0..1: how far night has come, and how much of a storm there is to see. The default view sinks with the greater, until the sky behind the case is seen under the front rail. */
+  get evening() {return this.dusk;}
+  set evening(k: number) {if (k !== this.dusk) {this.dusk = k; this.sink();}}
+  get skyward() {return this.stormy;}
+  set skyward(k: number) {if (k !== this.stormy) {this.stormy = k; this.sink();}}
+  private dusk = 0; private stormy = 0;
+  private get sunk() {return Math.max(this.dusk, this.stormy);}
+  /** The default view's place on a clear day and then. */
+  private high = new THREE.Vector3(.015, .59, 3); private low = new THREE.Vector3(.015, .31, 3);
+  private sink() {if (this.sunk) this.homeOffset.lerpVectors(this.high, this.low, this.sunk); else this.homeOffset.copy(this.high);}
   /** The default view: what it looks at, and from where relative to that. */
   private homeTarget = new THREE.Vector3(0, TANK.h / 2, 0);
   private homeOffset = new THREE.Vector3(.015, .59, 3);
@@ -141,15 +151,15 @@ export class View {
       // From higher up than on a wide screen: there is height to spare, and more of the sand to see.
       const distance = span / 2 / half, close = (WHOLE - span) / (WHOLE - CLOSE);
       homeTarget.set(0, THREE.MathUtils.lerp(.34, .27, close), .08);
-      homeOffset.setFromSphericalCoords(distance, Math.PI / 2 - THREE.MathUtils.lerp(.14, .33, close), 0);
+      this.high.setFromSphericalCoords(distance, Math.PI / 2 - THREE.MathUtils.lerp(.14, .33, close), 0); this.low.setFromSphericalCoords(distance, Math.PI / 2 - THREE.MathUtils.lerp(.09, .11, close), 0);
       this.range = Math.max(0, TANK.w / 2 + .10 - span / 2); this.slack = span * .09;
     } else {
       // High enough to look down on the sand, low enough to keep the sky.
       homeTarget.set(0, TANK.h / 2 - .03, 0);
-      homeOffset.set(.015, .59, Math.max(1.9, WHOLE / 2 / half) + TANK.d / 2 - .06);
+      this.high.set(.015, .59, Math.max(1.9, WHOLE / 2 / half) + TANK.d / 2 - .06); this.low.set(.015, .31, this.high.z);
       this.range = this.slack = 0;
     }
-    this.farthest = Math.max(4.5, homeOffset.length() + 1);
+    this.sink(); this.farthest = Math.max(4.5, homeOffset.length() + 1);
     if (first || this.mode === 'home' && this.aspect !== was) this.settle();
     // A phone turned while following: as much of the dragon across the picture as before.
     else if (this.mode === 'follow' && this.aspect !== was)

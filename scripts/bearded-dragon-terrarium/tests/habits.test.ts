@@ -20,8 +20,10 @@ test('each habit runs its course on the basking ledge without a foot sliding, an
   const back = seeded(3);
   try {
     for (const what of ALL) {
-      const {b, r, rig, lizard, surface} = resting(), audit = new Audit(), skin = new SkinAudit(lizard, true), says = b.status; let blows = 0, wide = 0, shut = 1, aloft = 0, t = 0;
+      const {b, r, rig, lizard, surface} = resting(), audit = new Audit(), skin = new SkinAudit(lizard, true), says = b.status; let blows = 0, gusts = 0, wide = 0, shut = 1, aloft = 0, t = 0;
       b.habits.onSneeze = (at: THREE.Vector3, dir: THREE.Vector3) => {blows++; assert.ok(at.distanceTo(rig.snout) < .02 && Math.abs(dir.length() - 1) < 1e-6);};
+      // What flies out leaves the nose where that is in this very step, forward and down.
+      b.habits.onBlow = (at: THREE.Vector3, dir: THREE.Vector3, k: number) => {gusts++; assert.ok(at.distanceTo(rig.snout) < .01 && dir.dot(rig.headForward) > .7 && dir.y < rig.headForward.y && k > 0 && k <= 1);};
       assert.ok(b.habits.begin(what), what);
       for (; b.habits.doing && t < 20; t += 1 / 60) {
         b.update(1 / 60); audit.sample(rig, surface); skin.sample(rig, surface, t * 60); wide = Math.max(wide, rig.inputs.jaw); shut = Math.min(shut, rig.inputs.lid);
@@ -34,7 +36,7 @@ test('each habit runs its course on the basking ledge without a foot sliding, an
       assert.ok(audit.maxSlide < 1e-6 && audit.maxPenetration < 1e-6 && audit.maxLimbError < 1e-6, `${what} ${audit.maxSlide} ${audit.maxPenetration} ${audit.maxLimbError}`);
       assert.ok(audit.maxJump < .004 && audit.maxHeadJump < .02, `${what} ${audit.maxJump} ${audit.maxHeadJump}`);
       if (what === 'yawn') assert.ok(wide > 1.1 && shut < .1);
-      if (what === 'sneeze') assert.ok(blows === 2 && shut < .2 && wide < .5);
+      if (what === 'sneeze') assert.ok(blows === 2 && gusts > 8 && gusts < 40 && shut < .2 && wide < .5); else assert.equal(gusts, 0);
       if (what !== 'yawn' && what !== 'sneeze') assert.ok(aloft > 1.2, `${what} ${aloft}`);
       for (let i = 0; i < 60; i++) b.update(1 / 60);
       assert.ok(rig.inputs.jaw < .05 && Math.abs(rig.inputs.lid - .85) < .15 && r.legs.every((l: any) => !l.swing), what);

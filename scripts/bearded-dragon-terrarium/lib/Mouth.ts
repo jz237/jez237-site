@@ -84,6 +84,8 @@ export function mouthLining({data, mesh}: LizardModel, head: number, jaw: number
   g.morphAttributes.position = [new THREE.BufferAttribute(sunk, 3)]; g.morphTargetsRelative = true;
   g.setIndex(index); g.computeVertexNormals(); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e3);
   const m = new THREE.SkinnedMesh(g, new THREE.MeshPhysicalMaterial({vertexColors: true, side: THREE.DoubleSide, bumpMap: PEBBLES, bumpScale: .22, roughness: .30, clearcoat: .35, clearcoatRoughness: .18, envMapIntensity: .4}));
+  // What lies deep in, where it is dark, has the mouth about it and mirrors that, not the bright room: seen along, its wet skin gleamed pale there.
+  const {material} = m; material.onBeforeCompile = s => {s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\nfloat outside = smoothstep(.08, .52, vColor.r); outside *= outside; radiance *= outside; clearcoatRadiance *= outside;');}; material.customProgramCacheKey = () => 'mouth';
   m.name = 'mouth'; m.frustumCulled = false; m.receiveShadow = true; m.visible = false; m.updateMorphTargets(); m.morphTargetInfluences![0] = 1;
   m.bind(mesh.skeleton, new THREE.Matrix4()); m.bindMode = THREE.DetachedBindMode;
   return m;

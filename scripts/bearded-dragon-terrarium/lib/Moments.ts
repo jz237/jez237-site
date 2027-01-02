@@ -6,10 +6,12 @@
 export type Moment =
   // Watched by the journal itself:
   | 'bask' | 'catch' | 'greens' | 'dig' | 'drink' | 'sleep' | 'hide' | 'wave' | 'bob' | 'warning' | 'stroke' | 'worm' | 'roach' | 'berry' | 'ball' | 'mirror' | 'bath' | 'hands'
+  | 'yawn' | 'stretch' | 'scratch' | 'wipe' | 'sneeze'
   // Reported by their own parts:
   | 'shedding' | 'rubbing' | 'fresh' | 'returned' | 'moved';
 export class Moments {
   private ears: ((m: Moment) => void)[] = [];
   listen(ear: (m: Moment) => void) {this.ears.push(ear);}
-  happened(m: Moment) {for (const ear of this.ears) ear(m);}
+  /** (A storm has no page of its own in the journal yet.) */
+  happened(m: Moment | 'storm') {for (const ear of this.ears) ear(m as Moment);}
 }

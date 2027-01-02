@@ -16,7 +16,9 @@ export interface Notes {v: 1; begun: number; seen: Partial<Record<Moment, Seen>>
 /** A picture's size (px). */
 export const SIZE = {w: 560, h: 560 / ASPECT};
 /** For how long (s) it waits for a better instant of the same thing before it takes what there is. */
-const PATIENCE: Partial<Record<Moment, number>> = {bask: 4, sleep: 5, hide: 5, bath: 8, hands: 7, greens: 6, drink: 5, mirror: 2, dig: 12, catch: 2.6, worm: 3.5, roach: 2.6, bob: 2.6, warning: 2.6, wave: 1.8, stroke: 1.4, berry: 1.8, ball: 1.5};
+const PATIENCE: Partial<Record<Moment, number>> = {bask: 4, sleep: 5, hide: 5, bath: 8, hands: 7, greens: 6, drink: 5, mirror: 2, dig: 12, catch: 2.6, worm: 3.5, roach: 2.6, bob: 2.6, warning: 2.6, wave: 1.8, stroke: 1.4, berry: 1.8, ball: 1.5,
+  // (The jaws are wide open for a second, a sneeze is over at once.)
+  yawn: .9, sneeze: .2, stretch: 1.6, scratch: 1.5, wipe: 1.2};
 /** What another part reports is looked out for so long (s): most of it stays to be seen for some time. */
 const PENDING: Partial<Record<Moment, number>> = {shedding: 600, rubbing: 8, fresh: 600, returned: 300, moved: 60};
 /** Seen like this, a picture is good enough for good; and one that replaces another is better by so much. */
@@ -67,6 +69,8 @@ export class Notebook {
   }
   private clear() {this.fresh.clear(); this.going.clear(); this.again.clear();}
   private keep() {if (this.store?.write(this.notes)) this.known = true;}
+  /** Whether it will still be there another day. */
+  get lasting() {return this.known || this.empty;}
   get empty() {return !Object.keys(this.notes.seen).length;}
 
   /** Another part says that this is happening, or has just happened. */
@@ -213,7 +217,7 @@ export class Journal implements Feature {
       camera.setViewOffset(W, H, W / 2 + f.x * H / 2 - w / 2, H / 2 - f.y * H / 2 - h / 2, w, h);
       // Longer exposed in the dark, though it stays night; and with little grain, of which nothing would be left at this size but noise.
       const day = brain.heat, {x, z} = brain.rig.snout; settings.grain = .008; settings.vignette = .22;
-      settings.exposure = app.watching['usual'].exposure * (1 + .55 * (1 - day)) * (app.surface.roofed(x, z) ? 1.3 : 1);
+      settings.exposure = app.watching['usual'].exposure * (1 + .22 * (1 - day)) * (app.surface.roofed(x, z) ? 1.3 : 1);
       post.out = paper; app['draw'](true);
     } finally {
       post.out = null; Object.assign(settings, was); this.busy = false; for (const m of marks) m.visible = true;

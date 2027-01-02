@@ -50,6 +50,9 @@ import {Opening} from './lib/Opening';
 import {Replay} from './lib/Replay';
 import {Shed} from './lib/Shed';
 import {Meanwhile} from './lib/Meanwhile';
+import {Weather,skyUniforms} from './lib/Weather';
+import {Night} from './lib/Night';
+import {Storm} from './lib/Storm';
 
 const params=new URLSearchParams(location.search);
 const $=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;
@@ -69,6 +72,8 @@ export class DesertTerrarium {
   hours=Number(params.get('hours')??11.5);time=0;readonly view:View;private room?:THREE.WebGLRenderTarget;dayRunning=false;frames=0;
   readonly sound=new Sound(this.camera);
   readonly tools=new Tools();
+  readonly weather=new Weather();
+  night!:Night;
   /** `?trust=0..1` sets it for this visit only. */
   readonly trust=Object.assign(new Trust(),params.has('trust')&&{level:THREE.MathUtils.clamp(Number(params.get('trust'))||0,0,1)});
   /** What the dragon has just been seen to do (see Moments.ts). */
@@ -84,6 +89,7 @@ export class DesertTerrarium {
   private opening!:Opening;
   replay!:Replay;
   shed!:Shed;
+  private storm?:Storm;
   /** Room for one big thing at a time (a bath, two hands, a mirror), and a place in the queue. */
   readonly stage=new Stage(this);
   private photo!:Photo;
@@ -107,10 +113,10 @@ export class DesertTerrarium {
   private playbackStats=params.has('profile')?new PlaybackStats():undefined;
   private animation?:FrameDriver;
   readonly quality=new AdaptiveQuality();
-  private fill=new THREE.DirectionalLight(0xe3dccf,1.1);
-  private ambient=new THREE.HemisphereLight(0xcbdbe9,0x63503c,.95);
+  fill=new THREE.DirectionalLight(0xe3dccf,1.1);
+  ambient=new THREE.HemisphereLight(0xcbdbe9,0x63503c,.95);
   private skylight=this.ambient.color.clone();
-  private rim=new THREE.DirectionalLight(0xc3d7e7,.7);
+  rim=new THREE.DirectionalLight(0xc3d7e7,.7);
   private plantContacts: PlantContact[] = [];
   private plantJointA = new THREE.Vector3(); private plantJointB = new THREE.Vector3(); private plantJointC = new THREE.Vector3();
   constructor() {
@@ -151,7 +157,7 @@ export class DesertTerrarium {
     this.rig=new LizardRig(this.lizard,this.surface);this.lizard.partLips();this.brain=new LizardBrain(this.rig,this.nav,this.surface,this.insects);this.brain.dish=this.dish;
     this.grains=new SandGrains(this.surface,LOOSE_TOP);this.scene.add(this.grains.mesh);
     this.treads=new Treads(this.rig,this.surface,this.habitat.sand.settle(this.surface,this.trackBudget,this.habitat.stands));this.setSand();
-    this.brain.plants=[...this.habitat.roots];this.brain.onDig=(at,dir,strength,count)=>{this.grains.spray(at,dir,strength,count);this.sound.dig(at,strength,count>9);};this.brain.habits.shuffle(Date.now());this.brain.habits.onSneeze=(at,dir,force)=>this.grains.spray(at,dir,.45*force,Math.round(7*force));
+    this.brain.plants=[...this.habitat.roots];this.brain.onDig=(at,dir,strength,count)=>{this.grains.spray(at,dir,strength,count);this.sound.dig(at,strength,count>9);};this.brain.habits.shuffle(Date.now());this.brain.habits.onSneeze=(at,_dir,force)=>this.sound.sneeze(at,force);this.brain.habits.onBlow=(at,dir,force)=>this.grains.spray(at,dir,.35+.55*force,Math.round(2.5*force),.12,.006);
     this.poseInterpolation=new PoseInterpolation([...this.lizard.bones,this.camera],this.lizard.channels(),()=>[...this.insects.moving(),...this.dish.group.children.filter(o=>o.name==='mouthful'),...this.features.flatMap(f=>[...f.moving?.()??[]])]);
     this.brain.onLap=at=>this.sound.lap(at);this.sound.listen(this);
     this.addFeatures();this.bind();this.applyClimate(0);this.view.begin(this.rig.inputs.x);
@@ -161,7 +167,8 @@ export class DesertTerrarium {
     if(params.get('follow')==='1')this.setFollow(true);
     this.opening.begin();
     await Promise.all([this.compile(this.scene),finish]);
-    this.draw();document.body.classList.add('ready');Object.assign(window,{desertReady:true});
+    // (With its tongue, of which nothing shows yet: drawn for the first time in the middle of a yawn, it held the picture up for a fifth of a second.)
+    this.lizard.tongue.visible=true;this.draw();document.body.classList.add('ready');Object.assign(window,{desertReady:true});
     const count=Number(params.get('frames')??0);
     if(count){for(let i=0;i<count;i++){this.simulate(1/30);this.drawPose(1);}return;}
     this.startAnimation();
@@ -185,6 +192,8 @@ export class DesertTerrarium {
     this.features.push(this.replay=new Replay(this));
     this.features.push(new Clip(this,this.photo));
     this.features.push(new Meanwhile(this));
+    this.features.push(this.night=new Night(this));
+    this.features.push(this.storm=new Storm(this));
   }
   /** Compiles for the target the scene is drawn into: a shader for the screen itself would be another one, never used. `scene`: the one it is drawn in, whose lights are part of the shader. */
   compile(part:THREE.Object3D,scene:THREE.Scene=this.scene){return this.shaders.make(part,this.camera,scene,this.post.sceneRT);}
@@ -274,15 +283,19 @@ export class DesertTerrarium {
     for(const b of this.habitat.bulbs)b.emissiveIntensity=daylight*2.3;
     // With the lamps off the room is dark but for a little cool moonlight: enough to find the sleeper by.
     this.ambient.intensity=.60-.02*daylight;this.ambient.color.setHex(0x86a8dc).lerp(this.skylight,daylight);this.fill.intensity=.05+.57*daylight;this.rim.intensity=.55+.15*daylight;this.scene.environmentIntensity=.12+.20*daylight;
-    this.brain.night=night;this.brain.heat=daylight;this.brain.storm=0;this.brain.raining=false;this.brain.leavesWet=0;
+    this.brain.night=night;this.brain.heat=daylight;this.brain.storm=this.weather.cloud;this.brain.raining=this.weather.rain>.2;
+    skyUniforms.uNight.value=1-daylight;skyUniforms.uCloud.value=this.weather.cloud;skyUniforms.uRain.value=this.weather.rain;skyUniforms.uFlash.value=this.weather.flash;skyUniforms.uStrike.value.copy(this.weather.strike);skyUniforms.uSkyTime.value=this.time;
+    this.night.light(daylight,this);
+    this.brain.leavesWet=0;
     const I=this.rig.inputs,shade=this.surface.roofed(I.x,I.z);
     const lamp=(1-THREE.MathUtils.smoothstep(Math.hypot(I.x-BASK.x,I.z-BASK.z),.05,.29))*daylight*(shade?.04:1);
     this.brain.lampOnIt=lamp;this.brain.envTemp=THREE.MathUtils.clamp(.19+.2*daylight+.43*lamp-(shade?.04:0),0,1);
     this.lizard.skin.uWet.value=0;
     if(night&&!this.wasNight){this.brain.restInHide();}
     // Greens are put out fresh every morning.
-    if(!night&&this.wasNight)this.dish.refill();
+    if(!night&&this.wasNight){this.dish.refill();this.brain.turnBack();}
     this.wasNight=night;void dt;
+    this.storm?.climate(daylight);
   }
   drawPose(alpha:number) {
     this.grains.present(alpha);
@@ -305,7 +318,7 @@ export class DesertTerrarium {
   }
   /** What the pointer does just now, in a line: with the thing in hand, in another's eyes, or by itself. */
   private showHint(){
-    const own=()=>`Drag to look around · ${this.closer} to zoom${this.brain.night?'':this.trust.strokes?' · tap the dragon to stroke it':' · food wins its trust'}`;
+    const own=()=>`Drag to look around · ${this.closer} to zoom${this.brain.night?'':this.trust.strokes?' · tap the dragon to stroke it':this.night.hint||' · food wins its trust'}`;
     const text=this.tools.active?.hint??(this.watching.hint||own()),hint=$('hint');if(hint.textContent!==text)hint.textContent=text;
   }
   private get closer(){return matchMedia('(pointer:coarse)').matches?'pinch':'scroll';}

@@ -14,9 +14,9 @@ Object.assign(globalThis, {location: {search: ''}, matchMedia: () => ({matches: 
 
 export type Name = 'bath' | 'hand' | 'mirror';
 /** The real animal in the real case with everything big a visitor can bring in, and nothing drawn or heard. */
-export function stage(seed: number, at: readonly [number, number, number], trust = .95) {
+export function stage(seed: number, at: readonly [number, number, number], trust = .95, scene?: Parameters<typeof habitat>[0]) {
   Math.random = mulberry32(seed);
-  const h = habitat(), {brain, rig, surface, nav, lizard} = h, said: string[] = [], b = brain as any;
+  const h = habitat(scene), {brain, rig, surface, nav, lizard} = h, said: string[] = [], b = brain as any;
   const insects = {crickets: [] as any[], others: [] as any[], available: () => [...insects.crickets, ...insects.others].filter((c: any) => !c.caught), scatter() {}, nearest: () => null};
   b.insects = insects;
   const app: any = {brain, rig, surface, nav, lizard, insects, tools: new Tools(), scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(), damp: 0, time: 0, modest: false, raised: new THREE.Vector3(),
