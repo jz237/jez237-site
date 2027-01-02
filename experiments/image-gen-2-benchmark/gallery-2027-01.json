@@ -1,5 +1,24 @@
 [
   {
+    "id": "2027-01-02-ghost-sign-ghost-sign-thimble-heron-dental-plaster-belfast",
+    "title": "Ghost Sign: Thimble Heron Dental Plaster, Belfast",
+    "tests": "; archive_slot=2027-01-02T00:08; concept=thimble-heron-dental-plaster-archival-print-belfast-gable; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: Thimble Heron Dental Plaster, Belfast",
+    "prompt": "Create one finished cinematic photographic artwork for Ghost Signs: the fictional Thimble Heron Dental Plaster wall advertisement on the gable of a small dental-materials works in Belfast. A high oblique view from across a narrow sloping service lane, as if looking out a second-floor workshop window with a 45 mm lens, shows the same tall soot-dark red-brick gable, off-center blind arch, stepped stone coping and small nib of white glazed bricks twice: the present day fills the image and an unmounted silver-gelatin photograph occupies the lower right third. Place the curled archival print in the near foreground on the window ledge, at just the height and angle that the painted sign and blind arch in the print register with the same outlines on the wall behind it. This is one believable optical composition, not a generic side-by-side collage. The gelatin print is tack-sharp enough to read, with narrow silvered edges, soft corner wear and warm gray tones distinct from the cold teal and rust of the modern street. It documents that exact viewpoint in 1937, shortly after the sign was finished: a solitary paint kettle and straightedge on a narrow timber staging plank, whitewash crumbs below, adjoining rain-dark slate roofs, a period folded handcart set well back. No people needed. Both versions show exactly these two lines painted on the brick: “THIMBLE HERON” and “DENTAL PLASTER”. In the print the lettering is whole and pronounced, with condensed interwar block Gothic capitals, tiny triangular spurs at the H terminals, restrained down-right graphite drop shadows, squared ivory panel corners and a single delicate pinstripe. A small silhouette of a heron bent like a question mark punctuates the border without touching letters. The brushwork follows the rough brick faces; residual pounce dots barely show at one baseline and there is a neatly cut edge around the blind arch. On the present wall the letters remain decodable but partial: ivory chalking on brick faces, paint surviving beneath the projecting coping and in sheltered recessed mortar, a sharp break at a late patch of replacement bricks, feathered ochre ghost of the shadow and just one eye and neck stroke of the heron. Winter light reflects softly off a wet iron drainpipe and thin water tracks in the lane; mist softens only the distant rooftops. Modern clues are understated: a clean rainwater shoe, a single white conduit alongside the far party wall. Give the gable room to tower in the frame; use cold open daylight after rain, deep-grained surfaces and careful perspective. No extra readable lettering, no overlays or explanatory titles, no real trademarks, no faux poster frame.",
+    "image": "images/2027-01-02-ghost-sign-ghost-sign-thimble-heron-dental-plaster-belfast.jpg",
+    "thumb": "thumbs/2027-01-02-ghost-sign-ghost-sign-thimble-heron-dental-plaster-belfast.webp",
+    "color": "#61605e",
+    "date": "2027-01-02",
+    "batch": "Daily Prompt",
+    "slot": "ghost-sign",
+    "model": "openai/gpt-image-2.6-flare",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "thimble-heron-dental-plaster-archival-print-belfast-gable",
+      "imageSha256": "68e1052c0c7af182100ac0e53ef789ddcb653b8dc3fb8aab519897eb257d8570",
+      "imageDHash": "716c4c6c9d9c343e"
+    }
+  },
+  {
     "id": "2027-01-01-worlds-fair-world-s-fairs-that-never-were-the-chamber-of-a-",
     "title": "World’s Fairs That Never Were: The Chamber of a Thousand Echoes",
     "tests": "; archive_slot=2027-01-01T04:20; concept=ceramic-horn-array-steers-whisper-across-amphitheater; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: The Chamber of a Thousand Echoes — steerable ceramic acoustic array",
