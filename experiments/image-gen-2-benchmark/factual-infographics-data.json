@@ -37309,5 +37309,126 @@
       },
       "group": "cats"
     }
+  },
+  {
+    "id": "2027-01-02-factual-infographic-factual-infographic-ablutophobia-at-the",
+    "title": "Factual infographic: Ablutophobia — At the shower threshold",
+    "tests": "factual_subtype: phobia-infographic; factual_subtype: phobia-infographic; phobia: Ablutophobia; archive_slot=2027-01-02T04:08; concept=ablutophobia-washing-shower-threshold-approach; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create the complete portrait factual infographic itself, full bleed, a photorealistic educational composition, not a poster photographed in a room. The overwhelming hero is an ordinary operating narrow shower from the eye position of someone standing at its very lip, just outside the spray. A natural wide-angle lens sees an overhead chrome spray head in the upper right well within arm’s reach, its curtain of sharply resolved moving droplets almost crossing the lens, the two sidewalls converging on a cramped tiled corner, and a short wet floor dropping abruptly into the bottom of the composition. The leading edge of running water at viewer distance and the close wall on each side make the act of washing feel immediate and inescapably close; an open doorway remains clear with no lock, flooding, or real trap. Hard practical white light, close clear droplets on grout, nickel hairline scratches, plausible glints bouncing off muted celadon tiles and textured glass, sharply defined shower edges and natural depth. Viscerally startling proximity, not a pretty bathroom photograph and not generic horror. Real everyday spray at normal scale, not a violent jet. Dry near-edge jamb and a hand at the bottom of frame establish felt hesitation. A fictional stocky man in his late fifties with warm brown skin, close-cropped salt-and-pepper curls, a broad nose and deep-set eyes, dressed in a charcoal waffle-knit bathrobe, his shoulders drawn back and his bare hand tight on the dry doorjamb. Use that same person only in a small documentary-style inset just outside the bathroom, postponing washing in a fully clothed fictional vignette; avoid a generic frightened-face poster. No nudity, distress caricature, supernatural threat, gore, treatment demonstration or unsafe exposure advice.\nIn the quiet upper left, set the following EXACT three lines stacked with the first prominent and bold, the second directly beneath it and the third smaller but easy to read:\nAblutophobia\nIntense fear of bathing or washing oneself\nPronunciation: uh-bloo-tuh-FOH-bee-uh\nThe shower dominates at a glance. Carry type around the photograph along flat shadowed wall areas and the soft graphite vignette at the bottom edge; shape the negative space from the photographic lighting, no rectangular grid, card edges, giant margins, citation URLs or filler copy. Use airy but highly legible cream type with restrained mint accents and generous line spacing. Use a delicate, open curved annotation through the optional inset for the avoidance paragraph. Reserve an unbroken area at the lower left for the help paragraph. Use these exact short labels and explanations:\nWhat the fear is — Ablutophobia names the fear of bathing or washing oneself. Specific phobia is the broader clinical category; strong, lasting fear and disruption matter more than the label.\nBefore the shower — Even thinking about washing can set off anxiety. As bath time gets closer, worry may build and everyday hygiene can become harder.\nThe body sounds an alarm — A racing heart, trembling or dizziness can accompany fear of losing control. The alarm can feel urgent even when it is much greater than the actual risk.\nWhy avoidance can persist — Putting off washing can bring relief in the moment, but repeated avoidance can leave daily routines limited by fear.\nHow the fear can start — Phobias can follow a frightening experience or be learned from others. The reason is not always clear.\nHelp for specific phobia — When fear disrupts daily life, professional assessment can help. Gradual exposure in therapy can change the fear response; cognitive behavioral therapy can also help people challenge worries.\nSmall clear provenance label: Fictional photographic scene. No other text.",
+    "image": "images/2027-01-02-factual-infographic-factual-infographic-ablutophobia-at-the.jpg",
+    "thumb": "thumbs/2027-01-02-factual-infographic-factual-infographic-ablutophobia-at-the.webp",
+    "color": "#62655b",
+    "date": "2027-01-02",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "ablutophobia-washing-shower-threshold-approach",
+      "imageSha256": "c3e4a728e79e8411ec2b1f78806a2e9dd2761a59672228eb57cc014dfb5e66a2",
+      "imageDHash": "0327872f2f350f47"
+    },
+    "factualInfographic": {
+      "topic": "Ablutophobia: intense fear of bathing or washing oneself, anticipatory anxiety, avoidance, and evidence-based help",
+      "description": "An imagined first-person view at the lip of a shower illustrates how the prospect of washing can bring on anxiety, avoidance and disruption, and how clinicians treat specific phobias.",
+      "sourceNote": "Cambridge University Press & Assessment (https://dictionary.cambridge.org/dictionary/english/ablutophobia); Cambridge University Press & Assessment (https://dictionary.cambridge.org/pronunciation/english/ablutophobia); Mayo Clinic (https://www.mayoclinic.org/diseases-conditions/specific-phobias/symptoms-causes/syc-20355156); Mayo Clinic (https://www.mayoclinic.org/diseases-conditions/specific-phobias/diagnosis-treatment/drc-20355162); National Health Service (https://www.nhs.uk/mental-health/conditions/phobias/). Dictionary term and pronunciation; clinical evidence concerns specific phobias generally.",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2027-01-02T09:10:09.106306+00:00",
+        "sources": [
+          {
+            "id": "cam",
+            "publisher": "Cambridge University Press & Assessment",
+            "title": "Ablutophobia: English definition",
+            "sourceType": "university",
+            "url": "https://dictionary.cambridge.org/dictionary/english/ablutophobia"
+          },
+          {
+            "id": "say",
+            "publisher": "Cambridge University Press & Assessment",
+            "title": "Ablutophobia: pronunciation in English",
+            "sourceType": "university",
+            "url": "https://dictionary.cambridge.org/pronunciation/english/ablutophobia"
+          },
+          {
+            "id": "ms",
+            "publisher": "Mayo Clinic",
+            "title": "Specific phobias: Symptoms and causes",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://www.mayoclinic.org/diseases-conditions/specific-phobias/symptoms-causes/syc-20355156"
+          },
+          {
+            "id": "mt",
+            "publisher": "Mayo Clinic",
+            "title": "Specific phobias: Diagnosis and treatment",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://www.mayoclinic.org/diseases-conditions/specific-phobias/diagnosis-treatment/drc-20355162"
+          },
+          {
+            "id": "nhs",
+            "publisher": "National Health Service",
+            "title": "Phobias",
+            "sourceType": "government-agency",
+            "url": "https://www.nhs.uk/mental-health/conditions/phobias/"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Intense fear of bathing or washing oneself is called ablutophobia.",
+            "sourceIds": [
+              "cam"
+            ]
+          },
+          {
+            "claim": "Pronunciation: uh-bloo-tuh-FOH-bee-uh",
+            "sourceIds": [
+              "say"
+            ]
+          },
+          {
+            "claim": "Ablutophobia names the fear of bathing or washing oneself. Specific phobia is the broader clinical category; strong, lasting fear and disruption matter more than the label.",
+            "sourceIds": [
+              "cam",
+              "ms"
+            ]
+          },
+          {
+            "claim": "Even thinking about washing can set off anxiety. As bath time gets closer, worry may build and everyday hygiene can become harder.",
+            "sourceIds": [
+              "cam",
+              "ms"
+            ]
+          },
+          {
+            "claim": "A racing heart, trembling or dizziness can accompany fear of losing control. The alarm can feel urgent even when it is much greater than the actual risk.",
+            "sourceIds": [
+              "nhs",
+              "ms"
+            ]
+          },
+          {
+            "claim": "Putting off washing can bring relief in the moment, but repeated avoidance can leave daily routines limited by fear.",
+            "sourceIds": [
+              "ms",
+              "mt"
+            ]
+          },
+          {
+            "claim": "Phobias can follow a frightening experience or be learned from others. The reason is not always clear.",
+            "sourceIds": [
+              "nhs"
+            ]
+          },
+          {
+            "claim": "When fear disrupts daily life, professional assessment can help. Gradual exposure in therapy can change the fear response; cognitive behavioral therapy can also help people challenge worries.",
+            "sourceIds": [
+              "nhs",
+              "mt"
+            ]
+          }
+        ]
+      },
+      "group": "phobias"
+    }
   }
 ]
