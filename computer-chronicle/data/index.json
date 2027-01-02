@@ -2,6 +2,22 @@
   "mode": "weekly-1982",
   "issues": [
     {
+      "currentDate": "2027-01-02",
+      "historicDate": "1986-07-07",
+      "displayDate": "Week of July 7–13, 1986",
+      "edition": "Issue 206 - Weekly 1986 Computer & Culture Chronicle",
+      "morningLine": "Commodore dresses up the 64, Psi-5 puts the captain to work, and Leader Board makes room for a driving range.",
+      "leadHeadline": "Commodore gives its 64 a new case and a graphical desktop",
+      "storyHeadlines": [
+        "Psi-5 turns a cargo run into a real-time command test",
+        "Leader Board puts four golf courses on a Commodore disk",
+        "SunDog brings its freighter adventure to the Atari ST"
+      ],
+      "hero": "media/computer-chronicle-gpt-image-2-week-1986-07-07.jpg",
+      "thumb": "media/thumbs/1986-07-07.webp",
+      "milestone": false
+    },
+    {
       "currentDate": "2027-01-01",
       "historicDate": "1986-06-30",
       "displayDate": "Week of June 30–July 6, 1986",
