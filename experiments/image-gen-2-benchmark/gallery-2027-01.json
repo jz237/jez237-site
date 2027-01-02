@@ -19,6 +19,25 @@
     }
   },
   {
+    "id": "2027-01-01-retro-tech-ad-retro-ad-pocket-translator-1947",
+    "title": "Retro Ad: Pocket Translator (1947)",
+    "tests": "; archive_slot=2027-01-01T20:20; concept=pocket-translator-railway-steward-speech-newspaper; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: pocket speech translator — Vocabell",
+    "prompt": "Create a finished 1947 railway newspaper advertisement for the fictional Vocabell pocket speech translator, a modern two-way live voice translator imagined as a small nickel and dark Bakelite travel appliance. Tall full-bleed close scan of a single warm-gray fibrous newsprint sheet, level and square to its edges, not a photographed mockup. Midnight indigo-black ink with one sparsely applied brick-red overprint. A large diagonal halftone illustration rises from lower left to upper right: a middle-aged Black woman traveler in a wool traveling coat and a silver-haired railway steward lean toward the same pocket device across a narrow sleeper-car vestibule; a warm carriage lamp, ribbed bellows and rain-streaked glass frame that absorbed moment. The woman's other hand holds the rim of a scuffed overnight case. Keep the modest palm-sized translator readable in the foreground: nickel finger rail, finely drilled microphone grille, slit speaker and two distinctly engraved opposing directional arrows on a rocking switch, absolutely no modern display. Above the diagonal, in an open dark stretch of railway roof, set a large condensed period headline spelled exactly \"SPEAK BEFORE THE WHISTLE!\" and a crisp slab-serif marque \"VOCABELL\". Under the illustration use one asymmetrical letterpress column with this exact copy: \"Say it into the grille. Hear it back in their language. Flip the lever for the reply.\" At the foot, a sparse red ticket-shaped price stamp reading \"$19.50\" and a small black line \"Ask at the station newsstand.\" A cropped sliver of timetable ruling at one edge and realistic screened-dot shadows, tiny red misregistration and uneven ink in the textured blacks make the page feel printed, not digitally distressed. Give the actors natural hands and unposed expressions; let the paper and quiet railway atmosphere carry the joke. No modern logos, no extra slogans, no drop shadows, no collage panels.",
+    "image": "images/2027-01-01-retro-tech-ad-retro-ad-pocket-translator-1947.jpg",
+    "thumb": "thumbs/2027-01-01-retro-tech-ad-retro-ad-pocket-translator-1947.webp",
+    "color": "#6e625a",
+    "date": "2027-01-01",
+    "batch": "Daily Prompt",
+    "slot": "retro-tech-ad",
+    "model": "openai/gpt-image-2.6-flare",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "pocket-translator-railway-steward-speech-newspaper",
+      "imageSha256": "b449142bbb149972cb04813562a38a1c2e8807cc651f9cfc356610102feff32a",
+      "imageDHash": "1658dbccac808e8a"
+    }
+  },
+  {
     "id": "2027-01-01-lost-prog-album-lost-prog-album-the-vellum-tribunal-the-que",
     "title": "Lost Prog Album: The Vellum Tribunal — The Queue Eats Its Tail",
     "tests": "; archive_slot=2027-01-01T12:20; concept=elongated-clerks-queue-ticket-window-coat-hem; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: The Vellum Tribunal — The Queue Eats Its Tail; cover_artist_style: Gerald Scarfe",
