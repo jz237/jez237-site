@@ -4,6 +4,425 @@
   "fallbackPolicy": "Use exact-day computer news when verified. If none exists, use same-week or same-month personal-computing items with confidence labels, then fall back to a wider world/business headline.",
   "issues": [
     {
+      "currentDate": "2027-01-02",
+      "historicDate": "1986-07-07",
+      "displayDate": "Week of July 7–13, 1986",
+      "edition": "Issue 206 - Weekly 1986 Computer & Culture Chronicle",
+      "sources": [
+        {
+          "title": "RUN issue 31",
+          "url": "https://www.c64brain.com/wp-content/uploads/2022/01/run_issue_31_1986_jul.pdf",
+          "date": "1986-07"
+        },
+        {
+          "title": "COMPUTE! issue 74",
+          "url": "https://colorcomputerarchive.com/repo/Documents/Magazines/Compute%20(Clean)/Compute_Issue_074_1986_Jul.pdf",
+          "date": "1986-07"
+        },
+        {
+          "title": "Computer Gaming World issue 29",
+          "url": "https://www.cgwmuseum.org/galleries/issues/cgw_29.pdf",
+          "date": "1986-06/07"
+        },
+        {
+          "title": "COMPUTE! — An Eight-Bit Bonanza",
+          "url": "https://www.atarimagazines.com/compute/issue75/An_Eight-Bit_Bonanza.html",
+          "date": "1986-08"
+        },
+        {
+          "title": "Computist issue 33",
+          "url": "https://www.quartdepomme.fr/quartdepomme/Publication_USA_Apple_World/Pages/US___Hardcore_COMPUTIST_files/COMPUTIST%20N%C2%B0%2033.pdf",
+          "date": "1986-07"
+        },
+        {
+          "title": "Billboard dated rock chart",
+          "url": "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-07-12/",
+          "date": "1986-07-12"
+        },
+        {
+          "title": "Box Office Mojo domestic weekend 28",
+          "url": "https://www.boxofficemojo.com/weekend/1986W28/",
+          "date": "1986-07-11/13"
+        },
+        {
+          "title": "UPI — Waldheim inauguration",
+          "url": "https://www.upi.com/Archives/1986/07/08/Former-UN-chief-Kurt-Waldheim-who-spent-his-election/3043521179200/",
+          "date": "1986-07-08"
+        },
+        {
+          "title": "Associated Press in Los Angeles Times — Waldheim takes office",
+          "url": "https://www.latimes.com/archives/la-xpm-1986-07-08-mn-22789-story.html",
+          "date": "1986-07-08"
+        },
+        {
+          "title": "Popular Computing Weekly, p. 46, Gallup Atari chart (archived transcription)",
+          "url": "https://computerhits.org/archive/popular%20computing%20weekly_1986-07-03_atari/",
+          "date": "1986-07-03"
+        }
+      ],
+      "masthead": {
+        "title": "Computer Chronicle",
+        "subtitle": "Issue 206 - Weekly 1986 Computer & Culture Chronicle",
+        "dateline": "Week of July 7–13, 1986",
+        "price": "75 cents"
+      },
+      "visualProfile": {
+        "tone": "Warm 1986 newsprint with brick red and navy accents",
+        "motifs": [
+          "Beige Commodore 64C beside a CRT showing a simple GEOS desktop",
+          "Halftone space freighter game vignette",
+          "Commodore golf simulation inset"
+        ],
+        "layout": "Dense ruled newspaper columns with boxed charts and no dead footer space"
+      },
+      "layoutPlan": {
+        "leadPlacement": "Dominant Commodore 64C lead above the fold, with a prominent Psi-5 gaming feature and halftone alongside",
+        "secondaryRail": "Music, movies, game shelf picks, prices and small World This Week bulletin"
+      },
+      "sectionChrome": {
+        "primary": "brick red",
+        "secondary": "navy",
+        "texture": "Paper grain, halftones and slight ink bleed"
+      },
+      "heroImage": {
+        "src": "media/computer-chronicle-gpt-image-2-week-1986-07-07.jpg",
+        "alt": "Computer Chronicle newspaper front page for July 7–13, 1986",
+        "caption": "Newspaper-style front page generated from structured Chronicle issue data.",
+        "confidence": "Generated visual based on verified structured issue data; webpage text and sources remain canonical"
+      },
+      "editorNote": "A familiar computer in a new case, and three games that give their players very different jobs.",
+      "morningLine": "Commodore dresses up the 64, Psi-5 puts the captain to work, and Leader Board makes room for a driving range.",
+      "lead": {
+        "headline": "Commodore gives its 64 a new case and a graphical desktop",
+        "dek": "July trade coverage shows how Commodore is trying to keep its established 8-bit platform attractive without abandoning its existing library.",
+        "body": [
+          "The Commodore 64 is getting a new shape without giving up its old library. July RUN profiles the 64C, a low beige wedge that takes its styling from the Commodore 128. Commodore introduced it at the earlier Chicago show, and the July coverage gives owners a closer look at what the redesign means for the equipment already on their desks.",
+          "Commodore product-development director Ed Parks told RUN that the port locations were unchanged and that existing software and peripherals would work with the new machine. For a household with a disk drive and a shelf of games, that promise matters more than the new case: there is no need to start the collection over.",
+          "The bigger change is what comes in the box. Berkeley Softworks’ GEOS puts icons, windows and pull-down menus on the 64, with a joystick or mouse to move around the desktop. GeoWrite and geoPaint cover writing and drawing; a Quantum Link terminal and MECC’s Odell Lake give buyers something else to try once the computer is hooked up.",
+          "RUN puts the projected retail price at $179–$199, citing Commodore, rather than reporting a price already seen at the counter. The magazine also describes a color-matched 1541 drive with a revised board and track-zero sensor, and an 1802 monitor. The matching monitor does not turn the 64C into a native 80-column machine."
+        ],
+        "confidence": "same-month",
+        "sourceRefs": [
+          0,
+          3
+        ]
+      },
+      "stories": [
+        {
+          "headline": "Psi-5 turns a cargo run into a real-time command test",
+          "dek": "A contemporary review captures a design built around delegation and competing priorities rather than direct piloting.",
+          "body": [
+            "The title may sound like a game about bargaining, but Johnny Wilson’s June/July Computer Gaming World review finds the action on the bridge. Mike Lorenzen’s single-player game for Accolade sends a cargo ship into trouble and asks the captain to delegate rather than fly the ship directly.",
+            "Picking a crew is the first decision. There are six candidates per department, and personalities matter once pirates arrive. Scanning keeps track of other ships, navigation handles course and speed, and engineering must divide the power while repairs compete for attention.",
+            "The captain can pause to take stock. The review box lists Commodore 64/128 and Apple versions at $35."
+          ],
+          "confidence": "same-month",
+          "sourceRefs": [
+            2
+          ]
+        },
+        {
+          "headline": "Leader Board puts four golf courses on a Commodore disk",
+          "dek": "A July review makes the case for home sports simulations built around practice and skill rather than arcade reflexes.",
+          "body": [
+            "Access Software’s Leader Board makes room for practice before the first tee. David Florance’s July COMPUTE! review describes three skill levels, a driving range and four courses on the Commodore 64 disk. A round can run from 18 holes to all 72.",
+            "Players who exhaust the original courses can buy tournament disks, quoted in the review at $19.95 apiece for four more courses. The program disk can be backed up, but play still calls for the physical key at the cassette port."
+          ],
+          "confidence": "same-month",
+          "sourceRefs": [
+            1
+          ]
+        },
+        {
+          "headline": "SunDog brings its freighter adventure to the Atari ST",
+          "dek": "The ST version shows how a mouse-driven interface can change an existing Apple II game without replacing its underlying adventure.",
+          "body": [
+            "SunDog takes its freighter from the Apple II to the Atari ST, with the ST mouse now in charge of the interface. In July COMPUTE!, David Florance follows an adventure that sends the player looking for Banville and a colony left unfinished by an uncle.",
+            "The review counts 50 cities on 18 inhabited planets across 12 systems. Finding the right port is only part of the work: supplies have to be bought, and a fast trip can cut deep into the budget. Even a freighter captain has to stop to eat and sleep."
+          ],
+          "confidence": "same-month",
+          "sourceRefs": [
+            1
+          ]
+        }
+      ],
+      "computerItems": [
+        {
+          "title": "Commodore 64C",
+          "summary": "Low-profile redesign with existing 64 compatibility according to Commodore.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            0
+          ]
+        },
+        {
+          "title": "Redesigned 1541",
+          "summary": "Color-matched case and revised board with track-zero sensor.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            0
+          ]
+        },
+        {
+          "title": "Commodore 1802",
+          "summary": "Color-matched monitor described in the July RUN preview.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            0
+          ]
+        }
+      ],
+      "softwareList": [
+        {
+          "name": "GEOS",
+          "detail": "Icon-based desktop bundled with the 64C, with geoWrite and geoPaint.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            0,
+            3
+          ]
+        },
+        {
+          "name": "The Newsroom",
+          "detail": "Springboard’s home newspaper-layout program; July ad lists C64/128, Apple II-family and IBM PC versions.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            1
+          ]
+        }
+      ],
+      "storeShelves": [
+        {
+          "label": "Top 5 Computer Games — editor’s shelf picks, not a sales chart",
+          "items": [
+            "Psi-5 Trading Co.",
+            "Leader Board",
+            "SunDog: Frozen Legacy",
+            "Hex War",
+            "Kikstart"
+          ],
+          "sourceRefs": [
+            1,
+            2,
+            9
+          ]
+        },
+        {
+          "label": "Top 5 Movies — July 11–13 domestic box office",
+          "items": [
+            "The Karate Kid Part II",
+            "Ruthless People",
+            "Back to School",
+            "Top Gun",
+            "Club Paradise"
+          ],
+          "sourceRefs": [
+            6
+          ]
+        }
+      ],
+      "priceWatch": [
+        {
+          "item": "Commodore 64C",
+          "price": "$179–$199",
+          "note": "Projected retail range attributed to Commodore in July RUN.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            0
+          ]
+        },
+        {
+          "item": "The Newsroom",
+          "price": "$49.95",
+          "note": "Springboard advertisement price for Commodore 64/128.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            1
+          ]
+        },
+        {
+          "item": "Leader Board tournament disks",
+          "price": "$19.95",
+          "note": "July COMPUTE! review price per additional four-course disk.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            1
+          ]
+        },
+        {
+          "item": "Atari 1030 direct-connect modem",
+          "price": "$59.99",
+          "note": "July COMPUTE! mail-order advertisement; not a national average.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            1
+          ]
+        }
+      ],
+      "briefs": [
+        {
+          "headline": "C and the 68000",
+          "summary": "Kathy Yakel’s July COMPUTE! feature starts on p. 28.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            1
+          ]
+        },
+        {
+          "headline": "Club Paradise opens fifth",
+          "summary": "The film opened in 1,172 theaters in the July 11–13 domestic chart.",
+          "confidence": "same-month",
+          "sourceRefs": [
+            6
+          ]
+        }
+      ],
+      "musicChart": [
+        {
+          "rank": 1,
+          "title": "Secret Separation",
+          "artist": "The Fixx",
+          "chart": "Billboard rock chart (currently labeled Mainstream Rock Airplay)",
+          "chartDate": "1986-07-12",
+          "sourceUrls": [
+            "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-07-12/"
+          ],
+          "confidence": "exact-date",
+          "sourceRefs": [
+            5
+          ]
+        },
+        {
+          "rank": 2,
+          "title": "Touch And Go",
+          "artist": "Emerson, Lake & Powell",
+          "chart": "Billboard rock chart (currently labeled Mainstream Rock Airplay)",
+          "chartDate": "1986-07-12",
+          "sourceUrls": [
+            "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-07-12/"
+          ],
+          "confidence": "exact-date",
+          "sourceRefs": [
+            5
+          ]
+        },
+        {
+          "rank": 3,
+          "title": "Higher Love",
+          "artist": "Steve Winwood",
+          "chart": "Billboard rock chart (currently labeled Mainstream Rock Airplay)",
+          "chartDate": "1986-07-12",
+          "sourceUrls": [
+            "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-07-12/"
+          ],
+          "confidence": "exact-date",
+          "sourceRefs": [
+            5
+          ]
+        },
+        {
+          "rank": 4,
+          "title": "Invisible Touch",
+          "artist": "Genesis",
+          "chart": "Billboard rock chart (currently labeled Mainstream Rock Airplay)",
+          "chartDate": "1986-07-12",
+          "sourceUrls": [
+            "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-07-12/"
+          ],
+          "confidence": "exact-date",
+          "sourceRefs": [
+            5
+          ]
+        },
+        {
+          "rank": 5,
+          "title": "Sledgehammer",
+          "artist": "Peter Gabriel",
+          "chart": "Billboard rock chart (currently labeled Mainstream Rock Airplay)",
+          "chartDate": "1986-07-12",
+          "sourceUrls": [
+            "https://www.billboard.com/charts/hot-mainstream-rock-tracks/1986-07-12/"
+          ],
+          "confidence": "exact-date",
+          "sourceRefs": [
+            5
+          ]
+        }
+      ],
+      "periodAd": {
+        "headline": "Set your own front page with The Newsroom",
+        "summary": "Springboard advertises home newspaper layout for the Commodore 64/128, Apple II family and IBM PC.",
+        "tagline": "The Commodore edition is advertised at $49.95.",
+        "sourceRefs": [
+          1
+        ]
+      },
+      "market": {
+        "headline": "Compatibility is Commodore’s selling point",
+        "summary": "The 64C changes the case and adds a desktop bundle rather than asking owners to replace their existing software or peripherals.",
+        "confidence": "same-month",
+        "sourceRefs": [
+          0,
+          3
+        ]
+      },
+      "worldAnchor": {
+        "headline": "Kurt Waldheim takes office as Austria’s president",
+        "summary": "Former UN secretary-general Kurt Waldheim was sworn in as Austria’s president in Vienna on July 8. Allegations about his wartime record had overshadowed the campaign.",
+        "confidence": "exact-date",
+        "sourceRefs": [
+          7,
+          8
+        ]
+      },
+      "bbsNote": {
+        "headline": "From Chicago’s CBBS to commercial forums",
+        "summary": "July COMPUTE! explains how dial-up bulletin boards evolved, while advertisements offer a snapshot of the hardware and commercial services.",
+        "posts": [
+          {
+            "topic": "BBS roots",
+            "platform": "CBBS",
+            "text": "Arlan R. Levitan’s July retrospective credits Chicago hobbyists Ward Christensen and Randy Suess with creating a dial-up message system in 1978."
+          },
+          {
+            "topic": "Boards by machine",
+            "platform": "Apple II, TRS-80, and Atari 400/800",
+            "text": "The column identifies People’s Message System, Forum 80 and AMIS as examples of bulletin-board software written for different platforms."
+          },
+          {
+            "topic": "Commercial forums",
+            "platform": "CompuServe",
+            "text": "A period advertisement pitches special-interest discussion and a modem as the means of access."
+          },
+          {
+            "topic": "Bundled terminal",
+            "platform": "Quantum Link",
+            "text": "The 64C package includes a terminal program for Commodore’s online service."
+          }
+        ],
+        "sourceRefs": [
+          1,
+          0,
+          3
+        ]
+      },
+      "curiosity": {
+        "headline": "The golf disk that needed a cassette-port key",
+        "summary": "Access let players make backup disks, but Leader Board still required a physical key.",
+        "detail": "David Florance’s July review says even the additional course disks required the key attached to the computer’s cassette port.",
+        "sourceRefs": [
+          1
+        ]
+      },
+      "accuracyLedger": {
+        "items": [
+          "The 64C was announced before the issue week; July RUN is preview coverage and the price is a projection.",
+          "Game reviews are period coverage, not evidence of releases this week. The games shelf is an editorial selection; Kikstart carries over from the July 3 British Atari table.",
+          "Billboard ranks are dated July 12 and the film list uses the July 11–13 domestic weekend."
+        ]
+      }
+    },
+    {
       "currentDate": "2027-01-01",
       "historicDate": "1986-06-30",
       "displayDate": "Week of June 30–July 6, 1986",

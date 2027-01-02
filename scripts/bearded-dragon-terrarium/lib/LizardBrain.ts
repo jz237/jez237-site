@@ -15,6 +15,7 @@ import {RestTransition} from './RestTransition';
 import {PreyObservation} from './PreyObservation';
 import {Habits} from './Habits';
 import type {Attention} from './Attention';
+import type {StormFear} from './StormFear';
 import type {Rival} from './Rival';
 
 /**
@@ -33,9 +34,9 @@ const backOf = (kind: string) => kind === 'cricket' ? .0054 : .0148;
 const FACE_OUT = -Math.PI / 2;
 /** Where the chest rests in the hide: nose just short of the back wall, hips
  * inside the mouth and the tail trailing out over the sand. */
-const DEN = {x: HIDE.x + .01, z: HIDE.z + .03};
+export const DEN = {x: HIDE.x + .01, z: HIDE.z + .03};
 /** Open sand in front of the hide, where it lines up to go in. */
-const DEN_GATE = {x: DEN.x, z: HIDE.z + .28};
+export const DEN_GATE = {x: DEN.x, z: HIDE.z + .28};
 /** Open sand to which it backs out of the corner between the dish, the ledge and the end pane. */
 const DISH_OUT = {x: GREENS.x + .34 * GREENS_OPEN, z: GREENS.z + .06};
 /** Farther than `by` from the dish of greens on its open side, or from the water on its own. */
@@ -294,6 +295,10 @@ export class LizardBrain {
   cameraPos = new THREE.Vector3();
   /** The visitor as it sees them, while somebody is about. */
   guest: Attention | null = null;
+  /** What a thunderstorm does to it, while there is one. */
+  dread: StormFear | null = null;
+  /** How fast it goes in under the arch (m/s). */
+  private inward = .06;
   /** What it does while it does nothing. */
   readonly habits = new Habits(this);
   private baskSpot: [number, number, number] = [LEDGE.x + .06, LEDGE.z + .085, 0];
@@ -380,6 +385,11 @@ export class LizardBrain {
       this.setMode('sleep', 'Falling asleep');
       this.posePreset('sleep');
     }
+  }
+
+  /** The lamps are on again before it has got to bed: back to where it is warm, as after any cool night. */
+  turnBack() {
+    if (this.mode === 'travel' && this.after === 'sleep' && this.goTo(this.baskSpot[0], this.baskSpot[1], 'bask')) this.faceHeading = this.baskSpot[2];
   }
 
   /**
@@ -469,7 +479,7 @@ export class LizardBrain {
     // Now and then a wary animal carries its tail in an upward curve all the way.
     this.tailUp = rnd() < 0.28 + this.stress * 0.5 ? 0.7 + rnd() * 0.3 : 0;
     this.pauseT = 0;
-    this.about=null;
+    this.about=null;this.inward=.06;
     this.startBout();
     // (a frightened animal does not stop to look for room)
     if(cruise<.2)this.makeRoom();
@@ -1171,12 +1181,12 @@ export class LizardBrain {
   /** On its way to the cave, or in it. */
   get sheltering() {return this.mode === 'shelter' || (this.hurry && this.after === 'shelter' && (this.mode === 'travel' || this.mode === 'startle'));}
 
-  /** Makes for the cave (urgently after a close strike). */
-  private seekShelter(urgent: boolean) {
+  /** Makes for the cave (at a run after a close strike). */
+  seekShelter(urgent: boolean) {
     if (this.sheltering) return true;
     if (this.prey?.caught) return false; // finish the mouthful first
-    if (!this.goTo(CAVE.den.x, CAVE.den.z, 'shelter', urgent ? 0.22 : 0.15)) return false;
-    this.hurry = true;
+    if (!this.goTo(CAVE.den.x, CAVE.den.z, 'shelter', urgent ? 0.36 : 0.15)) return false;
+    this.hurry = true; if (urgent) this.inward = .11;
     this.prey = null;
     this.faceHeading = null;
     this.status = urgent ? 'Bolting for the cave' : 'Heading for the cave';
@@ -1184,31 +1194,24 @@ export class LizardBrain {
     return true;
   }
 
-  /** Lightning struck at `p`: bolt for cover if it was close, otherwise freeze and stare. */
-  lightning(p: THREE.Vector3, strength: number) {
-    const near = Math.hypot(p.x - this.rig.inputs.x, p.z - this.rig.inputs.z) < 0.3;
-    this.stress = Math.min(1, this.stress + (near ? 0.6 : 0.3) * strength * (this.mode === 'shelter' ? 0.5 : 1));
-    this.lookPoint.copy(p);
-    this.looking = true;
-    this.lookT = 2.5;
-    // safe in the cave: a flinch and a blink
-    if (this.mode === 'shelter') {
-      this.pose.lid = 0.1;
-      this.pose.headPitch -= 0.15;
-      return;
-    }
-    if (this.mode === 'sleep') {this.setMode('idle', 'Woken by the thunder'); this.posePreset('alert');}
-    const d = Math.hypot(p.x - this.rig.inputs.x, p.z - this.rig.inputs.z);
-    if (this.storm > 0.3 && this.seekShelter(d < 0.3 * strength)) return;
-    if (d < 0.22 * strength && this.mode !== 'hunt') {
-      this.startle(p);
-      if (this.mode === 'startle') this.status = 'Startled by the lightning';
-    } else if (this.mode !== 'startle') {
-      this.pauseT = Math.max(this.pauseT, 1.2 + Math.random() * 1.5);
-      if (this.mode !== 'travel' && this.mode !== 'hunt') {this.setMode('idle', 'Watching the storm'); this.posePreset('alert');}
-    }
-    this.rig.inputs.display = Math.max(this.rig.inputs.display, 0.5 * strength);
+  // --- What a storm asks of it (see StormFear) ----------------------------------
+
+  /** Stops where it is, for so long (s) at least. */
+  lull(status = 'Watching', seconds = 8) {
+    if (this.meal) this.meal.from = undefined;
+    this.path = []; this.prey = null; this.faceHeading = null; this.setMode('idle', status); this.posePreset('alert'); this.holdFor = seconds;
   }
+  /** It is in its refuge already, and stays there. */
+  takeCover() {this.path = []; this.prey = null; this.faceHeading = null; this.setMode('shelter', 'Sheltering in the cave'); this.posePreset('rest');}
+  /** Head and chest high, for a good look round (s). */
+  lookFor(seconds: number) {this.lookout = seconds;}
+  goToBask() {const [x, z, heading] = this.baskSpot; if (!this.goTo(x, z, 'bask')) return false; this.faceHeading = heading; return true;}
+  /** Ducks, by so much (0..1), sooner than it would lie down. */
+  press(k: number) {
+    const p = this.pose, by = (now: number, to: number) => now + Math.min(0, to - now) * Math.min(1, .22 * k);
+    p.clearance = by(p.clearance, -.10); p.chestLift = by(p.chestLift, -.15); p.headPitch = by(p.headPitch, -.20);
+  }
+  squint(k: number) {this.pose.lid = Math.min(this.pose.lid, 1 - .95 * smoothstep01(k * 1.6));}
 
   /** A hand strokes it. Says how it takes that; a wary one ducks. */
   pet(wary = false): 'calm' | 'ducks' | 'no' {
@@ -1228,7 +1231,7 @@ export class LizardBrain {
   /** Awake and at rest, with nothing better to do. */
   get calm() {
     return (['idle', 'bask', 'soak', 'shelter'].includes(this.mode) || this.mode === 'display' && this.displayKind === 'wave' && this.modeT > 3.4)
-      && !this.night && !this.prey?.caught && !this.dish?.inJaws && !this.rig.needsRecovery;
+      && !this.night && !this.prey?.caught && !this.dish?.inJaws && !this.rig.needsRecovery && !this.dread?.rules;
   }
   /** Walking on open, level ground, where it may stop at any step. */
   private get mayStop() {
@@ -1452,10 +1455,8 @@ export class LizardBrain {
     } else this.caughtT = 0;
     // Prey appearing interrupts calm activities.
     this.boredom = Math.max(0, this.boredom - dt);
-    // A storm sends it to the cave.
-    const stormy = this.storm > 0.42 || (this.raining && this.storm > 0.25);
-    if (stormy && !this.sheltering && this.mode !== 'startle' && this.modeT > 0.5) this.seekShelter(false);
-    if (!this.night && !this.sheltering && this.mode !== 'hunt' && this.mode !== 'startle' && (this.mode !== 'display' || this.displayKind === 'rival' && !!this.rival?.pauses) && this.mode !== 'held' && !this.dish?.inJaws && (this.preyT -= dt) <= 0) {
+    this.dread?.before(dt);
+    if (!this.dread?.rules && !this.night && !this.sheltering && this.mode !== 'hunt' && this.mode !== 'startle' && (this.mode !== 'display' || this.displayKind === 'rival' && !!this.rival?.pauses) && this.mode !== 'held' && !this.dish?.inJaws && (this.preyT -= dt) <= 0) {
       this.preyT = .15;
       const near = this.mode !== 'sleep' ? this.preyAtMouth() : null;
       if (near) {
@@ -1603,7 +1604,7 @@ export class LizardBrain {
           this.posePreset('alert');
           break;
         }
-        if (this.night && this.modeT > 6) {
+        if (this.night && this.modeT > 6 && !this.dread) {
           this.posePreset('sleep');
           I.look = null;
           this.status = 'Asleep in the cave';
@@ -1615,7 +1616,7 @@ export class LizardBrain {
           this.idleLook(dt, 0.45);
         }
         // out again once the weather has been clear for a little while (in daylight)
-        this.clearT = this.storm < 0.15 && !this.raining ? this.clearT + dt : 0;
+        this.clearT = this.storm < 0.15 && !this.raining && !this.dread?.rules ? this.clearT + dt : 0;
         if (this.clearT > 6 && !this.night) {this.clearT = 0; this.hurry = false; this.posePreset('alert'); this.chooseActivity();}
         break;
       }
@@ -1694,6 +1695,7 @@ export class LizardBrain {
     }
     this.guest?.after(dt);
     this.habits.after(dt);
+    this.dread?.after(dt);
     const sand=this.throwing;
     if(sand){
       // Moved and thrown over the same few ticks, so that no hollow or heap pops up at once.
@@ -2388,7 +2390,7 @@ export class LizardBrain {
       this.posePreset('walk');
       // Line up on the open approach before committing the shoulders to it.
       I.look=null;this.poseGoal.headPitch=0;
-      return {speed:.06*clamp(1-Math.abs(err)/.6,0,1),turn:clamp(err*3,-.8,.8)};
+      return {speed:this.inward*clamp(1-Math.abs(err)/.6,0,1),turn:clamp(err*3,-.8,.8)};
     }
     if(this.caveExit){
       // Once the trailing girdle is past the mouth, the legs can resume the

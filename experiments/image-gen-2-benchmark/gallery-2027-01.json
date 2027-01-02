@@ -1,5 +1,164 @@
 [
   {
+    "id": "2027-01-02-worlds-fair-world-s-fairs-that-never-were-the-fountain-that",
+    "title": "World’s Fairs That Never Were: The Fountain That Climbed",
+    "tests": "; archive_slot=2027-01-02T08:08; concept=pedal-driven-fountain-climbs-glazed-hillside-terraces; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: The Fountain That Climbed — pedal-driven terraced water cascade",
+    "prompt": "Make one convincing period photograph from a fair that never existed: the imagined 1936 Valparaíso International Fair, seen at the instant visitors get its pedal-powered uphill fountain running. One location, one camera exposure, one continuous scene filled edge to edge. Wide horizontal composition from a low adult crouch beside the lowest trough, as if another fairgoer stepped aside to let the photographer work. Start with a chipped turquoise rim and a few suspended droplets at bottom left, then carry the eye along seven immense ribbed glazed-ceramic cups climbing diagonally across a steep hillside exhibition terrace. The cups and the rising arcs of water are the clear main subject, filling most of the photograph. Each arc falls into the next, higher cup because a brass pump under that stage throws it upward; show just enough of the exposed copper risers, flywheels and eccentric linkages under the stepped trough to make the marvelous fiction read as a designed exhibit, never a magical reversal of gravity. The cups don't all spill at once: the topmost bowl is only just catching the jet while below it the water gleams at several stages of its climb. No other signature attraction competing for attention.\n\nAt the left middle distance visitors pedal a row of three cream enamel stationary cranks to drive the linked pumps. One young adult woman in a worn mustard cardigan leans into the pedals; a gray-haired man in a work shirt rides at an easier pace; the third seat is empty with a ticket folded into the handlebar clip. A demonstration attendant in a rolled-up linen jacket checks a sight glass below the middle stages. A little boy and his grandmother together follow the top jet from behind the original low rail on the far side. People are integrated at plausible scale, absorbed in the action, not arranged or looking at the camera. Let the exhibition look well-used by the end of the season: buff stone with tide marks, dark wet traction strips, brass polished where hands rest, hairline crazing in the deep blue-green glazes, rivet heads and a spare canvas wipe on a wooden crate. Cream stucco flutes and narrow sea-green balusters suggest modest harbor Art Deco adapted to a steep lot. A slim gap beyond the top terrace shows sloped rooflines and a sliver of harbor in gray coastal haze, not a panoramic landmark view.\n\nLight it with low sun broken by a passing maritime cloud, one pale warm slant catching spray and glazing against cool shaded concrete. Early natural-color transparency feel, slightly softened contrast, subtle grain, warmly muted skin and cream surfaces, slate blue shadows and saturated but not neon ceramic. Coherent perspective, believable optical depth, precise metal and water textures, natural motion at the edges of upstrokes, optically sharpest on the middle bowls. One small enameled placard near the pedals may read exactly “FUENTE ASCENDENTE”; no other legible typography needed. No titles or captions over the photograph, no infographics, framing devices, second viewpoint, cutaway, collage, comparison or chronology. Fictional retro-futurism grounded in 1936 materials, clothing and practical exhibition craft.",
+    "image": "images/2027-01-02-worlds-fair-world-s-fairs-that-never-were-the-fountain-that.jpg",
+    "thumb": "thumbs/2027-01-02-worlds-fair-world-s-fairs-that-never-were-the-fountain-that.webp",
+    "color": "#6b6154",
+    "date": "2027-01-02",
+    "batch": "Daily Prompt",
+    "slot": "worlds-fair",
+    "model": "openai/gpt-image-2.6-flare",
+    "size": "1536x1024",
+    "dedup": {
+      "conceptKey": "pedal-driven-fountain-climbs-glazed-hillside-terraces",
+      "imageSha256": "c739a181c0fbe29e199e7c36191e2bc74d26e0a8b3384b7199a47ae5c0d150b9",
+      "imageDHash": "72a60c5c5ed2b430"
+    }
+  },
+  {
+    "id": "2027-01-02-ghost-sign-ghost-sign-thimble-heron-dental-plaster-belfast",
+    "title": "Ghost Sign: Thimble Heron Dental Plaster, Belfast",
+    "tests": "; archive_slot=2027-01-02T00:08; concept=thimble-heron-dental-plaster-archival-print-belfast-gable; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: Thimble Heron Dental Plaster, Belfast",
+    "prompt": "Create one finished cinematic photographic artwork for Ghost Signs: the fictional Thimble Heron Dental Plaster wall advertisement on the gable of a small dental-materials works in Belfast. A high oblique view from across a narrow sloping service lane, as if looking out a second-floor workshop window with a 45 mm lens, shows the same tall soot-dark red-brick gable, off-center blind arch, stepped stone coping and small nib of white glazed bricks twice: the present day fills the image and an unmounted silver-gelatin photograph occupies the lower right third. Place the curled archival print in the near foreground on the window ledge, at just the height and angle that the painted sign and blind arch in the print register with the same outlines on the wall behind it. This is one believable optical composition, not a generic side-by-side collage. The gelatin print is tack-sharp enough to read, with narrow silvered edges, soft corner wear and warm gray tones distinct from the cold teal and rust of the modern street. It documents that exact viewpoint in 1937, shortly after the sign was finished: a solitary paint kettle and straightedge on a narrow timber staging plank, whitewash crumbs below, adjoining rain-dark slate roofs, a period folded handcart set well back. No people needed. Both versions show exactly these two lines painted on the brick: “THIMBLE HERON” and “DENTAL PLASTER”. In the print the lettering is whole and pronounced, with condensed interwar block Gothic capitals, tiny triangular spurs at the H terminals, restrained down-right graphite drop shadows, squared ivory panel corners and a single delicate pinstripe. A small silhouette of a heron bent like a question mark punctuates the border without touching letters. The brushwork follows the rough brick faces; residual pounce dots barely show at one baseline and there is a neatly cut edge around the blind arch. On the present wall the letters remain decodable but partial: ivory chalking on brick faces, paint surviving beneath the projecting coping and in sheltered recessed mortar, a sharp break at a late patch of replacement bricks, feathered ochre ghost of the shadow and just one eye and neck stroke of the heron. Winter light reflects softly off a wet iron drainpipe and thin water tracks in the lane; mist softens only the distant rooftops. Modern clues are understated: a clean rainwater shoe, a single white conduit alongside the far party wall. Give the gable room to tower in the frame; use cold open daylight after rain, deep-grained surfaces and careful perspective. No extra readable lettering, no overlays or explanatory titles, no real trademarks, no faux poster frame.",
+    "image": "images/2027-01-02-ghost-sign-ghost-sign-thimble-heron-dental-plaster-belfast.jpg",
+    "thumb": "thumbs/2027-01-02-ghost-sign-ghost-sign-thimble-heron-dental-plaster-belfast.webp",
+    "color": "#61605e",
+    "date": "2027-01-02",
+    "batch": "Daily Prompt",
+    "slot": "ghost-sign",
+    "model": "openai/gpt-image-2.6-flare",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "thimble-heron-dental-plaster-archival-print-belfast-gable",
+      "imageSha256": "68e1052c0c7af182100ac0e53ef789ddcb653b8dc3fb8aab519897eb257d8570",
+      "imageDHash": "716c4c6c9d9c343e"
+    }
+  },
+  {
+    "id": "2027-01-02-factual-infographic-factual-infographic-ablutophobia-at-the",
+    "title": "Factual infographic: Ablutophobia — At the shower threshold",
+    "tests": "factual_subtype: phobia-infographic; factual_subtype: phobia-infographic; phobia: Ablutophobia; archive_slot=2027-01-02T04:08; concept=ablutophobia-washing-shower-threshold-approach; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create the complete portrait factual infographic itself, full bleed, a photorealistic educational composition, not a poster photographed in a room. The overwhelming hero is an ordinary operating narrow shower from the eye position of someone standing at its very lip, just outside the spray. A natural wide-angle lens sees an overhead chrome spray head in the upper right well within arm’s reach, its curtain of sharply resolved moving droplets almost crossing the lens, the two sidewalls converging on a cramped tiled corner, and a short wet floor dropping abruptly into the bottom of the composition. The leading edge of running water at viewer distance and the close wall on each side make the act of washing feel immediate and inescapably close; an open doorway remains clear with no lock, flooding, or real trap. Hard practical white light, close clear droplets on grout, nickel hairline scratches, plausible glints bouncing off muted celadon tiles and textured glass, sharply defined shower edges and natural depth. Viscerally startling proximity, not a pretty bathroom photograph and not generic horror. Real everyday spray at normal scale, not a violent jet. Dry near-edge jamb and a hand at the bottom of frame establish felt hesitation. A fictional stocky man in his late fifties with warm brown skin, close-cropped salt-and-pepper curls, a broad nose and deep-set eyes, dressed in a charcoal waffle-knit bathrobe, his shoulders drawn back and his bare hand tight on the dry doorjamb. Use that same person only in a small documentary-style inset just outside the bathroom, postponing washing in a fully clothed fictional vignette; avoid a generic frightened-face poster. No nudity, distress caricature, supernatural threat, gore, treatment demonstration or unsafe exposure advice.\nIn the quiet upper left, set the following EXACT three lines stacked with the first prominent and bold, the second directly beneath it and the third smaller but easy to read:\nAblutophobia\nIntense fear of bathing or washing oneself\nPronunciation: uh-bloo-tuh-FOH-bee-uh\nThe shower dominates at a glance. Carry type around the photograph along flat shadowed wall areas and the soft graphite vignette at the bottom edge; shape the negative space from the photographic lighting, no rectangular grid, card edges, giant margins, citation URLs or filler copy. Use airy but highly legible cream type with restrained mint accents and generous line spacing. Use a delicate, open curved annotation through the optional inset for the avoidance paragraph. Reserve an unbroken area at the lower left for the help paragraph. Use these exact short labels and explanations:\nWhat the fear is — Ablutophobia names the fear of bathing or washing oneself. Specific phobia is the broader clinical category; strong, lasting fear and disruption matter more than the label.\nBefore the shower — Even thinking about washing can set off anxiety. As bath time gets closer, worry may build and everyday hygiene can become harder.\nThe body sounds an alarm — A racing heart, trembling or dizziness can accompany fear of losing control. The alarm can feel urgent even when it is much greater than the actual risk.\nWhy avoidance can persist — Putting off washing can bring relief in the moment, but repeated avoidance can leave daily routines limited by fear.\nHow the fear can start — Phobias can follow a frightening experience or be learned from others. The reason is not always clear.\nHelp for specific phobia — When fear disrupts daily life, professional assessment can help. Gradual exposure in therapy can change the fear response; cognitive behavioral therapy can also help people challenge worries.\nSmall clear provenance label: Fictional photographic scene. No other text.",
+    "image": "images/2027-01-02-factual-infographic-factual-infographic-ablutophobia-at-the.jpg",
+    "thumb": "thumbs/2027-01-02-factual-infographic-factual-infographic-ablutophobia-at-the.webp",
+    "color": "#62655b",
+    "date": "2027-01-02",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "ablutophobia-washing-shower-threshold-approach",
+      "imageSha256": "c3e4a728e79e8411ec2b1f78806a2e9dd2761a59672228eb57cc014dfb5e66a2",
+      "imageDHash": "0327872f2f350f47"
+    },
+    "factualInfographic": {
+      "topic": "Ablutophobia: intense fear of bathing or washing oneself, anticipatory anxiety, avoidance, and evidence-based help",
+      "description": "An imagined first-person view at the lip of a shower illustrates how the prospect of washing can bring on anxiety, avoidance and disruption, and how clinicians treat specific phobias.",
+      "sourceNote": "Cambridge University Press & Assessment (https://dictionary.cambridge.org/dictionary/english/ablutophobia); Cambridge University Press & Assessment (https://dictionary.cambridge.org/pronunciation/english/ablutophobia); Mayo Clinic (https://www.mayoclinic.org/diseases-conditions/specific-phobias/symptoms-causes/syc-20355156); Mayo Clinic (https://www.mayoclinic.org/diseases-conditions/specific-phobias/diagnosis-treatment/drc-20355162); National Health Service (https://www.nhs.uk/mental-health/conditions/phobias/). Dictionary term and pronunciation; clinical evidence concerns specific phobias generally.",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2027-01-02T09:10:09.106306+00:00",
+        "sources": [
+          {
+            "id": "cam",
+            "publisher": "Cambridge University Press & Assessment",
+            "title": "Ablutophobia: English definition",
+            "sourceType": "university",
+            "url": "https://dictionary.cambridge.org/dictionary/english/ablutophobia"
+          },
+          {
+            "id": "say",
+            "publisher": "Cambridge University Press & Assessment",
+            "title": "Ablutophobia: pronunciation in English",
+            "sourceType": "university",
+            "url": "https://dictionary.cambridge.org/pronunciation/english/ablutophobia"
+          },
+          {
+            "id": "ms",
+            "publisher": "Mayo Clinic",
+            "title": "Specific phobias: Symptoms and causes",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://www.mayoclinic.org/diseases-conditions/specific-phobias/symptoms-causes/syc-20355156"
+          },
+          {
+            "id": "mt",
+            "publisher": "Mayo Clinic",
+            "title": "Specific phobias: Diagnosis and treatment",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://www.mayoclinic.org/diseases-conditions/specific-phobias/diagnosis-treatment/drc-20355162"
+          },
+          {
+            "id": "nhs",
+            "publisher": "National Health Service",
+            "title": "Phobias",
+            "sourceType": "government-agency",
+            "url": "https://www.nhs.uk/mental-health/conditions/phobias/"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Intense fear of bathing or washing oneself is called ablutophobia.",
+            "sourceIds": [
+              "cam"
+            ]
+          },
+          {
+            "claim": "Pronunciation: uh-bloo-tuh-FOH-bee-uh",
+            "sourceIds": [
+              "say"
+            ]
+          },
+          {
+            "claim": "Ablutophobia names the fear of bathing or washing oneself. Specific phobia is the broader clinical category; strong, lasting fear and disruption matter more than the label.",
+            "sourceIds": [
+              "cam",
+              "ms"
+            ]
+          },
+          {
+            "claim": "Even thinking about washing can set off anxiety. As bath time gets closer, worry may build and everyday hygiene can become harder.",
+            "sourceIds": [
+              "cam",
+              "ms"
+            ]
+          },
+          {
+            "claim": "A racing heart, trembling or dizziness can accompany fear of losing control. The alarm can feel urgent even when it is much greater than the actual risk.",
+            "sourceIds": [
+              "nhs",
+              "ms"
+            ]
+          },
+          {
+            "claim": "Putting off washing can bring relief in the moment, but repeated avoidance can leave daily routines limited by fear.",
+            "sourceIds": [
+              "ms",
+              "mt"
+            ]
+          },
+          {
+            "claim": "Phobias can follow a frightening experience or be learned from others. The reason is not always clear.",
+            "sourceIds": [
+              "nhs"
+            ]
+          },
+          {
+            "claim": "When fear disrupts daily life, professional assessment can help. Gradual exposure in therapy can change the fear response; cognitive behavioral therapy can also help people challenge worries.",
+            "sourceIds": [
+              "nhs",
+              "mt"
+            ]
+          }
+        ]
+      },
+      "group": "phobias"
+    }
+  },
+  {
     "id": "2027-01-01-worlds-fair-world-s-fairs-that-never-were-the-chamber-of-a-",
     "title": "World’s Fairs That Never Were: The Chamber of a Thousand Echoes",
     "tests": "; archive_slot=2027-01-01T04:20; concept=ceramic-horn-array-steers-whisper-across-amphitheater; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: The Chamber of a Thousand Echoes — steerable ceramic acoustic array",
@@ -16,6 +175,25 @@
       "conceptKey": "ceramic-horn-array-steers-whisper-across-amphitheater",
       "imageSha256": "a77829ecb60ac0aef5caf9f7eeaad9d94a95c3f4dae59882d1aac8eab3136ef2",
       "imageDHash": "e7b79b856741ac4c"
+    }
+  },
+  {
+    "id": "2027-01-01-retro-tech-ad-retro-ad-pocket-translator-1947",
+    "title": "Retro Ad: Pocket Translator (1947)",
+    "tests": "; archive_slot=2027-01-01T20:20; concept=pocket-translator-railway-steward-speech-newspaper; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: pocket speech translator — Vocabell",
+    "prompt": "Create a finished 1947 railway newspaper advertisement for the fictional Vocabell pocket speech translator, a modern two-way live voice translator imagined as a small nickel and dark Bakelite travel appliance. Tall full-bleed close scan of a single warm-gray fibrous newsprint sheet, level and square to its edges, not a photographed mockup. Midnight indigo-black ink with one sparsely applied brick-red overprint. A large diagonal halftone illustration rises from lower left to upper right: a middle-aged Black woman traveler in a wool traveling coat and a silver-haired railway steward lean toward the same pocket device across a narrow sleeper-car vestibule; a warm carriage lamp, ribbed bellows and rain-streaked glass frame that absorbed moment. The woman's other hand holds the rim of a scuffed overnight case. Keep the modest palm-sized translator readable in the foreground: nickel finger rail, finely drilled microphone grille, slit speaker and two distinctly engraved opposing directional arrows on a rocking switch, absolutely no modern display. Above the diagonal, in an open dark stretch of railway roof, set a large condensed period headline spelled exactly \"SPEAK BEFORE THE WHISTLE!\" and a crisp slab-serif marque \"VOCABELL\". Under the illustration use one asymmetrical letterpress column with this exact copy: \"Say it into the grille. Hear it back in their language. Flip the lever for the reply.\" At the foot, a sparse red ticket-shaped price stamp reading \"$19.50\" and a small black line \"Ask at the station newsstand.\" A cropped sliver of timetable ruling at one edge and realistic screened-dot shadows, tiny red misregistration and uneven ink in the textured blacks make the page feel printed, not digitally distressed. Give the actors natural hands and unposed expressions; let the paper and quiet railway atmosphere carry the joke. No modern logos, no extra slogans, no drop shadows, no collage panels.",
+    "image": "images/2027-01-01-retro-tech-ad-retro-ad-pocket-translator-1947.jpg",
+    "thumb": "thumbs/2027-01-01-retro-tech-ad-retro-ad-pocket-translator-1947.webp",
+    "color": "#6e625a",
+    "date": "2027-01-01",
+    "batch": "Daily Prompt",
+    "slot": "retro-tech-ad",
+    "model": "openai/gpt-image-2.6-flare",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "pocket-translator-railway-steward-speech-newspaper",
+      "imageSha256": "b449142bbb149972cb04813562a38a1c2e8807cc651f9cfc356610102feff32a",
+      "imageDHash": "1658dbccac808e8a"
     }
   },
   {
@@ -182,6 +360,88 @@
             "claim": "ASPCA guidance includes securely storing products, cleaning spills promptly and thoroughly, and keeping cats away from treated skin and items that may hold residue.",
             "sourceIds": [
               "asp"
+            ]
+          }
+        ]
+      },
+      "group": "cats"
+    }
+  },
+  {
+    "id": "2027-01-01-factual-infographic-factual-infographic-chartreux-a-french-",
+    "title": "Factual infographic: Chartreux — A French Blue Cat",
+    "tests": "factual_subtype: cat-infographic; cat_category: cat-breeds; ; archive_slot=2027-01-01T16:20; concept=chartreux-woolly-coat-broad-shoulders-copper-eyes; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create the finished portrait-format Cat Atlas breed plate directly, a richly rendered gouache-and-colored-pencil natural history illustration on a pale clay-colored ground. Cool slate and pewter fur, very fine dry-brushed nap, warm amber glazing in the eyes, restrained oxblood and charcoal annotation ink. Hero is a large mature male Chartreux in relaxed three-quarter standing profile on an unadorned low stone ledge, turning his face gently toward the viewer. Broad shoulders, substantial well-muscled trunk, relatively fine legs and small feet; natural feline posture and anatomy. Uniform slate-blue coat, no white or stripes. Rounded broad head, full cheeks, upright ears, narrow but not pointed muzzle. Put the large title 'Chartreux' over a small subtitle 'Cat Atlas • French breed profile'. Arrange distinct studies like islands in the negative space around the silhouette, never in boxes. Flow from a subtle open outline map of France at upper left to the face, coat and finally the comparison along the lower margin. Feather illustrations into the ground, with spare hand-drawn leaders and softly blended cast shadows. Precisely typeset readable text, with strong hierarchy and dark letters on flat light areas, no copied or fabricated labels.\nMap note: 'French roots' then 'Selective breeding began in France in the 1920s, drawing on local blue cats. The Carthusian monk story is a legend, not documented ancestry.' Do not illustrate the legend as fact.\nA small frontal head study with a contour leader to whisker pads: 'The smile-like outline' then 'Full cheeks taper to a narrow muzzle. Whisker pads shape the expression.' Below it, paint round eye studies gold and copper with the line 'Rounded eyes range from gold to copper.'\nUse a magnified parted patch of blue shoulder fur, not a skin cross-section. Mark shorter dense hairs 'Abundant undercoat' and longer hairs 'Protective topcoat'. Include two adjacent unboxed blue-gray swatches, each internally uniform, with the copy 'One coat color, many shades. The coat is uniformly grayish blue. Woolliness varies; mature males tend to have the heaviest coats.'\nA fine leader from hero shoulders and another from forelegs: 'Broad, muscular shoulders' and 'Relatively fine-boned legs and feet'. At the foot, comparable-scale sketch silhouettes of a muscular adult male and a smaller, still sturdy female: 'Females can be considerably smaller, but still robust and muscular.' These are representative illustrations, no numeric scale or precise size claim. Prioritize all supplied factual wording over ornaments. No grid, cards, book mockup, watermarks, citations or additional text.",
+    "image": "images/2027-01-01-factual-infographic-factual-infographic-chartreux-a-french-.jpg",
+    "thumb": "thumbs/2027-01-01-factual-infographic-factual-infographic-chartreux-a-french-.webp",
+    "color": "#b29d8c",
+    "date": "2027-01-01",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "chartreux-woolly-coat-broad-shoulders-copper-eyes",
+      "imageSha256": "4acf28042a6b5581757804a5b3c3c3b3c585ad6586049fd0df2242b243bce282",
+      "imageDHash": "699890d0d4968c89"
+    },
+    "factualInfographic": {
+      "topic": "Chartreux",
+      "description": "A French breed profile tracing the Chartreux’s documented breeding history and distinguishing coat, head, eyes and proportions.",
+      "sourceNote": "Breed history and standards: https://cfa.org/breed/chartreux/; https://www.gccfcats.org/getting-a-cat/choosing/cat-breeds/chartreux/",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2027-01-01T21:21:24.912317+00:00",
+        "sources": [
+          {
+            "id": "cfa",
+            "publisher": "Cat Fanciers’ Association",
+            "title": "Chartreux",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://cfa.org/breed/chartreux/"
+          },
+          {
+            "id": "gccf",
+            "publisher": "Governing Council of the Cat Fancy",
+            "title": "Chartreux",
+            "sourceType": "professional-scientific-organization",
+            "url": "https://www.gccfcats.org/getting-a-cat/choosing/cat-breeds/chartreux/"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "The Chartreux is a French breed. Selective breeding in France began in the 1920s, drawing on local blue cats. The story of Carthusian monk origins is a legend, not documented ancestry.",
+            "sourceIds": [
+              "cfa",
+              "gccf"
+            ]
+          },
+          {
+            "claim": "A broad head with rounded contours and full cheeks narrows to a relatively small muzzle. Whisker pads help create a smile-like outline.",
+            "sourceIds": [
+              "cfa",
+              "gccf"
+            ]
+          },
+          {
+            "claim": "Rounded eyes range from gold to copper. The coat can be any uniform shade of grayish blue.",
+            "sourceIds": [
+              "cfa",
+              "gccf"
+            ]
+          },
+          {
+            "claim": "The dense, slightly woolly medium-short coat has an abundant undercoat and a longer protective topcoat. Its woolly texture can vary; mature males tend to have the heaviest coats.",
+            "sourceIds": [
+              "cfa",
+              "gccf"
+            ]
+          },
+          {
+            "claim": "The sturdy muscular body has broad shoulders and relatively fine-boned legs and feet. Females can be considerably smaller, while still robust and muscular.",
+            "sourceIds": [
+              "cfa",
+              "gccf"
             ]
           }
         ]

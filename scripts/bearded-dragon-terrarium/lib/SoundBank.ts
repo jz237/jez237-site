@@ -1,4 +1,5 @@
 import {mulberry32} from './Textures';
+import {rain, wind} from './StormSounds';
 
 /**
  * The terrarium's sounds, worked out from what makes them: grains of sand
@@ -6,13 +7,13 @@ import {mulberry32} from './Textures';
  * arithmetic on samples, so nothing has to be downloaded and each take can be
  * measured without a browser. Everything is made once and played many times.
  */
-type Random = () => number;
-type Samples = Float32Array;
+export type Random = () => number;
+export type Samples = Float32Array;
 /** The loudest 50 ms of every take have this level, whatever made it; how loud it is played is decided in one place, in Sound. */
 export const TAKE_LEVEL = .1;
 
 /** One damped mode, struck at `at` seconds: a grain, a claw, a cracking shell. */
-function ring(out: Samples, sr: number, at: number, f: number, decay: number, amp: number, wrap = false) {
+export function ring(out: Samples, sr: number, at: number, f: number, decay: number, amp: number, wrap = false) {
   const w = 2 * Math.PI * f / sr, k = Math.exp(-1 / (decay * sr)), b = 2 * k * Math.cos(w), c = k * k, i0 = Math.floor(at * sr);
   let y1 = 0, y2 = 0, x = amp * Math.sin(w);
   for (let n = Math.ceil(decay * sr * 7), i = i0; n > 0 && (wrap || i < out.length); n--, i++) {
@@ -28,6 +29,15 @@ function rush(out: Samples, sr: number, r: Random, at: number, seconds: number, 
   for (let i = 0; i < n; i++) {
     const x = (r() * 2 - 1) * amp * env(i / n), y = g * (x - x2) - a1 * y1 - a2 * y2;
     x2 = x1; x1 = x; y2 = y1; y1 = y; out[from + i] += y;
+  }
+}
+/** The same for a loop: `noise` goes round, and so does what is left of it in the band. */
+export function circle(out: Samples, noise: Samples, sr: number, f: number, q: number, amp: number) {
+  const w = 2 * Math.PI * f / sr, alpha = Math.sin(w) / (2 * q), a0 = 1 + alpha, a1 = -2 * Math.cos(w) / a0, a2 = (1 - alpha) / a0, g = alpha / a0 * amp, n = noise.length;
+  let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+  for (let i = -Math.min(n, Math.ceil(.08 * sr)); i < n; i++) {
+    const x = noise[i < 0 ? i + n : i], y = g * (x - x2) - a1 * y1 - a2 * y2;
+    x2 = x1; x1 = x; y2 = y1; y1 = y; if (i >= 0) out[i] += y;
   }
 }
 const swell = (rise: number) => (u: number) => u < rise ? u / rise : ((1 - u) / (1 - rise)) ** 2;
@@ -246,8 +256,80 @@ function hiss(sr: number, r: Random, seconds: number) {
   return out;
 }
 
-/** `space`: silence after it (s), for what is repeated by going round. */
-export interface Recipe {seconds: number; takes: number; space?: number; /** Not made until something comes in that needs it. */ late?: boolean; make(sr: number, r: Random, seconds: number): Samples}
+/** A sneeze through two nostrils hardly a millimetre wide: the breath bursts out, sharp at once and gone in a few hundredths of a second. Nothing in so small a head can boom. */
+function sneeze(sr: number, r: Random, seconds: number) {
+  const out = new Float32Array(sr * seconds), size = between(r, .92, 1.1), length = between(r, .050, .068), puff = (tau: number) => (u: number) => Math.min(1, u * 90) * Math.exp(-u / tau) * (1 - u);
+  // Lips of skin spring apart (t), the narrow jet hisses (s), and the rest of the breath follows, softer and lower.
+  snap(out, sr, r, .001, 2700 * size, .0016, 3.2); snap(out, sr, r, .0014, 5600 * size, .0011, 2.2);
+  rush(out, sr, r, .0015, length, 4300 * size, .75, 1, puff(.30)); rush(out, sr, r, .002, length * .8, 7600 * size, .8, .75, puff(.26)); rush(out, sr, r, .002, length * 1.5, 1900 * size, .7, .5, puff(.34));
+  rush(out, sr, r, 0, .016, 560, .8, .55, swell(.12));
+  // What was in its nose goes with it: wet specks and a few grains.
+  for (let i = 0, n = 5 + r() * 6; i < n; i++) {const f = between(r, 2200, 6400); snap(out, sr, r, .003 + .03 * r() ** 1.5, f, between(r, 3, 6) / f, .9 * (.15 + r() ** 2));}
+  return out;
+}
+/** Breath drawn in through an open mouth, or let out again: throat air without any voice in it. */
+function breath(sr: number, r: Random, seconds: number, out: boolean) {
+  const x = new Float32Array(sr * seconds), slow = 1.7 + 1.1 * r(), p = r() * 7, peak = out ? .16 : .62;
+  const env = (u: number) => Math.sin(Math.min(1, u / peak) * Math.PI / 2) ** 2 * (u < peak ? 1 : Math.cos((u - peak) / (1 - peak) * Math.PI / 2) ** (out ? 2.6 : 1.6)) * (1 + .10 * Math.sin(2 * Math.PI * slow * u * seconds * 2 + p));
+  // The wider the mouth, the lower it answers: in with a falling note, out with the mouth closing on it.
+  const wide = (u: number) => out ? 1 - u : u, a = between(r, .93, 1.08);
+  rush(x, sr, r, 0, seconds, 820 * a, .75, out ? .9 : .7, u => env(u) * (.35 + .65 * wide(u)));
+  rush(x, sr, r, 0, seconds, 1700 * a, .8, .8, env);
+  rush(x, sr, r, 0, seconds, 3300 * a, .7, out ? .25 : .42, u => env(u) * (1 - .55 * wide(u)));
+  return x;
+}
+/** A wet tongue comes off the palate, or the lips meet: one tiny click and what is wet round it. */
+function smack(sr: number, r: Random, seconds: number) {
+  const out = new Float32Array(sr * seconds), at = between(r, .006, .012), f = between(r, 1250, 1900);
+  rush(out, sr, r, 0, .02, 700, .9, .35, swell(.5));
+  snap(out, sr, r, at, f, .0026, 2.2); snap(out, sr, r, at + .0007, f * 2.3, .0011, 1.1); ring(out, sr, at, f * .62, .0022, .30);
+  for (let i = 0; i < 3; i++) snap(out, sr, r, at + between(r, .006, .030), between(r, 1100, 2600), .0016, .7 * r());
+  muffle(out, sr, 6500, 4200, .04);
+  return out;
+}
+/** Claws raked over the animal's own scales: each tip slips from one keel to the next, horn on horn, over a skin that hardly answers. What is heard is the slipping: struck like little bells, the keels would crackle. */
+function scales(sr: number, r: Random, seconds: number) {
+  const out = new Float32Array(sr * seconds), length = between(r, .088, .108), size = between(r, .93, 1.08);
+  rush(out, sr, r, 0, length, 2900 * size, .6, .28, swell(.45)); rush(out, sr, r, 0, length * .9, 620, .8, .22, swell(.4));
+  for (let c = 0; c < 3; c++) {
+    // Some twenty millimetres in a tenth of a second, a keel every millimetre and a half, fastest in the middle.
+    const from = .001 + c * between(r, .003, .008), own = size * between(r, .9, 1.12), keels = 11 + Math.floor(r() * 4), press = c === 1 ? 1 : between(r, .5, .9);
+    for (let k = 0; k < keels; k++) {
+      const u = (k + .5 + (r() - .5) * .45) / keels, t = from + length * (.5 - Math.asin(1 - 2 * u) / Math.PI), amp = press * Math.sin(Math.PI * (.1 + .85 * u)) * (.62 + .38 * r());
+      rush(out, sr, r, t, between(r, .004, .0075), between(r, 2100, 5200) * own, .8, amp, swell(.22)); ring(out, sr, t, between(r, 1700, 3900) * own, .0008, amp * .10);
+    }
+  }
+  return out;
+}
+/** The palm of a forepaw drawn over cheek, eye and snout: dry skin on dry skin, a stroke and no more. */
+function wipe(sr: number, r: Random, seconds: number) {
+  const out = new Float32Array(sr * seconds), length = between(r, .24, .29), beat = between(r, 30, 44), a = between(r, .92, 1.1), p = r() * 6;
+  const env = (u: number) => Math.sin(Math.PI * u ** .8) ** 1.5 * (.84 + .16 * Math.sin(2 * Math.PI * beat * u * length + p + 3 * Math.sin(u * 9)));
+  rush(out, sr, r, 0, length, 1150 * a, .7, .8, env); rush(out, sr, r, 0, length, 2600 * a, .8, .55, env); rush(out, sr, r, 0, length, 420, .8, .4, env);
+  grit(out, sr, r, 26, () => length * (.12 + .76 * r()), 1900, 4600, .16);
+  return out;
+}
+/** A field cricket singing in the grass outside: four strokes of the wings to a chirp, each louder than the last, and the garden round him. */
+function caller(sr: number, r: Random, seconds: number) {
+  const out = new Float32Array(sr * seconds), hz = between(r, 4350, 4950), every = between(r, .0315, .036), long = .021, n = Math.floor(long * sr), ways = [[0, 1], ...Array.from({length: 6}, () => [between(r, .006, .085), between(r, .05, .2)])];
+  for (let p = 0; p < 4; p++) {
+    let phase = 0; const amp = [.5, .8, .95, 1][p] * between(r, .94, 1.04), note = new Float32Array(n);
+    for (let i = 0; i < n; i++) {const u = i / n; phase += 2 * Math.PI * hz * (1.028 - .06 * u) / sr; note[i] = amp * Math.sin(Math.PI * u ** .7) ** 1.5 * (Math.sin(phase) + .02 * Math.sin(2 * phase));}
+    for (const [late, share] of ways) {const at = Math.floor((.002 + p * every + late) * sr); for (let i = 0; i < n && at + i < out.length; i++) out[at + i] += note[i] * share;}
+  }
+  return out;
+}
+/** One heavy drop on the window: a tick, and the pane under it, short and dull. */
+function drop(sr: number, r: Random, seconds: number) {
+  const out = new Float32Array(sr * seconds), big = r(), f = between(r, 1900, 3600) * (1.15 - .3 * big);
+  snap(out, sr, r, .001, f, .0013, 2.2); ring(out, sr, .0012, between(r, 330, 520), .0055, .30 + .3 * big); ring(out, sr, .0012, between(r, 820, 1300), .0026, .26); ring(out, sr, .0012, f * 1.3, .0008, .25);
+  // It bursts, and its pieces fall beside it.
+  for (let i = 0; i < 4; i++) snap(out, sr, r, .004 + .022 * r(), between(r, 1700, 4600), .0008, .35 * r());
+  return out;
+}
+
+/** `space`: silence after it (s), for what is repeated by going round; `rate`: samples a second, where the device's own would be more than it needs. */
+export interface Recipe {rate?: number; seconds: number; takes: number; space?: number; /** Not made until something comes in that needs it. */ late?: boolean; /** Made last of all. */ rare?: boolean; make(sr: number, r: Random, seconds: number): Samples}
 export const TAKES = {
   sandFore: {seconds: .15, takes: 7, make: (sr, r, s) => sand(sr, r, s, false)},
   sandHind: {seconds: .19, takes: 7, make: (sr, r, s) => sand(sr, r, s, true)},
@@ -270,11 +352,19 @@ export const TAKES = {
   shutter: {seconds: .13, takes: 2, make: shutter},
   // Shorter than the shortest pause between two pulses, so that one can follow the other.
   pulse: {seconds: PULSE.room, takes: 6, space: .19, make: pulse},
+  sneeze: {seconds: .13, takes: 5, rare: true, make: sneeze},
+  gape: {seconds: 1.75, takes: 3, rare: true, rate: 24000, make: (sr, r, s) => breath(sr, r, s, false)},
+  sigh: {seconds: .85, takes: 3, rare: true, rate: 24000, make: (sr, r, s) => breath(sr, r, s, true)},
+  smack: {seconds: .07, takes: 5, rare: true, make: smack},
+  scales: {seconds: .14, takes: 8, rare: true, make: scales},
+  wipe: {seconds: .32, takes: 5, rare: true, rate: 24000, make: wipe},
+  caller: {seconds: .29, takes: 5, late: true, make: caller},
+  drop: {seconds: .07, takes: 8, late: true, make: drop},
 } satisfies Record<string, Recipe>;
 export type TakeKind = keyof typeof TAKES;
 
 /** Gone below what a small body or a phone's speaker gives anyway, and with it every constant offset. */
-function settle(x: Samples, sr: number, low: number) {
+export function settle(x: Samples, sr: number, low: number) {
   const k = Math.exp(-2 * Math.PI * low / sr);
   for (let pass = 0; pass < 2; pass++) {let was = 0, y = 0; for (let i = 0; i < x.length; i++) {y = k * (y + x[i] - was); was = x[i]; x[i] = y;}}
 }
@@ -286,11 +376,14 @@ export function loudest(x: Samples, sr: number, window = .05) {
 /** The panes answer within a few milliseconds, not quite the same on either side: that is the room and the width of each sound. */
 const PANES = [[[.0019, .19], [.0037, .13], [.0063, .09], [.0098, .05]], [[.0024, .17], [.0043, .14], [.0071, .08], [.0112, .05]]];
 /** One take, left and right, starting and ending in silence. */
-export function take(kind: TakeKind, n: number, sr: number): [Samples, Samples] {
+export function take(kind: TakeKind, n: number, sr: number): [Samples, Samples] {const work = takePieces(kind, n, sr); for (;;) {const {done, value} = work.next(); if (done) return value as [Samples, Samples];}}
+/** The same in three pieces. */
+export function* takePieces(kind: TakeKind, n: number, sr: number): Generator<void, [Samples, Samples]> {
   const {seconds, make} = TAKES[kind] as Recipe, dry = make(sr, mulberry32(7919 * (n + 1) + kind.length * 104729 + kind.charCodeAt(0) * 31), seconds);
-  settle(dry, sr, 90);
+  yield; settle(dry, sr, 90);
   const fadeIn = Math.floor(.0004 * sr), fadeOut = Math.floor(Math.min(.025, seconds * .22) * sr), end = dry.length - 1;
-  const both = PANES.map(panes => {
+  const both: Samples[] = [];
+  for (const panes of PANES) {
     const out = dry.slice();
     for (const [delay, share] of panes) {
       const d = Math.floor(delay * sr); let soft = 0;
@@ -298,18 +391,18 @@ export function take(kind: TakeKind, n: number, sr: number): [Samples, Samples] 
     }
     for (let i = 0; i < fadeIn; i++) out[i] *= i / fadeIn;
     for (let i = 0; i <= fadeOut; i++) out[end - i] *= Math.sin(i / fadeOut * Math.PI / 2) ** 2;
-    return out;
-  }) as [Samples, Samples];
+    both.push(out); yield;
+  }
   const g = TAKE_LEVEL / Math.max(1e-9, (loudest(both[0], sr) + loudest(both[1], sr)) / 2);
   for (const x of both) for (let i = 0; i < x.length; i++) x[i] *= g;
-  return both;
+  return both as [Samples, Samples];
 }
 
 /** Steady sounds go round in loops without a seam: whatever runs over the end carries on at the beginning. */
 export const LOOPS = {
   /** Crickets outside the window, near and far, none in step with another. The two sides differ in length, so together they never repeat. */
-  chorusLeft: {rate: 24000, seconds: 8.3, make: (sr, r, n) => chorus(sr, r, n)},
-  chorusRight: {rate: 24000, seconds: 7.1, make: (sr, r, n) => chorus(sr, r, n)},
+  chorusLeft: {rate: 24000, seconds: 10.3, make: chorus},
+  chorusRight: {rate: 24000, seconds: 8.9, make: chorus},
   /** The basking bulb's filament at twice the mains frequency; whole cycles in the loop. */
   hum: {rate: 12000, seconds: 1, make: (sr, _r, n) => Float32Array.from({length: n}, (_, i) => [[100, 1], [200, .62], [300, .24], [400, .20], [600, .08]].reduce((y, [f, a]) => y + a * Math.sin(2 * Math.PI * f * i / sr + f), 0))},
   /** A quiet room behind it. */
@@ -318,24 +411,38 @@ export const LOOPS = {
   drag: {rate: 24000, seconds: 2.3, make: (sr, r, n) => {const out = new Float32Array(n); for (let i = 0; i < n / sr * 1900; i++) {const f = between(r, 1700, 5400); ring(out, sr, r() * n / sr, f, 1.4 / f, (.1 + r() ** 3) * (f / 1700) ** .2, true);} return out;}},
   /** A light ball rolling over sand: grains pressed aside, and the hollow ball humming faintly with it. */
   roll: {rate: 24000, seconds: 1.9, make: (sr, r, n) => {const out = new Float32Array(n); for (let i = 0; i < n / sr * 1300; i++) {const f = between(r, 700, 3600); ring(out, sr, r() * n / sr, f, 1.6 / f, (.1 + r() ** 3) * (f / 700) ** -.35, true);} return out;}},
-} satisfies Record<string, {rate: number; seconds: number; make(sr: number, r: Random, n: number): Samples}>;
+  /** Rain on a window and on the ground before it, and the wind: low all the time, and a higher share that comes with the gusts. */
+  rainLeft: {rate: 24000, seconds: 6.7, make: rain},
+  rainRight: {rate: 24000, seconds: 5.9, make: rain},
+  windLeft: {rate: 12000, seconds: 9.7, make: (sr, r, n) => wind(sr, r, n, false)},
+  windRight: {rate: 12000, seconds: 8.3, make: (sr, r, n) => wind(sr, r, n, false)},
+  gust: {rate: 12000, seconds: 7.3, make: (sr, r, n) => wind(sr, r, n, true)},
+} satisfies Record<string, {rate: number; seconds: number; /** What takes longer comes in pieces. */ make(sr: number, r: Random, n: number): Samples | Generator<void, Samples>}>;
 export type LoopKind = keyof typeof LOOPS;
 
-function chorus(sr: number, r: Random, n: number) {
-  const out = new Float32Array(n), m = Math.floor(.021 * sr), note = new Float32Array(m);
-  for (let c = 0; c < 8; c++) {
-    const hz = between(r, 4250, 4950), every = between(r, .48, .85), period = between(r, .042, .055), pulses = r() < .6 ? 3 : 2, far = .16 + .84 * r() ** 2, chirps = Math.round(n / sr / every);
+/** Field crickets (Gryllus) in the dark round the house: three to five strokes to a chirp, some thirty a second, two or three chirps a second, each male in his own time and on his own note.
+ * A few are near enough to follow, more are farther off, and behind them so many that only a shimmer is left. */
+function* chorus(sr: number, r: Random, n: number): Generator<void, Samples> {
+  const out = new Float32Array(n), m = Math.floor(.022 * sr), note = new Float32Array(m);
+  for (let c = 0; c < 17; c++) {
+    const level = c < 2 ? between(r, .75, 1) : c < 7 ? between(r, .26, .5) : between(r, .09, .2), far = 1 - level;
+    const hz = between(r, 4150, 5050), every = between(r, .36, .62), period = between(r, .030, .037), pulses = 3 + Math.floor(r() * 2.4), chirps = Math.round(n / sr / every);
     // Walls and leaves send each note back a few times over: far ones are little else.
-    const ways = [[0, 1], ...Array.from({length: 4}, () => [between(r, .012, .11), between(r, .1, .42) * (1.25 - far)])];
+    const ways = [[0, 1 - .5 * far], ...Array.from({length: 4}, () => [between(r, .010, .05 + .12 * far), between(r, .12, .30) * (.5 + 1.6 * far)])];
+    // Now and then he leaves one out, or stops for a while.
+    const rests = c < 7 ? r() : -1;
     for (let i = 0; i < chirps; i++) {
-      const start = (i + .22 * r()) / chirps * n / sr, strength = far * between(r, .75, 1);
+      if (r() < .04 || rests >= 0 && ((i / chirps - rests + 1) % 1) < .22) continue;
+      const start = (i + .14 * r()) / chirps * n / sr, strength = level * between(r, .82, 1);
       let phase = 0;
       for (let k = 0; k < m; k++) {const u = k / m; phase += 2 * Math.PI * hz * (1.03 - .06 * u) / sr; note[k] = Math.sin(phase) * Math.sin(Math.PI * u ** .75) ** 2 * strength;}
       for (let p = 0; p < pulses; p++) for (const [late, share] of ways) {
-        const at = Math.floor((start + p * period + late) * sr), amp = share * (.75 + .25 * p / pulses);
-        for (let k = 0; k < m; k++) out[(at + k) % n] += note[k] * amp;
+        const amp = share * Math.min(1, .55 + .2 * p);
+        for (let k = 0, at = Math.floor((start + p * period + late) * sr) % n; k < m; k++) {out[at] += note[k] * amp; if (++at === n) at = 0;}
       }
+      if (i % 12 === 11) yield;
     }
+    yield;
   }
   return out;
 }
@@ -348,11 +455,14 @@ function air(sr: number, r: Random, n: number) {
   for (let i = 0; i < over; i++) {const u = i / over * Math.PI / 2; out[n - over + i] = out[n - over + i] * Math.cos(u) + x[i] * Math.sin(u);}
   return out;
 }
-export function loop(kind: LoopKind): Samples {
-  const {rate, seconds, make} = LOOPS[kind], out = make(rate, mulberry32(kind.length * 6151 + kind.charCodeAt(6 % kind.length)), Math.round(rate * seconds));
+/** In pieces of a few milliseconds at most, for whoever has pictures to draw meanwhile. */
+export function* loopPieces(kind: LoopKind): Generator<void, Samples> {
+  const {rate, seconds, make} = LOOPS[kind], made = make(rate, mulberry32(kind.length * 6151 + kind.charCodeAt(6 % kind.length)), Math.round(rate * seconds)), out = made instanceof Float32Array ? made : yield* made;
+  yield;
   let sum = 0, mean = 0; for (const x of out) mean += x / out.length;
   for (let i = 0; i < out.length; i++) {out[i] -= mean; sum += out[i] * out[i];}
   const g = TAKE_LEVEL / Math.sqrt(sum / out.length);
   for (let i = 0; i < out.length; i++) out[i] *= g;
   return out;
 }
+export function loop(kind: LoopKind): Samples {const work = loopPieces(kind); for (;;) {const {done, value} = work.next(); if (done) return value as Samples;}}

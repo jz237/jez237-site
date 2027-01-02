@@ -8,9 +8,12 @@ import {DragonEye} from './DragonEye';
 import {Room} from './Room';
 import {TANK} from './Case';
 import {Sightlines} from './Sightlines';
+import type {Doing, Habit} from './Habits';
 
 /** Untouched for so long (s), the film begins by itself. */
 export const IDLE = 25;
+/** So far into a habit (s) the film still comes in for it. */
+const IN_TIME: Record<Habit, number> = {yawn: .9, sneeze: .1, stretch: 1.8, scratch: 1.2, wipe: 1};
 /** A hand on the desk moves the mouse a little; this far (px) within a second means it. */
 const NUDGE = 14;
 
@@ -113,6 +116,13 @@ export class Watching implements Feature {
     if (!this.mode && this.idle > still && !document.querySelector('.menu .list:not([hidden]), #snap:not(.off)')) this.idle = IDLE + 1;
     return !!this.mode;
   }
+  /** A small habit it is at or about to begin, raised with the dragon. */
+  private get habit(): Doing | null {const {brain, raised} = this.app, now = brain.habits.now; if (now?.paw && raised.y) now.paw = now.paw.clone().add(raised); return now;}
+  /** One of those is nothing from across the case: whoever only looks on sees it from near. A view they have chosen for themself stays, and so do hands held in, a thing in hand and a picture that is shown already. */
+  private habits() {
+    const {app} = this, {view} = app; if (this.mode || view.guest || view.mode !== 'home' || view.offered !== null || app.tools.active) return;
+    const now = this.habit; if (now && now.t < IN_TIME[now.what]) this.soon();
+  }
   /** A finger or button is down, or the visitor is filming for themself: neither wants another picture now. */
   private down = new Set<number>();
   /** This finger or button is up again. Whoever keeps that to themself has to say so here. */
@@ -126,7 +136,7 @@ export class Watching implements Feature {
   before() {
     const now = performance.now(), dt = Math.min(.25, (now - this.last) / 1000); this.last = now;
     if (this.mode || this.never || !this.auto || this.still.matches || document.hidden || this.dragging || this.engaged) {if (!this.mode) this.idle = 0; return;}
-    this.idle += dt;
+    this.idle += dt; this.habits();
     if (this.idle > IDLE && document.body.classList.contains('ready')) this.enter('film', true);
   }
 
@@ -143,7 +153,7 @@ export class Watching implements Feature {
       app.pace = d.pace; this.slowed = d.pace !== 1;
       settings.dof = d.iris > 0 && this.canBlur && this.lens; settings.focus = d.focus; settings.aperture = d.iris;
       // A film camera opens up in the dark: at night, and in the shade of the hide.
-      settings.exposure = this.usual.exposure * (1 + .95 * (1 - day)) * (1 + .45 * d.shade);
+      settings.exposure = this.usual.exposure * (1 + .30 * (1 - day)) * (1 + .45 * d.shade);
     } else {
       this.eye!.step(real, app.camera.aspect, app.brain.act, this.quarry); this.eye!.shown.position.add(app.raised);
       // The blow itself is over in a tenth of a second: slowed a little, it can be followed.
@@ -151,7 +161,7 @@ export class Watching implements Feature {
       app.pace += (want - app.pace) * (1 - Math.exp(-real / (want < app.pace ? .08 : .4))); if (Math.abs(app.pace - 1) < .004) app.pace = 1; this.slowed = app.pace !== 1;
       const shut = this.eye!.shut; settings.vignette = .62 + .38 * shut;
       // A dark picture has to say why it is dark.
-      const said = shut > .8 ? 'Dragon’s eye (closed)' : 'Dragon’s eye', words = this.label.childNodes[1]; if (words && words.textContent !== said) words.textContent = said; settings.exposure = this.usual.exposure * (1 + .95 * (1 - day)) * (1 - .90 * shut * shut);
+      const said = shut > .8 ? 'Dragon’s eye (closed)' : 'Dragon’s eye', words = this.label.childNodes[1]; if (words && words.textContent !== said) words.textContent = said; settings.exposure = this.usual.exposure * (1 + .30 * (1 - day)) * (1 - .90 * shut * shut);
     }
     app.sound.pace = app.pace; this.surround(day);
   }
@@ -184,6 +194,7 @@ export class Watching implements Feature {
     for (const o of habitat.group.children) if (!solid.has(o) && (o.name === 'seen-only-outcrop' || o.name.startsWith('photographic'))) {sight.add(o); yield;}
     this.director = new Director({surface: app.surface, sight, rig: shownRig(app.rig, app.raised), raised: app.raised, act: () => brain.act, prey: () => brain['prey'],
       way: () => brain['path'].slice(brain['pathI']), crickets: () => [...app.insects.crickets, ...app.insects.others.filter(c => c.kind !== 'ball' && !c.hidden)], home: (p, t) => app.view.home(p, t),
+      habit: () => this.habit, wild: () => app.weather.cloud > .8,
       glass: () => {const r = brain.act === 'display' && brain.displayKind === 'rival' ? brain.rival : null; return r?.glass ? {x: r.glass.x, z: r.glass.z, yaw: r.glass.yaw, waves: r.answer === 'yield'} : null;}}, Math.floor(performance.now()));
     this.eye = new DragonEye(app.rig, app.surface, sight);
     this.room = new Room(habitat.outside[0].material as THREE.Material); this.room.group.visible = false; app.scene.add(this.room.group);
@@ -197,7 +208,8 @@ export class Watching implements Feature {
 
   private enter(mode: 'film' | 'eye', self: boolean) {
     const {app} = this; this.build(); if (!this.lens) {void app.compile(this.room!.group); void this.focus();}
-    this.dissolve(self ? 1100 : 550);
+    // (A sneeze does not wait for a slow one.)
+    this.dissolve(this.habit ? 450 : self ? 1100 : 550);
     if (this.mode) this.tidy();
     this.mode = mode; this.self = self; this.idle = 0; this.dragging = null;
     if (mode === 'film') {

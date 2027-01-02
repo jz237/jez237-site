@@ -76,7 +76,8 @@ export class Tongue {
       index.push(a, c, b, b, c, d);
     }
     g.setIndex(index);
-    for (const [name, array, size] of [['position', this.at, 3], ['color', this.tint, 3], ['uv', this.uv, 2]] as const) g.setAttribute(name, new THREE.BufferAttribute(array, size).setUsage(THREE.DynamicDrawUsage));
+    // (Its normals too, although they are worked out later: without them its shader would be made for a mesh that has none, and once more, while the picture waits, when it first comes out.)
+    for (const [name, array, size] of [['position', this.at, 3], ['normal', new Float32Array(this.at.length), 3], ['color', this.tint, 3], ['uv', this.uv, 2]] as const) g.setAttribute(name, new THREE.BufferAttribute(array, size).setUsage(THREE.DynamicDrawUsage));
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e3);
     this.mesh = new THREE.Mesh(g, new THREE.MeshPhysicalMaterial({vertexColors: true, bumpMap: PEBBLES, bumpScale: .75, roughness: .30, specularIntensity: 1, envMapIntensity: .6, clearcoat: .25, clearcoatRoughness: .25}));
     this.mesh.name = 'tongue'; this.mesh.frustumCulled = false; this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.matrixAutoUpdate = false;

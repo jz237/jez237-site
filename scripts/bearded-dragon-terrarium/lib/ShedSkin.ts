@@ -266,6 +266,8 @@ transformed = position; vRest = rest; vRestN = restN; vPuffN = objectNormal - re
 // --- the old skin (see ShedSkin) ---
 // Which piece this scale belongs to, and the one across its nearest edge: a piece
 // ends where scales end. (Far away, where scales are finer than a pixel, the place itself counts.)
+vec3 sp = P * freq, vg1, vgb; sp += sdir * dot(sp, sdir) * (elong - 1.0);
+vec3 vc = lzVoronoi(sp, mix(mix(0.55, 0.3, limb), 0.9, headK), vg1, vgb), rel = vg1 * vc.x; // (as in lzBodyScale)
 vec3 toMid = rel + sdir * dot(rel, sdir) * (1.0 / elong - 1.0);
 vec3 over = -vgb * 2.0 * (vc.y - dot(rel, vgb)) - rel; over += sdir * dot(over, sdir) * (1.0 / elong - 1.0);
 // (Here and there it tears through a scale all the same.)
@@ -274,8 +276,8 @@ float seam = (1.0 - smoothstep(0.0, 0.10, vc.y)) * detail;
 float skinWet = wet, filmK = 0.0, filmLift = 0.0, filmEdge = 0.0;
 ${film ? `filmLift = ${layer === 'loose' ? 'vOff' : '0.2'}; if (${layer === 'loose' ? `old.gone > 0.5 || old.up < ${OFF} * 0.7` : 'abs(old.id - vPiece) > 0.5'}) discard;
 filmK = 1.0; filmEdge = ${layer === 'loose' ? 'step(0.5, beyond.gone)' : 'step(0.5, abs(beyond.id - vPiece))'} * (1.0 - smoothstep(0.02, 0.22, vc.y)) * detail;`
-  : `bool bare = old.gone > 0.5; bool under = !bare && old.up > ${OFF};
-filmK = bare || under ? 0.0 : 1.0;`}
+  : `bool laid = old.gone > 0.5; bool under = !laid && old.up > ${OFF};
+filmK = laid || under ? 0.0 : 1.0;`}
 if (filmK > 0.0) {
   // Dry horn a few hundredths of a millimetre thick: grey and clouded while it still
   // lies close, whiter the more air there is beneath it; thickest in the middle of a
@@ -301,7 +303,7 @@ ${film ? '' : `else {
   // What stands over it or beside it keeps the light off.
   vec3 light = normalize(uKeyDirView * vSkinN), n0 = nR; float high = max(dot(light, n0), 0.22); vec3 aside = (light - n0 * dot(light, n0)) / high;
   float dark = under ? 0.30 + 0.22 * exp(-old.up * 9.0) : 0.0;
-  if (bare && min(old.rim, 1.0) < 0.75) {
+  if (laid && min(old.rim, 1.0) < 0.75) {
     Shed a = shedAt(P + aside * 0.045 * min(1.0, 1.0 / max(length(aside), 0.01) * 2.2)); dark = max(dark, 0.38 * (1.0 - step(0.5, a.gone)) * smoothstep(0.004, 0.05, a.up));
     vec3 q = aside * 0.24; q *= min(1.0, 0.6 / max(length(q), 0.01)); Shed b = shedAt(P + q); dark = max(dark, 0.36 * (1.0 - step(0.5, b.gone)) * smoothstep(0.10, 0.26, b.up));
     // (and in the corner under the rim itself)

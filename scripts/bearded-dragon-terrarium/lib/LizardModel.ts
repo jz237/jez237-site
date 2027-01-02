@@ -695,7 +695,10 @@ export class LizardModel {
     const g = this.mesh.geometry, x = g.attributes.position as THREE.BufferAttribute, ids = g.attributes.skinIndex as THREE.BufferAttribute, w = g.attributes.skinWeight as THREE.BufferAttribute;
     const head = this.bone('head'), jaw = this.bone('jaw'), index = g.index!.array as Uint32Array;
     const side = new Uint8Array(x.count), aux = g.attributes.aux as THREE.BufferAttribute;
+    const onJaw = (i: number) => [0, 1, 2, 3].some(k => ids.getComponent(i, k) === jaw && w.getComponent(i, k) > .5);
     for (let i = 0; i < x.count; i++) {
+      // (The jaw's hindmost spine on each side stands up over the lips: in a yawn it would be a thorn in the corner of the mouth. It lies flat.)
+      const over = x.getY(i) - lipLine(this.data.mouth, x.getX(i)); if (over > 0 && over < .2 && x.getX(i) > 10.44 && x.getX(i) < 10.72 && Math.abs(x.getZ(i)) > 1.33 && onJaw(i)) x.setY(i, x.getY(i) - .85 * over);
       if (x.getX(i) < 10.55) continue;
       let h = -1, j = -1;
       for (let k = 0; k < 4; k++) if (w.getComponent(i, k) > 0) {const b = ids.getComponent(i, k); if (b === head) h = k; else if (b === jaw) j = k;}
@@ -718,7 +721,7 @@ export class LizardModel {
       (deep || Math.min(x.getX(a), x.getX(b), x.getX(c)) > 10.7 && (sides === 3 || inside(a) && inside(b) && inside(c) || spansMouth(line, [a, b, c].map(i => [x.getX(i), x.getY(i), x.getZ(i)]))) ? bridges : kept).push(a, b, c);
     }
     index.set(kept); index.set(bridges, kept.length);
-    g.index!.needsUpdate = w.needsUpdate = aux.needsUpdate = true; this.skins = [index.length, kept.length];
+    g.index!.needsUpdate = x.needsUpdate = w.needsUpdate = aux.needsUpdate = true; this.skins = [index.length, kept.length];
     this.mesh.add(this.mouth = mouthLining(this, head, jaw)); // (With the skin, wherever that is shown: see HandVisit.draw.)
   }
   private mouth?: THREE.Mesh;

@@ -1,9 +1,9 @@
 {
   "title": "Philly Weather Almanac",
   "location": "Philly 19111",
-  "date": "Friday, January 1, 2027",
+  "date": "Saturday, January 2, 2027",
   "image": "almanac/latest.jpg",
   "imageWebp": "almanac/latest.webp",
-  "archiveImage": "almanac/philly-weather-almanac-2027-01-01.jpg",
+  "archiveImage": "almanac/philly-weather-almanac-2027-01-02.jpg",
   "source": "GPT Image 2 weather almanac"
 }

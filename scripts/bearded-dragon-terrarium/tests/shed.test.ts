@@ -26,6 +26,16 @@ test('its shaders still find their places in the dragon\'s own', () => {
   for (const layer of ['skin', 'loose', 'fallen'] as const) {
     const shader: any = {uniforms: {}, vertexShader: THREE.ShaderLib.physical.vertexShader, fragmentShader: THREE.ShaderLib.physical.fragmentShader}; own.onBeforeCompile(shader, null as any); const before = shader.fragmentShader;
     addShed(shader, layer); assert.notEqual(shader.fragmentShader, before);
+    // What the old skin borrows from the skin's own shader is there before it is used, and it names nothing a second time: otherwise the graphics card draws no dragon at all.
+    const text: string = shader.fragmentShader, main = text.slice(text.indexOf('void main()')), from = main.indexOf('// --- the old skin'), to = main.indexOf('// Drops standing on the scales'); assert.ok(from > 0 && to > from);
+    const names = (part: string) => {
+      const found: string[] = []; let depth = 0, flat = ''; for (const c of part.replace(/\/\/.*$/gm, '')) {if (c === '}') {depth--; flat += ';';} else if (c === '{') depth++; else if (!depth) flat += c;}
+      while (/\([^()]*\)/.test(flat)) flat = flat.replace(/\([^()]*\)/g, '');
+      for (const [, list] of flat.matchAll(/\b(?:float|bool|int|vec[234]|Shed)\s+([^;]*);/g)) for (const one of list.split(',')) found.push(one.trim().split(/\W/)[0]); return found;
+    };
+    const earlier = names(main.slice(main.indexOf('{') + 1, from)), own_ = names(main.slice(from, to)), later = names(main.slice(to)); assert.ok(own_.includes('old') && own_.includes('filmK'));
+    for (const name of own_) assert.equal([...earlier, ...own_, ...later].filter(n => n === name).length, 1, `${layer}: ${name} twice`);
+    for (const name of ['P', 'sdir', 'freq', 'elong', 'limb', 'headK', 'detail', 'sCell', 'sH', 'wet', 'col', 'vc', 'vgb', 'rel']) assert.ok(earlier.includes(name) || own_.includes(name), `${layer}: ${name}`);
   }
   const lid = m.eyes[0].lid.material as THREE.MeshPhysicalMaterial, shader: any = {uniforms: {}, vertexShader: THREE.ShaderLib.physical.vertexShader, fragmentShader: THREE.ShaderLib.physical.fragmentShader}; lid.onBeforeCompile(shader, null as any); addMilk(shader); assert.match(shader.fragmentShader, /uMilk/);
 });

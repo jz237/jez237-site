@@ -4,7 +4,7 @@ A separate dry habitat for the dragon formerly in Weatherglass's rainforest. The
 
 - Live route: https://jez237.com/demos/bearded-dragon-terrarium/
 - Build: `npm ci && npm run build`
-- Controls: drag to orbit, scroll/pinch to zoom, tap the dragon to stroke it; the menus View, Feed and Play; colour morphs, sound (off until switched on), photo and a lamp schedule. The menus show the key of every entry; besides, M changes the colour, H hides the controls, S is sound, P a photo, C a clip, J the journal, 1 puts away what is in hand. Escape takes one step back at a time: photo card, open menu, journal, film or dragon's eye, the thing in hand. `?ui=0` hides the UI.
+- Controls: drag to orbit, scroll/pinch to zoom, tap the dragon to stroke it; the menus View, Feed and Play; colour morphs, sound (off until switched on), photo and a lamp schedule. The menus show the key of every entry; D among them lets night fall or the day begin, and T brings a thunderstorm; besides, M changes the colour, H hides the controls, S is sound, P a photo, C a clip, J the journal, 1 puts away what is in hand. Escape takes one step back at a time: photo card, open menu, journal, film or dragon's eye, the thing in hand. `?ui=0` hides the UI.
 - Addresses for trying things out: with `?shed=`, `?away=`, `?layout=`, `?trust=` or `?journal=new` (each described below), and with those for scripts that take pictures (`?sim=`, `?frames=`, `?capture`), the page reads and changes nothing of what this browser has kept from other visits: trust, journal, shedding, furniture, absence (`trying()` in `lib/Kept.ts`). All of it goes on as ever while the page is open.
 - Model: the user's existing procedural dragon from `scripts/terrarium/`, retained here with its baked binary. The page loads the same binary packed (`lib/MeshFile.ts`); it unpacks to the last byte.
 - Backdrop and sandstone texture: built-in ImageGen, with the user's image as the composition reference. The log uses CC0 Poly Haven Rough Wood maps on custom closed, displaced branches. Aloe, cacti and shrubs are 3D geometry guided by the [fal GPT Image 2 plant studies and prompts](references/plants/README.md). See [asset credits](public/ATTRIBUTION.md).
@@ -33,7 +33,25 @@ The feeding tray follows the original reference: a thick chipped oval stone rim 
 
 The Sound button (S) switches on what can be heard in the case. There are no audio files: `lib/SoundBank.ts` works every sound out from what makes it (grains of sand knocking together, claws on stone, a shell giving way, the file on a cricket's wing), and `lib/Sound.ts` plays it when it really happens. A paw set down sounds of sand, stone or wood by what lies under it, hind feet and a fast gait louder; a digging stroke, a mouthful of leaves and each lap at the water have their own sounds. A cricket is heard at every bite, in the step in which the visible jaws meet on it: short bursts of noise without a note of their own for the shell at first (`shell`), then more and more what is wet (`pulp`). A male cricket's chirp follows *Acheta domesticus*: three pulses of some 15 ms, 42 ms apart, near 4.75 kHz and nearly pure, each with a stroke of the wings that can be seen. By day the lamp hums barely audibly in a quiet room; at night crickets sing far off outside. All of it is placed from the camera, to the side and in level.
 
+Its small habits can be heard close by. A sneeze is two puffs through nostrils a millimetre wide: sharp at once, mostly above 3 kHz, gone in a few hundredths of a second. With a yawn breath is drawn in while the jaws open and let go as they close, and the tongue clicks when they have met. Each rake of the hind foot is a run of some dozen catches, claw on keel, each a short slip without a note of its own, five or six rakes a second as the foot really goes; a forepaw over the face is a soft rub. `Habits` only tells of them (`onSneeze`, `onYawn`, `onStroke`).
+
+After dark the field crickets outside begin one after another and are all there after half a minute: seventeen males on either side, two near, five farther, ten only a shimmer, each at 4.2–5 kHz with three to five strokes of the wings to a chirp, some thirty a second (*Gryllus campestris*: 5 kHz, four strokes, about 30 a second, two to four chirps a second). Now and then one sings near the window for a while. In rain they stop, and they come back slowly.
+
+Thunder (`lib/StormSounds.ts`) is worked out from the lightning: a crooked channel several kilometres long is drawn, each piece of it sends out one short pressure wave, and each wave arrives when it must at the speed of sound; where a stretch lies square to the ear many arrive together, which is a clap (Few 1969; Ribner and Roy 1982). Overhead (`near` 1) a tearing and a crack come first, far off there is only the rolling, 6–12 s of it, and no flash is used twice in two storms. Each crack is thrown back by ground and cloud for a second or two, or it would be a whip and not a thunder. Thunder outlasts the pause between two flashes: three may roll at once, and the oldest ends a little sooner for a fourth, so that no flash goes unheard. Real thunder is strongest below some 100 Hz; here that share is lowered so that a small loudspeaker has something to play. It goes past the limiter, which would otherwise press down everything else for seconds, and is made to fit instead. Rain and wind are loops without a seam, with gusts and single drops thrown by dice. For a storm call `sound.prepareWeather()` some seconds before, then `sound.weather(rain, wind)` whenever they change and `sound.thunder(near, late)` at each flash. All of it is made in pieces of a few milliseconds, one a step, and the thunder is given back 90 s after the storm.
+
+`node tools/record-sounds.mjs <page> <out.wav> [script.json]` writes down what the page would play, through the same levels and limiter (`tests/small-sounds.test.ts` checks the rest).
+
 Nothing of it exists before the first click, and off or in a hidden tab the audio thread stops. An event costs three nodes, at most fourteen sound at once, and a limiter keeps the total gentle. The sounds are only read off the simulation and have their own dice: listened to or not, the dragon moves identically (`tests/sound.test.ts`).
+
+## Night
+
+**View → Nightfall** (key D) lets dusk fall in about nine seconds; the same entry is then called **Daybreak** and leads to the morning. The hours glide through the lamp schedule, most of the time in the dusk, and whoever takes the slider has them in hand again. With reduced motion asked for it goes more slowly, the view stays where it is, and no star twinkles or falls. `?hours=18.3`, `19.5`, `22` or `5.5` show the stages.
+
+- **Sky** (`lib/NightSky.ts`, `lib/Backdrop.ts`). The printed desert is the same photograph by night: what the sun lit in it, the moon does now, in little colour, and its sky is replaced. Where the sky begins was measured in the picture column by column (`lib/Skyline.ts`); round the corners, where two stretches of it melt into each other, the ridge runs from the one's to the other's. The sky glows by itself, as a film lit from behind, so that no cactus throws a shadow on it. Stars are points on the sheet, about three times as many for every step of one magnitude, the faintest gathered in the Milky Way. None is drawn smaller than the screen can show; it gets fainter instead, so none flickers when the camera moves. The moon, a little short of full, comes up across from the sunset, where the usual view sees it both on a wide screen and on a phone; its seas lie where they really do. It is larger than it would be over that landscape, as the eye remembers it. A shooting star falls every minute or two.
+- **Light** (`lib/Night.ts`). A lamp more would make every shader anew. The two lamps that are off at night throw the moonlight instead, with their shadows, and change places only while neither gives any light. One is the moon; the other a faint light from the room, without which the sleeper in the doorway of the hide would not be seen. Frame, lamps and film throw no shadow by then. Past the case the light fades slowly, so that no edge of a beam shows on table or wall, and it stays where it is when a lamp is moved with the furniture. Eyes used to the dark see few colours and blue brighter than red (the Purkinje effect): the last step of the picture does the same, and the automatic camera opens up less than it did. Cloud (`weather.cloud`) takes stars and moonlight away.
+- **View.** The default view looks down on the sand and has little sky in it. It sinks as night falls, until the whole sky is seen under the front rail, and rises again in the morning. A view the visitor has chosen stays as it is. If the day begins before the dragon has got to bed, it turns round and goes back to the warm ledge.
+
+By day nothing of this is drawn, and the pictures are the same as before (`tests/night.test.ts`).
 
 ## Mirror
 
@@ -142,7 +160,7 @@ Two hands, because one is too small for it: the dragon is 22 cm from snout to ve
 
 ### The field journal, 26 December 2026
 
-**Journal** (or **J**) opens a naturalist's notebook of what this visitor has seen the dragon do: 23 pages, one for each `Moment`, with the day, a picture taken at that instant and a few sentences on why real bearded dragons do it. What has not been seen yet has a hint. There is no count and nothing to win.
+**Journal** (or **J**) opens a naturalist's notebook of what this visitor has seen the dragon do: 28 pages, one for each `Moment`, with the day, a picture taken at that instant and a few sentences on why real bearded dragons do it. What has not been seen yet has a hint. There is no count and nothing to win.
 
 - **Seen means seen** (`lib/Sightings.ts`). The act must be well under way, the page visible, and the head (in the hide, the hind part) inside the view, not covered by the page, not behind stone, wood or the dragon's own body, and the trunk at least 55 px long. What it is about must be seen too: the raised paw, the prey in the jaws. The dragon's own eye does not count, nor does a film that has run for ten minutes without anybody touching anything.
 - **The instant** (`lib/Journal.ts`). Each instant gets a mark for the act, the angle and the size. At first only a very good one will do; the longer the act goes on, the less good it need be. A clearly better picture later replaces a poor one, without a word; the date stays that of the first time. Parts that know their own moments report them through `app.moments`; the journal then waits until the dragon can be seen.
@@ -194,6 +212,37 @@ so it scratches its flank, and the head is left to the forepaw.
 
 A full gape showed remains of the closed lips at the corners of the mouth; `partLips` leaves them out.
 
+### Small habits from near, 1 January 2027
+
+From in front of the case a yawn is a few pixels high, so the automatic camera goes to see it: the face
+for a yawn, a sneeze or a rubbed eye, the whole leg with its toes for the other two, always from the side
+on which the paw works.
+
+- **Told beforehand.** `Habits.now` says 1.3 s ahead what comes, on which side, and where the paw will
+  work. It looks into the habits' own dice and puts them back, so asking changes nothing.
+- **The shot** (`lib/Director.ts`) is framed for the head as it will be held, not as it is, and for the
+  place where the paw will be. It stays until the habit is over and a second more. Prey ends it at once.
+- **Nobody at the page.** If nothing has been touched for some seconds, a habit calls the film in
+  (`Watching.habits`) instead of waiting for the usual time. Not with a view of one's own, an open menu,
+  something in hand, the film switched off or reduced motion asked for, and not when its best part is over.
+- **A sneeze shows** (`lib/Sneeze.ts`): fine drops and a breath of mist leave the nostrils in every step of each
+  blow (`Habits.onBlow`), for some tenths of a second. Before, the head only ducked. What draws them is made, and
+  drawn once unseen, while it draws breath; the tongue is drawn with the page's first picture for the same reason.
+- **The journal** has a page for each. Its pictures wait for the widest gape, the breath, the leg
+  at full length and the paw at its work. Journals begun earlier stay valid.
+
+What the pages say rests on these: gaping half the time at 36.9 °C and always at 40 °C
+([Tattersall and Gerlach, 2005](https://journals.biologists.com/jeb/article/208/17/3321/15734/Hypoxia-progressively-lowers-thermal-gaping));
+the use of yawning is disputed ([a study of sea lions](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC6872524/));
+a leg stretched with the sole up only after rest, by other lizards
+([PLOS One, 2025](https://pmc.ncbi.nlm.nih.gov/articles/PMC12140227/)); rubbing along stones
+([ethogram](https://www.mdpi.com/2673-5636/5/3/30)); mites on wild lizards
+([survey in Morocco](https://www1.montpellier.inrae.fr/CBGP/acarologia/article.php?id=4600)); salt glands and sneezing
+([a veterinary practice](https://www.safarivet.com/care-topics/reptiles-and-amphibians/bearded-dragon/)).
+That old skin itches is keepers' knowledge, and the third eyelid general anatomy. No study of scratching
+with a hind foot or of rubbing the face with a forepaw was found; the page on the face says that little is
+written about it. `tests/habit-film.test.ts` covers the camera, the calling in and the journal.
+
 ### Scales seen aslant, 29 December 2026
 
 From a low angle one pixel covers a long thin strip of skin. The relief of the scales used to be
@@ -211,6 +260,17 @@ Nothing is simulated in secret. `lib/Meanwhile.ts` decides what happened in the 
 The same happens on a page left open in a background tab, beneath a short dissolve. If a mirror, the bath or the hands are in the case, or the dragon sleeps, it stays where it is and only the greens have gone down.
 
 It never lies in the hide facing out: with 32 cm of tail in a den 21 cm deep it does not fit. It lies with its nose in, as when it goes there itself, or in front of the opening looking out. That a full dish lasts about nine hours, that greens go limp in about ten, and how hunger grows are estimates without a source.
+
+### A desert thunderstorm
+
+*Play · Thunderstorm* (T) lets one come up, a good minute long, as a keeper's storm effect would: cloud comes over in the picture behind the case, the lamps go down, lightning flickers and then strikes on the plain before the mountains, and grey curtains of rain hang far out. It rains in the picture only, never in the case. Choosing it again calls it off within some seconds; no second one begins while the last still moves off. `?storm=1` has one come up as the page opens.
+
+- **The dragon.** At the first far light it stops, head high, and looks. When a fork strikes it runs for its hide, stops once before the door to look back, and goes in head first with the next one; inside it lies flat, shuts its eyes and flinches at near thunder. Afterwards it backs out, looks about for a while with its tongue going, and returns to its warm place. A mouthful or a climb is finished first. Asleep it is woken by near thunder only, and sleeps on. Trust makes it calmer, and so does having just been through one (forgotten in seven minutes). The course of the storm waits for it, but never for ever. That reptiles make for cover in bad weather is common knowledge among keepers; how a bearded dragon takes thunder has, as far as we know, not been studied, so this is an informed guess.
+- **Who does what.** `lib/StormCourse.ts` is the weather as numbers, without page or animal; `lib/StormFear.ts` what the dragon makes of it, by what the brain can do anyway; `lib/StormSky.ts` the sky; `lib/Wind.ts` the plants; `lib/Storm.ts` brings them together and sets the lamps (`climate()`, at the end of `applyClimate`).
+- **The sky** is drawn in the shader of the printed sheet: two layers of cloud above the skyline of the photograph (`lib/Skyline.ts`), rain that stands before the mountains, and a forked channel made anew from a number each time. The sheet that has all this is a second material, made when the Play menu is opened and hung up only for the storm, so the usual one costs what it always did. Near lightning lights the case, with real shadows, by lending the cool lamp, which is out just then: no light is added and no shader made anew.
+- **Flashes.** At most two in any second (three are the limit for photosensitive viewers), never a white screen, and only a faint light on the room's wall. With `prefers-reduced-motion` nothing flickers: the clouds glow slowly, no fork is drawn, and the view keeps its height.
+- **The view** from across the room sinks a little while the cloud is there, until the sky is seen under the front rail; a view of the visitor's own stays where it is. The automatic camera does not begin by itself until the worst is over; where it is running, it shows the whole case for the first forks of each storm (`Set.wild` in `lib/Director.ts`), and lightning strikes within what it shows. Bath, hands and mirror go out first and stay out until then.
+- `tests/storm*.test.ts` send the dragon in from nine places, from sleep, from a hunt, a meal, a hollow half dug, the hands, the bath and a mirror, and with the furniture the other way round, under the same limits for sliding paws and stone as everywhere, and count the flashes of four hundred storms.
 
 ### One big thing at a time
 

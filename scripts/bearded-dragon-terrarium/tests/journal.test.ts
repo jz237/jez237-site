@@ -11,6 +11,9 @@ import {ASPECT, type Eye, clarity, frame, sightings} from '../lib/Sightings';
 import {pane, visit} from './visitor';
 
 /** Local storage of its own, and one that is full. */
+test('it says whether it will be kept', () => {
+  for (const [store, lasts] of [[box(), true], [box(true), false], [null, false]] as const) {const b = new Notebook(new Kept('journal', store as any)); assert.ok(b.lasting); b.note('bask', .8, 1); assert.equal(b.lasting, lasts);}
+});
 const box = (full = false) => {const m = new Map<string, string>(); return {m, getItem: (k: string) => m.get(k) ?? null, removeItem: (k: string) => void m.delete(k), setItem(k: string, v: string) {if (full) throw new Error('full'); m.set(k, v);}};};
 /** Somebody before the case at `from`, looking at `to`. */
 function look(h: ReturnType<typeof visit>, from: number[], to: THREE.Vector3, more: Partial<Eye> = {}): Eye {

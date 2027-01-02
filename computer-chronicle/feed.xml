@@ -6,7 +6,14 @@
     <atom:link href="https://jez237.com/computer-chronicle/feed.xml" rel="self" type="application/rss+xml"/>
     <description>A weekly early-1980s computer newspaper rebuilt from the historical record — games, software, hardware, prices, charts, and culture, one week at a time.</description>
     <language>en-us</language>
-    <lastBuildDate>Fri, 01 Jan 2027 12:00:00 GMT</lastBuildDate>
+    <lastBuildDate>Sat, 02 Jan 2027 12:00:00 GMT</lastBuildDate>
+    <item>
+      <title>Week of July 7–13, 1986 — Commodore gives its 64 a new case and a graphical desktop</title>
+      <link>https://jez237.com/computer-chronicle/?date=1986-07-07</link>
+      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1986-07-07</guid>
+      <pubDate>Sat, 02 Jan 2027 12:00:00 GMT</pubDate>
+      <description>July trade coverage shows how Commodore is trying to keep its established 8-bit platform attractive without abandoning its existing library. The Commodore 64 is getting a new shape without giving up its old library. July RUN profiles the 64C, a low beige wedge that takes its styling from the Commodore 128. Commodore introduced it at the earlier Chicago show, and the July coverage gives owners a closer look at what the redesign means for the equipment already on their desks. Also this week: Psi-5 turns a cargo run into a real-time command test · Leader Board puts four golf courses on a Commodore disk · SunDog brings its freighter adventure to the Atari ST.</description>
+    </item>
     <item>
       <title>Week of June 30–July 6, 1986 — Mastertronic takes four of the top five places on the British Atari chart</title>
       <link>https://jez237.com/computer-chronicle/?date=1986-06-30</link>
@@ -139,13 +146,6 @@
       <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1986-02-24</guid>
       <pubDate>Fri, 11 Dec 2026 12:00:00 GMT</pubDate>
       <description>February’s strategy review puts planetary welfare alongside conquest. A star fleet may seize the attention, but Reach for the Stars makes the condition of an empire just as important as the size of its navy. James V. Trunzo’s February COMPUTE! review examines a galactic contest in which exploration, colonization and resource allocation must work together. Up to four human or computer players can compete. Also this week: Carmen Sandiego makes the almanac a detective’s tool · Compaq trims the luggable without surrendering the 286 · Atari ST terminal software links the new desktop to online services.</description>
-    </item>
-    <item>
-      <title>Week of February 17-23, 1986 — Nintendo opens Hyrule on the Famicom Disk System</title>
-      <link>https://jez237.com/computer-chronicle/?date=1986-02-17</link>
-      <guid isPermaLink="true">https://jez237.com/computer-chronicle/?date=1986-02-17</guid>
-      <pubDate>Thu, 10 Dec 2026 12:00:00 GMT</pubDate>
-      <description>A new Japanese adventure and a rewritable disk peripheral put persistent exploration at the heart of console play. Nintendo brings a new adventure to Japanese living rooms on February 21. The Legend of Zelda arrives alongside the Family Computer Disk System, pairing an overhead world of exploration and puzzles with a rewritable disk format. This is the Japanese launch, not an American cartridge release. Also this week: Sinclair explores discs and CP/M beyond the Spectrum 128 · Commodore balances losses against a £199.99 C64 package · Amstrad communications kit reaches beyond the terminal.</description>
     </item>
   </channel>
 </rss>

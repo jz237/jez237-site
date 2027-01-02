@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type {DesertTerrarium} from '../main';
 import {Bath} from './Bath';
 import {Drinking} from './Drinking';
+import {Sneeze} from './Sneeze';
 import {Mist} from './Mist';
 import {Drops, Spray} from './Spray';
 import {CASE_LIGHT, caseLight} from './Tub';
@@ -27,7 +28,7 @@ export class Moisture implements Feature {
   private lens?: Drops;
   private view!: THREE.Scene;
   /** Nothing is drawn before its shaders are ready: the picture would wait for them. */
-  private ready = false;
+  ready = false;
   private none = new THREE.Vector3();
   private seed = 0x51f3;
   constructor(readonly app: DesertTerrarium) {}
@@ -95,5 +96,5 @@ export class Moisture implements Feature {
 /** Everything a visitor can do with water. */
 export function waterFeatures(app: DesertTerrarium): Feature[] {
   const wet = new Moisture(app), mist = wet.mist = new Mist(app, wet);
-  return [mist, new Bath(app, wet), wet, new Drinking(app, wet)];
+  return [mist, new Bath(app, wet), wet, new Drinking(app, wet), new Sneeze(app, wet)];
 }

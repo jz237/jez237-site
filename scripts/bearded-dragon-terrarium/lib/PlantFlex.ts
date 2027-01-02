@@ -59,6 +59,8 @@ export class PlantFlex {
     this.decorations = instances.map(binding => ({binding, rest: Array.from({length: binding.mesh.count}, (_, i) => {
       const matrix = new THREE.Matrix4(); binding.mesh.getMatrixAt(i, matrix); return matrix;
     })}));
+    // (The wind asks the same of what hangs on a shoot, see Wind.ts.)
+    for (const {mesh, weights} of instances) mesh.geometry.setAttribute('plantFlex', new THREE.InstancedBufferAttribute(Float32Array.from(weights), 1));
     registry.set(group, this);
   }
 

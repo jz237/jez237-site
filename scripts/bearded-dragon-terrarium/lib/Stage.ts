@@ -45,6 +45,8 @@ export class Stage implements Feature {
   private waited = 0;
   private vain = 0;
   private again = 0;
+  /** While this is set nothing new comes in: until when, in the words of a sentence. */
+  hold: string | null = null;
 
   constructor(private app: {brain: LizardBrain; say(text: string): void; tools?: Pick<Tools, 'refresh'>}) {}
 
@@ -54,6 +56,7 @@ export class Stage implements Feature {
   /** `big` is to come in, now or as soon as the other one is out. */
   ask(big: Big) {
     if (this.next === big) return;
+    if (this.hold) {big.refused?.(); this.app.say(`${upper(big.called)} ${big.many ? 'stay' : 'stays'} out ${this.hold}.`); this.app.tools?.refresh(); return;}
     const other = this.next; this.next = null; if (other) other.refused?.();
     if (this.owner === big && big.stay?.()) {this.app.say(`${upper(big.called)} ${big.many ? 'stay' : 'stays'} in.`); this.app.tools?.refresh(); return;}
     this.next = big; this.waited = this.vain = this.again = 0;

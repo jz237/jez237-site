@@ -5,6 +5,7 @@ import {mulberry32} from './Textures';
 import {glide, type Shown} from './View';
 import type {Limb, Sightlines} from './Sightlines';
 import type {Surface} from './Surface';
+import type {Doing, Habit} from './Habits';
 
 /** What the film is about. Everything here is only read. */
 export interface Set {
@@ -22,20 +23,24 @@ export interface Set {
   prey(): Insect | null;
   way(): readonly (readonly [number, number])[];
   crickets(): Iterable<Insect>;
+  /** A small habit it is at, or about to begin (see Habits.now). */
+  habit?(): Doing | null;
   /** The mirror it stands before, the way that looks, and whether it answers with a wave: its near arm then. */
   glass?(): {x: number; z: number; yaw: number; waves: boolean} | null;
+  /** A storm stands over the desert, and lightning is to be expected. */
+  wild?(): boolean;
   /** The visitor's default view: the whole case. */
   home(position: THREE.Vector3, target: THREE.Vector3): void;
 }
 interface Insect {readonly pos: THREE.Vector3; readonly heading: number; readonly airborne: boolean; readonly caught: boolean; readonly eaten: boolean}
 
 /** What kind of moment it is. */
-type Scene = 'rest' | 'sleep' | 'walk' | 'hunt' | 'eat' | 'graze' | 'drink' | 'dig' | 'display';
-const SCENES: Record<string, Scene> = {sleep: 'sleep', travel: 'walk', startle: 'walk', graze: 'graze', drink: 'drink', sip: 'drink', soak: 'rest', dig: 'dig', display: 'display',
+type Scene = 'rest' | 'sleep' | 'walk' | 'hunt' | 'eat' | 'graze' | 'drink' | 'dig' | 'display' | 'storm' | Habit;
+const SCENES: Record<string, Scene> = {sleep: 'sleep', travel: 'walk', startle: 'walk', graze: 'graze', drink: 'drink', sip: 'drink', soak: 'rest', dig: 'dig', display: 'display', shelter: 'storm',
   'hunt:grip': 'eat', 'hunt:chew': 'eat', 'hunt:swallow': 'eat', 'hunt:lick': 'eat'};
 export const sceneOf = (act: string): Scene => SCENES[act] ?? (act.startsWith('hunt') ? 'hunt' : 'rest');
 
-type Subject = 'eye' | 'head' | 'chest' | 'flank' | 'body' | 'paw' | 'cricket' | 'pair' | 'case';
+type Subject = 'eye' | 'head' | 'chest' | 'flank' | 'body' | 'paw' | 'cricket' | 'pair' | 'case' | 'leg';
 interface Kind {
   name: string;
   of: Subject;
@@ -53,7 +58,7 @@ interface Kind {
 
 /** The shots of a wildlife film. */
 const KINDS: readonly Kind[] = [
-  {name: 'case', of: 'case', span: 2.4, lens: 33, iris: 0, round: [0, 0], up: [0, 0], secs: 9, push: .07, place: 'home', for: {rest: .5, sleep: .8, walk: .5, hunt: .12, graze: .2, drink: .3, dig: .3}},
+  {name: 'case', of: 'case', span: 2.4, lens: 33, iris: 0, round: [0, 0], up: [0, 0], secs: 9, push: .07, place: 'home', for: {rest: .5, sleep: .8, walk: .5, hunt: .12, graze: .2, drink: .3, dig: .3, storm: 2.6}},
   {name: 'full', of: 'body', span: .50, lens: 32, iris: .35, round: [25, 115], up: [5, 24], secs: 11, push: .10, for: {rest: 1, sleep: .8, walk: .5, graze: .7, drink: .8, dig: .7, eat: .25}},
   {name: 'portrait', of: 'head', span: .135, lens: 27, iris: .75, round: [18, 72], up: [1, 17], secs: 12, push: .13, for: {rest: 1.5, sleep: 1.2, dig: .3, drink: .7}},
   {name: 'eye', of: 'eye', span: .078, lens: 21, iris: .8, round: [58, 94], up: [1, 14], secs: 8, push: .09, for: {rest: 1, sleep: .8}},
@@ -64,8 +69,8 @@ const KINDS: readonly Kind[] = [
   {name: 'low', of: 'body', span: .46, lens: 32, iris: .55, round: [0, 0], up: [0, 0], secs: 10, push: .08, place: 'sand', for: {rest: 1, dig: .8, drink: .5, graze: .4}},
   {name: 'coming', of: 'head', span: .30, lens: 36, iris: .55, round: [0, 0], up: [0, 0], secs: 10, place: 'sand', for: {walk: 2.6}},
   {name: 'hide', of: 'head', span: .40, lens: 42, iris: .4, round: [0, 0], up: [0, 0], secs: 9, place: 'hide', for: {rest: .5, walk: .7}},
-  {name: 'den', of: 'head', span: .14, lens: 44, iris: .5, round: [0, 0], up: [0, 0], secs: 11, push: .06, place: 'hide', for: {rest: .3, sleep: 1.6}},
-  {name: 'door', of: 'chest', span: .46, lens: 32, iris: .4, round: [135, 178], up: [3, 14], secs: 11, push: .12, for: {sleep: 1.1}},
+  {name: 'den', of: 'head', span: .14, lens: 44, iris: .5, round: [0, 0], up: [0, 0], secs: 11, push: .06, place: 'hide', for: {rest: .3, sleep: 1.6, storm: 1.8, yawn: .05}},
+  {name: 'door', of: 'chest', span: .46, lens: 32, iris: .4, round: [135, 178], up: [3, 14], secs: 11, push: .12, for: {sleep: 1.1, storm: 1}},
   {name: 'beside', of: 'body', span: .40, lens: 30, iris: .5, round: [55, 105], up: [4, 13], secs: 10, ride: true, for: {walk: 1.6}},
   {name: 'behind', of: 'chest', span: .37, lens: 36, iris: .5, round: [156, 174], up: [14, 27], secs: 9, ride: true, for: {walk: 1.1}},
   {name: 'above', of: 'body', span: .62, lens: 34, iris: 0, round: [60, 120], up: [52, 72], secs: 8, for: {walk: .5, dig: .4, rest: .15}},
@@ -82,14 +87,30 @@ const KINDS: readonly Kind[] = [
   {name: 'beard', of: 'head', span: .21, lens: 28, iris: .5, round: [12, 80], up: [1, 15], secs: 9, push: .08, for: {display: 1.5}},
   // From before it, where the arm next to the mirror can be seen going round.
   {name: 'wave', of: 'head', span: .30, lens: 30, iris: .4, round: [0, 62], up: [5, 30], secs: 12, push: .06, for: {display: 8}},
+  // Its small habits, each from where it can be seen: into the open mouth, along the stretched leg, and on the side of the paw that is at work.
+  {name: 'yawn', of: 'head', span: .155, lens: 27, iris: .5, round: [32, 78], up: [-2, 14], secs: 9, push: .07, for: {yawn: 1}},
+  {name: 'yawn aside', of: 'head', span: .20, lens: 30, iris: .45, round: [12, 105], up: [0, 34], secs: 9, for: {yawn: .1}},
+  {name: 'sneeze', of: 'head', span: .17, lens: 28, iris: .45, round: [38, 88], up: [2, 15], secs: 8, for: {sneeze: 1}},
+  {name: 'sneeze aside', of: 'head', span: .25, lens: 30, iris: .4, round: [15, 110], up: [2, 36], secs: 8, for: {sneeze: .1}},
+  {name: 'stretch', of: 'leg', span: .20, lens: 28, iris: .35, round: [92, 145], up: [17, 36], secs: 11, push: .07, for: {stretch: 1}},
+  {name: 'stretch aside', of: 'leg', span: .27, lens: 30, iris: .3, round: [60, 165], up: [14, 52], secs: 11, for: {stretch: .1}},
+  {name: 'scratch', of: 'leg', span: .22, lens: 28, iris: .35, round: [52, 108], up: [7, 24], secs: 11, push: .07, for: {scratch: 1}},
+  {name: 'scratch aside', of: 'leg', span: .27, lens: 30, iris: .3, round: [30, 130], up: [8, 48], secs: 11, for: {scratch: .1}},
+  {name: 'wipe', of: 'head', span: .17, lens: 27, iris: .4, round: [38, 84], up: [3, 18], secs: 9, push: .07, for: {wipe: 1}},
+  {name: 'wipe aside', of: 'head', span: .22, lens: 30, iris: .35, round: [0, 100], up: [4, 42], secs: 9, for: {wipe: .1}},
   {name: 'digging', of: 'chest', span: .27, lens: 32, iris: .5, round: [25, 100], up: [4, 14], secs: 10, for: {dig: 2}},
 ];
 export const SHOTS = KINDS.map(k => k.name);
 
 /** Shortest a shot may be unless something forces it (s), and in a hunt. */
 const LEAST = 5, LEAST_HUNT = 2.6;
+/** So long of each storm the whole case is shown from across the room, with the sky in which lightning strikes (s). */
+const SKY = 6;
 /** A cut shows the subject from at least so much farther round (rad), or so many times larger or smaller. */
 const ANGLE = THREE.MathUtils.degToRad(30), SIZE = 1.8;
+/** A habit is over in seconds. So far into it (s) a cut to it is still worth while; and so long the picture stays on it afterwards. */
+const WORTH: Record<Habit, number> = {yawn: 1.5, sneeze: .5, stretch: 2.6, scratch: 2.2, wipe: 1.8}, AFTER = 1.1;
+const isHabit = (s: Scene): s is Habit => s in WORTH;
 /** Within this of the line between hunter and prey a camera stands on it, and on neither side. */
 const ON_LINE = THREE.MathUtils.degToRad(14);
 /** A waving hand at its highest, from the shoulders: ahead, aside and up (m). */
@@ -107,6 +128,8 @@ interface Shot {
   dir: THREE.Vector3; insect: Insect | null; score: number; paw: number;
   /** How far from the subject it began (m). */
   far: number;
+  /** For a habit: what it is about, and where the paw works, both as they were then: it lies still meanwhile. */
+  spot?: THREE.Vector3; works?: THREE.Vector3 | null;
 }
 
 /** Says from where the dragon is filmed, second by second. */
@@ -141,6 +164,11 @@ export class Director {
   private slow = 0; private rest = 0;
   private recent: string[] = [];
   private aspect = 1.6;
+  private habit: Doing | null = null;
+  /** How long the habit that is filmed has been over (s). */
+  private over = 0;
+  /** How long the sky of this storm has been in the picture (s). */
+  private sky = 0;
 
   constructor(private set: Set, seed = 20261226) {this.r = mulberry32(seed);}
 
@@ -150,12 +178,15 @@ export class Director {
   /** One step, `dt` in the visitor's own seconds. True at a cut. */
   step(dt: number, aspect: number): boolean {
     this.aspect = aspect; this.t += dt; this.trace();
-    const {rig} = this.set, act = this.set.act(), scene = sceneOf(act);
+    const {rig} = this.set, act = this.set.act(), habit = this.habit = this.set.habit?.() ?? null, film = this.shot?.kind;
+    // (Too late for the best of it: the film goes on with what it has.)
+    const scene = habit && (film?.for[habit.what] || habit.t < WORTH[habit.what]) ? habit.what : sceneOf(act);
     if (this.facing.lengthSq() < .5) this.facing.copy(rig.headForward);
     this.facing.lerp(rig.headForward, 1 - Math.exp(-dt / .5)).normalize();
     this.time(dt, act);
     const {shot} = this;
     if (shot) this.run(shot, dt);
+    if (!this.set.wild?.()) this.sky = 0; else if (film?.name === 'case') this.sky += dt;
     this.wait = Math.max(0, this.wait - dt);
     const why = !shot ? 'start' : this.wait > 0 ? '' : this.due(shot, act, scene);
     if (!why) return false;
@@ -195,8 +226,8 @@ export class Director {
   /** Why the present shot should end now, or nothing. */
   private due(shot: Shot, act: string, scene: Scene) {
     const {t} = this, {rig} = this.set, {name} = shot.kind, near = this.gap();
-    // Nobody cuts away in the middle of the blow for a leg that passes before it.
-    if (this.unseen > (act === 'hunt:strike' ? 1.3 : .5) || this.stuck > .6) return 'blocked';
+    // Nobody cuts away in the middle of the blow for a leg that passes before it, nor at the end of a yawn because it turns its head.
+    if (this.unseen > (act === 'hunt:strike' || shot.spot ? 1.3 : .5) || this.stuck > .6) return 'blocked';
     if (name === 'quarry' && (!shot.insect || shot.insect.airborne || shot.insect.caught || near < .075)) return 'blocked';
     if ((name === 'cricket' || name === 'shoulder') && (!shot.insect || shot.insect.caught || shot.insect.airborne)) return 'blocked';
     if (name === 'coming' && this.shown.position.distanceTo(this.set.rig.snout) < .13) return 'blocked';
@@ -205,6 +236,11 @@ export class Director {
     if (!holds && t > 1.2 && (act === 'hunt:fix' || act === 'hunt:approach' && near < .068 && t > 1.6)) return 'strike';
     if (holds && scene === 'hunt') return near > .22 && t > LEAST_HUNT || near > .11 && t > 7 ? 'over' : '';
     if (holds && scene === 'eat') return act !== 'hunt:grip' && t > LEAST && this.pace > .97 ? 'over' : '';
+    // A small habit does not wait for the end of a shot; and once it is in the picture, that stays until it is over and a moment longer.
+    if (isHabit(scene)) return shot.kind.for[scene] ? '' : t > 1.1 && (!shot.spot || this.over > .6) || this.habit!.t > -.2 ? 'habit' : '';
+    if (shot.spot) return scene !== 'hunt' && scene !== 'walk' && (this.over < AFTER || t < 3) ? '' : t > 1.5 ? 'other' : '';
+    // The first lightning is for the whole picture, whatever the animal is doing just then; only a hunt goes before it.
+    if (this.set.wild?.() && this.sky < SKY && scene !== 'hunt' && scene !== 'eat') return name !== 'case' && t > 2.5 ? 'sky' : '';
     const least = scene === 'hunt' ? LEAST_HUNT : LEAST, fits = (shot.kind.for[scene] ?? 0) > 0;
     // It has turned its back on the lens, and with it the beard that this is about.
     if (scene === 'display' && t > 1.6 && this.facing.dot(P.subVectors(rig.snout, this.shown.position).setY(0).normalize()) > .12) return 'other';
@@ -222,29 +258,31 @@ export class Director {
   private choose(act: string, scene: Scene, why: string): Shot | null {
     const {r, recent} = this, now = this.shot;
     let kinds: Kind[];
-    if (why === 'strike') kinds = KINDS.filter(k => k.name === 'strike');
+    if (why === 'strike' || why === 'sky') kinds = KINDS.filter(k => k.name === (why === 'sky' ? 'case' : why));
     else {
       // In the order in which a draw by weight brings them out.
       kinds = KINDS.map(k => {
         let w = (k.for[scene] ?? 0) * (recent.includes(k.name) ? recent.at(-1) === k.name ? .04 : .3 : 1);
         // A film begins by showing where it is and who it is about.
-        if (!now && scene !== 'display') w = ['case', 'full', 'low'].includes(k.name) ? w + .5 : 0;
+        if (!now && scene !== 'display' && !isHabit(scene)) w = ['case', 'full', 'low'].includes(k.name) ? w + .5 : 0;
         // Basking with its mouth open it is a sight from a little way off, not from a hand's breadth.
         if ((k.name === 'eye' || k.name === 'portrait') && this.set.rig.inputs.jaw > .1) w = 0;
         // A waving arm is not in a picture of the head.
         if (k.name === 'beard' || k.name === 'wave') w *= +((k.name === 'wave') === !!this.set.glass?.()?.waves);
         if (this.calm && (k.ride || k.name === 'coming' || k.name === 'quarry')) w = 0;
-        return {k, order: w > 0 ? -Math.log(1 - r()) / w * +(k.name !== 'wave') : Infinity};
+        return {k, order: w > 0 ? isHabit(scene) ? -w : -Math.log(1 - r()) / w * +(k.name !== 'wave') : Infinity};
       }).filter(x => x.order < Infinity).sort((a, b) => a.order - b.order).map(x => x.k);
     }
     for (const kind of kinds) {
       let best: Shot | null = null;
-      for (let i = 0; i < (kind.place === 'home' ? 1 : why === 'strike' ? 28 : 14); i++) {
+      for (let i = 0; i < (kind.place === 'home' ? 1 : why === 'strike' || isHabit(scene) ? 28 : 14); i++) {
         const s = this.candidate(kind, i);
         if (s && (!best || s.score > best.score) && this.follows(s)) best = s;
       }
       if (best) return best;
     }
+    // Nothing near can be had of a habit: then the film begins as ever.
+    if (isHabit(scene) && why === 'start') {this.habit = null; return this.choose(act, sceneOf(act), why);}
     // Better the whole case than a picture of nothing.
     return why === 'start' || why === 'blocked' && ++this.tries > 4 ? this.candidate(KINDS[0], 0) : null;
   }
@@ -260,11 +298,16 @@ export class Director {
       shot.insect = set.prey();
       if (!shot.insect || shot.insect.caught && kind.name !== 'strike') return null;
     }
+    if (this.habit && kind.for[this.habit.what]) {
+      const works = this.habit.paw; shot.works = works?.clone() ?? null;
+      shot.spot = works && kind.of === 'leg' ? v().copy(spine[4]).lerp(spine[2], this.habit.what === 'scratch' ? .55 : .1).lerp(works, this.habit.what === 'scratch' ? .5 : .45) : this.ahead(v().copy(spine[0]).lerp(rig.snout, .34));
+    }
     const at = this.subject(shot, v()), from = shot.from;
     if (kind.name === 'paw' && at.distanceTo(spine[2]) > .09) return null;
     const t = this.lens(kind), half = t * Math.min(this.aspect, 1.5);
     // On a tall screen the whole animal may run a little out of the picture rather than be a small thing in it.
     let span = kind.span * (kind.span > .3 && this.aspect < .8 ? kind.name === 'rival' ? .66 : .8 : 1);
+    if (shot.spot && this.aspect < .8) span *= kind.of === 'leg' ? .85 : .72;
     if (kind.name === 'duel') span = Math.max(.15, rig.snout.distanceTo(shot.insect!.pos) * 1.45 + .06);
     if (kind.name === 'duel' && span > .75) return null;
     let far = span / 2 / half;
@@ -299,8 +342,8 @@ export class Director {
       const floor = surface.heightAt(from.x, from.z); if (floor > .125) return null;
       from.y = Math.max(floor, surface.groundAt(from.x, from.z)) + .014 + .020 * r(); far = from.distanceTo(at);
     } else {
-      const ref = kind.of === 'pair' || kind.of === 'flank' || kind.of === 'body' || kind.of === 'chest' || kind.of === 'paw' ? this.along(shot, v()) : kind.of === 'cricket' ? v().set(Math.cos(shot.insect!.heading), 0, -Math.sin(shot.insect!.heading)) : this.facing;
-      const round = THREE.MathUtils.degToRad(THREE.MathUtils.lerp(...kind.round, r())) * (i % 2 ? 1 : -1), up = THREE.MathUtils.degToRad(THREE.MathUtils.lerp(...kind.up, r()));
+      const ref = kind.of === 'pair' || kind.of === 'flank' || kind.of === 'body' || kind.of === 'chest' || kind.of === 'paw' || kind.of === 'leg' ? this.along(shot, v()) : kind.of === 'cricket' ? v().set(Math.cos(shot.insect!.heading), 0, -Math.sin(shot.insect!.heading)) : shot.spot ? v().set(Math.cos(rig.inputs.heading), 0, -Math.sin(rig.inputs.heading)) : this.facing;
+      const round = THREE.MathUtils.degToRad(THREE.MathUtils.lerp(...kind.round, r())) * (shot.works ? -this.habit!.side : i % 2 ? 1 : -1), up = THREE.MathUtils.degToRad(THREE.MathUtils.lerp(...kind.up, r()));
       // (Prey lies on the hunter's own line: that is the reference for the two of them.)
       const flat = Math.atan2(ref.x, ref.z) + round;
       from.set(Math.sin(flat) * Math.cos(up), Math.sin(up), Math.cos(flat) * Math.cos(up)).multiplyScalar(far).add(at);
@@ -316,7 +359,7 @@ export class Director {
     if (!this.visible(shot, from) || kind.push && !this.visible(shot, shot.to)) return null;
     // The hunter is about to be where its prey is now, and a little beyond.
     if (kind.of === 'pair') {const to = Q.copy(shot.insect!.pos).sub(spine[0]).multiplyScalar(1.15).add(spine[0]); if (new THREE.Line3(spine[0], to).closestPointToPoint(from, true, R).distanceTo(from) < .072) return null;}
-    if (from.z > TANK.d / 2) {
+    if (from.z > TANK.d / 2 && !kind.name.endsWith('aside')) {
       // From before the glass it must not show the case's lower rail and the table under it.
       const down = Math.asin(shot.dir.y) - Math.atan(this.height(kind) * t) - Math.atan(t);
       if (from.y + Math.tan(down) * (from.z - TANK.d / 2) / Math.max(.2, -shot.dir.z) < .06) return null;
@@ -360,14 +403,26 @@ export class Director {
     return {x, z, dx, dz, left};
   }
 
+  /** Where this point of its head is once it looks straight ahead. For a yawn or a sneeze it turns that way first: the picture is made for that. */
+  private ahead(p: THREE.Vector3) {
+    const {inputs: {heading}} = this.set.rig, neck = this.set.rig.spinePoints()[1], far = Math.hypot(p.x - neck.x, p.z - neck.z);
+    return p.set(neck.x + Math.cos(heading) * far, p.y, neck.z - Math.sin(heading) * far);
+  }
+
   /** What has to be seen for the shot to be about it. */
   private visible(shot: Shot, from: THREE.Vector3) {
     const {rig, sight} = this.set, spine = rig.spinePoints(), {body} = this, {of, name} = shot.kind, prey = shot.insect;
     const eye = P.copy(spine[0]).lerp(rig.snout, .5).addScaledVector(UP, .006), trunk = body.slice(1);
     // The whole face, not half of it behind the edge of a stone.
     const head = () => sight.sees(from, eye, trunk) && sight.sees(from, Q.copy(rig.snout).addScaledVector(UP, .004));
+    // The place where the paw works, not behind the trunk, nor a stone. (The leg itself passes before it in its own time.)
+    // Nor does it matter that it looks elsewhere before it begins; its head and neck are on their way too.
+    if (shot.works && !sight.sees(from, shot.works, body.slice(of === 'head' ? 2 : 0, 20))) return false;
+    if (shot.spot && of === 'head' && this.habit && this.habit.t < .6) return sight.sees(from, shot.spot) && sight.sees(from, spine[1]);
     switch (of) {
       case 'case': return true;
+      // (A foot that rakes goes up and down; the edge of a bowl must not hide the lower half of that.)
+      case 'leg': return sight.sees(from, shot.spot!) && sight.sees(from, spine[3]) && (!shot.works || sight.sees(from, Q.copy(shot.works).setY(shot.works.y - .008)));
       case 'eye': case 'head': return head() && (of === 'eye' || name === 'quarry' || sight.sees(from, spine[1], []));
       case 'pair': return sight.sees(from, rig.mouth, trunk) && (name !== 'strike' || this.t > 0 && shot === this.shot || head()) && (prey!.caught || sight.sees(from, Q.copy(prey!.pos).setY(prey!.pos.y + .004), body));
       case 'cricket': return sight.sees(from, Q.copy(prey!.pos).setY(prey!.pos.y + .004), name === 'shoulder' ? [] : body);
@@ -381,7 +436,8 @@ export class Director {
   /** 0..1: how much is missing from the picture while it runs. An animal may pass behind something, or lift its head out of the picture, but not for long. */
   private missing(shot: Shot) {
     const {rig, sight} = this.set, spine = rig.spinePoints(), {of} = shot.kind, {position} = this.shown;
-    if (of === 'case' || of === 'cricket' || of === 'paw' || shot.kind.name === 'quarry') return this.visible(shot, position) ? 0 : 1;
+    if (of === 'case' || of === 'leg' || of === 'cricket' || of === 'paw' || shot.kind.name === 'quarry') return this.visible(shot, position) ? 0 : 1;
+    if (shot.spot && this.habit && this.habit.t < .6) return this.visible(shot, position) ? 0 : 1;
     const eye = R.copy(spine[0]).lerp(rig.snout, .5).addScaledVector(UP, .006), t = this.lens(shot.kind), back = N.copy(this.shown.quaternion).invert();
     const inside = (p: THREE.Vector3) => {const q = Q.copy(p).sub(position).applyQuaternion(back); return q.z < -.01 && Math.abs(q.x) < -q.z * t * this.aspect * .96 && Math.abs(q.y) < -q.z * t * .96;};
     // Prey that has leapt out of the picture leaves half of the story in it.
@@ -432,8 +488,13 @@ export class Director {
     const {rig} = this.set, spine = rig.spinePoints(), {of} = shot.kind;
     switch (of) {
       case 'eye': return out.copy(spine[0]).lerp(rig.snout, .42).addScaledVector(UP, .004);
-      case 'head': return out.copy(spine[0]).lerp(rig.snout, shot.kind.name === 'quarry' ? .6 : .34);
+      case 'head':
+        out.copy(spine[0]).lerp(rig.snout, shot.kind.name === 'quarry' ? .6 : .34);
+        if (shot.spot && this.habit && shot.kind.for[this.habit.what]) out.lerpVectors(shot.spot, out, ease((this.habit.t - .3) / .8));
+        // The raised forepaw beside it is the other half of the picture.
+        return shot.works ? out.lerp(shot.works, .3) : out;
       case 'chest': return out.copy(spine[1]).lerp(spine[2], .5);
+      case 'leg': return out.copy(shot.spot!);
       case 'flank': return out.copy(spine[2]).lerp(spine[4], .45);
       case 'body': return out.copy(spine[2]).lerp(spine[4], .5);
       case 'paw': {const paws = rig.pawPlaces, a = spine[2]; const near = [...paws].sort((p, q) => p.distanceTo(a) - q.distanceTo(a)); return this.wish.copy(out.copy(near[shot.paw]).setY(near[shot.paw].y + .006)), out;}
@@ -456,18 +517,18 @@ export class Director {
 
   /** -1..1: how much the subject looks to the left or right of the picture, where it is given room. */
   private leading(shot: Shot) {
-    const {of} = shot.kind; if (of === 'case' || of === 'pair' || of === 'paw' || of === 'cricket' || shot.kind.name === 'quarry') return 0;
+    const {of} = shot.kind; if (of === 'case' || of === 'leg' || of === 'pair' || of === 'paw' || of === 'cricket' || shot.kind.name === 'quarry') return 0;
     const right = P.crossVectors(Q.subVectors(this.aim, this.shown.position), UP).normalize(), to = of === 'body' || of === 'chest' ? this.along(shot, Q) : this.facing;
-    return clamp(to.dot(right) * 1.4, -1, 1) * (of === 'flank' ? .5 : 1);
+    return clamp(to.dot(right) * 1.4, -1, 1) * (of === 'flank' || shot.spot ? .5 : 1);
   }
 
   /** How far below the middle of the picture the subject is (-1..1, up is positive). A tall picture shows what is above it: rather the desert than more sand. */
   private height(kind: Kind) {
-    return kind.of === 'case' ? 0 : (kind.name === 'coming' ? .05 : kind.of === 'head' || kind.of === 'eye' ? .10 : kind.of === 'body' ? -.06 : 0) - (kind.of === 'paw' ? 0 : (kind.place === 'sand' ? .14 : .34) * clamp((1 - this.aspect) / .5, 0, 1));
+    return kind.of === 'case' ? 0 : (kind.name === 'coming' ? .05 : kind.of === 'head' || kind.of === 'eye' ? .10 : kind.of === 'body' ? -.06 : 0) - (kind.of === 'paw' ? 0 : (kind.place === 'sand' ? .14 : WORTH[kind.name.split(' ')[0] as Habit] ? .20 : .34) * clamp((1 - this.aspect) / .5, 0, 1));
   }
 
   private run(shot: Shot, dt: number) {
-    const {kind} = shot, {position} = this.shown, {sight} = this.set, room = .008;
+    const {kind} = shot, {position} = this.shown, {sight} = this.set, room = .008; this.over = this.habit && kind.for[this.habit.what] ? 0 : this.over + dt;
     if (kind.place === 'home') {
       this.set.home(shot.from, P); if (!this.calm) shot.to.copy(shot.from).addScaledVector(Q.subVectors(P, shot.from), kind.push!); else shot.to.copy(shot.from);
       position.lerpVectors(shot.from, shot.to, ease(this.t / (kind.secs + 1)));

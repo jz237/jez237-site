@@ -12,8 +12,9 @@ export class Album {
 
   private open() {
     return this.db ??= new Promise(done => {
-      if (!this.kept || typeof indexedDB === 'undefined') return done(null);
+      // (A browser that keeps nothing may refuse even the question.)
       try {
+        if (!this.kept || typeof indexedDB === 'undefined') return done(null);
         const ask = indexedDB.open(this.name, 1);
         ask.onupgradeneeded = () => {ask.result.createObjectStore('pictures');};
         ask.onsuccess = () => {const db = ask.result; db.onversionchange = db.onclose = () => {db.close(); this.db = null;}; done(db);};

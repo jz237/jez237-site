@@ -134,7 +134,7 @@ export class JournalPage {
     }));
     const hints = make('ul', {className: 'unseen'}, ...rest.map(m => make('li', {}, make('b', {}, NOTES[m].name), make('span', {}, NOTES[m].hint))));
     this.top.replaceChildren(make('h2', {}, 'Field journal'));
-    this.body.replaceChildren(make('p', {className: 'begun'}, `Begun on ${day(notes.begun)}. Kept in this browser only.`),
+    this.body.replaceChildren(make('p', {className: 'begun'}, `Begun on ${day(notes.begun)}. ${this.journal.book.lasting ? 'Kept in this browser only.' : 'This browser keeps nothing: it lasts as long as the page is open.'}`),
       ...(order.length ? [grid] : [make('p', {className: 'empty'}, 'What you see the dragon do is noted here, with a picture and a few words about why. Nothing yet; it is enough to watch for a while.')]),
       ...(rest.length ? [make('h3', {}, 'Not yet seen'), hints] : []), ...(order.length ? [this.end()] : []));
   }

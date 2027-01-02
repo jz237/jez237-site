@@ -24778,5 +24778,133 @@
     ]
    }
   ]
+ },
+ "2027-01-01-factual-infographic-factual-infographic-chartreux-a-french-": {
+  "dek": "The Chartreux is a French shorthair with a sturdy build, a dense grayish-blue coat, and rounded gold to copper eyes.",
+  "glance": [
+   [
+    "Origin",
+    "France"
+   ],
+   [
+    "Coat",
+    "Dense, slightly woolly, medium-short and uniformly grayish blue"
+   ],
+   [
+    "Eyes",
+    "Gold to copper"
+   ],
+   [
+    "Build",
+    "Broad shoulders, muscular body and relatively fine-boned legs"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "French roots",
+    "body": [
+     "The Chartreux is a French breed. Selective breeding in France began in the 1920s, drawing on local blue cats. The story of Carthusian monk origins is a legend, not documented ancestry."
+    ],
+    "sources": [
+     "cfa",
+     "gccf"
+    ]
+   },
+   {
+    "heading": "Head and frame",
+    "body": [
+     "A broad head with rounded contours and full cheeks narrows to a relatively small muzzle. Whisker pads help create a smile-like outline. Its rounded eyes range from gold to copper.",
+     "The sturdy muscular body has broad shoulders and relatively fine-boned legs and feet. Females can be considerably smaller, while still robust and muscular."
+    ],
+    "sources": [
+     "cfa",
+     "gccf"
+    ]
+   },
+   {
+    "heading": "The blue coat",
+    "body": [
+     "The dense, slightly woolly, medium-short coat has an abundant undercoat beneath a longer protective topcoat. The coat can be any uniform shade of grayish blue. Its woolly texture can vary, and mature males tend to have the heaviest coats."
+    ],
+    "sources": [
+     "cfa",
+     "gccf"
+    ]
+   }
+  ]
+ },
+ "2027-01-02-factual-infographic-factual-infographic-ablutophobia-at-the": {
+  "dek": "Ablutophobia is an intense fear of bathing or washing oneself. Anxiety can build before washing begins and make everyday hygiene harder.",
+  "glance": [
+   [
+    "Named fear",
+    "Bathing or washing oneself"
+   ],
+   [
+    "Pronunciation",
+    "uh-bloo-tuh-FOH-bee-uh"
+   ],
+   [
+    "Body alarm",
+    "May include a racing heart, trembling, or dizziness"
+   ],
+   [
+    "Treatment",
+    "Gradual exposure in therapy and cognitive behavioral therapy"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "What the fear is",
+    "body": [
+     "Ablutophobia names the fear of bathing or washing oneself. Specific phobia is the broader clinical category. Strong, lasting fear and disruption matter more than the label."
+    ],
+    "sources": [
+     "cam",
+     "ms"
+    ]
+   },
+   {
+    "heading": "Before the shower",
+    "body": [
+     "Even thinking about washing can set off anxiety. As bath time gets closer, worry may build and everyday hygiene can become harder."
+    ],
+    "sources": [
+     "cam",
+     "ms"
+    ]
+   },
+   {
+    "heading": "The body sounds an alarm",
+    "body": [
+     "A racing heart, trembling or dizziness can accompany fear of losing control. The alarm can feel urgent even when it is much greater than the actual risk."
+    ],
+    "sources": [
+     "nhs",
+     "ms"
+    ]
+   },
+   {
+    "heading": "Why avoidance can persist",
+    "body": [
+     "Putting off washing can bring relief in the moment, but repeated avoidance can leave daily routines limited by fear."
+    ],
+    "sources": [
+     "ms",
+     "mt"
+    ]
+   },
+   {
+    "heading": "Origins and professional help",
+    "body": [
+     "Phobias can follow a frightening experience or be learned from others. The reason a phobia starts is not always clear.",
+     "When fear disrupts daily life, professional assessment can help. Gradual exposure in therapy can change the fear response. Cognitive behavioral therapy can also help people challenge worries."
+    ],
+    "sources": [
+     "nhs",
+     "mt"
+    ]
+   }
+  ]
  }
 }

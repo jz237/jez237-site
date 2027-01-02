@@ -15,6 +15,8 @@ export interface PostSettings {
   exposure: number; focus: number; aperture: number; maxBlur: number;
   /** How much darker the picture's edge is, and its film grain. */
   vignette: number; grain: number;
+  /** 0..1: seen with eyes used to the dark, which tell fewer colours; no lamplight in the shadows. */
+  night: number;
 }
 
 const dofShader = {
@@ -138,11 +140,12 @@ const finalShader = {
     uSat: {value: 1.22},
     uContrast: {value: 0.22},
     uWarm: {value: 1},
+    uNight: {value: 0},
   },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
   fragmentShader: /* glsl */ `
 precision highp float;
-uniform sampler2D tColor; uniform float uExposure, uTime, uGrain, uVignette, uCA, uSat, uContrast, uWarm; uniform vec2 uPixel;
+uniform sampler2D tColor; uniform float uExposure, uTime, uGrain, uVignette, uCA, uSat, uContrast, uWarm, uNight; uniform vec2 uPixel;
 varying vec2 vUv;
 vec3 aces(vec3 x){
   // Stephen Hill's fitted ACES (RRT+ODT)
@@ -170,6 +173,8 @@ void main(){
   // grade (display space): saturation, a soft S-curve, golden highlights over umber shadows
   float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));
   col = max(mix(vec3(luma), col, uSat), 0.0);
+  // by night the eye tells colours badly, and blue looks brighter to it than red (Purkinje)
+  col = mix(col, dot(col, vec3(0.12, 0.66, 0.22)) * vec3(0.80, 0.97, 1.22), uNight * 0.62 * (1.0 - 0.75 * smoothstep(0.25, 0.85, luma)));
   col = mix(col, col * col * (3.0 - 2.0 * col), uContrast);
   col += uWarm * (vec3(0.018, 0.006, -0.014) * smoothstep(0.35, 0.9, luma) + vec3(0.006, 0.002, -0.004) * (1.0 - smoothstep(0.0, 0.3, luma)));
   col = clamp(col, 0.0, 1.0);
@@ -261,8 +266,10 @@ export class Post {
   }));
   private cleanQuad = new FullScreenQuad(new THREE.ShaderMaterial(cleanShader));
   /** `focus` is a fixed distance (m), or 0 for autofocus on the middle of the picture. */
-  readonly settings: PostSettings = {ao: true, bloom: true, dof: true, bloomStrength: 0.22, exposure: 1.16, focus: 0, aperture: 0.6, maxBlur: 9, vignette: 0.32, grain: 0.035};
+  readonly settings: PostSettings = {ao: true, bloom: true, dof: true, bloomStrength: 0.22, exposure: 1.16, focus: 0, aperture: 0.6, maxBlur: 9, vignette: 0.32, grain: 0.035, night: 0};
   width = 1; height = 1;
+  /** What is seen where nothing stands (as light). */
+  readonly beyond = new THREE.Color().setRGB(52 / 255, 54 / 255, 51 / 255);
   /** Where the finished picture goes: the screen, or for a photograph a target of plain colours. */
   out: THREE.WebGLRenderTarget | null = null;
   /** Samples per pixel for the depth of field: more for a photograph. */
@@ -351,6 +358,8 @@ export class Post {
     const r = this.renderer;
     const s = this.settings;
     r.setRenderTarget(this.sceneRT);
+    // (Set for this target every time: the renderer keeps it as it was worked out for the last one, a screen or a photograph.)
+    r.setClearColor(this.beyond);
     r.clear();
     r.render(this.scene, this.camera);
     // ambient occlusion darkens the solid scene only, before the glass, clouds and
@@ -434,7 +443,7 @@ export class Post {
     f.uniforms.tColor.value = color.texture;
     f.uniforms.uExposure.value = s.exposure;
     f.uniforms.uTime.value = time;
-    f.uniforms.uVignette.value = s.vignette; f.uniforms.uGrain.value = s.grain;
+    f.uniforms.uVignette.value = s.vignette; f.uniforms.uGrain.value = s.grain; f.uniforms.uNight.value = s.night; f.uniforms.uWarm.value = 1 - s.night;
     r.setRenderTarget(this.out);
     this.finalQuad.render(r);
     r.setRenderTarget(null);
