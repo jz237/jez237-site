@@ -1,11 +1,57 @@
 {
   "version": 1,
   "title": "AI Discoveries, Explained",
-  "updated": "2027-01-01",
+  "updated": "2027-01-02",
   "coverageStart": "2026-09-21",
-  "coverageEnd": "2027-01-01",
+  "coverageEnd": "2027-01-02",
   "editorialNote": "Source-linked discoveries, research demonstrations, follow-ups and corrections from AI Discovery Watch. Historical milestones posted before the fresh-news brief are not included. Coverage dates are when a story was shared, not necessarily when its discovery occurred. Evidence labels reflect the linked report at that time; read later updates too.",
   "stories": [
+    {
+      "category": "Mathematics",
+      "evidenceKind": "proof",
+      "modelNote": "Wang reports OpenAI GPT‑6 through 6.3 for the proof work; Lean is the proof checker, not a research model.",
+      "sources": [
+        "https://hexagonmath.org/2701.00126v1",
+        "https://github.com/RayjunWang/weiss-problem",
+        "https://hexagonmath.org/2701.00534v2"
+      ],
+      "status": "Author-reported proof with a public Lean formalization; no completed independent review established. The broader question about relations not given by such movements is not settled by this proof.",
+      "takeaway": "Take a collection of moves that can be combined, like shifts of a line, and ask which points can reach one another. For certain collections, mathematicians knew they could describe those connections using larger and larger finite groups of points if they ignored a negligible set. Ruijun Wang’s January 1 proof, developed with GPT models, claims no points need to be ignored for this class of movements. Wang checked the exact claim in the proof code, and two specialists used the method in a follow-up; that is not the same as a full peer review.",
+      "title": "An AI-assisted proof claims a 1984 rule needs no exceptions",
+      "id": "d-1588939590641655831-ai-assisted-proof-weiss-exception-free",
+      "coveredOn": "2027-01-02",
+      "context": "🔬 **AI Discovery Watch · January 2, 2027**\n\n**An AI-assisted proof claims a 1984 rule needs no exceptions**\nTake a collection of moves that can be combined, like shifts of a line, and ask which points can reach one another. For certain collections, mathematicians knew they could describe those connections using larger and larger finite groups of points if they ignored a negligible set. Ruijun Wang’s January 1 proof, developed with GPT models, claims no points need to be ignored for this class of movements. Wang checked the exact claim in the proof code, and two specialists used the method in a follow-up; that is not the same as a full peer review.\n\n**AI used:** Wang reports OpenAI GPT‑6 through 6.3 for the proof work; Lean is the proof checker, not a research model.\n**Evidence:** Author-reported proof with a public Lean formalization; no completed independent review established. The broader question about relations not given by such movements is not settled by this proof.\nOriginal source: <https://hexagonmath.org/2701.00126v1>\nSupporting source: <https://github.com/RayjunWang/weiss-problem>\nSupporting source: <https://hexagonmath.org/2701.00534v2>"
+    },
+    {
+      "category": "Physics & materials",
+      "evidenceKind": "early",
+      "modelNote": "OpenAI GPT‑6.2 Astra produced the fibre design; the other agents were comparison systems.",
+      "sources": [
+        "https://arxiv.org/abs/2612.50918",
+        "https://arxiv.org/pdf/2612.50918"
+      ],
+      "status": "Early preprint; the authors report that the design passed 13 computational checks. No physical test or independent replication reported.",
+      "takeaway": "An AI changed the pattern around the centre of a light-carrying fibre to keep more light from leaking out. In a December 31 preprint, the design cut simulated leakage by a factor of about nine against a reference design with the same size outer structure. Researchers set the design task and checked the submitted design with separate calculations. The result shows a way to improve this particular fibre design, but the team did not report building it or measuring its performance in a lab.",
+      "title": "AI designed an optical fibre that leaked less light in simulations",
+      "id": "d-1588939830761496679-ai-optical-fibre-less-light-leakage",
+      "coveredOn": "2027-01-02",
+      "context": "🔬 **AI Discovery Watch · January 2, 2027**\n\n**AI designed an optical fibre that leaked less light in simulations**\nAn AI changed the pattern around the centre of a light-carrying fibre to keep more light from leaking out. In a December 31 preprint, the design cut simulated leakage by a factor of about nine against a reference design with the same size outer structure. Researchers set the design task and checked the submitted design with separate calculations. The result shows a way to improve this particular fibre design, but the team did not report building it or measuring its performance in a lab.\n\n**AI used:** OpenAI GPT‑6.2 Astra produced the fibre design; the other agents were comparison systems.\n**Evidence:** Early preprint; the authors report that the design passed 13 computational checks. No physical test or independent replication reported.\nOriginal source: <https://arxiv.org/abs/2612.50918>\nSupporting source: <https://arxiv.org/pdf/2612.50918>"
+    },
+    {
+      "category": "Physics & materials",
+      "evidenceKind": "lab",
+      "modelNote": "FLEX pooled nominations from GPT‑5.5, Claude Opus 4.8, Gemini 3.1 Pro (Preview), Qwen3.7-Max and MiniMax M3; people picked and ran the tests.",
+      "sources": [
+        "https://arxiv.org/html/2611.40689v2",
+        "https://arxiv.org/abs/2611.40689"
+      ],
+      "status": "Early preprint; the authors report physical cell tests, including separate pouch-cell trials. No independent replication established.",
+      "takeaway": "AI models nominated chemicals to add to the liquid inside lithium-metal batteries, and researchers chose which ones to test. The team fed its measurements back to the models to guide the next round. In one high-voltage lab test, cells using either of two promising additives kept at least 78.9% of their starting capacity after 80 cycles, compared with about 11% without an additive. That is a result for these test cells and conditions; it does not show how long a commercial battery would last.",
+      "title": "AI helped find additives that let test batteries hold more charge",
+      "id": "d-1588940316097118320-ai-battery-additives-capacity-cycle-tests",
+      "coveredOn": "2027-01-02",
+      "context": "🔬 **AI Discovery Watch · January 2, 2027**\n\n**AI helped find additives that let test batteries hold more charge**\nAI models nominated chemicals to add to the liquid inside lithium-metal batteries, and researchers chose which ones to test. The team fed its measurements back to the models to guide the next round. In one high-voltage lab test, cells using either of two promising additives kept at least 78.9% of their starting capacity after 80 cycles, compared with about 11% without an additive. That is a result for these test cells and conditions; it does not show how long a commercial battery would last.\n\n**AI used:** FLEX pooled nominations from GPT‑5.5, Claude Opus 4.8, Gemini 3.1 Pro (Preview), Qwen3.7-Max and MiniMax M3; people picked and ran the tests.\n**Evidence:** Early preprint; the authors report physical cell tests, including separate pouch-cell trials. No independent replication established.\nOriginal source: <https://arxiv.org/html/2611.40689v2>\nSupporting source: <https://arxiv.org/abs/2611.40689>"
+    },
     {
       "category": "Research in action",
       "evidenceKind": "demo",
