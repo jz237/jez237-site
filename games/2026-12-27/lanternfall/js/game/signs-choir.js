@@ -6,7 +6,7 @@ const ASLEEP = say('fire', 'Asleep'), SHELL = say('fire', 'Break the shell first
 // Words for what belongs to a machine and is a target of its own: threads, keys, buds, moons, leaves, heaps
 export const CUT = say('fire', 'Cut it'), BUD = say('fire', 'Bursts among them', { who: 'task' }), LOOSE = say('fire', 'Roll it', { who: 'task' }), LEAVES = say('shut', 'Shoot under the mirror'), BEAD = say('shut', 'Shoot the open bead'), HEAP = say('fire', 'Shoot or take it', { who: 'task' });
 // Weapons that go half way or more through what turns the others: the hard shells (Lithic, Mirror, Stalk), the Reliquary's doors, the Winder at work. And those the Gong's plate gives way to
-const DEEP = new Set(['nova', 'singularity']), DEEPER = new Set(['nova', 'singularity', 'seedstone']), DOORS_BY = new Set(['dawn', 'comet', 'singularity', 'tidebow']), WOUND = new Set(['nova', 'singularity', 'auger', 'seedstone']), BRONZE = new Set(['nova', 'tidebow', 'singularity', 'auger', 'comet', 'dawn', 'seedstone', 'mine', 'kindle-burst', 'prism']);
+const DEEP = new Set(['nova', 'singularity', 'lens' /* it burns from the side */]), DEEPER = new Set(['nova', 'singularity', 'seedstone']), DOORS_BY = new Set(['dawn', 'comet', 'singularity', 'tidebow']), WOUND = new Set(['nova', 'singularity', 'auger', 'seedstone']), BRONZE = new Set(['nova', 'tidebow', 'singularity', 'auger', 'comet', 'dawn', 'seedstone', 'mine', 'kindle-burst', 'prism']);
 // Lamps whose shots grow heavy enough for the Gong's plate (45 in one blow) when they are well used: a fact worth knowing at once, and not only after three that came back
 const GROWS = new Set(['drawstring', 'parasol', 'halo', 'chorus']);
 // The machines with a wrong side: how far you face them (-1 behind, 1 before) where a shot begins to get through. What was shut opens a few degrees later than it could, and what is open stays so to the last hair: thus nothing flickers on its edge, and FIRE is never a promise too much.
@@ -16,10 +16,11 @@ const SIDE = { mirror: .35, lithic: -.05, gong: .22, bellwether: .35, reliquary:
 const reach = e => 2 + 10 * e.scale, NEAR = 9;
 export function remember(e, face, d) { if (e.type in SIDE) e.round = facing(e, face) <= SIDE[e.type] - (e.round ? 0 : RIM); else if (e.type === 'swell') e.near = d < reach(e) + (e.near ? 1 : 0); }
 export const rememberMine = (t, d) => { t.near = d < NEAR + (t.near ? 1 : 0); };
+// steeped: it hangs in a Stillwater (arms-alt.js), which keeps every shot and lands them all from the side when it ends. What is shut on every side stays shut there too
 export const CHOIR_SIGNS = {
-  mirror: (e, q) => e.a.open > .45 || round(e, q) || DEEP.has(q.kind) ? FIRE : ROUND,
-  lithic: (e, q) => e.a.open > .4 || round(e, q) || DEEP.has(q.kind) ? FIRE : ROUND,
-  gong: (e, q) => e.cracked || e.a.open > .42 || round(e, q) ? FIRE : BRONZE.has(q.kind) ? CRACK : e.blocks > 2 || GROWS.has(q.kind) ? HEAVY : ROUND,
+  mirror: (e, q) => e.steeped || e.a.open > .45 || round(e, q) || DEEP.has(q.kind) ? FIRE : ROUND,
+  lithic: (e, q) => e.steeped || e.a.open > .4 || round(e, q) || DEEP.has(q.kind) ? FIRE : ROUND,
+  gong: (e, q) => e.steeped || e.cracked || e.a.open > .42 || round(e, q) ? FIRE : BRONZE.has(q.kind) ? CRACK : e.blocks > 2 || GROWS.has(q.kind) ? HEAVY : ROUND,
   reliquary: (e, q) => e.a.open < .35 ? DOORS_BY.has(q.kind) ? FIRE : SHUT : round(e, q) ? FIRE : DOORS,
   tick: e => e.held ? ROLL : FIRE,
   stalk: (e, q) => e.ext < .3 && !DEEPER.has(q.kind) ? SHUT : FIRE,

@@ -85,6 +85,9 @@ The round arcs belong to your own ship only. The hull bar (ember, a second pale 
 | Twice-sung | getting up again S "Wait" |
 | in rock | no sign |
 | friend, wrecks, your own mines, spires and lenses | none |
+| a nailed shadow (Silhouette) | what its owner says, asked from where the blow lands (the side); always F for Mirror, Lithic and Gardener |
+| Mirror, Lithic, Gong in a Stillwater | F: the water keeps the shots and lands them from the side |
+| with the Burning glass | asked as `lens`, from the side: Mirror, Lithic, Gong F, a used Turncoat "Change weapon" |
 
 ### Wardens (package D)
 
@@ -98,7 +101,7 @@ Rule for all: open part F +H. Armed but turning shots away S "Wait". There but a
 | Organ | lit mouths F +H. Shaft N "Shoot the lit mouth", in the last part "Shoot the red heart". Red heart behind the window S, then F |
 | Unlit | bright lanterns F +H, dim ones S. Sphere S, then F. Rings none |
 | Escapement | jewels S "When the swing ends", then F +H. Key F +H. Mainspring S, then F. Stones, hands, teeth N |
-| Gardener | face F, from behind S> "From the front". Body N "Shoot its face", "Shoot the seed lamps", "Shoot its hearts". Flowers, knots, seed lamps, hearts, core F +H. Shut bud N "Shoot the seed lamps". Shears, vines, petals none |
+| Gardener | face F, from behind S> "From the front". Body N "Not here, its face", "Shoot the seed lamps", "Shoot its hearts". Flowers, knots, seed lamps, hearts, core F +H. Shut bud N "Shoot the seed lamps". Shears, vines, petals none |
 | Tempest | eye F +H. Panes F "Opens a gap". Throat F +H. Bare heart S "Shoot the rod first", on the ground F. Rod it reaches for G +H, other rods N |
 | Other Lantern | its mirror S> "Shoot past its edge", the ship F. Frames N, in the second part F +H. The six false ones X "Only glass", the true one F, both only after you have looked for .6 s |
 | First Singer | open palm F +H. Hand, face, hair N "Shoot the open palm", then "Shoot the notes first", "Shoot into her eyes". Lit note F +H, other notes S "Not its turn yet", and one that falls out of its turn answers WRONG. Light behind the eyes F +H. Asleep N "Hold your lamp here" |
@@ -116,11 +119,11 @@ Rule for all: open part F +H. Armed but turning shots away S "Wait". There but a
 | siege | G, then N "Stay inside" |
 | cold (ember) | N "Bring it fire" |
 | strangled (snarl) | N "Under the rock". Rock plug G +H "Dig here". Heart-knot G +H. Cables none |
-| mirrors | marked mirror G +H, others G, turning S, already right N "It stands right". Dark chime N "Turn the mirrors" |
-| echo | bells S "Listen" while they sing, G "In order" in your turn. Chime behind N "The bells first" |
+| mirrors | marked mirror G +H, others that stand wrong G, turning S, already right N. Dark chime N "Turn the mirrors" |
+| echo | bells S "Listen" while they sing, G "Shoot in that order" in your turn, after two mistakes the lit one G +H and the others X "The lit one first". Chime behind N "The bells first" |
 | thief | F, resting F +H, just after a broken shell S. Robbed chime N "Catch the thief" |
 | pilgrim | none "Your shots pass it". Empty cradle N "Find its bell" |
-| twin | plate G +H. Bells S "The plate first", then G +H in turn. Chime N "Two bells at once" |
+| twin | plate G +H. Bells S "Shoot the plate first", then G +H in turn. Plate while the ghost flies X "Starts it over". Chime N "Two bells at once" |
 | constellation | N "Draw the figure". Stars none |
 | align | N "Make the picture". Pieces none |
 | maypole | N "Touch a ribbon". Ribbons none |
@@ -129,7 +132,7 @@ Rule for all: open part F +H. Armed but turning shots away S "Wait". There but a
 | tilt | glowing pads G +H. Tray, cups none. Chime N "The small tray" |
 | parlour | horns N "Cover it". Chime N "Cover the horns" |
 | drip | taps N "Hold still". Chime the same. A tap not found yet: no sign at all |
-| sleepless | chime and horse N "Touch it" |
+| sleepless | chime and horse N, the ring at the end of the swing is the place: "Fly into the ring" |
 | model | small bell G, hung G +H. Great bell N "The small one" |
 | mended | three pegs G +H. Chime N "Three pegs" |
 | page | N "Lay your shadow" |
@@ -333,3 +336,7 @@ If time runs short, this order, each step worth shipping alone: touch auto fire 
 - What a Chorister sings round says FIRE, not SHUT: two or three volleys open the shell, darts and the thumb go for it as in 1.7, and the wedge over the singer shows the shorter way.
 - A word is an order or a plain fact about a shot, never a bare name: "The lit mouth" was read as the name of the thing in the sights.
 - A machine with a wrong side stays SHUT for the sights four degrees longer than it is, and "Too close" holds a metre further out, or the signs would flicker on their edge. A shot in those few degrees gets through: FIRE never promises too much, SHUT may promise a little too little. The machine keeps the side it was seen from (`remember()` in signs-choir.js, called once a picture by enemy-marks.js), so asking stays pure.
+- The Sleepless: the first time the swinging bell or horse hits the ship it only throws it aside and says so; hull is lost from the second time on.
+- The Sleeper: until its opening message has been shown, shots count for 12 percent, and faint shots do not use up the one forgiven burst.
+- The echo bells: a hit beside the bell in the sights is not held against the pilot, neither when that bell is the due one nor when it has just rung (the end of the same burst).
+- signs-check.mjs does not hold a machine in a Stillwater, nail a machine's shadow or ask with the Burning glass. Those three were checked by hand for 1.8.0.

@@ -438,8 +438,8 @@ Whole table of things and reasons: DESIGN-1.8.md. New things that can be aimed a
 | sign | looks like | means |
 |---|---|---|
 | **FIRE** | four square corners round the thing, filled dot in the sights | shoot, it counts |
-| **SHUT** | a flat bar above and below, two short bars at the sights | not now. With side arrows: go round it. Without: wait |
-| **NO USE** | no frame, crosshair at a third, a dash under the dot | nothing happens if you shoot. The word names what does help |
+| **SHUT** | a flat bar above and below, two upright bars in the sights, like a pause key | not now. With side arrows: go round it. Without: wait |
+| **NO USE** | no frame, no crosshair, one level dash | nothing happens if you shoot. The word names what does help |
 | **LEAVE IT** | white crossed ring | a shot costs you something |
 | *(nothing)* | plain crosshair | scenery. Shoot it for fun |
 | **HERE** | one small filled wedge above a piece | this is the piece to shoot |
@@ -454,8 +454,8 @@ The round arcs belong to your own ship only. The hull bar (ember, a second pale 
 | HURT | white X | `hit` | flash, shards (as now) |
 | BROKEN | gold X and ring | `kill` | as now |
 | WORKED | gold corners snap in | new `struck-true`, bright, two notes | as now |
-| TURNED AWAY | two ice bars, .3 s | `armor`, a clank | streak glances off, no flash of the body, no groan |
-| NO USE | dash | new `dud`, dull, short | a puff of dust, no light, no ring |
+| TURNED AWAY | two upright ice bars, .3 s | `armor`, a clank | streak glances off, no flash of the body, no groan |
+| NO USE | the level dash | new `dud`, dull, short | a puff of dust, no light, no ring |
 | WRONG | white crossed ring, .6 s, and the word | new `wrong`, two falling notes | as now |
 | scenery | no mark | only its own sound | as now |
 
@@ -492,7 +492,7 @@ Fields a target may carry, all optional:
 **Wardens** give `says` on every part, `p.wait` (its word while shut), `p.quiet` or `p.extra` (not listed in `G.wardens.asleep`), `hull(point)`, `ask` { text, pos } for the line at the top, and may give `cord`, one more thing to be looked at (the Nocturne's strings). `G.wardens.asleep`: places whose time has not come, for the sights alone.
 **Landmarks**: a toy is scenery and has no sign. `K.target({ says })` for the rare thing one is meant to shoot; a toy whose shot changes something returns `'worked'`. Year vanes take `rests(vane)`.
 **The sights** (`ui/sights.js`): `G.hud.sees` the record under the sights, `G.hud.target` the thing, `G.hud.free` may a resting thumb fire. `G.hud.sign(x)` is still the sign of a night's door. Setting `signWords` 'new' | 'always' | 'never'; how often a word was read is counted in `progress.seen` as `sg-<kind>-<word>`. `digs(G)` (`world/dig.js`): three teeth, the weapon in hand can dig the rock ahead. `game/enemy-marks.js`: the thin gold ring on a machine's soft place.
-**Proof**: `BASE=... node signs-check.mjs machines|wardens|sites|world [names, or numbers of hollows]` shoots at everything and compares the sign, what `hit()` did and the answer. In `?test` mode `G.signs.lies` keeps every disagreement, and a target kind nobody has described is named in the console once.
+**Proof**: `BASE=... node signs-check.mjs machines|edges|wardens|sites|world [names, or numbers of hollows]` shoots at everything and compares the sign, what `hit()` did and the answer. In `?test` mode `G.signs.lies` keeps every disagreement, and a target kind nobody has described is named in the console once.
 
 Defaults when nothing is written: machine FIRE, mine FIRE and nearer than 9 m LEAVE IT, warden part `scale(kind) < .5 ? SHUT : FIRE` (every `scale` must be pure), chime whatever `site.shot` says else NO USE, `prop`, `landmark`, crystal and lamp nothing.
 

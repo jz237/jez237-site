@@ -15,7 +15,7 @@ export function createSigns(G) {
   const q = { face: 1, d: 0, dir: null, kind: 'pulse', P: null }, D = new G.THREE.Vector3(), REST = new G.THREE.Vector3(), lies = [], odd = new Set(), HELD = Array.from({ length: 4 }, () => ({ ans: '', pos: new G.THREE.Vector3(), target: null, sign: PLAIN })), heard = {}; let held = null, turn = 0, gap = 0, duds = 9;
   // The sign of target t for a shot of this kind that flies along dir. Without dir: from where the ship is. Makes nothing new.
   function of(t, kind = 'pulse', dir = null) {
-    if (!t) return PLAIN; const P = G.player; D.subVectors(t.pos, P.pos); q.d = D.length(); if (q.d > 1e-4) D.divideScalar(q.d); q.dir = dir || D; q.kind = kind || 'pulse'; q.P = P; const f = t.fwd; q.face = f ? -(q.dir.x * f.x + q.dir.y * f.y + q.dir.z * f.z) : 1; // 1: looks at me, -1: shows its back
+    if (!t) return PLAIN; const P = G.player; D.subVectors(t.pos, P.pos); q.d = D.length(); if (q.d > 1e-4) D.divideScalar(q.d); q.dir = dir || D; q.kind = kind === 'burningglass' ? 'lens' : kind || 'pulse'; /* that lamp strikes under its glass's name */ q.P = P; const f = t.fwd; q.face = !f ? 1 : !dir && q.kind === 'lens' ? -.1 : -(q.dir.x * f.x + q.dir.y * f.y + q.dir.z * f.z); // 1: looks at me, -1: shows its back. The burning glass works from the side, wherever the ship is
     const s = t.says; if (s) return (typeof s === 'function' ? s.call(t, q) : s) || PLAIN;
     if (t.boss) return t.scale && t.scale(q.kind) < .5 ? SHUT : FIRE;
     if (t.type && t.T) { const r = CHOIR_SIGNS[t.type]; return (r ? r(t, q, G) : null) || FIRE; }

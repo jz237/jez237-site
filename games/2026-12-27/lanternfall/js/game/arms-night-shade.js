@@ -63,7 +63,7 @@ export function create(kit) {
   const snd = (n, o) => G.audio.play(n, o), owner = t => t && t.alive && !t.friend && !t.ghost && (t.boss || t.T && typeof t.a === 'object');
   const nails = Array.from({ length: 6 }, () => ({ on: false, pos: v3(), dir: v3(), from: v3(), wall: v3(), n: v3(), t: null, run: 0, back: 0, R: 3, free: false }));
   let frame = 0, want = null, wantR = 0; const wantAt = v3(), wantN = v3(), wantD = v3();
-  const shades = Array.from({ length: MANY }, (_, i) => { const s = { i, on: false, t: null, c: v3(), n: v3(), d: v3(), R: 3, age: 0, end: 0, hit: 0, seed: 0, hp: 0, view: 0, kind: '', blow: -1, by: '', m: new Float32Array(4), tg: null }; s.tg = { pos: v3(), radius: 3, alive: false, kind: 'prop-shade', says: FIRE, shade: s, hit: (n, p, d, k) => blow(s, n, p, k) }; return s; });
+  const shades = Array.from({ length: MANY }, (_, i) => { const s = { i, on: false, t: null, c: v3(), n: v3(), d: v3(), R: 3, age: 0, end: 0, hit: 0, seed: 0, hp: 0, view: 0, kind: '', blow: -1, by: '', m: new Float32Array(4), tg: null }; s.tg = { pos: v3(), radius: 3, alive: false, kind: 'prop-shade', says: q => tells(s, q.kind), shade: s, hit: (n, p, d, k) => blow(s, n, p, k) }; return s; });
 
   // What strikes the shadow. One blow counts once for each machine, however many of its shadows it covers, and a blast that has struck the machine itself only adds what is missing
   function blow(s, n, p, kind) {
@@ -71,6 +71,8 @@ export function create(kit) {
     if (t.boss) { D.copy(s.d); B.copy(t.pos).addScaledVector(D, -t.radius * .8); } else side(t, D); if (!t.boss) B.copy(t.pos).addScaledVector(D, -t.radius * .8); const calm = kit.calm(); s.hit = Math.min(1, s.hit + .28 + n * .012); const r = t.hit(n * k, B, D, kind) || 'hurt'; if (kind !== 'lens' && G.time > (s.snd || 0)) { s.snd = G.time + .11; snd('shade-strike', { pos: s.c, gain: .55, rate: .92 + rnd() * .2 }); spark(GLOW.star, B, SC, 1.4 + t.radius * .5, .14, .9 * calm); G.fx.sparks(p || s.c, s.n, 3, { color: SC, speed: 8, spread: 1, life: .4, size: .04 }); }
     if (r === 'dead' || !t.alive) loose(s, 1); return r === 'armor' || r === 'absorb' ? r : r;
   }
+  // What its owner says, asked from where the blow lands. The Gardener may be struck from any side here, and no shield of the Mirror or the Lithic counts
+  const SD = v3(), tells = (s, kind) => { const t = s.t; return !t || (t.boss ? s.kind === 'gardener' : /^(mirror|lithic)$/.test(t.type)) ? FIRE : G.signs.of(t, kind, t.boss ? s.d : side(t, SD)); };
   const side = (t, o) => { if (t.fwd) o.crossVectors(t.fwd, Math.abs(t.fwd.y) < .9 ? Y : X).normalize().addScaledVector(t.fwd, .10).normalize(); else o.set(1, 0, 0); return o; }; // from the side, a hair from behind: no shield stands there
   // how: 0 it fades, 1 its owner has fallen, 2 torn
   function loose(s, how) { if (!s.on || s.end) return; s.end = 1e-3; s.how = how; s.tg.alive = false; const i = G.targets.indexOf(s.tg); if (i >= 0) G.targets.splice(i, 1); }

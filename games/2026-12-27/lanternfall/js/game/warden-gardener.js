@@ -1,7 +1,7 @@
 // The Gardener (hollow VII): a crown of shears and glass petals on a braid of lit vines, hung from the roof of the chamber it has been tending.
 // It plants flowers that sing it well again. Silence them, wound its face, break the three seed lamps that hold the bud shut, and outfly the bloom.
 import { THREE, clamp, damp, lerp, smooth, V3, C3, TAU, UP, TMP, BRASS, IRON, GLASS, FIL, at, Mesher, lathe, facets, box, ball, ico, torus, tube, gem, sheet, stand, choir, Boss, frame, hide, say, FIRE } from './warden-kit.js';
-const BUD = say('none', 'Shoot the seed lamps'), FACE = say('none', 'Shoot its face'), HEARTS = say('none', 'Shoot its hearts'), FRONT = say('shut', 'From the front', { turn: true });
+const BUD = say('none', 'Shoot the seed lamps'), FACE = say('none', 'Not here, its face'), HEARTS = say('none', 'Shoot its hearts'), FRONT = say('shut', 'From the front', { turn: true });
 const { A, B, C, D, E, F, Q, Q2, M, S, col } = TMP, H = V3(), J = V3(), Z = V3(0, 0, 1), X = V3(1, 0, 0);
 const RA = 13, RB = 8, RC = 13, NF = 5, NP = 14, FP = RA + RB + RC, HP = FP + NF * 6, NPET = HP + NP; // petals: outer ring, inner ring, the bloom, the wall flowers, the ones let go
 const CROWN = 6, NBLADE = CROWN * 2 + 4, NVINE = 17, LASH = 2, STALK = 5, STAMEN = 8, TENDRIL = 13, LONG = 52, NSEED = 1100;
