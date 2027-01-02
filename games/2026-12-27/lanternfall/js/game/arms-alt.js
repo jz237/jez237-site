@@ -3,6 +3,7 @@
 // STILLWATER a sphere of slow time that keeps every blow struck inside it, then pays them all back at once.
 import * as THREE from '../../vendor/three.module.min.js';
 import { clamp, damp, lerp, smooth } from '../core/noise.js';
+import { spare, want } from './signs.js';
 import { MINDS } from './enemy-minds.js';
 import { build, flat, MIX } from './weapons.js';
 const TAU = Math.PI * 2, H = Math.PI / 2, rnd = Math.random, v3 = () => new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0), FWD = new THREE.Vector3(0, 0, -1);
@@ -93,7 +94,7 @@ export function create(kit) {
     h.wrap = t.hit = (n, p, d, kind) => { if (h.mulT > 0) n *= h.mul; if (h.sea && t.alive) { const back = h.sea.back; store(h, t.boss ? n * .35 : back ? n * .3 / PAY : n, p, d); if (!t.boss && !back) return 'hurt'; } return h.raw.call(t, n, p, d, kind); }; holds.set(t, h); return h;
   }
   kit.hold = hold; kit.moth = { body: mMoth, foreL: mForeL, foreR: mForeR, hindL: mHindL, hindR: mHindR }; // tempers-a.js
-  const unhold = h => { if (h.t.hit === h.wrap) h.t.hit = h.raw; h.t.pace = 1; holds.delete(h.t); };
+  const unhold = h => { if (h.t.hit === h.wrap) h.t.hit = h.raw; h.t.pace = 1; h.t.steeped = false; holds.delete(h.t); };
   function stepHolds(dt) {
     for (const h of holds.values()) {
       const t = h.t; if (!t.alive) { unhold(h); continue; } h.stun -= dt; h.slow -= dt; h.mulT -= dt; t.pace = h.stun > 0 ? .03 : Math.min(h.slow > 0 ? .3 : 1, h.sea ? STILL : 1); if (h.stun <= 0 && h.slow <= 0 && h.mulT <= 0 && !h.sea && !h.sum) { unhold(h); continue; }
@@ -187,7 +188,7 @@ export function create(kit) {
     const live = moths.filter(m => !m.dive); if (live.length >= 2) dive(live[0]); const m = { pos: v3(), vel: v3(), dir: v3().copy(P.fwd), up: v3().copy(P.up), age: 0, seed: rnd() * 9, side: live.some(q => q.side > 0) ? -1 : 1, shot: .5, scan: 0, target: null, last: null, dive: false, flap: 0, look: v3().copy(P.fwd), flash: 1, t: 0 }; muzzle(.4 * m.side, .7, 2.4, m.pos); m.vel.copy(P.vel).addScaledVector(P.fwd, 26).addScaledVector(P.up, 9).addScaledVector(P.right, m.side * 8); moths.push(m); say('vesper'); W.pop(m.pos, hue('vesper'), 1.8, .8); G.fx.burst(m.pos, hue('vesper'), 20, 9, { life: .9 }); P.kick.addScaledVector(P.up, -.04);
   }
   // Who is troubling the pilot most: the near ones, those awake, those about to strike
-  function threat(m, reach) { let best = null, bs = 1e9; liveTargets(t => { if (/chime|crystal|prop|lamp/.test(t.kind || '')) return; const d = t.pos.distanceTo(P.pos); if (d > reach || t.pos.distanceTo(m.pos) > reach + 8) return; const e = t.owner || t; if (inChoir(e) && !e.awake && !m.dive) return; /* a bell-worm sleeps in all its bells */ const s = d * (t.boss ? 1.4 : 1) - (t.state === 'wind' || t.state === 'act' ? 22 : 0) - (t.kind === 'mine' ? 6 : 0) - (t === m.target ? 8 : 0) - (t === W.lastTarget ? 4 : 0) + (moths.some(o => o !== m && o.target === t) ? 10 : 0); if (s < bs && w.clear(m.pos, B.copy(t.pos).addScaledVector(A.subVectors(m.pos, t.pos).normalize(), t.radius * .9), .05)) { bs = s; best = t; } }); return best; }
+  function threat(m, reach) { let best = null, bs = 1e9; liveTargets(t => { if (/chime|crystal|prop|lamp/.test(t.kind || '') || !want(t, 'vesper')) return; const d = t.pos.distanceTo(P.pos); if (d > reach || t.pos.distanceTo(m.pos) > reach + 8) return; const e = t.owner || t; if (inChoir(e) && !e.awake && !m.dive) return; /* a bell-worm sleeps in all its bells */ const s = d * (t.boss ? 1.4 : 1) - (t.state === 'wind' || t.state === 'act' ? 22 : 0) - (t.kind === 'mine' ? 6 : 0) - (t === m.target ? 8 : 0) - (t === W.lastTarget ? 4 : 0) + (moths.some(o => o !== m && o.target === t) ? 10 : 0); if (s < bs && w.clear(m.pos, B.copy(t.pos).addScaledVector(A.subVectors(m.pos, t.pos).normalize(), t.radius * .9), .05)) { bs = s; best = t; } }); return best; }
   function dive(m) { if (m.dive) return; m.dive = true; m.t = 0; if (!m.target?.alive) m.target = m.last?.alive ? m.last : threat(m, 75); say('vesper', { pos: m.pos, rate: 1.35, gain: .8 }); }
   function endMoth(i, boom) {
     const m = moths[i], c = hue('vesper'); moths.splice(i, 1); if (!boom) { G.fx.burst(m.pos, c, 34, 5, { life: 1.6, grav: -.2 }); W.pop(m.pos, c, 4, .8); return; }
@@ -250,7 +251,7 @@ export function create(kit) {
     say('seedstone', { pos: p, rate: .9 }); G.fx.impact(p, N0, 'rock', .8); gfx.shock(p, 26, .04 * calm(), .5); P.shake(.18 * clamp(1 - p.distanceTo(P.pos) / 60)); if (!k.spires.length) { shatterAt(p, c, 6, 70); return; } G.fx.dust?.(p, N0, 2.4, 3); { const up = walls.filter(q => !q.gone); if (up.length >= 3) up[0].t = STAND; } walls.push(k);
   }
   // Machines standing where a spire comes up
-  function skewer(k, s) { const tip = E.copy(s.a).addScaledVector(s.dir, s.len * s.g); liveTargets(t => { if (t.kind === 'crystal' || t.kind === 'chime' || k.hit.has(t) || s.targets.includes(t)) return; if (segDist(t.pos, s.a, tip) > s.r + t.radius + .5) return; k.hit.add(t); T.copy(U).addScaledVector(s.dir, .1); strike(t, 95, T, D.copy(s.dir), 'seedstone'); G.fx.shards(T, 10, hue('seedstone'), 13); if (t.alive) { t.push?.(D.multiplyScalar(22)); if (inChoir(t) && !t.boss) { const h = hold(t); h.stun = Math.max(h.stun, 1.1); } } }); }
+  function skewer(k, s) { const tip = E.copy(s.a).addScaledVector(s.dir, s.len * s.g); liveTargets(t => { if (t.kind === 'crystal' || t.kind === 'chime' || spare(t) || k.hit.has(t) || s.targets.includes(t)) return; if (segDist(t.pos, s.a, tip) > s.r + t.radius + .5) return; k.hit.add(t); T.copy(U).addScaledVector(s.dir, .1); strike(t, 95, T, D.copy(s.dir), 'seedstone'); G.fx.shards(T, 10, hue('seedstone'), 13); if (t.alive) { t.push?.(D.multiplyScalar(22)); if (inChoir(t) && !t.boss) { const h = hold(t); h.stun = Math.max(h.stun, 1.1); } } }); }
   // The crystal is solid only in the page's own copy of the distance field (what ships, shots, rays and shadows ask); the mesher never hears of it, so the
   // wall behind stays as it was. `air` remembers what each voxel held before: when a spire falls, exactly that comes back, less anything blasted since.
   const air = new Map(); let field = null, old = new Float32Array(4096);
@@ -308,7 +309,7 @@ export function create(kit) {
   function endSea(i) {
     const s = seas[i], c = hue('stillwater'); seas.splice(i, 1); s.loop?.stop?.(.3); say(s.back ? 'undertow-end' : 'stillwater-end', { pos: s.pos }); gfx.shock(s.pos, 58, .085 * calm(), .85); W.bloom(s.pos, c, SEA * 1.5, .7, 1.7); G.fx.ring?.(s.pos, Y, c, 30, .7); G.fx.burst(s.pos, c, 70, 20, { life: 1.4, radius: SEA * .6 }); G.fx.flash(s.pos, c, 700, 46, .5); P.shake(clamp(.55 - s.pos.distanceTo(P.pos) / 80));
     kit.eachShot(q => { if (q.stillAs !== q.seed || q.pos.distanceTo(s.pos) > SEA + 1.5) return false; spark(GLOW.star, q.pos, c, 1.6, .3); return true; }); let beams = 0; for (const m of s.motes) if (m.t.alive && beams < 16) { beams++; G.fx.beam(m.p, m.t.pos, c, .10 + .05 * m.k, .28); }
-    let total = 0; for (const h of [...holds.values()]) { if (h.sea !== s && h.from !== s) continue; const t = h.t, n = h.sum * PAY; h.sea = null; h.from = null; h.sum = 0; if (!(n > 0) || !t.alive) continue; total += n; if (t.fwd) { D.crossVectors(t.fwd, Math.abs(t.fwd.y) < .9 ? Y : X).normalize().addScaledVector(t.fwd, .13).normalize(); } else D.copy(h.dir).normalize(); // from the side, so no shell is in the way
+    let total = 0; for (const h of [...holds.values()]) { if (h.sea !== s && h.from !== s) continue; const t = h.t, n = h.sum * PAY; h.sea = null; h.from = null; h.sum = 0; t.steeped = false; if (!(n > 0) || !t.alive) continue; total += n; if (t.fwd) { D.crossVectors(t.fwd, Math.abs(t.fwd.y) < .9 ? Y : X).normalize().addScaledVector(t.fwd, .13).normalize(); } else D.copy(h.dir).normalize(); // from the side, so no shell is in the way
       const at = v3().copy(t.pos), skin = t.ward > 0 ? Math.min(n, t.ward) : 0; if (skin) h.raw.call(t, skin, at, D.clone(), 'stillwater'); /* a ward takes its own share, not all seven seconds of it */ const res = n > skin ? h.raw.call(t, n - skin, at, D.clone(), 'stillwater') : 'absorb'; G.fx.explode(at, { size: clamp(2.5 + n / 34, 3, 11), color: c, heat: .1, smoke: 0, debris: 0, light: .7, shock: .6, shake: false }); spark(GLOW.star, at, c, 3 + Math.min(9, n / 26), .3, 1.4); if (res === 'dead') say('kill', { pos: at }); }
     if (total > 150) { G.slowmo = Math.max(G.slowmo, .22); say('explode-m', { pos: s.pos, gain: .8, rate: .8 }); }
   }
@@ -317,8 +318,8 @@ export function create(kit) {
     const inside = (p, shot) => { for (const s of seas) if (!(shot && s.back) && p.distanceToSquared(s.pos) < s.R * s.R) return s; return null; }, back = dt * (1 - STILL);
     for (let i = W.shotCount() - 1; i >= 0; i--) { const q = W.shots[i], was = q.stillAs === q.seed, now = !!inside(q.pos, true); if (now !== was) { const f = now ? STILL : 1 / STILL; q.vel.multiplyScalar(f); q.speed *= f; q.grow *= f; q.stillAs = now ? q.seed : -1; if (q.pos.distanceToSquared(P.pos) < 4000) ripple(q.pos); } if (now) { q.life += back; q.age = Math.max(.08, q.age - back); if (q.fuse > 0) q.fuse += back; } }
     if (!seas.length) return; for (const e of G.enemies.wrecks || []) if (inside(e.pos)) { e.pos.addScaledVector(e.vel, -back); if (e.w) e.w.t -= back; e.vel.y += 17 * back; } for (const p of G.pickups.list) if (!p.pull && inside(p.pos)) p.pos.addScaledVector(p.vel, -back);
-    for (const h of holds.values()) if (h.sea) { const t = h.t; if (t.alive && t.pos.distanceTo(h.sea.pos) > h.sea.R + t.radius * .4) { ripple(t.pos); h.from = h.sea; h.sea = null; } } // what it was dealt still waits for the end
-    liveTargets(t => { if (/chime|crystal|prop|lamp|mine/.test(t.kind || '') && !inChoir(t)) return; const h0 = holds.get(t); if (h0?.sea) return; for (const s of seas) if (t.pos.distanceTo(s.pos) < s.R - t.radius * .1) { const h = hold(t); if (h.from && h.from !== s) continue; h.sea = s; h.from = null; ripple(t.pos); break; } });
+    for (const h of holds.values()) if (h.sea) { const t = h.t; if (t.alive && t.pos.distanceTo(h.sea.pos) > h.sea.R + t.radius * .4) { ripple(t.pos); h.from = h.sea; h.sea = null; t.steeped = false; } } // what it was dealt still waits for the end
+    liveTargets(t => { if (/chime|crystal|prop|lamp|mine/.test(t.kind || '') && !inChoir(t)) return; const h0 = holds.get(t); if (h0?.sea) return; for (const s of seas) if (t.pos.distanceTo(s.pos) < s.R - t.radius * .1) { const h = hold(t); if (h.from && h.from !== s) continue; h.sea = s; h.from = null; t.steeped = !s.back; /* for the sights: signs-choir.js */ ripple(t.pos); break; } });
   }
   function stepSeas(dt) {
     const c = hue('stillwater'); for (const r of rip) if (r.w > 0) { r.w += dt; if (r.w > 3.2) r.w = 0; }

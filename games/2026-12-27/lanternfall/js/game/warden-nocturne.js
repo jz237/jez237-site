@@ -5,11 +5,12 @@
 //   2  4.5 to 0 in 45 s. She climbs after the light. Whenever the line has passed her she folds into a dart, and who steps aside late finds it stuck in the wood. Three at most. Help: with the third miss it sticks for six seconds, and night comes in any case
 //   3  night. The ship is the only light, so she comes and closes round it like a book, unless something else shines: a lamp, a string, a fire. She goes there, settles and reads. Help: after 12 s a string flares by itself
 //   end  she folds, sinks and holds her lantern out. Yours lights it, and the way home begins (wing.js takes `body` over, lit and lying on the wood)
-import { THREE, V3, Boss, clamp, damp, lerp, smooth } from './warden-kit.js';
+import { THREE, V3, Boss, clamp, damp, lerp, smooth, say, FIRE, PLAIN, NOT_YET } from './warden-kit.js';
 import * as M from '../world/land/string-map.js';
 import { bound } from '../ui/dom.js'; import { createBody } from './warden-nocturne-body.js'; import { createNight } from './warden-nocturne-sky.js';
+const HER_LAMP = say('shut', 'Shoot her lantern'), RING = say('fire', 'Shoot it', { who: 'task' }), WAY = ['Lead her into shade', 'When she is stuck', 'Leave her a lamp'].map(w => say('shut', w)); // when it hangs bare, in each part
 const UP = V3(0, 1, 0), DOWN = V3(0, -1, 0), T1 = V3(), T2 = V3(), T3 = V3(), T4 = V3(), QI = new THREE.Quaternion(), RED = new THREE.Color(1, .16, .10), GOLD = new THREE.Color(1, .62, .24), DUST = [.62, .54, .47], INK = new THREE.Color(1, .36, .07) /* the ember's edge of the ink she draws with */;
-const SECONDS = [50, 50, 50], SHARE = [.30, .30, .25], SHUT = .35, SKIN = .15, BARE = 2; // no opening is worth more than so much of a third: then she gathers herself
+const SECONDS = [50, 50, 50], SHARE = [.30, .30, .25], FOLDED = .35, SKIN = .15, BARE = 2; // no opening is worth more than so much of a third: then she gathers herself
 const MID = [98, -104], REACH = [27, 54], LOW = 48, HIGH = 75, TOP = 85; // where she may be: her middle, so that no wing goes into the bridge or the fingerboard
 const IDLE = 20, LATE = 48, CALMED = .34; // whoever does not so much as touch her for 20 s only looks on: then the evening goes on without him, and with each page she has read in peace a third of what is left in the last part is gone
 const WAKE = 125, PATIENCE = 25, CLOSE = [48, 4] /* who is as near as this has done what was asked of him, wherever he looks */, LOOK = 1, SAG = 5, FIRM = 9, CLOUD = [35, 7], TRUCE = 6, CLIMB = 45, DARTS = 3, READ = 5, FLARE = 12, DIVE = 55, STAND = [[66, -94], [78, -64], [70, -20], [74, -118], [92, -96]];
@@ -20,13 +21,13 @@ export class Nocturne extends Boss {
   // Which of the pilot's things she would like to see now: for whoever draws the buttons
   get wants() { return this.state === 'fight' && this.phase === 3 && !this.light && /^(stalk|book)$/.test(this.mode) ? 'lamp' : null; }
   build() {
-    const G = this.G; this.body = createBody(this.K); this.sky = createNight(this.K); this.pos = this.body.pos; this.vel = V3(); this.to = V3(); this.end3 = V3(); this.dir = V3(0, 0, 1); this.look = V3(0, 0, 1); this.at = V3(); this.top3 = V3(); this.gust = { t: 0, k: 0, dir: V3() }; this.goalO = { pos: this.body.lantern.pos, text: '' };
+    const G = this.G; this.body = createBody(this.K); this.sky = createNight(this.K); this.pos = this.body.pos; this.vel = V3(); this.to = V3(); this.end3 = V3(); this.dir = V3(0, 0, 1); this.look = V3(0, 0, 1); this.at = V3(); this.top3 = V3(); this.gust = { t: 0, k: 0, dir: V3() }; this.cord = { pos: V3(), radius: 1.5, alive: false, kind: 'prop', says: () => this.cord.alive ? RING : PLAIN }; /* the string he looks at while she wants a light: a shot rings it */ this.goalO = { pos: this.body.lantern.pos, text: '' };
     this.bag = this.target(this.body.lantern.pos, 3.1, 1); this.breast = this.target(V3(), 6.5, 0); this.plan = { goal: V3(), look: V3(), target: this.bag, first: true, only: true, hold: true }; this.side = V3(); this.hash = { t: -1, k: '', o: null };
     this.body.on('step', () => { if (this.state === 'gone') return; T1.copy(this.pos); T1.y -= 14; G.audio.play('settle', { pos: T1, gain: .9, rate: .7 }); G.fx.dust?.(T1, UP, 5, 5, DUST); this.near(.25, 90); });
     this.body.on('beat', o => { if (this.state === 'gone' || this.state === 'dead') return; G.audio.play('noct-beat', { pos: this.pos, gain: o?.rise ? 1 : 1.1 }); if (o?.rise) { this.near(.5, 140); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; T1.set(this.pos.x + Math.cos(a) * 24, this.pos.y - 15, this.pos.z + Math.sin(a) * 24); T2.set(Math.cos(a), .25, Math.sin(a)); G.fx.dust?.(T1, T2, 6, 3, DUST); } } else if (this.act === 'turn') this.wind(); });
     this.body.on('fold', o => { if (this.state === 'fight') G.audio.play('noct-fold', { pos: this.pos, gain: .7 + .12 * (o?.i || 0), rate: .9 + .09 * (o?.i || 0) }); }); this.body.on('clap', () => { if (this.state === 'fight') this.clap(); });
   }
-  target(pos, radius, bag) { const self = this, o = { pos, vel: V3(), radius, alive: false, boss: true, kind: 'warden', flash: 0, armor: !bag, get hp() { return self.now?.hp ?? 1; }, get max() { return self.now?.max ?? 1; }, hit: (n, pt, dir, kind) => self.struck(o, n, pt, dir, kind), falter: s => self.falter(s) }; return o; }
+  target(pos, radius, bag) { const self = this, o = { pos, vel: V3(), radius, alive: false, boss: true, kind: 'warden', weak: !!bag, says: () => self.bare ? bag ? FIRE : HER_LAMP : WAY[self.phase - 1] || NOT_YET, get instead() { return bag ? null : self.bag; }, flash: 0, armor: !bag, get hp() { return self.now?.hp ?? 1; }, get max() { return self.now?.max ?? 1; }, hit: (n, pt, dir, kind) => self.struck(o, n, pt, dir, kind), falter: s => self.falter(s) }; return o; }
   put(o, on) { if (o.alive === on) return; o.alive = on; const L = this.G.targets, i = L.indexOf(o); if (on) { if (i < 0) L.push(o); } else if (i >= 0) L.splice(i, 1); }
   near(k, r) { const G = this.G, d = this.pos.distanceTo(G.player.pos); if (!this.calm && d < r) G.player.shake(k * (1 - d / r)); }
   get calm() { return !!this.G.save.settings.reducedMotion; } get dim() { return !!this.G.save.settings.reducedFlash; }
@@ -34,21 +35,24 @@ export class Nocturne extends Boss {
   snd(n, gain = 1, rate = 1, pos = this.pos) { this.G.audio.play(n, { pos, gain, rate }); }
   // ---- set out ----
   place(level) {
-    this.d = clamp(this.G.save.settings.difficulty ?? 1, 0, 2) | 0; this.hp3 = SECONDS.map((s, i) => this.part(s * [1.15, 1, 1][this.d], 3, { i })); this.now = this.hp3[0]; this.body.load(level); this.sky.load(level); this.mode = 'still'; this.body.show(false); this.vel.set(0, 0, 0); this.jump = 0; this.act = ''; this.actT = 0; this.seen = 0; this.waited = this.by = 0; this.bedO = null; this.wakeR = this.wakeR ?? level.warden.r; this.ofLevel = level; level.warden.r = 0; // nobody wakes her by passing under the arch: see sleep()
+    this.d = clamp(this.G.save.settings.difficulty ?? 1, 0, 2) | 0; this.hp3 = SECONDS.map((s, i) => this.part(s * [1.15, 1, 1][this.d], 3, { i, quiet: true })); this.now = this.hp3[0]; this.body.load(level); this.sky.load(level); this.mode = 'still'; this.body.show(false); this.vel.set(0, 0, 0); this.jump = 0; this.act = ''; this.actT = 0; this.seen = 0; this.waited = this.by = 0; this.bedO = null; this.wakeR = this.wakeR ?? level.warden.r; this.ofLevel = level; level.warden.r = 0; // nobody wakes her by passing under the arch: see sleep()
     this.restT = 2.5; this.turnN = 0; this.round = 1; this.firm2 = 0; this.dark = 0; this.shadeT = 0; this.sinceOpen = 0; this.open = false; this.openT = 0; this.floor = 0; this.missed = 0; this.dartN = 0; this.hitIn = false; this.hurtT = 0; this.shedT = 0; this.stuckT = 0; this.again = false; this.light = null; this.fed = 0; this.lampT = 2; this.gust.t = 0; this.line = null; this.ringT = 0; this.alt = LOW; this.quietT = 0; this.stage = ''; this.previewed = false; this.lit0 = false;
   }
   get soft() { return clamp(1.2 - .2 * (this.fell || 0), .4, 1); } // whoever goes dark before her again and again is struck more softly each time
   reset() { this.fell = /^(enter|fight|dying)$/.test(this.state) ? (this.fell || 0) + 1 : 0; if (this.ofLevel) { this.ofLevel.warden.r = this.wakeR; this.ofLevel = null; } this.wakeR = undefined; super.reset(); this.body.reset(); this.sky.reset(); }
   clean() { const G = this.G; if (this.line) { this.line.dead = true; this.line = null; } this.put(this.bag, false); this.put(this.breast, false); this.gust.t = 0; if (this.dodgeF && G.bot?.dodge === this.dodgeF) G.bot.dodge = undefined; }
   get health() { if (this.state === 'dying' || this.state === 'dead') return 0; let a = 0, b = 0; for (const p of this.parts) { a += Math.max(0, p.hp); b += p.max; } return b ? a / b : 1; }
-  get goal() { this.goalO.text = this.ask(); return this.goalO; } // the mark on the glass points at her lantern: the sign of where she is, whichever way one looks
+  get goal() { this.goalO.text = this.words(); return this.goalO; } // the mark on the glass points at her lantern: the sign of where she is, whichever way one looks
   // The hill she is, for the mark: just above it
   get bed() { const H = this.body.home?.pos; if (!H) return null; if (!this.bedO) { this.bedO = V3(H.x, 0, H.z); const h = this.G.world.raycast(T1.set(H.x, 90, H.z), DOWN, 110, 0); this.bedO.y = h < 0 ? H.y + 12 : 90 - h + 5; } return this.bedO; }
   // What there is to do, in every moment of it
-  ask() {
-    if (this.state === 'dying') return this.mode === 'lit' ? 'Stay with her while it catches' : 'Go to her. She holds out her lantern'; if (this.state !== 'fight') return 'Give her room to rise'; if (this.open) return 'Her lantern hangs bare. Fire on it'; if (this.phase === 1) return 'Lead her into the blue shade'; if (this.phase === 2) return this.mode === 'stuck' ? 'Her lantern hangs bare. Fire on it' : 'Step aside when she folds';
-    if (/^(drawn|settle|read)$/.test(this.mode)) return 'She has seen a light. Let her come to it'; const G = this.G, w = (G.weapons.alts || []).find(a => a.id === 'lamp'); if (!w?.unlocked || !(w.ammo > 0)) return 'Strike a string. She reads by its glow'; return 'Leave her a lamp to read by. ' + (G.input.touch.active ? 'The lantern button sets one' : G.input.device === 'pad' ? 'Down on the D-pad sets one' : bound(G.save.settings, 'drop') + ' sets one');
+  words() {
+    if (this.state === 'dying') return this.mode === 'lit' ? 'Stay with her while it catches' : 'Go to her. She holds out her lantern'; if (this.state !== 'fight') return 'Give her room to rise'; if (this.open) return 'Her lantern hangs bare. Shoot it'; if (this.phase === 1) return 'Lead her into the blue shade'; if (this.phase === 2) return this.mode === 'stuck' ? 'Her lantern hangs bare. Shoot it' : 'Step aside when she folds';
+    if (/^(drawn|settle|read)$/.test(this.mode)) return 'She has seen a light. Let her come to it'; const G = this.G, w = (G.weapons.alts || []).find(a => a.id === 'lamp'); if (!w?.unlocked || !(w.ammo > 0)) return 'Shoot a string. She reads by its glow'; return 'Leave her a lamp to read by. ' + (G.input.touch.active ? 'The lantern button sets one' : G.input.device === 'pad' ? 'Down on the D-pad sets one' : bound(G.save.settings, 'drop') + ' sets one');
   }
+  // Her lantern can be hurt now. Not once this part of her is spent, though the lantern closes a step later
+  get bare() { return this.open && this.state === 'fight' && !this.now?.done; }
+  hull() { return this.bare ? HER_LAMP : WAY[this.phase - 1] || NOT_YET; }
   solid(p, r, v) { if (this.state === 'dying' || this.state === 'dead' || this.mode === 'still') return; this.body.solid(p, r, v); }
   // Tells last a quarter longer for the gentle and the unhurried
   get tf() { return [1.25, 1, .9][this.d] * (this.G.pace.time < .8 ? 1.2 : 1); }
@@ -75,8 +79,8 @@ export class Nocturne extends Boss {
 
   // ---- being struck ----
   struck(o, n, pt, dir, kind) {
-    const p = this.now, G = this.G; if (this.state !== 'fight' || !p || p.done) return 'absorb'; const h = this.hash; if (h.t === G.time && h.k === kind && h.o !== o && !/^(pulse|shot)$/.test(kind || '')) return 'absorb'; h.t = G.time; h.k = kind; h.o = o; /* one blast counts once */
-    this.touchT = this.T; const bare = o === this.bag && this.open, was = p.hp; p.hp -= n * (bare ? BARE : o === this.bag ? SHUT : SKIN); if (bare) { this.hitIn = true; if (p.hp < this.floor && this.floor > 0) { p.hp = Math.max(p.hp, this.floor - .1); this.enough(); } } this.body.shiver(bare ? .35 : .12); if (bare && this.shedT <= 0) { this.shedT = .5; this.body.shed(2, T1.copy(o.pos).setY(o.pos.y + 6)); }
+    const p = this.now, G = this.G; if (this.state !== 'fight' || !p || p.done) return 'absorb'; const h = this.hash; if (h.t === G.time && h.k === kind && h.o !== o && !/^(pulse|shot)$/.test(kind || '')) return this.open ? 'hurt' : 'absorb'; h.t = G.time; h.k = kind; h.o = o; /* one blast counts once */
+    this.touchT = this.T; const bare = o === this.bag && this.open, was = p.hp; p.hp -= n * (bare ? BARE : o === this.bag ? FOLDED : SKIN); if (bare) { this.hitIn = true; if (p.hp < this.floor && this.floor > 0) { p.hp = Math.max(p.hp, this.floor - .1); this.enough(); } } this.body.shiver(bare ? .35 : .12); if (bare && this.shedT <= 0) { this.shedT = .5; this.body.shed(2, T1.copy(o.pos).setY(o.pos.y + 6)); }
     if (this.hurtT <= 0) { this.hurtT = bare ? .55 : 1.1; this.snd('paper-tear', bare ? .42 : .2, bare ? 1.1 : 1.5, o.pos); } if (p.hp <= 0 && was > 0) { p.hp = 0; p.done = true; p.pos.copy(o.pos); p.broke = true; return 'dead'; } return bare ? 'hurt' : 'armor';
   }
   get alone() { return this.T - Math.max(this.touchT || 0, this.fightT || 0) > IDLE; }
@@ -107,7 +111,7 @@ export class Nocturne extends Boss {
 
   // ---- every step ----
   tick(dt) {
-    const G = this.G, B = this.body, P = G.player; this.modeT = (this.modeT || 0) + dt; this.actT += dt; this.hurtT -= dt; this.shedT -= dt; this.shutT = Math.max(0, (this.shutT || 0) - dt); this.sky.update(dt); if (this.state === 'sleep') this.sleep(dt); else if (this.state === 'fight') { if (this.phase === 1) this.one(dt); else if (this.phase === 2) this.two(dt); else this.three(dt); this.blow(dt); } else if (this.state === 'dying') this.farewell(dt); else if (this.state === 'enter' && this.mode === 'up') this.steer(this.keep(this.to.set(MID[0], 0, MID[1])).setY(62), 12, dt);
+    const G = this.G, B = this.body, P = G.player, reads = this.state === 'fight' && this.phase === 3 && !this.open && !/^(drawn|settle|read)$/.test(this.mode), cord = reads ? G.strings?.aimed(P.pos, P.fwd, this.cord.pos) ?? -1 : -1; this.cord.alive = cord >= 0 && !this.sky.dry(cord); this.modeT = (this.modeT || 0) + dt; this.actT += dt; this.hurtT -= dt; this.shedT -= dt; this.shutT = Math.max(0, (this.shutT || 0) - dt); this.sky.update(dt); if (this.state === 'sleep') this.sleep(dt); else if (this.state === 'fight') { if (this.phase === 1) this.one(dt); else if (this.phase === 2) this.two(dt); else this.three(dt); this.blow(dt); } else if (this.state === 'dying') this.farewell(dt); else if (this.state === 'enter' && this.mode === 'up') this.steer(this.keep(this.to.set(MID[0], 0, MID[1])).setY(62), 12, dt);
     B.update(dt); this.breast.pos.set(0, 0, -5).applyQuaternion(B.quat).add(B.pos); for (const o of [this.bag, this.breast]) { if (!o.was) o.was = V3().copy(o.pos); T1.subVectors(o.pos, o.was).multiplyScalar(1 / Math.max(dt, 1e-3)); if (T1.lengthSq() < 9e3) o.vel.lerp(T1, Math.min(1, dt * 9)); o.was.copy(o.pos); }
     if (this.state === 'fight') { const bare = B.lantern.bare > .6 && this.openT > 0 && !(this.shutT > 0); if (bare && !this.open) this.lower(); if (bare !== this.open || bare === this.breast.alive) this.put(this.breast, !bare); /* paper is thin: while the lantern hangs bare, light goes through her and finds it from behind as well */ this.open = bare; this.sinceOpen = bare ? 0 : this.sinceOpen + dt; } else this.open = false; if (B.staff.on && this.state === 'fight') this.notes(dt);
   }

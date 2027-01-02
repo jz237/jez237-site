@@ -3,6 +3,7 @@
 // Three in all; one comes back every ten seconds (regrow, weapons.js). A piece not thrown for twelve seconds is let go and given back.
 import * as THREE from '../../vendor/three.module.min.js';
 import { clamp, damp, lerp, smooth } from '../core/noise.js';
+import { fair, spare } from './signs.js';
 import { build, flat, MIX } from './weapons.js'; // only used inside functions: weapons.js is still loading while this file is read
 import { HANDFUL, SEASONS, matter } from './handful-table.js';
 import { standIn } from './friend.js';
@@ -29,7 +30,7 @@ function hand() {
 export function create(kit) {
   const { G, P, W, gfx, AIM, GLOW, glow, spark, strike, noise } = kit, world = G.world, def = kit.def('handful'), HC = def.color, mHand = kit.model(hand(), 2), lure = fools(G);
   kit.hint('handful', 'Handful', 'Press to tear a piece from the rock. Press again to throw it.');
-  const snd = (n, o) => G.audio.play(n, o), stat = (s, h) => { const d = G.director.stats; if (d) { d.shots += s; d.hits += h; } }, foe = t => t.alive && !t.friend && !t.ghost && (t.boss || t.T), soft = t => foe(t) && !t.boss && !!t.T && !!t.a;
+  const snd = (n, o) => G.audio.play(n, o), stat = (s, h) => { const d = G.director.stats; if (d) { d.shots += s; d.hits += h; } }, foe = t => t.alive && !t.friend && !t.ghost && (t.boss || t.T) && !spare(t), soft = t => foe(t) && !t.boss && !!t.T && !!t.a;
   let row = HANDFUL.geode, id = '', tint = row.tint, season = 0;
   // ---- the pieces in one draw. The shapes of the hollow you are in, and no others, are on the card
   const mat = matter(kit), CAP = 44, pool = kit.pool(new kit.Pool(G, new THREE.BoxGeometry(.01, .01, .01), mat, CAP, [['iP', 4], ['iS', 4], ['iQ', 4], ['iK', 4]], gfx.gScene));
@@ -100,13 +101,13 @@ export function create(kit) {
   }
   const ROW = f => f.row.dmg || DIRECT;
   function touch(f, t, n) {
-    f.on = false; const p = f.pos; if (t) { stat(0, 1); if (f.land !== 'roll') strike(t, ROW(f), p, f.dir, 'handful'); G.fx.impact(p, n, 'metal', .7); } else { G.fx.impact(p, n, 'rock', .7); G.fx.dust?.(p, n, 1.6, 1.5, 3); } spark(GLOW.star, p, f.tint, 3.4, .16, 1); G.fx.ring?.(p, n, f.tint, 4, .35); noise.make('blast', p, .2, 60); const a = acts.find(q => !q.on) || acts.reduce((x, y) => x.age > y.age ? x : y); if (a.on) end(a); a.on = true; a.age = 0; a.t = t; a.row = f.row; a.land = f.land; a.tint = f.tint; a.seed = f.seed; a.pos.copy(p); a.n.copy(n); a.dir.copy(f.dir); a.ts.length = a.slam.length = 0; a.k = 0; a.next = 0; a.lit = 0; a.hp = 0; a.life = 1; a.solid = null; LAND[f.land].go(a, t, f); snd(f.row.snd, { pos: p, gain: 1 });
+    f.on = false; const p = f.pos; if (t) { stat(0, 1); if (f.land !== 'roll') strike(t, ROW(f), p, f.dir, 'handful'); if (f.land === 'roll' || !kit.refused(p, n, f.dir)) G.fx.impact(p, n, 'metal', .7); } else { G.fx.impact(p, n, 'rock', .7); G.fx.dust?.(p, n, 1.6, 1.5, 3); } spark(GLOW.star, p, f.tint, 3.4, .16, 1); G.fx.ring?.(p, n, f.tint, 4, .35); noise.make('blast', p, .2, 60); const a = acts.find(q => !q.on) || acts.reduce((x, y) => x.age > y.age ? x : y); if (a.on) end(a); a.on = true; a.age = 0; a.t = t; a.row = f.row; a.land = f.land; a.tint = f.tint; a.seed = f.seed; a.pos.copy(p); a.n.copy(n); a.dir.copy(f.dir); a.ts.length = a.slam.length = 0; a.k = 0; a.next = 0; a.lit = 0; a.hp = 0; a.life = 1; a.solid = null; LAND[f.land].go(a, t, f); snd(f.row.snd, { pos: p, gain: 1 });
   }
 
   // ---------------------------------------------------------------- what each piece does where it breaks
   const acts = Array.from({ length: 8 }, () => ({ on: false, age: 0, life: 1, pos: v3(), n: v3(), dir: v3(), vel: v3(), at: v3(), t: null, ts: [], slam: [], land: '', row: null, tint: HC, seed: 0, k: 0, next: 0, lit: 0, hp: 0, solid: null, blind: null, q: new THREE.Quaternion() }));
   const end = a => { if (!a.on) return; a.on = false; if (a.blind) lure.off(a.blind); a.blind = null; if (a.solid) { const i = G.colliders.indexOf(a.solid); if (i >= 0) G.colliders.splice(i, 1); a.solid = null; } a.t = null; a.ts.length = a.slam.length = 0; };
-  const near = (p, R, skip = null, only = foe) => { let b = R, best = null; for (const t of G.targets) { if (!only(t) || skip && (skip === t || skip.includes?.(t))) continue; const d = t.pos.distanceTo(p) - t.radius; if (d < b) { b = d; best = t; } } return best; };
+  const near = (p, R, skip = null, only = foe) => { let b = R, best = null; for (const t of G.targets) { if (!only(t) || skip && (skip === t || skip.includes?.(t))) continue; const d = t.pos.distanceTo(p) - t.radius; if (d < b && fair(t)) { b = d; best = t; } } return best; };
   const NOBODY = standIn({ alive: false, hurt() { } }), blow = (t, n, d, kind = 'handful') => { C.copy(t.pos).addScaledVector(d, -t.radius * .8); return strike(t, n, C, d, kind); };
   const bits = Array.from({ length: 24 }, () => ({ on: false, star: false, pos: v3(), dir: v3(), age: 0, turned: false, skip: null, t: null, seed: 0, tint: HC }));
   const shell = (t, k = 1.22) => t.radius * k + .35;
@@ -116,7 +117,7 @@ export function create(kit) {
     // GEODE: seven splinters, that glance off the rock once and stay in what they strike, until the next blow sets them off. The throw has heated them, and amethyst in heat turns to citrine: yellow, against all that violet. Two at most begin towards each machine in sight
     splinters: {
       go(a, t) {
-        let k = 0; U.crossVectors(a.n, Math.abs(a.n.y) < .9 ? Y : X).normalize(); W2.crossVectors(a.n, U); for (const b of bits) { if (b.on || k >= SPLINTERS) continue; b.on = true; b.star = false; b.age = 0; b.turned = false; b.skip = t; b.t = null; b.tint = CITRINE; b.seed = rnd(); b.pos.copy(a.pos).addScaledVector(a.n, .5); const w = k * TAU / SPLINTERS + a.seed * 6, s = k ? .95 : .1; b.dir.copy(t ? a.dir : a.n).multiplyScalar(.55).addScaledVector(U, Math.cos(w) * s).addScaledVector(W2, Math.sin(w) * s).normalize(); let c = .2, best = null; for (const o of G.targets) { if (!foe(o) || o === t || a.ts.indexOf(o) !== a.ts.lastIndexOf(o)) continue; A.subVectors(o.pos, b.pos); const L = A.length(); if (L > 26 || !world.clear(b.pos, o.pos, .1)) continue; const q = A.dot(b.dir) / L; if (q > c) { c = q; best = o; } } if (best) { a.ts.push(best); b.dir.subVectors(best.pos, b.pos).normalize(); } k++; }
+        let k = 0; U.crossVectors(a.n, Math.abs(a.n.y) < .9 ? Y : X).normalize(); W2.crossVectors(a.n, U); for (const b of bits) { if (b.on || k >= SPLINTERS) continue; b.on = true; b.star = false; b.age = 0; b.turned = false; b.skip = t; b.t = null; b.tint = CITRINE; b.seed = rnd(); b.pos.copy(a.pos).addScaledVector(a.n, .5); const w = k * TAU / SPLINTERS + a.seed * 6, s = k ? .95 : .1; b.dir.copy(t ? a.dir : a.n).multiplyScalar(.55).addScaledVector(U, Math.cos(w) * s).addScaledVector(W2, Math.sin(w) * s).normalize(); let c = .2, best = null; for (const o of G.targets) { if (!foe(o) || o === t || a.ts.indexOf(o) !== a.ts.lastIndexOf(o)) continue; A.subVectors(o.pos, b.pos); const L = A.length(); if (L > 26 || !world.clear(b.pos, o.pos, .1)) continue; const q = A.dot(b.dir) / L; if (q > c && fair(o)) { c = q; best = o; } } if (best) { a.ts.push(best); b.dir.subVectors(best.pos, b.pos).normalize(); } k++; }
         G.fx.shards?.(a.pos, 14, [.62, .32, 1], 15); G.fx.shards?.(a.pos, 14, [1, .66, .20], 13); if (t) for (let i = 0; i < 2; i++) stick(t, A.copy(a.pos).addScaledVector(U, i ? .9 : -.9).addScaledVector(W2, i ? -.5 : .6), a.dir); G.fx.explode(a.pos, { size: 1.6, color: CITRINE, heat: .4, smoke: .1, debris: 0, light: .5, shock: .5, shake: false }); a.life = .05;
       }, step() { }
     },

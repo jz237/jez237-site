@@ -3,10 +3,11 @@
 // The lamp answers only while the ring round the arch is closing, so a stray shot in a fight costs nothing. Whoever needs long in a round is waited for: the train goes slower, stops more kindly, and in the end it stops by itself.
 import * as THREE from '../../../vendor/three.module.min.js';
 import { clamp, damp, lerp, smooth } from '../../core/noise.js';
-import { siteKit, GOLD, WHITE, UP } from './kit.js';
+import { siteKit, GOLD, WHITE, UP } from './kit.js'; import { none, task, SHUT, STAY, PLAIN, NONE } from './say.js';
 import { createTrain } from '../train.js';
 import { layTrack, trackMaterial } from '../train-coil.js';
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), A = v3(), B = v3(), N = v3(), H = v3(), TAU = Math.PI * 2, K0 = .38, CARS = ['engine', 'coach', 'coach', 'coach', 'coach', 'coach'], SPEED = [11, 13, 15], BRAKE = 1.1, NEAR = 4, REACH = 24, HELP = 70, DIM = new THREE.Color(.55, .60, .72), RED = new THREE.Color(1, .10, .04), GILT = new THREE.Color(1, .50, .07), COL = new THREE.Color();
+const CARRIAGE = none('Stop the gold carriage'), NOW = task('Shoot now');
 export function createShunt(G, D, c, i, { level, rnd }) {
   const K = siteKit(G), P = G.player, gfx = G.gfx; K.warm();
   // ---- the ring: as wide as the room lets it be, clear of the bell, of what stands here and of the great line
@@ -22,9 +23,9 @@ export function createShunt(G, D, c, i, { level, rnd }) {
   const ease = () => clamp(Math.max((slowT - 25) / 45, (wrong - 1) / 4)), slow = () => lerp(1, .5, ease()), kind = () => lerp(NEAR, 8, ease()), pace = () => SPEED[round] * slow() * G.pace.cruise, w = () => round === 2 ? -1 : 1, here = () => wrap(w() * arches[arch].s);
   // metres the gold carriage still has to go to the gold arch; and where it would stand if the lamp were shot now
   const togo = () => { const d = wrap(here() - (T.s - T.back[gold])); return d > L * .75 ? d - L : d; }, off = () => togo() - pace() * BRAKE * .5;
-  const target = { pos: lamp, radius: 1.5, alive: false, kind: 'prop', prop: true, name: 'signal', hit() { if (state !== 'roll' || c.state === 'singing') return 'armor'; if (Math.abs(off()) > REACH) { flash = Math.max(flash, .35); if (++idle === 6 && !site.early) { site.early = true; K.say('The lamp is waiting for the gold carriage', 'It answers once the ring round the arch begins to close.', 'info', 5); } return 'armor'; } state = 'brake'; t = 0; brakeV = T.speed; flash = 1; G.audio.play('signal', { pos: lamp, gain: .8, rate: 1.3 }); G.audio.play('shunt-brake', { pos: carAt, gain: .8 }); G.fx.burst(lamp, RED, 10, 7); return 'hurt'; } }; G.targets.push(target); let roll = null;
+  const target = { pos: lamp, radius: 1.5, alive: false, kind: 'prop', prop: true, name: 'signal', weak: true, byHand: true, /* gold only when a shot fired now would stop the train where it should: the bolt's own way is reckoned in */ says: q => c.state !== 'asleep' ? PLAIN : state === 'roll' && Math.abs(off() - v * (q.kind === 'prism' || q.kind === 'auger' || q.kind === 'arc' ? 0 : q.d / 235)) < kind() * .8 ? NOW : SHUT, hit() { if (state !== 'roll' || c.state === 'singing') return 'absorb'; if (Math.abs(off()) > REACH) { flash = Math.max(flash, .35); if (++idle === 6 && !site.early) { site.early = true; K.say('The lamp is waiting for the gold carriage', 'It answers once the ring round the arch begins to close.', 'info', 5); } return 'absorb'; } const right = Math.abs(off()) <= kind(); state = 'brake'; t = 0; brakeV = T.speed; flash = 1; G.audio.play('signal', { pos: lamp, gain: .8, rate: 1.3 }); G.audio.play('shunt-brake', { pos: carAt, gain: .8 }); G.fx.burst(lamp, RED, 10, 7); return right ? 'worked' : 'wrong'; } }; G.targets.push(target); let roll = null;
   const pick = () => { const was = arch; do arch = Math.floor(rnd() * 3); while (arch === was); gold = 1 + Math.floor(rnd() * 5); if (togo() < L * .3) { let b = -1; for (let q = 0; q < 3; q++) for (let g = 1; g < 6; g++) { const o = arch, og = gold; arch = q; gold = g; const d = togo(); if (q !== was && d > b && d < L * .75) { b = d; continue; } arch = o; gold = og; } } };
-  const solid = (p, r, vel) => { if (gone || !T.on) return; const x = p.x - O.x, y = p.y - O.y, z = p.z - O.z, h = Math.hypot(x, z); if (Math.abs(h - R) > 1.3 + r || y < -1 - r || y > 3.2 + r) return; for (let q = 0; q < 6; q++) { const d = T.gap(p, q, N), k = 2.4 * K0 + r; if (d < k) { p.addScaledVector(N, k - d); if (vel) { const u = vel.dot(N); if (u < 0) vel.addScaledVector(N, -u * 1.1); } } } }; G.colliders.push(solid);
+  const solid = (p, r, vel) => { if (gone || !T.on) return; const x = p.x - O.x, y = p.y - O.y, z = p.z - O.z, h = Math.hypot(x, z); if (Math.abs(h - R) > 1.3 + r || y < -1 - r || y > 3.2 + r) return; for (let q = 0; q < 6; q++) { const d = T.gap(p, q, N), k = 2.4 * K0 + r; if (d < k) { p.addScaledVector(N, k - d); if (vel) { const u = vel.dot(N); if (u < 0) vel.addScaledVector(N, -u * 1.1); } } } }; solid.says = () => sung || !T.on ? PLAIN : NONE; G.colliders.push(solid);
   function win() {
     G.audio.play('shunt-right', { pos: carAt }); G.audio.play('chime-hit', { pos: c.pos, rate: 1 + round * .14 }); G.fx.burst(carAt, GOLD, 30, 14); gfx.wave(c.pos, COL.copy(GOLD), { speed: 34, life: 1.8, strength: .7 }); const from = carAt.clone(), at = c.pos.clone(); at.y += 1; K.after(site, .75, f => { A.lerpVectors(from, at, smooth(0, 1, f)); A.y += Math.sin(f * Math.PI) * 4; G.weapons.kit.glow.put(G.weapons.kit.GLOW.soft, A, A, 2.6, GOLD, 2.4 * (1 - f * .4)); K.string(from, A, .05, GOLD, 1.8 * (1 - f)); gfx.addLight(A, GOLD, 150, 18); }); D.addScore(misses ? 300 : 700, carAt, misses ? 'Shunted' : 'To the minute'); state = 'won'; t = 0;
   }
@@ -35,8 +36,9 @@ export function createShunt(G, D, c, i, { level, rnd }) {
   const veil = () => { for (let q = 0; q < 6; q++) T.cars[q].shown = T.gap(gfx.camera.position, q, N) > 2.1; };
   const site = {
     kind: 'shunt', busy: false, train: T, target, get round() { return round; }, get misses() { return misses; }, get ease() { return ease(); }, get state() { return state; }, get off() { return off(); }, ring: { O, R, best },
-    goal: () => state === 'roll' ? lamp : c.pos, text: () => 'Shoot the signal lamp so that the lit carriage stops under the lit arch',
-    hit() { if (!told || c.state !== 'asleep') return; if (site.hinted) return; site.hinted = true; K.say('The bell has lost its voice', 'It rides in the gold carriage. Stop it under the gold arch.', 'info', 5.5); },
+    goal: () => state === 'roll' ? lamp : c.pos, text: () => 'Shoot the signal lamp when the ring closes',
+    shot: () => c.state !== 'asleep' ? STAY : CARRIAGE, instead: () => c.state === 'asleep' && state === 'roll' ? target : null,
+    hit() { if (told && c.state === 'asleep' && !site.hinted) { site.hinted = true; K.say('The bell has lost its voice', 'It rides in the gold carriage. Stop it under the gold arch.', 'info', 5.5); } return 'nothing'; },
     update(dt) {
       if (dt <= 0 || gone) return; t += dt; const d = P.pos.distanceTo(c.pos), close = d < c.r + 30; show = damp(show, d < 170 ? 1 : 0, 2, dt); flash = Math.max(0, flash - dt * 1.6); U.uFast.value = !!G.save.settings.reducedFlash;
       T.show(d < 170); track.visible = d < 190; if (d > 190) { target.alive = false; stopRoll(); return; } site.busy = d < 46 && (round > 0 || misses > 0 || state !== 'roll');

@@ -6,7 +6,9 @@
 import * as THREE from '../../../vendor/three.module.min.js';
 import { clamp, damp, smooth, rng } from '../../core/noise.js';
 import { outside } from '../../world/zones.js'; import { inView } from '../../world/props-batch.js'; import { freeStand } from '../sites/kit2.js'; import { reducedMotion } from '../../ui/dom.js';
-import { chair, clock, wares } from './hearing-lamps.js'; import { bodyOf } from '../enemy-models.js';
+import { chair, clock, wares } from './hearing-lamps.js'; import { bodyOf } from '../enemy-models.js'; import { PLAIN } from '../signs-say.js';
+// Under a sheet it might as well be a chair, so the sights do not give it away
+const veil = e => { if (e.veiled || !e.says) return; const own = e.veiled = e.says; e.says = q => e.sheet ? PLAIN : typeof own === 'function' ? own(q) : own; };
 const V = new THREE.Vector3(), W = new THREE.Vector3(), N = new THREE.Vector3(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), ONE = new THREE.Vector3(1, 1, 1), UP = new THREE.Vector3(0, 1, 0), DOWN = new THREE.Vector3(0, -1, 0), TAU = Math.PI * 2, LINEN = new THREE.Color(.62, .60, .55);
 export const MOST = 44, SINK = .12, PASS = .35, FAR = 150; const FURNITURE = 14;
 // ---- the cloth ---- metres. B: radius of the body, height of its middle, of its back (+x), of its front. F: height of the floor under it (below -900: none), how far it has dropped, half the side of the sheet, how deep it breathes (below 0: how far it is gone).
@@ -91,7 +93,7 @@ float nv=sat(dot(s.normal,V)); if(vC.z>.003){float in1=smoothstep(.30,.75,vnoise
   }
   function tuck(e) { // the machine goes to bed; when nobody looks it is there at once, else it settles down
     const b = bed(e), r = e.r, up = e.seed, F = fit(e), real = sizes.get(e.type).real; const s = hang({ e, R: F.R, H: F.H, back: real ? F.rim * (1 + .18 * up) : r * (1.35 + 1.15 * up), front: real ? F.rim : r * (1.35 - .35 * up), yaw: e.seed * TAU, breath: .045 + .02 * up, room: roomAt(b.p) }); s.bed = b.p; s.low = b.floor; s.at.copy(b.p); if (s.low != null) s.at.y += s.low; s.L = s.R + Math.max(s.H, s.back) * .80 + .9 + Math.max(0, s.H - 5) * .14; if (s.low == null) { s.at.y -= F.lift; s.L = s.R + F.H * .95; } s.floorY = s.low == null ? -999 : 0;
-    const d = e.pos.distanceTo(b.p), away = G.player.pos.distanceTo(e.pos), un = away > 95 || !G.world.sees?.(e.pos, 3) && !G.world.sees?.(b.p, 3); s.from = un || d < .5 ? null : e.pos.clone(); s.t = 0; s.grow = un ? 1 : 0; if (s.from) s.long = clamp(d / 5, .6, 5); s.q = e.quat.clone(); s.h = e.heading.clone(); e.sheet = s; return s;
+    const d = e.pos.distanceTo(b.p), away = G.player.pos.distanceTo(e.pos), un = away > 95 || !G.world.sees?.(e.pos, 3) && !G.world.sees?.(b.p, 3); s.from = un || d < .5 ? null : e.pos.clone(); s.t = 0; s.grow = un ? 1 : 0; if (s.from) s.long = clamp(d / 5, .6, 5); s.q = e.quat.clone(); s.h = e.heading.clone(); e.sheet = s; veil(e); return s;
   }
   function wakes(s) { const e = s.e; if (!e) return; const at = s.at; drop(s); if (e.alive && !e.awake) { G.enemies.wake(e); e.t = -.25; } e.sheet = null; teach('cloth-woke', 'You woke it'); for (const o of list) if (o.e && o !== s && o.off < 0 && o.at.distanceToSquared(at) < 900) o.slip = Math.min(1, o.slip + PASS); }
   // ---- what is heard ----

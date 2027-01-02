@@ -4,6 +4,7 @@
 // Never dealt: it comes when a hollow's spec says captain: 'ragpicker'. C.rags holds all of it. Over a night the heaps are kept in G.run.heaps, plain data: [{ type }].
 import * as THREE from '../../vendor/three.module.min.js';
 import { clamp, damp, lerp, smooth } from '../core/noise.js';
+import { HEAP } from './signs-choir.js'; import { FIRE, SHUT, PLAIN } from './signs-say.js';
 import { BEND, HIP, HOOKS, TIP, WHEEL } from './enemy-models-k.js';
 import { TYPES as ALL } from './enemy-minds.js'; // every kind there is, once enemies.js has put them together
 import { sheet, sheets } from './enemy-minds-j-cloth.js';
@@ -42,7 +43,7 @@ function floorUnder(C, p, out) {
 export function addHeap(C, type, at, { wanted = false, wait = 0, quiet = false } = {}) {
   const K = C.rags, G = C.G; if (!C.art.kinds[type] || !ALL[type]) type = 'mote'; while (K.heaps.length >= MOST) loseHeap(C, K.heaps.find(h => !h.wanted) || K.heaps[0]);
   const h = { type, trade: tradeOf(type), pos: floorUnder(C, at, vec()), age: -wait, wanted, bad: 0, col: colOf(type), body: body('ragpicker-heap', C.rnd(), TYPES['ragpicker-heap'].size * (.88 + .24 * C.rnd())), target: null, land: false };
-  h.body.pos.copy(h.pos); h.body.quat.setFromAxisAngle(UP, C.rnd() * TAU); h.body.pop = .01; h.target = { pos: h.pos.clone().addScaledVector(UP, .6), radius: 1.25, alive: true, kind: 'prop', name: 'heap', hit: () => { if (h.age < .2) return 'absorb'; dust(C, h); return 'dead'; } }; G.targets.push(h.target); K.heaps.push(h); if (!quiet) note(C); return h;
+  h.body.pos.copy(h.pos); h.body.quat.setFromAxisAngle(UP, C.rnd() * TAU); h.body.pop = .01; h.target = { pos: h.pos.clone().addScaledVector(UP, .6), radius: 1.25, alive: true, kind: 'prop', name: 'heap', says: () => h.age < .2 ? PLAIN : HEAP, hit: () => { if (h.age < .2) return 'absorb'; dust(C, h); G.player.refuel(5); G.audio.play('heap-take', { gain: .5 }); return 'worked'; } }; /* shot or taken, the light is yours */ G.targets.push(h.target); K.heaps.push(h); if (!quiet) note(C); return h;
 }
 function loseHeap(C, h) { pull(C.rags.heaps, h); h.target.alive = false; pull(C.G.targets, h.target); h.gone = true; note(C); }
 // What a night remembers: only the kinds, in the order they fell
@@ -66,7 +67,7 @@ function stepHeaps(C, dt) {
 export function wear(e, C, type, from) {
   const K = C.art.kinds[type], trade = tradeOf(type), plate = trade === 'plate', free = [0, 1, 2, 3].filter(i => !e.pieces.some(p => p.slot === i)), slot = free[0] ?? 0, size = ALL[type].size, lim = (plate ? [3.5, 3.5, 3.5, 3.5] : [2.9, 2.9, 3.1, 2.3])[slot];
   const b = body(type, C.rnd(), Math.min(size * .75, lim / K.r)), R = K.r * b.scale, p = { type, trade, slot, body: b, R, hp: plate ? PLATE : HP, max: plate ? PLATE : HP, cd: 0, aim: vec(0, 0, 1), k: 0, act: 0, sw: 0, swv: 0, yaw: null, col: colOf(type), last: vec(), target: null };
-  C.art.ready([type]); b.pos.copy(from); p.last.copy(from); b.quat.copy(e.quat); b.pop = .25; b.a.flash = .6; p.target = { pos: b.pos, vel: b.vel, radius: clamp(R * (plate ? .72 : .52), 1.15, 2.6), alive: true, kind: 'rag-piece', name: 'ragpicker', owner: e, hpMax: p.max, get hp() { return p.hp; }, hit: (n, pt, dir) => hitPiece(e, C, p, n, pt, dir), push() { } };
+  C.art.ready([type]); b.pos.copy(from); p.last.copy(from); b.quat.copy(e.quat); b.pop = .25; b.a.flash = .6; p.target = { pos: b.pos, vel: b.vel, radius: clamp(R * (plate ? .72 : .52), 1.15, 2.6), alive: true, kind: 'rag-piece', name: 'ragpicker', owner: e, says: () => C.time < e.heldT ? SHUT : FIRE, weak: true, hpMax: p.max, get hp() { return p.hp; }, hit: (n, pt, dir) => hitPiece(e, C, p, n, pt, dir), push() { } };
   C.G.targets.push(p.target); e.pieces.push(p); C.snd('rag-wear', e, 1, plate ? .8 : 1.05); C.G.fx.sparks(from, UP, 12, { color: p.col, speed: 9, spread: 1, life: .5, size: .05 }); return p;
 }
 const gap = (e, C) => GAP[C.diff] * (C.time - e.hurtAt > 9 ? MILD : 1);
@@ -74,7 +75,7 @@ const gap = (e, C) => GAP[C.diff] * (C.time - e.hurtAt > 9 ? MILD : 1);
 function soaked(e, C, n, rate, top, a, at) { e[a] = Math.min(top, e[a] + Math.max(0, C.time - e[at]) * rate); e[at] = C.time; const full = Math.min(n, Math.max(0, e[a])); e[a] -= full; return full + (n - full) * .25; }
 function dropPiece(e, C, p) { pull(e.pieces, p); e.rolling = 0; p.target.alive = false; pull(C.G.targets, p.target); if (e.busy === p) { e.busy = null; C.release(e); go(e, 'hunt'); e.cool = Math.max(e.cool, 1); } }
 function hitPiece(e, C, p, n, pt, dir) {
-  if (!e.alive || !(n > 0)) return 'absorb'; const G = C.G, b = p.body; e.met = true; e.hurtAt = C.time; if (e.pieces.length) e.angry = true; let turned = false; if (p.trade === 'plate' && dir) { V.set(0, 0, 1).applyQuaternion(b.quat); if (-V.dot(dir) > .3) { n *= .6; turned = true; } } n *= 1 + 1.5 * worn(e); if (C.time < e.heldT) { n *= .2; turned = true; } n = soaked(e, C, n, TAKES * (1 + worn(e)), 44, 'cloth', 'clothAt'); p.hp -= n; b.a.flash = Math.min(1, b.a.flash + .25 + n / p.max * 1.4); if (turned && C.time > e.hitSnd) { e.hitSnd = C.time + .08; C.snd('gong-block', e, .5, 1.2); }
+  if (!e.alive || !(n > 0)) return 'absorb'; const G = C.G, b = p.body; e.met = true; e.hurtAt = C.time; if (e.pieces.length) e.angry = true; let turned = false; if (p.trade === 'plate' && dir) { V.set(0, 0, 1).applyQuaternion(b.quat); if (-V.dot(dir) > .3) n *= .6; } n *= 1 + 1.5 * worn(e); if (C.time < e.heldT) { n *= .2; turned = true; } n = soaked(e, C, n, TAKES * (1 + worn(e)), 44, 'cloth', 'clothAt'); p.hp -= n; b.a.flash = Math.min(1, b.a.flash + .25 + n / p.max * 1.4); if (turned && C.time > e.hitSnd) { e.hitSnd = C.time + .08; C.snd('gong-block', e, .5, 1.2); }
   if (p.hp > 0) return turned ? 'armor' : 'hurt'; dropPiece(e, C, p); K_off(e, C, p); return 'dead';
 }
 // Off it comes: the body falls, and lies there as a heap again, and that it cannot bear
@@ -109,11 +110,12 @@ function carry(e, C, dt) {
 const WORN = { arms: .5, wide: .5, bare: false, vel: vec(), tint: AMBER.clone(), dyed: 0, proof: 0, flash: 0, gone: 0 };
 
 // ================================================================ the ragpicker
-function raise(e, C) { e.mode = 'dress'; e.mt = 0; e.pieces = []; e.goal = null; e.stoops = 0; e.fight = 0; e.dressT = 0; e.busy = null; e.dur = 2.5; e.met = e.angry = false; e.turnI = 0; e.floor = 99; e.floorT = 0; e.farT = 0; e.hand = 0; e.loop = null; e.swv = 0; e.bent = 0; e.hurtAt = -99; e.soak = 60; e.soakAt = 0; e.cloth = 50; e.clothAt = 0; e.heldT = -1; e.clap = 0; e.ram = vec(); e.limit = C.rags?.limit ?? 4; e.lampAt = vec(); e.wheel = 0; }
+function raise(e, C) { e.mode = 'dress'; e.mt = 0; e.pieces = []; e.goal = null; e.stoops = 0; e.fight = 0; e.dressT = 0; e.busy = null; e.dur = 2.5; e.met = e.angry = false; e.turnI = 0; e.floor = 99; e.floorT = 0; e.farT = 0; e.hand = 0; e.loop = null; e.swv = 0; e.bent = 0; e.hurtAt = -99; e.soak = 60; e.soakAt = 0; e.cloth = 50; e.clothAt = 0; e.heldT = -1; e.clap = 0; e.stooped = () => stooped(e); e.through = () => through(e); e.ram = vec(); e.limit = C.rags?.limit ?? 4; e.lampAt = vec(); e.wheel = 0; }
 // The slow help: after a minute and a half he mends nothing any more, and in the next three quarters of one his clothes wear through
 const worn = e => clamp((e.fight - HELP) / 45);
+const through = e => { const n = e.pieces.length; return n ? lerp(UNDER[Math.min(4, n)], 1, worn(e)) : 1; }, stooped = e => e.mode === 'stoop' && e.a.open > .35 && e.bent < e.hpMax * BOW;
 function hitRag(e, C, { dir, amount }) { // bent it takes double, but no more than a quarter of itself at one stooping: then it has had enough and comes up
-  e.met = true; e.angry = true; e.hurtAt = C.time; if (e.mode === 'stoop' && e.a.open > .35 && e.bent < e.hpMax * BOW) { const m = dir.y > .55 ? 1 : 2, n = Math.min(amount * m, e.hpMax * BOW - e.bent + 1); e.bent += n; if (e.bent >= e.hpMax * BOW) { e.mt = Math.max(e.mt, e.dur * .72); C.snd('gong-block', e, .7, .7); } return { mul: n / amount }; } const w = worn(e), n = e.pieces.length, k = lerp(UNDER[Math.min(4, n)], 1, w); return { mul: soaked(e, C, amount * k, BARE * k, 44, 'soak', 'soakAt') / amount, armour: n > 0 && w < .5 }; }
+  e.met = true; e.angry = true; e.hurtAt = C.time; if (stooped(e)) { const m = dir.y > .55 ? 1 : 2, n = Math.min(amount * m, e.hpMax * BOW - e.bent + 1); e.bent += n; if (e.bent >= e.hpMax * BOW) { e.mt = Math.max(e.mt, e.dur * .72); C.snd('gong-block', e, .7, .7); } return { mul: n / amount }; } const k = through(e); return { mul: soaked(e, C, amount * k, BARE * k, 44, 'soak', 'soakAt') / amount, armour: k < .5 }; }
 function hush(e) { e.loop?.stop?.(.4); e.loop = null; }
 function undone(e, C) {
   const K = C.rags, G = C.G; hush(e); for (const p of e.pieces.slice()) { dropPiece(e, C, p); K.falls.push({ body: p.body, t: -.15 * p.slot, vel: vec(0, 4, 0).addScaledVector(V.subVectors(p.body.pos, e.pos).normalize(), 7), ax: vec(C.rnd() - .5, C.rnd() - .5, C.rnd() - .5).normalize() }); }
@@ -142,7 +144,7 @@ function ragMind(e, C, dt) {
   stand(e, C, dt); D.y *= .1; if (D.lengthSq() > .02) C.look(e, D, .9);
 }
 function startFight(e, C) { mode(e, 'fight'); e.goal = null; go(e, 'hunt'); e.cool = Math.max(e.cool, e.fight > 0 ? .6 : 1.4); }
-function stoop(e, C, h) { mode(e, 'stoop'); const first = e.fight <= 0 && !e.angry; e.goal = h; e.had = false; e.bent = 0; e.dur = (first ? 2.5 : 2 + .3 * Math.min(4, e.stoops)) * [1.2, 1, 1][C.diff]; if (!first) e.stoops++; if (e.d < 55 && e.see) teach(C, 'stoop', 'It is bent over', 'Strike its back.'); C.snd('swing-creak', e, .5, .7); }
+function stoop(e, C, h) { mode(e, 'stoop'); const first = e.fight <= 0 && !e.angry; e.goal = h; e.had = false; e.bent = 0; e.dur = (first ? 2.5 : 2 + .3 * Math.min(4, e.stoops)) * [1.2, 1, 1][C.diff]; if (!first) e.stoops++; if (e.d < 55 && e.see) teach(C, 'stoop', 'It is bent over', 'Shoot its back.'); C.snd('swing-creak', e, .5, .7); }
 function stooping(e, C, dt) {
   const k = clamp(e.mt / e.dur), h = e.goal; e.want.set(0, 0, 0); e.vel.multiplyScalar(Math.exp(-5 * dt)); e.open = smooth(0, .24, k) * smooth(1, .72, k); e.charge = 0; e.hand = smooth(.1, .3, k) * smooth(.62, .45, k); stand(e, C, dt); if (h) { D.subVectors(h.pos, e.pos).setY(0); if (D.lengthSq() > .3) C.look(e, D, .8); }
   if (!e.had && k > .46) { e.had = true; if (h && h.gone) { mode(e, 'empty'); C.snd('rag-hand', e, .8); return; } const type = h ? h.type : e.sack.shift(); handAt(e, A); if (h) loseHeap(C, h); if (e.pieces.length < e.limit) wear(e, C, type, A); }

@@ -8,7 +8,8 @@ import { PATCH } from '../../world/land/string-nodes.js';
 import { siteKit, GOLD } from './kit.js';
 import { hallLight, inWall } from './mended-light.js';
 import { boards } from './mended-boards.js';
-import { bellSun } from './mended-sun.js';
+import { bellSun } from './mended-sun.js'; import { none, task, STAY, PLAIN } from './say.js';
+const KNOCK = task('Shoot it out'), PEGS3 = none('Shoot the three pegs'), SUNLIGHT = none('Let the sun in');
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), HARD = 90, PART = .3, HOLD = 6, FIRST = 45, NEXT = 15, IDLY = .6, MOUTH = new THREE.Vector3(-52, -10, 182) /* in the crack, from above */, DAZED = 3, PEGS = [[-4.3, 4], [4.3, 4], [0, -4.3]], SUN = new THREE.Color(1, .74, .36);
 export function createMended(G, D, c, i) {
   const K = siteKit(G), P = G.player, light = hallLight(G), wood = boards(G), kk = G.weapons.kit, A = v3(), B = v3(), n = v3(...PATCH.n); K.warm(); wood.heat.value = 1;
@@ -16,10 +17,10 @@ export function createMended(G, D, c, i) {
   let time = 0, near = 0, fell = -1, age = 0, warm = 0, frac = 0, help = FIRST, creak = 0, gone = false, loop = null, look = .4, sung = false, dripT = 0;
   // the place to shoot from: in the hall, off the line of the light, thirty metres before the patch
   inWall(9, 1.5, 31, stand); for (const w of [31, 27, 35, 23, 40]) for (const u of [9, 4, -4, 0]) { inWall(u, 1.5, w, A); if (G.world.sd(A.x, A.y, A.z) > 6 && G.world.clear(A, B.copy(mid).addScaledVector(n, 4), 1.5)) { stand.copy(A); inWall(0, 0, 0, A); break; } if (w === 40 && u === 0) stand.copy(c.pos).addScaledVector(n, -16); }
-  for (const p of pegs) { p.t = { pos: p.at, radius: 2.1, alive: true, kind: 'peg', site: null, hit(amount, point) { return strike(p, amount, point); } }; G.targets.push(p.t); }
+  for (const p of pegs) { p.t = { pos: p.at, radius: 2.1, alive: true, kind: 'peg', site: null, says: () => p.out ? PLAIN : KNOCK, weak: true, hit(amount, point) { return strike(p, amount, point); } }; G.targets.push(p.t); }
   let rest = 3; const under = () => P.pos.y < -4 && P.pos.distanceTo(c.pos) < 165 && G.open.skyAt(P.pos) < .55; /* in the hall, or in the crack on the way down */ const next = () => { for (const p of pegs) if (!p.out) return p; return null; };
   function strike(p, amount, point) {
-    if (p.out || !(amount > 0)) return 'absorb'; p.hp -= amount; p.jolt = Math.min(1, p.jolt + .35 + amount * .01); G.audio.play('wood-ring', { pos: p.at, gain: .7, rate: 1.3 - .5 * p.hp / HARD + .1 * p.k }); G.fx.debris?.(point || p.at, 2, 7, false, n); if (p.hp <= 0) out(p, 1); return 'hurt';
+    if (p.out || !(amount > 0)) return 'absorb'; p.hp -= amount; p.jolt = Math.min(1, p.jolt + .35 + amount * .01); G.audio.play('wood-ring', { pos: p.at, gain: .7, rate: 1.3 - .5 * p.hp / HARD + .1 * p.k }); G.fx.debris?.(point || p.at, 2, 7, false, n); if (p.hp <= 0) out(p, 1); return 'worked';
   }
   function out(p, k = .5) {
     if (p.out) return; p.out = true; rest--; p.t.alive = false; open[p.k] = 1; G.places?.mended?.out?.(p.k); wood.peg(p.k, k); const L = rest; help = Math.max(help, time + NEXT); creak = 0; G.audio.play('peg-out', { pos: p.at, gain: 1, rate: 1 - .08 * L }); G.fx.sparks?.(p.at, n, 26, { color: [1, .76, .40], speed: 15, spread: .4, life: 1.1 }); G.fx.dust?.(p.at, n, 2.4, 4); G.gfx.shock(p.at, 14, .03, .5);
@@ -50,7 +51,8 @@ export function createMended(G, D, c, i) {
   const thud = (b, v) => { G.audio.play(b.peg ? 'wood-ring' : 'wood-hollow', { pos: b.p, gain: clamp(v / 14, .2, .9), rate: b.peg ? 1.3 : .8 + .3 * b.r(9) }); A.copy(b.p); A.y = b.floor + .4; G.fx.dust?.(A, B.set(0, 1, 0), 1.6, 3); };
   const site = {
     kind: 'mended', get busy() { return near > .3 && (rest < 3 || fell >= 0 || frac > .1); }, get progress() { return c.charge; }, pegs, get lit() { return frac; }, get warm() { return warm; }, get time() { return time; }, set time(v) { time = v; }, get open() { return fell === 0; }, sleepers,
-    goal() { if (!under()) return MOUTH; const p = next(); return !p ? c.pos : P.pos.distanceTo(stand) < 25 || P.pos.distanceTo(p.at) < 45 ? front.copy(p.at).addScaledVector(n, 4) : stand; }, text() { return !under() ? 'Go back down through the crack' : rest ? 'The sun is just behind that wood. Let it in' : 'Let the sun lie on the bell'; }, hit() { return 'absorb'; },
+    goal() { if (!under()) return MOUTH; const p = next(); return !p ? c.pos : P.pos.distanceTo(stand) < 25 || P.pos.distanceTo(p.at) < 45 ? front.copy(p.at).addScaledVector(n, 4) : stand; }, text() { return !under() ? 'Go back down through the crack' : rest === 3 ? 'Shoot the three pegs out of the wood' : rest === 2 ? 'Shoot the last two pegs out of the wood' : rest ? 'Shoot the last peg out of the wood' : 'Let the sun lie on the bell'; },
+    shot: () => c.state !== 'asleep' ? STAY : rest ? PEGS3 : SUNLIGHT, instead: () => c.state === 'asleep' ? next()?.t || null : null, hit() { return 'nothing'; },
     bot() { const p = next(), by = !!p && P.pos.distanceTo(p.at) < 90; plan.goal = p ? stand : B.copy(c.pos).addScaledVector(n, 14); plan.look = !p ? c.pos : by ? p.at : null; plan.target = by ? p.t : null; plan.first = plan.hold = by; /* from afar it only flies there */ return plan; },
     update(dt) {
       if (dt <= 0) return; const d = P.pos.distanceTo(c.pos), here = d < 85 && P.pos.y < -4; near = damp(near, here ? 1 : 0, 2.5, dt); if (near < .02) near = 0; if (here && fell !== 0) time += dt * (rest < 3 || pegs.some(p => p.hp < HARD) ? 1 : IDLY); if (here && rest === 3 && under()) G.words?.say?.('mended', { while: () => rest === 3 && P.pos.y < -4 && P.pos.distanceTo(c.pos) < 85 });

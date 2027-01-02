@@ -4,7 +4,8 @@ import { rng, clamp } from '../core/noise.js';
 import { shape, shapeFar } from './props-geo.js';
 import { crystalMaterial, floraMaterial, artifactMaterial, hotMaterial, plumeMaterial, roomed } from './props-mats.js'; import { locate } from './zones.js';
 import { Batch, inView } from './props-batch.js';
-import { LOOK } from './deep/index.js';
+import { LOOK } from './deep/index.js'; import { say, PLAIN } from '../game/signs-say.js';
+const LIGHT_IT = say('fire', 'Light it', { who: 'task' });
 const UP = new THREE.Vector3(0, 1, 0), V = () => new THREE.Vector3(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), T = V(), T2 = V(), N = V();
 // k shape, v variants, n how many, s [small, large] metres, y [lowest, highest] n.y of the surface it accepts, stand: normal | up (leans upright) | hang (straight down)
 // r [collision radius, height] as a share of its size, hp > 0 can be shot, lamp: may light the room, near: gathers round the big pieces, wet/dry: which side of the liquid
@@ -102,8 +103,10 @@ export class Scatter {
     for (let k = 0; k < L.length; k++) { const i = L[k]; if (i.dead) continue; const x = p.x - i.bx, y = p.y - i.by, z = p.z - i.bz, t = clamp(x * i.dx + y * i.dy + z * i.dz, 0, i.cl), dx = x - i.dx * t, dy = y - i.dy * t, dz = z - i.dz * t, R = i.cr * (1 - .45 * t / i.cl) + r, d2 = dx * dx + dy * dy + dz * dz; if (d2 >= R * R || d2 < 1e-6) continue; const d = Math.sqrt(d2), s = (R - d) / d; p.x += dx * s; p.y += dy * s; p.z += dz * s; const into = vel ? -(vel.x * dx + vel.y * dy + vel.z * dz) / d : 0; if (into > 0) { if (p === this.G.player.pos && into > 19 && i.hp) i.ram = into; const q = into * 1.2 / d; vel.x += dx * q; vel.y += dy * q; vel.z += dz * q; } }
   }
   hit(i, amount, point) {
-    const G = this.G; if (i.dead) return 'absorb'; i.hp -= amount; i.hurt = clamp(1 - i.hp / i.hp0, 0, 1); i.jolt = 1; if (i.hp <= 0) { this.shatter(i); return 'dead'; } if (point) { N.set(point.x - i.x, point.y - i.y, point.z - i.z).normalize(); G.fx.impact?.(point, N, 'glass', .3); if (Math.random() < .5) G.fx.shards?.(point, 3, this.hueOf(i), 9); } return 'hurt';
+    const G = this.G; if (i.dead) return 'absorb'; if (i.E.wake) { i.jolt = 1; if (!i.on) { this.light(i); return 'worked'; } if (point) G.fx.impact?.(point, N.set(point.x - i.x, point.y - i.y, point.z - i.z).normalize(), 'glass', .3); return 'absorb'; } i.hp -= amount; i.hurt = clamp(1 - i.hp / i.hp0, 0, 1); i.jolt = 1; if (i.hp <= 0) { this.shatter(i); return 'dead'; } if (point) { N.set(point.x - i.x, point.y - i.y, point.z - i.z).normalize(); G.fx.impact?.(point, N, 'glass', .3); if (Math.random() < .5) G.fx.shards?.(point, 3, this.hueOf(i), 9); } return 'hurt';
   }
+  // the heart's lanterns are never broken by a shot, a blow or a ram: it lights them, as flying past does
+  light(i) { const G = this.G; i.on = true; G.audio.play('lamp', { pos: new THREE.Vector3(i.x, i.y, i.z), gain: .45, rate: 1.1 + (i.v % 3) * .12 }); i.lp = new THREE.Vector3(i.bx, i.by - i.size * .62, i.bz); i.col = GOLD; i.glow = .22; G.gfx.addGlow(i.lp, i.col, i.glow); }
   hueOf(i) { return i.E.gold || i.E.wake ? GOLD : i.hue > .5 ? i.glowA?.b || this.colB : i.glowA?.a || this.colA; }
   shatter(i, quiet) {
     const G = this.G, col = this.hueOf(i), c = T.set(i.x, i.y, i.z).clone(); this.remove(i); if (quiet) return; const s = i.size, glass = !!i.E.hp;
@@ -119,12 +122,12 @@ export class Scatter {
     const G = this.G, p = G.player.pos; this.ship.value.set(p.x, p.y, p.z, G.player.speed || 0); this.t = (this.t || 0) + dt;
     for (const i of this.items) { if (i.ram && !i.dead) { const v = i.ram; i.ram = 0; this.hit(i, i.size < 4.5 ? 999 : v * 1.2, p); G.player.shake(.25); } if (i.jolt > 0) { i.jolt = Math.max(0, i.jolt - dt * 3); i.i[0] = i.hurt; } }
     // the unlit lanterns catch as you pass, and stay lit
-    if (this.wakes) for (const i of this.items) if (i.E.wake && !i.dead) { if (!i.on && Math.hypot(i.x - p.x, i.y - p.y, i.z - p.z) < 25 && G.world.clear(p, T.set(i.x, i.y, i.z), 0)) { i.on = true; G.audio.play('lamp', { pos: T.clone(), gain: .45, rate: 1.1 + (i.v % 3) * .12 }); i.lp = new THREE.Vector3(i.bx, i.by - i.size * .62, i.bz); i.col = GOLD; i.glow = .22; G.gfx.addGlow(i.lp, i.col, i.glow); } if (i.on && i.wake < 1) i.wake = Math.min(1, i.wake + dt * 1.1); }
+    if (this.wakes) for (const i of this.items) if (i.E.wake && !i.dead) { if (!i.on && Math.hypot(i.x - p.x, i.y - p.y, i.z - p.z) < 25 && G.world.clear(p, T.set(i.x, i.y, i.z), 0)) this.light(i); if (i.on && i.wake < 1) i.wake = Math.min(1, i.wake + dt * 1.1); }
     if ((this.tick = (this.tick || 0) + 1) % 12 === 0) this.register();
   }
   // Only glass within reach is offered to the guns
   register() {
-    const p = this.G.player.pos, A = this.G.targets; for (const i of this.items) { if (!i.hp0) continue; const d2 = (i.x - p.x) ** 2 + (i.y - p.y) ** 2 + (i.z - p.z) ** 2, want = !i.dead && d2 < 3600; if (want && !i.live) { i.t ||= { pos: new THREE.Vector3(i.x, i.y, i.z), radius: Math.max(.7, i.size * (i.k === 'bowl' ? .55 : i.k === 'icicles' ? .30 : i.k === 'lantern' ? .2 : .36)), alive: true, kind: 'crystal', prop: true, hit: (a, q) => this.hit(i, a, q) }; if (i.k === 'lantern') i.t.pos.y = i.by - i.size * .62; i.live = true; A.push(i.t); } else if (!want && i.live) { i.live = false; const k = A.indexOf(i.t); if (k >= 0) A.splice(k, 1); } }
+    const p = this.G.player.pos, A = this.G.targets; for (const i of this.items) { if (!i.hp0) continue; const d2 = (i.x - p.x) ** 2 + (i.y - p.y) ** 2 + (i.z - p.z) ** 2, want = !i.dead && d2 < 3600; if (want && !i.live) { i.t ||= { pos: new THREE.Vector3(i.x, i.y, i.z), radius: Math.max(.7, i.size * (i.k === 'bowl' ? .55 : i.k === 'icicles' ? .30 : i.k === 'lantern' ? .2 : .36)), alive: true, kind: 'crystal', prop: true, hit: (a, q) => this.hit(i, a, q) }; if (i.E.wake) i.t.says ||= () => i.on ? PLAIN : LIGHT_IT; if (i.k === 'lantern') i.t.pos.y = i.by - i.size * .62; i.live = true; A.push(i.t); } else if (!want && i.live) { i.live = false; const k = A.indexOf(i.t); if (k >= 0) A.splice(k, 1); } }
   }
   render(cam) {
     if (!this.level) return; const G = this.G, E = cam.position, L = this.near; L.length = 0; const bass = G.gfx.U.uBass.value, t = G.gfx.time;

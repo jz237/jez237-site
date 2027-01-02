@@ -1,7 +1,7 @@
 // Five more minds for the Choir. Each asks one question of the pilot:
 // gong (where is its back, and when does it ring?), chorister (who is holding the threads?), reliquary (are the doors open?), tick (can you shake it?), burr (where will it go if I hit it now?).
 import * as THREE from '../../vendor/three.module.min.js';
-import { clamp, damp, lerp, smooth } from '../core/noise.js';
+import { clamp, damp, lerp, smooth } from '../core/noise.js'; import { CUT } from './signs-choir.js';
 const vec = () => new THREE.Vector3(), V = vec(), W = vec(), N = vec(), A = vec(), B = vec(), X = vec(), Y = vec(), Z = vec(), KEEP = vec(), O = vec(), UP = new THREE.Vector3(0, 1, 0), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), M4 = new THREE.Matrix4(), WHITE = new THREE.Color(1, .95, .86), PALE = new THREE.Color(1, .80, .42), TAU = Math.PI * 2;
 const go = (e, s) => { e.state = s; e.t = 0; e.n = 0; };
 const LATCH = [[1.42, .98, 2.05], [-1.42, .98, 2.05], [0, 1.52, 2.0]], HELD = 3, SPLIT_CAP = 16, WAVES = 8;
@@ -96,10 +96,10 @@ TYPES.gong.struck = (e, C, { amount, point, dir, face, kind }) => {
   C.wake(e, true); onFace(e, point || e.pos, dir, B); e.a.vx += Math.min(.5, amount * .012);
   // prism light is patient: held on one place it heats the bronze until it gives
   let into = amount * (HEAVY[kind] || (amount >= 45 ? .8 : 0)); if (kind === 'prism') { e.hot = Math.min(1.4, e.hot + .1); into = amount * smooth(.35, 1.1, e.hot); }
-  if (into > 0) { e.plate -= into; e.a.flash = Math.max(e.a.flash, .3); if (into > 12) { G.fx.ring(B, e.fwd, WHITE, 9, .45); G.fx.sparks(B, A.copy(e.fwd), 24, { color: WHITE, speed: 24, spread: .9, life: .7, size: .07 }); C.snd('gong-block', e, 1, .7); } if (e.plate <= 0) { crack(e, C); return { mul: 1 }; } return { mul: .35, armour: true }; }
+  if (into > 0) { e.plate -= into; e.a.flash = Math.max(e.a.flash, .3); if (into > 12) { G.fx.ring(B, e.fwd, WHITE, 9, .45); G.fx.sparks(B, A.copy(e.fwd), 24, { color: WHITE, speed: 24, spread: .9, life: .7, size: .07 }); C.snd('gong-block', e, 1, .7); } if (e.plate <= 0) { crack(e, C); return { mul: 1 }; } return { mul: .35, armour: true, worked: true }; } const warm = kind === 'prism'; // it does not show yet, but it counts
   // light thrown at its face runs away across the bronze in a ring
   e.a.flash = Math.max(e.a.flash, .1); if (C.time > (e.ringT || 0)) { e.ringT = C.time + .085; G.fx.ring(B, e.fwd, PALE, 4.2 + Math.min(4, amount * .14), .5); G.fx.flash(A.copy(B).addScaledVector(e.fwd, 1.2), e.col, 46, 13, .16); A.copy(dir).addScaledVector(e.fwd, -2 * dir.dot(e.fwd)); G.fx.sparks(B, A, 5, { color: e.col, speed: 26, spread: .22, life: .35, size: .055 }); } if (C.time > e.hitSnd) { e.hitSnd = C.time + .09; C.snd('gong-block', e, .6, .94 + C.rnd() * .14); }
-  if (++e.blocks > 14) tell(C, 'gong', 'Its face turns every shot aside', 'Get behind it, or strike when it rings open. A heavy blow cracks it.'); return { absorb: true };
+  if (++e.blocks > 14) tell(C, 'gong', 'Its face turns every shot aside', 'Get behind it, or shoot when it rings open. A heavy blow cracks it.'); return { absorb: true, worked: warm };
 };
 function crack(e, C) { const G = C.G; e.cracked = true; C.release(e); go(e, 'rest'); e.long = 3.4; e.cool = 3; e.a.vx += 2.4; G.fx.explode(A.copy(e.pos).addScaledVector(e.fwd, 1), { size: 6, color: e.col, heat: .3, smoke: .2, debris: false, light: .9, shock: 1 }); G.fx.shards(e.pos, 30, e.col, 20); G.fx.ring(e.pos, e.fwd, WHITE, 16, .7); C.snd('gong-strike', e, .8, .62); C.snd('shatter', e, 1, .6); G.director.addScore?.(100, e.pos, 'Cracked'); }
 TYPES.gong.pose = (e, C, dt) => {
@@ -127,8 +127,13 @@ function gong(e, C, dt) {
 // ================================================================ CHORISTER
 TYPES.chorister.spawn = e => { e.links = []; e.lookT = e.seed * .5; e.sang = 0; e.alone = 0; }; TYPES.chorister.patrol = drift;
 const throat = (e, out) => out.copy(e.pos).addScaledVector(e.up, .6 * e.scale).addScaledVector(e.fwd, .7 * e.scale);
+const KNOTS = [.28, .5, .72]; // where on a thread a shot can cut it
 const wardOf = o => 20 + o.hpMax * .16;
-function untie(C, L, broken) { const o = L.to, G = C.G; if (o.wardBy === L.from) { o.wardBy = null; if (o.ward > 0 || broken) { G.fx.ring(o.pos, null, L.from.col, o.r * 3.2, .4); G.fx.shards(o.pos, 9, L.from.col, 11); G.fx.flash(o.pos, L.from.col, 60, 14, .22); } o.ward = 0; o.noWard = C.time + 5; } }
+function untie(C, L, broken) { const o = L.to, G = C.G; loosen(C, L); if (o.wardBy === L.from) { o.wardBy = null; if (o.ward > 0 || broken) { G.fx.ring(o.pos, null, L.from.col, o.r * 3.2, .4); G.fx.shards(o.pos, 9, L.from.col, 11); G.fx.flash(o.pos, L.from.col, 60, 14, .22); } o.ward = 0; o.noWard = C.time + 5; } }
+const loosen = (C, L) => { if (L.knots) for (const k of L.knots) { k.alive = false; const i = C.G.targets.indexOf(k); if (i >= 0) C.G.targets.splice(i, 1); } L.knots = null; };
+// A thread parts, where the ship flew through it or a shot met it
+function part(C, e, L, at) { const G = C.G, i = e.links.indexOf(L); if (i < 0) return; G.fx.sparks(at, UP, 26, { color: e.col, speed: 16, spread: 1, life: .6, size: .07 }); G.fx.flash(at, e.col, 90, 16, .2); C.snd('ward-break', { pos: at }, .9, 1.25); untie(C, L, true); e.links.splice(i, 1); e.cool = Math.max(e.cool, 3); }
+const knot = (C, e, L, q) => { const k = { q, pos: vec(), radius: 1.15, alive: true, kind: 'prop-thread', minor: true, says: CUT, hit: () => { if (!k.alive) return 'absorb'; part(C, e, L, k.pos); return 'dead'; } }; C.G.targets.push(k); return k; };
 // Cut the singer and every light she holds goes out at once, and burns the hand it was in
 TYPES.chorister.kill = (e, C, dir) => { if (dir) KEEP.copy(dir); const L = e.links.splice(0); if (L.length) { C.snd('ward-break', e, 1, .8); C.G.gfx.shock(e.pos, 26, .05, .6); } for (const q of L) { untie(C, q, true); C.G.fx.arc(throat(e, A), q.to.pos, e.col, .16, .35); if (q.to.alive) { V.subVectors(q.to.pos, e.pos).normalize(); C.release(q.to); if (q.to.state === 'wind') { q.to.state = 'rest'; q.to.t = 0; q.to.charge = q.to.open = 0; } q.to.hit(12, q.to.pos, B.copy(V), 'ward'); } } if (dir) dir.copy(KEEP); };
 function pick(e, C) { // the dearest three within reach that nobody is singing for
@@ -157,7 +162,8 @@ function stepThreads(C, dt) {
       const was = L.grow; L.grow = Math.min(1, L.grow + dt * 1.9); if (was < 1 && L.grow >= 1) { o.ward = o.wardMax = wardOf(o); o.wardBy = e; L.t = 0; C.snd('ward', o, .7, .8); C.wake(o, true); }
       if (L.grow >= 1) { L.t += dt; if (o.ward <= 0) { untie(C, L, true); e.links.splice(i, 1); e.cool = Math.max(e.cool, 2.4); C.snd('ward-break', o, .9, 1.1); tell(C, 'ward', 'Something was singing for that one', 'Follow the thread of light. Break the singer and every ward goes out.'); continue; } o.ward = Math.min(o.wardMax, o.ward + 5 * dt); if (o.hp < o.hpMax) o.hp = Math.min(o.hpMax, o.hp + 4.5 * dt); }
       // fly through a thread and it parts
-      if (L.grow >= 1 && P.alive && C.segDist(P.pos, A, o.pos) < P.radius + .5 && P.pos.distanceTo(o.pos) > o.r + 2) { V.lerpVectors(A, o.pos, C.segT); G.fx.sparks(V, UP, 26, { color: e.col, speed: 16, spread: 1, life: .6, size: .07 }); G.fx.flash(V, e.col, 90, 16, .2); untie(C, L, true); e.links.splice(i, 1); e.cool = Math.max(e.cool, 3); C.snd('ward-break', { pos: V }, .9, 1.25); continue; }
+      if (L.grow >= 1 && P.alive && C.segDist(P.pos, A, o.pos) < P.radius + .5 && P.pos.distanceTo(o.pos) > o.r + 2) { part(C, e, L, V.lerpVectors(A, o.pos, C.segT)); continue; }
+      if (L.grow >= 1 && !e.friend) { L.knots ||= KNOTS.map(q => knot(C, e, L, q)); for (const n of L.knots) { n.pos.lerpVectors(A, o.pos, n.q); n.pos.y -= 4.8 * n.q * (1 - n.q); C.art.glint(n.pos, 1.6, e.col, 1.4, 0, 0, .2); } } // three knots, as the Weaver's threads have them
       const k = L.grow < 1 ? 1.4 : 2.1; C.art.thread(A, o.pos, .3, e.col, k, 0, { grow: L.grow, sag: 1.2 * L.grow, seed: L.seed, sway: .28 }); V.lerpVectors(A, o.pos, .5); V.y -= 1; G.gfx.addLight(V, e.col, 7, 13);
       for (let j = 0; j < 2; j++) { const t = (C.time * .8 + L.seed + j * .5) % 1 * L.grow; V.lerpVectors(A, o.pos, t); V.y -= 4 * t * (1 - t) * 1.2 * L.grow; C.art.glint(V, .75, WHITE, .8, 0, 0, .3); }
       if (L.grow >= 1) art.shell(o.pos, o.r * 1.32 + .3, e.col, .5 + .6 * clamp(o.ward / o.wardMax), clamp(L.t * 2.2), o.a.flash, L.seed);
@@ -281,6 +287,6 @@ function burr(e, C, dt) {
 export const MINDS = { gong, chorister, reliquary, tick, burr };
 export const systems = [{
   load(C) { art = art || new Extra(C.G); C.waves = waves; this.clear(C); },
-  clear() { for (const w of waves) { w.on = false; w.from = null; } if (art) { art.nw = art.ns = 0; art.end(); } },
+  clear(C) { for (const e of C?.list || []) if (e.links) for (const L of e.links) loosen(C, L); for (const w of waves) { w.on = false; w.from = null; } if (art) { art.nw = art.ns = 0; art.end(); } },
   update(C, dt) { if (!art) return; stepWaves(C, dt); stepThreads(C, dt); art.end(); for (const e of C.wrecks) if (e.split && !e.w.burst) e.w.life = 0; }
 }];

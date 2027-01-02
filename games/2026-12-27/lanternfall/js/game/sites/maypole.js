@@ -5,9 +5,10 @@ import * as THREE from '../../../vendor/three.module.min.js';
 import { clamp, damp, lerp, smooth } from '../../core/noise.js';
 import { siteKit, GOLD, WHITE, UP } from './kit.js';
 import { threads } from './constellation.js';
-import { paint } from './kit2.js';
+import { paint } from './kit2.js'; import { none, SHUT, STAY } from './say.js';
 import { Ribbons, LINK, POLE, WIDE } from './maypole-ribbons.js';
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), V = v3(), W = v3(), A = v3(), B = v3(), Q = new THREE.Quaternion(), E = new THREE.Euler(), C = new THREE.Color(), { sin, cos, PI, min, max, abs, floor, sign, hypot, atan2 } = Math, TAU = PI * 2;
+const TOUCH = none('Touch a ribbon'), ROUND = none('Fly round the pole');
 const TURNS = 3, LONG = 11, SLIP = 36, LEAVE = 1.5; // turns each, metres of loose ribbon, how far it reaches, the angle between the ship and the place where a taut ribbon leaves the pole
 
 export function createMaypole(G, D, c, i, { level, rnd, threat }) {
@@ -78,10 +79,11 @@ export function createMaypole(G, D, c, i, { level, rnd, threat }) {
   const site = {
     kind: 'maypole', busy: false, progress: 0, ribbons: lines, body, get ring() { return ring; }, get orbitY() { return orbitY; }, debug: { get held() { return held; }, take, drop, get theta() { return theta; }, set help(v) { helpT = v; }, get drops() { return drops; }, get long() { return long; }, topY },
     goal() { if (held) { const a = angle(P.pos) + held.dir * 1.05; return AIM.set(c.pos.x + sin(a) * ring, orbitY, c.pos.z + cos(a) * ring); } return (loose() || lines[0]).end; },
-    text() { if (finale >= 0) return 'All three are wound'; if (held) { const n = TURNS - floor(max(0, held.wound)); return n === 3 ? 'Fly round the pole, the way the lights run' : n === 1 ? 'Once more round' : 'Twice more round'; } const n = 3 - winds(); return n === 3 ? 'Touch the loose end of a ribbon' : n === 2 ? 'Touch one of the two ribbons left' : 'Touch the last ribbon'; },
-    hit() { if (!(told & 2)) { told |= 2; K.say('It has come unwound', 'Shots do nothing for it. Touch a loose ribbon and fly round the pole.', 'info', 5); } },
+    text() { if (finale >= 0) return 'All three are wound'; if (held) { const n = TURNS - floor(max(0, held.wound)); return n === 3 ? 'Fly round the pole, the way the lights run' : n === 1 ? 'Once more round' : 'Twice more round'; } const n = 3 - winds(); return n === 3 ? 'Touch a ribbon and fly round the pole' : n === 2 ? 'Touch one of the two ribbons left and fly round the pole' : 'Touch the last ribbon and fly round the pole'; },
+    shot: () => c.state !== 'asleep' ? STAY : finale >= 0 ? SHUT : held ? ROUND : TOUCH, instead: () => held || finale >= 0 || c.state !== 'asleep' ? null : loose()?.end || null,
+    hit() { if (!(told & 2) && finale < 0) { told |= 2; K.say('It has come unwound', 'Shots do nothing for it. Touch a loose ribbon and fly round the pole.', 'info', 5); } return 'nothing'; },
     update(dt) {
-      if (dt <= 0) return; t += dt; const d = P.pos.distanceTo(c.pos), here1 = d < c.r + 16 && P.alive; grace -= dt; if (here1) { helpT += dt; if (!(told & 1) && d < c.r + 5 && t > .6) { told |= 3; K.say('Its ribbons have come loose', 'Touch the end of one, then fly round the pole the way it leans.', 'info', 6.5); } } site.busy = here1 && (!!held || winds() > 0);
+      if (dt <= 0) return; t += dt; const d = P.pos.distanceTo(c.pos), here1 = d < c.r + 16 && P.alive; grace -= dt; if (here1) { helpT += dt; if (!(told & 1) && d < c.r + 5 && t > .6) { told |= 1; K.say('Its ribbons have come loose', 'Touch the end of one, then fly round the pole the way it leans.', 'info', 6.5); } } site.busy = here1 && (!!held || winds() > 0);
       if (d > 200) { body.mesh.visible = false; return; } spin += spinV * dt; spinV *= Math.exp(-1.1 * dt); glowK = damp(glowK, winds() / 3 * .5, 2, dt);
       if (finale < 0) { if (held && !P.alive) drop(held, false); if (held) dance(dt); if (!held && P.alive && grace <= 0 && finale < 0) { const reach = 3.2 + (G.input.touch?.active ? 1.6 : 0) + 2.5 * smooth(30, 90, helpT); for (const L of lines) if (!L.done && L.end.distanceTo(P.pos) < reach + P.radius) { take(L); break; } } } else last(dt);
       if (gone) return; const n = min(5, max(1, Math.ceil(dt / .02))); for (const L of lines) for (let q = 0; q < n; q++) cloth(L, dt / n); draw(dt); if (sung) return; const w = lines.reduce((q, L) => q + (L.done ? 1 : clamp(L.wound / TURNS)), 0) / 3; c.charge = w * .9; site.progress = w; G.props.setChime?.(i, { charge: c.charge, state: 'asleep' }); if (finale > 2.1) sing();

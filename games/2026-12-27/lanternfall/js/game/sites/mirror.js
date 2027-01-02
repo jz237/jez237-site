@@ -2,11 +2,11 @@
 // Shoot a mirror and it turns to its next rest. Whatever stands in the shaft burns, and the ship drinks from it.
 import * as THREE from '../../../vendor/three.module.min.js';
 import { clamp, damp } from '../../core/noise.js';
-import { createChime } from './chime.js';
+import { createChime } from './chime.js'; import { none, shut, task, SHUT, STAY, PLAIN } from './say.js';
 import { Rig, artOf, segDist, paint, v3, UP, WHITE } from './kit2.js';
 const A = v3(), B = v3(), C = v3(), N = v3(), D0 = v3(), H = v3(), Y = v3(), Z = v3(), Q = new THREE.Quaternion(), M4 = new THREE.Matrix4(), SEGS = 8, REACH = 95;
 const TURN = .8, REST = .5, HOLD = 2, BURN = 46; // seconds to turn, seconds before it can be turned again, seconds on the chime, damage a second
-const BLAST = /^(nova|singularity|dawn|comet|song|vesper|seedstone|secondwind|dart)/; // what bursts over everything near it never undoes a mirror that serves
+const TURN_IT = none('Turn the mirrors'), REST_IT = shut('Let the light rest'), RIGHT = none('Done'), TURN_ME = task('Turn it');
 
 // ---------------------------------------------------------------- finding places to stand, with a way through that is proved by casting it
 function layout(G, c, r, want) {
@@ -40,11 +40,12 @@ export function createMirror(G, D, c, i, { level, rnd, threat }) {
   const site = { kind: 'mirror', lines: M.map((m, j) => [(j ? M[j - 1].pos : lens.pos).toArray(), m.pos.toArray()]).concat([[M[M.length - 1].pos.toArray(), c.pos.toArray()]]) }; // nothing may grow across the light
   for (const [j, m] of M.entries()) {
     m.i = j; m.n = m.rests[m.k].clone(); m.from = m.n.clone(); m.turn = 0; m.wait = 0; m.hurt = 0; m.lit = 0; m.beam = 0; m.flash = 0; m.h = v3(1, 0, 0); m.spin = 0; m.rig = Rig.take(G, 'mirror'); m.rig.ca.copy(glow); m.rig.cb.copy(day); m.mid = m.pos.clone().addScaledVector(m.post.d, m.post.h * .45); m.foot = m.pos.clone().addScaledVector(m.post.d, m.post.h);
-    m.target = { pos: m.pos, radius: 3.9, alive: true, kind: 'prop', name: 'Mirror', hit: (n, p, d, kind) => { if (waking || m.turn > 0 || m.wait > 0 || BLAST.test(kind || '') && m.k === m.sol && right() > m.i) { m.flash = Math.max(m.flash, .15); return 'absorb'; } m.hurt += n; m.flash = Math.max(m.flash, .3); m.at = t; if (m.hurt >= (m.k === m.sol && right() > m.i ? 70 : 14)) turn(m); return 'hurt'; } }; G.targets.push(m.target);
+    const serves = () => m.k === m.sol; // it stands as it should, whether the light has reached it or not: no shot undoes that
+    m.target = { pos: m.pos, radius: 3.9, alive: true, kind: 'prop', name: 'Mirror', get byHand() { return due() !== m; }, says: () => waking ? PLAIN : m.turn > 0 || m.wait > 0 ? SHUT : end.kind === 'chime' ? REST_IT : serves() ? RIGHT : TURN_ME, get weak() { return due() === m; }, get instead() { return serves() && end.kind !== 'chime' ? due()?.target || null : null; },
+      hit: n => { if (waking || m.turn > 0 || m.wait > 0 || end.kind === 'chime') { m.flash = Math.max(m.flash, .15); return 'absorb'; } if (serves()) return 'nothing'; m.hurt += n; m.flash = Math.max(m.flash, .3); m.at = t; if (m.hurt >= 14) turn(m); return 'worked'; } }; G.targets.push(m.target);
     // the fork never turns; work out its frame, and the frame of the claw, once
     m.pq = new THREE.Quaternion().setFromUnitVectors(UP, A.copy(m.post.d).negate()); W.normal(m.foot, N); m.cq = new THREE.Quaternion().setFromUnitVectors(UP, N.addScaledVector(m.post.d, -1).normalize()); m.stem = m.pos.clone().addScaledVector(m.post.d, 5.0); m.len = v3(1, Math.max(.2, m.post.h - 5.0), 1);
   }
-  // A mirror that already serves is set firm: a stray shot in a fight does not undo it, a steady burst does
   function turn(m) { busy = true; m.hurt = 0; m.from.copy(m.n); m.k = (m.k + 1) % m.rests.length; m.turn = 1; m.lit = 1; stuck = Math.min(stuck, 16); G.audio.play('mirror-turn', { pos: m.pos, gain: 1, rate: .92 + m.k * .06 }); G.fx.ring?.(m.pos, m.n, glow, 7, .5); G.fx.sparks(A.copy(m.pos).addScaledVector(m.post.d, 4.4), A.copy(m.post.d).negate(), 10, { color: glow, speed: 9, spread: 1, life: .7, size: .05 }); }
   // How many of the first mirrors already hand the light the right way
   const right = () => { let n = 0; while (n < M.length && M[n].k === M[n].sol && !(M[n].turn > 0)) n++; return n; };
@@ -93,9 +94,10 @@ export function createMirror(G, D, c, i, { level, rnd, threat }) {
   }
   Object.assign(site, {
     get busy() { return busy; }, goal() { const m = P.pos.distanceTo(c.pos) < c.r + 34 && !waking ? due() : null; return m ? m.pos : c.pos; },
-    text: () => waking ? 'Hold until the note settles' : end.kind === 'chime' ? 'Let the light rest on it' : busy || P.pos.distanceTo(c.pos) < c.r + 30 ? lost() ? 'Turn the marked mirror until the light follows the sparks' : 'Shoot the marked mirror to turn the light' : 'Bring daylight to the sleeping chime',
-    // Striking the chime itself does nothing, and it says so once
-    hit() { if (c.state === 'asleep' && refuse <= 0) { refuse = 14; if (told || !G.demo) G.events.emit('toast', { text: 'It does not stir', sub: 'Only daylight will wake this one. Turn the mirrors.', tone: 'info' }); told = true; } },
+    text: () => waking ? 'Hold until the note settles' : end.kind === 'chime' ? 'Let the light rest on it' : busy || P.pos.distanceTo(c.pos) < c.r + 30 ? lost() ? 'Shoot the marked mirror until the light follows the sparks' : 'Shoot the marked mirror to turn the light' : 'Bring daylight to the sleeping chime',
+    // A shot at the chime itself does nothing, and it says so once
+    shot: () => c.state !== 'asleep' ? STAY : end.kind === 'chime' ? REST_IT : TURN_IT, instead() { return c.state === 'asleep' && end.kind !== 'chime' ? due()?.target || null : null; },
+    hit() { if (c.state === 'asleep' && refuse <= 0) { refuse = 14; if (told || !G.demo) G.events.emit('toast', { text: 'It does not stir', sub: 'Only daylight will wake this one. Turn the mirrors.', tone: 'info' }); told = true; } return 'nothing'; },
     update(dt) {
       t += dt; refuse -= dt; const near = P.pos.distanceTo(c.pos); if (!taught && near < c.r + 22) { taught = true; G.events.emit('toast', { text: 'This chime wakes to daylight', sub: 'Shoot a mirror and it turns to its next rest. Lead the shaft to the chime.', tone: 'info', time: 6.5 }); }
       let moving = false; for (const m of M) {

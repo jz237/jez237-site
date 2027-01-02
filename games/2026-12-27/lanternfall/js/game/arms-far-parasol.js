@@ -2,6 +2,7 @@
 // Let go, and the whole flower flies where you look. One mesh draws them all: the open one, the thrown ones, and the last bloom where they land.
 import * as THREE from '../../vendor/three.module.min.js';
 import { clamp, damp, lerp, smooth } from '../core/noise.js';
+import { spare } from './signs.js';
 import { build, flat, MIX } from './weapons.js'; // only used inside functions
 const TAU = Math.PI * 2, H = Math.PI / 2, rnd = Math.random, v3 = () => new THREE.Vector3(), col = (r, g, b) => new THREE.Color(r, g, b);
 const A = v3(), B = v3(), C = v3(), D = v3(), E = v3(), N = v3(), M = v3(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), Z = new THREE.Vector3(0, 0, 1), GOLD = col(1, .74, .24), FIRE = col(1, .40, .14);
@@ -69,9 +70,9 @@ export function createParasol(kit) {
     snd('parasol-throw', { gain: .8 + .05 * n, rate: 1.12 - .03 * n }); P.recoil = 1; P.kick.addScaledVector(P.fwd, -.08 - .02 * n); P.vel.addScaledVector(P.fwd, -1 - .5 * n); P.shake(.04 + .015 * n); spark(GLOW.star, at, f.gold ? GOLD : FIRE, 3, .14, 1); empty();
   }
   function empty() { n = 0; have.fill(0); gold.fill(0); }
-  function land(f, t, p, nn) {
-    f.out = 1e-3; f.trail?.end?.(); f.trail = null; const c = f.gold ? GOLD : FIRE, big = f.n >= 5; f.R1 = big ? 7 : 2.2 + f.n * .35; if (t) { const r = strike(t, f.dmg, p, f.d, 'parasol'); stats(0, 1); if (r === 'armor' || r === 'absorb') G.fx.impact(p, nn, 'metal', .6); } else kit.hitRock(p, nn, .5);
-    if (big) for (const o of [...G.targets]) { if (!o.alive || o === t || o.friend?.P) continue; const d = o.pos.distanceTo(p) - o.radius; if (d > BURST) continue; E.subVectors(o.pos, p).normalize(); strike(o, f.dmg * .6 * (1 - .6 * clamp(d / BURST)), B.copy(o.pos).addScaledVector(E, -o.radius * .8), E, 'parasol'); o.push?.(E.multiplyScalar(14)); }
+  function land(f, t, p, nn, solid) {
+    f.out = 1e-3; f.trail?.end?.(); f.trail = null; const c = f.gold ? GOLD : FIRE, big = f.n >= 5; f.R1 = big ? 7 : 2.2 + f.n * .35; if (t) { const r = strike(t, f.dmg, p, f.d, 'parasol'); stats(0, 1); if (!kit.refused(p, nn, f.d) && (r === 'armor' || r === 'absorb')) G.fx.impact(p, nn, 'metal', .6); } else kit.hitRock(p, nn, .5, solid ? 'metal' : 'rock', f.d);
+    if (big) for (const o of [...G.targets]) { if (!o.alive || o === t || o.friend?.P || spare(o)) continue; const d = o.pos.distanceTo(p) - o.radius; if (d > BURST) continue; E.subVectors(o.pos, p).normalize(); strike(o, f.dmg * .6 * (1 - .6 * clamp(d / BURST)), B.copy(o.pos).addScaledVector(E, -o.radius * .8), E, 'parasol'); o.push?.(E.multiplyScalar(14)); }
     spark(GLOW.star, p, c, 2.5 + f.n * .5, .2, 1.2); G.fx.ring(p, null, c, big ? 9 : 4, .45); G.fx.flash?.(p, c, 50 + 22 * f.n, 14 + f.n * 1.5, .3); G.fx.sparks(p, nn, 8 + f.n * 5, { color: c, speed: 22, spread: 1, life: .7, size: .055 }); for (let i = 0; i < f.n; i++) G.fx.burst(p, i & 1 ? c : PC, 4, 9, { life: 1.1, grav: .5 }); if (big) { G.fx.explode(p, { size: 3.2, color: c, heat: .7, smoke: .15, debris: 0, light: .35, shock: 1, shake: false }); W.bloom(p, c, BURST, .45, 1.3); snd('explode-s', { pos: p, gain: .8, rate: 1.1 }); } else snd('explode-s', { pos: p, gain: .4, rate: 1.5 }); if (!t || t.boss) kit.scorch(p, .5, .3); f.p.copy(p); f.q.setFromUnitVectors(Z, nn);
   }
   function stepFlown(dt) {
@@ -80,7 +81,7 @@ export function createParasol(kit) {
       if (dt > 0) {
         f.age += dt; f.spin += dt * 15; const step = FAST * dt; if (f.seen === null) { f.seen = W.aimTarget || false; } if (f.seen && f.seen.alive && f.age < .8) { E.subVectors(f.seen.pos, f.p).normalize(); const an = Math.acos(clamp(f.d.dot(E), -1, 1)); if (an > .001 && an < .5) f.d.lerp(E, Math.min(1, 1.6 * dt / an)).normalize(); }
         W.bend?.({ pos: f.p, dir: f.d, speed: FAST }, dt); const { t, d } = kit.sweep(f.p, f.d, step, .75); let L = d, met = t ? 1 : 0; const r = world.raycast(f.p, f.d, L, .25); if (r >= 0) { L = r; met = 2; } const q = kit.props(f.p, f.d, L, .5, 1.6); if (q.d >= 0) { L = q.d; met = 3; N.copy(q.n); } const y0 = f.p.y; f.p.addScaledVector(f.d, L); f.trail?.push(f.p);
-        if (met === 1) { land(f, t, C.copy(f.p), N.subVectors(f.p, t.pos).normalize()); continue; } if (met) { if (met === 2) world.normal(f.p, N); land(f, null, C.copy(f.p), N); continue; } if (kit.liquid(y0, f.p, f.d.y * L) || f.age > 1.5) { land(f, null, C.copy(f.p), N.copy(f.d).negate()); continue; }
+        if (met === 1) { land(f, t, C.copy(f.p), N.subVectors(f.p, t.pos).normalize()); continue; } if (met) { if (met === 2) world.normal(f.p, N); land(f, null, C.copy(f.p), N, met === 3); continue; } if (kit.liquid(y0, f.p, f.d.y * L) || f.age > 1.5) { land(f, null, C.copy(f.p), N.copy(f.d).negate()); continue; }
       }
       const g = smooth(0, .14, f.age), hold = .42 + .10 * Math.sin(f.age * 30); f.q.setFromUnitVectors(Z, f.d); flower.put(f.p, f.q, lerp(R * (1 + .9 * (P.chaseK || 0)), f.R, g), lerp(open || 1, hold, g), 1.35, f.spin, 1, f.v, PC, .3); A.copy(f.p).addScaledVector(f.d, -5 - f.n * .5); glow.put(GLOW.flame, A, f.p, .7 + .07 * f.n, c, 1.1, 0, .4); glow.put(GLOW.soft, f.p, f.p, 2.2 + .15 * f.n, c, .4); gfx.addLight(f.p, c, 70 + 16 * f.n, 22, i === 0); if (rnd() < dt * 50) G.fx.burst(f.p, c, 2, 3, { life: .6, grav: .2 });
     }

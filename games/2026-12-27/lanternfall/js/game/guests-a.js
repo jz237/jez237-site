@@ -1,7 +1,8 @@
 // Two rules a guest brings into a night. Ringing glass: whatever falls leaves a crystal, and one blow rings it and all that hang near. Embers: broken rock stays hot, for machines more than for the ship.
 // Each: { load(level), update(dt), reset(), idle: seconds since somebody made use of it }. guests.js calls them.
 import * as THREE from '../../vendor/three.module.min.js';
-import { clamp, rng } from '../core/noise.js';
+import { clamp, rng } from '../core/noise.js'; import { say } from './signs-say.js';
+const RINGS = say('fire', 'Cuts machines near it', { who: 'task' });
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), V = v3(), W = v3(), N = v3(), D = v3(), Q = new THREE.Quaternion(), Y = v3(0, 1, 0), col = (r, g, b) => new THREE.Color(r, g, b);
 const live = G => G.state === 'play' && ['chimes', 'gate', 'warden', 'fall'].includes(G.director.phase);
 // The room behind the first way, and which way one comes into it
@@ -17,7 +18,7 @@ export function createGlass(G) {
   const drop = c => { c.t.alive = false; const i = G.targets.indexOf(c.t); if (i >= 0) G.targets.splice(i, 1); const j = list.indexOf(c); if (j >= 0) list.splice(j, 1); };
   R.leave = pos => {
     while (list.length >= MOST) drop(list[0]); const c = { pos: v3().copy(pos), age: 0, wait: -1, hot: false, k: n++, flash: 0 }; if (G.world.sd(c.pos.x, c.pos.y, c.pos.z) < 1.6) { G.world.normal(c.pos, N); c.pos.addScaledVector(N, 1.8); }
-    c.t = { pos: c.pos, radius: 1.7, alive: true, kind: 'crystal', minor: true, hit: () => { if (!c.t.alive) return 'absorb'; ring(c); R.idle = 0; return 'dead'; } }; list.push(c); G.targets.push(c.t); G.audio.play('chime-hit', { pos: c.pos, gain: .45, rate: Math.pow(2, (NOTE[c.k % 8] + 7) / 12) }); G.fx.burst(c.pos, c.k & 1 ? HONEY : VIOLET, 8, 5, { life: .7 }); return c;
+    c.t = { pos: c.pos, radius: 1.7, alive: true, kind: 'crystal', minor: true, byHand: true, says: RINGS, hit: () => { if (!c.t.alive) return 'absorb'; ring(c); R.idle = 0; return 'dead'; } }; list.push(c); G.targets.push(c.t); G.audio.play('chime-hit', { pos: c.pos, gain: .45, rate: Math.pow(2, (NOTE[c.k % 8] + 7) / 12) }); G.fx.burst(c.pos, c.k & 1 ? HONEY : VIOLET, 8, 5, { life: .7 }); return c;
   };
   function ring(c, theirs) {
     if (!c.t.alive) return; const a = c.k & 1 ? HONEY : VIOLET, soft = G.save.settings.reducedFlash; drop(c); if (!R.rung++) G.events.emit('guest-rule', { id: 'geode', what: 'ring' }); G.audio.play('glass-crack', { pos: c.pos, gain: .8, rate: 1.2 }); G.audio.play('sunder-bell', { pos: c.pos, gain: .55, rate: Math.pow(2, NOTE[c.k % 8] / 12) });

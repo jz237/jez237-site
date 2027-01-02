@@ -1,13 +1,14 @@
 // Snarl: something has grown over this chime and drinks every note. Three heart-knots feed it from inside the rock. Follow the sap along the cables, dig the knots out, and burn them.
 import * as THREE from '../../../vendor/three.module.min.js';
 import { clamp, damp, lerp, smooth } from '../../core/noise.js';
-import { siteKit, Roots, basis, GOLD, UP } from './kit.js';
+import { siteKit, Roots, basis, GOLD, UP } from './kit.js'; import { none, task, SHUT, TASK, STAY } from './say.js';
+const UNDER = none('Dig out the knots'), DIG_IT = task('Dig here');
 const V = new THREE.Vector3(), W = new THREE.Vector3(), N = new THREE.Vector3(), X = new THREE.Vector3(), Y = new THREE.Vector3(), C = new THREE.Color(), HEALTH = 320, CRUST = 160, KNOT = 2.1;
 // How well each light digs rotten rock that cannot be blasted the usual way
 const DIG = { auger: 2.4, prism: 1.2, pulse: 1, arc: .9 };
 export function createSnarl(G, D, c, i, { rnd, threat }) {
   const K = siteKit(G), P = G.player, w = G.world, level = G.level, Lq = level.liquid, sap = new THREE.Color().copy(G.weapons.threatColor); K.warm();
-  const knots = [], offs = []; let told = 0, hints = 0, hintT = 0, groanT = 0, near = false, freed = false, freeT = 0, fall = null, anger = 0, busyDig = false;
+  const knots = [], offs = []; let told = 0, hints = 0, hintT = 0, near = false, freed = false, freeT = 0, fall = null, anger = 0, busyDig = false;
   // ---- three places in the walls of the room: solid for at least six metres, open in front, and well apart ----
   const spots = (() => {
     const out = [], R = c.r; for (const [gap, thick, face] of [[17, 6.4, .5], [13, 5.6, .35], [9, 5, .1], [5, 4.2, -1]]) for (let k = 0; k < 160 && out.length < 3; k++) {
@@ -29,7 +30,7 @@ export function createSnarl(G, D, c, i, { rnd, threat }) {
       for (let k = 3; k < M; k += 2) { const p = L[k], o = V.subVectors(p, c.pos).setY(0).normalize().clone(); R.pipe([p.clone(), p.clone().addScaledVector(o, .55).add(W.set(0, .25, 0)), p.clone().addScaledVector(o, .95 + rnd() * .6).add(W.set(0, .8 + rnd() * .5, 0))], t => thick * .5 * (1 - t * .95), g, () => 1.02 + k / M * .9, 5, .4, k); } }
     basis(q.n, X, Y); for (let r = 0; r < 7; r++) { const an = r / 7 * 6.283 + rnd() * .5, L = [], o = X.clone().multiplyScalar(Math.cos(an)).addScaledVector(Y, Math.sin(an)), long = 2.4 + rnd() * 2.2; for (let k = 0; k <= 4; k++) { const f = k / 4, p = q.at.clone().addScaledVector(o, .3 + long * f).addScaledVector(q.n, 1.2); const h = w.raycast(p, W.copy(q.n).negate(), 7); if (h >= 0) p.addScaledVector(q.n, -h + (f < 1 ? .28 + .5 * Math.sin(f * 3.1) : -.4)); L.push(p); } R.pipe(L, t => .24 * (1 - t * .8), 3 + g, t => 1 + t * .5, 6, .4, r); }
     const k = { g, at: q.at, n: q.n, pos, depth, hp: HEALTH, health: HEALTH, hpMax: HEALTH, alive: true, open: false, crust: CRUST, face: q.at.clone(), flash: 0, die: 0, dead: 0, spit: 2 + rnd() * 2, seen: false, shy: 0, len, dug: 0, crown: 0, foot, seed: rnd() };
-    k.plug = { pos: k.face, radius: 2.4, alive: true, kind: 'prop', knot: g, hit: (n, p, dir, kind) => dig(k, n, p, kind) }; k.target = { pos, radius: KNOT, alive: false, kind: 'knot', get hp() { return k.hp; }, hpMax: HEALTH, hit: (n, p, dir, kind) => wound(k, n, p, dir) }; G.targets.push(k.plug); knots.push(k);
+    k.plug = { pos: k.face, radius: 2.4, alive: true, kind: 'prop', knot: g, says: DIG_IT, weak: true, hit: (n, p, dir, kind) => dig(k, n, p, kind) }; k.target = { pos, radius: KNOT, alive: false, kind: 'knot', says: TASK, weak: true, get hp() { return k.hp; }, hpMax: HEALTH, hit: (n, p, dir, kind) => wound(k, n, p, dir) }; G.targets.push(k.plug); knots.push(k);
   });
   const body = K.roots(R); body.sap.copy(sap);
   // ---- digging ---- any blast that opens the rock over a knot counts, and any shot at the rotten place wears it away
@@ -41,7 +42,7 @@ export function createSnarl(G, D, c, i, { rnd, threat }) {
   }
   function reveal(k) {
     k.open = true; k.plug.alive = false; un(k.plug); w.carve(k.pos, 3.1, { heat: .35, rough: .2 }); /* blown open from beside or behind: the rock in front of it gives way too, or it would sit unseen behind a skin of stone */ if (!w.clear(W.copy(k.at).addScaledVector(k.n, 5), X.copy(k.pos).addScaledVector(k.n, KNOT + .3), .5)) w.carve(W.copy(k.at).addScaledVector(k.n, -1.2), 2.7, { heat: .35, rough: .2 }); k.target.alive = true; if (!G.targets.includes(k.target)) G.targets.push(k.target); if (!k.crown) k.crown = .01; k.flash = 1; k.spit = 1.4; S.busy = true; G.audio.play('snarl-groan', { pos: k.pos }); G.fx.burst(k.pos, sap, 34, 13); G.fx.flash(k.pos, sap, 260, 24, .5); P.shake(.15); G.enemies.alarm?.(k.pos, 45, .7);
-    if (!(told & 2)) { told |= 2; K.say('A heart-knot', 'Burn it, and its cable dies.', 'info', 3.2); }
+    if (!(told & 2)) { told |= 2; K.say('A heart-knot', 'Shoot it, and its cable dies.', 'info', 3.2); }
   }
   function wound(k, n, p, dir) {
     if (!k.alive) return 'absorb'; k.hp -= n; k.health = k.hp; k.flash = Math.min(1, k.flash + .2 + n / HEALTH); anger = Math.min(1, anger + n / 200); if (rnd() < .5) G.fx.sparks(p || k.pos, dir ? V.copy(dir).negate() : k.n, 5, { color: sap, speed: 12, spread: .7, life: .6 }); if (k.hp > 0) return 'hurt';
@@ -54,11 +55,12 @@ export function createSnarl(G, D, c, i, { rnd, threat }) {
   const S = {
     kind: 'snarl', busy: false, lines: spots.map(q => [q.at.toArray(), q.at.clone().addScaledVector(q.n, 9).toArray()]), // nothing may grow across these
     goal() { const k = nearest(); return k ? goal.copy(k.open ? k.pos : k.face).addScaledVector(k.n, 1.5) : c.pos; },
-    text() { if (c.state === 'waking') return 'Hold until the note settles'; if (c.state === 'singing') return ''; const n = knots.filter(k => k.alive).length, k = fall; return !n ? 'The snarl is coming away' : k?.open ? 'Burn the heart-knot' : `Blast the rock open where the cables dive, ${n} ${n === 1 ? 'knot' : 'knots'} left`; },
-    hit(amount) { if (c.state !== 'asleep' || freed) return; anger = Math.min(1, anger + .1); if (G.time > groanT) { groanT = G.time + 1.6; G.audio.play('snarl-groan', { pos: c.pos, gain: .6, rate: 1.15 }); G.fx.sparks(c.pos, UP, 8, { color: sap, speed: 9, spread: 2, life: .6 }); } if (G.time > hintT) { hintT = G.time + 14 + 20 * hints++; K.say('The roots drink every note', 'Follow the sap along the cables. What feeds them is under the rock.', 'info', 5); } },
+    text() { if (c.state === 'waking') return 'Hold until the note settles'; if (c.state === 'singing') return ''; const n = knots.filter(k => k.alive).length, k = fall; return !n ? 'The snarl is coming away' : k?.open ? 'Shoot the heart-knot' : `Shoot the rock where the cables dive, ${n} ${n === 1 ? 'knot' : 'knots'} left`; },
+    shot: () => c.state !== 'asleep' ? STAY : knots.some(k => k.alive) ? UNDER : SHUT, instead() { const k = fall?.alive ? fall : knots.find(q => q.alive); return k && c.state === 'asleep' ? k.open ? k.target : k.plug : null; },
+    hit() { if (c.state === 'asleep' && !freed && G.time > hintT) { hintT = G.time + 14 + 20 * hints++; K.say('The roots drink every note', 'Follow the sap along the cables. What feeds them is under the rock.', 'info', 5); } return 'nothing'; },
     update(dt) {
       anger = damp(anger, 0, .9, dt); body.u.uAnger.value = anger; const d = P.pos.distanceTo(c.pos), beat = Math.pow(.5 + .5 * Math.sin(G.time * 4.2), 6);
-      if (!near && d < 52 && c.state === 'asleep') { near = true; hintT = G.time + 9; K.say('The chime is strangled', 'Three knots under the rock feed the roots. Follow the glowing sap and blast them out.', 'info', 6.5); }
+      if (!near && d < 52 && c.state === 'asleep') { near = true; hintT = G.time + 9; K.say('The chime is strangled', 'Three knots under the rock feed the roots. Follow the glowing sap and shoot the rock there.', 'info', 6.5); }
       for (const k of knots) {
         k.flash = damp(k.flash, 0, 5, dt); if (k.crown) { k.crown = Math.min(2, k.crown + dt * 1.6); body.die[3 + k.g] = k.crown; } const dd = k.at.distanceTo(P.pos);
         if (k.dead) { // the cable burns back to the chime, and its roots let go from the foot up

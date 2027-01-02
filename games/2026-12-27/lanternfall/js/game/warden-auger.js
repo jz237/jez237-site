@@ -1,6 +1,7 @@
 // The Auger (hollow III): a drill as long as the chamber is wide. It lives inside the walls, comes through them, and leaves real tunnels behind.
 // Step out of its line; when it overheats and hangs in the open with its grilles blazing, shoot the grilles.
-import { THREE, clamp, damp, lerp, smooth, V3, C3, TAU, UP, TMP, BRASS, IRON, GLASS, FIL, HOT, at, Mesher, lathe, facets, ball, ico, torus, rod, tube, box, gem, sheet, stand, choir, Boss, Spine, frame, hide } from './warden-kit.js';
+import { THREE, clamp, damp, lerp, smooth, V3, C3, TAU, UP, TMP, BRASS, IRON, GLASS, FIL, HOT, at, Mesher, lathe, facets, ball, ico, torus, rod, tube, box, gem, sheet, stand, choir, Boss, Spine, frame, hide, say } from './warden-kit.js';
+const BREATH = say('shut', 'When it hangs still');
 const NS = 15, GAP = 3.85, NECK = 5.2, VENTS = [1, 3, 5, 7, 9, 11], { A, B, C, D, E, F, Q, Q2, M, S, col } = TMP, X = g => g.rotateX(Math.PI / 2);
 const girth = i => i < 9 ? lerp(1, .92, i / 9) : lerp(.92, .42, (i - 9) / (NS - 10)), LEN = NECK + NS * GAP;
 export class Auger extends Boss {
@@ -27,7 +28,11 @@ export class Auger extends Boss {
   place(level) {
     this.won = 0;
     this.G.world.setProtect?.(level.protect); this.exitP = V3(...level.exitGate.pos); this.mode = 'asleep'; this.modeT = 0; this.speed = 0; this.heat = .15; this.open = 0; this.openTo = 0; this.spin = 0; this.spinA = 0; this.carveT = 0; this.passes = 0; this.touchT = 0; this.live = NS; this.next = 2; this.ember = 0; this.lastDir = V3(); this.meshes(false); for (const u of [this.matB, this.matV, this.matJ, this.matH, this.matB2]) { u.uniforms.uGone.value = 0; u.uniforms.uHeat.value = .1; }
-    this.vents = VENTS.map((s, i) => { const p = this.part(8.6, 4.9, { scale: () => this.vent() }); p.seg = s; p.i = i; return p; }); this.heart = this.part(29, 5.2, { scale: () => this.mode === 'stall' ? 1 : .5 }); this.pos.copy(this.C).add(A.set(0, -400, 0)); this.spine.reset(this.pos, this.dir);
+    this.vents = VENTS.map((s, i) => { const p = this.part(8.6, 4.9, { scale: () => this.vent(), wait: BREATH }); p.seg = s; p.i = i; return p; }); this.heart = this.part(29, 5.2, { scale: () => this.mode === 'stall' ? 1 : .5 }); this.pos.copy(this.C).add(A.set(0, -400, 0)); this.spine.reset(this.pos, this.dir);
+  }
+  get ask() {
+    if (this.state !== 'fight') return null; if (this.phase > 2) return this.asks('Shoot the fire behind its jaws', this.hidden ? null : this.heart.pos);
+    return this.mode === 'stall' ? this.asks('Shoot the burning grilles', this.nearest(this.vents)) : this.asks('Wait until it hangs out of breath', this.hidden ? null : this.pos);
   }
   vent() { return this.mode === 'stall' ? 1 : .42; }
   meshes(on) { this.segs.visible = this.grille.visible = this.jaws.visible = this.cutter.visible = this.heartM.visible = on; this.hidden = !on; }

@@ -1,11 +1,13 @@
 // Two more rules of a night. The stroke: every 24 seconds four ticks, and then every machine stands still for three. Lost property: a suitcase in every room, and what is in it is yours until the next one.
 import * as THREE from '../../vendor/three.module.min.js';
-import { clamp, damp, rng } from '../core/noise.js';
+import { clamp, damp, rng } from '../core/noise.js'; import { say, PLAIN } from './signs-say.js';
 import { Batch } from '../world/props-batch.js';
 import { siteKit } from './sites/kit.js';
 import { lanes } from './guests-a.js';
 import { LAMPS, HEAVIES } from './night-deal.js';
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), V = v3(), W = v3(), N = v3(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), Y = v3(0, 1, 0), X = v3(1, 0, 0), S = v3(), GOLD = new THREE.Color(1, .74, .34), PALE = new THREE.Color(1, .92, .74);
+
+const CASE = say('fire', 'Shoot it open', { who: 'task' });
 
 // ---- the stroke ----
 const EVERY = 24, TICKS = 4, STILL = 3, FIRST = EVERY - STILL - TICKS, NONE = .0005; // not quite nothing, so that nobody divides by it
@@ -60,7 +62,7 @@ export function createCases(G) {
     for (const n of level.nodeList.filter(n => ['hub', 'chime', 'well', 'cache'].includes(n.role)).sort((a, b) => toStart(a) - toStart(b))) {
       if (!bag.length) break; const f = floor(n, h); if (!f) continue; const id = bag.splice(Math.floor(h() * bag.length), 1)[0], c = { id, room: n.id, pos: f.p, open: 0, want: 0, jolt: 0, yaw: h() * 6.283, seed: h(), q: new THREE.Quaternion(), given: false };
       c.q.setFromUnitVectors(Y, f.n).multiply(Q.setFromAxisAngle(Y, c.yaw)); c.mid = f.p.clone().addScaledVector(f.n, 1.1); c.a = base.add({ m: new THREE.Matrix4(), x: c.mid.x, y: c.mid.y, z: c.mid.z, rad: 4, i: [0, .5, c.seed, 0], hide: false }); c.b = lid.add({ m: new THREE.Matrix4(), x: c.mid.x, y: c.mid.y, z: c.mid.z, rad: 5, i: [0, .5, c.seed, 0], hide: false });
-      c.t = { pos: c.mid, radius: 2.5, alive: true, kind: 'prop', minor: true, hit: () => { if (c.want) return 'absorb'; c.want = 1; c.jolt = 1; G.audio.play('case-open', { pos: c.mid }); G.audio.play('chime-hit', { pos: c.mid, gain: .4, rate: .8 }); G.fx.dust?.(c.mid, Y, 2, 3); return 'dead'; } }; G.targets.push(c.t); R.list.push(c);
+      c.t = { pos: c.mid, radius: 2.5, alive: true, kind: 'prop', minor: true, byHand: true, says: () => c.want ? PLAIN : CASE, hit: () => { if (c.want) return 'absorb'; c.want = 1; c.jolt = 1; G.audio.play('case-open', { pos: c.mid }); G.audio.play('chime-hit', { pos: c.mid, gain: .4, rate: .8 }); G.fx.dust?.(c.mid, Y, 2, 3); return 'dead'; } }; G.targets.push(c.t); R.list.push(c);
     } if (R.list.length) G.colliders.push(solid);
   };
   function solid(p, r, vel) { for (const c of R.list) { const d = p.distanceToSquared(c.mid), R0 = 1.7 + r; if (d >= R0 * R0 || d < 1e-6) continue; const l = Math.sqrt(d); N.copy(p).sub(c.mid).multiplyScalar(1 / l); p.addScaledVector(N, R0 - l); if (vel) { const v = vel.dot(N); if (v < 0) vel.addScaledVector(N, -v * 1.2); } } }

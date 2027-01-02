@@ -3,6 +3,7 @@
 // While it gives one the machine is `lured`: its shots strike its own kind, three times as hard (a lance 1.6 times), and lean to the nearest. Wardens know your voice and are not fooled.
 import * as THREE from '../../vendor/three.module.min.js';
 import { clamp, damp, lerp, smooth } from '../core/noise.js';
+import { fair } from './signs.js';
 import { build, flat, MIX } from './weapons.js'; // only used inside functions: weapons.js is still loading while this file is read
 import { standIn } from './friend.js';
 import { fools } from './arms-night-voice-lure.js';
@@ -48,7 +49,7 @@ export function create(kit) {
   let on = false, after = 0, there = 0, age = 0, say = 0, voice = .5, loud = 0, cur = 0, loop = null, n = 0, far = 30, tremble = 0, seed = 0; const goal = v3(), was = v3(), threads = Array.from({ length: 12 }, () => ({ e: null, t: 9 })); let threadI = 0;
   // What they believe is the ship. Whatever would have hurt it there strikes one of theirs instead: the first one near a lance's way, or whoever is close to it
   const ghost = standIn({ radius: 1.7, hurt(amount, from) {
-    if (!(amount > 0) || !from?.isVector3) return; A.subVectors(ghost.pos, from); const L = A.length() || 1; A.divideScalar(L); let best = null, bd = 1e9; for (const t of G.targets) { if (!foe(t) || t.boss || t.pos === from) continue; C.subVectors(t.pos, from); const b = C.dot(A); if (b < 1 || b > L + 40) continue; const off = Math.sqrt(Math.max(0, C.lengthSq() - b * b)) - t.radius; if (off < LINE && b < bd) { bd = b; best = t; } }
+    if (!(amount > 0) || !from?.isVector3) return; A.subVectors(ghost.pos, from); const L = A.length() || 1; A.divideScalar(L); let best = null, bd = 1e9; for (const t of G.targets) { if (!foe(t) || t.boss || t.pos === from || !fair(t)) continue; C.subVectors(t.pos, from); const b = C.dot(A); if (b < 1 || b > L + 40) continue; const off = Math.sqrt(Math.max(0, C.lengthSq() - b * b)) - t.radius; if (off < LINE && b < bd) { bd = b; best = t; } }
     if (!best) return; C.copy(best.pos).addScaledVector(A, -best.radius * .8); strike(best, amount * STRUCK, C, A, 'kin'); spark(GLOW.star, C, EC, 2.6, .18, 1); } });
   // Asked for each machine: near the ship it sees the lantern itself, and after a loud noise from there it looks round
   const ask = e => {

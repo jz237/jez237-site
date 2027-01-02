@@ -2,17 +2,18 @@
 // It runs the tunnels, laughs, leaves mines and false selves behind, and tires. Break its three shells and the voice comes free.
 import * as THREE from '../../../vendor/three.module.min.js';
 import { clamp, damp, lerp } from '../../core/noise.js';
-import { Rig, Road, Bells, artOf, empty, paint, drawVoice, v3, UP, WHITE, WAY } from './kit2.js';
+import { Rig, Road, Bells, artOf, empty, paint, drawVoice, v3, UP, WHITE, WAY } from './kit2.js'; import { none, FIRE, SHUT as WAIT, STAY } from './say.js';
 const A = v3(), B = v3(), C = v3(), X = v3(), Y = v3(), Z = v3(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), E = new THREE.Euler(), M4 = new THREE.Matrix4(), O = v3();
+const CATCH = none('Catch the thief'), TOUCH = none('Touch its voice'), BRING = none('Bring its voice');
 const SHELL = 74, SHUT = .4, DASH = 56, SIZE = 1.25, RUN = 43, TIRED = 15, WIND = 7.5, PANT = 4.6; // hits in a shell, share of a hit that counts while the shells are shut, metres a second in fright, fresh and spent, seconds of breath, seconds to get it back
 
 export function createThief(G, D, c, i, { level, rnd, threat }) {
   const W = G.world, P = G.player, art = artOf(G), { a: col } = paint(G, i), hp0 = Math.round(SHELL * (1 + .14 * threat)), ways = id => level.nodes[id].links.filter(WAY), other = (e, id) => e.a === id ? e.b : e.a;
-  const T = { pos: v3(), vel: v3(), f: v3(0, 0, 1), up: v3(0, 1, 0), radius: 2.3, alive: true, kind: 'thief', name: 'Voice thief', hp: hp0, hpMax: hp0 }, bells = new Bells(G), rig = Rig.take(G, 'thief'), voice = Rig.take(G, 'voice'), V = { pos: v3(), vel: v3() };
+  const T = { pos: v3(), vel: v3(), f: v3(0, 0, 1), up: v3(0, 1, 0), radius: 2.3, alive: true, kind: 'thief', name: 'Voice thief', hp: hp0, hpMax: hp0, says: () => safe > 0 ? WAIT : FIRE, /* spent, it takes the whole of a shot; and whoever asks after the last shell hears that it broke */ get weak() { return rest > 0 || stun > 0 || sat || !T.alive; } }, bells = new Bells(G), rig = Rig.take(G, 'thief'), voice = Rig.take(G, 'voice'), V = { pos: v3(), vel: v3() };
   let mode = 'lurk', t = 0, shells = 3, breath = WIND, rest = 0, stun = 0, safe = 0, flash = 0, road = null, s = 0, at = c.node, prev = null, chase = 0, taunt = 3, mineT = 3, open = .25, flap = 0, trail = null, hum = null, gone = false, seen = false, voiceT = 0, held = false, homeRoad = null, hs = 0, hurtS = 0, ghosts = [], off = null, dodge = v3(), dodgeT = 0, called = false, sat = false, dash = 0, stuckT = 0, wokeT = 0, refuse = 0, bank = 0, lastF = v3(0, 0, 1);
   { const p = W.freeSpot(c.pos, Math.min(c.r * .7, 20), 4, rnd); T.pos.copy(p.distanceTo(c.pos) > 7 ? p : c.pos.clone().add(v3(0, -1, 11))); W.collide(T.pos, 2.4); T.f.subVectors(c.pos, T.pos).normalize(); }
   empty(G, i, true); T.hit = (n, p, d, kind) => {
-    if (!T.alive) return 'dead'; if (mode === 'lurk') bolt(); if (safe > 0) { flash = Math.max(flash, .12); return 'armor'; } flash = Math.max(flash, .55); T.hp -= n * (rest > 0 || stun > 0 || mode === 'lurk' ? 1 : SHUT); if (hurtS <= 0) { hurtS = .22; G.audio.play('thief-hurt', { pos: T.pos, gain: .7, rate: .95 + .12 * (3 - shells) }); } if (T.hp <= 0) { crack(d); return shells ? 'armor' : 'dead'; } return 'hurt';
+    if (!T.alive) return 'dead'; if (mode === 'lurk') bolt(); if (safe > 0) { flash = Math.max(flash, .12); return 'armor'; } flash = Math.max(flash, .55); T.hp -= n * (rest > 0 || stun > 0 || mode === 'lurk' ? 1 : SHUT); if (hurtS <= 0) { hurtS = .22; G.audio.play('thief-hurt', { pos: T.pos, gain: .7, rate: .95 + .12 * (3 - shells) }); } if (T.hp <= 0) { crack(d); return shells ? 'worked' : 'dead'; } return 'hurt';
   }; T.push = v => T.vel.addScaledVector(v, .35); G.targets.push(T);
 
   // Which way now? Away from the ship, not straight back, and not into a dead end if there is a choice
@@ -20,7 +21,7 @@ export function createThief(G, D, c, i, { level, rnd, threat }) {
     const L = ways(at), here = level.nodes[at]; let best = null, bs = -1e9; A.subVectors(P.pos, T.pos).normalize(); for (const e of L) { const id = other(e, at), n = level.nodes[id]; if (n.role === 'start' || n.role === 'warden') continue; B.set(...n.pos).sub(T.pos).normalize(); const p = e.a === at ? e.pts[Math.min(1, e.pts.length - 1)] : e.pts[Math.max(0, e.pts.length - 2)]; C.set(...p).sub(T.pos).normalize(); let v = -A.dot(C) * 1.6 - A.dot(B) * .5 + rnd() * .7 - (id === prev ? 1.1 : 0) - (ways(id).length < 2 ? .9 : 0) - (e.crawl ? .5 : 0); if (v > bs) { bs = v; best = id; } }
     if (best === null) best = L.length ? other(L[0], at) : at; prev = at; at = best; const n = level.nodes[at], to = W.freeSpot(A.set(...n.pos), n.r * .35, 4, rnd); road = new Road(G, T.pos, best === prev ? c.pos : to); s = 3;
   }
-  function bolt() { if (mode === 'run') return; mode = 'run'; breath = WIND; rest = 0; if (!road || s > road.len - 6) choose(); laugh(); G.fx.burst(T.pos, col, 16, 18); if (!seen) { seen = true; G.events.emit('toast', { text: 'The voice has been stolen', sub: 'Run the thief down. It tires. Break its three shells.', tone: 'warn', time: 6 }); } }
+  function bolt() { if (mode === 'run') return; mode = 'run'; breath = WIND; rest = 0; if (!road || s > road.len - 6) choose(); laugh(); G.fx.burst(T.pos, col, 16, 18); if (!seen) { seen = true; G.events.emit('toast', { text: 'The voice has been stolen', sub: 'Chase the thief and shoot it. It tires. Break its three shells.', tone: 'warn', time: 6 }); } }
   const laugh = (gain = .9) => { G.audio.play('thief-laugh', { pos: T.pos, gain, rate: .94 + rnd() * .14 }); taunt = 6 + rnd() * 5; };
   function crack(d) {
     shells--; flash = 1.6; safe = 2.6; stun = .8; dash = 3; T.hp = hp0; breath = WIND * .9; rest = 0; G.audio.play('thief-break', { pos: T.pos, rate: 1 + .09 * (2 - shells) }); G.audio.play('shatter', { pos: T.pos, gain: .5 }); G.fx.shards(T.pos, 26, [1, .92, .78], 17); G.fx.burst(T.pos, col, 30, 22, { life: 1 }); G.fx.flash(T.pos, col, 700, 40, .35); G.gfx.shock(T.pos, 22, .05, .5); G.weapons.bloom?.(T.pos, col, 9, .5, 1.8); D.addScore(300 * (3 - shells), T.pos, shells ? 'Shell' : 'Voice freed'); if (d) T.vel.addScaledVector(d, 16);
@@ -76,9 +77,10 @@ export function createThief(G, D, c, i, { level, rnd, threat }) {
   const site = {
     kind: 'thief', get busy() { return mode === 'run' || mode === 'voice'; },
     goal() { return mode === 'home' ? c.pos : mode === 'voice' ? held ? c.pos : V.pos : T.pos; },
-    text: () => mode === 'home' ? 'Hold until the note settles' : mode === 'voice' ? held ? 'Lead the voice home to its chime' : homeRoad ? 'The voice is finding its own way home' : 'Gather up the voice' : mode === 'run' ? sat ? 'It has sat down. Break its shells' : rest > 0 ? 'It is out of breath. Strike now' : `Catch the voice thief. ${['', 'One shell', 'Two shells', 'Three shells'][shells]} left` : 'Find who took the voice of this chime',
-    // Striking the dark chime: a dull sound, and a word about why
-    hit() { if (mode === 'lurk' || mode === 'run') if (refuse <= 0) { refuse = 14; G.events.emit('toast', { text: 'It has no voice to answer with', sub: 'Follow the glow. The thief is carrying it.', tone: 'info' }); } if (mode === 'lurk' && T.pos.distanceTo(c.pos) < 45) bolt(); },
+    text: () => mode === 'home' ? 'Hold until the note settles' : mode === 'voice' ? held ? 'Lead the voice home to its chime' : homeRoad ? 'The voice is finding its own way home' : 'Gather up the voice' : mode === 'run' ? sat ? 'Shoot the thief, it has sat down' : rest > 0 ? 'Shoot the thief now, it is out of breath' : 'Chase the thief. Shoot it when it stops' : 'Find who took the voice of this chime',
+    // A shot at the dark chime: a dull sound, and a word about why
+    shot: () => c.state !== 'asleep' ? STAY : mode === 'voice' ? held ? BRING : homeRoad ? WAIT : TOUCH : CATCH, instead: () => c.state !== 'asleep' || held || homeRoad ? null : mode === 'voice' ? V.pos : T,
+    hit() { if (mode === 'lurk' || mode === 'run') if (refuse <= 0) { refuse = 14; G.events.emit('toast', { text: 'It has no voice to answer with', sub: 'Follow the glow. The thief is carrying it.', tone: 'info' }); } if (mode === 'lurk' && T.pos.distanceTo(c.pos) < 45) bolt(); return 'nothing'; },
     update(dt) {
       t += dt; refuse -= dt; hurtS -= dt; safe = Math.max(0, safe - dt); flash *= Math.exp(-6 * dt); bells.update(dt);
       if (T.alive) {

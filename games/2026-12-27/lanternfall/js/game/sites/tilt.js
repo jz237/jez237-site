@@ -3,8 +3,9 @@
 // Nobody has to: after a while the tray leans by itself, brakes the marble, and the cups draw it in. With nobody touching anything it is done in about a minute.
 import * as THREE from '../../../vendor/three.module.min.js';
 import { clamp, damp, lerp, smooth } from '../../core/noise.js';
-import { siteKit, GOLD, UP } from './kit.js'; import { freeStand, paint, segDist } from './kit2.js'; import { trayGeometry, trayWood, marbles } from './tilt-shapes.js';
+import { siteKit, GOLD, UP } from './kit.js'; import { freeStand, paint, segDist } from './kit2.js'; import { trayGeometry, trayWood, marbles } from './tilt-shapes.js'; import { none, task, SHUT, STAY, PLAIN } from './say.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), A = V(), B = V(), W = V(), Q = new THREE.Quaternion(), Q1 = new THREE.Quaternion(), M = new THREE.Matrix4(), DOWN = V(0, -1, 0), TAU = Math.PI * 2, { sin, cos, hypot, min, max, abs } = Math;
+const TRAY = none('Tilt the small tray'), PAD = task('Tips the tray');
 const LEAN = 13 * Math.PI / 180, PULL = 3.4, DRAG = .30, BACK = 1.4, FOLLOW = 4, HOLD = 1.6, IN = 2.6, CALM = 7.5, LATE = 11.5, ALIKE = 12, SMALL = 2, THIRD = [0, 4, 7], DIR = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 export function createTilt(G, D, c, i, { level, rnd, threat }) {
   const K = siteKit(G), kit = G.weapons.kit, P = G.player, world = G.world, node = level.nodes[c.node], gfx = G.gfx, low = gfx.quality === 'low', hue = paint(G, i); K.warm();
@@ -32,7 +33,7 @@ export function createTilt(G, D, c, i, { level, rnd, threat }) {
   // ---- how it stands ----
   const m = { x: 0, z: 0, vx: 0, vz: 0, y: 0, hide: 0, q: new THREE.Quaternion() }, tilt = { x: 0, z: 0 }, lead = { x: 0, z: 0 }, want = { x: 0, z: 0 }, press = [0, 0, 0, 0], dip = [0, 0, 0, 0], hint = [0, 0, 0, 0]; let t = 0, since = 0, n = 0, done = false, gone = false, met = false, roll = null, busy = 0, finale = -1, nudge = 0, rimT = 0, k3 = 0, gave = false, clock = 0, slowK = 0; { const a = turn + TAU / 6; m.x = cos(a) * R * .3; m.z = sin(a) * R * .3; }
   const colA = new THREE.Color().copy(hue.a), glassCol = new THREE.Color(.10, .28, .85); if (hypot(colA.r - glassCol.r, colA.g - glassCol.g, colA.b - glassCol.b) < .5) glassCol.setRGB(.85, .16, .10); const beads = [hue.a, new THREE.Color(1, .72, .30), hue.b].map(q => new THREE.Color().copy(q));
-  const pads = DIR.map(([x, z], k) => { const o = { pos: V(S.x + x * 2.98, S.y + .2, S.z + z * 2.98), radius: 1.1, alive: true, kind: 'prop', prop: true, hp: 1, hpMax: 1, hit() { if (done) return 'absorb'; push(k); return 'hurt'; } }; G.targets.push(o); return o; });
+  const pads = DIR.map(([x, z], k) => { const o = { pos: V(S.x + x * 2.98, S.y + .2, S.z + z * 2.98), radius: 1.1, alive: true, kind: 'prop', prop: true, byHand: true, says: () => done || finale >= 0 ? PLAIN : PAD, get weak() { return good() === k; }, hit() { if (done || finale >= 0) return 'absorb'; push(k); return 'worked'; } }; G.targets.push(o); return o; });
   function push(k) { if (press[k] < HOLD - .25) { G.audio.play('tilt-tray', { pos: S, gain: .7, rate: 1.5 + .06 * k }); G.fx.sparks(pads[k].pos, UP, 5, { color: GOLD, speed: 5, life: .35, size: .03 }); } for (let j = 0; j < 4; j++) press[j] = j === k ? HOLD : (j + 2) % 4 === k ? 0 : press[j]; met = true; busy = 6; }
   // where a place on the tray is in the world
   const lay = (o, x, y, z, q, p) => o.set(x, y, z).applyQuaternion(q).add(p), leanOf = (x, z, q) => { const a = hypot(x, z); return a < 1e-5 ? q.identity() : q.setFromAxisAngle(W.set(z / a, 0, -x / a), a * LEAN); }, qg = new THREE.Quaternion(), qs = new THREE.Quaternion();
@@ -82,11 +83,11 @@ export function createTilt(G, D, c, i, { level, rnd, threat }) {
   const goalP = V();
   const site = {
     kind: 'tilt', busy: false, progress: 0, seen, get helping() { return slowK; }, get cups() { return n; }, marble: m, small: S, great: O0, wide: R, cut, pads, open: () => cups.filter(q => !q.done), armed,
-    goal: () => S, text: () => 'Tip the small tray', hit() { met = true; },
+    goal: () => S, text: () => 'Shoot or push the glowing pads', shot: () => c.state !== 'asleep' ? STAY : finale >= 0 ? SHUT : TRAY, instead: () => c.state === 'asleep' && finale < 0 ? S : null, hit() { met = true; return 'nothing'; },
     update(dt) {
       if (dt <= 0 || gone) return; const d = P.pos.distanceTo(c.pos), here = P.alive && (d < c.r + 12 || P.pos.distanceTo(S) < 30); if (here && t === 0) { // something is already sitting on its edge: it goes down there, and the small one with it
         nudge = 2.4; const a = turn + .4; nudgeTo.x = cos(a); nudgeTo.z = sin(a); G.audio.play('tilt-tray', { pos: O0, gain: 1 }); if (level.spec.id === 'table') { lay(A, cos(a) * R * .9, 2.6, sin(a) * R * .9, qg, O0); if (world.sd(A.x, A.y, A.z) > 1.4) G.enemies.spawn('burr', A.clone(), { awake: true }); } }
-      if (here) { t += dt; if (m.hide <= 0 && finale < 0) since += dt; if (t > .8 && !site.said) { site.said = true; K.say('Tip the small tray', 'Roll the marble into the three cups.', 'info', 6.5); } } busy = max(0, busy - dt); site.busy = here && busy > 0; if (site.busy) G.peace?.claim?.(site, 2); else G.peace?.release?.(site);
+      if (here) { t += dt; if (m.hide <= 0 && finale < 0) since += dt; if (t > .8 && !site.said) { site.said = true; K.say('Tip the small tray', 'Shoot its glowing pads or hover over them, and roll the marble into the three cups.', 'info', 6.5); } } busy = max(0, busy - dt); site.busy = here && busy > 0; if (site.busy) G.peace?.claim?.(site, 2); else G.peace?.release?.(site);
       const N = min(5, Math.ceil(dt / .017)); for (let q = 0; q < N; q++) step(dt / N); if (m.hide > 0) { m.hide -= dt; if (m.hide <= 0) { for (const q of cups) q.x0 = q.z0 = undefined; if (n < 3) { m.x = m.z = 0; } } } crush(); site.progress = n / 3; c.charge = n / 3 * .9; G.props.setChime?.(i, { charge: c.charge, state: 'asleep' });
       if (finale >= 0) { finale += dt; k3 = damp(k3, 1, 3, dt); if (finale > 1.5 && !done) { draw(dt); sing(); return; } } draw(dt);
     },

@@ -1,7 +1,8 @@
-// Echo: the chime will not be struck awake, it wants to be answered. It sings a phrase on glass bells hung round it; shoot the bells in the same order. Three notes, then four, then five.
+// Echo: the chime will not be shot awake, it wants to be answered. It sings a phrase on glass bells hung round it; shoot the bells in the same order. Three notes, then four, then five.
 import * as THREE from '../../../vendor/three.module.min.js';
 import { clamp, damp, lerp, smooth } from '../../core/noise.js';
-import { siteKit, GOLD, WHITE, UP } from './kit.js';
+import { siteKit, GOLD, WHITE, UP } from './kit.js'; import { say, none, shut, task, SHUT, STAY, PLAIN } from './say.js';
+const LISTEN = shut('Listen'), ORDER = task('Shoot in that order'), NEXT = task('Shoot this one'), LIT = say('spare', 'The lit one first'), ONE = none('Use single shots'), HEAR = none('Listen first'), BELLS = none('Shoot the bells first');
 const V = new THREE.Vector3(), W = new THREE.Vector3(), N = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler(), C = new THREE.Color(), BAD = new THREE.Color(1, .16, .08);
 // A low, slow scale with no wrong neighbours: big bells are low, small ones high, and they hang in that order from left to right
 const SCALE = [-9, -7, -4, -2, 0, 3], HUES = [[1, .20, .12], [1, .60, .16], [.66, .95, .30], [.18, .90, .74], [.28, .52, 1], [.84, .40, 1]], SIZES = [2.05, 1.8, 1.55, 1.35, 1.15, 1], STAGES = [3, 4, 5], BLIND = /^(nova|singularity|dawn|comet|song|explode|vesper|kindle|seedstone|secondwind)/;
@@ -16,7 +17,7 @@ export function createEcho(G, D, c, i, { rnd, threat }) {
   for (let b = 0; b < count; b++) {
     const pos = spots[b];
     const color = new THREE.Color(...HUES[b]), B = { b, pos, mid: new THREE.Vector3(), size: SIZES[b] * (count === 5 ? 1.05 : 1), color, note: Math.pow(2, SCALE[b] / 12), lit: 0, rung: 9, wrong: 0, hint: 0, sw: new THREE.Vector3(), sv: new THREE.Vector3(), pk: -1, back: false, hung: 0, seed: rnd() };
-    B.mid.copy(pos).y -= .85 * B.size; B.target = { pos: B.mid, radius: 1.05 * B.size + .55, alive: true, kind: 'prop', bell: b, hit: (n, p, dir, kind) => struck(B, dir, kind), push: v => B.sv.addScaledVector(v, .03) }; bells.push(B); G.targets.push(B.target);
+    B.mid.copy(pos).y -= .85 * B.size; B.target = { pos: B.mid, radius: 1.05 * B.size + .55, alive: true, kind: 'prop', bell: b, byHand: true, says: q => bellSays(B, q), get weak() { return misses >= 2 && state === 'hear' && seq[k] === b; }, hit: (n, p, dir, kind) => struck(B, dir, kind), push: v => B.sv.addScaledVector(v, .03) }; bells.push(B); G.targets.push(B.target);
   }
   // A clear place near where a bell ought to hang
   function hang(b, front, side, from) {
@@ -25,31 +26,37 @@ export function createEcho(G, D, c, i, { rnd, threat }) {
     return pos;
   }
   // hush: nobody near. sing: the chime plays. hear: your turn. sour: a wrong note dies away. sweet: a phrase is finished
-  let state = 'hush', t = 0, stage = 0, k = 0, playT = 0, at = 0, hits = [], last = null, lastT = -9, fails = 0, misses = 0, told = 0, gone = false, show = 0, quiet = 0, freeT = 1;
+  let state = 'hush', t = 0, stage = 0, k = 0, playT = 0, at = 0, hits = [], last = null, lastT = -9, fails = 0, misses = 0, told = 0, gone = false, show = 0, quiet = 0, freeT = 1, spared = false;
   // The tune grows by a note or two each time, and never sounds the same bell twice running (one long burst must not count as two notes)
   const compose = () => { while (seq.length < STAGES[stage]) { let b = Math.floor(rnd() * count); if (seq.length && b === seq[seq.length - 1]) b = (b + 1 + Math.floor(rnd() * (count - 1))) % count; if (seq.length > 1 && b === seq[seq.length - 2] && rnd() < .7) b = (b + 1) % count === seq[seq.length - 1] ? (b + 2) % count : (b + 1) % count; seq.push(b); } };
   compose();
   function ring(B, loud, back) { B.lit = Math.max(B.lit, loud); B.rung = 0; B.pk = 0; B.back = back; B.sv.addScaledVector(V.set(rnd() - .5, 0, rnd() - .5), 1.6); G.audio.play('echo-right', { pos: B.mid, rate: B.note, gain: .75 + .35 * loud }); G.fx.ring(B.mid, V.subVectors(G.gfx.camera.position, B.mid).normalize(), B.color, 3 + B.size * 2.2, .55); G.fx.burst(B.mid, B.color, 10, 6, { radius: B.size * .5 }); }
   const again = (s = 'sing', wait = .7) => { state = s; t = -wait; at = 0; k = 0; last = null; };
   // Weapons that touch several things at once would play a chord, so only the bell nearest the sight line speaks
-  function struck(B, dir, kind) { if (dir) B.sv.addScaledVector(dir, 2.2 / B.size); if (gone || c.state !== 'asleep') return 'absorb'; if (BLIND.test(kind || '')) return 'absorb'; if (hits.length < 12) hits.push(B); return 'hurt'; }
+  function struck(B, dir, kind) { if (dir) B.sv.addScaledVector(dir, 2.2 / B.size); if (gone || c.state !== 'asleep') return 'absorb'; if (BLIND.test(kind || '')) return 'nothing'; if (state === 'hear' && B.b !== seq[k] && G.weapons.aimTarget && G.weapons.aimTarget === bells[seq[k]]?.target) B = bells[seq[k]]; /* the sights rest on the right one: the other barrel has only brushed its neighbour */ if (state === 'hear' && last && B !== last && B.b !== seq[k] && G.weapons.aimTarget === last.target) return 'absorb'; /* or on the one that has just rung: this was the end of the same burst */ if (hits.length < 12) hits.push(B); if (state !== 'hear' || deaf(B)) return 'absorb'; let b = B, a = 9; for (const o of hits) { const q = off(o); if (q < a) { a = q; b = o; } } return b.b === seq[k] ? 'worked' : 'wrong'; }
+  const off = B => K.aim(B.mid) - Math.atan(B.size / Math.max(3, B.mid.distanceTo(P.pos))), deaf = B => B === last || last && G.time - lastT < .12; // it still rings from the last shot, and makes no second note of it
+  function bellSays(B, q) { return gone || c.state !== 'asleep' ? PLAIN : BLIND.test(q.kind) ? ONE : state !== 'hear' ? LISTEN : deaf(B) ? PLAIN : misses < 2 ? ORDER : B.b === seq[k] ? NEXT : LIT; } // which one is next is told once it is lit
   function answer(B) {
     const same = B === last; if (same && G.time - lastT < .6) { lastT = G.time; return; } if (last && !same && G.time - lastT < .12) return; lastT = G.time;
     if (state === 'hush') { again('sing', .5); return; } if (state !== 'hear') { if (!same) { B.lit = Math.max(B.lit, .25); last = B; } return; }
-    if (B.b === seq[k]) { last = B; k++; t = 0; ring(B, 1, true); G.weapons.pop?.(B.mid, B.color, 3 + B.size, 1); c.charge = (stage + k / seq.length) / 3; D.addScore(40, B.mid, undefined, 'note'); if (k >= seq.length) { state = 'sweet'; t = 0; misses = 0; stage++; } return; }
+    if (B.b === seq[k]) { last = B; k++; t = 0; ring(B, 1, true); G.weapons.pop?.(B.mid, B.color, 3 + B.size, 1); c.charge = (stage + k / seq.length) / 3; D.addScore(40, B.mid, undefined, 'note'); if (k >= seq.length) { state = 'sweet'; t = 0; misses = 0; spared = false; stage++; } return; }
     if (same) return; // still ringing from the last shot
-    // A wrong note comes straight back at you
+    // The first wrong note of a phrase costs nothing: the bell shakes its head, and the song waits where it was. A perfect ear has none of them
+    if (!spared) { spared = true; last = B; misses++; fails++; t = 0; B.wrong = .7; B.lit = .35; G.audio.play('echo-right', { pos: B.mid, rate: B.note * .94, gain: .4 }); if (misses === 2) lit(); return; }
+    // The next one comes straight back at you
     last = B; misses++; fails++; B.wrong = 1; B.lit = .6; G.audio.play('echo-wrong', { pos: B.mid }); G.audio.play('echo-right', { pos: B.mid, rate: B.note * .94, gain: .5 }); V.copy(P.pos).addScaledVector(P.fwd, 1.5); V.y -= .6; G.fx.arc(B.mid, V, BAD, .16, .35); G.fx.sparks(B.mid, UP, 18, { color: BAD, speed: 12, spread: 1.6, life: .6 }); P.light = Math.max(0, P.light - 10); P.shake(.22); G.gfx.shock(B.mid, 14, .03, .4); again('sour', 0);
-    if (misses === 2) K.say('Listen again', 'The next bell will light up for you.', 'info', 3.5);
+    if (misses === 2) lit();
   }
+  const lit = () => K.say('Listen again', 'The next bell will light up for you.', 'info', 3.5);
   const S = {
     kind: 'echo', busy: false, lines: spots.map(p => [stand.toArray(), p.toArray()]), // nothing may grow across these
     goal: () => state === 'hush' ? c.pos : stand,
-    text() { if (c.state === 'waking') return 'Hold until the note settles'; const n = seq.length; return state === 'hush' ? 'Go to the chime with the glass bells' : state === 'hear' ? `Shoot the bells in the same order, ${k} of ${n}` : state === 'sweet' ? 'It likes that' : `Listen, ${n} notes`; },
-    hit() { if (c.state !== 'asleep') return; if (state === 'hush') again('sing', .4); else if (state === 'hear' && t > .8) again('sing', .3); }, // striking the chime asks to hear it again
+    text() { if (c.state === 'waking') return 'Hold until the note settles'; const n = seq.length; return state === 'hush' ? 'Go to the chime with the glass bells' : state === 'hear' ? `Shoot the bells in that order, ${k} of ${n}` : state === 'sweet' ? 'It likes that' : `Listen, ${n} notes`; },
+    shot: () => c.state !== 'asleep' ? STAY : gone ? SHUT : state === 'hear' ? BELLS : HEAR, instead: () => state === 'hear' && misses >= 2 ? bells[seq[k]]?.target || null : null, lead: () => spots[count >> 1], // which bell comes next is not given away before the second mistake
+    hit() { if (c.state === 'asleep' && state === 'hush') again('sing', .4); return 'nothing'; }, // in your turn a stray shot at the chime behind the bells is not heard
     update(dt) {
       t += dt; const d = P.pos.distanceTo(c.pos); show = damp(show, d < 150 ? 1 : 0, 2, dt);
-      if (hits.length) { let b = null, a = 9; for (const B of hits) { const q = K.aim(B.mid) - Math.atan(B.size / Math.max(3, B.mid.distanceTo(P.pos))); if (q < a) { a = q; b = B; } } hits.length = 0; if (b) answer(b); }
+      if (hits.length) { let b = null, a = 9; for (const B of hits) { const q = off(B); if (q < a) { a = q; b = B; } } hits.length = 0; if (b) answer(b); }
       // Rock that grows over a bell melts off it again: a tune with a buried note could never be answered
       if ((freeT -= dt) <= 0 && d < 80 && !gone) { freeT = 1.1; for (const B of bells) if (G.world.sd(B.mid.x, B.mid.y, B.mid.z) < .8 + B.size * .6) G.world.carve(B.mid, 3 + B.size, { heat: .5 }); if (G.world.sd(stand.x, stand.y, stand.z) < 1.8) G.world.carve(stand, 4.5, { heat: .4 }); }
       if (c.state === 'asleep') {

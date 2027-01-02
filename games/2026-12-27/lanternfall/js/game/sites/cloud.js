@@ -7,7 +7,8 @@ import { clamp, damp, lerp, smooth } from '../../core/noise.js';
 import { siteKit, GOLD } from './kit.js';
 import { bellSun } from './mended-sun.js';
 import { edgeLine, cord } from './cloud-line.js';
-import { cloudBody } from './cloud-body.js';
+import { cloudBody } from './cloud-body.js'; import { none, STAY } from './say.js';
+const PULL = none('Pull the cloud away'), SUNLIGHT = none('Let the sun in');
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), LOOP = [-14, 38, -238], HOME = [-30, 33, -182], ROPE = 60, REACH = 6, PART = .7, HOLD = 3, HELP = [40, 80], PUSH = [2, 5], SUN = new THREE.Color(1, .74, .36), RAD = Math.PI / 180, UP = v3(0, 1, 0);
 export function createCloud(G, D, c, i) {
   const K = siteKit(G), P = G.player, sun = bellSun(G, c), line = edgeLine(G), rope = cord(G), heap = cloudBody(G), kk = G.weapons.kit, A = v3(), B = v3(), T = v3(), S = v3(), plan = { goal: null, look: null, target: null, hold: false }; K.warm();
@@ -65,7 +66,7 @@ export function createCloud(G, D, c, i) {
       if (warm > .2 && st !== 'tow') return c.pos; if (st !== 'tow') return goal.copy(loop).setY(loop.y - (st === 'tied' ? 2 : 3)); // a good way to pull it: a rope's length before the cloud, always
       return lead(goal);
     },
-    text() { return st === 'tow' ? 'Now pull the cloud away from the bell' : warm > .2 ? 'Let the sun lie on the bell' : 'Take the cloud by its thread and pull it off the bell'; }, hit() { return 'absorb'; },
+    text() { return st === 'tow' ? 'Now pull the cloud away from the bell' : warm > .2 ? 'Let the sun lie on the bell' : 'Take the cloud by its thread and pull it off the bell'; }, shot: () => c.state !== 'asleep' ? STAY : warm > .2 && st !== 'tow' ? SUNLIGHT : PULL, instead: () => c.state !== 'asleep' || sung || st === 'tow' || warm > .2 ? null : loop, hit() { return 'nothing'; },
     bot() { plan.goal = site.goal(); plan.look = st === 'tow' ? plan.goal : loop; plan.hold = st !== 'tow'; return plan; },
     update(dt) {
       if (dt <= 0) return; const d = P.pos.distanceTo(c.pos), here = d < 120 || st === 'tow'; near = damp(near, here ? 1 : 0, 2.5, dt); if (near < .02) near = 0; tried ||= took > 0 || P.pos.distanceTo(loop) < 18; if (here) time += dt * (tried ? 1 : .6); if (here && !took && G.open.skyAt(P.pos) > .5) G.words?.say?.('cloud', { while: () => !took && P.pos.distanceTo(c.pos) < 120 && G.open.skyAt(P.pos) > .5 });

@@ -2,6 +2,7 @@
 // COUPLET: a bead on one, a bead on another, and a cord that shares every blow. The PARASOL has a file of its own (arms-far-parasol.js).
 import * as THREE from '../../vendor/three.module.min.js';
 import { clamp, damp, lerp, smooth } from '../core/noise.js';
+import { fair, spare } from './signs.js';
 import { build, flat, MIX } from './weapons.js'; // only used inside functions: weapons.js is still loading while this file is read
 import { createParasol, parasolRelic, parasolDef } from './arms-far-parasol.js';
 const TAU = Math.PI * 2, H = Math.PI / 2, rnd = Math.random, v3 = () => new THREE.Vector3(), col = (r, g, b) => new THREE.Color(r, g, b), Y = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0), FWD = new THREE.Vector3(0, 0, -1);
@@ -106,7 +107,7 @@ export function create(kit) {
   function holds(t) {
     A.subVectors(t.pos, mid); if (Math.abs(A.dot(nrm)) > .6 * R0 + t.radius + 1.5) return false; const x = A.dot(axX), y = A.dot(axY), n = nP / 2, m = t.radius * .7 + .6; let c = false, near = 1e9; for (let i = 0, j = n - 1; i < n; j = i++) { const ax = P2[i * 2], ay = P2[i * 2 + 1], bx = P2[j * 2], by = P2[j * 2 + 1]; if ((ay > y) !== (by > y) && x < (bx - ax) * (y - ay) / (by - ay) + ax) c = !c; const dx = bx - ax, dy = by - ay, f = clamp(((x - ax) * dx + (y - ay) * dy) / Math.max(dx * dx + dy * dy, 1e-6)); near = Math.min(near, (x - ax - dx * f) ** 2 + (y - ay - dy * f) ** 2); } return c || near < m * m;
   }
-  const worth = t => t.alive && !t.friend?.P && !t.ghost && !(DECOR.test(t.kind || '') && t.kind !== 'crystal'), prey = t => worth(t) && !/crystal|mine|chime/.test(t.kind || '');
+  const worth = t => t.alive && !t.friend?.P && !t.ghost && !spare(t) && !(DECOR.test(t.kind || '') && t.kind !== 'crystal'), prey = t => worth(t) && !/crystal|mine|chime/.test(t.kind || '');
   const caught = () => { let n = 0; for (const t of G.targets) if (prey(t) && holds(t)) n++; return n; };
   // Every place where the thread could close now. Somebody inside: a wide reach. Nobody: only where the ship truly crosses it
   function tryClose(reach) {
@@ -162,7 +163,7 @@ export function create(kit) {
   const wasQ = new THREE.Quaternion(), dq = new THREE.Quaternion(); let eye = null, eyeT = 0, ring = 0;
   function swing(dt) {
     dq.copy(P.quat).multiply(Q.copy(wasQ).invert()); wasQ.copy(P.quat); if (dq.w < 0) dq.set(-dq.x, -dq.y, -dq.z, -dq.w); if (dq.w > .9) P.vel.applyQuaternion(dq); // (a jump is no turn)
-    const I = G.input; if (G.demo || I.device !== 'pad' && !I.touch.active) return; const side = P.vel.dot(P.right); if ((eyeT -= dt) <= 0 || eye && !eye.alive) { eyeT = .3; let bs = eye?.alive ? 1.25 : .75; const keep = eye; eye = null; for (const t of G.targets) { if (!prey(t)) continue; A.subVectors(t.pos, P.pos); const d = A.length(); if (d < 6 || d > 48) continue; const an = Math.acos(clamp(A.dot(P.fwd) / d, -1, 1)) + d * .006 - (t === keep ? .5 : 0); if (an < bs && an + (t === keep ? .5 : 0) < 1.3) { bs = an; eye = t; } } if (eye !== keep) ring = 0; }
+    const I = G.input; if (G.demo || I.device !== 'pad' && !I.touch.active) return; const side = P.vel.dot(P.right); if ((eyeT -= dt) <= 0 || eye && !eye.alive) { eyeT = .3; let bs = eye?.alive ? 1.25 : .75; const keep = eye; eye = null; for (const t of G.targets) { if (!prey(t) || !fair(t)) continue; A.subVectors(t.pos, P.pos); const d = A.length(); if (d < 6 || d > 48) continue; const an = Math.acos(clamp(A.dot(P.fwd) / d, -1, 1)) + d * .006 - (t === keep ? .5 : 0); if (an < bs && an + (t === keep ? .5 : 0) < 1.3) { bs = an; eye = t; } } if (eye !== keep) ring = 0; }
     if (!eye || Math.abs(side) < 7) return; A.subVectors(eye.pos, P.pos); const d = A.length(), away = -P.vel.dot(A) / d; if (!ring || d < ring || (G.want?.z ?? 0) < -.35) ring = Math.min(d, 30); else { const f = Math.min(1, dt * 9); P.vel.addScaledVector(A, (Math.max(0, away) * f + Math.min(6, d - ring) * f * .6) / d); } A.applyQuaternion(Q.copy(P.quat).invert()); const err = Math.atan2(-A.x, -A.z), up = Math.atan2(A.y, Math.hypot(A.x, A.z)), k = smooth(7, 16, Math.abs(side)); // no quicker than the circle asks for, and a hand on the glass always wins
     const max = Math.min(2.2, Math.abs(side) / Math.max(d, 8) * 1.4 + .4) * dt * k; P.quat.multiply(Q.setFromAxisAngle(Y, clamp((side / Math.max(d, 8) + err * 4) * dt, -max, max))).multiply(Q.setFromAxisAngle(X, clamp(up * 2 * dt, -max * .5, max * .5))).normalize(); P.axes();
   }
@@ -233,7 +234,7 @@ export function create(kit) {
     strand.run(cp, cu, ck, CN, false, .20, CC, ST.cord, .12 + Math.min(.6, c.pluck * .5) + .5 * c.load / BEAR, c.seed, 0); drawEnd(c.a, k, 0); drawEnd(c.b, k, 1);
   }
   function stepCords(dt) {
-    share(); if (first) { first.t += dt; const e = first.e; if (first.t > WAIT || e.t && !e.t.alive) { spark(GLOW.ring, place(e, A), CC, 2.4, .4, .6); if (first.t > WAIT) snd('string-cut', { pos: A, gain: .35, rate: 1.2 }); first = null; } else { const left = 1 - first.t / WAIT; drawEnd(e, .75 + .25 * Math.sin(first.t * (7 + 10 * (1 - left))), 0); place(e, A); B.copy(P.fwd).negate(); rib.put(RIB.orbit, A, B, .05, CC, .9 * left + .2, 1.1 + .15 * Math.sin(first.t * 5), .2, (gfx.time * .8) % 1); if (G.demo && first.t > .9 && W.currentAlt().id === 'couplet' && kit.def('couplet').ammo > 0 && !beads.length) { let q = null, bd = LONG; for (const t of G.targets) if (tie(t) && t !== e.t) { const d = t.pos.distanceTo(A); if (d < bd && world.clear(P.pos, t.pos, .1)) { bd = d; q = t; } } if (q) { kit.def('couplet').ammo--; fireBead(q.pos); } else first.t = Math.max(first.t, WAIT - 3); } } }
+    share(); if (first) { first.t += dt; const e = first.e; if (first.t > WAIT || e.t && !e.t.alive) { spark(GLOW.ring, place(e, A), CC, 2.4, .4, .6); if (first.t > WAIT) snd('string-cut', { pos: A, gain: .35, rate: 1.2 }); first = null; } else { const left = 1 - first.t / WAIT; drawEnd(e, .75 + .25 * Math.sin(first.t * (7 + 10 * (1 - left))), 0); place(e, A); B.copy(P.fwd).negate(); rib.put(RIB.orbit, A, B, .05, CC, .9 * left + .2, 1.1 + .15 * Math.sin(first.t * 5), .2, (gfx.time * .8) % 1); if (G.demo && first.t > .9 && W.currentAlt().id === 'couplet' && kit.def('couplet').ammo > 0 && !beads.length) { let q = null, bd = LONG; for (const t of G.targets) if (tie(t) && t !== e.t && fair(t)) { const d = t.pos.distanceTo(A); if (d < bd && world.clear(P.pos, t.pos, .1)) { bd = d; q = t; } } if (q) { kit.def('couplet').ammo--; fireBead(q.pos); } else first.t = Math.max(first.t, WAIT - 3); } } }
     for (let i = cords.length - 1; i >= 0; i--) {
       const c = cords[i]; c.t += dt; c.run += dt; c.pluck = damp(c.pluck, 0, 2.6, dt); if (c.out) { if ((c.out += dt) > .4) { cords.splice(i, 1); continue; } drawCord(c); continue; } const da = c.a.t && !c.a.t.alive, db = c.b.t && !c.b.t.alive; if (da || db || c.t > SING || c.load >= BEAR) { part(c); drawCord(c); continue; }
       // a leash, or two who may not part by more than the cord: the lighter one gives way

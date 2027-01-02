@@ -3,7 +3,8 @@ import * as THREE from '../../../vendor/three.module.min.js';
 import { clamp, damp, rng } from '../../core/noise.js';
 import { Mesher, at, box, ball, torus, rod, lathe, sheet } from '../warden-kit.js';
 import { inView } from '../../world/props-batch.js';
-import { shorter } from '../../world/coarse.js';
+import { shorter } from '../../world/coarse.js'; import { say, SHUT } from '../signs-say.js';
+const VANE = say('fire', 'Turns the season', { who: 'task' });
 const TAU = Math.PI * 2, V = new THREE.Vector3(), W = new THREE.Vector3(), N = new THREE.Vector3(), Q = new THREE.Quaternion(), M = new THREE.Matrix4(), ONE = new THREE.Vector3(1, 1, 1), UP = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0);
 // The light of each season, for whoever paints with it
 export const TINT = [[.50, .78, 1], [1, .50, .72], [1, .76, .22], [1, .34, .08]].map(c => new THREE.Color(...c));
@@ -58,10 +59,10 @@ export function createVanes(G) {
   };
   const api = {
     list: L, TINT,
-    // pos: the middle of the ring. dir: level, the way it faces. foot: where the post ends. onHit(vane, point) when it is struck
-    hang({ pos, dir, foot, zone, k = 0, onHit }) {
+    // pos: the middle of the ring. dir: level, the way it faces. foot: where the post ends. onHit(vane, point) when it is shot, and it gives back 'worked' or 'absorb'. rests(vane): would a shot do nothing now? It makes the sign. byHand: a thumb on the glass does not fire at it by itself (ui/touch.js), the pilot chooses
+    hang({ pos, dir, foot, zone, k = 0, onHit, rests }) {
       if (!mesh) build(); if (L.length >= MOST) return null; const o = { pos: pos.clone(), dir: dir.clone().setY(0).normalize(), len: Math.max(.6, Math.abs(foot.y - pos.y) - DROP), sign: foot.y > pos.y ? 1 : -1, zone, k, turn: k, vel: 0, ready: 1, struck: 0, last: -99, m: new THREE.Matrix4(), t: null };
-      N.crossVectors(UP, o.dir).normalize(); o.m.makeBasis(N, UP, o.dir).setPosition(o.pos); o.t = { pos: o.pos, radius: RADIUS + .75, alive: true, kind: 'prop', vane: o, hit: (n, at) => { onHit?.(o, at); return 'armor'; } }; L.push(o); G.targets.push(o.t); if (!solidOn) { solidOn = true; G.colliders.push(solid); } return o;
+      N.crossVectors(UP, o.dir).normalize(); o.m.makeBasis(N, UP, o.dir).setPosition(o.pos); o.t = { pos: o.pos, radius: RADIUS + .75, alive: true, kind: 'prop', vane: o, byHand: true, says: () => (rests ? rests(o) : G.time - o.last < 5) ? SHUT : VANE, hit: (n, at) => { const was = o.last; return onHit?.(o, at) || (o.last !== was ? 'worked' : 'absorb'); } }; L.push(o); G.targets.push(o.t); if (!solidOn) { solidOn = true; G.colliders.push(solid); } return o;
     },
     // Takes the vane to season k; the pointer always goes round with the sun
     point(o, k) { const now = ((Math.round(o.turn) % 4) + 4) % 4; o.turn = Math.round(o.turn) + ((k - now + 4) % 4 || 0); o.k = k; },

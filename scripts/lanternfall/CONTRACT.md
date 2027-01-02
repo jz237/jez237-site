@@ -426,3 +426,74 @@ Nothing new in the world: what is here is how it runs and what is written down o
 - `feats-pilot.js` in front of a script: a pilot whose flights count. `feats-fly.js` flies the four hard ones.
 - `pilot-check.mjs`: the autopilot in every hollow, no server of one's own needed. `dice` (75 flights), `rates` (25: 60, 144 and 20 pictures a second), `paces` (10), or single ones: `node scripts/lanternfall/pilot-check.mjs "level=7&diff=2&dice=3"`. The same dice give the same flight. A table, then `ok` or what failed (not home, over 720 s, put back, too many deaths, any error). `out=DIR` a line for every second of a flight, `look=2 from=60 to=120 out=DIR` pictures of it. A new trouble, twist or warden: `dice level=N` and `rates level=N`.
 - What a pilot sees is in `bot.js`: `eyes` (lines and waves of `warden-kit.js`), `wary` (marks, gongs, lines of the choir), `needed` (hull and light in reach), `round` (while nothing of a warden can be struck it circles; a warden that wants something else then has a `bot()`). A plan with `fine: true` shoots only when the middle of its target is in the sights.
+
+## Signs: should I shoot this? (1.8)
+
+Whole table of things and reasons: DESIGN-1.8.md. New things that can be aimed at MUST say what they are.
+
+### The language
+
+**Shape says what to do. Colour says whose it is. The word says why.** The shape alone is enough to decide, so it also works colour blind, or for somebody who reads nothing.
+
+| sign | looks like | means |
+|---|---|---|
+| **FIRE** | four square corners round the thing, filled dot in the sights | shoot, it counts |
+| **SHUT** | a flat bar above and below, two upright bars in the sights, like a pause key | not now. With side arrows: go round it. Without: wait |
+| **NO USE** | no frame, no crosshair, one level dash | nothing happens if you shoot. The word names what does help |
+| **LEAVE IT** | white crossed ring | a shot costs you something |
+| *(nothing)* | plain crosshair | scenery. Shoot it for fun |
+| **HERE** | one small filled wedge above a piece | this is the piece to shoot |
+
+Colours: ember `#ff8660` it is against you. Gold `#ffd36b` it is your task or a gift. Ice `#bcd9ee` shut. White leave it. Every line has a dark edge, corners also a pale hairline (without it the ember corners sank in the grey copy).
+The round arcs belong to your own ship only. The hull bar (ember, a second pale bar for a ward) is drawn only with FIRE, and only on things that can really fall.
+
+**What a shot answers** (mark, sound, and light in the world, always these three together):
+
+| answer | mark | sound | in the world |
+|---|---|---|---|
+| HURT | white X | `hit` | flash, shards (as now) |
+| BROKEN | gold X and ring | `kill` | as now |
+| WORKED | gold corners snap in | new `struck-true`, bright, two notes | as now |
+| TURNED AWAY | two upright ice bars, .3 s | `armor`, a clank | streak glances off, no flash of the body, no groan |
+| NO USE | the level dash | new `dud`, dull, short | a puff of dust, no light, no ring |
+| WRONG | white crossed ring, .6 s, and the word | new `wrong`, two falling notes | as now |
+| scenery | no mark | only its own sound | as now |
+
+**Words.** At most four. Verbs of the game: SHOOT, TOUCH, FLY, WAIT, CARRY, SET A LAMP. The word "Strike" disappears from every player text and becomes "Shoot" (or "Ring", where a bell is rung by flying into it). Objective lines begin with the verb. "No shots." is added where a shot does harm. A word shows after .35 s of looking, the first three times per kind and state, after that only when a shot was refused.
+
+### `G.signs`
+
+```
+game/signs-say.js   say(s, word, {who, turn}) -> frozen record. FIRE TASK SHUT ROUND NONE SPARE PLAIN
+game/signs.js       createSigns(G), listed in main.js straight before ['weapons', ...]; rows for the machines in game/signs-choir.js, records for the troubles in game/sites/say.js
+  G.signs.of(t, kind, dir)      -> record. Pure, allocates nothing
+  G.signs.body(point)           -> record of the solid thing at a point that is no target
+  G.signs.answer(t, sign, raw)  -> 'hurt' 'broken' 'worked' 'away' 'nothing' 'wrong' 'scenery'
+  G.signs.rank(t, kind, dir)    -> 2 fire, 1 shut, 0 none or plain, -1 leave it
+  G.signs.wants(t, kind, dir)   -> true only for fire
+  G.signs.old(raw)              -> the 1.7 word for callers
+  G.signs.lies                  -> test mode: where sign and answer disagreed
+event 'answer' {ans, pos, target, sign}   at most one per .04 s, the best. The record is used again: copy pos and target if you keep them
+import { want, fair, spare } from signs.js   for whatever picks a target by itself: want(t, kind) open to a shot now, fair(t, kind) open or shut, spare(t) better left alone
+```
+
+Fields a target may carry, all optional:
+- `says`: a record, or a **pure** function `(q) => record`. `q = {face, d, dir, kind, P}`. face 1 looks at you, -1 shows its back. Never build a record inside it: make them once at the top of the file.
+- `weak: true`: wears the wedge while its sign is FIRE.
+- `instead`: a Vector3 or a target. With SHUT, NO USE or LEAVE IT the wedge stands there.
+- `byHand: true`: the thumb that fires by itself on glass leaves it alone (moons, rods, signals, vanes, suitcases). A gold sign, but the pilot's own choice.
+- `turns: true`: `hit()` gives beams and rings 'hurt' so that they go on through it, yet while its sign is SHUT they were turned away (white cloth, a note out of its turn).
+- `cover: true`: it can be shot away, but what counts is behind it (the Tempest's glass). FIRE for the eye, never chosen by darts, arcs or the friend.
+
+`hit()` may also return `'worked'`, `'nothing'`, `'wrong'`. Through `kit.strike` the callers still get the old words (`G.signs.old`). A weapon with a mark of its own on the thing asks `kit.refused(p, n, dir)` first: it draws the glancing streak or the puff of dust and returns true if the shot was turned away, no use or wrong. The sounds `struck-true`, `dud` and `wrong` are played by `G.signs` alone.
+
+**Troubles** give `shot(q) => record` for their chime, `instead()` for the place or target where the work is, sometimes `lead()` (where the sparks run when a muffled chime is shot), and `hit()` answers `worked`, `nothing` or `wrong`. The director sets `muteTo` and `calls` on the chime's body five times a second: muffled, or asking for a shot.
+**Colliders** (`G.colliders` functions) may carry `.says`, a record or a pure function of the point. They may be asked at any time, with a speed of zero.
+**Wardens** give `says` on every part, `p.wait` (its word while shut), `p.quiet` or `p.extra` (not listed in `G.wardens.asleep`), `hull(point)`, `ask` { text, pos } for the line at the top, and may give `cord`, one more thing to be looked at (the Nocturne's strings). `G.wardens.asleep`: places whose time has not come, for the sights alone.
+**Landmarks**: a toy is scenery and has no sign. `K.target({ says })` for the rare thing one is meant to shoot; a toy whose shot changes something returns `'worked'`. Year vanes take `rests(vane)`.
+**The sights** (`ui/sights.js`): `G.hud.sees` the record under the sights, `G.hud.target` the thing, `G.hud.free` may a resting thumb fire. `G.hud.sign(x)` is still the sign of a night's door. Setting `signWords` 'new' | 'always' | 'never'; how often a word was read is counted in `progress.seen` as `sg-<kind>-<word>`. `digs(G)` (`world/dig.js`): three teeth, the weapon in hand can dig the rock ahead. `game/enemy-marks.js`: the thin gold ring on a machine's soft place.
+**Proof**: `BASE=... node signs-check.mjs machines|edges|wardens|sites|world [names, or numbers of hollows]` shoots at everything and compares the sign, what `hit()` did and the answer. In `?test` mode `G.signs.lies` keeps every disagreement, and a target kind nobody has described is named in the console once.
+
+Defaults when nothing is written: machine FIRE, mine FIRE and nearer than 9 m LEAVE IT, warden part `scale(kind) < .5 ? SHUT : FIRE` (every `scale` must be pure), chime whatever `site.shot` says else NO USE, `prop`, `landmark`, crystal and lamp nothing.
+
+**Do not change `kind` or `prop` on anything.** Darts, pilot, boons and tempers read them.

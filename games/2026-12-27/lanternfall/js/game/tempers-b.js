@@ -5,6 +5,7 @@
 // Asleep, none of this runs: the weapons ask on(id) at the few places where the two natures part.
 import * as THREE from '../../vendor/three.module.min.js';
 import { clamp, damp, lerp, smooth } from '../core/noise.js';
+import { fair, want } from './signs.js';
 import { build, flat, MIX } from './weapons.js'; // only used inside functions: weapons.js is still loading while this file is read
 const TAU = Math.PI * 2, H = Math.PI / 2, rnd = Math.random, v3 = () => new THREE.Vector3(), col = (r, g, b) => new THREE.Color(r, g, b), Y = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0);
 const A = v3(), B = v3(), C = v3(), D = v3(), E = v3(), F = v3(), N = v3(), S = v3(), U = v3(), V = v3(), Q = new THREE.Quaternion(), M4 = new THREE.Matrix4();
@@ -120,7 +121,7 @@ export function create(kit, T) {
   function look(h, l) { // what the beam has come upon as it goes round (high or low: it tips to it), what you are aiming at, and what another beam already holds
     let best = null, bs = 1e9; for (const t of G.targets) {
       if (!LIVING(t) || t.kind === 'mine' || t.ghost) continue; A.subVectors(t.pos, h.o); const L = A.length(); if (L > REACH + t.radius || L < .5) continue; A.divideScalar(L); if (A.dot(l.n) < -.12) continue; const up = A.dot(l.n), turn = Math.abs(Math.atan2(A.dot(h.w), A.dot(h.u)) - h.a) % TAU, an = Math.min(turn, TAU - turn) * Math.sqrt(Math.max(0, 1 - up * up)); let called = t === W.aimTarget; if (!called) for (const o of W.lamps) if (o !== l && o.house && lit(o.house, t)) { called = true; break; }
-      if (!called && an > .13 + t.radius / L) continue; const s = an * 20 + L * .2 - (called ? 25 : 0); if (s < bs && world.clear(h.o, B.copy(t.pos).addScaledVector(A, -t.radius * .9), .03)) { bs = s; best = t; } } return best;
+      if (!called && an > .13 + t.radius / L || !want(t) && t !== W.aimTarget) continue; const s = an * 20 + L * .2 - (called ? 25 : 0); if (s < bs && world.clear(h.o, B.copy(t.pos).addScaledVector(A, -t.radius * .9), .03)) { bs = s; best = t; } } return best;
   }
   function stepHouses(dt) {
     const on = T.on('lamp'); let lights = 0; for (const s of songs) s.n = 0;
@@ -160,7 +161,7 @@ export function create(kit, T) {
   // The nature of this sea is settled when it opens
   T.tows = () => T.on('stillwater');
   function turn(q, s) { // a shot goes home, its tail before it
-    if (home.length >= 80) return; const h = spareH.pop() || { pos: v3(), dir: v3(), to: v3(), c: col(1, 1, 1), t: null }; h.pos.copy(q.pos); h.dir.copy(q.vel).negate().normalize(); const f = q.from; h.t = f && f.alive && f.hit ? f : null; h.to.copy(f?.pos || (f?.isVector3 ? f : q.home)); if (!h.t) { let bd = 15; for (const t of G.targets) if (LIVING(t)) { const d = t.pos.distanceTo(h.to) - t.radius; if (d < bd) { bd = d; h.t = t; } } } h.c.copy(q.color); h.sp = clamp(q.vel.length(), 26, 80) * 1.15; h.dmg = clamp(q.dmg, 3, 16) * 1.6; h.w = q.size; h.age = 0; h.seed = rnd(); h.flat = q.kind === 1; home.push(h); spark(GLOW.ring, q.pos, SILVER, 2.2, .28, .9); if (turnT <= 0) { turnT = .06; snd('undertow-turn', { pos: q.pos, gain: .8, rate: .92 + rnd() * .2 }); }
+    if (home.length >= 80) return; const h = spareH.pop() || { pos: v3(), dir: v3(), to: v3(), c: col(1, 1, 1), t: null }; h.pos.copy(q.pos); h.dir.copy(q.vel).negate().normalize(); const f = q.from; h.t = f && f.alive && f.hit ? f : null; h.to.copy(f?.pos || (f?.isVector3 ? f : q.home)); if (!h.t) { let bd = 15; for (const t of G.targets) if (LIVING(t) && fair(t)) { const d = t.pos.distanceTo(h.to) - t.radius; if (d < bd) { bd = d; h.t = t; } } } h.c.copy(q.color); h.sp = clamp(q.vel.length(), 26, 80) * 1.15; h.dmg = clamp(q.dmg, 3, 16) * 1.6; h.w = q.size; h.age = 0; h.seed = rnd(); h.flat = q.kind === 1; home.push(h); spark(GLOW.ring, q.pos, SILVER, 2.2, .28, .9); if (turnT <= 0) { turnT = .06; snd('undertow-turn', { pos: q.pos, gain: .8, rate: .92 + rnd() * .2 }); }
   }
   let turnT = 0;
   function stepHome(dt) {

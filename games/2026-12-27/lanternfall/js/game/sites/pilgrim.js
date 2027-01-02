@@ -2,9 +2,10 @@
 // It walks while the ship is near and the way is quiet, sits down under its hat when it is frightened, and can fall asleep but never be lost.
 import * as THREE from '../../../vendor/three.module.min.js';
 import { clamp, damp, lerp } from '../../core/noise.js';
-import { Rig, Road, Bells, artOf, empty, paint, v3, UP, WHITE, WAY } from './kit2.js';
+import { Rig, Road, Bells, artOf, empty, paint, v3, UP, WHITE, WAY } from './kit2.js'; import { none, SHUT, STAY } from './say.js';
 const A = v3(), B = v3(), C = v3(), K = v3(), X = v3(), Y = v3(), Z = v3(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), E = new THREE.Euler(), M4 = new THREE.Matrix4();
 const LIFE = 130, SIZE = 1.35, WALK = 8.6, NEAR = 40, FEAR = 24, STRIDE = 4.6, NAP = 7, FAR = 200; // health, scale, metres a second, how near the ship must be, how near a foe may be, step, seconds asleep, length of the walk
+const FIND = none('Find its bell'), WALK_IT = none('Walk its bell home');
 const SAY = { greet: [0, 4, 7, 12], go: [7, 9, 12], fear: [1, 0, 1, 0], ouch: [-2, -5], fall: [7, 3, 0, -5], wake: [-5, 0, 3, 7], call: [7, null, 7, null, 12], safe: [4, 7, 9, 12], hum: [[0, 2, 4], [4, 2, 0], [7, 4, 7], [9, 7, 4, 2]], home: [0, 4, 7, 9, 12, 16] };
 const HIP = [[.80, .80], [-.80, .80], [.80, -.80], [-.80, -.80]], PHASE = [0, .5, .5, 0];
 
@@ -53,8 +54,9 @@ export function createPilgrim(G, D, c, i, { level, rnd, threat }) {
   function glass(dt) { for (let k = panes.length - 1; k >= 0; k--) { const p = panes[k]; p.t += dt / p.life; if (p.t >= 1) { panes.splice(k, 1); continue; } art.step(p.p, p.r * (size / SIZE), col, p.k, p.t, p.seed, p.yaw); } if (mode === 'wait' || crouch > .6 && mode === 'walk') { seat = Math.min(1, seat + dt * 2); } else seat = Math.max(0, seat - dt * 2); if (seat > .01) art.step(A.copy(pos).setY(pos.y - 3.45 * size), 4.2, col, .8 * seat, .30, .4, t * .1); }
   const site = {
     kind: 'pilgrim', get busy() { return mode === 'walk' || mode === 'nap' || mode === 'climb'; }, goal: () => mode === 'home' ? c.pos : pos,
-    text() { if (mode === 'home') return 'Hold until the note settles'; if (mode === 'climb') return 'It is climbing in'; if (mode === 'wait') return 'This cradle is empty. Find the bell that wandered off'; const m = Math.max(5, Math.round((end - s) / 5) * 5); if (mode === 'nap') return 'The pilgrim sleeps. Guard it until it wakes'; if (fear > 0) return 'It is frightened. Drive the choir off'; return P.pos.distanceTo(pos) > NEAR ? 'The pilgrim is waiting for your light' : `Walk the pilgrim home. ${m} m to go`; },
-    hit() { if (mode !== 'home' && mode !== 'climb' && pal <= 0) { pal = 14; G.events.emit('toast', { text: 'The cradle is empty', sub: 'Its bell has wandered off. Follow the mark to where it sits.', tone: 'info' }); } },
+    text() { if (mode === 'home') return 'Hold until the note settles'; if (mode === 'climb') return 'It is climbing in'; if (mode === 'wait') return 'Find the bell that wandered off'; const m = Math.max(5, Math.round((end - s) / 5) * 5); if (mode === 'nap') return 'Guard the pilgrim until it wakes'; if (fear > 0) return 'Shoot the machines that frighten it'; return P.pos.distanceTo(pos) > NEAR ? 'Fly back to the pilgrim, it waits for your light' : `Walk the pilgrim home, ${m} m to go`; },
+    shot: () => c.state !== 'asleep' ? STAY : mode === 'climb' ? SHUT : mode === 'wait' ? FIND : WALK_IT, instead: () => mode === 'wait' || mode !== 'home' && mode !== 'climb' && P.pos.distanceTo(pos) > 26 ? pos : null,
+    hit() { if (mode !== 'home' && mode !== 'climb' && pal <= 0) { pal = 14; G.events.emit('toast', { text: 'The cradle is empty', sub: 'Its bell has wandered off. Follow the mark to where it sits.', tone: 'info' }); } return 'nothing'; },
     update(dt) {
       t += dt; pal -= dt; callT -= dt; hurtT += dt; fear = Math.max(0, fear - dt); bells.update(dt); const d = P.pos.distanceTo(pos);
       if (mode === 'wait') { crouch = 1; v = 0; if (d < 130 && (humT -= dt) <= 0) { humT = 5 + rnd() * 3; say('call', { gain: .8 }); } if (P.alive && (d < 16 || d < 34 && W.clear(P.pos, pos, .3))) { mode = 'walk'; met = true; hop = 1; say('greet'); humT = 6; G.fx.burst(lamp, warm, 20, 9); G.weapons.bloom?.(lamp, warm, 7, .5, 1); D.addScore(200, pos, 'Pilgrim found'); G.events.emit('toast', { text: 'The pilgrim is awake', sub: 'It walks while you are near and the way is quiet. Keep it safe.', tone: 'good', time: 6 }); } }
@@ -80,6 +82,6 @@ export function createPilgrim(G, D, c, i, { level, rnd, threat }) {
   function home() { mode = 'home'; G.fx.burst(c.pos, warm, 50, 22, { life: 1.3 }); G.weapons.bloom?.(c.pos, warm, 16, .7, 2); G.fx.flash(c.pos, warm, 1300, 60, .7); G.audio.play('chime-ring', { pos: c.pos }); D.addScore(1200, c.pos, 'Pilgrim home'); if (!falls) D.addScore(600, A.copy(c.pos).setY(c.pos.y + 4), 'Never fell'); D.wake(c, i, { budget: .55 }); }
   // It stays in its cradle and rocks for as long as the hollow lasts
   const song = dt => { if (gone) return true; t += dt; if (Math.random() < dt * .12) hop = 1; pose(dt); return false; };
-  off.push(G.events.on('chime-singing', e => { if (e.i === i && !gone) { mode = 'song'; hp = LIFE; bells.clear(); art.tail(song); } })); G.colliders.push((p, r) => { if (gone || mode === 'song' || mode === 'home') return; const L = p.distanceTo(root), R = 1.9 * size + r * .6; if (L < R && L > .01) { A.subVectors(p, root).multiplyScalar((R - L) / L); p.add(A); } });
+  off.push(G.events.on('chime-singing', e => { if (e.i === i && !gone) { mode = 'song'; hp = LIFE; bells.clear(); art.tail(song); } })); G.colliders.push((p, r) => { if (r < .6 /* only the ship bumps into it: a shot goes through, and it takes no harm */ || gone || mode === 'song' || mode === 'home') return; const L = p.distanceTo(root), R = 1.9 * size + r * .6; if (L < R && L > .01) { A.subVectors(p, root).multiplyScalar((R - L) / L); p.add(A); } });
   return site;
 }
