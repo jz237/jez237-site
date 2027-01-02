@@ -1,7 +1,7 @@
 // The Gardener (hollow VII): a crown of shears and glass petals on a braid of lit vines, hung from the roof of the chamber it has been tending.
 // It plants flowers that sing it well again. Silence them, wound its face, break the three seed lamps that hold the bud shut, and outfly the bloom.
 import { THREE, clamp, damp, lerp, smooth, V3, C3, TAU, UP, TMP, BRASS, IRON, GLASS, FIL, at, Mesher, lathe, facets, box, ball, ico, torus, tube, gem, sheet, stand, choir, Boss, frame, hide, say, FIRE } from './warden-kit.js';
-const BUD = say('none', 'The seed lamps'), FACE = say('none', 'Its face'), HEARTS = say('none', 'Its hearts'), FRONT = say('shut', 'From the front', { turn: true });
+const BUD = say('none', 'Shoot the seed lamps'), FACE = say('none', 'Shoot its face'), HEARTS = say('none', 'Shoot its hearts'), FRONT = say('shut', 'From the front', { turn: true });
 const { A, B, C, D, E, F, Q, Q2, M, S, col } = TMP, H = V3(), J = V3(), Z = V3(0, 0, 1), X = V3(1, 0, 0);
 const RA = 13, RB = 8, RC = 13, NF = 5, NP = 14, FP = RA + RB + RC, HP = FP + NF * 6, NPET = HP + NP; // petals: outer ring, inner ring, the bloom, the wall flowers, the ones let go
 const CROWN = 6, NBLADE = CROWN * 2 + 4, NVINE = 17, LASH = 2, STALK = 5, STAMEN = 8, TENDRIL = 13, LONG = 52, NSEED = 1100;
@@ -99,7 +99,7 @@ export class Gardener extends Boss {
     for (const f of this.flowers) if (f.on && f.st === 'sing' && f.th >= 1 && f.body.alive) return this.asks('Shoot the flower that feeds it', f.body.pos); return this.asks('Shoot its face', this.pos);
   }
   // From behind, the bulb is between you and the face
-  sign(p, q) { const s = super.sign(p, q); return s === FIRE && this.faces.includes(p) && q.dir.dot(this.dir) > .6 ? FRONT : s; }
+  sign(p, q) { const s = super.sign(p, q); return s === FIRE && this.faces.includes(p) && q.dir.dot(this.dir) > (this.rear ? .53 : .6) ? FRONT : s; } // rear: the ship is behind it, and stays so to the sights until it is well round (tick)
   hull() { return this.mode === 'bud' ? BUD : this.mode === 'bloom' ? HEARTS : FACE; }
   tell(id, text, sub) { if (told.has(id) || this.G.demo) return; told.add(id); this.G.events.emit('toast', { text, sub, tone: 'info', time: 5 }); }
   snd(name, pos, gain = 1, rate = 1) { this.G.audio.play?.(name, { pos, gain, rate }); }
@@ -226,7 +226,7 @@ export class Gardener extends Boss {
   }
   tick(dt) {
     if (this.state === 'fight') this.fight(dt); if (this.state === 'dead') return; this.open = damp(this.open, this.openTo, this.mode === 'bud' ? 4.5 : 2.4, dt); this.crown = damp(this.crown, this.crownTo, 3, dt); this.bloom = damp(this.bloom, this.bloomTo, 1.7, dt); this.lampK = damp(this.lampK, this.lampTo, 3, dt); this.lit = damp(this.lit, this.litTo, 1.2, dt); this.seedK = damp(this.seedK || .1, this.seed, 2.5, dt); this.wilt = damp(this.wilt, this.wiltTo, 1.3, dt); this.coreK = damp(this.coreK, this.mode === 'bloom' ? 1 : 0, 2, dt); this.flare = Math.max(0, this.flare - dt * .8); this.gust = Math.max(0, this.gust - dt); this.nip = Math.max(0, (this.nip || 0) - dt * .8); this.spin += dt * (.12 + .3 * this.bloom + 1.6 * this.flare + (this.mode === 'bud' ? .5 : 0)) * (this.state === 'sleep' ? .15 : 1) * (1 - this.wilt);
-    this.move(dt); this.strike(dt); this.stepFlowers(dt); this.stepLoose(dt); this.pose(dt); this.paint(dt);
+    this.move(dt); this.rear = A.subVectors(this.faces[0].pos, this.G.player.pos).normalize().dot(this.dir) > (this.rear ? .53 : .6); this.strike(dt); this.stepFlowers(dt); this.stepLoose(dt); this.pose(dt); this.paint(dt);
   }
   // The braid, the bulb behind the face, and the whole bud while it is shut. Open petals are only petals
   solid(p, r, v) {

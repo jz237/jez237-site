@@ -27,7 +27,7 @@ export function createSigns(G) {
   function body(point, r = .35) { for (const f of G.colliders) { const s = f.says; if (!s) continue; D.copy(point); f(D, r, REST.set(0, 0, 0)); if (D.distanceToSquared(point) > 1e-5) return (typeof s === 'function' ? s(point) : s) || PLAIN; } return PLAIN; }
   // What one hit did, in one word. raw is what hit() gave back; sign is what of() said just before it
   function answer(t, sign, raw) {
-    if (raw === 'worked' || raw === 'nothing' || raw === 'wrong') return raw; if (raw === 'dead') return t.type || t.boss || t.weak || t.kind === 'mine' ? 'broken' : sign.s !== 'fire' ? 'scenery' : sign.who === 'task' ? 'worked' : 'broken';
+    if (raw === 'nothing' && sign.s === 'shut') return 'away'; /* shut is shut, also in the last moments of a trouble */ if (raw === 'worked' || raw === 'nothing' || raw === 'wrong') return raw; if (raw === 'dead') return t.type || t.boss || t.weak || t.kind === 'mine' ? 'broken' : sign.s !== 'fire' ? 'scenery' : sign.who === 'task' ? 'worked' : 'broken';
     if (raw === 'hurt' && t.turns && sign.s === 'shut') return 'away'; // a beam goes on through white cloth, and yet it was turned away
     if (raw === 'armor') return sign.s === 'plain' ? 'scenery' : 'away'; if (raw === 'absorb') return sign.s === 'plain' ? 'scenery' : sign.s === 'shut' || t.ward > 0 ? 'away' : 'nothing'; // ward: checked after the hit, so an enemy file that lets a ward drink says so with ward > 0
     return sign.s === 'plain' ? 'scenery' : sign.s === 'spare' ? 'wrong' : sign.s === 'none' ? 'nothing' : sign.who === 'task' ? 'worked' : 'hurt';

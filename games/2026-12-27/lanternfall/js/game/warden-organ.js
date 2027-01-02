@@ -1,7 +1,7 @@
 // The Organ (hollow IV): a wall of ice pipes that plays the room. Each pipe lights before it speaks, on the beat, and then a column of cold light crosses the chamber.
 // Shatter it pipe by pipe until the rose window opens and shows its heart.
 import { THREE, clamp, damp, lerp, smooth, V3, C3, TAU, UP, TMP, BRASS, IRON, GLASS, FIL, at, Mesher, lathe, facets, ball, ico, torus, rod, tube, box, gem, sheet, stand, choir, Boss, hide, say, NOT_YET } from './warden-kit.js';
-const MOUTH_ONLY = say('none', 'The lit mouth');
+const MOUTH_ONLY = say('none', 'Shoot the lit mouth'), HEART_ONLY = say('none', 'Shoot the red heart');
 const SIDE = 9, N = SIDE * 2, ARC = 37, { A, B, C, D, E, F, Q, Q2, M, M2, S, col } = TMP, X = g => g.rotateX(Math.PI / 2);
 const LEN = [38, 31, 26, 34, 28, 23, 30, 25, 20], MOUTH = [9, 5, 1, 6, 0, -5, 1, -5, -10], WIDE = [1.75, 1.45, 1.25, 1.6, 1.35, 1.15, 1.5, 1.25, 1.1], BASE = -21;
 const ang = i => { const k = i >> 1, s = i & 1 ? 1 : -1; return s * (.205 + k * .098); };
@@ -44,7 +44,7 @@ if(k>1.5&&k<2.5&&q>1.9){ // the rose: petals of coloured ice held in lead
     const G = this.G, s = this.seq, guard = g => ({ x: g.x, y: g.y, z: g.z, r: 16 }); G.world.setProtect?.([guard(this.gate), guard(this.exitP)]); this.order.forEach((p, i) => s.at(.3 + i * .17, () => { if (p.done) return; p.upTo = 1; p.chg = 2.4; G.audio.play?.('chime-ring', { pos: p.pos, rate: .45 + i * .05, gain: .7 }); G.fx.shards?.(this.pts[p.i].foot, 8, this.ice, 12); G.fx.ring?.(this.pts[p.i].foot, UP, this.ice, 5, .6); G.player.shake(.06); })); s.at(3.6, () => { this.pipes.forEach(p => { p.chg = 3; }); this.pulse = 1.5; G.audio.play?.('warden-roar', { pos: this.pos, rate: .75 }); G.gfx.shock(this.rosePos, 80, .07, 1.3); G.player.shake(.6); }); s.at(4.4, () => { this.state = 'fight'; this.pipes.forEach(p => this.arm(p)); this.rest = 1; });
   }
   get ask() { if (this.state !== 'fight') return null; if (this.phase > 2) return this.asks('Shoot the red heart', this.heart.pos); let n = -4; /* with four still standing it opens */ for (const p of this.pipes) if (!p.done) n++; return this.asks(this.tally('Shoot the lit mouths of the pipes', Math.max(1, n)), this.nearest(this.pipes)); }
-  hull(p) { return this.open < .5 && p.distanceToSquared(this.rosePos) < 44 ? NOT_YET : MOUTH_ONLY; }
+  hull(p) { return this.open < .5 && p.distanceToSquared(this.rosePos) < 44 ? NOT_YET : this.phase > 2 ? HEART_ONLY : MOUTH_ONLY; }
   live() { return this.order.filter(p => !p.done); }
   // One pipe speaks: it lights for `tell` seconds, a thread shows the line, then the column. `to` is the point it passes through
   note(p, to, tell, r = 1.35) { if (!p || p.done) return; const G = this.G; p.tell = tell; C.copy(p.pos).addScaledVector(A.set(0, 0, 1).applyQuaternion(this.pts[p.i].q), .8); D.subVectors(to, C).normalize().multiplyScalar(110).add(C); this.K.beams.add({ a: C, b: D, r, tell, fire: .36, dmg: 11 * this.dmgK, color: this.ice, reach: 110, light: .8, track: b => { if (p.done || this.state !== 'fight') b.dead = true; }, onFire: () => { p.chg = 4; const k = this.order.indexOf(p); if (G.time - (this.sung || 0) > .05) { this.sung = G.time; G.audio.play?.('chime-ring', { pos: p.pos, rate: .5 + k * .055, gain: .8 }); G.audio.play?.('enemy-lance', { pos: p.pos, gain: .35, rate: .8 + k * .03 }); } } }); }

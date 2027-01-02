@@ -2,7 +2,7 @@
 // First its balance wheel, whose blue jewels bare themselves only when the wheel stands still at the end of a swing; then the great pendulum, the same way;
 // then the mainspring in its heart, which it winds back up, wounds and all, unless the key is broken while it turns.
 import { THREE, clamp, damp, lerp, smooth, V3, C3, TAU, UP, TMP, BRASS, IRON, GLASS, FIL, HOT, at, Mesher, lathe, ball, ico, torus, rod, tube, box, gem, sheet, stand, frame, choir, Boss, hide, say, NOT_YET } from './warden-kit.js';
-const SWING = say('shut', 'End of the swing');
+const SWING = say('shut', 'When the swing ends');
 const { A, B, C, D, E, F, Q, Q2, M, M2, S, col } = TMP, H = V3(), N = V3(), W = V3(), ONE = V3(1, 1, 1), XP = V3(1, 0, 0), YP = V3(0, 1, 0), ZP = V3(0, 0, 1), PI = Math.PI, HALF = PI / 2;
 // Metres at full size; a smaller chamber (the Fathoms) scales the whole movement down
 const RC = 7.4, DIAL = 24.3, MID = 16.6, ESC = 11, BAL = 8.2, BALZ = 10, RAIL = 24, ROD = 38, BOB = 4.9, HAND = 40, LONG = 58, TALL = 2.7, STEP = .42, NH = 12, NJ = 6;

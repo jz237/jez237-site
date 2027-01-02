@@ -6,7 +6,7 @@
 import { THREE, clamp, damp, lerp, smooth, V3, TAU, Boss, say, bolt, FIRE, TASK, SHUT, PLAIN, NOT_YET } from './warden-kit.js';
 import { figure, figureMaterial, floorSheet, sheets, bells, marks, SHEETS, HITS, MARKS } from './warden-housekeeper-body.js';
 import { reducedMotion } from '../ui/dom.js';
-const RING_IT = say('shut', 'Ring a bell'), RING_NEAR = say('shut', 'Ring a bell near her');
+const RING_IT = say('shut', 'Ring a bell'), RING_NEAR = say('shut', 'Ring bells near her');
 const T1 = V3(), T2 = V3(), T3 = V3(), T4 = V3(), D = V3(), R = V3(), U = V3(), Q = new THREE.Quaternion(), QI = new THREE.Quaternion(), M = new THREE.Matrix4(), ONE = V3(1, 1, 1), S = V3(), DOWN = V3(0, -1, 0), YP = V3(0, 1, 0), GOLD = new THREE.Color(1, .80, .42), VIOLET = new THREE.Color(.62, .24, 1), WHITE = new THREE.Color(.85, .82, .74), WARM = new THREE.Color(1, .62, .30);
 const SECONDS = [26, 24, 22], SHARE = [.185, .255, .255], AGAIN = 14, /* one baring of her is never enough: so much of a dance can be won in one go, then she draws the cloth over again; AGAIN: seconds after which plain steady fire gets as far */ RING = 30, BIG = 7, SMALL = 4.6, SPEED = 25, CONE = 5.5, BELL = 1.7, GLASS = 4, COVER = 5, WINDOW = [4.4, 3.6, 3]; // sheets 0-3 fly, 4 lies over the ship, 5-8 belong to the bells; WINDOW: how close together three bells have to sound
 const calm = G => G.save.settings.reducedFlash || reducedMotion.matches, ease = t => t * t * (3 - 2 * t), flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);

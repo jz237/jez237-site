@@ -5,7 +5,7 @@ import { strip, quad } from '../../render/fx-pool.js';
 import { build, MIX } from '../weapons.js';
 import { siteKit, GOLD, UP } from './kit.js';
 import { createChime } from './chime.js'; import { none, SHUT, STAY } from './say.js';
-const DRAW = none('Draw the figure');
+const DRAW = none('Fly through the stars');
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), V = v3(), W = v3(), A = v3(), B = v3(), FACE = v3(), Q = new THREE.Quaternion(), C = new THREE.Color(), RED = new THREE.Color(1, .14, .07), BONE = new THREE.Color(1, .90, .72), { sin, cos, PI, hypot, min, max, abs } = Math;
 
 // ---------------------------------------------------------------- thread: smooth lines of light of any length, all in one draw call

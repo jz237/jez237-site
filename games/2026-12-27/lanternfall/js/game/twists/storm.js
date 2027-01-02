@@ -7,7 +7,7 @@ import { shape } from '../../world/props-geo.js';
 import { artifactMaterial } from '../../world/props-mats.js';
 import { Batch, inView } from '../../world/props-batch.js';
 import { reducedMotion } from '../../ui/dom.js'; import { say, SHUT, PLAIN } from '../signs-say.js';
-const ROD = say('fire', 'Calls the bolt', { who: 'task' }), PANE = say('fire', 'Splinters cut machines', { who: 'task' });
+const ROD = say('fire', 'Calls the lightning', { who: 'task' }), PANE = say('fire', 'Splinters cut machines', { who: 'task' });
 const V = new THREE.Vector3(), W = new THREE.Vector3(), H = new THREE.Vector3(), N = new THREE.Vector3(), D = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), S3 = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), DOWN = new THREE.Vector3(0, -1, 0);
 const AMBER = new THREE.Color(1, .66, .24), HOT = new THREE.Color(1, .86, .60), TEAL = new THREE.Color(.24, .95, 1), PALE = new THREE.Color(.72, .96, 1);
 const REACH = 3.7, HARM = 24, GATHER = 1.75, AFTER = 1.7, CHARGED = 7, REST = [6.5, 10.5], QUIET = 4.5, BRIDGES = 4;

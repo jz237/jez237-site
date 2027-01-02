@@ -9,7 +9,7 @@ import { siteKit, GOLD } from './kit.js';
 import { hallLight, inWall } from './mended-light.js';
 import { boards } from './mended-boards.js';
 import { bellSun } from './mended-sun.js'; import { none, task, STAY, PLAIN } from './say.js';
-const KNOCK = task('Shoot it out'), PEGS3 = none('Three pegs'), SUNLIGHT = none('Let the sun in');
+const KNOCK = task('Shoot it out'), PEGS3 = none('Shoot the three pegs'), SUNLIGHT = none('Let the sun in');
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), HARD = 90, PART = .3, HOLD = 6, FIRST = 45, NEXT = 15, IDLY = .6, MOUTH = new THREE.Vector3(-52, -10, 182) /* in the crack, from above */, DAZED = 3, PEGS = [[-4.3, 4], [4.3, 4], [0, -4.3]], SUN = new THREE.Color(1, .74, .36);
 export function createMended(G, D, c, i) {
   const K = siteKit(G), P = G.player, light = hallLight(G), wood = boards(G), kk = G.weapons.kit, A = v3(), B = v3(), n = v3(...PATCH.n); K.warm(); wood.heat.value = 1;

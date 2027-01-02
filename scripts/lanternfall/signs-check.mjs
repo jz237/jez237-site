@@ -1,4 +1,4 @@
-// node signs-check.mjs machines|wardens|sites|world [only,names] — does each thing do what its sign says? BASE=http://127.0.0.1:8124/NAME, needs playwright. Each part about a minute; wardens, sites and world take the numbers of the hollows: signs-check.mjs wardens 0-4
+// node signs-check.mjs machines|edges|wardens|sites|world [only,names] — does each thing do what its sign says? BASE=http://127.0.0.1:8124/NAME, needs playwright. Each part about a minute; wardens, sites and world take the numbers of the hollows: signs-check.mjs wardens 0-4
 // The judge sits on hit() of every target in the room: it asks G.signs.of() for that very shot, lets it through, and compares. The shots are real ones: the ship is put before the thing and holds the trigger of the Pulse.
 //   FIRE must cost hull, shell or be work · NO USE must change nothing · SHUT must let less than half through · and a thousand questions must change nothing and give the same record each time
 // A line: what, then for front, side and back the sign, what came of it and how much of a shot got through. `-`: no shot met it (something stood before it, or it slipped aside). Ends with exit code 1 if anything lied
@@ -10,23 +10,24 @@ function kit() {
   const S = G.signs, V3 = G.THREE.Vector3, v = (...a) => new V3(...a), K = window.K = { out: [], bad: [], log: [], seen: new Map(), from: null }, P = G.player; let firing = false; const held = G.input.held.bind(G.input); G.input.held = k => k === 'fire' ? firing : held(k); G.input.read = () => ({ x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, boost: false });
   // The few that are right although they look like a lie. One reason each
   const EXCEPT = {
-    sung: (t, r) => r.by, // somebody sings round it: the shell drinks the shots and gives way in the end, its hull is not touched
     lead: (t, r) => t.type === 'skein' && r.sign.s === 'fire', // the next of them takes the place of the one that fell, with its own hull
     order: (t, r) => r.sign.who === 'task' && r.raw === 'wrong', // the Echo's bells: that they want shots is said, which one is next is the riddle
-    lamp: (t, r) => r.sign.word === 'Hold your lamp on her' && r.raw === 'absorb', // the First Singer asleep: a shot wakes her by less than a hundredth, the lamp does the work
-    which: (t, r) => r.sign.word === 'Look closer' // the Other Lantern among its false ones: all of them say the same, or the sights would give it away
+    lamp: (t, r) => r.sign.word === 'Hold your lamp here' && r.raw === 'absorb', // the First Singer asleep: a shot wakes her by less than a hundredth, the lamp does the work
+    which: (t, r) => r.sign.word === 'Look closer', // the Other Lantern among its false ones: all of them say the same, or the sights would give it away
+    heavy: (t, r) => r.sign.word === 'Heavy blow cracks it' && r.n >= 45, // the Gong's plate: the word says so, and the lamp in hand is not always heavy enough
+    rim: (t, r) => { if (r.sign.s !== 'shut' || !(t.type && t.T)) return false; const was = t.round; t.round = true; const s = S.of(t, r.kind, r.dir).s; t.round = was; return s === 'fire'; } // the few degrees by which a wrong side stays shut for the sights, or the sign would flicker on its edge
   };
   const FOE = t => !!(t.type && t.T || t.boss), sum = t => (t.hp || 0) + Math.max(0, t.ward || 0), nameOf = t => (t.boss ? 'boss:' : '') + (t.type || t.name || t.kind || '?') + (t.type ? '' : '/' + (t.kind || '')); K.nameOf = nameOf;
   K.lie = (who, why) => { const s = who + ': ' + why; if (!K.bad.includes(s)) K.bad.push(s); };
   K.judge = (t, n, dir, kind, call) => {
     if (K.in) return call(); // a part that hands the shot on to its machine: the sights asked the part
-    const by = !!t.wardBy, sign = S.of(t, kind, dir), face = t.fwd && dir ? -dir.dot(t.fwd) : 1, was = sum(t), raw = ((K.in = true), call()) || 'hurt', lost = was - sum(t), part = n ? lost / n : 0, ans = S.answer(t, sign, raw), who = (K.now ? K.now + ' ' : '') + nameOf(t) + ' by ' + kind, did = raw === 'hurt' || raw === 'dead' || raw === 'worked'; let why = ''; K.in = false;
+    const sign = S.of(t, kind, dir), face = t.fwd && dir ? -dir.dot(t.fwd) : 1, was = sum(t), raw = ((K.in = true), call()) || 'hurt', lost = was - sum(t), part = n ? lost / n : 0, ans = S.answer(t, sign, raw), who = (K.now ? K.now + ' ' : '') + nameOf(t) + ' by ' + kind, did = raw === 'hurt' || raw === 'dead' || raw === 'worked'; let why = ''; K.in = false;
     if (sign.s === 'fire' && (!did || raw === 'hurt' && typeof t.hp === 'number' && t.type && t.T && lost <= 0)) why = 'FIRE, but ' + raw + ' and lost ' + lost.toFixed(2);
     if (sign.s === 'fire' && did && t.type && t.T && raw === 'hurt' && part < .2) why = 'FIRE, but only ' + part.toFixed(2) + ' of it got through';
     if (sign.s === 'none' && (did || lost > 1e-6)) why = 'NO USE, but ' + raw + ' and lost ' + lost.toFixed(2);
     if (sign.s === 'shut' && (raw === 'worked' || raw === 'dead' && !(lost > 0) || part >= .5) /* the trickle that still goes through may be the last of it */) why = 'SHUT, but ' + raw + ' and ' + part.toFixed(2) + ' got through';
     if (sign.s === 'plain' && FOE(t) && lost > 1e-6) why = 'nothing said, but it lost ' + lost.toFixed(2); if (sign.s === 'fire' && ans === 'scenery') why = 'FIRE, hit said ' + raw + ' and answer() calls it scenery';
-    if (why && !Object.values(EXCEPT).some(f => f(t, { by, sign, raw }))) K.lie(who, why + ' (word "' + (sign.word || '') + '", face ' + face.toFixed(2) + ')'); const r = { t, sign, raw, ans, part, lost, kind, face, real: K.firing }; K.log.push(r);
+    if (why && !Object.values(EXCEPT).some(f => f(t, { sign, raw, n, kind, dir }))) K.lie(who, why + ' (word "' + (sign.word || '') + '", face ' + face.toFixed(2) + ')'); const r = { t, sign, raw, ans, part, lost, kind, face, real: K.firing }; K.log.push(r);
     const key = nameOf(t), m = K.seen.get(key) || K.seen.set(key, {}).get(key), q = sign.s + (sign.who === 'task' ? '*' : '') + '>' + ans; m[q] = (m[q] || 0) + 1; return raw;
   };
   K.spy = () => { for (const t of G.targets) { if (!t.hit || t.hit.spy) continue; const h = t.hit, f = function (n, pt, dir, kind, ...r) { if (t.boss && K.mult && n) n *= K.mult; return K.judge(t, n, dir, kind || 'pulse', () => h.call(t, n, pt, dir, kind, ...r)); }; f.spy = true; t.hit = f; } };
@@ -35,7 +36,7 @@ function kit() {
   K.ask = (t, dir, kind = 'pulse', n = 1000) => {
     const a = flat(t) + flat(t.a), dice = Math.random; let threw = 0; Math.random = () => (threw++, dice()); const r0 = G.enemies.rnd, had = Object.hasOwn(G.enemies, 'rnd'); if (r0) G.enemies.rnd = (...q) => (threw++, r0.apply(G.enemies, q)); const s = S.of(t, kind, dir); let same = true; for (let i = 0; i < n; i++) if (S.of(t, kind, dir) !== s) same = false; const w = t.weak, at = t.instead; Math.random = dice; if (r0) { if (had) G.enemies.rnd = r0; else delete G.enemies.rnd; }
     const who = (K.now ? K.now + ' ' : '') + nameOf(t); if (!same) K.lie(who, 'the same question got another record'); if (threw) K.lie(who, 'of() threw the dice'); if (a !== flat(t) + flat(t.a)) K.lie(who, 'of() changed it'); if (!Object.isFrozen(s)) K.lie(who, 'the record is not frozen'); if (at && !at.isVector3 && !at.pos) K.lie(who, '`instead` is no place'); if (at?.alive === false) K.lie(who, '`instead` is gone');
-    const word = s.word || ''; if (word.split(/\s+/).length > 5 || /[;–—]|\bstrike/i.test(word)) K.lie(who, 'the word "' + word + '"'); return s;
+    const word = s.word || ''; if (word.split(/\s+/).length > 4 || /[;–—]|\bstrike/i.test(word)) K.lie(who, 'the word "' + word + '"'); return s;
   };
   // The ship stands so far off, on the side given (a unit vector away from the thing), looks at it and holds the trigger. each() runs after every step and holds the thing still
   const A = v(), B = v(); K.room = (at, to, most = 200) => G.world.raycast(at, to, most, 0) < 0 ? most : G.world.raycast(at, to, most, 0);
@@ -57,7 +58,7 @@ async function machines({ only, ms }) {
   const clean = () => { for (let k = 0; k < 2; k++) { for (const e of C.list.slice()) C.kill(e, null, 'self', true); G.step(1 / 30, false); } C.clear(); C.dark = C.shade = 0; C.tug = null; C.rags.keep = false; if (C.fires) C.fires.length = 0; G.weapons.clearShots?.(); G.noise.clear(); C.time = Math.max(C.time, 9); };
   // n: the state's name · want: what front, side and back have to say (F fire, S shut, N no use, L leave it, . anything) · hold(e): set again after every step · run: play on by itself until this is true · near: metres · part(e): a target of its own instead of the body · low: from lower down (or, -1, from above) · own: it stays where it stands (walls) · heavy: what other weapons are told and do, by calling hit() · kind, elite, affix
   const go = s => e => { e.state = s; }, open = k => e => { e.open = e.a.open = k; }, friend = (e, type = 'cantor') => { const o = C.spawn(type, e.pos.clone().addScaledVector(F, -2).add(v(0, 7, 0)), { awake: true }); o.cool = 99; return o; };
-  const HEAVY = ['nova', 'singularity', 'auger', 'comet', 'dawn', 'tidebow', 'seedstone', 'mine', 'prism', 'arc', 'dart'], X = {
+  const HEAVY = ['nova', 'singularity', 'auger', 'comet', 'dawn', 'tidebow', 'seedstone', 'mine', 'prism', 'arc', 'dart', 'drawstring'], X = {
     mirror: [{ n: 'shut', want: 'SFF', hold: open(0), heavy: 1 }, { n: 'open', want: 'FFF', hold: open(.9) }],
     lithic: [{ n: 'shut', want: 'S.F', hold: open(0), heavy: 1 }, { n: 'open', want: 'FFF', hold: open(.9) }],
     gong: [{ n: 'plate', want: 'SFF', hold: open(0), heavy: 1 }, { n: 'plate after three', want: 'SFF', hold: e => { open(0)(e); e.blocks = Math.max(3, e.blocks); } }, { n: 'open', want: 'FFF', hold: open(.8) }, { n: 'cracked', want: 'FFF', hold: e => { e.cracked = true; } }, { n: 'warded, plate', want: 'SFF', affix: 'warded', hold: open(0) }],
@@ -67,7 +68,7 @@ async function machines({ only, ms }) {
     canticle: [{ n: 'head lit', want: 'FFF', hold: e => { e.state = 'notice'; e.light = -1; e.lightT = 9; } }, { n: 'head dark', want: 'SSS', hold: e => { e.state = 'notice'; e.light = 2; e.lightT = 9; } }, { n: 'lit bell', want: 'FFF', part: e => e.segs[1], hold: e => { e.state = 'notice'; e.light = 1; e.lightT = 9; } }, { n: 'dark bell', want: 'SSS', part: e => e.segs[1], hold: e => { e.state = 'notice'; e.light = -1; e.lightT = 9; } }],
     winder: [{ n: 'free', want: 'FFF' }, { n: 'winding', want: 'SSS', corpse: 1, run: e => e.state === 'wind', heavy: 1 }, { n: 'its key', want: '...', corpse: 1, run: e => e.state === 'wind' && e.keyT, part: e => e.keyT }],
     sower: [{ n: 'free', want: 'FFF' }, { n: 'bud', want: '...', own: 1, run: () => G.targets.some(t => t.kind === 'pod'), part: () => G.targets.find(t => t.kind === 'pod') }],
-    chorister: [{ n: 'free', want: 'FFF' }, { n: 'a knot of its thread', want: 'FFF', with: friend, run: e => e.links.some(l => l.knots), part: e => e.links.find(l => l.knots)?.knots[1] }, { n: 'whom it covers', want: 'SSS', with: friend, run: (e, o) => o.wardBy, part: (e, o) => o }],
+    chorister: [{ n: 'free', want: 'FFF' }, { n: 'a knot of its thread', want: 'FFF', with: friend, run: e => e.links.some(l => l.knots), part: e => e.links.find(l => l.knots)?.knots[1] }, { n: 'whom it covers', want: 'FFF', with: friend, run: (e, o) => o.wardBy, part: (e, o) => o }],
     pendle: [{ n: 'free', want: 'FFF' }, { n: 'a moon at home', want: 'FFF', part: e => e.moons[0].t, steps: 14 }],
     harker: [{ n: 'free', want: 'FFF' }, { n: 'rushing', want: 'FFF', hold: go('act') }, { n: 'stuck', want: 'FFF', hold: go('stuck') }], skein: [{ n: 'lead', want: 'FFF' }, { n: 'bird', want: '...', part: () => G.targets.find(t => t.kind === 'skein-bird') }],
     swell: [{ n: 'filling', want: 'FFF', hold: e => { e.fill = Math.min(e.fill, e.full * .3); } }, { n: 'nearly full, near', want: 'LLL', far: 6, hold: e => { e.fill = e.full * .85; } }, { n: 'nearly full, far', want: 'FFF', far: 14, hold: e => { e.fill = e.full * .85; } }, { n: 'burst', want: 'NNN', hold: go('gone') }],
@@ -89,11 +90,22 @@ async function machines({ only, ms }) {
       const st = { s: e.state, t: e.t, pos: e.pos.clone(), q: e.quat.clone(), f: c.own ? e.fwd.clone() : F.clone() }, each = () => { if (!e.alive) return; e.state = st.s; e.t = Math.min(e.t, st.t + .05); e.cool = 99; e.pos.copy(st.pos); e.vel.set(0, 0, 0); if (!c.own) { e.fwd.copy(st.f); e.heading?.copy(st.f); C.turn(e, st.f, 1e3, 1); } if (o && o.alive) { o.cool = 99; } if (c.affix === 'restless') e.slipWait = 9; if (e.hp < e.hpMax * .6 && e.type !== 'swell') e.hp = e.hpMax; c.hold?.(e); }; each(); G.step(1 / 60, false); each();
       let t = c.mine ? null : c.part ? c.part(e, o) : e; if (c.mine) { t = G.weapons.enemyShot({ pos: O.clone(), dir: F, speed: 0, kind: 'mine' })?.target; const far = K.room(O, F, 60); if (!t || far < c.mine + 2) { line.push('no mine'); break; } } if (!t) { line.push('no such part'); continue; } const dirs = K.sides(c.own && t === e ? e.fwd : F, t.pos), d = c.low ? dirs[side].clone().setY(-.45 * c.low).normalize() : dirs[side], back = d.clone().negate();
       const s = K.ask(t, back), log = K.shoot(t, d, { far: c.mine || c.far || 10, steps: c.steps || 9, each }); line.push(K.short(log, t)); const w = L[c.want[side]], got = log.filter(q => q.t === t).map(q => q.sign.s); if (w && got.length && !got.includes(w)) K.lie(K.now, ['front', 'side', 'back'][side] + ' should say ' + w + ' and says ' + got[0]); if (w && !got.length && s.s !== w) K.lie(K.now, ['front', 'side', 'back'][side] + ' should say ' + w + ' and says ' + s.s + ' (asked, not shot)');
-      if (c.heavy && side !== 1 && t.alive) for (const k of HEAVY) { each(); e.hp = e.hpMax; e.cracked = false; if (e.plate) e.plate = 75; if (t.alive) t.hit(12, t.pos.clone(), back, k); }
+      if (c.heavy && side !== 1 && t.alive) for (const k of HEAVY) { each(); e.hp = e.hpMax; e.cracked = false; if (e.plate) e.plate = 75; if (t.alive) t.hit(k === 'drawstring' ? 50 : 12, t.pos.clone(), back, k); }
     } catch (err) { K.lie(K.now, 'THREW ' + err.message + ' ' + (err.stack || '').split('\n')[1]); }
     K.say(K.now.padEnd(40), line.join(' | ')); await K.rest();
   }
   K.now = ''; K.say(n + ' states of ' + list.length + ' kinds in ' + ((performance.now() - K.t0) / 1000).toFixed(0) + ' s');
+}
+
+// ================================================================ the edges: where one sign of a machine gives way to another, by angle or by distance, the ship hangs there and sways a little. The sign may change once or twice, not at every sway
+async function edges({ only }) {
+  const V3 = G.THREE.Vector3, C = G.enemies, P = G.player, UP = new V3(0, 1, 0); await K.start(0); const n0 = G.level.nodeList.filter(n => !['warden', 'exit', 'start', 'cache'].includes(n.role)).sort((a, b) => (b.r?.[0] ?? b.r) - (a.r?.[0] ?? a.r))[0], O = new V3(...n0.pos), A = new V3(), D = new V3(), F = new V3(0, 0, 1);
+  const rows = { mirror: {}, lithic: {}, gong: {}, bellwether: { state: 'act' }, reliquary: { open: .9 }, swell: { fill: .8 }, mine: { mine: 1 } }; for (const [type, c] of Object.entries(rows)) {
+    if (only && !only.split(',').includes(type)) continue; C.clear(); for (const t of G.targets.filter(t => t.kind === 'mine')) t.alive = false; G.weapons.clearShots?.(); P.place(A.copy(O).addScaledVector(F, 20), D.copy(F).negate()); const e = c.mine ? null : C.spawn(type, O, { awake: true }), shot = c.mine && G.weapons.enemyShot({ pos: O.clone(), dir: F, speed: 0, kind: 'mine' }), t = e || shot.target;
+    const hold = () => { P.hull = P.hullMax; P.invuln = 9; t.pos.copy(O); if (!e) { shot.age = Math.min(shot.age, 1); shot.vel?.set(0, 0, 0); return; } e.vel.set(0, 0, 0); e.a.form = 1; e.cool = 99; e.fwd.copy(F); e.heading?.copy(F); C.turn(e, F, 1e3, 1); e.state = c.state || 'hunt'; e.t = .1; e.open = e.a.open = c.open || 0; if (c.fill) e.fill = e.full * c.fill; }, put = (a, d) => { A.copy(F).applyAxisAngle(UP, a); D.copy(A).negate(); A.multiplyScalar(d).add(O); P.place(A, D); P.vel.set(0, 0, 0); };
+    const ask = (a, d) => { put(a, d); hold(); G.step(1e-3, false); /* so short that it cannot turn round meanwhile */ hold(); put(a, d); return S.of(t).s; }, S = G.signs, far = c.fill || c.mine, at = u => far ? ask(0, u) : ask(u, 11); let edge = null, was = at(far ? 4 : 0); for (let u = far ? 4 : 0; u < (far ? 20 : 3.1); u += far ? .1 : .02) { const s = at(u); if (s !== was) { edge = u; break; } } if (edge === null) { K.lie(type, 'no edge found'); continue; }
+    let n = 0, last = ''; for (let i = 0; i < 90; i++) { const s = at(edge + Math.sin(i * .9) * (far ? .4 : .03)); if (last && s !== last) n++; last = s; } K.say(type.padEnd(12), 'edge at ' + (far ? edge.toFixed(1) + ' m' : (edge * 57.3).toFixed(0) + ' degrees') + ', ' + n + ' changes in 90 pictures'); if (n > 2) K.lie(type, 'the sign flickers on its edge, ' + n + ' times'); await K.rest();
+  }
 }
 
 // ================================================================ the wardens: each is woken, and the ship goes from part to part, from the front, the side and the back, as long as there is time. Its parts are hurt five times over, so that all three of its phases are seen
@@ -121,8 +133,8 @@ async function world({ from, to, ms }) {
 function table() { for (const [k, m] of K.seen) K.say('   ' + k.padEnd(28), Object.entries(m).map(([a, n]) => a + ' x' + n).join('  ')); K.seen.clear(); }
 
 // ================================================================ out here
-const PARTS = { machines, wardens, sites, world }, run = PARTS[part]; if (!run) { console.log('machines, wardens, sites or world'); process.exit(2); }
-const [a, b] = part === 'machines' ? [0, 0] : only ? only.split('-').map(Number).concat(+only.split('-').pop()) : [0, 3];
+const PARTS = { machines, edges, wardens, sites, world }, run = PARTS[part]; if (!run) { console.log('machines, edges, wardens, sites or world'); process.exit(2); }
+const [a, b] = /^(machines|edges)$/.test(part) ? [0, 0] : only ? only.split('-').map(Number).concat(+only.split('-').pop()) : [0, 3];
 const br = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE ' + HOST] }); let bad = 1;
 try {
   const p = await br.newPage({ viewport: { width: 320, height: 180 } }), errs = new Set(); await p.route(u => u.hostname !== HOST && /^http/.test(u.protocol), r => r.abort()); p.on('console', m => { if (m.type() === 'error' || /no sign for/.test(m.text())) errs.add(m.text().slice(0, 300)); }); p.on('pageerror', e => errs.add('PAGE ' + e.message + ' ' + (e.stack || '').split('\n')[1]));

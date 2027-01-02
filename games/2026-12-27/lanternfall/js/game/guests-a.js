@@ -2,7 +2,7 @@
 // Each: { load(level), update(dt), reset(), idle: seconds since somebody made use of it }. guests.js calls them.
 import * as THREE from '../../vendor/three.module.min.js';
 import { clamp, rng } from '../core/noise.js'; import { say } from './signs-say.js';
-const RINGS = say('fire', 'Rings and cuts', { who: 'task' });
+const RINGS = say('fire', 'Cuts machines near it', { who: 'task' });
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), V = v3(), W = v3(), N = v3(), D = v3(), Q = new THREE.Quaternion(), Y = v3(0, 1, 0), col = (r, g, b) => new THREE.Color(r, g, b);
 const live = G => G.state === 'play' && ['chimes', 'gate', 'warden', 'fall'].includes(G.director.phase);
 // The room behind the first way, and which way one comes into it

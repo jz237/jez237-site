@@ -9,7 +9,7 @@ import { threads } from './constellation.js';
 import { empty } from './kit2.js';
 import { picture, PANES } from './align-figures.js';
 import { createChime } from './chime.js'; import { none, SHUT, STAY } from './say.js';
-const PICTURE = none('Make the picture');
+const PICTURE = none('Find where they fit');
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), V = v3(), W = v3(), A = v3(), FW = v3(), TO = v3(), Q = new THREE.Quaternion(), C = new THREE.Color(), COLD = new THREE.Color(.34, .52, .82), { sin, cos, PI, min, max, abs } = Math;
 const SPAN = .34, HOLD = .8, THICK = .16; // half the height of a picture at one metre from the eye, seconds to look, how thick the glass is
 

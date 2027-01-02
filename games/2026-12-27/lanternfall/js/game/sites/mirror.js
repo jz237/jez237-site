@@ -2,11 +2,11 @@
 // Shoot a mirror and it turns to its next rest. Whatever stands in the shaft burns, and the ship drinks from it.
 import * as THREE from '../../../vendor/three.module.min.js';
 import { clamp, damp } from '../../core/noise.js';
-import { createChime } from './chime.js'; import { none, shut, task, SHUT, TASK, STAY, PLAIN } from './say.js';
+import { createChime } from './chime.js'; import { none, shut, task, SHUT, STAY, PLAIN } from './say.js';
 import { Rig, artOf, segDist, paint, v3, UP, WHITE } from './kit2.js';
 const A = v3(), B = v3(), C = v3(), N = v3(), D0 = v3(), H = v3(), Y = v3(), Z = v3(), Q = new THREE.Quaternion(), M4 = new THREE.Matrix4(), SEGS = 8, REACH = 95;
 const TURN = .8, REST = .5, HOLD = 2, BURN = 46; // seconds to turn, seconds before it can be turned again, seconds on the chime, damage a second
-const TURN_IT = none('Turn the mirrors'), REST_IT = shut('Let the light rest'), RIGHT = none('It stands right'), MARKED = task('Turn it');
+const TURN_IT = none('Turn the mirrors'), REST_IT = shut('Let the light rest'), RIGHT = none('Done'), TURN_ME = task('Turn it');
 
 // ---------------------------------------------------------------- finding places to stand, with a way through that is proved by casting it
 function layout(G, c, r, want) {
@@ -40,9 +40,9 @@ export function createMirror(G, D, c, i, { level, rnd, threat }) {
   const site = { kind: 'mirror', lines: M.map((m, j) => [(j ? M[j - 1].pos : lens.pos).toArray(), m.pos.toArray()]).concat([[M[M.length - 1].pos.toArray(), c.pos.toArray()]]) }; // nothing may grow across the light
   for (const [j, m] of M.entries()) {
     m.i = j; m.n = m.rests[m.k].clone(); m.from = m.n.clone(); m.turn = 0; m.wait = 0; m.hurt = 0; m.lit = 0; m.beam = 0; m.flash = 0; m.h = v3(1, 0, 0); m.spin = 0; m.rig = Rig.take(G, 'mirror'); m.rig.ca.copy(glow); m.rig.cb.copy(day); m.mid = m.pos.clone().addScaledVector(m.post.d, m.post.h * .45); m.foot = m.pos.clone().addScaledVector(m.post.d, m.post.h);
-    const serves = () => m.k === m.sol && right() > m.i; // it hands the light on as it should: no shot undoes that
-    m.target = { pos: m.pos, radius: 3.9, alive: true, kind: 'prop', name: 'Mirror', says: () => waking ? PLAIN : m.turn > 0 || m.wait > 0 ? SHUT : serves() ? RIGHT : due() === m ? MARKED : TASK, get weak() { return due() === m; }, get instead() { return serves() ? due()?.target || null : null; },
-      hit: n => { if (waking || m.turn > 0 || m.wait > 0) { m.flash = Math.max(m.flash, .15); return 'absorb'; } if (serves()) return 'nothing'; m.hurt += n; m.flash = Math.max(m.flash, .3); m.at = t; if (m.hurt >= 14) turn(m); return 'worked'; } }; G.targets.push(m.target);
+    const serves = () => m.k === m.sol; // it stands as it should, whether the light has reached it or not: no shot undoes that
+    m.target = { pos: m.pos, radius: 3.9, alive: true, kind: 'prop', name: 'Mirror', get byHand() { return due() !== m; }, says: () => waking ? PLAIN : m.turn > 0 || m.wait > 0 ? SHUT : end.kind === 'chime' ? REST_IT : serves() ? RIGHT : TURN_ME, get weak() { return due() === m; }, get instead() { return serves() && end.kind !== 'chime' ? due()?.target || null : null; },
+      hit: n => { if (waking || m.turn > 0 || m.wait > 0 || end.kind === 'chime') { m.flash = Math.max(m.flash, .15); return 'absorb'; } if (serves()) return 'nothing'; m.hurt += n; m.flash = Math.max(m.flash, .3); m.at = t; if (m.hurt >= 14) turn(m); return 'worked'; } }; G.targets.push(m.target);
     // the fork never turns; work out its frame, and the frame of the claw, once
     m.pq = new THREE.Quaternion().setFromUnitVectors(UP, A.copy(m.post.d).negate()); W.normal(m.foot, N); m.cq = new THREE.Quaternion().setFromUnitVectors(UP, N.addScaledVector(m.post.d, -1).normalize()); m.stem = m.pos.clone().addScaledVector(m.post.d, 5.0); m.len = v3(1, Math.max(.2, m.post.h - 5.0), 1);
   }

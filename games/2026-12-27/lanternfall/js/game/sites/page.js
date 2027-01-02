@@ -5,7 +5,7 @@ import * as THREE from '../../../vendor/three.module.min.js';
 import { clamp, damp, lerp, smooth } from '../../core/noise.js';
 import { siteKit, GOLD, WARM } from './kit.js'; import { none, SHUT, STAY } from './say.js';
 import { pageInk, onPage, shadowOf, face, co, si, NOTES } from './page-ink.js';
-const SHADOW = none('Lay your shadow'), v3 = (x, y, z) => new THREE.Vector3(x, y, z), TONE = [2 ** (3 / 12), 1, 2 ** (7 / 12)], RING = 7, WIDE = 11, NEED = 1.2, HELP = 40, MORE = 80, LAST = 120, IDLY = .6, FAR = [45, 38, 52, 32, 60, 27, 70, 22], SHOW = 9;
+const SHADOW = none('Shade the hollow notes'), v3 = (x, y, z) => new THREE.Vector3(x, y, z), TONE = [2 ** (3 / 12), 1, 2 ** (7 / 12)], RING = 7, WIDE = 11, NEED = 1.2, HELP = 40, MORE = 80, LAST = 120, IDLY = .6, FAR = [45, 38, 52, 32, 60, 27, 70, 22], SHOW = 9;
 export const helpAt = [HELP, MORE];
 export function createPage(G, D, c, i) {
   const K = siteKit(G), P = G.player, ink = pageInk(G); K.warm();

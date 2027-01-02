@@ -6,7 +6,7 @@
 import { THREE, clamp, damp, lerp, smooth, V3, TAU, UP, Boss, Mesher, say } from './warden-kit.js';
 import { figure, greatHand, Doll, B, PIN, POSE } from './warden-layfigure-body.js'; import { wood } from './warden-layfigure-wood.js';
 import { table, pins, paper, fan, column, marks, MARKS, STEM, CUSHION } from './warden-layfigure-parts.js'; import { shorter } from '../world/coarse.js'; import { reducedMotion } from '../ui/dom.js'; void Mesher;
-const SMALL_ONE = say('none', 'The small one'), BARE_PIN = say('none', 'The gold pin'), PEG = say('none', 'The chest peg');
+const SMALL_ONE = say('none', 'Shoot the small one'), WATCH = say('none', 'Watch the small one'), BARE_PIN = say('none', 'Shoot the gold pin'), PEG = say('none', 'Shoot the chest peg');
 const T1 = V3(), T2 = V3(), T3 = V3(), T4 = V3(), T5 = V3(), D = V3(), S1 = V3(), S2 = V3(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), X = V3(), Y = V3(), Z = V3(), ONE = V3(1, 1, 1), DOWN = V3(0, -1, 0);
 const GOLD = new THREE.Color(1, .62, .18), WARM = new THREE.Color(1, .78, .50), DUST = [.62, .55, .42], VIOLET = [.72, .10, 1], YOU = new THREE.Color(.55, .85, 1), KEY = new THREE.Color(1, .80, .54), COOL = new THREE.Color(.34, .62, 1);
 const RING = 26, RUN = 30, HALF = 1.31 /* half the fan, 75 degrees */, NEARBY = 7, BIG = 1.56 /* the great one: 53 metres, its head as high as you fly */, WEE = .265 /* the small one: 9 metres on its table */;
@@ -53,7 +53,7 @@ export class LayFigure extends Boss {
   resume(n) { this.won = n; const done = p => { p.hp = 0; p.done = true; }; if (n > 1) this.joints.forEach(done); if (n > 2) this.wrists.forEach(done); this.jump = n; }
   teach(k) { const s = this.G.save.progress.seen; if (!s || this.G.demo || this.saw[k]) return; this.saw[k] = 1; const [text, sub] = SAY[k]; this.G.events.emit('toast', { text, sub, tone: 'info', time: 6 }); }
   get goal() { if (this.state !== 'fight') return null; const g = this.goalO, p = this.open(); g.text = this.phase === 3 ? 'Shoot the chest peg' : this.phase === 2 ? p ? 'Shoot the small wrist' : 'Leave by the thumb side' : p ? 'Shoot a small gold pin' : 'Watch the small one'; g.pos.copy(p ? p.pos : this.phase === 3 ? this.great.at[PIN.peg] : this.small.at[0]); return g; }
-  hull() { return this.phase === 3 ? PEG : this.barePart >= 0 ? BARE_PIN : SMALL_ONE; }
+  hull() { return this.phase === 3 ? PEG : this.barePart >= 0 ? BARE_PIN : this.open() ? SMALL_ONE : WATCH; }
   // the part that is to be hurt now
   open() { if (this.phase === 3) return this.peg.done || !this.peg.alive ? null : this.peg; for (const p of this.phase === 2 ? this.wrists : this.joints) if (p.armed && p.alive) return p; return null; }
   // First the small one, `late` seconds after it the great one

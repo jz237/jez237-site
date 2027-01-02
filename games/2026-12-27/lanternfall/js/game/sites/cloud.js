@@ -8,7 +8,7 @@ import { siteKit, GOLD } from './kit.js';
 import { bellSun } from './mended-sun.js';
 import { edgeLine, cord } from './cloud-line.js';
 import { cloudBody } from './cloud-body.js'; import { none, STAY } from './say.js';
-const PULL = none('Pull it off'), SUNLIGHT = none('Let the sun in');
+const PULL = none('Pull the cloud away'), SUNLIGHT = none('Let the sun in');
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), LOOP = [-14, 38, -238], HOME = [-30, 33, -182], ROPE = 60, REACH = 6, PART = .7, HOLD = 3, HELP = [40, 80], PUSH = [2, 5], SUN = new THREE.Color(1, .74, .36), RAD = Math.PI / 180, UP = v3(0, 1, 0);
 export function createCloud(G, D, c, i) {
   const K = siteKit(G), P = G.player, sun = bellSun(G, c), line = edgeLine(G), rope = cord(G), heap = cloudBody(G), kk = G.weapons.kit, A = v3(), B = v3(), T = v3(), S = v3(), plan = { goal: null, look: null, target: null, hold: false }; K.warm();

@@ -2,7 +2,7 @@
 import * as THREE from '../../../vendor/three.module.min.js';
 import { clamp, damp, lerp, smooth } from '../../core/noise.js';
 import { siteKit, Roots, basis, GOLD, UP } from './kit.js'; import { none, task, SHUT, TASK, STAY } from './say.js';
-const UNDER = none('Under the rock'), DIG_IT = task('Dig here');
+const UNDER = none('Dig out the knots'), DIG_IT = task('Dig here');
 const V = new THREE.Vector3(), W = new THREE.Vector3(), N = new THREE.Vector3(), X = new THREE.Vector3(), Y = new THREE.Vector3(), C = new THREE.Color(), HEALTH = 320, CRUST = 160, KNOT = 2.1;
 // How well each light digs rotten rock that cannot be blasted the usual way
 const DIG = { auger: 2.4, prism: 1.2, pulse: 1, arc: .9 };

@@ -55,33 +55,33 @@ The round arcs belong to your own ship only. The hull bar (ember, a second pale 
 | any machine asleep | as its kind, "Asleep" |
 | Mote, Cantor, Shrike, Thurible, Weaver, Hush, Burr, Toller, Twin, Fulgur rods, Watcher, Sower, Snuffer, Gleaner, Winder | F (Gleaner "It is a thief") |
 | Tick | F. On your hull "Roll it off" |
-| Mine in the air | F. Nearer than 9 m X "Too close" |
+| Mine in the air | F. Nearer than 9 m X "Too close", until it is 10 m off |
 | orbs, needles, bolts, hoops | none |
 | Lithic | front and side S> "From behind". Open or from behind F |
 | Mirror | shut face S> "From behind". Open, side, behind F |
-| Gong | face S> "From behind", after a refusal "Heavy blow cracks it". Rim, back, open, cracked F |
-| Chorister | F +H. Her thread knots F "Cut it" |
-| anything she wards | S "Shoot the singer", wedge on her |
+| Gong | face S> "From behind", after three refusals, or with a lamp in hand whose shots grow heavy (Drawstring, Parasol, Halo, Chorus), "Heavy blow cracks it". Lamps that always crack it F "It cracks". Rim, back, open, cracked F |
+| Chorister | F +H, while she sings for others "Opens their shells". Her thread knots F "Cut it" |
+| anything she wards | F "Break the shell first", the wedge over her. Only the Gong's plate stands before its shell |
 | Weaver's thread knots | F "Cut it" |
-| Reliquary | doors shut S "Wait". Open, from the front F. Open, from the side S> "Through the doors" |
+| Reliquary | doors shut S "Wait". Open, from the front F. Open, from the side S> "Shoot through the doors" |
 | Stalk | drawn in S "Wait", out F. The root none |
-| Canticle | lit bell F +H. Dark bells and head S "The lit one". Loose bells F |
-| Winder's key | F +H |
+| Canticle | lit bell F +H. Dark bells and head S "Shoot the lit one". Loose bells F |
+| Winder's key | F +H. While it winds the Winder itself S "Shoot the key" |
 | Sower's bud | G "Bursts among them". Bell flower F |
 | Pendle | flame F, moons at home and in flight F, loose moon G "Roll it" |
 | Harker | F. Stuck in rock F +H on his back |
 | Skein | leader F +H, followers F |
-| Swell | F "Fills, then bursts". Nearly full within 12 m X "Too close" |
+| Swell | F "Fills, then bursts". Nearly full within about 13 m X "Too close", until a metre further out |
 | Bellwether | F. While it charges S "Wait" |
-| Poppet | the hand F +H "The hand". Doll none, strings none |
+| Poppet | the hand F +H "Shoot the hand". Doll none, strings none |
 | Turncoat | wearing proof against the weapon in your hands S "Change weapon", else F. Buttons none |
 | Drape | sheet F, weights F +H, the machine under it F |
 | Snuffer's cone | F. While stunned S "Wait" |
-| Ragpicker | dressed S "His pieces". Worn pieces F +H. Bent over F. His heap G "Shoot or take it" |
-| Heliotrope | lamp F. Leaves S "Under the mirror" |
-| Fermata | shut S "Wait", open F |
+| Ragpicker | dressed S "Shoot his pieces". Worn pieces F +H. Bent over F. His heap G "Shoot or take it" |
+| Heliotrope | lamp F. Leaves S "Shoot under the mirror" |
+| Fermata | shut S "Wait", open F, its rim then S "Shoot the open bead" |
 | Cutpurse | flat S "When it rises", lifted F +H |
-| Gilded, Warded, Restless, Burning | as their kind. Warded "Shell first", Burning "From afar" |
+| Gilded, Warded, Restless, Burning | as their kind. Warded "Break the shell first", Burning "Shoot from afar" |
 | Twice-sung | getting up again S "Wait" |
 | in rock | no sign |
 | friend, wrecks, your own mines, spires and lenses | none |
@@ -94,19 +94,19 @@ Rule for all: open part F +H. Armed but turning shots away S "Wait". There but a
 |---|---|
 | Carillon | outer bells F +H. Inner bells S until the outer fall, then F. Great bell, ring, spikes N. Clapper S, then F "The bare star" |
 | Precentor | lit lanterns F +H. Rear lanterns and throat S until their turn. Bones, veils N |
-| Auger | grilles S "Out of breath", F +H when it hangs. Heart S, then F. Rings, jaws N |
-| Organ | lit mouths F +H. Shaft N "The mouth". Red heart behind the window S, then F |
+| Auger | grilles S "When it hangs still", F +H when it hangs. Heart S, then F. Rings, jaws N |
+| Organ | lit mouths F +H. Shaft N "Shoot the lit mouth", in the last part "Shoot the red heart". Red heart behind the window S, then F |
 | Unlit | bright lanterns F +H, dim ones S. Sphere S, then F. Rings none |
-| Escapement | jewels S "End of the swing", then F +H. Key F +H. Mainspring S, then F. Stones, hands, teeth N |
-| Gardener | face F, back N. Flowers, knots, seed lamps, hearts, core F +H. Shut bud N "Seed lamps". Shears, vines, petals none |
-| Tempest | eye F +H. Panes S "The eye". Throat F +H. Bare heart S "The rod first", on the ground F. Rod it reaches for G +H, other rods N |
-| Other Lantern | its mirror S> "Past its edge", the ship F. Frames N, in the second part F +H. The six false ones X "Only glass", the true one F, both only after you have looked for .6 s |
-| First Singer | open palm F +H. Hand, face, hair N "The open palm". Lit note F +H, other notes S "In order". Light behind the eyes F +H. Asleep N "Hold your lamp on her" |
-| Lay Figure | small pins F +H. Great figure N "The small one". Small wrist S, then F. Chest peg F +H |
-| Housekeeper | white S "Ring a bell", coloured F. Her four bells G +H, resting S. Hump S, blushing F |
-| Nocturne | lantern bare F +H, shut S. Breast N "Her lantern". Wings none. Strings of the bridge G |
-| Old Year | bare place F +H. Coat N "Where he is bare". Lifted crook F +H. Vanes G, resting S. Snowdrifts F. The small light none "Your shots pass it" |
-| Last Engine | glowing coupling F +H, others S "In the bend". Signals G +H, resting S. Fire S "Stop it first", then F +H. White eye N "Its fire". Wheels F +H. Wagons, rails N |
+| Escapement | jewels S "When the swing ends", then F +H. Key F +H. Mainspring S, then F. Stones, hands, teeth N |
+| Gardener | face F, from behind S> "From the front". Body N "Shoot its face", "Shoot the seed lamps", "Shoot its hearts". Flowers, knots, seed lamps, hearts, core F +H. Shut bud N "Shoot the seed lamps". Shears, vines, petals none |
+| Tempest | eye F +H. Panes F "Opens a gap". Throat F +H. Bare heart S "Shoot the rod first", on the ground F. Rod it reaches for G +H, other rods N |
+| Other Lantern | its mirror S> "Shoot past its edge", the ship F. Frames N, in the second part F +H. The six false ones X "Only glass", the true one F, both only after you have looked for .6 s |
+| First Singer | open palm F +H. Hand, face, hair N "Shoot the open palm", then "Shoot the notes first", "Shoot into her eyes". Lit note F +H, other notes S "Not its turn yet", and one that falls out of its turn answers WRONG. Light behind the eyes F +H. Asleep N "Hold your lamp here" |
+| Lay Figure | small pins F +H. Great figure N "Shoot the small one", while none of its pins is bare "Watch the small one", then "Shoot the gold pin", "Shoot the chest peg". Small wrist S, then F. Chest peg F +H |
+| Housekeeper | white S "Ring a bell", coloured F. Her four bells G +H, resting S. Hump S "Ring bells near her", blushing F |
+| Nocturne | lantern bare F +H, shut S "Lead her into shade", "When she is stuck", "Leave her a lamp". Breast S the same, and "Shoot her lantern" while that is bare. Wings none. Strings of the bridge G |
+| Old Year | bare place F +H. Coat N "Shoot the bare places", "Shoot the lifted crook", "Clear the way first", or "Bare in another season". Lifted crook F +H. Vanes G, resting S. Snowdrifts F. The small light none "Your shots pass it" |
+| Last Engine | glowing coupling F +H, others S "Wait for the bend", "Start with the last". Signals G +H, resting S. Fire S "Stop it first", then F +H. White eye N "Shoot its fire", before that "Stop it first". Wheels F +H. Wagons, rails N |
 
 ### The three chimes and their troubles (package E)
 
@@ -329,4 +329,7 @@ If time runs short, this order, each step worth shipping alone: touch auto fire 
 - The great jar gives a light canister (28), once.
 - The Nocturne's strings are no targets: the string that is looked at is offered to the sights as `cord`.
 - The Tempest's glass says FIRE "Opens a gap", not SHUT: a pane breaks under two or three shots, and the plan's own words for the fight tell the pilot to shoot it away.
-- The Nocturne's body says SHUT "Her lantern", not NO USE: a seventh of a shot goes through it.
+- The Nocturne's body says SHUT, not NO USE: a seventh of a shot goes through it.
+- What a Chorister sings round says FIRE, not SHUT: two or three volleys open the shell, darts and the thumb go for it as in 1.7, and the wedge over the singer shows the shorter way.
+- A word is an order or a plain fact about a shot, never a bare name: "The lit mouth" was read as the name of the thing in the sights.
+- A machine with a wrong side stays SHUT for the sights four degrees longer than it is, and "Too close" holds a metre further out, or the signs would flicker on their edge. A shot in those few degrees gets through: FIRE never promises too much, SHUT may promise a little too little. The machine keeps the side it was seen from (`remember()` in signs-choir.js, called once a picture by enemy-marks.js), so asking stays pure.

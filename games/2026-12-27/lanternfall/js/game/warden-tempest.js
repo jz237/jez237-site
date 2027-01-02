@@ -2,7 +2,7 @@
 // a bird, a crown, a ring of blades, a wheel of spears, a funnel, a wall with one gap. Lightning runs through the glass before every blow.
 // Break the plates or wait for a gap, and shoot the eye. When the glass is gone the bare storm leaps between four rods: light the next one first and it goes to ground.
 import { THREE, clamp, damp, lerp, smooth, rng, V3, C3, TAU, UP, TMP, BRASS, IRON, GLASS, FIL, at, Mesher, lathe, ball, ico, torus, rod, tube, gem, choir, Boss, frame, hide, say, bolt, FIRE, TASK, NOT_YET, NOT_HERE } from './warden-kit.js';
-const PANE = say('fire', 'Opens a gap') /* it breaks, and then the eye is bare there */, ROD_FIRST = say('shut', 'The rod first');
+const PANE = say('fire', 'Opens a gap') /* it breaks, and then the eye is bare there */, ROD_FIRST = say('shut', 'Shoot the rod first');
 const PANES = 39, PER = 8, NP = PANES * PER, VARS = 3, EYE = 3.5, NSH = 16, SPEARS = 6, SPL = 40, RODS = 4, REACH = 17, { A, B, C, D, E, F, Q, Q2, M, S, col } = TMP;
 const TP = V3(), TQ = new THREE.Quaternion(), QL = new THREE.Quaternion(), H = V3(), J = V3(), ZA = V3(0, 0, 1), rnd = Math.random; let tw = 1, th = 1;
 const fib = (i, n, o) => { const y = 1 - 2 * (i + .5) / n, q = Math.sqrt(1 - y * y), a = i * 2.39996; return o.set(Math.cos(a) * q, y, Math.sin(a) * q); };

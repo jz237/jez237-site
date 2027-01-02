@@ -9,7 +9,7 @@ import { paint } from './kit2.js'; import { say, none, FIRE, SHUT, STAY, PLAIN }
 import { Body, GIRTH, EYE, HEAD, EARL, EARR, LIDL, LIDR, PAWL, PAWR, HAUNCH, TUFT, BED, FOOT } from './sleeper-body.js';
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), V = v3(), W = v3(), A = v3(), B = v3(), T = v3(), U = v3(), O = v3(), S1 = v3(1, 1, 1), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), E = new THREE.Euler(), M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), C = new THREE.Color(), RED = new THREE.Color(1, .16, .07), AMB = new THREE.Color(1, .50, .18), DREAM = new THREE.Color(.55, .80, 1), { sin, cos, PI, min, max, abs, exp } = Math, RAD = PI / 180;
 const FLOOR = -9.05, HS = 1.15, NEAR = 4, WAIT = 3, SINK = .12, LASH = 18, HEALTH = 600, TELL = .9;
-const QUIET = say('spare', 'Keep quiet'), AWAKE = none('It is awake'), SHOTS = new Set(['shot', 'hit', 'heavy']), BURST = 1.2;
+const QUIET = say('spare', 'Keep quiet'), AWAKE = none('Awake, keep away'), SHOTS = new Set(['shot', 'hit', 'heavy']), BURST = 1.2, SOFT = .12, FAINT = .025;
 // How it lies: angle round the foot of the bell (degrees), how far out, how high above the cushion
 const LIE = [[-12, 5.0, 1.1], [7, 4.3, 1.15], [36, 3.75, 1.45], [66, 3.7, 1.6], [97, 3.7, 1.62], [128, 3.7, 1.62], [160, 3.7, 1.62], [190, 3.75, 1.60], [217, 3.95, 1.3], [241, 4.5, .85], [262, 5.15, .62], [281, 5.7, .5], [299, 6.1, .45], [316, 6.4, .42], [332, 6.55, .40], [347, 6.6, .36], [361, 6.5, .34], [374, 6.25, .32]];
 const EARS = [[EARL, 1], [EARR, -1]], PAWS = [[PAWL, 1], [PAWR, -1]], ALL = [HEAD, EARL, EARL + 1, EARR, EARR + 1, LIDL, LIDR, PAWL, PAWR, HAUNCH, TUFT, FOOT];
@@ -82,8 +82,8 @@ export function createSleeper(G, D, c, i, { level, rnd, threat }) {
     for (const [b, s] of PAWS) { body.at(1.7, V, T, U, O); V.addScaledVector(O, s * .9).addScaledVector(U, -1.25 + .4 * sin(time * 11 + s * 1.5)).addScaledVector(T, -.9 * cos(time * 11 + s * 1.5)); lookQ(A.copy(T).negate(), 0, Q); body.b[b].compose(V, Q, S1); } if (fade < 1) for (const b of ALL) body.b[b].scale(V.setScalar(max(fade, .001)));
     if (runT > 5.4) { body.b[HEAD].makeScale(0, 0, 0); }
   }
-  // Every sound runs to its ear as a ring. The first shots of each sleep, one short burst of them, only open one eye
-  const heard = e => { const d = e.pos.distanceTo(ear); if (d > e.r) return; const k = e.k * (1 - smooth(.55, 1, d / e.r)) * [.7, 1, 1.1][ease] * .72 ** deep * (state === 'sleep' && SHOTS.has(e.kind) && spared() ? .12 : 1); if (k < .002) return; let r = rings[0]; for (const q of rings) { if (!q.on) { r = q; break; } if (q.t > r.t) r = q; } if (r.on) lid = min(1, lid + r.k); r.on = true; r.from.copy(e.pos); r.t = 0; r.k = k; quietT = 0; };
+  // Every sound runs to its ear as a ring. The first shots, one short burst of them, only open one eye. What is too far off for that does not use the kindness up, and until the place has shown itself no shot counts for more
+  const heard = e => { const d = e.pos.distanceTo(ear); if (d > e.r) return; let k = e.k * (1 - smooth(.55, 1, d / e.r)) * [.7, 1, 1.1][ease] * .72 ** deep; if (state === 'sleep' && SHOTS.has(e.kind) && (!(told & 1) || !warned && k < FAINT || spared())) k *= SOFT; if (k < .002) return; let r = rings[0]; for (const q of rings) { if (!q.on) { r = q; break; } if (q.t > r.t) r = q; } if (r.on) lid = min(1, lid + r.k); r.on = true; r.from.copy(e.pos); r.t = 0; r.k = k; quietT = 0; };
   function spared() { if (!warned) { warned = true; burst = BURST; wink = 1; twL = 1; G.audio.play('sleeper-stir', { pos: headP, gain: .45, rate: 1.25 }); K.say('Keep quiet', 'It has opened one eye. Wait beside the small bells, and no shots.', 'warn', 4); } return burst > 0; }
   function hearing(dt) {
     quietT += dt; cursor = G.noise ? G.noise.read(cursor, heard) : 0; let nk = 0;

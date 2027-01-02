@@ -7,7 +7,7 @@
 // Slow helps: a Heliotrope that has burned for 40 s gets a cloud for 12 s; from its third miss a Fermata hangs open for 5 s; whoever hardly moves is given a second more.
 import * as THREE from '../../vendor/three.module.min.js';
 import { clamp, damp, lerp, smooth } from '../core/noise.js';
-import { LEAVES as UNDER_IT, BEAD } from './signs-choir.js';
+import { shellSign } from './signs-choir.js';
 import { STAND, NECK, MIRROR, RIM, LEAVES } from './enemy-models-l.js';
 import { marks, PATCH, SCORCH, LID } from './enemy-minds-m-marks.js'; import { CHOIR } from '../ui/lore.js';
 const v3 = () => new THREE.Vector3(), V = v3(), W = v3(), N = v3(), H = v3(), O = v3(), S = v3(), X = v3(), Y = v3(), Z = v3(), Q = new THREE.Quaternion(), QI = new THREE.Quaternion(), M4 = new THREE.Matrix4(), UP = new THREE.Vector3(0, 1, 0), DOWN = new THREE.Vector3(0, -1, 0), TAU = Math.PI * 2;
@@ -20,7 +20,7 @@ const body = (type, seed) => ({ type, seed, scale: 1, elite: false, pos: v3(), q
 const pull = (G, t) => { t.alive = false; const i = G.targets.indexOf(t); if (i >= 0) G.targets.splice(i, 1); };
 const still = e => { e.want.set(0, 0, 0); e.vel.set(0, 0, 0); return true; }, cruise = C => C.G.pace?.cruise ?? 1, sunny = (G, p) => G.open.night > .5 ? 0 : G.twists.current?.sun?.(p) ?? G.open.sunAt(p);
 // What stands round the soft part rings, and lets a fifth through
-const shell = (e, C, r) => { const t = { pos: v3().copy(e.pos), vel: v3(), radius: r, alive: true, kind: 'prop', minor: true, name: e.type, owner: e, says: e.type === 'heliotrope' ? UNDER_IT : BEAD, instead: e, hit: (n, pt, dir, kind) => { if (!e.alive) return 'absorb'; e.byShell = true; const q = e.hit(n, pt, dir, kind); e.byShell = false; return q; } }; C.G.targets.push(t); (e.shells ||= []).push(t); return t; };
+const shell = (e, C, r) => { const t = { pos: v3().copy(e.pos), vel: v3(), radius: r, alive: true, kind: 'prop', minor: true, name: e.type, owner: e, says: () => shellSign(e), instead: e, hit: (n, pt, dir, kind) => { if (!e.alive) return 'absorb'; e.byShell = true; const q = e.hit(n, pt, dir, kind); e.byShell = false; return q; } }; C.G.targets.push(t); (e.shells ||= []).push(t); return t; };
 const strip = (e, C) => { if (e.shells) for (const t of e.shells) pull(C.G, t); e.shells = null; };
 const worn = (C, b, d) => { const n = b.type.replace('-far', ''), D = LOW[C.G.gfx.quality] ?? 42; b.type = d > (b.type === n ? D : D * .9) ? n + '-far' : n; C.art.body(b); };
 // Whose turn is it? One that has struck more often than another kind that is awake and ready lets that one go first, for six seconds at most

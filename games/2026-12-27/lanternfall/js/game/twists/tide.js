@@ -7,7 +7,7 @@ import { shape, shapeFar } from '../../world/props-geo.js';
 import { Batch, inView } from '../../world/props-batch.js';
 import { VOLUME } from '../../render/glsl.js';
 import { LAMP_GLSL, LAMP_UNIFORMS } from '../../render/particles.js'; import { say, PLAIN } from '../signs-say.js';
-const BUD = say('fire', 'Shoot it awake', { who: 'task' }), LOTUS_OPEN = say('fire', 'Shoot or touch it', { who: 'task' }), EBB = say('shut', 'At low tide');
+const BUD = say('fire', 'Shoot it awake', { who: 'task' }), LOTUS_OPEN = say('fire', 'Shoot or touch it', { who: 'task' }), EBB = say('shut', 'Wait for low tide');
 const V = () => new THREE.Vector3(), UP = V().set(0, 1, 0), A = V(), B = V(), C = V(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), TAU = Math.PI * 2, ease = t => t * t * (3 - 2 * t), $ = (r, g, b) => new THREE.Color(r, g, b);
 const LOW = -5, HIGH = 18, CALM = .22, BREATH = [['low', 24], ['rise', 14], ['high', 22], ['fall', 14]]; // metres below and above the level in the map; where it rests during the last fight; seconds
 const ROSE = $(1, .30, .56), LEAF = $(.55, 1, .40), GOLD = $(1, .66, .26), SEA = $(.20, 1, .62), WHITE = $(.86, 1, .92);
@@ -109,13 +109,13 @@ vec3 to=(uEye-p)/max(ds,.01),ax=vec3(0.,1.,0.),rt=normalize(cross(ax,to)+1e-4); 
     const sink = hang ? .02 : wall ? .03 : .04; it.m.compose(B.set(x - nx * size * sink, y - ny * size * sink, z - nz * size * sink), Q, C.setScalar(size)); it.x = x + dir.x * size * .48; it.y = y + dir.y * size * .48 + (wall ? size * .4 : 0); it.z = z + dir.z * size * .48; S.items.push(it); batch(E.k, 11 + idx % (E.v || 1) * 7, E.far).add(it);
     if (E.id === ROOT) for (const q of [-.27, -.14, 0, .14, .27]) { A.set(q, 0, -.16 * q * q).applyQuaternion(Q); const l = size * (.98 - Math.abs(q) * 1.15) * .92; S.solid.push({ it, x: x + A.x * size, y, z: z + A.z * size, dx: 0, dy: -1, dz: 0, l, r: size * .042 }); }
     if (E.solid && E.id === CAP) S.solid.push({ it, x, y, z, dx: dir.x, dy: dir.y, dz: dir.z, l: size * .74, r: size * .13 }, { it, x: x + dir.x * size * .9, y: y + dir.y * size * .9, z: z + dir.z * size * .9, dx: 0, dy: 1, dz: 0, l: .01, r: size * .33 });
-    if (E.id === BELL) { it.open = 0; it.aim = 0; it.warm = 0; it.i[1] = .7; it.lit = .7; const pos = V().set(x, y - size * .62, z); it.t = { pos, radius: size * .24, alive: true, kind: 'prop', prop: true, says: () => it.aim ? PLAIN : BUD, hit: () => { if (it.aim) return 'absorb'; it.warm += .22; it.flash = 1; G.audio.play('lamp', { pos, gain: .3, rate: 1.3 }); return 'worked'; } }; S.bells.push(it); G.targets.push(it.t); }
+    if (E.id === BELL) { it.open = 0; it.aim = 0; it.warm = 0; it.i[1] = .7; it.lit = .7; const pos = V().set(x, y - size * .62, z); it.t = { pos, radius: size * .24, alive: true, kind: 'prop', prop: true, byHand: true, says: () => it.aim ? PLAIN : BUD, hit: () => { if (it.aim) return 'absorb'; it.warm += .22; it.flash = 1; G.audio.play('lamp', { pos, gain: .3, rate: 1.3 }); return 'worked'; } }; S.bells.push(it); G.targets.push(it.t); }
     return it;
   }
   function lotuses(r, P, n, order, lane, barred) {
     const lo = base + LOW - .5, hi = base + LOW + 12; let got = 0; for (let t = 0; t < n && got < 4; t++) {
       const q = order[t] * 8, x = P[q], y = P[q + 1], z = P[q + 2]; if (P[q + 4] < .72 || y < lo || y > hi || barred(x, y, z, 1) || lane(x, y + 3, z) < 7 || S.items.some(o => Math.hypot(o.x0 - x, o.y0 - y, o.z0 - z) < (o.id === LOTUS ? 46 : o.size * .3 + 6))) continue; if (G.world.sd(x, y + 7, z) < 5.5) continue;
-      const it = put({ id: LOTUS, k: 'lotus', v: 1, stand: 'up', far: 170 }, r, x, y, z, P[q + 3], P[q + 4], P[q + 5], A.set(0, 1, 0).clone(), 5.2 + r() * 1.8, got++); it.open = it.aim = 0; it.lit = .5; it.full = true; const pos = V().set(x, y + it.size * .4, z); it.t = { pos, radius: it.size * .34, alive: true, kind: 'prop', prop: true, says: () => !it.full ? PLAIN : it.aim < 1 ? EBB : LOTUS_OPEN, hit: () => { it.flash = 1; if (!it.full) return 'absorb'; if (it.aim < 1) { teach('lotus', 'It is shut against the water', 'Come back when the tide is low.'); return 'absorb'; } gather(it); return 'worked'; } }; S.lotus.push(it); G.targets.push(it.t);
+      const it = put({ id: LOTUS, k: 'lotus', v: 1, stand: 'up', far: 170 }, r, x, y, z, P[q + 3], P[q + 4], P[q + 5], A.set(0, 1, 0).clone(), 5.2 + r() * 1.8, got++); it.open = it.aim = 0; it.lit = .5; it.full = true; const pos = V().set(x, y + it.size * .4, z); it.t = { pos, radius: it.size * .34, alive: true, kind: 'prop', prop: true, byHand: true, says: () => !it.full ? PLAIN : it.aim < 1 ? EBB : LOTUS_OPEN, hit: () => { it.flash = 1; if (!it.full) return 'absorb'; if (it.aim < 1) { teach('lotus', 'It is shut against the water', 'Come back when the tide is low.'); return 'absorb'; } gather(it); return 'worked'; } }; S.lotus.push(it); G.targets.push(it.t);
     }
   }
   function vents(r, P, n, order, lane, barred) {

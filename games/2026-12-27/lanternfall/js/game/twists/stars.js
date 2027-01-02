@@ -6,7 +6,7 @@ import * as THREE from '../../../vendor/three.module.min.js';
 import { clamp, damp, lerp, rng, smooth } from '../../core/noise.js';
 import { Shape, coarsely } from '../../world/props-geo.js'; import { Batch, inView } from '../../world/props-batch.js';
 import { reducedMotion } from '../../ui/dom.js'; import { GLOW } from '../weapons.js'; import { say, PLAIN } from '../signs-say.js';
-const MOON = say('fire', 'It pulls harder', { who: 'task' });
+const MOON = say('fire', 'Makes it pull harder', { who: 'task' });
 const TAU = Math.PI * 2, v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = v3(0, 1, 0), DOWN = v3(0, -1, 0), A = v3(), B = v3(), D = v3(), N = v3(), S = v3(), H = v3(), Q = new THREE.Quaternion(), M = new THREE.Matrix4(), M2 = new THREE.Matrix4();
 const { sin, cos, exp, abs, sqrt, min, max, PI, hypot } = Math, gauss = (x, s) => exp(-x * x / (s * s));
 const PULL = 22, RUNG = 7, KEEP = 14, WARM = new THREE.Color(1, .80, .48), PALE = new THREE.Color(.78, .86, 1);
