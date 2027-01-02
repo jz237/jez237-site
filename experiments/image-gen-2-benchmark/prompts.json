@@ -48635,5 +48635,24 @@
       },
       "group": "phobias"
     }
+  },
+  {
+    "id": "2027-01-02-worlds-fair-world-s-fairs-that-never-were-the-fountain-that",
+    "title": "World’s Fairs That Never Were: The Fountain That Climbed",
+    "tests": "; archive_slot=2027-01-02T08:08; concept=pedal-driven-fountain-climbs-glazed-hillside-terraces; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-flare\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-flare; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto; series_subject: The Fountain That Climbed — pedal-driven terraced water cascade",
+    "prompt": "Make one convincing period photograph from a fair that never existed: the imagined 1936 Valparaíso International Fair, seen at the instant visitors get its pedal-powered uphill fountain running. One location, one camera exposure, one continuous scene filled edge to edge. Wide horizontal composition from a low adult crouch beside the lowest trough, as if another fairgoer stepped aside to let the photographer work. Start with a chipped turquoise rim and a few suspended droplets at bottom left, then carry the eye along seven immense ribbed glazed-ceramic cups climbing diagonally across a steep hillside exhibition terrace. The cups and the rising arcs of water are the clear main subject, filling most of the photograph. Each arc falls into the next, higher cup because a brass pump under that stage throws it upward; show just enough of the exposed copper risers, flywheels and eccentric linkages under the stepped trough to make the marvelous fiction read as a designed exhibit, never a magical reversal of gravity. The cups don't all spill at once: the topmost bowl is only just catching the jet while below it the water gleams at several stages of its climb. No other signature attraction competing for attention.\n\nAt the left middle distance visitors pedal a row of three cream enamel stationary cranks to drive the linked pumps. One young adult woman in a worn mustard cardigan leans into the pedals; a gray-haired man in a work shirt rides at an easier pace; the third seat is empty with a ticket folded into the handlebar clip. A demonstration attendant in a rolled-up linen jacket checks a sight glass below the middle stages. A little boy and his grandmother together follow the top jet from behind the original low rail on the far side. People are integrated at plausible scale, absorbed in the action, not arranged or looking at the camera. Let the exhibition look well-used by the end of the season: buff stone with tide marks, dark wet traction strips, brass polished where hands rest, hairline crazing in the deep blue-green glazes, rivet heads and a spare canvas wipe on a wooden crate. Cream stucco flutes and narrow sea-green balusters suggest modest harbor Art Deco adapted to a steep lot. A slim gap beyond the top terrace shows sloped rooflines and a sliver of harbor in gray coastal haze, not a panoramic landmark view.\n\nLight it with low sun broken by a passing maritime cloud, one pale warm slant catching spray and glazing against cool shaded concrete. Early natural-color transparency feel, slightly softened contrast, subtle grain, warmly muted skin and cream surfaces, slate blue shadows and saturated but not neon ceramic. Coherent perspective, believable optical depth, precise metal and water textures, natural motion at the edges of upstrokes, optically sharpest on the middle bowls. One small enameled placard near the pedals may read exactly “FUENTE ASCENDENTE”; no other legible typography needed. No titles or captions over the photograph, no infographics, framing devices, second viewpoint, cutaway, collage, comparison or chronology. Fictional retro-futurism grounded in 1936 materials, clothing and practical exhibition craft.",
+    "image": "images/2027-01-02-worlds-fair-world-s-fairs-that-never-were-the-fountain-that.jpg",
+    "thumb": "thumbs/2027-01-02-worlds-fair-world-s-fairs-that-never-were-the-fountain-that.webp",
+    "color": "#6b6154",
+    "date": "2027-01-02",
+    "batch": "Daily Prompt",
+    "slot": "worlds-fair",
+    "model": "openai/gpt-image-2.6-flare",
+    "size": "1536x1024",
+    "dedup": {
+      "conceptKey": "pedal-driven-fountain-climbs-glazed-hillside-terraces",
+      "imageSha256": "c739a181c0fbe29e199e7c36191e2bc74d26e0a8b3384b7199a47ae5c0d150b9",
+      "imageDHash": "72a60c5c5ed2b430"
+    }
   }
 ]
