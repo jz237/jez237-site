@@ -2,6 +2,7 @@
 // `systems` holds what outlives a single mind: marks on the air, the mark on the ship, trains of bells, what the twin has overheard.
 import * as THREE from '../../vendor/three.module.min.js';
 import { clamp, damp, lerp, smooth } from '../core/noise.js';
+import { bellSign, insteadOf } from './signs-choir.js';
 import { Veils } from './enemy-models-c.js';
 import { elites } from './enemy-elites.js';
 const vec = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), V = vec(), W = vec(), N = vec(), A = vec(), B = vec(), D = vec(), S1 = vec(), S2 = vec(), Q = new THREE.Quaternion(), M4 = new THREE.Matrix4(), UP = vec(0, 1, 0), WHITE = new THREE.Color(1, .96, .9), GOLD = new THREE.Color(1, .68, .26), FIRE = new THREE.Color(1, .36, .06), RED = new THREE.Color(1, .10, .04), TINT = new THREE.Color(), HARD = { nova: .5, singularity: .6, auger: .35, 'seedstone': .5 };
@@ -140,12 +141,12 @@ const GAP = .6, NT = 80, VERSES = 9, DULL = .12; // spacing of the remembered pa
 const bellSize = i => .98 - i * .042, SCALE = [0, 3, 5, 7, 10, 12, 15, 17, 19, 22, 24, 27, 29]; // a rising phrase, in semitones
 function addBell(e, C) {
   const i = e.segs.length, s = e.scale * bellSize(i), p = piece('verse', e.T.col, s, (e.seed + i * .137) % 1, e.elite), q = { piece: p, pos: p.pos, radius: 1.12 * s, alive: true, kind: 'canticle', armor: true, hp: 42 * (e.elite ? 1.5 : 1), max: 42 * (e.elite ? 1.5 : 1), owner: e, vel: p.vel, snd: 0 };
-  q.hit = (n, pt, dir, kind) => hitBell(e, C, q, n, pt, dir, kind); q.push = v => { if (e.alive) e.vel.addScaledVector(v, .12); }; e.segs.push(q); C.G.targets.push(q); if (e.trail) follow(e, C, 0); return q;
+  q.hit = (n, pt, dir, kind) => hitBell(e, C, q, n, pt, dir, kind); q.push = v => { if (e.alive) e.vel.addScaledVector(v, .12); }; q.says = () => bellSign(e, q, bright(e, e.segs.indexOf(q))); Object.defineProperties(q, { weak: { get: () => !q.loose }, instead: { get: () => q.loose ? null : insteadOf(e) || (e.segs[e.light] ?? e) } }); e.segs.push(q); C.G.targets.push(q); if (e.trail) follow(e, C, 0); return q;
 }
 // The path is laid behind it through open air before it ever moves
 function train(e, C) {
   const w = C.G.world; e.trail = Array.from({ length: NT }, vec); e.ti = 0; A.copy(e.heading).negate(); W.copy(e.pos); B.set(e.seed - .5, .3, .6 - e.seed).normalize(); for (let i = 0; i < NT; i++) { e.trail[i].copy(W); A.applyAxisAngle(B, .10); H2(w, W, A); W.addScaledVector(A, GAP); w.collide(W, 1.6, N); }
-  e.segs = []; e.light = 0; e.lightT = .6; e.hold = 0; e.wave = e.seed * 9; const n = VERSES + (e.elite ? 3 : 0); for (let i = 0; i < n; i++) addBell(e, C); follow(e, C, 0); C.trains.add(e);
+  e.segs = []; e.litAt = i => bright(e, i); e.light = 0; e.lightT = .6; e.hold = 0; e.wave = e.seed * 9; const n = VERSES + (e.elite ? 3 : 0); for (let i = 0; i < n; i++) addBell(e, C); follow(e, C, 0); C.trains.add(e);
 }
 const H2 = (w, p, dir) => { S1.copy(p).addScaledVector(dir, 4); if (w.sd(S1.x, S1.y, S1.z) < 3) { w.normal(S1, N); dir.addScaledVector(N, .5).normalize(); } };
 // Position on the remembered path s metres behind the head
@@ -159,7 +160,7 @@ const bright = (e, i) => e.state === 'wind' && e.awake ? i >= e.light : e.state 
 function hitBell(e, C, q, n, pt, dir, kind) {
   if (!q.alive || !(n > 0)) return 'absorb'; const G = C.G; if (q.loose) { q.hp -= n; q.piece.a.flash = 1; q.vel.addScaledVector(dir || UP, 4); if (q.hp <= 0) { G.director.addScore?.(30, q.pos, 'Loose bell'); burstLoose(C, q); return 'dead'; } return 'hurt'; }
   if (e.ward > 0) return C.struck(e, n, pt || q.pos, dir, kind); C.wake(e, true); const i = e.segs.indexOf(q), lit = bright(e, i), m = n * (lit ? 1.25 : Math.max(DULL, (HARD[kind] || 0) * .6)); q.hp -= m; q.piece.a.flash = Math.min(1, q.piece.a.flash + (lit ? .5 : .2)); if (lit) e.hold = Math.min(1.1, e.hold + .09);
-  if (!lit && (C.dulls = (C.dulls || 0) + 1) > 5) teach(C, 'canticle', 'Strike the lit bell', 'The dark ones are iron. Break a lit one and the train is cut there.');
+  if (!lit && (C.dulls = (C.dulls || 0) + 1) > 5) teach(C, 'canticle', 'Shoot the lit bell', 'The dark ones are iron. Break a lit one and the train is cut there.');
   if (C.time > q.snd) { q.snd = C.time + .08; if (lit) G.fx.shards(pt || q.pos, 3, e.col, 10); else G.fx.sparks(pt || q.pos, N.copy(dir || UP).negate(), 5, { color: e.col, speed: 12, spread: .6, life: .35, size: .05 }); }
   if (q.hp <= 0) { cut(e, C, i, dir); return 'dead'; } return lit ? 'hurt' : 'armor';
 }

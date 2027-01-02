@@ -2,6 +2,7 @@
 // `systems` holds what outlives a single mind: wrecks that may be called back, seeds and what they grow into, the charge three rods share.
 import * as THREE from '../../vendor/three.module.min.js';
 import { clamp, damp, lerp, smooth } from '../core/noise.js';
+import { BUD } from './signs-choir.js'; import { FIRE } from './signs-say.js';
 const vec = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), V = vec(), W = vec(), N = vec(), A = vec(), B = vec(), D = vec(), H = vec(), Q = new THREE.Quaternion(), M4 = new THREE.Matrix4(), M5 = new THREE.Matrix4(), UP = vec(0, 1, 0), ZED = vec(0, 0, 1), TAU = Math.PI * 2;
 const MINT = new THREE.Color(.26, 1, .66), GREEN = new THREE.Color(.42, 1, .30), ROSE = new THREE.Color(1, .30, .58), VOLT = new THREE.Color(1, .82, .22), DOWN = new THREE.Color(1, .82, .88), HARD = { nova: .5, singularity: .6, auger: .5, seedstone: .5 };
 const go = (e, s) => { e.state = s; e.t = 0; e.n = 0; };
@@ -44,7 +45,7 @@ const winds = {
 function startWinding(e, C, m) {
   const o = m.e, w = C.G.world, g = piece(o.type, o.T.col, o.scale / (o.elite ? 1.28 : 1), o.seed, false); m.taken = true; g.pos.copy(o.pos); g.from = o.pos.clone(); g.to = o.pos.clone(); if (w.sd(g.to.x, g.to.y, g.to.z) < o.T.r * g.scale + 1.2) C.makeRoom(g.to, o.T.r * g.scale + 1.2); g.quat.copy(o.quat); g.end = new THREE.Quaternion(); g.start = o.quat.clone(); face(g.end, V.subVectors(C.P.pos, g.to).setY(0).normalize(), UP); if (o.type === 'cantor') g.end.setFromUnitVectors(ZED, V.set(0, -1, 0));
   g.a.apart = 1; g.a.crack = 1; g.a.dim = 1; e.ghostOf = o; e.call = g; e.hour = 0; e.dial ||= piece('winder-dial', MINT, 1, e.seed, false); go(e, 'wind'); C.snd('winder-wind', e, 1, 1); C.snd('chime-wake', { pos: g.pos }, .35, .6);
-  const key = e.keyT = { pos: vec().copy(e.key.pos), radius: 1.35 * e.scale, alive: true, kind: 'winder-key', name: 'winder-key', hp: 21 * (e.elite ? 1.7 : 1), hit: (n, pt, dir) => hitKey(e, C, n, pt, dir), push: v => e.push?.(v) }; C.G.targets.push(key); teach(C, 'rewind', 'It is winding time back', 'Break the turning key before the hand comes round, and what fell stays fallen.');
+  const key = e.keyT = { pos: vec().copy(e.key.pos), radius: 1.35 * e.scale, alive: true, kind: 'winder-key', name: 'winder-key', says: FIRE, weak: true, hp: 21 * (e.elite ? 1.7 : 1), hit: (n, pt, dir) => hitKey(e, C, n, pt, dir), push: v => e.push?.(v) }; C.G.targets.push(key); teach(C, 'rewind', 'It is winding time back', 'Shoot the turning key before the hand comes round, and what fell stays fallen.');
 }
 // The wreck falls a second time, and for good
 function letFall(e, C) { if (e.keyT) { lost(C, e.keyT); e.keyT = null; } const g = e.call; e.call = null; e.ghostOf = null; if (!g) return; C.release(e); g.a.apart = Math.max(.12, Math.min(.8, g.a.apart)); drop(C, g, V.set(0, 1, 0)); C.G.fx.ring(g.pos, V.subVectors(C.P.pos, g.pos).normalize(), MINT, 6, .5); C.G.fx.shards(g.pos, 12, MINT, 9); }
@@ -105,7 +106,7 @@ function findBed(e, C, out, norm) {
   return best > -1e9;
 }
 function plant(C, owner, root, norm) {
-  const s = .92 + C.rnd() * .25, p = { state: 'bud', t: 0, grow: .02, lit: 0, eyeT: C.rnd() * .3, see: false, lampOn: false, n: 0, cool: 1.2, root: root.clone().addScaledVector(norm, -.1), norm: norm.clone(), lean: norm.clone(), pos: vec(), vel: vec(), radius: 1, r: 1, scale: s, seed: C.rnd(), col: ROSE, dmg: owner?.dmg || 1, owner, alive: true, kind: 'pod', name: 'pod', hp: 9, open: 0, charge: 0, fuse: 0, T: { mass: 9 }, dir: vec(), d: 99, hitSnd: 0 };
+  const s = .92 + C.rnd() * .25, p = { state: 'bud', t: 0, grow: .02, lit: 0, eyeT: C.rnd() * .3, see: false, lampOn: false, n: 0, cool: 1.2, root: root.clone().addScaledVector(norm, -.1), norm: norm.clone(), lean: norm.clone(), pos: vec(), vel: vec(), radius: 1, r: 1, scale: s, seed: C.rnd(), col: ROSE, dmg: owner?.dmg || 1, owner, alive: true, kind: 'pod', name: 'pod', says: () => p.state === 'bud' ? BUD : FIRE, hp: 9, open: 0, charge: 0, fuse: 0, T: { mass: 9 }, dir: vec(), d: 99, hitSnd: 0 };
   p.bud = piece('sower-pod', GREEN, s, p.seed, false); p.bud.a.form = 0; p.bell = piece('sower-bell', ROSE, s, p.seed, false); face(p.bud.quat, p.norm, Math.abs(p.norm.y) > .9 ? ZED : UP); p.bell.quat.copy(p.bud.quat); p.hit = (n, pt) => hitPod(C, p, n, pt); p.push = () => {}; p.pos.copy(p.root).addScaledVector(p.norm, NECK * s); C.beds.push(p); C.G.targets.push(p); C.snd('sower-seed', p, .7, 1); C.G.fx.dust?.(p.root, p.norm, 1.2, 1); return p;
 }
 function hitPod(C, p, n, pt) {

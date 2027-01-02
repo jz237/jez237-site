@@ -6,7 +6,8 @@ import { clamp, damp, rng, smooth } from '../../core/noise.js';
 import { shape } from '../../world/props-geo.js';
 import { artifactMaterial } from '../../world/props-mats.js';
 import { Batch, inView } from '../../world/props-batch.js';
-import { reducedMotion } from '../../ui/dom.js';
+import { reducedMotion } from '../../ui/dom.js'; import { say, SHUT, PLAIN } from '../signs-say.js';
+const ROD = say('fire', 'Calls the bolt', { who: 'task' }), PANE = say('fire', 'Splinters cut machines', { who: 'task' });
 const V = new THREE.Vector3(), W = new THREE.Vector3(), H = new THREE.Vector3(), N = new THREE.Vector3(), D = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), S3 = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), DOWN = new THREE.Vector3(0, -1, 0);
 const AMBER = new THREE.Color(1, .66, .24), HOT = new THREE.Color(1, .86, .60), TEAL = new THREE.Color(.24, .95, 1), PALE = new THREE.Color(.72, .96, 1);
 const REACH = 3.7, HARM = 24, GATHER = 1.75, AFTER = 1.7, CHARGED = 7, REST = [6.5, 10.5], QUIET = 4.5, BRIDGES = 4;
@@ -29,7 +30,7 @@ export function createStorm(G) {
       const a = rnd() * 6.283, y = high ? .45 + rnd() * .5 : -.45 - rnd() * .5, h = Math.sqrt(1 - y * y); D.set(Math.cos(a) * h * n.rad[0], y * n.rad[1], Math.sin(a) * h * n.rad[2]).normalize(); const d = G.world.raycast(c, D, 95); if (d < 11) continue; H.copy(c).addScaledVector(D, d); G.world.normal(H, N); if (high ? N.y > -.25 : N.y < .35) continue;
       const dir = new THREE.Vector3().copy(N).lerp(high ? DOWN : UP, .75).normalize(), len = clamp(d * .30, 6.5, 10.5) * (high ? .85 : 1), tip = H.clone().addScaledVector(dir, len * .9); if (G.world.sd(tip.x, tip.y, tip.z) < 3) continue; const mid = V.copy(H).addScaledVector(dir, len * .5); if (!clearOf(tip, 1.5) || !clearOf(mid, 1.5)) continue; if (rods.some(r => r.tip.distanceTo(tip) < 13)) continue;
       const r = { high, len, foot: H.clone(), tip, dir, dead: false, called: 0, lit: .3, m: new THREE.Matrix4(), i: [0, .3, 1, 0], x: H.x + dir.x * len * .5, y: H.y + dir.y * len * .5, z: H.z + dir.z * len * .5, rad: len * .8, room: null, ping: 0 };
-      Q.setFromUnitVectors(UP, dir).multiply(Q2.setFromAxisAngle(UP, rnd() * 6.283)); r.m.compose(V.copy(H).addScaledVector(dir, -.3), Q, S3.set(len, len, len)); r.t = { pos: tip.clone().addScaledVector(dir, -len * .08), radius: Math.max(1.5, len * .2), alive: true, kind: 'prop', rod: r, hit: () => call(r) }; rods.push(r); rodDraw.add(r); G.targets.push(r.t); return r;
+      Q.setFromUnitVectors(UP, dir).multiply(Q2.setFromAxisAngle(UP, rnd() * 6.283)); r.m.compose(V.copy(H).addScaledVector(dir, -.3), Q, S3.set(len, len, len)); r.t = { pos: tip.clone().addScaledVector(dir, -len * .08), radius: Math.max(1.5, len * .2), alive: true, kind: 'prop', rod: r, byHand: true, says: () => rodSign(r), hit: () => call(r) }; rods.push(r); rodDraw.add(r); G.targets.push(r.t); return r;
     } return null;
   }
   function plantPane(n, L) { // L: lines a bolt may take. Some panes stand close enough to one to be broken by it
@@ -38,7 +39,7 @@ export function createStorm(G) {
       const q = F[Math.floor(rnd() * F.length)]; H.set(P[q], P[q + 1], P[q + 2]); if (level.liquid && H.y < level.liquid.y + .5) continue; /* none stands in a pond */ const near = L && i < 300; if (near && !L.some(l => toLine(H, l.a.tip, l.b.tip) < 13)) continue; const dir = new THREE.Vector3(rnd() - .5, 2.1, rnd() - .5).normalize(), up = G.world.raycast(V.copy(H).addScaledVector(UP, 1.5), dir, 60), high = Math.min(n.r > 34 ? 17 : 13, (up < 0 ? 60 : up) * .6) * (.7 + .3 * rnd()); if (high < 6) continue; const wide = high * (.42 + .3 * rnd());
       const mid = H.clone().addScaledVector(dir, high * .45); if (G.world.sd(mid.x, mid.y, mid.z) < wide * .30 || !clearOf(mid, wide * .30) || panes.some(p => p.mid.distanceTo(mid) < 9.5) || rods.some(r => toLine(mid, r.foot, r.tip) < wide * .5 + 1.5) || near && !L.some(l => toLine(mid, l.a.tip, l.b.tip) < wide * .5 + 4.5)) continue;
       const nor = new THREE.Vector3(rnd() - .5, 0, rnd() - .5); nor.addScaledVector(dir, -nor.dot(dir)).normalize(); const side = new THREE.Vector3().crossVectors(dir, nor), M = new THREE.Matrix4().makeBasis(V.copy(side).multiplyScalar(wide), W.copy(dir).multiplyScalar(high), N.copy(nor).multiplyScalar(high)); M.setPosition(S3.copy(H).addScaledVector(dir, -high * .13));
-      const p = { mid, nor, side, dir, wide, high, m: M, x: mid.x, y: mid.y, z: mid.z, rad: high * .8, i: [0, 0, rnd(), 0], ring: 0, hp: 13, gone: false, snap: 0 }; p.t = { pos: mid, radius: wide * .5, alive: true, kind: 'crystal', prop: true, hit: (a, at) => strikePane(p, a, at) }; panes.push(p); paneDraw.add(p); return;
+      const p = { mid, nor, side, dir, wide, high, m: M, x: mid.x, y: mid.y, z: mid.z, rad: high * .8, i: [0, 0, rnd(), 0], ring: 0, hp: 13, gone: false, snap: 0 }; p.t = { pos: mid, radius: wide * .5, alive: true, kind: 'crystal', prop: true, byHand: true, says: PANE, hit: (a, at) => strikePane(p, a, at) }; panes.push(p); paneDraw.add(p); return;
     }
   }
   // A second verse has weather from its first breath: lightning without a bolt, somewhere ahead, seen on the clouds and through the ways between the rooms, and its thunder a little later. It harms nobody
@@ -72,9 +73,10 @@ export function createStorm(G) {
     if (rnd() < .4) G.pickups.drop?.('light', p.mid.clone());
   }
   // ---- a rod that is struck by light asks for the next bolt ----
+  const storming = () => G.director.phase !== 'warden' && G.director.phase !== 'fall', rodSign = r => r.dead || !r.room || !storming() ? PLAIN : called === r || state !== 'rest' ? SHUT : ROD;
   function call(r) {
-    if (r.dead) return 'absorb'; r.ping = 1; if (called === r) return 'armor'; if (state !== 'rest' || !r.room || G.director.phase === 'warden' || G.director.phase === 'fall') return 'armor';
-    if (called) called.called = 0; called = r; r.called = 1; snd('lock', r.tip, .9, .7); snd('bolt-warn', r.tip, .4, 1.4); G.fx.ring(r.tip, null, HOT, 5, .5); G.fx.sparks(r.tip, null, 14, { color: HOT, speed: 9, life: .5 }); teach('stormrod', 'The rod is marked', 'The next bolt comes to it. Lead the machines beneath, and keep clear of the line.'); return 'armor';
+    if (r.dead) return 'absorb'; r.ping = 1; if (rodSign(r) !== ROD) return 'absorb';
+    if (called) called.called = 0; called = r; r.called = 1; snd('lock', r.tip, .9, .7); snd('bolt-warn', r.tip, .4, 1.4); G.fx.ring(r.tip, null, HOT, 5, .5); G.fx.sparks(r.tip, null, 14, { color: HOT, speed: 9, life: .5 }); teach('stormrod', 'The rod is marked', 'The next bolt comes to it. Lead the machines beneath, and keep clear of the line.'); return 'worked';
   }
   const open = p => !p.a.dead && !p.b.dead && G.world.clear(p.a.tip, p.b.tip, .3);
   // The line to use. For a marked rod: whichever way harms most. Otherwise by chance, leaning toward where things are happening

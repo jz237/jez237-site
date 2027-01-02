@@ -3,9 +3,9 @@
 // What a site has to have: kind, busy, goal(), text(), hit(amount), update(dt), retry(), dispose(), and here bot(), because the autopilot only shoots at the plain kinds by itself (bot.js). bot() -> { goal, target?, look?, first?, only?, hold?, gentle?, peace? }
 import * as THREE from '../../../vendor/three.module.min.js';
 import { clamp, damp, lerp, smooth } from '../../core/noise.js';
-import { siteKit, GOLD, WARM } from './kit.js';
+import { siteKit, GOLD, WARM } from './kit.js'; import { none, SHUT, STAY } from './say.js';
 import { pageInk, onPage, shadowOf, face, co, si, NOTES } from './page-ink.js';
-const v3 = (x, y, z) => new THREE.Vector3(x, y, z), TONE = [2 ** (3 / 12), 1, 2 ** (7 / 12)], RING = 7, WIDE = 11, NEED = 1.2, HELP = 40, MORE = 80, LAST = 120, IDLY = .6, FAR = [45, 38, 52, 32, 60, 27, 70, 22], SHOW = 9;
+const SHADOW = none('Lay your shadow'), v3 = (x, y, z) => new THREE.Vector3(x, y, z), TONE = [2 ** (3 / 12), 1, 2 ** (7 / 12)], RING = 7, WIDE = 11, NEED = 1.2, HELP = 40, MORE = 80, LAST = 120, IDLY = .6, FAR = [45, 38, 52, 32, 60, 27, 70, 22], SHOW = 9;
 export const helpAt = [HELP, MORE];
 export function createPage(G, D, c, i) {
   const K = siteKit(G), P = G.player, ink = pageInk(G); K.warm();
@@ -50,7 +50,7 @@ export function createPage(G, D, c, i) {
     kind: 'page', get busy() { return over >= 0 || near > 0 && (done > 0 || on); }, get progress() { return (done + (best?.age < 0 ? best.fill : 0)) / 3; },
     notes: N, get on() { return on; }, get time() { return time; }, set time(v) { time = v; }, bird,
     goal() { return over >= 0 || !best ? c.pos : best.sky; }, text() { return 'Lay your shadow on the hollow notes'; },
-    hit() { return 'absorb'; }, bot() { if (over >= 0) return { goal: P.pos, look: c.pos, hold: true }; plan.goal = best.sky; plan.look = best.at; return plan; },
+    shot: () => c.state !== 'asleep' ? STAY : over >= 0 ? SHUT : SHADOW, instead: () => c.state === 'asleep' && over < 0 ? best?.sky || null : null, hit() { return 'nothing'; }, bot() { if (over >= 0) return { goal: P.pos, look: c.pos, hold: true }; plan.goal = best.sky; plan.look = best.at; return plan; },
     update(dt) {
       if (dt <= 0) return; const d = P.pos.distanceTo(c.pos); there = d < 125 && P.pos.y > 0 && G.open.skyAt(P.pos) > .5; /* not from the hall under it */ near = damp(near, there ? 1 : 0, 3, dt); if (near < .02) near = 0; if ((look -= dt) <= 0) { look = .5; for (const q of N) if (q.age < 0) skies(q); }
       cast(); tried ||= on || there && (G.twists.current?.fired ?? 9) < 1; if (there && over < 0) { const was = time; time += dt * (tried ? 1 : IDLY); if (was < LAST && time >= LAST) bird.wait = Math.min(bird.wait, 2); } const wide = lerp(RING, WIDE, smooth(HELP, HELP + 4, time)) + (G.input.touch?.active ? 1 : 0); if (there && !done && !bird.on) G.words?.say?.('page', { while: () => done === 0 && there }); /* asked again until it has been said here */ calm(dt);

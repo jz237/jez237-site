@@ -1,6 +1,7 @@
 // Pick-ups: cells of light, hull patches, ammunition, relic weapons in their beams, shards, and the lost lights you bring home.
 import * as THREE from '../../vendor/three.module.min.js';
-import { clamp, damp, smooth } from '../core/noise.js';
+import { clamp, damp, smooth } from '../core/noise.js'; import { say, PLAIN } from './signs-say.js';
+const FLY_IN = say('none', 'Fly in');
 import { Models, build, flat, MIX, GLOW, RIB, shapes } from './weapons.js';
 import { relics as RELICS_A } from './arms-primary.js';
 import { relics as RELICS_B } from './arms-alt.js';
@@ -70,7 +71,7 @@ export function createPickups(G) {
     G.events.emit('pickup', { kind: p.kind, pos: p.pos.clone(), gave: gave?.id });
   }
   K.update = dt => {
-    for (const m of pools) m.begin(); const W = G.weapons, glow = W.draw?.glow, rib = W.draw?.ribbons; if (!glow) return; const live = P.alive && G.state === 'play', t = gfx.time; order.length = 0;
+    for (const m of pools) m.begin(); const W = G.weapons, glow = W.draw?.glow, rib = W.draw?.ribbons; if (!glow) return; const live = P.alive && G.state === 'play', t = gfx.time; order.length = 0; if (live && cages.length) opened();
     for (let i = list.length - 1; i >= 0; i--) {
       const p = list[i], d = p.d; p.age += dt; A.subVectors(P.pos, p.pos); const L = A.length(); p.dist = L;
       if (live && dt > 0) { if (L < (p.base === 'weapon' || p.base === 'temper' ? 3.6 : 2.7) && p.age > .25) { take(p); list.splice(i, 1); continue; } if (L < d.m * G.mods.get('magnet') && p.age > .35 && useful(p)) { p.pull = Math.min(1, p.pull + dt * 3); A.multiplyScalar(1 / L); p.vel.lerp(A.multiplyScalar(12 + P.speed * .9 + 26 * p.pull), 1 - Math.exp(-(3 + 9 * p.pull) * dt)); } else p.pull = Math.max(0, p.pull - dt * 2); }
@@ -116,7 +117,10 @@ export function createPickups(G) {
     }
   }
   K.count = kind => list.reduce((s, p) => s + (p.kind === kind || p.base === kind ? 1 : 0), 0);
-  K.load = level => { const g = level.palette.glow2; shardTint = col(.35 + g[0] * .65, .35 + g[1] * .65, .35 + g[2] * .65); for (const m of pools) { m.begin(); m.warm = 4; } };
-  K.reset = () => { list.length = 0; home.length = 0; order.length = 0; for (const m of pools) m.begin(); };
+  // ---- the cages round the finds ---- no shot opens one, flying up to it does (world/props-set.js, within 15 m). Until then each is something to aim at, so that a shot is told so
+  const cages = [], look = q => q.d < 70 ? FLY_IN : PLAIN, drop1 = i => { const t = cages[i], j = G.targets.indexOf(t); t.alive = false; if (j >= 0) G.targets.splice(j, 1); cages.splice(i, 1); };
+  function opened() { for (let i = cages.length - 1; i >= 0; i--) if (P.pos.distanceToSquared(cages[i].pos) < 225) drop1(i); }
+  K.load = level => { const g = level.palette.glow2; shardTint = col(.35 + g[0] * .65, .35 + g[1] * .65, .35 + g[2] * .65); for (const m of pools) { m.begin(); m.warm = 4; } while (cages.length) drop1(0); for (const c of level.caches || []) { const t = { pos: v3().fromArray(c.pos), radius: 2.6, alive: true, kind: 'prop', prop: true, name: 'Cage', says: look, hit: () => 'nothing' }; cages.push(t); G.targets.push(t); } };
+  K.reset = () => { while (cages.length) drop1(0); list.length = 0; home.length = 0; order.length = 0; for (const m of pools) m.begin(); };
   return K;
 }

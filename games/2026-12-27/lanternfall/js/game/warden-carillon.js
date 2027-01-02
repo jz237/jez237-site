@@ -1,6 +1,6 @@
 // The Carillon (hollow I): a hanging bell of amethyst and brass inside two turning carousels of smaller bells.
 // Every strike throws a shell of sound across the chamber; the way through is the hole in it.
-import { THREE, clamp, damp, lerp, smooth, V3, C3, TAU, UP, TMP, BRASS, IRON, GLASS, FIL, at, Mesher, lathe, facets, box, ball, ico, torus, rod, tube, gem, choir, Boss, hide } from './warden-kit.js';
+import { THREE, clamp, damp, lerp, smooth, V3, C3, TAU, UP, TMP, BRASS, IRON, GLASS, FIL, at, Mesher, lathe, facets, box, ball, ico, torus, rod, tube, gem, choir, Boss, hide, NOT_YET, NOT_HERE } from './warden-kit.js';
 const OUT = 8, INN = 6, N = OUT + INN, { A, B, C, D, Q, Q2, M, M2, S, col } = TMP;
 const BELL = [[9.9, 0], [10.35, .5], [9.6, 1.6], [8.35, 3.6], [7.2, 6.2], [6.45, 9.2], [6.05, 12.4], [5.75, 14.8], [4.9, 16.8], [2.9, 18.2], [.4, 18.8]];
 const rAt = y => { for (let i = 1; i < BELL.length; i++) if (y <= BELL[i][1]) { const a = BELL[i - 1], b = BELL[i]; return lerp(a[0], b[0], clamp((y - a[1]) / (b[1] - a[1]))); } return .4; };
@@ -45,6 +45,8 @@ export class Carillon extends Boss {
     const s = this.seq, G = this.G; this.swV = .25; for (let i = 0; i < N; i++) s.at(.35 + i * .16, () => { const p = this.bells[i]; if (p.done) return; p.awake = true; p.chg = 1.6; G.audio.play?.('chime-ring', { pos: p.pos, rate: .7 + i * .07, gain: .7 }); G.fx.ring?.(p.pos, UP, this.vio, 5, .7); });
     s.at(2.9, () => { this.kickBell(1.5); G.audio.play?.('alert'); }); s.at(3.7, () => { this.strike(); G.gfx.shock(this.lip, 60, .07, 1.2); G.player.shake(.5); }); s.at(4.3, () => { this.state = 'fight'; this.bells.forEach(p => p.i < OUT && this.arm(p)); });
   }
+  get ask() { return this.state !== 'fight' ? null : this.phase > 2 ? this.asks('Shoot the bare star', this.core) : this.asks(this.phase > 1 ? 'Shoot the inner bells' : 'Shoot the outer bells', this.nearest(this.bells)); }
+  hull(p) { return Math.hypot(p.x - this.core.x, p.z - this.core.z) < 5 && p.y < this.core.y + 5 ? NOT_YET : NOT_HERE; } // the star inside, seen from below
   kickBell(v) { this.axis.set(this.r() - .5, 0, this.r() - .5).normalize(); this.swV = v * .45; }
   strike(rate = .55) { this.flare = 1; this.G.audio.play?.('chime-ring', { pos: this.lip, gain: 1.4, rate }); this.G.fx.ring?.(this.lip, UP, this.vio, 26, .8); this.G.player.shake(.18); }
   // Holes are always cut within reach of the player: one 25-50 degrees off their bearing, others spread about
@@ -92,7 +94,7 @@ export class Carillon extends Boss {
   }
   solid(p, r, v) {
     if (this.phase < 3 && this.fall === 0) { A.copy(p).sub(this.lip); const y = A.y + .6; if (y > -1.4 && y < 23) { const rad = Math.hypot(A.x, A.z), R = (y < 0 ? 10.4 : y > 18.5 ? 2.4 : rAt(y) + .5) + r; if (rad < R && !(rad < R - r - 3.2 && y < 2) && rad > .01) { const nx = A.x / rad, nz = A.z / rad; p.x += nx * (R - rad); p.z += nz * (R - rad); const q = v.x * nx + v.z * nz; if (q < 0) { v.x -= nx * q * 1.2; v.z -= nz * q * 1.2; } } } }
-    RINGS.forEach((o, i) => { if (this.rings[i].userData.fall > 0) return; A.copy(p).applyMatrix4(this.ringI[i]); const rad = Math.hypot(A.x, A.z), dx = rad - o.R, d = Math.hypot(dx, A.y), R = r + .95; if (d < R && d > .01 && rad > .1) { B.set(A.x / rad * dx / d, A.y / d, A.z / rad * dx / d).transformDirection(this.ringM[i]); p.addScaledVector(B, R - d); const q = v.dot(B); if (q < 0) v.addScaledVector(B, -q * 1.2); } });
+    for (let i = 0; i < RINGS.length; i++) { const o = RINGS[i]; if (this.rings[i].userData.fall > 0) continue; A.copy(p).applyMatrix4(this.ringI[i]); const rad = Math.hypot(A.x, A.z), dx = rad - o.R, d = Math.hypot(dx, A.y), R = r + .95; if (d < R && d > .01 && rad > .1) { B.set(A.x / rad * dx / d, A.y / d, A.z / rad * dx / d).transformDirection(this.ringM[i]); p.addScaledVector(B, R - d); const q = v.dot(B); if (q < 0) v.addScaledVector(B, -q * 1.2); } }
   }
   death() {
     const G = this.G, s = this.seq; this.flare = 1; this.kickBell(2.2); for (let i = 0; i < 9; i++) s.at(.3 + i * .32, () => { A.set(Math.cos(i * 2.4) * 7, 2 + (i * 5) % 14, Math.sin(i * 2.4) * 7).add(this.lip); this.boom(A, 5 + i * .5, i % 2 ? this.vio : this.gold, { smoke: .5 }); G.audio.play?.('chime-ring', { pos: this.lip, rate: 1.5 - i * .12, gain: 1 }); this.kickBell(1.4 - i * .1); this.flare = 1; G.fx.beam?.(this.core, A.sub(this.core).normalize().multiplyScalar(45).add(this.core).clone(), this.vio, .5, .7); });

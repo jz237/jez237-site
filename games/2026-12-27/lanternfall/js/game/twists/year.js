@@ -22,12 +22,13 @@ export function createYear(G) {
   const seen = () => G.save.progress.seen, teach = (k, text, sub) => { const s = seen(); if (!s || G.demo || (s[k] || 0) >= 1) return; s[k] = 1; G.events.emit('toast', { text, sub, tone: 'info', time: 6 }); };
   // the season of a place that has settled in (or has more than half turned), or -1 in the passages
   const seasonAt = p => { for (const R of E.rooms) if (outside(R.z, p.x, p.y, p.z) < 0) return R.q.t < 1 && R.q.t < .5 ? R.q.from : R.q.k; return -1; };
+  const rests = v => G.time - v.last < REST || v.zone.q.t < 1;
   function strike(v, p) {
-    const R = v.zone, now = G.time; if (now - v.last < REST || R.q.t < 1) { G.audio.play('armor', { pos: v.pos, gain: .4, rate: 1.5 }); return; } v.last = now; v.struck = 1; G.audio.play('year-vane', { pos: v.pos }); G.fx.sparks(p || v.pos, v.dir, 12, { color: TINT[(R.q.k + 1) % 4], speed: 9, life: .6 }); E.turn(R.z, null, { from: v.pos });
+    const R = v.zone, now = G.time; if (rests(v)) { G.audio.play('armor', { pos: v.pos, gain: .4, rate: 1.5 }); return 'absorb'; } v.last = now; v.struck = 1; G.audio.play('year-vane', { pos: v.pos }); G.fx.sparks(p || v.pos, v.dir, 12, { color: TINT[(R.q.k + 1) % 4], speed: 9, life: .6 }); E.turn(R.z, null, { from: v.pos }); return 'worked';
   }
   function hangAll() {
     const keep = [...level.chimes.map(c => [vec(c.pos), 12]), ...level.wells.map(w => [vec(w.pos), 10]), ...level.caches.map(c => [vec(c.pos), 7]), [vec(level.start.pos), 14], ...[level.gate, level.exitGate].filter(Boolean).map(g => [vec(g.pos), 13])], L = level.edges.flatMap(e => e.pts.slice(1).map((q, i) => [vec(e.pts[i]), vec(q)]));
-    for (const R of E.rooms) { if (['start', 'well', 'cache', 'warden'].includes(R.z.role)) continue; /* the Old Year hangs his own, and no other warden wants a post in his way */ const s = seat(G, level, R.z, L, keep, rnd); if (!s) { if (R.z.role !== 'exit') console.info('year: no place for a vane in ' + R.id); continue; } R.vane = E.hang(R, { pos: s.pos, foot: s.foot, dir: s.dir, onHit: strike }); keep.push([s.pos, 8]); }
+    for (const R of E.rooms) { if (['start', 'well', 'cache', 'warden'].includes(R.z.role)) continue; /* the Old Year hangs his own, and no other warden wants a post in his way */ const s = seat(G, level, R.z, L, keep, rnd); if (!s) { if (R.z.role !== 'exit') console.info('year: no place for a vane in ' + R.id); continue; } R.vane = E.hang(R, { pos: s.pos, foot: s.foot, dir: s.dir, onHit: strike, rests }); keep.push([s.pos, 8]); }
   }
   // The ring wind of autumn: round the middle of the room, strongest half way out
   function wind(p, out) { for (const R of E.rooms) { if (R.q.k !== 3 && !(R.q.t < 1 && R.q.from === 3)) continue; const z = R.z, d = outside(z, p.x, p.y, p.z); if (d > 0) continue; const x = p.x - z.pos[0], y = p.z - z.pos[2], l = Math.hypot(x, y); if (l < .5) return 0; const k = smooth(2, z.r * .4, l) * smooth(0, -6, d) * (R.q.k === 3 ? R.q.t : 1 - R.q.t); out.set(-y / l, .06, x / l); return k * GALE * (1 + .25 * gust); } return 0; }
@@ -66,7 +67,7 @@ export function createYear(G) {
       // the lamp weapons are ground sharper by the sun: asked for at every strike, so the bench and the boons may count as they like
       dmg0 = G.mods.dmg; dmg1 = kind => dmg0(kind) * (at.k === 2 && LAMP.has(String(kind || '').split('-')[0]) ? 1.25 : 1); G.mods.dmg = dmg1; if (!G.weapons.bend) { G.weapons.bend = bend; bendOn = true; }
     },
-    update(dt) { if (!level) return; E.update(dt); if (dt <= 0) return; gust = damp(gust, Math.sin(G.time * .7) * Math.sin(G.time * .31), 2, dt); ship(dt); machines(dt); grow(dt); if (G.rooms.here && G.time > 12 && E.vanes.list.some(v => v.zone.z === G.rooms.here && v.pos.distanceTo(G.player.pos) < 45)) teach('year', 'This room keeps a season', 'Strike the vane on its post and the next one comes in.'); },
+    update(dt) { if (!level) return; E.update(dt); if (dt <= 0) return; gust = damp(gust, Math.sin(G.time * .7) * Math.sin(G.time * .31), 2, dt); ship(dt); machines(dt); grow(dt); if (G.rooms.here && G.time > 12 && E.vanes.list.some(v => v.zone.z === G.rooms.here && v.pos.distanceTo(G.player.pos) < 45)) teach('year', 'This room keeps a season', 'Shoot the vane on its post and the next one comes in.'); },
     reset() { if (dmg0 && G.mods.dmg === dmg1) G.mods.dmg = dmg0; dmg0 = dmg1 = null; if (bendOn && G.weapons?.bend === bend) G.weapons.bend = null; bendOn = false; buds = []; if (mesh) { mesh.m.count = 0; mesh.m.visible = false; } level = null; at.k = -1; E.reset(); }
   };
 }

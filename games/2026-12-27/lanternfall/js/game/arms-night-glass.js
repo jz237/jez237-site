@@ -3,6 +3,7 @@
 // Bolts of the Pulse that pass the lens gather in the same point and strike harder. Heat asks no armour which way it faces.
 import * as THREE from '../../vendor/three.module.min.js';
 import { clamp, damp, lerp, smooth } from '../core/noise.js';
+import { fair, spare } from './signs.js';
 import { build, flat, MIX } from './weapons.js'; // only used inside functions: weapons.js is still loading while this file is read
 const TAU = Math.PI * 2, H = Math.PI / 2, rnd = Math.random, v3 = () => new THREE.Vector3(), col = (r, g, b) => new THREE.Color(r, g, b), Y = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0), Z = new THREE.Vector3(0, 0, 1);
 const A = v3(), B = v3(), C = v3(), D = v3(), E = v3(), N = v3(), M = v3(), U = v3(), U2 = v3(), S = v3(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), WARM = col(1, .90, .66), FIRE = col(1, .46, .12);
@@ -94,9 +95,9 @@ export function create(kit) {
     if (dt > 0 && (L.look -= dt) <= 0) { L.look = .1; L.kind = light(L.pos, D, L.src); if (L.kind) L.goal = (L.goal || v3()).copy(D); }
     const on = L.kind > 0; L.hot = damp(L.hot, on ? 1 : 0, on ? 6 : 9, dt); if (on) {
       if (L.kind === 1) { // in a shaft of day it needs nobody: the point leans to the nearest machine by itself, and drags its smoke over the rock to it
-        S.copy(L.goal); let b = 22, best = null; for (const t of G.targets) { if (!foe(t)) continue; C.subVectors(t.pos, L.pos); const d = C.length(); if (d < b && C.dot(L.goal) > Math.cos(LEAN) * d && world.clear(L.pos, t.pos, .1)) { b = d; best = t; } } if (best) S.subVectors(best.pos, L.pos).normalize(); const an = Math.acos(clamp(L.way.dot(S), -1, 1)), first1 = L.age < .3; if (an > .001) L.way.lerp(S, first1 ? 1 : Math.min(1, SWING * dt / an)).normalize();
+        S.copy(L.goal); let b = 22, best = null; for (const t of G.targets) { if (!foe(t) || !fair(t)) continue; C.subVectors(t.pos, L.pos); const d = C.length(); if (d < b && C.dot(L.goal) > Math.cos(LEAN) * d && world.clear(L.pos, t.pos, .1)) { b = d; best = t; } } if (best) S.subVectors(best.pos, L.pos).normalize(); const an = Math.acos(clamp(L.way.dot(S), -1, 1)), first1 = L.age < .3; if (an > .001) L.way.lerp(S, first1 ? 1 : Math.min(1, SWING * dt / an)).normalize();
       } else { // carried light: it goes where the light goes, and gives way a little to a machine that stands beside that line
-        S.copy(L.goal); let b = NUDGE, best = null; for (const t of G.targets) { if (!foe(t)) continue; C.subVectors(t.pos, L.pos); const d = C.length(); if (d > BACK + HALF + t.radius || d < 1) continue; const an = Math.acos(clamp(C.dot(L.goal) / d, -1, 1)); if (an < b) { b = an; best = t; } } if (best) S.subVectors(best.pos, L.pos).normalize(); L.way.lerp(S, 1 - Math.exp(-(best ? 5 : 14) * dt)).normalize();
+        S.copy(L.goal); let b = NUDGE, best = null; for (const t of G.targets) { if (!foe(t) || !fair(t)) continue; C.subVectors(t.pos, L.pos); const d = C.length(); if (d > BACK + HALF + t.radius || d < 1) continue; const an = Math.acos(clamp(C.dot(L.goal) / d, -1, 1)); if (an < b) { b = an; best = t; } } if (best) S.subVectors(best.pos, L.pos).normalize(); L.way.lerp(S, 1 - Math.exp(-(best ? 5 : 14) * dt)).normalize();
       }
       L.foc = damp(L.foc, first(L.pos, L.way), 16, dt); L.wall = first.wall; L.front = hitT ? hitT.radius * .55 + 1.1 : 1.0; /* so that the point is seen on its skin, not inside it */
     }
@@ -106,7 +107,7 @@ export function create(kit) {
   // Twelve ticks a second on all that stands in the point. It comes from the side, a hair from behind: nothing has a shield there
   function burn(L, per, dt) {
     const p = L.at; if (!L.wall) L.line.set(9e3, 0, 0); if (rnd() < dt * 16) G.fx.smoke(p, A.set(0, 1.6, 0), .55, 1.1, null); if ((L.tick -= dt) > 0) return; L.tick += 1 / 12; let any = false; L.bronze = false;
-    for (let i = G.targets.length - 1; i >= 0; i--) { const t = G.targets[i]; if (!t || !t.alive || t.friend || t.ghost) continue; const d = t.pos.distanceTo(p) - t.radius; if (d > HALF) continue; if (t.type === 'gong') L.bronze = true; const k = (d <= FULL ? 1 : .5) * (t.type === 'gong' ? BRONZE : 1); if (t.fwd && !t.boss) D.crossVectors(t.fwd, Math.abs(t.fwd.y) < .9 ? Y : X).normalize().addScaledVector(t.fwd, .10).normalize(); else D.copy(L.way); B.subVectors(p, t.pos).setLength(Math.min(t.radius * .9, B.length() || 1)).add(t.pos); strike(t, per / 12 * k, B, D, 'lens', true); if (foe(t)) { any = true; if (rnd() < .6) G.fx.sparks(B, N.copy(L.way).negate(), 3, { color: FIRE, speed: 9, spread: 1, life: .5, size: .045 }); } }
+    for (let i = G.targets.length - 1; i >= 0; i--) { const t = G.targets[i]; if (!t || !t.alive || t.friend || t.ghost) continue; const d = t.pos.distanceTo(p) - t.radius; if (d > HALF || spare(t)) continue; if (t.type === 'gong') L.bronze = true; const k = (d <= FULL ? 1 : .5) * (t.type === 'gong' ? BRONZE : 1); if (t.fwd && !t.boss) D.crossVectors(t.fwd, Math.abs(t.fwd.y) < .9 ? Y : X).normalize().addScaledVector(t.fwd, .10).normalize(); else D.copy(L.way); B.subVectors(p, t.pos).setLength(Math.min(t.radius * .9, B.length() || 1)).add(t.pos); strike(t, per / 12 * k, B, D, 'lens', true); if (foe(t)) { any = true; if (rnd() < .6) G.fx.sparks(B, N.copy(L.way).negate(), 3, { color: FIRE, speed: 9, spread: 1, life: .5, size: .045 }); } }
     if (any && !L.burnt) { L.burnt = true; stat(0, 1); } if (L.wall) { if (p.distanceToSquared(L.line) > .5) { L.line.copy(p); kit.scorch(p, .8, .45); } if (rnd() < .5) { world.normal(p, N); G.fx.sparks(p, N, 2, { color: FIRE, speed: 6, spread: .9, life: .5, size: .04 }); } }
   }
   // A bolt that goes through the glass in this step, or went through it in the last one, leaves it for the point

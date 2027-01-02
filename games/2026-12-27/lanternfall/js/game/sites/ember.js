@@ -1,7 +1,8 @@
 // Ember: this chime is stone cold and no blow will warm it. Somewhere else in the hollow a flame is still alive. Fetch it, and keep it alive on the way back.
 import * as THREE from '../../../vendor/three.module.min.js';
 import { clamp, damp, lerp, smooth } from '../../core/noise.js';
-import { siteKit, WARM, GOLD, WHITE, UP } from './kit.js';
+import { siteKit, WARM, GOLD, WHITE, UP } from './kit.js'; import { none, SHUT, STAY } from './say.js';
+const FIRE = none('Bring it fire');
 const V = new THREE.Vector3(), W = new THREE.Vector3(), N = new THREE.Vector3(), LEAN = new THREE.Vector3(), COALS = new THREE.Color(1, .40, .10), HURT = 7, LIVES = 3, REACH = 17, TOP = 9.2; // the flame burns at the head of the chime
 export function createEmber(G, D, c, i, { rnd, threat }) {
   const K = siteKit(G), P = G.player, level = G.level, cold = new THREE.Color(.45, .62, .9), root = new THREE.Color(...level.palette.glow2); K.warm();
@@ -40,8 +41,9 @@ export function createEmber(G, D, c, i, { rnd, threat }) {
     kind: 'ember', busy: false, lines: [[nest.toArray(), nest.clone().setY(nest.y + 2).toArray()]], // nothing may grow here
     goal: () => state === 'wait' || state === 'fled' ? pos : c.pos,
     text() { return c.state === 'waking' ? 'Guard the flame until the note settles' : state === 'carried' ? `Carry the flame to the cold chime${lives < LIVES ? lives === 1 ? ', it is almost out' : ', it is guttering' : ''}` : state === 'leap' ? 'The chime is warming' : S.busy ? 'Fetch the flame again' : 'Find the living flame'; },
-    // Blows do nothing for a cold chime but knock the frost off
-    hit() { if (c.state !== 'asleep' || state === 'leap' || G.time < hintT) return; hintT = G.time + 6; G.fx.burst(c.pos, cold, 18, 7); G.audio.play('empty', { pos: c.pos }); K.say('This chime is stone cold', state === 'carried' ? 'Bring the flame up close to it.' : 'It wants fire, not force. The gold mark leads to a flame.', 'info', 4.5); },
+    // Shots do nothing for a cold chime, and it says so
+    shot: () => c.state !== 'asleep' ? STAY : state === 'leap' ? SHUT : FIRE, instead: () => state === 'wait' || state === 'fled' ? pos : null,
+    hit() { if (c.state !== 'asleep' || state === 'leap' || G.time < hintT) return 'nothing'; hintT = G.time + 6; K.say('This chime is stone cold', state === 'carried' ? 'Bring the flame up close to it.' : 'It wants fire, not force. The gold mark leads to a flame.', 'info', 4.5); return 'nothing'; },
     update(dt) {
       t += dt; invuln = Math.max(0, invuln - dt); puff = Math.max(0, puff - dt * 1.8); const d = P.pos.distanceTo(pos);
       if (c.state === 'asleep' && state !== 'leap') { G.props.setChime?.(i, { charge: 0, state: 'asleep' }); if (!near && P.pos.distanceTo(c.pos) < 46) { near = true; if (state === 'wait') K.say('A cold chime', 'It needs a living flame. Follow the gold mark to one.', 'info', 5); } if (G.time % .5 < dt && P.pos.distanceTo(c.pos) < 80) { V.set(rnd() - .5, rnd() - .5, rnd() - .5).multiplyScalar(8).add(c.pos); G.fx.burst(V, cold, 1, .6, { life: 2.5, grav: .1, size: .045 }); } }

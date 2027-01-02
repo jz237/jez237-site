@@ -7,7 +7,7 @@ import { FINGERS, tip } from './enemy-models-i.js';
 import { coats } from './enemy-minds-i-coat.js';
 const vec = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), V = vec(), W = vec(), H = vec(), D = vec(), N = vec(), A = vec(), B = vec(), UP = vec(0, 1, 0), DOWN = vec(0, -1, 0), Q = new THREE.Quaternion(), TAU = Math.PI * 2;
 const ROSE = new THREE.Color(1, .30, .66), PINK = new THREE.Color(1, .55, .85), HEM = new THREE.Color(.95, .80, .42), PALE = new THREE.Color(1, .82, .62);
-const go = (e, s) => { e.state = s; e.t = 0; e.n = 0; }, pull = (L, o) => { const i = L.indexOf(o); if (i >= 0) L.splice(i, 1); };
+const go = (e, s) => { e.state = s; e.t = 0; e.n = 0; };
 const once = new Set(), teach = (C, id, text, sub) => { if (once.has(id) || C.G.demo || C.G.state !== 'play') return; once.add(id); C.G.events.emit('toast', { text, sub, tone: 'info', time: 5 }); };
 const cruise = C => C.G.pace?.cruise ?? 1;
 
@@ -19,13 +19,13 @@ export const TYPES = {
 const body = (type, seed) => ({ type, seed, scale: TYPES[type].size, elite: false, pos: vec(), quat: new THREE.Quaternion(), vel: vec(), pop: 1, a: { open: 0, charge: 0, spin: 0, clock: seed * 30, flash: 0, crack: 0, swx: 0, swz: 0, apart: 0, form: 1, dim: 0 } });
 
 // ================================================================ the poppet
-const SEWN = [[-1.55, .36, .10], [0, .53, .70], [0, .34, -.52], [1.55, .36, .10]], ORDER = [1, 2, 0, 3], REACH = [6, 9, 9], TELL = 1.2, TUG = .5, SNAP = .4, SHARE = .1, MOST = 12 /* hull a second a doll can cost you */, TIMES = 6;
+const SEWN = [[-1.55, .36, .10], [0, .53, .70], [0, .34, -.52], [1.55, .36, .10]], ORDER = [1, 2, 0, 3], REACH = [6, 9, 9], TELL = 1.2, TUG = .5, SNAP = .4, TIMES = 6;
 function string(e, C) {
-  e.sew = [0, 1, 2, 3].map(() => vec()); e.tips = [0, 1, 2, 3].map(() => vec()); e.strung = [1, 1, 1, 1]; e.left = 4; e.dir = e.dir || vec(); e.pullDir = vec(); e.side = 0; e.uy = 0; e.lean = 0; e.lift = 0; e.sagT = 0; e.tugs = 0; e.snapped = false; e.dollHurt = 6; e.limp = 0; e.lat = C.rnd() < .5 ? -1 : 1; e.height = 1 + C.rnd() * 7;
-  const d = e.doll = body('poppet-doll', C.rnd()); d.pos.copy(e.pos); d.vel.set(0, 0, 0); d.fall = -1; if (!C.art) return; e.puppet = { pos: d.pos, vel: d.vel, radius: 1.7, alive: true, kind: 'prop', minor: true, name: 'doll', hit: (n, pt) => { if (!e.alive || d.fall >= 0 || e.fixed) return 'absorb'; const G = C.G, P = C.P, k = Math.min(n * SHARE, Math.max(0, e.dollHurt)); d.a.flash = 1; if (k > .05) { e.dollHurt -= k; P.hurt(k, d.pos, 'doll'); LINE.grow = 0; } G.audio.play('poppet-string', { pos: d.pos, gain: .4 }); C.wake(e); return 'hurt'; } }; if (!e.fixed) C.G.targets.push(e.puppet);
+  e.sew = [0, 1, 2, 3].map(() => vec()); e.tips = [0, 1, 2, 3].map(() => vec()); e.strung = [1, 1, 1, 1]; e.left = 4; e.dir = e.dir || vec(); e.pullDir = vec(); e.side = 0; e.uy = 0; e.lean = 0; e.lift = 0; e.sagT = 0; e.tugs = 0; e.snapped = false; e.limp = 0; e.lat = C.rnd() < .5 ? -1 : 1; e.height = 1 + C.rnd() * 7;
+  const d = e.doll = body('poppet-doll', C.rnd()); d.pos.copy(e.pos); d.vel.set(0, 0, 0); d.fall = -1; // it is no target: shots pass it
 }
 function hitHand(e, C) { if (e.left <= 0) return { mul: 3 }; return undefined; }
-function letGo(e, C) { if (e.puppet) { e.puppet.alive = false; pull(C.G.targets, e.puppet); } if (e.doll && e.doll.fall < 0) { e.doll.fall = 0; C.dolls.push(e.doll); } if (e.fixed) C.G.likeness?.hold?.(null); if (C.tug?.e === e) C.tug = null; }
+function letGo(e, C) { if (e.doll && e.doll.fall < 0) { e.doll.fall = 0; C.dolls.push(e.doll); } if (e.fixed) C.G.likeness?.hold?.(null); if (C.tug?.e === e) C.tug = null; }
 // May it pull at all just now?
 function may(e, C) {
   const G = C.G, P = C.P, D0 = G.director; if (G.state !== 'play' || !P.alive || P.control === false || P.phasing || D0.still || D0.calm || D0.phase !== 'chimes' && D0.phase !== 'gate' || G.powers?.cometT > 0 || G.powers?.dawnState && G.powers.dawnState !== 'idle' || G.ride?.on || C.tug && C.tug.e !== e) return false;
@@ -43,7 +43,7 @@ function pick(e, C, far) {
 }
 const farOf = C => (C.diff === 0 || cruise(C) < .85 && (C.G.pace?.time ?? 1) < .8 ? REACH[0] : REACH[C.diff]) * (reducedMotion.matches ? .5 : 1);
 function poppetMind(e, C, dt) {
-  const G = C.G, P = C.P, sp = e.T.speed * cruise(C); e.dollHurt = Math.min(MOST, e.dollHurt + MOST * dt); if (e.fixed) { tableHand(e, C, dt); return; } if (e.state === 'cover' || e.state === 'notice') go(e, 'hunt'); if (e.d < 48 && e.see) teach(C, 'poppet', 'The small one is you', 'Hit the hand and not the doll.');
+  const G = C.G, P = C.P, sp = e.T.speed * cruise(C); if (e.fixed) { tableHand(e, C, dt); return; } if (e.state === 'cover' || e.state === 'notice') go(e, 'hunt'); if (e.d < 48 && e.see) teach(C, 'poppet', 'The small one is you', 'Shoot the hand. Shots pass the doll.');
   if (e.left <= 0) { e.open = 1; V.copy(e.dir).multiplyScalar(-1); V.y += .4 * Math.sin(C.time * .7 + e.seed * 9); e.want.copy(V).multiplyScalar(sp * .45); C.look(e, D.copy(e.dir).setY(e.dir.y * .2), .6); return; }
   // it stays above and before you, sliding slowly, some twenty-four metres off (thirty to forty-five on paper: too far to see what the doll does)
   if (!e.see && e.lost > 1 || e.d > 52) C.go(e, P.pos, sp * 1.25); else { if ((e.turnT = (e.turnT || 0) - dt) <= 0) { e.turnT = 3 + C.rnd() * 4; e.lat = -e.lat; } V.copy(e.dir).cross(UP).normalize(); e.want.copy(V).multiplyScalar(e.lat * sp * .38).addScaledVector(e.dir, clamp((e.d - 24) / 6, -1, 1) * sp); const y = P.pos.y + e.height - e.pos.y; e.want.y += clamp(y * .6, -sp * .5, sp * .5); }
@@ -60,7 +60,7 @@ function canopy(C, e, k) { // a rose thread in front of the pilot, drawn tight t
 const LINE = { sag: 0, grow: 1, seed: 0 }, STILL = { sag: 0, grow: 1, seed: .3 };
 function snap(e, C) {
   const G = C.G, live = ORDER.filter(i => e.strung[i] > 0), i = live[0]; if (i === undefined) return; e.strung[i] = 0; e.left--; e.a.flash = .8; C.snd('string-cut', e, 1, .9 + .1 * (4 - e.left)); G.fx.sparks(e.tips[i], DOWN, 16, { color: ROSE, speed: 14, spread: .8, life: .5, size: .05 }); G.fx.sparks(e.sew[i], UP, 10, { color: ROSE, speed: 9, spread: 1, life: .4, size: .05 }); G.weapons.pop?.(V.copy(C.P.pos).addScaledVector(C.P.fwd, 6).addScaledVector(e.pullDir, 2), ROSE, 1.6, 1);
-  C.release(e); go(e, 'rest'); e.cool = e.T.cool * 1.2; if (C.tug?.e === e) C.tug = null; if (e.left <= 0) { e.doll.fall = 0; e.doll.vel.set(0, 2, 0); e.puppet.alive = false; pull(G.targets, e.puppet); C.dolls.push(e.doll); C.snd('pendle-cut', e, .9, .8); }
+  C.release(e); go(e, 'rest'); e.cool = e.T.cool * 1.2; if (C.tug?.e === e) C.tug = null; if (e.left <= 0) { e.doll.fall = 0; e.doll.vel.set(0, 2, 0); C.dolls.push(e.doll); C.snd('pendle-cut', e, .9, .8); }
 }
 function tug(e, C, far, time, soft = false) { const G = C.G, P = C.P, r = room(C, P.pos, e.pullDir, far); go(e, 'act'); e.tugs++; C.tug = { e, t: 0, time, far: r, done: 0, d: e.pullDir.clone(), y0: P.pos.clone() }; C.tugCount = (C.tugCount || 0) + 1; G.audio.play('poppet-tug', { gain: soft ? .5 : .9, rate: soft ? .8 : 1 }); if (!soft && !reducedMotion.matches) { P.shake(.16); P.kick.addScaledVector(e.pullDir, -.5); } G.events.emit('tug', { by: e, far: r, dir: C.tug.d }); }
 // The pull itself, every step tried again. Slipping against it breaks it off
@@ -84,7 +84,7 @@ function glowHand(e, C, dt, far) {
 }
 // ---- the one at the Table ----
 function tableHand(e, C, dt) {
-  const G = C.G, P = C.P, L = G.likeness, room0 = G.level.nodes?.table, spark = L?.spark; e.awake = true; e.lost = 0; if (!room0 || !L) return; const inIt = P.alive && inRoom(room0, P.pos), holds = inIt && !!spark && e.left > 0; if (holds !== e.holds) { e.holds = holds; L.hold?.(holds ? 'hand' : null); if (holds) { C.snd('poppet-string', e, .8); e.cool = Math.max(e.cool, 5); teach(C, 'poppet', 'The small one is you', 'Hit the hand and not the doll.'); } }
+  const G = C.G, P = C.P, L = G.likeness, room0 = G.level.nodes?.table, spark = L?.spark; e.awake = true; e.lost = 0; if (!room0 || !L) return; const inIt = P.alive && inRoom(room0, P.pos), holds = inIt && !!spark && e.left > 0; if (holds !== e.holds) { e.holds = holds; L.hold?.(holds ? 'hand' : null); if (holds) { C.snd('poppet-string', e, .8); e.cool = Math.max(e.cool, 5); teach(C, 'poppet', 'The small one is you', 'Shoot the hand. Shots pass the doll.'); } }
   if (spark && inIt) { D.subVectors(spark, e.pos).setY(0); C.look(e, D, .8); } else C.look(e, D.subVectors(L.pos, e.pos).setY(0), .3); if (e.left <= 0) { e.open = 1; return; } const first = e.tugs === 0;
   if (e.state === 'wind') { windTug2(e, C, first); } else if (e.state === 'act') { if (!C.tug || C.tug.e !== e) { go(e, 'rest'); e.cool = 13; } } else if (e.state === 'rest') { C.release(e); if (e.t > .7) { go(e, 'hunt'); e.cool = Math.max(e.cool, 13); } } else if (holds && e.tugs < TIMES && e.cool <= 0 && may(e, C) && C.list.every(o => o === e || !o.awake || o.d > 45 || o.friend) && pick(e, C, first ? 4 : farOf(C))) { go(e, 'wind'); C.snd('poppet-draw', e, 1); G.audio.play('poppet-draw', { gain: .5 }); }
 }
@@ -98,7 +98,7 @@ function atTable(e, C, dt, far) { // long strings from its fingers down to the s
 function seat(C) { const G = C.G, w = G.world, L = G.likeness, c = L?.pos; if (!c) return null; let best = null, bs = -1e9; for (let i = 0; i < 16; i++) { const a = i / 16 * TAU + .3; for (const r of [27, 31]) { H.set(c.x + Math.cos(a) * r, c.y - 1, c.z + Math.sin(a) * r); if (w.sd(H.x, H.y, H.z) < 5) continue; let t = G.world.raycast(H, DOWN, 40); const q = G.weapons.kit.props(H, DOWN, t < 0 ? 40 : t, .2, .3).d; if (q > 0 && (t < 0 || q < t)) t = q; if (t < 0) t = 12; const s = -Math.abs(t - 12) - r * .05; if (s > bs) { bs = s; best = { x: H.x, y: H.y - t, z: H.z }; } } } return best; }
 const strings = {
   load(C, level) { C.dolls = []; C.tug = null; C.tugCount = 0; C.reel = null; C.seatT = level?.id === 'table' ? 1.2 : -1; C.cloths = []; if (!C.slipEar) { C.slipEar = true; const w = vec(); C.G.events.on('slip', ({ x, y }) => { const P = C.G.player; w.set(0, 0, 0).addScaledVector(P.right, x).addScaledVector(P.up, y).normalize(); for (const e of C.list) if (e.type === 'poppet') (e.slipW ||= vec()).copy(w); }); } if (C.seatT > 0) C.art.ready?.(['poppet']); },
-  clear(C) { for (const e of C.list) if (e.type === 'poppet' && e.puppet) { e.puppet.alive = false; pull(C.G.targets, e.puppet); } if (C.dolls) C.dolls.length = 0; if (C.cloths) C.cloths.length = 0; C.tug = null; C.reel = null; C.seatT = -1; C.G.likeness?.hold?.(null); coats(C.G).clear(); },
+  clear(C) { if (C.dolls) C.dolls.length = 0; if (C.cloths) C.cloths.length = 0; C.tug = null; C.reel = null; C.seatT = -1; C.G.likeness?.hold?.(null); coats(C.G).clear(); },
   update(C, dt) {
     const G = C.G; if (!C.dolls) return; if (dt > 0) stepTug(C, dt); if (C.seatT > 0 && dt > 0 && (G.director.phase === 'chimes') && (C.seatT -= dt) <= 0) { const q = seat(C); if (q) { const R = C.reel = body('poppet-reel', .3); R.pos.set(q.x, q.y, q.z); R.scale = 1.5; const e = C.spawn('poppet', V.set(q.x, q.y + 14, q.z).clone(), { fixed: true, awake: true }); if (e) { e.cool = 6; e.scale *= 1.55; e.r *= 1.5; e.radius *= 1.5; } else C.reel = null; } }
     for (let i = C.dolls.length - 1; i >= 0; i--) { const d = C.dolls[i]; if (dt > 0) { d.fall += dt; d.vel.y -= 15 * dt; d.pos.addScaledVector(d.vel, dt); if (G.world.collide(d.pos, .5, N) > 0) { const into = d.vel.dot(N); if (into < 0) d.vel.addScaledVector(N, -into * 1.3); d.vel.multiplyScalar(Math.exp(-3 * dt)); } d.quat.multiply(Q.setFromAxisAngle(V.set(.4, .2, .9).normalize(), dt * 2.4 * clamp(d.vel.length() / 6))); d.a.clock += dt; d.a.dim = clamp(d.fall / 2); d.a.apart = clamp((d.fall - 2.2) / 1.1); } if (d.a.apart >= 1) { C.dolls.splice(i, 1); continue; } C.art.body(d); }

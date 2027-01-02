@@ -1,13 +1,14 @@
 // Three gramophones will not let the chime sleep: each plays one phrase of the same tune at it, for ever, and the rings can be seen. Dust sheets lie over three chairs, each with a gold tassel at one corner.
 // Fly past a tassel and the sheet comes along; fly over a horn and it falls there, by its own weight. The phrase is muffled, winds down, and its colour goes. Too fast, and the sheet slips off.
-// Nobody has to do anything: a draught goes through the room and takes the nearest sheet to the nearest horn. A shot only makes a record skip.
+// Nobody has to do anything: a draught goes through the room and takes the nearest sheet to the nearest horn. Shots do nothing at all.
 import { clamp, damp, lerp, smooth } from '../../core/noise.js';
 import { siteKit, GOLD, UP } from './kit.js';
 import { Body, perch, v3 } from './parlour-stand.js';
 import { hornsGeometry, DYE, PER, CHAIR, TASSEL, PARTS, THROAT, MOUTH, WAYOUT, RIM, HIGH } from './parlour-horns.js';
 import { Sheets, N } from './parlour-sheets.js';
-import * as THREE from '../../../vendor/three.module.min.js';
+import * as THREE from '../../../vendor/three.module.min.js'; import { none, SHUT, STAY, PLAIN } from './say.js';
 const V = v3(), W = v3(), A = v3(), H = v3(), S3 = v3(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), E = new THREE.Euler(), C = new THREE.Color(), { sin, cos, PI, min, max, abs, floor, hypot } = Math, X = v3(1, 0, 0), Y = v3(0, 1, 0), Z = v3(0, 0, 1);
+const COVER = none('Cover it'), HORNS = none('Cover the horns');
 const BEAT = 2.4, NAMES = ['red', 'blue', 'yellow'], NOTE = [0, 5, -2], FAST = 34, FIRST = 12, NEXT = 10, SPAN = Math.hypot(MOUTH.x - THROAT.x, MOUTH.y - THROAT.y, MOUTH.z - THROAT.z), FALL = .95;
 let draped = null; // how a sheet lies on a chair, found out once
 // out of a box, up or sideways, never down
@@ -25,7 +26,7 @@ export function createParlour(G, D, c, i, { level, rnd, threat }) {
   const local = (o, p, out) => { const s = sin(o.yaw), k = cos(o.yaw); return out.set(o.pos.x + (p.x * k + p.z * s) * big, o.pos.y + p.y * big, o.pos.z + (p.z * k - p.x * s) * big); }, within = (o, p, out) => { const s = sin(o.yaw), k = cos(o.yaw), x = (p.x - o.pos.x) / big, z = (p.z - o.pos.z) / big; return out.set(x * k - z * s, (p.y - o.pos.y) / big, z * k + x * s); };
   const L = v3(), rub = (o, f) => p => { within(o, p, L); if (!f(L)) return false; local(o, L, p); return true; };
   let t = 0, helpT = FIRST, inT = 0, told = 0, gone = false, sung = false, over = -1, cursor = 0, slipT = 0, crackT = 0, loop = null, lit = 0, n = 0;
-  const horns = at.map((o, k) => ({ ...o, k, mouth: local(o, MOUTH, v3()), top: local(o, v3(0, HIGH, .7), v3()), by: null, covered: false, q: 0, t: k * BEAT / 3 + .4, spin: rnd() * 6, w: 1, gone: 0, puff: 0, skip: 0, off: rub(o, offHorn), quat: new THREE.Quaternion().setFromAxisAngle(UP, o.yaw), right: v3(cos(o.yaw), 0, -sin(o.yaw)), ahead: v3(sin(o.yaw), 0, cos(o.yaw)) }));
+  const horns = at.map((o, k) => ({ ...o, k, mouth: local(o, MOUTH, v3()), top: local(o, v3(0, HIGH, .7), v3()), by: null, covered: false, q: 0, t: k * BEAT / 3 + .4, spin: rnd() * 6, w: 1, gone: 0, puff: 0, off: rub(o, offHorn), quat: new THREE.Quaternion().setFromAxisAngle(UP, o.yaw), right: v3(cos(o.yaw), 0, -sin(o.yaw)), ahead: v3(sin(o.yaw), 0, cos(o.yaw)) }));
   if (!draped) { sheets.size = 1; sheets.lay(0, V.set(0, 5.2, -.35), X, Z); for (let q = 0; q < 210; q++) sheets.step(0, .02, { pushOut: offChair, air: q < 150 ? 1.4 : 6, turns: 7 }); draped = sheets.P.slice(0, N * N * 3); sheets.size = big; }
   const S = chairs.map((o, k) => { const s = { ...o, k, st: 'chair', horn: null, ft: 0, t: 0, still: 0, end: v3(), hand: v3(), from: v3(), to: v3(), way: null, q: 0, off: rub(o, offChair), quat: new THREE.Quaternion().setFromAxisAngle(UP, o.yaw), right: v3(cos(o.yaw), 0, -sin(o.yaw)), ahead: v3(sin(o.yaw), 0, cos(o.yaw)) }; for (let q = 0; q < draped.length; q += 3) { local(o, L.set(draped[q], draped[q + 1], draped[q + 2]), V); const p = q + k * draped.length; sheets.P[p] = sheets.O[p] = V.x; sheets.P[p + 1] = sheets.O[p + 1] = V.y; sheets.P[p + 2] = sheets.O[p + 2] = V.z; } sheets.wake[k] = 1; sheets.glow(k, 0); sheets.corner(k, s.end); return s; });
   // things that never move are set down once
@@ -33,8 +34,7 @@ export function createParlour(G, D, c, i, { level, rnd, threat }) {
   for (const s of S) { body.put(CHAIR + s.k * 2, s.pos, s.quat, big); body.put(CHAIR + s.k * 2 + 1, V.copy(s.pos).setY(s.pos.y - .45 * big), s.up ? Q.setFromAxisAngle(X, PI).premultiply(s.quat) : s.quat, S3.set(big, max(1, s.len - (s.up ? 0 : .45) * big), big)); }
   // ---- what one can bump into and shoot at
   const rod = (p, r, x, z, y0, y1, R) => { if (p.y < y0 || p.y > y1) return; const a = p.x - x, b = p.z - z, d = hypot(a, b), m = R + r; if (d < m && d > 1e-4) { p.x = x + a / d * m; p.z = z + b / d * m; } }, solid = (p, r) => { if (gone || p.distanceToSquared(c.pos) > 3600) return; for (const h of horns) { if (h.leg > 5.5 && !h.up) rod(p, r, h.pos.x, h.pos.z, h.pos.y - h.len, h.pos.y, .42 * big); if (h.clear < 4) continue; const m = 1.5 * big + r; A.copy(h.pos).setY(h.pos.y + .8 * big); let d = p.distanceTo(A); if (d < m && d > 1e-4) p.sub(A).multiplyScalar(m / d).add(A); for (const [f, q] of [[.35, .5], [.7, 1.0], [.95, 1.9]]) { A.copy(THROAT).lerp(MOUTH, f); local(h, A, A); const g = q * big + r; d = p.distanceTo(A); if (d < g && d > 1e-4) p.sub(A).multiplyScalar(g / d).add(A); } } }; G.colliders.push(solid);
-  const marks = horns.map(h => ({ pos: h.mouth, radius: 2.3 * big, alive: true, kind: 'prop', site: null, hit() { skip(h); return 'absorb'; } })); G.targets.push(...marks);
-  function skip(h) { if (h.covered || h.skip > 0) return; h.skip = .7; h.spin -= .9; h.t = max(h.t, .8); G.audio.play('echo-wrong', { pos: h.mouth, gain: .5, rate: 1.25 }); G.noise?.make('bell', h.mouth, .12, 45); G.hear.ring(h.mouth, 9 * big, NAMES[h.k], 40, 'horn'); }
+  const marks = horns.map(h => ({ pos: h.mouth, radius: 2.3 * big, alive: true, kind: 'prop', site: null, says: () => h.covered || sung ? PLAIN : COVER, get instead() { return h.covered || held() ? null : free(h.mouth)?.end || null; }, hit: () => h.covered ? 'absorb' : 'nothing' })); G.targets.push(...marks);
   const crown = (h, o) => o.copy(h.top).setY(h.top.y + 2.2), held = () => S.find(s => s.st === 'held'), open = p => { let b = null, bd = 1e9; for (const h of horns) if (!h.by) { const d = h.top.distanceTo(p); if (d < bd) { bd = d; b = h; } } return b; }, free = p => { let b = null, bd = 1e9; for (const s of S) if (s.st === 'chair' || s.st === 'loose') { const d = s.end.distanceTo(p); if (d < bd) { bd = d; b = s; } } return b; };
   const hand = o => o.copy(P.pos).addScaledVector(P.fwd, 5.2).addScaledVector(P.up, -2.5).addScaledVector(P.right, 1.9);
   function take(s) { s.st = 'held'; s.t = 0; slipT = 0; helpT = max(helpT, 8); G.audio.play('sheet-take', { pos: s.end, gain: 1 }); G.fx.burst(s.end, GOLD, 12, 5, { life: .8 }); kk.spark(kk.GLOW.star, s.end, GOLD, 3, .3, 1); loop ||= G.audio.loop('sheet-tow', { pos: s.end, gain: .01 }); }
@@ -64,7 +64,7 @@ export function createParlour(G, D, c, i, { level, rnd, threat }) {
   }
   function draw(dt) {
     const g = kk.glow, time = G.gfx.time, seen = body.show(c.pos, 44); sheets.show(c.pos, 46); sheets.dress(); sheets.flushed(); const near = c.pos.distanceTo(P.pos) < c.r + 40, h0 = held();
-    for (const h of horns) { h.gone = damp(h.gone, h.covered ? 1 : 0, 1.4, dt); h.w = damp(h.w, h.covered ? 0 : h.skip > 0 ? -.3 : 1, h.covered ? 1.1 : 9, dt); h.spin += dt * 3.4 * h.w; h.skip -= dt; h.puff = damp(h.puff, 0, 2.6, dt); const b = h.k * PER, d = 1 + .035 * h.puff * kk.calm(); body.put(b + 1, local(h, V.set(0, 1.42, 0), V), Q.setFromAxisAngle(UP, h.yaw + h.spin), big); body.put(b + 4, h.pos, h.quat, S3.set(big * d, big, big * d)); for (const j of [0, 1, 2, 3, 4]) body.s[b + j].z = h.gone * .85; body.s[b + 4].y = .10 * (1 - h.gone) + .55 * h.puff; if (seen && h.gone < .97) { C.setRGB(...DYE[h.k]).lerp(GOLD, .25); G.gfx.addLight(V.copy(h.mouth).addScaledVector(h.ahead, 1.5), C, (46 + 150 * h.puff) * (1 - h.gone) * big, 24); } }
+    for (const h of horns) { h.gone = damp(h.gone, h.covered ? 1 : 0, 1.4, dt); h.w = damp(h.w, h.covered ? 0 : 1, h.covered ? 1.1 : 9, dt); h.spin += dt * 3.4 * h.w; h.puff = damp(h.puff, 0, 2.6, dt); const b = h.k * PER, d = 1 + .035 * h.puff * kk.calm(); body.put(b + 1, local(h, V.set(0, 1.42, 0), V), Q.setFromAxisAngle(UP, h.yaw + h.spin), big); body.put(b + 4, h.pos, h.quat, S3.set(big * d, big, big * d)); for (const j of [0, 1, 2, 3, 4]) body.s[b + j].z = h.gone * .85; body.s[b + 4].y = .10 * (1 - h.gone) + .55 * h.puff; if (seen && h.gone < .97) { C.setRGB(...DYE[h.k]).lerp(GOLD, .25); G.gfx.addLight(V.copy(h.mouth).addScaledVector(h.ahead, 1.5), C, (46 + 150 * h.puff) * (1 - h.gone) * big, 24); } }
     for (const s of S) { const st = s.st, tk = TASSEL + s.k; V.copy(s.end); let sw = .22 * sin(time * 2 + s.k); if (st === 'held') sw += .4 * sin(time * 9); body.put(tk, V, Q.setFromEuler(E.set(sw, s.yaw, sw * .6)), big * (st === 'on' || st === 'fall' ? .9 : 1.05)); const callIt = !h0 && !sung && (st === 'chair' || st === 'loose'); body.s[tk].y = callIt ? .55 + .35 * sin(time * 3 + s.k) : .15; if (callIt && near) { V.y -= .7 * big; A.subVectors(G.gfx.camera.position, V).normalize(); const pu = (time * .7 + s.k * .33) % 1; K.hoop(V, A, 1.2 + 1.7 * pu, .035, GOLD, 1.5 * (1 - pu) * min(1, pu * 6)); K.hoop(V, A, 1.15, .035, GOLD, 1); g.put(kk.GLOW.soft, V, V, 1.5, GOLD, .25); G.gfx.addLight(V, GOLD, 24, 12); } }
     // over an open horn stands a ring, as wide as a sheet is, once there is a sheet to bring
     if (h0 && !sung) for (const h of horns) if (!h.by) { const o = open(P.pos) === h, y = (time * .8) % 1; crown(h, V); K.hoop(V, UP, 3.7 * big, .05, GOLD, o ? 1.9 : .8, { ticks: 28, turn: time * .3, empty: .3 }); V.y -= y * 2.6; K.hoop(V, UP, lerp(3.7, 2.6, y) * big, .04, GOLD, (o ? 1.4 : .6) * sin(y * PI)); }
@@ -72,8 +72,8 @@ export function createParlour(G, D, c, i, { level, rnd, threat }) {
   const site = {
     kind: 'parlour', busy: false, progress: 0, horns, sheets: S, get held() { return held(); }, big,
     goal() { const s = held(); if (s) return crown(open(P.pos) || horns[0], AIM); const f = free(P.pos); if (f) return AIM.copy(f.end).setY(f.end.y - .6); return AIM.copy(c.pos); },
-    text: () => 'Take a dust sheet to a horn',
-    hit() { tell(); },
+    text: () => held() ? 'Fly over a horn with the dust sheet' : 'Carry a dust sheet to a horn', shot: () => c.state !== 'asleep' ? STAY : over >= 0 ? SHUT : HORNS, instead: () => over >= 0 || c.state !== 'asleep' || held() ? null : free(P.pos)?.end || null,
+    hit() { tell(); return 'nothing'; },
     update(dt) {
       if (dt <= 0) return; const d = P.pos.distanceTo(c.pos); if (d > 230) { body.mesh.visible = sheets.mesh.visible = false; return; } t += dt; const here = d < c.r + 16 && P.alive; if (here) { inT += dt; if (d < c.r + 5 && inT > .6) tell(); } site.busy = here && (n > 0 || !!held());
       // each says its phrase, one after the other

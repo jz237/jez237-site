@@ -1,6 +1,6 @@
 // The four strings, from the tailpiece over the bridge and the nut to the pegs. The part between bridge and nut swings, sounds and shines; what lies beyond is wound with coloured silk, as on the real thing.
 // They sound when the ship passes within six metres, when a shot goes through them or a blast is near, or when somebody asks. Every machine within forty metres that is after the ship then looks at the string for two seconds. All four from the lowest to the highest within twelve seconds: 500 points, the chord, and for a while the ring of the great world in the sky is brighter.
-// G.strings: sound(i, k) sets string i (0 lowest .. 3) swinging, k 0..1, and is heard · light(i, k) lets it glow · pos(i, t, out) a place on it, t 0 at the bridge .. 1 at the nut · amp, lit: what they are at now · near: metres from the ship to the nearest
+// G.strings: sound(i, k) sets string i (0 lowest .. 3) swinging, k 0..1, and is heard · light(i, k) lets it glow · aimed(o, f, out) the one he looks at or -1 · pos(i, t, out) a place on it, t 0 at the bridge .. 1 at the nut · amp, lit: what they are at now · near: metres from the ship to the nearest
 // Bounds: x -15..15, y 8..90, z -262..175
 import { THREE, M, put, casts, counted, V, TAU, clamp, lerp, smooth } from './string-kit.js'; import { HOLD, RIDGE, tailTop } from './string-body-bridge.js'; import { fools } from '../../game/arms-night-voice-lure.js';
 const R = [.86, .68, .52, .42], NAMES = ['cello-c', 'cello-g', 'cello-d', 'cello-a'], HEAR = 6, AWAY = 8.5, LOOK = 2, EARS = 40, SPAN = 12, SPOTS = 8, A = V(), B = V(), D = V(), P = V(), Q = V();
@@ -61,12 +61,12 @@ s.emissive+=mix(vec3(1.,.40,.10),vec3(1.,.55,.18),vQ.x)*(vQ.x*mix(.62,1.,smooths
     if (e.kind === 'shot' && G.player) { const f = G.player.fwd; let best = -1, bd = 99; for (let i = 0; i < 4; i++) { const d = crossed(seg[i], e.pos, f); if (d < R[i] + .55 + seg[i].x * .004 && seg[i].x < bd) { bd = seg[i].x; best = i; seg[i].at = (seg[i].at || V()).copy(Q); } } if (best >= 0 && seg[best].hit < 0 && G.world.raycast(e.pos, f, bd, .1) < 0) seg[best].hit = bd / 235; }
     else if (e.kind === 'blast' || e.kind === 'comet') for (let i = 0; i < 4; i++) if (from(seg[i], e.pos, B) < 11) pluck(i, .9, B, true);
   };
-  const api = { amp, lit, near: 99, pos: (i, t, out = V()) => { const s = seg[i]; return out.copy(s.a).lerp(s.b, clamp(t)); }, sound(i, k = 1) { pluck(i, k, api.pos(i, .3, P), false); }, light(i, k) { set(lit, i, k); held[i] = k > 0; } }, held = [false, false, false, false];
+  const api = { amp, lit, near: 99, pos: (i, t, out = V()) => { const s = seg[i]; return out.copy(s.a).lerp(s.b, clamp(t)); }, aimed(o, f, out) { let b = -1, bd = .06; for (let i = 0; i < 4; i++) { const d = crossed(seg[i], o, f) / seg[i].x; if (seg[i].x > 4 && d < bd) { bd = d; b = i; out.copy(Q); } } return b; } /* the string he looks at, and where on it */, sound(i, k = 1) { pluck(i, k, api.pos(i, .3, P), false); }, light(i, k) { set(lit, i, k); held[i] = k > 0; } }, held = [false, false, false, false];
   G.strings = api; return { update(dt) {
     const pl = G.player, on = G.state === 'play' && pl?.alive; near = 99;
     for (let i = 0; i < 4; i++) { const s = seg[i]; set(amp, i, get(amp, i) < .004 ? 0 : get(amp, i) * Math.exp(-(.62 + .12 * i) * dt)); set(since, i, get(since, i) + dt); if (!held[i] && get(lit, i) > 0) set(lit, i, Math.max(0, get(lit, i) - dt * .6)); s.wait -= dt; if (!on) continue;
       const d = from(s, pl.pos, B); near = Math.min(near, d); if (d < HEAR && !s.in) { s.in = true; pluck(i, clamp(.45 + pl.vel.length() / 70, .45, 1), B, true); } else if (d > AWAY) s.in = false;
-      if (s.hit >= 0 && (s.hit -= dt) < 0) pluck(i, .7, s.at, true); }
+      if (s.hit >= 0 && (s.hit -= dt) < 0) { pluck(i, .7, s.at, true); G.signs?.tell('worked', s.at, null); } }
     shine.visible = G.open?.night < .5 || lit.x + lit.y + lit.z + lit.w > 0; api.near = near; if (G.noise && G.noise.n !== cur) cur = G.noise.read(cur, ear);
     if (look.t > 0) { look.t -= dt; look.on = true; F.on(lure); } else if (look.on) { look.on = false; F.off(lure); }
     if (ring > 0 || mine >= 0) { ring = Math.max(0, ring - dt); quiet(.9 * smooth(0, 3, ring) * smooth(14, 12.5, ring)); }

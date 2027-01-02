@@ -31,6 +31,7 @@ export const createNight = kit => {
       const all = G.open?.clouds; if (!all?.length || veil.c || N.e < .5) return false; const own = G.director.chimes?.length ? all.filter(c => !(c.hold > 0)) : all; if (!own.length) return false; let c = own[0], bd = 1e9; for (const q of own) { const d = Math.hypot(q.x - p.x, q.z - p.z); if (d < bd) { bd = d; c = q; } }
       veil.c = c; veil.was = { x: c.x, z: c.z, y: c.y, rx: c.rx, rz: c.rz, th: c.th, hold: c.hold }; veil.p = p; veil.t = 0; veil.s = seconds; return true;
     },
+    dry: i => dry[i] > 0,
     get clouding() { return !!veil.c; },
     hunt(on) { hunting = on; ear = G.noise?.n ?? 0; if (!on) for (const l of L) l.left = 0; }, get hunting() { return hunting; },
     best(p, pilot, young = 1e9) {

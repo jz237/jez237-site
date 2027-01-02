@@ -8,7 +8,8 @@ import { siteKit, GOLD, WHITE, UP } from './kit.js';
 import { threads } from './constellation.js';
 import { empty } from './kit2.js';
 import { picture, PANES } from './align-figures.js';
-import { createChime } from './chime.js';
+import { createChime } from './chime.js'; import { none, SHUT, STAY } from './say.js';
+const PICTURE = none('Make the picture');
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), V = v3(), W = v3(), A = v3(), FW = v3(), TO = v3(), Q = new THREE.Quaternion(), C = new THREE.Color(), COLD = new THREE.Color(.34, .52, .82), { sin, cos, PI, min, max, abs } = Math;
 const SPAN = .34, HOLD = .8, THICK = .16; // half the height of a picture at one metre from the eye, seconds to look, how thick the glass is
 
@@ -80,18 +81,19 @@ export function createAlign(G, D, c, i, { level, rnd, threat }) {
   function made() { flash = 1; kk.spark(kk.GLOW.star, M, WHITE, s.D * .7, .5, 1.1); G.gfx.wave(M, C.copy(GOLD), { speed: 38, life: 2.2, strength: .9 }); G.gfx.shock(M, 20, .035 * kk.calm(), .6); G.audio.play('chime-hit', { pos: M, gain: .7, rate: .8 }); K.say(...({ bell: ['A bell', only || k === N - 1 ? 'It was in pieces, and nothing was missing.' : 'It is on its way.'], lantern: ['A lantern', 'Someone hung it here for you.'], bird: ['A swallow', 'It knows the way home.'] })[s.pic.id], 'good', 3.2); }
   // What to do now, in one line. Each has an edge to come in by and another, further out, to go by, and none is shorter than anybody can read
   let line = '', lineT = 9, isPlace = false, isStill = 0, isWarm = false, isComing = false, isDust = false;
-  const want = () => state === 'whole' ? 'Watch it come home' : isStill > 0 ? 'Hold still' : isPlace ? 'This is the place. Turn to the pieces and look' : isComing ? 'The place comes to you. Look at the pieces' : isDust ? 'Follow the thread of golden dust' : isWarm ? 'Warmer. The pieces are drawing together' : `Fly about until the pieces make a picture${N > 1 ? `, ${k + 1} of ${N}` : ''}`;
+  const want = () => state === 'whole' ? 'Watch it come home' : isStill > 0 ? 'Hold still' : isPlace ? 'This is the place. Turn to the pieces and look' : isComing ? 'The place comes to you. Look at the pieces' : isDust ? 'Follow the thread of golden dust' : isWarm ? 'Warmer. The pieces are drawing together' : `Find the place where the pieces fit${N > 1 ? `, ${k + 1} of ${N}` : ''}`;
   function read(dt) { isPlace = near > (isPlace ? .86 : .93); isStill = state === 'whole' ? 0 : hold > .02 ? .5 : isStill - dt; isWarm = near > (isWarm ? .48 : .55); isComing = come > (isComing ? .2 : .3); isDust = dusty() > (isDust ? .3 : .5); lineT += dt; const w = want(); if (w !== line && lineT >= .8) { line = w; lineT = 0; } }
   const site = {
     kind: 'align', busy: false, progress: 0, spots,
     goal() { return state === 'whole' ? c.pos : helping() ? place(G0) : s.mid; },
     text() { return line || want(); },
-    hit() { if (!(told & 2)) { told |= 2; K.say('It lies about in pieces', 'No shot will mend it. From one place in the room the pieces make a picture.', 'info', 5); } },
+    shot: () => c.state !== 'asleep' ? STAY : state === 'whole' ? SHUT : PICTURE, lead: () => state === 'whole' ? null : s.mid, instead: () => c.state === 'asleep' && state !== 'whole' && helping() ? place(G0) : null,
+    hit() { if (!(told & 2) && state !== 'whole') { told |= 2; K.say('It lies about in pieces', 'No shot will mend it. From one place in the room the pieces make a picture.', 'info', 5); } return 'nothing'; },
     update(dt) {
       t += dt; const e = cam(), d = e.distanceTo(s.E), dm = min(d, P.pos.distanceTo(c.pos)), touch = G.input.touch?.active, mild = G.demo ? 1 : smooth(45, 90, helpT) /* who has looked for long is met half-way */, reach = (touch ? 5 : 3.5) + 2 * mild, calm = kk.calm(); show = damp(show, dm < 150 ? 1 : 0, 2, dt); flash = damp(flash, 0, 2.4, dt);
       const seen = show > .01 && e.distanceTo(state === 'whole' ? M : s.mid) < 170; mesh.visible = seen && (state === 'whole' ? inView(M, 16) : inView(s.mid, 34) || inView(S0, 20)); if (dt <= 0) { if (seen) draw(0, calm); return; } read(dt);
       if (state === 'loose') {
-        if (dm < c.r + 14 && P.alive) { helpT += dt; if (!here) { here = true; S.busy = true; } if (!(told & 1) && t > .6) { told |= 3; K.say('This chime is in pieces', 'From one place in the room they make a picture. Fly about until you see it.', 'info', 6.5); } } else if (dm > c.r + 40) S.busy = here = false;
+        if (dm < c.r + 14 && P.alive) { helpT += dt; if (!here) { here = true; S.busy = true; } if (!(told & 1) && t > .6) { told |= 1; K.say('This chime is in pieces', 'From one place in the room they make a picture. Fly about until you see it.', 'info', 6.5); } } else if (dm > c.r + 40) S.busy = here = false;
         born = min(1, born + dt / (k ? 1.7 : .01)); near = born < 1 ? 0 : 1 - smooth(reach * .8, 27, d); loose = max(smooth(reach * .9, 17, d), 1 - born); G.gfx.camera.getWorldDirection(FW); approach(dt, e); TO.copy(s.F); const ang = Math.acos(clamp(FW.dot(TO), -1, 1)), on = P.alive && born >= 1 && d < reach && (ang < (touch ? .36 : .25) + .35 * mild || G.demo);
         // the last step it takes by itself: the whole arrangement leans over to where the eye really is
         wt = damp(wt, born >= 1 ? 1 - smooth(reach * .5, reach * 1.7, d) : 0, 5, dt); if (on && hold <= 0) G.audio.play('beam-lock', { gain: .5, rate: 1.2 }); hold = clamp(hold + (on ? dt / HOLD : -dt * .9)); eye.lerpVectors(s.E, e, max(wt, smooth(0, .5, hold))); warm = damp(warm, (1 - smooth(reach, 13, d)) * .82 * born + .18 * hold + .05, 5, dt); dusk(P.alive ? (kk.calm() < 1 ? .10 : .22) * (1 - smooth(reach, 11, d)) * born : 0);

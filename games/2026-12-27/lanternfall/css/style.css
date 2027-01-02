@@ -154,6 +154,10 @@ kbd{display:inline-block;font:500 14px/1 var(--text);padding:5px 8px 5px;margin:
 
 /* how to fly, credits */
 .cols{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:clamp(24px,4.5vw,70px);margin-top:14px;padding-right:14px} .cols p{color:var(--soft);margin-bottom:12px;text-wrap:pretty}
+.howto .cols{row-gap:22px} .signs{grid-column:1/-1} .signs p{margin:12px 0 4px;max-width:none} .signs i{font-style:normal;font-weight:500} .signs .foe{color:#ff8660} .signs .task{color:#ffd36b} .signs .shut{color:#bcd9ee}
+.signrow{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px 22px} .signrow figure{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;margin:0} .signrow canvas{flex:none} .signrow b{display:block;font:400 20px/1.2 var(--display);color:var(--ivory)} .signrow span{display:block;font-size:16px;line-height:1.3;color:var(--soft);text-wrap:balance}
+@media (max-width:1060px){.signrow{grid-template-columns:repeat(3,minmax(0,1fr))} .signrow figure{flex-direction:row;text-align:left;gap:12px} .signrow canvas{zoom:.78} .signrow span{text-wrap:pretty}}
+@media (max-width:760px) and (orientation:portrait){.signrow{grid-template-columns:1fr;gap:4px}}
 .kv{display:flex;justify-content:space-between;gap:16px;border-top:1px solid var(--hair2);padding:6px 0} .kv dt{color:var(--ivory)} .kv dd{color:var(--soft);text-align:right} .kv dt:has(kbd){margin-bottom:-3px}
 .prose{margin-top:22px;max-width:36em} .prose p{color:var(--soft);margin-bottom:14px;font-size:19px} .prose .lead{font:400 25px/1.3 var(--display);color:var(--ivory)} .prose .ver{color:var(--dim)}
 

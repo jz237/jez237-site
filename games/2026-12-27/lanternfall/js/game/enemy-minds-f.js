@@ -3,8 +3,9 @@
 // `systems` moves the moons (a moon in the air does not care what its owner is doing) and what has come loose, which bursts among the choir.
 import * as THREE from '../../vendor/three.module.min.js';
 import { clamp, damp, lerp, smooth } from '../core/noise.js';
+import { LOOSE } from './signs-choir.js'; import { FIRE } from './signs-say.js';
 const vec = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), V = vec(), W = vec(), N = vec(), A = vec(), B = vec(), D = vec(), H = vec(), T0 = vec(), Q = new THREE.Quaternion(), UP = vec(0, 1, 0), TAU = Math.PI * 2;
-const PALE = new THREE.Color(.80, .74, 1), GOLD = new THREE.Color(1, .72, .32), HOT = new THREE.Color(1, .30, .22), SPEED = [24, 31, 36], LEAD = [.35, .85, 1], N1 = 72, RAW = 168, SIZE = .58, HP = 15, REGROW = 6.5;
+const PALE = new THREE.Color(.80, .74, 1), GOLD = new THREE.Color(1, .72, .32), HOT = new THREE.Color(1, .30, .22), SPEED = [24, 31, 36], LEAD = [.35, .85, 1], N1 = 72, RAW = 168, SIZE = .58, HP = 15, HOME = 40 /* what a moon takes that hangs at home */, REGROW = 6.5;
 const LINE = { seed: .8 };
 const go = (e, s) => { e.state = s; e.t = 0; e.n = 0; };
 const once = new Set(), teach = (C, id, text, sub) => { if (once.has(id) || C.G.demo || C.G.state !== 'play') return; once.add(id); C.G.events.emit('toast', { text, sub, tone: 'good', time: 5 }); };
@@ -19,8 +20,8 @@ export const TYPES = {
 // ================================================================ its moons
 // q.state: home (on its thread) | out (on the curve) | back (straight home, after a knock) | gone (growing again)
 function hangMoons(e, C) {
-  C.pendles ||= []; e.moons = [0, 1, 2].map(i => { const q = { e, i, b: body(e.col, SIZE * e.scale, (e.seed * 7 + i * .31) % 1, e.elite), state: 'home', hp: HP, t0: 0, s: 0, len: 0, path: new Float32Array(N1 * 3), from: vec(), off: vec(), kick: vec(), was: vec(), swing: vec(), hit: false, trail: null };
-    q.b.pos.copy(e.pos); q.t = { pos: q.b.pos, vel: q.b.vel, radius: SIZE * e.scale * 1.3, alive: true, kind: 'prop', prop: true, name: 'pendle-moon', hit: (n, pt, dir, kind) => hitMoon(q, C, n, pt, dir, kind), push: v => { if (q.state === 'out' || q.state === 'back') { q.kick.addScaledVector(v, .5); if (v.length() > 20) loosen(q, C, V.copy(v).normalize()); } } }; C.G.targets.push(q.t); return q; });
+  C.pendles ||= []; e.moons = [0, 1, 2].map(i => { const q = { e, i, b: body(e.col, SIZE * e.scale, (e.seed * 7 + i * .31) % 1, e.elite), state: 'home', hp: HP, sat: HOME * (e.elite ? 1.8 : 1), t0: 0, s: 0, len: 0, path: new Float32Array(N1 * 3), from: vec(), off: vec(), kick: vec(), was: vec(), swing: vec(), hit: false, trail: null };
+    q.b.pos.copy(e.pos); q.t = { pos: q.b.pos, vel: q.b.vel, radius: SIZE * e.scale * 1.3, alive: true, kind: 'prop', prop: true, name: 'pendle-moon', says: FIRE, hit: (n, pt, dir, kind) => hitMoon(q, C, n, pt, dir, kind), push: v => { if (q.state === 'out' || q.state === 'back') { q.kick.addScaledVector(v, .5); if (v.length() > 20) loosen(q, C, V.copy(v).normalize()); } } }; C.G.targets.push(q.t); return q; });
   e.reel = 1; e.whirl = 0; e.thrown = null; e.sent = 0; C.pendles.push(e);
 }
 const tip = (e, i, out) => { const a = -(e.a.spin + i * TAU / 3); return out.set(Math.cos(a) * 1.12, .66, Math.sin(a) * 1.12).multiplyScalar(e.scale).applyQuaternion(e.quat).add(e.pos); };
@@ -54,14 +55,15 @@ function send(q, C) {
 }
 function hitMoon(q, C, n, pt, dir, kind) {
   const G = C.G; if (!q.t.alive || !(n > 0)) return 'absorb'; q.b.a.flash = G.save.settings.reducedFlash ? .3 : 1; if (dir) q.swing.addScaledVector(V.copy(dir).normalize(), 3.5); C.wake(q.e, true);
-  if (q.state !== 'out' && q.state !== 'back') { if (C.time > (q.snd || 0)) { q.snd = C.time + .1; C.snd('armor', q.b, .6, .7); if (pt) G.fx.sparks(pt, N.copy(dir || UP).negate(), 5, { color: GOLD, speed: 12, spread: .7, life: .4, size: .05 }); } return 'armor'; }
+  if (q.state !== 'out' && q.state !== 'back') { // at home it can be shot off as well, it only takes longer
+    q.sat -= n; q.b.a.crack = clamp(1 - q.sat / (HOME * (q.e.elite ? 1.8 : 1))); if (q.sat <= 0) { loosen(q, C, V.copy(dir || UP).normalize()); G.director.addScore?.(30, q.b.pos, 'Off its thread'); return 'dead'; } if (C.time > (q.snd || 0)) { q.snd = C.time + .1; C.snd('hit', q.b, .6, .7); if (pt) G.fx.sparks(pt, N.copy(dir || UP).negate(), 5, { color: GOLD, speed: 12, spread: .7, life: .4, size: .05 }); } return 'hurt'; }
   q.hp -= kind === 'tether' ? 999 : n; q.b.a.crack = clamp(1 - q.hp / HP); if (q.hp > 0) { if (C.time > (q.snd || 0)) { q.snd = C.time + .08; C.snd('hit', q.b, .8, .8); } return 'hurt'; }
   if (kind === 'tether') V.subVectors(C.P.pos, q.b.pos).normalize().multiplyScalar(1.6); else V.copy(dir || UP).normalize(); loosen(q, C, V, true); return 'dead';
 }
 // Off its thread: it falls, rolls, and goes off among whatever it meets
 function loosen(q, C, dir, scored) {
   if (q.state === 'gone') return; const e = q.e, G = C.G, away = q.state !== 'home'; lost(C, q.t); setOut(q, false); endTrail(q); q.state = 'gone'; q.t0 = 0; const b = body(q.b.col, q.b.scale, q.b.seed, q.b.elite), L = { b, vel: b.vel, t: 0, fuse: 3.3, ax: vec(C.rnd() - .5, C.rnd() - .5, C.rnd() - .5).normalize(), sp: 7, owner: e, hits: 0 }; b.pos.copy(q.b.pos); b.quat.copy(q.b.quat); b.vel.copy(q.b.vel).multiplyScalar(.30).addScaledVector(dir, 11); b.vel.y += 3; b.a.crack = .5;
-  L.t0 = { pos: b.pos, vel: b.vel, radius: b.scale * 1.4, alive: true, kind: 'prop', prop: true, name: 'pendle-moon', push: v => b.vel.addScaledVector(v, .8), hit: (n, pt, d) => { if (!L.t0.alive) return 'absorb'; b.a.flash = .8; if (d) b.vel.addScaledVector(V.copy(d).normalize(), Math.min(24, 7 + n * .7)); C.snd('armor', b, .6, 1.1); if (++L.hits > 8 || n > 24) L.fuse = Math.min(L.fuse, .08); return 'armor'; } }; G.targets.push(L.t0); C.fallenMoons.push(L);
+  L.t0 = { pos: b.pos, vel: b.vel, radius: b.scale * 1.4, alive: true, kind: 'prop', prop: true, name: 'pendle-moon', says: LOOSE, push: v => b.vel.addScaledVector(v, .8), hit: (n, pt, d) => { if (!L.t0.alive) return 'absorb'; b.a.flash = .8; if (d) b.vel.addScaledVector(V.copy(d).normalize(), Math.min(24, 7 + n * .7)); C.snd('armor', b, .6, 1.1); if (++L.hits > 8 || n > 24) L.fuse = Math.min(L.fuse, .08); return 'worked'; } }; G.targets.push(L.t0); C.fallenMoons.push(L);
   G.fx.sparks(b.pos, UP, 18, { color: GOLD, speed: 15, spread: 1, life: .7, size: .05 }); C.snd('pendle-cut', b, 1); if (away && e.alive && scored) { e.a.flash = 1; if (e.state === 'act' && !abroad(e)) { C.rest(e); e.cool += .8; } G.director.addScore?.(60, b.pos, 'Off its thread'); teach(C, 'loose', 'The moon is loose', 'It bursts among the choir. Shoot it to send it rolling.'); }
 }
 function goOff(L, C, i) {
@@ -76,7 +78,7 @@ const moons = {
     const G = C.G, w = G.world, P = C.P, art = C.art; for (let k = C.pendles.length - 1; k >= 0; k--) {
       const e = C.pendles[k]; if (!e) continue; if (!e.alive) { for (const q of e.moons) if (q.state !== 'gone') { V.set(C.rnd() - .5, .4, C.rnd() - .5).normalize(); loosen(q, C, V); C.fallenMoons[C.fallenMoons.length - 1].fuse = 1.1 + q.i * .35 + C.rnd() * .5; } C.pendles.splice(k, 1); continue; }
       for (const q of e.moons) {
-        const b = q.b, a = b.a, r = b.scale; a.clock += dt; a.flash *= Math.exp(-8 * dt); q.was.copy(b.pos); if (q.state === 'gone') { q.t0 += dt * (e.pace ?? 1); if (q.t0 > REGROW * [1.2, 1, .85][C.diff] && e.state !== 'wind') { q.state = 'home'; a.form = 0; a.crack = 0; q.t.alive = true; q.hp = HP; G.targets.push(q.t); seat(e, q.i, b.pos); q.was.copy(b.pos); C.snd('pendle-home', b, .6, 1.4); } else continue; }
+        const b = q.b, a = b.a, r = b.scale; a.clock += dt; a.flash *= Math.exp(-8 * dt); q.was.copy(b.pos); if (q.state === 'gone') { q.t0 += dt * (e.pace ?? 1); if (q.t0 > REGROW * [1.2, 1, .85][C.diff] && e.state !== 'wind') { q.state = 'home'; a.form = 0; a.crack = 0; q.t.alive = true; q.hp = HP; q.sat = HOME * (e.elite ? 1.8 : 1); G.targets.push(q.t); seat(e, q.i, b.pos); q.was.copy(b.pos); C.snd('pendle-home', b, .6, 1.4); } else continue; }
         a.form = Math.min(1, a.form + dt * .9); seat(e, q.i, H); const own = dt * (q.t.pace ?? 1);
         if (q.state === 'home') { q.swing.multiplyScalar(Math.exp(-3.4 * dt)); q.off.addScaledVector(q.swing, dt * 3).multiplyScalar(Math.exp(-5 * dt)); b.pos.copy(H).add(q.off); a.charge = e.thrown === q ? damp(a.charge, 1, 6, dt) : damp(a.charge, .10 + .25 * e.a.charge, 5, dt); }
         else if (own > 0) {
@@ -102,7 +104,7 @@ const moons = {
     }
   }
 };
-function home(q, C) { endTrail(q); q.state = 'home'; q.b.a.crack = 0; q.off.subVectors(q.b.pos, H).clampLength(0, 4); q.swing.copy(q.b.vel).clampLength(0, 6); setOut(q, false); C.snd('pendle-home', q.b, .9); q.e.a.flash = Math.max(q.e.a.flash, .3); C.G.fx.ring(q.b.pos, null, GOLD, 2.6, .3); }
+function home(q, C) { endTrail(q); q.state = 'home'; q.b.a.crack = clamp(1 - q.sat / (HOME * (q.e.elite ? 1.8 : 1))); q.off.subVectors(q.b.pos, H).clampLength(0, 4); q.swing.copy(q.b.vel).clampLength(0, 6); setOut(q, false); C.snd('pendle-home', q.b, .9); q.e.a.flash = Math.max(q.e.a.flash, .3); C.G.fx.ring(q.b.pos, null, GOLD, 2.6, .3); }
 // The way it will take, drawn in the air from the moment it reels in until the moon has gone by: short strokes that run along the curve, cold on the way out and gold on the way home
 function foresee(e, C) {
   const q = e.thrown; if (!q || !q.len || q.state === 'gone' || (q.state !== 'out' && e.state !== 'wind')) return; const wind = q.state === 'home', n = Math.min(34, Math.round(q.len / 3)), k = wind ? smooth(0, .55, e.a.charge) : 1, gone = wind ? 0 : q.s / q.len, run = (C.time * 2.2) % 1, glow = C.G.weapons.draw.glow; // 0 is a plain bolt of light (GLOW in weapons.js)
@@ -126,7 +128,7 @@ function pendleMind(e, C, dt) {
   if (e.state === 'rest') { e.open = .7; e.want.multiplyScalar(0); if (e.t > 1.1) go(e, 'hunt'); return; }
   e.open = 0; e.charge = 0; if (!e.see && e.lost > 1.2) { C.go(e, P.pos, sp); return; } e.turnT -= dt; if (e.turnT <= 0) { e.turnT = 2.2 + C.rnd() * 2.6; e.lat = C.rnd() < .5 ? -1 : 1; e.lift = (C.rnd() - .3) * 1.1; }
   V.copy(e.dir).cross(UP); if (V.lengthSq() < .05) V.set(1, 0, 0); V.normalize().multiplyScalar(e.lat * .7); V.y += e.lift * .6; const none = !e.moons.some(q => q.state === 'home'), mid = none ? 46 : 31, k = clamp((e.d - mid) / 8, -1.3, 1.3); V.addScaledVector(e.dir, Math.abs(k) < .3 ? 0 : k); e.want.copy(V).clampLength(0, 1).multiplyScalar(sp); // with no moon left it keeps away and waits for one to grow
-  if (none || !e.see || e.d > 66 || e.cool > 0 || abroad(e)) return; const q = pick(e, C); if (!q) return; if (!lay(q, C)) { e.cool = .6; return; } if (!C.mayStrike(e)) return; e.thrown = q; e.sent = 0; go(e, 'wind'); C.snd('pendle-wind', e, 1, 1 / C.windK); if (e.d < 60) teach(C, 'throw', 'A moon is coming round', 'It flies the curve that is drawn. Slip inside it, and strike the bare flame.');
+  if (none || !e.see || e.d > 66 || e.cool > 0 || abroad(e)) return; const q = pick(e, C); if (!q) return; if (!lay(q, C)) { e.cool = .6; return; } if (!C.mayStrike(e)) return; e.thrown = q; e.sent = 0; go(e, 'wind'); C.snd('pendle-wind', e, 1, 1 / C.windK); if (e.d < 60) teach(C, 'throw', 'A moon is coming round', 'It flies the curve that is drawn. Slip inside it, and shoot the bare flame.');
 }
 // The moon nearest the ship goes
 function pick(e, C) { let b = null, w = 1e9; for (const q of e.moons) { if (q.state !== 'home' || q.b.a.form < .95) continue; const d = q.b.pos.distanceToSquared(C.P.pos); if (d < w) { w = d; b = q; } } return b; }

@@ -4,7 +4,8 @@ import * as THREE from '../../../vendor/three.module.min.js';
 import { clamp, damp, rng, smooth } from '../../core/noise.js';
 import { Shape, coarsely } from '../../world/props-geo.js'; import { Batch, inView } from '../../world/props-batch.js';
 import { turn, teeth, rim, wheel, METAL, EDGE, LIGHT, DARK } from '../../world/deep/orrery-shapes.js';
-import { hallOf } from '../../world/deep/orrery.js';
+import { hallOf } from '../../world/deep/orrery.js'; import { say as sign, SHUT } from '../signs-say.js';
+const PINNED = sign('fire', 'Turns the wheels back', { who: 'task' });
 const TAU = Math.PI * 2, v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = v3(0, 1, 0), ONE = v3(1, 1, 1), A = v3(), B = v3(), D = v3(), N = v3(), S = v3(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), E = new THREE.Euler();
 const AMBER = new THREE.Color(1, .60, .20), BLUE = new THREE.Color(.20, .66, 1), RED = new THREE.Color(1, .10, .30);
 // Rings: pitch radius, teeth (all share one tooth size, so all step together), direction, height, and planets as [angle, radius, face, extra]. In metres; Fathoms use the inner ring alone, at four fifths.
@@ -90,7 +91,7 @@ export function createGears(G) {
   }
   function layPins(r) {
     const list = []; for (let i = 0; i < 60; i++) for (const y of big ? [14, 20, 27] : [8, 13, 18]) { const a = i / 60 * TAU; A.set(C.x, C.y + y, C.z); B.set(Math.cos(a), 0, Math.sin(a)); const h = G.world.raycast(A, B, 90); if (h < 14) continue; const p = A.clone().addScaledVector(B, h); G.world.normal(p, N); if (N.dot(B) > -.45) continue; const w = lane(p.x, p.y, p.z); if (w < 12 || w > 60) continue; D.copy(p).addScaledVector(N, 5); if (G.world.sd(D.x, D.y, D.z) < 3) continue; if (bobs.some(o => o.pos && Math.hypot(o.top.x - p.x, o.top.z - p.z) < 12)) continue; list.push({ a, p, n: N.clone(), s: r() }); }
-    list.sort((x, y) => x.s - y.s); const gap = big ? 1.1 : 1.4; for (const q of list) { if (pins.length >= (big ? 4 : 3) || pins.some(o => Math.abs(Math.atan2(Math.sin(o.a - q.a), Math.cos(o.a - q.a))) < gap)) continue; const o = { a: q.a, pos: q.p.addScaledVector(q.n, -.4), n: q.n, q: new THREE.Quaternion().setFromUnitVectors(UP, q.n), hp: 16, jolt: 0, lit: 1, unit: unit('pin', [0, 2.4, 1, .5]), dial: unit('band', [0, 1, 1, .8]), spin: 0 }; const at = o.pos.clone().addScaledVector(q.n, 7); o.head = at; o.t = { pos: at, radius: 2.8, alive: true, kind: 'prop', prop: true, name: 'Pin', hit: (amount, point) => strike(o, amount, point) }; put(o.unit, o.pos, o.q, 1.4, 11); pins.push(o); G.targets.push(o.t); }
+    list.sort((x, y) => x.s - y.s); const gap = big ? 1.1 : 1.4; for (const q of list) { if (pins.length >= (big ? 4 : 3) || pins.some(o => Math.abs(Math.atan2(Math.sin(o.a - q.a), Math.cos(o.a - q.a))) < gap)) continue; const o = { a: q.a, pos: q.p.addScaledVector(q.n, -.4), n: q.n, q: new THREE.Quaternion().setFromUnitVectors(UP, q.n), hp: 16, jolt: 0, lit: 1, unit: unit('pin', [0, 2.4, 1, .5]), dial: unit('band', [0, 1, 1, .8]), spin: 0 }; const at = o.pos.clone().addScaledVector(q.n, 7); o.head = at; o.t = { pos: at, radius: 2.8, alive: true, kind: 'prop', prop: true, name: 'Pin', weak: true, says: () => ready(o) ? PINNED : SHUT, hit: (amount, point) => strike(o, amount, point) }; put(o.unit, o.pos, o.q, 1.4, 11); pins.push(o); G.targets.push(o.t); }
   }
   // Pairs of wheels set flat against the walls of the other rooms, turning to the same beat
   function hangWheels(r) {
@@ -135,9 +136,10 @@ export function createGears(G) {
     for (let i = 0; i < pins.length; i++) { const o = pins[i]; if (r > .5) rod(p, r, vel, o.pos.x, o.pos.y, o.pos.z, o.head.x, o.head.y, o.head.z, .9); }
   }
   // ---- the pins ----
+  const ready = o => live && o.lit >= .9 && (mode === 'run' || mode === 'back') && G.director.phase !== 'fall'; // would a shot at this pin count now?
   function strike(o, amount, point) {
-    if (!live) return 'absorb'; o.jolt = 1; if (o.lit < .9 || (mode !== 'run' && mode !== 'back') || G.director.phase === 'fall') { return 'absorb'; } o.hp -= amount; if (point) G.fx.burst?.(point, BLUE, 5, 8, { life: .5 }); if (o.hp > 0) return 'hurt'; o.hp = 16; struckAt = o; G.fx.flash?.(o.head, BLUE, 700, 46, .7); G.fx.burst?.(o.head, BLUE, 34, 18, { life: .9 }); G.gfx.shock(o.head, 30, .05, .7); G.fx.ring?.(o.head, o.n, BLUE, 16, .8); G.audio.play('gear-clank', { pos: o.head, gain: 1, rate: 1.2 });
-    for (const p of pins) if (p === o || mode === 'back') p.lit = 0; if (mode === 'back') { stop(9); return 'hurt'; } mode = 'warn'; modeT = 1; G.audio.play('gear-warn', { pos: C, gain: 1 }); G.gfx.wave(o.head, BLUE, { speed: 70, life: 2, strength: 1.6, wide: 4 }); G.events.emit('orrery', { state: 'back' }); say('The orrery runs backwards', 'The choir here cannot aim. Keep clear of the wheels.', 'good', 4); G.player.shake(.2); return 'hurt';
+    if (!live) return 'absorb'; o.jolt = 1; if (!ready(o)) return 'absorb'; o.hp -= amount; if (point) G.fx.burst?.(point, BLUE, 5, 8, { life: .5 }); if (o.hp > 0) return 'worked'; o.hp = 16; struckAt = o; G.fx.flash?.(o.head, BLUE, 700, 46, .7); G.fx.burst?.(o.head, BLUE, 34, 18, { life: .9 }); G.gfx.shock(o.head, 30, .05, .7); G.fx.ring?.(o.head, o.n, BLUE, 16, .8); G.audio.play('gear-clank', { pos: o.head, gain: 1, rate: 1.2 });
+    for (const p of pins) if (p === o || mode === 'back') p.lit = 0; if (mode === 'back') { stop(9); return 'worked'; } mode = 'warn'; modeT = 1; G.audio.play('gear-warn', { pos: C, gain: 1 }); G.gfx.wave(o.head, BLUE, { speed: 70, life: 2, strength: 1.6, wide: 4 }); G.events.emit('orrery', { state: 'back' }); say('The orrery runs backwards', 'The choir here cannot aim. Keep clear of the wheels.', 'good', 4); G.player.shake(.2); return 'worked';
   }
   function stop(t) { mode = 'still'; modeT = t; vel = 0; dazeT = 0; for (const p of pins) p.lit = 0; G.audio.play('gear-clank', { pos: C, gain: 1, rate: .6 }); if (near(100)) P.shake(.35); gfx.shock(C, 70 * K, .05, 1.1); gfx.wave(C, AMBER, { speed: 48, life: 2.6, strength: 1.8, wide: 5 }); for (const m of nips) G.fx.sparks?.(m.pos, UP, 16, { speed: 14, spread: 1, life: .8 }); if (gifts > 0) say('The sun stands open', 'Take what it kept before the beat returns.', 'good', 4); G.events.emit('orrery', { state: 'still' }); give(); }
   // What the sun keeps: a lost light the first time, then light and mending, then nothing but its warmth
@@ -148,7 +150,7 @@ export function createGears(G) {
   function tick() {
     n++; tickT = 0; const close = near(150); if (close) { const strong = n % 4 === 0; G.audio.play('gear-tick', { pos: C, gain: strong ? .8 : .5, rate: strong ? .85 : 1 }); if (n % 8 === 0) G.audio.play('gear-clank', { pos: nips[(n / 8) % nips.length | 0]?.pos || C, gain: .5 }); }
     for (const m of nips) { if (close && P.pos.distanceToSquared(m.pos) < 5000) G.fx.sparks?.(m.pos, UP, 3, { speed: 7, spread: 1, life: .5, size: .05 }); bite(m, 26); }
-    if (close && !taught && near(big ? 74 : 38) && G.director.phase === 'chimes') { taught = true; const s = G.save.progress.seen; if (!s || (s.orrery || 0) < 3) { if (s && !G.demo) s.orrery = (s.orrery || 0) + 1; say('Strike a blue pin', 'The orrery will run backwards, then stand still and open its sun.', 'info', 6); } }
+    if (close && !taught && near(big ? 74 : 38) && G.director.phase === 'chimes') { taught = true; const s = G.save.progress.seen; if (!s || (s.orrery || 0) < 3) { if (s && !G.demo) s.orrery = (s.orrery || 0) + 1; say('Shoot a blue pin', 'The orrery will run backwards, then stand still and open its sun.', 'info', 6); } }
     if (close && n % 4 === 0 && mode === 'run' && gifts === 3) for (const p of pins) if (p.lit > .9 && p.head.distanceToSquared(P.pos) < 8100) G.fx.ring?.(p.head, p.n, BLUE, 5, .8);
   }
   function bite(m, dmg) {

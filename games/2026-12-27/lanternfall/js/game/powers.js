@@ -1,6 +1,7 @@
 // The Lantern's two great tricks. COMET: burn straight through solid rock. DAYBREAK: swallow the light, then give it all back.
 import * as THREE from '../../vendor/three.module.min.js';
 import { clamp, damp } from '../core/noise.js';
+import { spare } from './signs.js';
 import { bound, reducedMotion } from '../ui/dom.js';
 const V = new THREE.Vector3(), W = new THREE.Vector3(), GOLD = new THREE.Color(1, .74, .36), WHITE = new THREE.Color(1, .93, .8), HOT = new THREE.Color(1, .5, .16);
 export function createPowers(G) {
@@ -20,7 +21,7 @@ export function createPowers(G) {
     const P = G.player; if (S.dawn < 1 || S.dawnState !== 'idle' || !P.alive || G.state !== 'play') return false; S.dawn = 0; S.dawnState = 'inhale'; t = 0; S.viewWas = chaseWas = P.chase; P.chase = true; P.invuln = Math.max(P.invuln, 3.2); lampWas = G.gfx.lamp.on; G.audio.play('singularity', { gain: 1 }); G.events.emit('daybreak', {}); return true;
   };
   // Hurt things as the light reaches them, not all at once
-  function sweep(from, r0, r1, dmg) { for (const q of [...G.targets]) { if (!q.alive || q.kind === 'chime' || struck.has(q)) continue; const d = q.pos.distanceTo(from) - q.radius; if (d > r1 || r1 > 95) continue; struck.add(q); V.copy(q.pos).sub(from).normalize(); q.hit(q.boss ? dmg * .85 : q.kind === 'crystal' ? 20 : dmg, q.pos.clone(), V.clone(), 'dawn'); q.push?.(V.clone().multiplyScalar(26)); } }
+  function sweep(from, r0, r1, dmg) { for (const q of [...G.targets]) { if (!q.alive || q.kind === 'chime' || spare(q) || struck.has(q)) continue; const d = q.pos.distanceTo(from) - q.radius; if (d > r1 || r1 > 95) continue; struck.add(q); V.copy(q.pos).sub(from).normalize(); q.hit(q.boss ? dmg * .85 : q.kind === 'crystal' ? 20 : dmg, q.pos.clone(), V.clone(), 'dawn'); q.push?.(V.clone().multiplyScalar(26)); } }
   S.update = dt => {
     const P = G.player, gfx = G.gfx; if (!G.demo && G.state === 'play') { const b = G.input.held('boost'); tapT += G.rawDt; if (b && !wasBoost) { if (tapT < .28 && !G.input.touch.held.has('boost')) S.comet(); tapT = 0; } wasBoost = b; if (G.input.pressed('comet')) S.comet(); if (G.input.pressed('dawn')) S.daybreak(); } else if (G.demo && G.bot.dawn) { G.bot.dawn = false; S.daybreak(); } else if (G.demo && G.bot.comet) { G.bot.comet = false; S.comet(); }
     S.cometCool = Math.max(0, S.cometCool - dt);
@@ -29,7 +30,7 @@ export function createPowers(G) {
       if (cutT <= 0) { cutT = .055; for (const a of [2.5, 7.5]) { V.copy(P.pos).addScaledVector(dir, a); const inRock = G.world.sd(V.x, V.y, V.z) < 5; if (inRock) { const m = G.world.carve(V, 5.2, { heat: a > 5 && (cuts++ & 1) ? .5 : 0, rough: .24 }); bored += m; if (m > 12) { G.fx.debris?.(V, 4, 20); G.fx.sparks?.(V, W.copy(dir).negate(), 26, { speed: 34, spread: 1.1, life: .9, color: HOT }); P.shake(.09); } } } }
       if (G.world.sd(P.pos.x + dir.x * 3, P.pos.y + dir.y * 3, P.pos.z + dir.z * 3) < .4) { S.cometT = Math.min(S.cometT, .02); G.fx.explode?.(P.pos, { size: 5, color: HOT, heat: 1, light: 1 }); } // met rock that cannot be cut
       gfx.addLight(P.pos, HOT, 420, 46, true); gfx.addLight(V.copy(P.pos).addScaledVector(dir, 9), GOLD, 420, 30); gfx.lens(P.pos, 1.2, .0); trail?.push?.(V.copy(P.pos).addScaledVector(dir, -3)); G.fx.sparks?.(P.pos, W.copy(dir).negate(), 5, { speed: 20, spread: .7, life: .7, color: GOLD }); gfx.post.aberration = .006;
-      for (const q of [...G.targets]) if (q.alive && !struck.has(q) && q.pos.distanceTo(P.pos) < q.radius + 5) { struck.add(q); q.hit(q.boss ? 110 : 160, P.pos.clone(), dir.clone(), 'comet'); q.push?.(dir.clone().multiplyScalar(40)); G.fx.burst?.(q.pos, GOLD, 30, 22); }
+      for (const q of [...G.targets]) if (q.alive && !spare(q) && !struck.has(q) && q.pos.distanceTo(P.pos) < q.radius + 5) { struck.add(q); q.hit(q.boss ? 110 : 160, P.pos.clone(), dir.clone(), 'comet'); q.push?.(dir.clone().multiplyScalar(40)); G.fx.burst?.(q.pos, GOLD, 30, 22); }
       if (S.cometT <= 0) { P.phasing = false; trail?.end?.(); trail = null; P.vel.multiplyScalar(.45); G.fx.explode?.(P.pos, { size: 8, color: HOT, heat: 1, smoke: .6, light: dim(1.2) }); gfx.shock(P.pos, 45, dim(.08), .8); gfx.wave(P.pos, HOT, { speed: 60, life: 1.1, strength: dim(.7) }); G.audio.play('explode-m'); G.events.emit('comet-end', { bored }); }
     } else gfx.post.aberration = damp(gfx.post.aberration, .0022, 5, G.rawDt || .016);
     if (S.dawnState === 'inhale') {

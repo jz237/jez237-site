@@ -4,7 +4,8 @@
 import * as THREE from '../../../vendor/three.module.min.js';
 import { clamp, damp, smooth, rng } from '../../core/noise.js';
 import { createTrain, LEN, GAP } from '../train.js'; import { trackMaterial, armMaterial, armShape } from '../train-coil.js';
-import { inView } from '../../world/props-batch.js';
+import { inView } from '../../world/props-batch.js'; import { say as sign, NONE, PLAIN } from '../signs-say.js';
+const STOP = sign('fire', 'Stops the train', { who: 'task' }), RED_NOW = sign('shut', 'Already red'), TRAIN = sign('none', 'Stop it by signal');
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), A = v3(), B = v3(), C = v3(), D = v3(), N = v3(), S = v3(), W = v3(), UP = v3(0, 1, 0), Q = new THREE.Quaternion(), M = new THREE.Matrix4(), ONE = v3(1, 1, 1), COL = new THREE.Color();
 const SPEED = 22, BRAKE = 12, WAIT = 10, WAKE = 90, HIT = 14, STRIKE = 90, CHUNKS = 32, SIGNALS = 6, STREAKS = 26, GREEN = new THREE.Color(.10, 1, .42), RED = new THREE.Color(1, .075, .035);
 const RAIL = 0, WOOD = 1, IRON = 2, POST = 3;
@@ -51,9 +52,9 @@ export function createRails(G) {
   function stake() {
     const z = rail.size, w = G.world; signals = []; for (const st of rail.stops) { let best = null; for (const ds of [0, 6, -6, 12, -12, 18, -18, 26, -26]) { if (!rail.loop && (st.s + ds < 4 || st.s + ds > rail.length - 4)) continue; const s = rail.wrap(st.s + ds); rail.at(s, A); rail.dir(s, B); N.set(B.z, 0, -B.x).normalize(); for (const g of [1, -1]) { let room = 9, line = 99; for (const y of [.5, 3, 5.5, 7.6]) { C.copy(A).addScaledVector(N, g * 3.7 * z); C.y += y * z; room = Math.min(room, w.sd(C.x, C.y, C.z)); line = Math.min(line, toLines(C.x, C.y, C.z)); } if (line < 7.4) continue; const sc = Math.min(room, 2.2) - Math.abs(ds) * .03; if (!best || sc > best.sc) best = { sc, s, g }; } } if (!best || best.sc < .2 && signals.length > 1) continue;
       const { s, g } = best; rail.at(s, A); rail.dir(s, B); N.set(B.z, 0, -B.x).normalize(); const pos = A.clone().addScaledVector(N, g * 3.7 * z); const foot = pos.clone(); foot.y -= 1; const h = w.raycast(foot, C.set(0, -1, 0), 50, 0); foot.y -= Math.min(h < 0 ? 0 : h + .6, 9); pos.y += 6.7 * z; const sig = { node: st.node, s, pos, foot, side: N.clone().multiplyScalar(-g), dir: B.clone(), k: 0, want: 0, flash: 0, stop: rail.loop ? rail.wrap(s + T.length * .42) : clamp(s + T.length * .42, T.length + 2, rail.length - 2) }; const at = pos.clone().addScaledVector(sig.side, -.55 * z);
-      sig.target = { pos: at, radius: 2.1 * Math.max(.9, z), alive: true, kind: 'prop', prop: true, name: 'signal', hit: () => { ask(sig); return 'hurt'; } }; G.targets.push(sig.target); signals.push(sig); if (signals.length >= SIGNALS) break; }
+      sig.target = { pos: at, radius: 2.1 * Math.max(.9, z), alive: true, kind: 'prop', prop: true, byHand: true, name: 'signal', says: () => over ? PLAIN : sig.want ? RED_NOW : STOP, hit: () => ask(sig) ? 'worked' : 'absorb' }; G.targets.push(sig.target); signals.push(sig); if (signals.length >= SIGNALS) break; }
   }
-  function ask(g) { if (g.want || over) { g.flash = 1; return; } for (const o of signals) o.want = 0; g.want = 1; g.wantT = 0; g.flash = 1; G.audio.play('signal', { pos: g.pos }); G.fx.burst?.(g.pos, RED, 10, 9); if (!told.signal) { told.signal = true; say('The signal is red', 'The train will stand here for ten seconds.', 'info', 5); } }
+  function ask(g) { if (g.want || over) { g.flash = 1; return false; } for (const o of signals) o.want = 0; g.want = 1; g.wantT = 0; g.flash = 1; G.audio.play('signal', { pos: g.pos }); G.fx.burst?.(g.pos, RED, 10, 9); if (!told.signal) { told.signal = true; say('The signal is red', 'The train will stand here for ten seconds.', 'info', 5); } return true; }
   // ---- its timetable ----
   function pace() { const n = rail.count, a = new Float32Array(n), g = 2 * rail.step; for (let i = 0; i < n; i++) { rail.dir(rail.wrap(i * rail.step + g), A); rail.dir(rail.wrap(i * rail.step - g), B); const w = Math.acos(clamp(A.dot(B), -1, 1)) / (2 * g); a[i] = Math.min(SPEED, Math.sqrt(38 * rail.size / Math.max(w, 1e-3))); } const m = 2 * rail.step * 7; for (let q = 0; q < 2; q++) { for (let i = 0; i < n; i++) { const j = (i + 1) % n; if (j || rail.loop) a[j] = Math.min(a[j], Math.sqrt(a[i] * a[i] + m)); } for (let i = n - 1; i >= 0; i--) { const j = (i + 1) % n; if (j || rail.loop) a[i] = Math.min(a[i], Math.sqrt(a[j] * a[j] + m)); } } return a; }
   const limitAt = s => limit[Math.min(rail.count - 1, Math.floor(rail.wrap(s) / rail.step))];
@@ -72,7 +73,7 @@ export function createRails(G) {
   const R = () => 2.5 * rail.size;
   function solid(p, r, v) {
     if (!T?.on || p.distanceToSquared(ball.c) > (ball.r + r) * (ball.r + r)) return; const me = v === P.vel; for (let i = 0; i < T.cars.length; i++) { const c = T.cars[i], reach = c.len * .5 + 3 * rail.size + r; if (p.distanceToSquared(c.pos) > reach * reach + 12) continue; const d = gapTo(p, c, N), q = R() + r; if (d >= q) continue; if (d < 1e-3) N.copy(UP); else N.multiplyScalar(1 / d); if (N.y < -.2) { N.y = .2; N.normalize(); }
-      if (!me) { p.addScaledVector(N, q - d); const w = v.dot(N); if (w < 0) v.addScaledVector(N, -1.2 * w); continue; }
+      if (!me) { p.addScaledVector(N, q - d); const w = v ? v.dot(N) : 0; if (w < 0) v.addScaledVector(N, -1.2 * w); continue; }
       const rel = (v.x - c.vel.x) * N.x + (v.y - c.vel.y) * N.y + (v.z - c.vel.z) * N.z; C.copy(p).addScaledVector(N, q - d); // never into the rock: where there is no room beside it, up and over the roofs
       if (G.world.sd(C.x, C.y, C.z) >= r * .92) p.copy(C); else { const y = Math.min(.55, W.y + q - p.y); if (y > 0 && G.world.sd(p.x, p.y + y, p.z) > r * .8) p.y += y; N.copy(UP); v.y = Math.max(v.y, 13); }
       if (rel < 0) v.addScaledVector(N, -rel * 1.05); if (!P.god && P.alive && blowT <= 0 && Math.abs(T.speed) > 6 && rel < -7 && (i === 0 || i === T.cars.length - 1 && dir < 0) && dir * ((p.x - c.pos.x) * c.dir.x + (p.z - c.pos.z) * c.dir.z) > c.len * .25) { blowT = 14; P.hurt(HIT, c.pos, 'train'); P.shake(.8); v.addScaledVector(c.dir, dir * 6); v.y += 15; G.audio.play('explode-s', { pos: p, gain: .5, rate: .7 }); G.fx.sparks?.(p, UP, 16, { color: RED, speed: 16 }); if (!told.hit) { told.hit = true; say('The 11:40', 'It does not swerve. Listen for the rails, or shoot a signal to stop it.', 'warn', 6); } } }
@@ -101,6 +102,8 @@ export function createRails(G) {
     for (let q = 0; q < 5; q++) { T.resize(rail.size); let rock = 9, line = 99; const dig = []; for (let s = 0; s < rail.length; s += 2) for (let i = 0; i < 3; i += 2) { if (!rail.loop && (s < 8 || s > rail.length - 8)) continue; T.place(i, s, 0); const h = LEN[T.cars[i].kind] / 2 - .05; for (const x of [-2.1, 2.1]) for (const y of [.3, 2.7, 4.6]) for (const z of [-h, 0, h]) { T.point(i, x * (y > 4 ? .7 : 1), y, z, A); const d = G.world.sd(A.x, A.y, A.z); rock = Math.min(rock, d); if (d < .4 && level.spec?.fathom && !dig.some(o => o.distanceTo(A) < 1.2)) dig.push(A.clone()); } T.point(i, 0, 5.4, 0, A); line = Math.min(line, toLines(A.x, A.y, A.z)); }
       api.fits = { size: rail.size, rock, line, dug: dig.length }; if (rock > -1 && line > 7 || q > 3) { for (const p of dig) G.world.carve(p, 2.4, { heat: 0, rough: 0 }); break; } rail.size *= .95; }
   }
+  // no shot stops the train itself, one of its signals does
+  solid.says = () => T?.on && !over ? stand > 0 ? NONE : TRAIN : PLAIN;
   const W2 = new THREE.Quaternion(), ZED = v3(0, 0, 1);
   const api = {
     get train() { return T; }, get signals() { return signals; }, get rail() { return rail; }, get laps() { return laps; }, get speed() { return speed; }, get dir() { return dir; }, get stand() { return stand; }, get wake() { return wake; }, get trestles() { return one; }, solid, ask, toLines,

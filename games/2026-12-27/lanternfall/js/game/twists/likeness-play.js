@@ -1,8 +1,9 @@
 // A part of likeness.js: what you do to the small hollow. A shot into a small room throws a comet into the great one; going in is in likeness-play-in.js.
 import * as THREE from '../../../vendor/three.module.min.js';
 import { clamp } from '../../core/noise.js';
-import { knife } from '../../world/likeness-mesh.js'; import { outside } from '../../world/zones.js'; import { siteKit } from '../sites/kit.js'; import { createIn } from './likeness-play-in.js';
+import { say, PLAIN } from '../signs-say.js'; import { knife } from '../../world/likeness-mesh.js'; import { outside } from '../../world/zones.js'; import { siteKit } from '../sites/kit.js'; import { createIn } from './likeness-play-in.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), A = V(), B = V(), D = V(), N = V(), W = V(), UP = V(0, 1, 0), DOWN = V(0, -1, 0), COMET = new THREE.Color(1, .84, .52), HOT = new THREE.Color(1, .62, .26), EMBER = new THREE.Color(1, .30, .05), PAPER = [.42, .36, .28];
+const ROOM = say('fire', 'A comet falls there', { who: 'task' }), HERE = say('fire', 'It falls on you', { who: 'task' }), DRY = say('shut', 'Wait for light');
 const FALL = .8, FALL_YOU = 1.1, GAP = .5, BACK = 6, SHEET = 27;
 export function createPlay(G, L) {
   const K = siteKit(G), kit = G.weapons.kit, gfx = G.gfx, inside = createIn(G, L, K), comets = [], targets = [], o = { cut: 0, room: 0, w: 0 }; let level = null, at = null, gapT = 0, dryT = 0, rouse = 0, first = true, greeted = false, saidStrike = false, cupT = 0, boxed = null, view = null;
@@ -75,7 +76,7 @@ export function createPlay(G, L) {
   return {
     load(l) {
       level = l; at = knife(l); zones.clear(); comets.length = 0; targets.length = 0; gapT = dryT = rouse = cupT = 0; L.waitT = 0; first = true; greeted = saidStrike = false; L.most = (G.save.settings.difficulty ?? 1) === 0 ? 4 : 3; L.pins = L.most; for (const r of L.rooms) r.gone = 0; K.warm();
-      for (const r of L.rooms) { const t = { pos: r.pos, radius: r.r * .9, alive: true, kind: 'prop', hp: 1, hpMax: 1, room: r, hit(amount, point, dir, kind) { if (kind === 'comet' || L.turn) return 'absorb'; for (const c of G.director.chimes) if (c.site?.far && c.state === 'asleep' && point && dir && c.site.touch(point, dir, amount)) return 'hurt'; /* the small bell of the Fallen chime lies in there */ if (gapT > 0) return 'absorb'; return strike(point || r.pos, dir || DOWN, heavy(kind) ? 2 : 1, r) ? 'hurt' : 'armor'; } }; targets.push(t); G.targets.push(t); }
+      for (const r of L.rooms) { const t = { pos: r.pos, radius: r.r * .9, alive: true, kind: 'prop', room: r, byHand: true, says: q => L.turn || q.kind === 'comet' ? PLAIN : L.pins < 1 ? DRY : isIn(r.node, G.player.pos, 0) ? HERE : ROOM, hit(amount, point, dir, kind) { if (kind === 'comet' || L.turn) return 'absorb'; for (const c of G.director.chimes) if (c.site?.far && c.state === 'asleep' && point && dir && c.site.touch(point, dir, amount)) return 'worked'; /* the small bell of the Fallen chime lies in there */ if (gapT > 0) return 'worked'; /* the last one is still falling */ return strike(point || r.pos, dir || DOWN, heavy(kind) ? 2 : 1, r) ? 'worked' : 'absorb'; } }; targets.push(t); G.targets.push(t); }
       inside.load(l); const n = l.nodes?.start; boxed = n ? { at: V(...n.pos), r: n.r + 7, t: 75 } : null;
       view = null; const big = l.nodes?.table, way = big && l.edges.find(e => e.a === 'plan' && e.b === 'table'); if (way) { const from = V(...way.pts.reduce((b, p) => Math.abs(Math.hypot(p[0] - big.pos[0], p[1] - big.pos[1], p[2] - big.pos[2]) - 62) < Math.abs(Math.hypot(b[0] - big.pos[0], b[1] - big.pos[1], b[2] - big.pos[2]) - 62) ? p : b)), to = L.toSmall(A.set(0, 0, 0), V()); view = { n: big, from, to, dir: to.clone().sub(from).normalize(), t: 0, wait: 0 }; }
     },

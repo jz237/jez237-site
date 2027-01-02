@@ -1,7 +1,8 @@
 // Siege: the woken chime sings a room into being, a bubble of still sound about as wide as two ships are long. It drifts, and it only grows while the Lantern is inside it.
 import * as THREE from '../../../vendor/three.module.min.js';
 import { clamp, damp, lerp, smooth } from '../../core/noise.js';
-import { siteKit, GOLD, WHITE, UP } from './kit.js';
+import { siteKit, GOLD, WHITE, UP } from './kit.js'; import { task, none } from './say.js';
+const AWAKE = task('Shoot it awake'), INSIDE = none('Stay inside');
 const V = new THREE.Vector3(), W = new THREE.Vector3(), N = new THREE.Vector3(), C = new THREE.Color();
 export const R = 8.2; const LONG = 32; // metres, and seconds of holding
 export function createSiege(G, D, c, i, { rnd, threat }) {
@@ -29,10 +30,11 @@ export function createSiege(G, D, c, i, { rnd, threat }) {
   }
   const S = {
     kind: 'siege', busy: false, get progress() { return on ? prog : c.charge; }, goal: () => on ? pos : c.pos, get thirds() { return thirds; }, /* 0..2, for a landmark that keeps step with it */
-    text() { return !on ? 'Strike the chime' : `${inside > .5 ? 'Stay inside the song' : prog ? 'Get back inside the song' : 'Fly into the song'}, ${Math.floor(prog * 100)}%`; },
+    text() { return !on ? 'Shoot the chime, then stay inside its song' : `${inside > .5 ? 'Stay inside the song' : prog ? 'Get back inside the song' : 'Fly into the song'}, ${Math.floor(prog * 100)}%`; },
+    shot: () => c.state === 'asleep' ? AWAKE : INSIDE, instead: () => on ? pos : null,
     hit(amount) {
-      if (c.state !== 'asleep') return; if (c.charge === 0) G.enemies.alarm?.(c.pos, 60); c.charge = Math.min(1, c.charge + amount / 260); c.t = 0; S.busy = true; if (c.charge < 1) return;
-      if (kind) P.heal(Math.max(0, 60 - P.hull)); /* nobody begins it half gone: the only well is a long way off */ lay(); pos.copy(track[0]); on = true; leg = 0; legT = 0; dir = 1; wait = 4; size = 0; prog = 0; thirds = 0; D.wake(c, i, { budget: .5 * few, line: null }); loop = G.audio.loop('siege-loop', { pos, gain: .4 }); G.fx.flash(pos, hue, 500, 45, .8); G.gfx.shock(pos, 36, .05, .8); K.say('Hold inside the song', 'It grows only while you are in it, and it drifts. Shots fizzle when it rings.', 'warn', 6);
+      if (c.state !== 'asleep') return 'nothing'; if (c.charge === 0) G.enemies.alarm?.(c.pos, 60); c.charge = Math.min(1, c.charge + amount / 260); c.t = 0; S.busy = true; if (c.charge < 1) return 'worked';
+      if (kind) P.heal(Math.max(0, 60 - P.hull)); /* nobody begins it half gone: the only well is a long way off */ lay(); pos.copy(track[0]); on = true; leg = 0; legT = 0; dir = 1; wait = 4; size = 0; prog = 0; thirds = 0; D.wake(c, i, { budget: .5 * few, line: null }); loop = G.audio.loop('siege-loop', { pos, gain: .4 }); G.fx.flash(pos, hue, 500, 45, .8); G.gfx.shock(pos, 36, .05, .8); K.say('Hold inside the song', 'It grows only while you are in it, and it drifts. Shots fizzle when it rings.', 'warn', 6); return 'worked';
     },
     update(dt) {
       if (c.state === 'asleep') { if (c.charge > 0 && c.t > 2) c.charge = Math.max(0, c.charge - dt * .05); if (!c.charge) S.busy = false; G.props.setChime?.(i, { charge: c.charge, state: 'asleep' }); return; }

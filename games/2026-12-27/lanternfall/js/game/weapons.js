@@ -13,10 +13,11 @@ import * as SHADE from './arms-night-shade.js';
 import { createTempers } from './tempers.js';
 import { wear } from '../ui/glasses.js';
 import { createNoise } from './noise.js';
+import { spare, want } from './signs.js';
 import { inView } from '../world/props-batch.js';
 const TAU = Math.PI * 2, rnd = Math.random, v3 = () => new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), FWD = new THREE.Vector3(0, 0, -1);
-const A = v3(), B = v3(), C = v3(), D = v3(), E = v3(), N = v3(), NP = v3(), TP = v3(), TV = v3(), AIM = v3(), M = v3(), U = v3(), W2 = v3(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), M4 = new THREE.Matrix4(), S3 = v3(), ZERO = v3();
-const col = (r, g, b) => new THREE.Color(r, g, b), WHITE = col(1, 1, 1), HOT = col(1, .82, .55), EMBER = col(1, .42, .12);
+const A = v3(), B = v3(), C = v3(), D = v3(), E = v3(), N = v3(), NP = v3(), TP = v3(), TV = v3(), AIM = v3(), M = v3(), U = v3(), W2 = v3(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), M4 = new THREE.Matrix4(), S3 = v3(), ZERO = v3(), N0 = v3();
+const col = (r, g, b) => new THREE.Color(r, g, b), WHITE = col(1, 1, 1), HOT = col(1, .82, .55), ICE = col(.74, .85, .93), EMBER = col(1, .42, .12);
 
 // ---------------------------------------------------------------- drawing pools
 // One draw call of instances whose attributes are rewritten every frame
@@ -174,31 +175,37 @@ export function createWeapons(G) {
   const gfx = G.gfx, P = G.player, glowMat = glowMaterial(gfx), glow = new Glow(G, glowMat, 900, 7), hot = new Glow(G, glowMat, MAXSHOT + 60, 8), rib = new Ribbons(G, 160), core = new Cores(G, 440), shell = new Shells(G, 10), disc = new Discs(G, 3);
   const mDart = new Models(G, shapes.dart(), 48), mNova = new Models(G, shapes.nova(), 6), mLamp = new Models(G, shapes.lamp(), 16), mMine = new Models(G, shapes.mine(), 40), pools = [glow, hot, rib, core, shell, disc, mDart, mNova, mLamp, mMine];
   const list = PRIMARY.map(w => ({ ...w, css: '#' + w.color.getHexString(THREE.SRGBColorSpace), unlocked: false })), alts = ALTS.map(w => ({ ...w, css: '#' + w.color.getHexString(THREE.SRGBColorSpace), ammo: 0, unlocked: false }));
-  const W = { list, alts, primary: 0, secondary: 0, lamps: [], singularities: null, lockTarget: null, lock: 0, heat: 0, charge: 0, firing: false, lampOn: true, lastHit: { t: -9, result: '', amount: 0, pos: v3() }, draw: { glow, hot, ribbons: rib, cores: core, shells: shell }, threatColor: THREAT.geode, aimPoint: AIM, aimTarget: null };
+  const W = { list, alts, primary: 0, secondary: 0, lamps: [], singularities: null, lockTarget: null, lock: 0, heat: 0, charge: 0, firing: false, lampOn: true, lastHit: { t: -9, result: '', answer: '', amount: 0, pos: v3() }, draw: { glow, hot, ribbons: rib, cores: core, shells: shell }, threatColor: THREAT.geode, aimPoint: AIM, aimTarget: null };
   const S = () => G.save.settings, calm = () => S().reducedFlash ? .4 : 1;
 
   // ---- live things ----
-  const bolts = [], darts = [], novas = [], holes = W.singularities = [], blooms = [], shots = Array.from({ length: MAXSHOT }, () => ({ pos: v3(), vel: v3(), dir: v3(), home: v3(), color: col(1, 1, 1) })), sparks = Array.from({ length: 96 }, () => ({ pos: v3(), color: col(1, 1, 1), age: 9, life: 1 })), free = { bolt: [], dart: [] }; let nShot = 0, sparkI = 0;
-  const ext = {}; let pulseT = 0, side = 1, altT = 0, altWait = 1, tick = 0, fxT = 0, beamOn = '', loopA = null, dry = false, emptyT = 0, lockT = 0, lampT = 0, hitSndT = 0, chain = [], chainT = 0, augerD = 0, augerHit = false, queue = [], last = null, whooshT = 0, lampLevel = 1; const carves = new Float64Array(4).fill(-9); let carveI = 0;
+  const bolts = [], darts = [], novas = [], holes = W.singularities = [], blooms = [], shots = Array.from({ length: MAXSHOT }, () => ({ pos: v3(), vel: v3(), dir: v3(), home: v3(), color: col(1, 1, 1) })), sparks = Array.from({ length: 96 }, () => ({ pos: v3(), color: col(1, 1, 1), d: v3(), run: 0, age: 9, life: 1 })), free = { bolt: [], dart: [] }; let nShot = 0, sparkI = 0;
+  const ext = {}; let pulseT = 0, side = 1, altT = 0, altWait = 1, tick = 0, fxT = 0, beamOn = '', loopA = null, dry = false, emptyT = 0, lockT = 0, lampT = 0, glanceT = 0, chain = [], chainT = 0, augerD = 0, augerHit = false, queue = [], last = null, whooshT = 0, lampLevel = 1; const carves = new Float64Array(4).fill(-9); let carveI = 0;
   G.events.on('carve', ({ op }) => { if (!op.fill) { carves[carveI++ & 3] = G.time; } for (const l of W.lamps) if (l.stuck && Math.hypot(l.pos.x - op.x, l.pos.y - op.y, l.pos.z - op.z) < op.r + 2) l.check = true; });
   const mayCarve = () => G.time - carves[carveI & 3] >= 1 || G.time < carves[carveI & 3];
   G.events.on('state', ({ state }) => { if (state !== 'play' && state !== 'complete') hush(); if (state === 'menu') { clearAll(); for (const p of pools) p.begin(); } });
 
   // ---- hit tests ----
   let hitD = 0, hitT = null; // results of sweep()
+  const HP = v3(); let HR = .2; // where props() last touched something, and how wide it felt
   function sweep(o, d, len, r, skip) { hitT = null; hitD = len; for (const t of G.targets) { if (!t.alive || t === skip) continue; const x = o.x - t.pos.x, y = o.y - t.pos.y, z = o.z - t.pos.z, R = t.radius + r, b = x * d.x + y * d.y + z * d.z, c = x * x + y * y + z * z - R * R; if (c > 0 && b > 0) continue; const q = b * b - c; if (q < 0) continue; const s = c <= 0 ? 0 : -b - Math.sqrt(q); if (s < hitD) { hitD = s; hitT = t; } } return hitT; }
   // Walks a short path through the solid props. Returns the distance, or -1; NP gets the surface normal
-  function props(o, d, len, r = .25, gap = 1.3) { if (!G.colliders.length) return -1; const n = Math.max(1, Math.ceil(len / gap)); for (let i = 1; i <= n; i++) { const s = len * i / n; TP.copy(o).addScaledVector(d, s); NP.copy(TP); TV.copy(d); G.solid(TP, r, TV); if (TP.distanceToSquared(NP) > 1e-5) { NP.subVectors(TP, NP).normalize(); return Math.max(0, s - gap * .5); } } return -1; }
+  function props(o, d, len, r = .25, gap = 1.3) { if (!G.colliders.length) return -1; const n = Math.max(1, Math.ceil(len / gap)); for (let i = 1; i <= n; i++) { const s = len * i / n; TP.copy(o).addScaledVector(d, s); NP.copy(TP); TV.copy(d); G.solid(TP, r, TV); if (TP.distanceToSquared(NP) > 1e-5) { NP.subVectors(TP, NP).normalize(); HP.copy(TP); HR = r; return Math.max(0, s - gap * .5); } } return -1; }
   function strike(t, amount, point, dir, kind, quiet) {
     G.arrive.stir();
     amount = kit.T.weigh(t, amount, kind, quiet) * G.mods.dmg(kind);
-    const h0 = t.hp, res = t.hit(amount, point, dir, kind) || 'hurt'; kit.T.felt(t, h0, kind, quiet, amount); const st = G.director.stats; if (st && (kind === 'pulse' || (!counted && (kind === 'prism' || kind === 'auger' || kind === 'arc')))) { st.hits++; counted = true; } /* a beam scores one hit a tick, however many it touches */ noise.make('hit', point); const h = W.lastHit; h.t = G.time; h.result = res; h.amount = amount; h.pos.copy(point);
-    if (hitSndT <= 0 && !quiet) { hitSndT = .05; G.audio.play(res === 'dead' ? 'kill' : res === 'armor' || res === 'absorb' ? 'armor' : 'hit', { pos: point, gain: res === 'dead' ? .9 : .55, rate: .92 + rnd() * .16 }); } return res;
+    const h0 = t.hp, S = G.signs, sign = S.of(t, kind, dir), raw = t.hit(amount, point, dir, kind) || 'hurt', ans = S.answer(t, sign, raw), res = S.old(raw); kit.T.felt(t, h0, kind, quiet, amount); const st = G.director.stats; if (st && (kind === 'pulse' || (!counted && (kind === 'prism' || kind === 'auger' || kind === 'arc')))) { st.hits++; counted = true; } /* a beam scores one hit a tick, however many it touches */ noise.make('hit', point); const h = W.lastHit; h.t = G.time; h.result = res; h.answer = ans; h.amount = amount; h.pos.copy(point);
+    if (!quiet) { if (kind === 'kin') S.sound(ans, point, .6); else S.tell(ans, point, t, sign); } /* what the friend strikes is heard, and leaves no mark in the sights */ return res;
   }
+  // What an answer looks like where it lands. Turned away: one cold streak glances off. No use, or better left alone: a puff of dust, no light and no broken glass. Returns false for everything else, and the weapon draws its own
+  function glance(p, n, d) { if (glanceT++ > 3) return; const s = spark(GLOW.bolt, p, ICE, .22, .24, 2); s.d.copy(d).addScaledVector(n, -2 * Math.min(0, d.dot(n))); s.d.x += (rnd() - .5) * .3; s.d.y += (rnd() - .5) * .3; s.d.z += (rnd() - .5) * .3; s.d.normalize(); s.run = 6.5; G.fx.sparks(p, s.d, 3, { color: ICE, speed: 26, spread: .22, life: .3, size: .04 }); }
+  function refused(p, n, d, ans = W.lastHit.answer) { if (ans === 'away') glance(p, n, d); else if (ans === 'nothing' || ans === 'wrong') { if (glanceT++ < 3) G.fx.dust(p, n, .9, .8, 2); } else return false; return true; }
+  // A solid thing that is no target but says what it is (a hull, a shut gate): true if it has answered
+  function wall(p, n, d) { const sign = G.signs.body(HP, HR + .15), ans = sign.s === 'none' ? 'nothing' : sign.s === 'shut' ? 'away' : sign.s === 'spare' ? 'wrong' : ''; if (!ans) return false; G.signs.tell(ans, p, null, sign); return refused(p, n, d || N0.copy(n).negate(), ans); }
   // Everything within R takes damage, less with distance
-  function splash(p, R, amount, kind, inner = 0) { const loud = clamp(amount / 540, .05, .5); noise.make('blast', p, loud, 45 + 130 * loud); for (const t of [...G.targets]) { if (!t.alive) continue; const d = p.distanceTo(t.pos) - t.radius; if (d > R) continue; const k = 1 - clamp((d - inner) / (R - inner)) * .85; C.subVectors(t.pos, p).normalize(); D.copy(t.pos).addScaledVector(C, -t.radius * .8); strike(t, amount * k, D, C, kind); t.push?.(C.multiplyScalar(26 * k * Math.min(1, amount / 60))); } }
+  function splash(p, R, amount, kind, inner = 0) { const loud = clamp(amount / 540, .05, .5); noise.make('blast', p, loud, 45 + 130 * loud); for (const t of [...G.targets]) { if (!t.alive) continue; const d = p.distanceTo(t.pos) - t.radius; if (d > R || spare(t)) continue; const k = 1 - clamp((d - inner) / (R - inner)) * .85; C.subVectors(t.pos, p).normalize(); D.copy(t.pos).addScaledVector(C, -t.radius * .8); strike(t, amount * k, D, C, kind); t.push?.(C.multiplyScalar(26 * k * Math.min(1, amount / 60))); } }
   // A flash sprite that lives a moment. `local` ones ride with the ship
-  function spark(kind, pos, color, w, life, k = 1, local = false) { const s = sparks[sparkI++ % sparks.length]; s.kind = kind; s.pos.copy(pos); s.color.copy(color); s.w = w; s.life = life; s.k = k * (kind === GLOW.star ? calm() : 1); s.age = 0; s.seed = rnd(); s.local = local; return s; }
+  function spark(kind, pos, color, w, life, k = 1, local = false) { const s = sparks[sparkI++ % sparks.length]; s.kind = kind; s.pos.copy(pos); s.color.copy(color); s.w = w; s.life = life; s.k = k * (kind === GLOW.star ? calm() : 1); s.age = 0; s.seed = rnd(); s.local = local; s.run = 0; return s; }
   // Leaves a cooling mark on the rock by borrowing one of the terrain's heat scars
   const mine = [];
   function scorch(p, heat = .4, r = .15) { const L = G.world.scars; for (const s of mine) if (Math.hypot(s.x - p.x, s.y - p.y, s.z - p.z) < 1.5 && L.includes(s)) { s.t = gfx.time; s.heat = Math.min(1, Math.max(s.heat, heat)); return; } if (mine.length >= 7) { const o = mine.shift(), i = L.indexOf(o); if (i >= 0) L.splice(i, 1); } if (L.length >= 23) return; const s = { x: p.x, y: p.y, z: p.z, r, t: gfx.time, heat }; mine.push(s); L.push(s); }
@@ -206,9 +213,9 @@ export function createWeapons(G) {
   // Where the guns meet: whatever the sight line touches first, nudged a hair towards a target for thumbs
   function findAim() {
     let d = P.aim(260); W.aimTarget = sweep(P.pos, P.fwd, d, .1); if (hitT) d = Math.max(hitD + hitT.radius * .4, 4); AIM.copy(P.pos).addScaledVector(P.fwd, Math.max(d, 7));
-    if (!hitT && !G.demo && (G.input.device === 'pad' || G.input.touch.active)) { let best = null, ba = .0265; for (const t of G.targets) { if (!t.alive) continue; A.subVectors(t.pos, P.pos); const L = A.length(); if (L > 140 || L < 2) continue; const an = Math.acos(clamp(A.dot(P.fwd) / L, -1, 1)) - Math.atan(t.radius / L); if (an < ba) { ba = an; best = t; B.copy(A); } } if (best && G.world.clear(P.pos, best.pos, .1)) { const s = B.dot(P.fwd); C.copy(P.pos).addScaledVector(P.fwd, s).sub(best.pos); C.setLength(Math.min(C.length(), best.radius * .55)); AIM.copy(best.pos).add(C); W.aimTarget = best; } }
+    if (!hitT && !G.demo && (G.input.device === 'pad' || G.input.touch.active)) { let best = null, ba = .0265; for (const t of G.targets) { if (!t.alive) continue; A.subVectors(t.pos, P.pos); const L = A.length(); if (L > 140 || L < 2) continue; const an = Math.acos(clamp(A.dot(P.fwd) / L, -1, 1)) - Math.atan(t.radius / L); if (an < ba && want(t, list[W.primary].id)) { ba = an; best = t; B.copy(A); } } if (best && G.world.clear(P.pos, best.pos, .1)) { const s = B.dot(P.fwd); C.copy(P.pos).addScaledVector(P.fwd, s).sub(best.pos); C.setLength(Math.min(C.length(), best.radius * .55)); AIM.copy(best.pos).add(C); W.aimTarget = best; } }
   }
-  function hitRock(p, n, power, kind = 'rock') { noise.make('hit', p); G.fx.impact(p, n, kind, power); }
+  function hitRock(p, n, power, kind = 'rock', d = null) { noise.make('hit', p); if (kind !== 'rock' && wall(p, n, d)) return true; G.fx.impact(p, n, kind, power); return false; }
   function liquid(p0y, p, dy) { const L = G.level.liquid; if (!L) return false; if ((p0y - L.y) * (p.y - L.y) < 0 && Math.abs(dy) > .001) { E.set(p.x, L.y, p.z); G.fx.impact(E, Y, 'liquid', .4); return L.kind === 'melt'; } return false; }
 
   // ---- PULSE ----
@@ -223,9 +230,9 @@ export function createWeapons(G) {
       const b = bolts[i], step = b.speed * dt; b.life -= dt; if (W.bend) W.bend(b, dt); let dead = b.life <= 0; if (step > 0) {
         const t = sweep(b.pos, b.dir, step, .28); let d = t ? hitD : step, what = t ? 1 : 0; const r = G.world.raycast(b.pos, b.dir, d, .05); if (r >= 0) { d = r; what = 2; } const q = props(b.pos, b.dir, d, .2, 1.6); if (q >= 0) { d = q; what = 3; }
         const y0 = b.pos.y; b.pos.addScaledVector(b.dir, d); b.run += d;
-        if (what === 1) { dead = true; N.subVectors(b.pos, t.pos).normalize(); const res = strike(t, b.dmg, b.pos, b.dir, 'pulse'); G.fx.impact(b.pos, N, res === 'armor' ? 'metal' : 'glass', .35); spark(GLOW.star, b.pos, res === 'armor' ? HOT : list[0].color, 1.7, .11, 1); if (res === 'armor' || res === 'absorb') spark(GLOW.ring, b.pos, HOT, 1.8, .22, .7); }
+        if (what === 1) { dead = true; N.subVectors(b.pos, t.pos).normalize(); strike(t, b.dmg, b.pos, b.dir, 'pulse'); if (!refused(b.pos, N, b.dir)) { G.fx.impact(b.pos, N, 'glass', .35); spark(GLOW.star, b.pos, list[0].color, 1.7, .11, 1); } }
         else if (what === 2) { dead = true; G.world.normal(b.pos, N); hitRock(b.pos, N, .34); spark(GLOW.star, A.copy(b.pos).addScaledVector(N, .25), list[0].color, 1.6, .12, .9); if (rnd() < .45) scorch(b.pos, .28); gfx.addLight(A, list[0].color, 90, 13); }
-        else if (what === 3) { dead = true; hitRock(b.pos, NP, .3, 'metal'); spark(GLOW.star, b.pos, list[0].color, 1.4, .12); }
+        else if (what === 3) { dead = true; if (!hitRock(b.pos, NP, .3, 'metal', b.dir)) spark(GLOW.star, b.pos, list[0].color, 1.4, .12); }
         if (!dead && liquid(y0, b.pos, b.dir.y * step)) dead = true;
       }
       if (dead) { bolts[i] = bolts[bolts.length - 1]; bolts.pop(); free.bolt.push(b); continue; }
@@ -234,7 +241,7 @@ export function createWeapons(G) {
   }
 
   // ---- PRISM: one straight line of white light that the rock hands on ----
-  const spent = { r: 0, g: 0, b: 0 }, HUES = Array.from({ length: 7 }, (_, i) => new THREE.Color().setHSL(i / 7 * .8, 1, .55));
+  let cold = ''; /* what the last stroke of it was answered */ const spent = { r: 0, g: 0, b: 0 }, HUES = Array.from({ length: 7 }, (_, i) => new THREE.Color().setHSL(i / 7 * .8, 1, .55));
   function firePrism(dt, ticked) {
     if (beamOn !== 'prism') { beamOn = 'prism'; G.audio.play('prism'); last = 0; } last += dt; if (last > .55) { last = 0; G.audio.play('prism', { gain: .32, rate: 1.02 }); }
     muzzle(0, -.95, 1.35, A); D.subVectors(AIM, A).normalize(); let left = 230, k = 1; const c = list[1].color, jit = .92 + .08 * Math.sin(gfx.time * 61);
@@ -243,11 +250,11 @@ export function createWeapons(G) {
       B.copy(A).addScaledVector(D, d); rib.put(RIB.prism, A, B, b ? .5 : .36, c, k * jit, 0, b * 3.1); const L = Math.min(d, 60); for (let i = 1; i <= 2; i++) gfx.addLight(C.copy(A).addScaledVector(D, L * i / 2.6), c, 34 * k, 16);
       if (!what) break; left -= d;
       if (what === 1) {
-        N.subVectors(B, t.pos).normalize(); let res = ''; if (ticked) { res = strike(t, 15 * k, B, D, 'prism'); G.fx.sparks(B, N, 5, { color: c, speed: 14, spread: .8, life: .35, size: .05 }); } glow.put(GLOW.spot, B, B, 1.9, c, k); gfx.addLight(C.copy(B).addScaledVector(N, .8), c, 130 * k, 20); if (!b && kit.T.split(dt, ticked, t, B, N)) break;
+        N.subVectors(B, t.pos).normalize(); let res = ''; if (ticked) { res = strike(t, 15 * k, B, D, 'prism'); cold = W.lastHit.answer; if (!refused(B, N, D)) G.fx.sparks(B, N, 5, { color: c, speed: 14, spread: .8, life: .35, size: .05 }); } const dim = cold === 'nothing' ? .25 : 1; glow.put(GLOW.spot, B, B, 1.9, c, k * dim); gfx.addLight(C.copy(B).addScaledVector(N, .8), c, 130 * k * dim, 20); if (!b && kit.T.split(dt, ticked, t, B, N)) break;
         if (res) t._fan = res === 'armor' || res === 'absorb'; if (t._fan || t.armor || /crystal|prop|chime|mirror/.test(t.kind || '')) fan(B, N, D, k, ticked, t); break;
       }
       if (what === 3) N.copy(NP); else G.world.normal(B, N); B.addScaledVector(N, .12); const f = -D.dot(N); glow.put(GLOW.spot, B, B, 3.2, c, k * 1.2, 0, b); gfx.addLight(C.copy(B).addScaledVector(N, 1), c, 150 * k, 22);
-      if (ticked) { G.fx.sparks(B, N, 4, { color: HOT, speed: 11, spread: .9, life: .5, size: .05 }); scorch(B, .75, .3); if (rnd() < .3) hitRock(B, N, .2); } if (!b && kit.T.split(dt, ticked, null, B, N)) break; D.addScaledVector(N, 2 * f).normalize(); A.copy(B); k *= .82;
+      if (ticked) { G.fx.sparks(B, N, 4, { color: HOT, speed: 11, spread: .9, life: .5, size: .05 }); scorch(B, .75, .3); if (what === 3) wall(B, N, D); if (rnd() < .3) hitRock(B, N, .2); } if (!b && kit.T.split(dt, ticked, null, B, N)) break; D.addScaledVector(N, 2 * f).normalize(); A.copy(B); k *= .82;
     }
   }
   // White light comes apart on glass and armour
@@ -262,33 +269,33 @@ export function createWeapons(G) {
     B.copy(A).addScaledVector(D, augerD); const wob = gfx.time; for (let i = 0; i < 3; i++) { C.copy(B).addScaledVector(P.right, Math.sin(wob * 31 + i * 2.1) * .28).addScaledVector(P.up, Math.cos(wob * 27 + i * 2.1) * .28); rib.put(RIB.auger, A, C, 1.0 - i * .22, HOT, W.heat * (i ? .55 : .8), 0, i + .3); }
     gfx.addLight(C.copy(A).addScaledVector(D, augerD * .55), HOT, 110 * W.heat, 22); P.shake(dt * .55); P.recoil = Math.max(P.recoil, .25);
     if (augerHit) { TP.copy(A).addScaledVector(D, d - .2); glow.put(GLOW.spot, TP, TP, 3.2, HOT, 1.5 * W.heat, 0, .4); gfx.addLight(C.copy(TP).addScaledVector(D, -1.4), HOT, 330 * W.heat, 28, true); E.copy(D).negate(); if (ticked) { G.fx.sparks(TP, E, 9, { color: HOT, speed: 20, spread: .75, life: .8, size: .07 }); if (rnd() < .3) G.fx.smoke(TP, C.copy(E).multiplyScalar(4), 1.4, 1, null); } }
-    if (t && !blocked && (r < 0) && ticked) { strike(t, 17, TP.copy(A).addScaledVector(D, d), D, 'auger'); G.fx.impact(TP, E, 'metal', .7); }
+    if (t && !blocked && (r < 0) && ticked) { strike(t, 17, TP.copy(A).addScaledVector(D, d), D, 'auger'); if (!refused(TP, E, D)) G.fx.impact(TP, E, 'metal', .7); } else if (blocked && ticked) wall(HP, NP, D);
     if (r >= 0 && !blocked && mayCarve()) { C.copy(A).addScaledVector(D, r + 1.1); const v = G.world.carve(C, 2.4 + rnd() * .6, { heat: .9, rough: .10 }); if (v > 4) { G.fx.debris(TP, 4, 9); G.audio.play('carve', { pos: C, gain: .45, rate: 1.1 + rnd() * .2 }); } else if (rnd() < .5) hitRock(TP, E, .5); }
   }
 
   // ---- ARC: lightning that would rather have company ----
   function fireArc(dt, ticked) {
     if (beamOn !== 'arc') { beamOn = 'arc'; chainT = 0; last = 9; } const c = list[3].color; last += dt; if (last > .24) { last = 0; G.audio.play('arc', { gain: .75, rate: .9 + rnd() * .25 }); } chainT -= dt;
-    if (chainT <= 0) { chainT = .125; chain.length = 0; let best = null, bs = 1e9; for (const t of G.targets) { if (!t.alive) continue; A.subVectors(t.pos, P.pos); const L = A.length(); if (L > 50 + t.radius) continue; const an = Math.max(0, Math.acos(clamp(A.dot(P.fwd) / Math.max(L, .01), -1, 1)) - Math.atan(t.radius / Math.max(L, .1))); if (an > .30) continue; const s = an * 60 + L * .35; if (s < bs && G.world.clear(P.pos, B.copy(t.pos).addScaledVector(A.normalize(), -t.radius * .9), .05)) { bs = s; best = t; } } while (best && chain.length < 5) { chain.push(best); const from = best; best = null; bs = 23; for (const t of G.targets) { if (!t.alive || chain.includes(t)) continue; const L = t.pos.distanceTo(from.pos) - t.radius; if (L < bs && G.world.clear(from.pos, t.pos, .02)) { bs = L; best = t; } } } }
+    if (chainT <= 0) { chainT = .125; chain.length = 0; /* what is open to it first, then what is shut, and what is no use or better left alone only if the sights rest on it */ let best = null, bs = 1e9; for (const t of G.targets) { if (!t.alive) continue; A.subVectors(t.pos, P.pos); const L = A.length(); if (L > 50 + t.radius) continue; const an = Math.max(0, Math.acos(clamp(A.dot(P.fwd) / Math.max(L, .01), -1, 1)) - Math.atan(t.radius / Math.max(L, .1))); if (an > .30) continue; const q = G.signs.rank(t, 'arc'); if (q < 1 && t !== W.aimTarget) continue; const s = an * 60 + L * .35 + (q > 1 ? 0 : q ? 1e3 : 2e3); if (s < bs && G.world.clear(P.pos, B.copy(t.pos).addScaledVector(A.normalize(), -t.radius * .9), .05)) { bs = s; best = t; } } while (best && chain.length < 5) { chain.push(best); const from = best; best = null; bs = 23; for (const t of G.targets) { if (!t.alive || chain.includes(t)) continue; const L = t.pos.distanceTo(from.pos) - t.radius; if (L < bs && want(t, 'arc') && G.world.clear(from.pos, t.pos, .02)) { bs = L; best = t; } } } }
     const seed = Math.floor(gfx.time * 34); muzzle(1.06, -.59, 1.45, A); muzzle(-1.06, -.59, 1.45, B); if (ticked) for (const s of [-1, 1]) spark(GLOW.star, M.set(s * 1.06, -.59, 1.5), c, .3, .08, .5, true); gfx.addLight(muzzle(0, -.4, 3, C), c, 70 + rnd() * 60, 18);
     if (!chain.length) { // nothing to bite: it grounds itself on the rock ahead
       for (let i = 0; i < 4; i++) { const h = seed * 7.13 + i * 3.7, x = Math.sin(h) * .22, y = Math.cos(h * 1.7) * .22; D.copy(P.fwd).addScaledVector(P.right, x).addScaledVector(P.up, y).normalize(); let L = G.world.raycast(P.pos, D, 30); const met = L > 0; if (!met) L = 24; C.copy(P.pos).addScaledVector(D, L); rib.put(RIB.arc, i & 1 ? A : B, C, i < 2 ? .42 : .26, c, met ? 1 : .55, .035 * L + .3, h % 97); if (met) { glow.put(GLOW.spot, C, C, 1.1, c, .9, 0, i); if (i < 2) gfx.addLight(C.addScaledVector(D, -.8), c, 80, 15); if (ticked && i < 1) { G.world.normal(C, N); G.fx.sparks(C, N, 3, { color: c, speed: 9, spread: 1, life: .4, size: .04 }); } } } return;
     }
     let dmg = 13; C.copy(A); for (let i = 0; i < chain.length; i++) {
       const t = chain[i]; if (!t.alive) continue; E.subVectors(t.pos, i ? C : P.pos).normalize(); D.copy(t.pos).addScaledVector(E, -t.radius * .55); const L = C.distanceTo(D), am = .035 * L + .35, k = 1 - i * .12; for (let j = 0; j < (i ? 2 : 3); j++) rib.put(RIB.arc, i ? C : j & 1 ? A : B, D, j ? .24 : .55, c, j ? k * .7 : k * 1.15, am * (1 + j * .7), (seed * 3.1 + i * 17 + j * 5.3) % 251);
-      glow.put(GLOW.spot, D, D, t.radius * .8 + 1, c, k, 0, (seed + i) % 9 / 9); if (i < 4) gfx.addLight(TP.copy(D).addScaledVector(E, -1), c, (120 + rnd() * 90) * k, 20); if (ticked) { strike(t, dmg, D, E, 'arc'); G.fx.sparks(D, E.negate(), 4, { color: c, speed: 12, spread: 1, life: .35, size: .045 }); } dmg *= .77; C.copy(D);
+      glow.put(GLOW.spot, D, D, t.radius * .8 + 1, c, k, 0, (seed + i) % 9 / 9); if (i < 4) gfx.addLight(TP.copy(D).addScaledVector(E, -1), c, (120 + rnd() * 90) * k, 20); if (ticked) { strike(t, dmg, D, E, 'arc'); if (!refused(D, TV.copy(E).negate(), E)) G.fx.sparks(D, E.negate(), 4, { color: c, speed: 12, spread: 1, life: .35, size: .045 }); } dmg *= .77; C.copy(D);
     } kit.T.arc(chain, ticked, dt, muzzle(1.06, -.59, 1.45, A));
   }
   function hush() { if (loopA) { loopA.stop?.(.12); loopA = null; } beamOn = ''; W.firing = false; }
 
   // ---- DARTS: six sparks that open like a hand, then close ----
   function findLock(dt) {
-    lockT -= dt; if (W.lockTarget && !W.lockTarget.alive) { W.lockTarget = null; W.lock = 0; } if (lockT > 0) { if (W.lockTarget) W.lock = Math.min(1, W.lock + dt * 4); return; } lockT = .12; let best = null, bs = 1; if (alts[W.secondary].id === 'darts' && alts[W.secondary].ammo > 0) for (const t of G.targets) { if (!t.alive || /prop|crystal|lamp/.test(t.kind || '')) continue; A.subVectors(t.pos, P.pos); const L = A.length(); if (L > 140) continue; const an = Math.max(0, Math.acos(clamp(A.dot(P.fwd) / Math.max(L, .01), -1, 1)) - Math.atan(t.radius / Math.max(L, .1))); if (an > .34) continue; const s = an / .34 * .75 + L / 140 * .25 + (t.kind === 'mine' ? .3 : 0) - (t === W.lockTarget ? .12 : 0); if (s < bs && G.world.clear(P.pos, B.copy(t.pos).addScaledVector(A.normalize(), -t.radius * .9), .05)) { bs = s; best = t; } }
+    lockT -= dt; if (W.lockTarget && !W.lockTarget.alive) { W.lockTarget = null; W.lock = 0; } if (lockT > 0) { if (W.lockTarget) W.lock = Math.min(1, W.lock + dt * 4); return; } lockT = .12; let best = null, bs = 1; if (alts[W.secondary].id === 'darts' && alts[W.secondary].ammo > 0) for (const t of G.targets) { if (!t.alive || /prop|crystal|lamp/.test(t.kind || '') || !want(t, 'dart')) continue; A.subVectors(t.pos, P.pos); const L = A.length(); if (L > 140) continue; const an = Math.max(0, Math.acos(clamp(A.dot(P.fwd) / Math.max(L, .01), -1, 1)) - Math.atan(t.radius / Math.max(L, .1))); if (an > .34) continue; const s = an / .34 * .75 + L / 140 * .25 + (t.kind === 'mine' ? .3 : 0) - (t === W.lockTarget ? .12 : 0); if (s < bs && G.world.clear(P.pos, B.copy(t.pos).addScaledVector(A.normalize(), -t.radius * .9), .05)) { bs = s; best = t; } }
     if (best !== W.lockTarget) { W.lockTarget = best; W.lock = 0; if (best) G.audio.play('lock', { gain: .5 }); }
   }
   function fireDarts() {
     const marked = kit.T.marks(); if (marked) { marked.forEach((t, i) => queue.push({ t: i * .028, i, target: t, mark: true })); G.audio.play('darts'); if (marked.length > 6) G.audio.play('darts', { rate: 1.2, gain: .7 }); P.recoil = Math.min(1, P.recoil + .5); P.kick.addScaledVector(P.fwd, -.10); return; }
-    const near = []; if (W.lockTarget) for (const t of G.targets) if (t.alive && t !== W.lockTarget && !/prop|crystal|chime|lamp/.test(t.kind || '') && t.pos.distanceTo(W.lockTarget.pos) < 24) near.push(t); for (let i = 0; i < 6; i++) queue.push({ t: i * .032, i, target: W.lockTarget && (i % 2 && near.length ? near[(i >> 1) % near.length] : W.lockTarget) }); G.audio.play('darts'); P.recoil = Math.min(1, P.recoil + .5); P.kick.addScaledVector(P.fwd, -.10);
+    const near = []; if (W.lockTarget) for (const t of G.targets) if (t.alive && t !== W.lockTarget && !/prop|crystal|chime|lamp/.test(t.kind || '') && t.pos.distanceTo(W.lockTarget.pos) < 24 && want(t, 'dart')) near.push(t); for (let i = 0; i < 6; i++) queue.push({ t: i * .032, i, target: W.lockTarget && (i % 2 && near.length ? near[(i >> 1) % near.length] : W.lockTarget) }); G.audio.play('darts'); P.recoil = Math.min(1, P.recoil + .5); P.kick.addScaledVector(P.fwd, -.10);
   }
   function launch(q) {
     const d = free.dart.pop() || { pos: v3(), vel: v3(), dir: v3() }, a = (q.i + .5) / 6 * TAU, x = Math.cos(a), y = Math.sin(a) * .8; muzzle(x * 1.3, y * .7 - .35, 1.3, d.pos); d.dir.copy(P.fwd).addScaledVector(P.right, x * .85).addScaledVector(P.up, y * .85 + .1).normalize(); d.vel.copy(d.dir).multiplyScalar(34).addScaledVector(P.vel, .5); d.age = 0; d.life = 4.2; d.target = q.target; d.mark = !!q.mark; d.path = null; d.look = .2; d.seed = rnd(); d.scan = 0; d.trail = G.fx.trail?.(alts[0].color, .16, 15); darts.push(d); spark(GLOW.star, d.pos, alts[0].color, 1.1, .12, .8);
@@ -297,10 +304,10 @@ export function createWeapons(G) {
   function stepDarts(dt) {
     for (let i = queue.length - 1; i >= 0; i--) if ((queue[i].t -= dt) <= 0) launch(queue.splice(i, 1)[0]); let lit = 0;
     for (let i = darts.length - 1; i >= 0; i--) {
-      const d = darts[i]; d.age += dt; d.life -= dt; if (d.target && !d.target.alive) d.target = null; if (!d.target && (d.scan -= dt) <= 0) { d.scan = .15; let b = 46; for (const t of G.targets) { if (!t.alive || /prop|crystal|lamp/.test(t.kind || '')) continue; A.subVectors(t.pos, d.pos); const L = A.length(); if (L < b && A.dot(d.dir) > L * .2 && G.world.clear(d.pos, t.pos, .05)) { b = L; d.target = t; } } }
+      const d = darts[i]; d.age += dt; d.life -= dt; if (d.target && !d.target.alive) d.target = null; if (!d.target && (d.scan -= dt) <= 0) { d.scan = .15; let b = 46; for (const t of G.targets) { if (!t.alive || /prop|crystal|lamp/.test(t.kind || '')) continue; A.subVectors(t.pos, d.pos); const L = A.length(); if (L < b && A.dot(d.dir) > L * .2 && want(t, 'dart') && G.world.clear(d.pos, t.pos, .05)) { b = L; d.target = t; } } }
       const k = smooth(.12, .75, d.age), sp = lerp(34, 98, k); if (d.target) { A.copy(d.target.pos); if (d.mark && dt > 0) kit.T.lead(d, A, dt); } else A.copy(AIM).addScaledVector(P.fwd, 30); A.sub(d.pos).normalize(); const an = Math.acos(clamp(A.dot(d.dir), -1, 1)); if (an > .001) d.dir.lerp(A, Math.min(1, (d.target ? 1.5 + 10 * k : 3 * k) * dt / an)).normalize();
       A.set(Math.sin(d.age * 11 + d.seed * 40), Math.cos(d.age * 9 + d.seed * 70), Math.sin(d.age * 8 + d.seed * 20)).multiplyScalar(dt * .9 * (1 - k * .7)); d.dir.add(A).normalize(); const s = G.world.sd(d.pos.x, d.pos.y, d.pos.z); if (s < 3 && d.age < 3) { G.world.normal(d.pos, N); const into = -d.dir.dot(N); if (into > 0 && (!d.target || d.target.pos.distanceTo(d.pos) > 6)) d.dir.addScaledVector(N, into * (1 - s / 3) * Math.min(1, dt * 14)).normalize(); }
-      d.vel.copy(d.dir).multiplyScalar(sp); const step = sp * dt, t = sweep(d.pos, d.dir, step, .4); let L = hitD, boom = !!t; const r = G.world.raycast(d.pos, d.dir, L, .1); if (r >= 0) { L = r; boom = true; } if (props(d.pos, d.dir, L, .25, 1.6) >= 0) boom = true; d.pos.addScaledVector(d.dir, L); d.trail?.push?.(d.pos);
+      d.vel.copy(d.dir).multiplyScalar(sp); const step = sp * dt, t = sweep(d.pos, d.dir, step, .4); let L = hitD, boom = !!t; const r = G.world.raycast(d.pos, d.dir, L, .1); if (r >= 0) { L = r; boom = true; } if (props(d.pos, d.dir, L, .25, 1.6) >= 0) { boom = true; wall(HP, NP, d.dir); } d.pos.addScaledVector(d.dir, L); d.trail?.push?.(d.pos);
       if (boom || d.life <= 0) { endDart(i, true); continue; } Q.setFromUnitVectors(FWD, d.dir); mDart.put(d.pos, Q, 1.25, alts[0].color, 1.2); A.copy(d.pos).addScaledVector(d.dir, -2.6 - k * 2); B.copy(d.pos).addScaledVector(d.dir, -.3); glow.put(GLOW.flame, A, B, .42, alts[0].color, 1.2, 0, d.seed); glow.put(GLOW.soft, d.pos, d.pos, .9, alts[0].color, .55); if (lit < 6) { lit++; gfx.addLight(d.pos, alts[0].color, 30, 13); }
     }
   }
@@ -376,7 +383,7 @@ export function createWeapons(G) {
   const isFoe = t => t.alive && !t.friend && (t.boss || t.T);
   // lean: [how far off its line it looks (rad), how fast it turns (rad/s)]. A stray bends to the nearest foe near its way, never to the one that sent it. d: its way, changed with it
   function leanTo(s, d, dt) {
-    let best = null, bd = 60; for (const t of G.targets) { if (!isFoe(t) || t === s.from) continue; C.subVectors(t.pos, s.pos); const L = C.length(); if (L >= bd || L < .1 || C.dot(d) < Math.cos(s.lean[0]) * L) continue; bd = L; best = t; } if (!best) return;
+    let best = null, bd = 60; for (const t of G.targets) { if (!isFoe(t) || t === s.from) continue; C.subVectors(t.pos, s.pos); const L = C.length(); if (L >= bd || L < .1 || C.dot(d) < Math.cos(s.lean[0]) * L || !want(t, s.as)) continue; bd = L; best = t; } if (!best) return;
     C.subVectors(best.pos, s.pos).normalize(); const an = Math.acos(clamp(d.dot(C), -1, 1)); if (an < .002) return; const sp = s.vel.length(); d.lerp(C, Math.min(1, s.lean[1] * dt / an)).normalize(); s.vel.copy(d).multiplyScalar(sp);
   }
   function hitFoe(s, d, step) {
@@ -455,9 +462,9 @@ export function createWeapons(G) {
   // ---------------------------------------------------------------- frame, load, reset
   function clearAll() { hush(); hint = null; noise.clear(); held = null; for (const k in ext) ext[k].clear?.(); for (const b of bolts) free.bolt.push(b); bolts.length = 0; while (darts.length) endDart(darts.length - 1, false); queue.length = 0; novas.length = holes.length = blooms.length = W.lamps.length = chain.length = mine.length = 0; W.clearShots(); for (const s of sparks) s.age = 9; W.lockTarget = W.aimTarget = null; W.heat = W.charge = W.lock = 0; carves.fill(-9); W.lastHit.t = -9; }
   W.update = dt => {
-    if (!list[W.primary].unlocked) W.primary = 0; if (!alts[W.secondary].unlocked) W.secondary = 0; for (const p of pools) p.begin(); if (hint && (hintT -= dt) <= 0) { G.events.emit('toast', { text: hint[0], sub: hint[1], tone: 'info', time: 6 }); hint = null; } for (const w of alts) if (w.regrow) { /* comes back by itself: grown 0..1 is the next one */ if (!w.unlocked || w.ammo >= kit.room(w)) w.grown = 0; else if ((w.grown = (w.grown || 0) + dt / w.regrow) >= 1) { w.grown = 0; w.ammo++; } } altT -= dt; emptyT -= dt; hitSndT -= dt; lampT -= dt; W.charge = clamp(1 - altT / altWait); if (beamOn !== 'auger') W.heat = damp(W.heat, 0, 2.5, dt); const st = G.director.stats, thrown = st?.shots; control(dt); stepBolts(dt); stepDarts(dt); stepNovas(dt); stepHoles(dt); stepLamps(dt); for (const k in ext) ext[k].step?.(dt); if (st && st.shots > thrown) noise.make('shot', P.pos); noise.step(); stepShots(dt);
+    if (!list[W.primary].unlocked) W.primary = 0; if (!alts[W.secondary].unlocked) W.secondary = 0; for (const p of pools) p.begin(); if (hint && (hintT -= dt) <= 0) { G.events.emit('toast', { text: hint[0], sub: hint[1], tone: 'info', time: 6 }); hint = null; } for (const w of alts) if (w.regrow) { /* comes back by itself: grown 0..1 is the next one */ if (!w.unlocked || w.ammo >= kit.room(w)) w.grown = 0; else if ((w.grown = (w.grown || 0) + dt / w.regrow) >= 1) { w.grown = 0; w.ammo++; } } altT -= dt; emptyT -= dt; glanceT = 0; lampT -= dt; W.charge = clamp(1 - altT / altWait); if (beamOn !== 'auger') W.heat = damp(W.heat, 0, 2.5, dt); const st = G.director.stats, thrown = st?.shots; control(dt); stepBolts(dt); stepDarts(dt); stepNovas(dt); stepHoles(dt); stepLamps(dt); for (const k in ext) ext[k].step?.(dt); if (st && st.shots > thrown) noise.make('shot', P.pos); noise.step(); stepShots(dt);
     for (let i = blooms.length - 1; i >= 0; i--) { const b = blooms[i]; b.age += dt; const f = b.age / b.life; if (f >= 1) { blooms.splice(i, 1); continue; } shell.put(b.pos, b.r * (1 - Math.pow(1 - f, 3)), b.c, b.k * (1 - f) * (1 - f)); }
-    for (const s of sparks) { if (s.age >= s.life) continue; s.age += dt; const f = Math.min(1, s.age / s.life); if (s.local) A.copy(P.pos).addScaledVector(P.right, s.pos.x).addScaledVector(P.up, s.pos.y).addScaledVector(P.fwd, s.pos.z); else A.copy(s.pos); glow.put(s.kind, A, A, s.w * (s.kind === GLOW.star ? .8 + .4 * f : 1), s.color, s.k, f, s.seed); }
+    for (const s of sparks) { if (s.age >= s.life) continue; s.age += dt; const f = Math.min(1, s.age / s.life); if (s.local) A.copy(P.pos).addScaledVector(P.right, s.pos.x).addScaledVector(P.up, s.pos.y).addScaledVector(P.fwd, s.pos.z); else A.copy(s.pos); if (s.run) { A.addScaledVector(s.d, s.run * f); B.copy(A).addScaledVector(s.d, 2.6 * (1 - f * .6)); glow.put(s.kind, A, B, s.w, s.color, s.k * (1 - f), 0, s.seed); continue; } glow.put(s.kind, A, A, s.w * (s.kind === GLOW.star ? .8 + .4 * f : 1), s.color, s.k, f, s.seed); }
     lampLevel = damp(lampLevel, W.lampOn ? 1 : 0, 12, dt); gfx.lamp.on = lampLevel < .004 ? 0 : lampLevel;
   };
   // A small bright pop anyone may use (pick-ups do)
@@ -466,7 +473,7 @@ export function createWeapons(G) {
   // ---------------------------------------------------------------- the second voices (arms-primary.js, arms-alt.js)
   const hints = {}; let hint = null, hintT = 0; G.events.on('unlock', e => { if (hints[e.id] && !G.demo) { hint = hints[e.id]; hintT = 1.6; } });
   const kit = W.kit = {
-    G, gfx, P, W, noise, ext, AIM, GLOW, RIB, MIX, WHITE, HOT, glow, hot, rib, core, shell, disc, Models, build, flat, shapes, spark, strike, splash, scorch, muzzle, hitRock, liquid, mayCarve, wipeShots, calm, blooms,
+    G, gfx, P, W, noise, ext, AIM, GLOW, RIB, MIX, WHITE, HOT, glow, hot, rib, core, shell, disc, Models, build, flat, shapes, spark, strike, splash, scorch, muzzle, hitRock, refused, liquid, mayCarve, wipeShots, calm, blooms,
     def: byId, room: w => Math.round(w.max * G.mods.get('ammo')), pools, Pool, quad, strip, HEAD, pool(p) { pools.push(p); return p; }, model(geo, cap) { const m = new Models(G, geo, cap); pools.push(m); return m; },
     // first target along a ray: {t, d}; first solid prop along a ray: {d (-1 none), n}
     sweep(o, d, len, r = .3, skip) { const t = sweep(o, d, len, r, skip); return { t, d: hitD }; }, props(o, d, len, r, gap) { const s = props(o, d, len, r, gap); return { d: s, n: NP }; },

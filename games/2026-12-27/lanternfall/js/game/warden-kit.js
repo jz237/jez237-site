@@ -1,7 +1,8 @@
 // Shared workshop for the wardens: model building, the choir metal/glass material, beams, resonance shells, spines, timelines and the Boss base class.
 import * as THREE from '../../vendor/three.module.min.js';
 import { clamp, damp, lerp, smooth, rng } from '../core/noise.js';
-export { THREE, clamp, damp, lerp, smooth, rng };
+import { say, FIRE, TASK, SHUT, ROUND, NONE, SPARE, PLAIN } from './signs-say.js';
+export { THREE, clamp, damp, lerp, smooth, rng, say, FIRE, TASK, SHUT, ROUND, NONE, SPARE, PLAIN };
 export const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), C3 = a => new THREE.Color().setRGB(...a), TAU = Math.PI * 2;
 export const UP = V3(0, 1, 0), ZP = V3(0, 0, 1); const A = V3(), B = V3(), C = V3(), D = V3(), Q = new THREE.Quaternion(), M = new THREE.Matrix4(), S = V3();
 export const TMP = { A: V3(), B: V3(), C: V3(), D: V3(), E: V3(), F: V3(), Q: new THREE.Quaternion(), Q2: new THREE.Quaternion(), M: new THREE.Matrix4(), M2: new THREE.Matrix4(), S: V3(1, 1, 1), col: new THREE.Color() };
@@ -147,6 +148,11 @@ export class Spine {
 // Orientation with -Z... here +Z along `dir`, keeping `up` as steady as possible (up is updated in place)
 export function frame(dir, up, q) { A.copy(up).addScaledVector(dir, -up.dot(dir)); if (A.lengthSq() < 1e-5) A.set(dir.y, dir.z, dir.x).addScaledVector(dir, -(dir.y * dir.x + dir.z * dir.y + dir.x * dir.z)); A.normalize(); up.copy(A); B.crossVectors(A, dir); M.makeBasis(B, A, dir); return q.setFromRotationMatrix(M); }
 export class Seq { constructor() { this.l = []; this.t = 0; } at(t, f) { this.l.push({ t: this.t + t, f }); return this; } update(dt) { this.t += dt; for (let i = 0; i < this.l.length; i++) if (this.l[i].t <= this.t) { const f = this.l[i].f; this.l.splice(i--, 1); f(); } } clear() { this.l.length = 0; this.t = 0; } }
+// ---------- what the sights say ----------
+export const NOT_YET = say('shut', 'Not yet'), NOT_HERE = say('none', 'Not here');
+// A plain bolt ends where it lands, so it may be told that it was turned away. What goes through things (spear, ring, beam) is told so only where it was stopped before
+export const bolt = kind => !kind || kind === 'pulse' || kind === 'shot';
+const live = p => p.armed && p.alive;
 // ---------- base class ----------
 export class Boss {
   constructor(K) { this.K = K; this.G = K.G; this.g = new THREE.Group(); this.f = new THREE.Group(); K.G.gfx.gScene.add(this.g); K.G.gfx.fScene.add(this.f); this.parts = []; this.seq = new Seq(); this.C = V3(); this.rad = V3(); this.pos = V3(); this.state = 'gone'; this.show(false); this.build(); }
@@ -154,12 +160,24 @@ export class Boss {
   load(level) { const w = level.warden; this.level = level; this.leash = level.spec?.leash || 0; /* metres it may go from its place where there is no chamber to keep it; 0: the chamber keeps it */ this.C.set(...w.pos); this.rad.set(...w.rad); this.pos.copy(this.C); this.state = 'sleep'; this.t = 0; this.T = 0; this.phase = 0; this.held = this.firm = 0; this.parts.length = 0; this.seq.clear(); this.supplyT = 9; this.hurtSnd = 0; this.r = rng(level.seed + 7); const d = this.G.save.settings.difficulty ?? 1, f = level.spec?.fathom || 0; this.hpK = DPS * [.75, 1, 1.15][d] * Math.min(this.deepest?.[d] ?? 1.7, 1 + .045 * f) * (level.spec?.wardenHull ?? 1) /* another night: .75 */; this.pace = [.84, 1, 1.08][d] * Math.min(1.15, 1 + .01 * f); this.dmgK = Math.min(1.35, 1 + .02 * f) * (d === 2 ? .85 : 1); /* the player already takes half as much again on hard */ this.gate = V3(...level.gate.pos); this.show(true); this.place(level); this.K.G.gfx.renderer.setRenderTarget?.(this.G.gfx.g); try { this.G.gfx.renderer.compile(this.G.gfx.gScene, this.G.gfx.camera); } catch { /* first draw compiles instead */ } }
   reset() { for (const p of this.parts) this.disarm(p); this.parts.length = 0; this.seq.clear(); this.state = 'gone'; this.show(false); this.loops?.forEach(l => l?.stop?.(.1)); this.loops = null; this.clean?.(); }
   // seconds: how long steady fire takes to break it
-  part(seconds, radius, o = {}) { const self = this, p = { pos: V3(), vel: V3(), was: V3(), radius, alive: false, boss: true, kind: 'warden', hp: seconds * this.hpK, max: seconds * this.hpK, flash: 0, armed: false, done: false, ...o, hit(n, pt, dir, kind) { return self.hit(p, n, pt, dir, kind); }, falter(s) { return self.falter(s); } }; this.parts.push(p); return p; }
+  part(seconds, radius, o = {}) { const self = this, p = { pos: V3(), vel: V3(), was: V3(), radius, alive: false, boss: true, kind: 'warden', hp: seconds * this.hpK, max: seconds * this.hpK, flash: 0, armed: false, done: false, weak: true, ...o, hit(n, pt, dir, kind) { return self.hit(p, n, pt, dir, kind); }, says(q) { return self.sign(p, q); }, falter(s) { return self.falter(s); } }; this.parts.push(p); return p; }
+  // The sign of a part for the sights. Pure: asked many times a second. `p.wait` is its word while it turns shots away
+  sign(p, q) { return p.done ? PLAIN : this.state !== 'fight' || !p.armed ? NOT_YET : p.scale && p.scale(q.kind) < .5 ? p.wait || SHUT : p.alive ? FIRE : NOT_YET; }
+  // A part that is there to be seen, but is no target yet
+  sleeps(p) { return !p.done && !(p.armed && p.alive) && !p.extra && !p.quiet; }
+  // What its solid body says where a shot has met it: a part that sleeps in there has its time yet
+  hull(at) { for (const p of this.parts) if (this.sleeps(p) && at.distanceToSquared(p.pos) < (p.radius + 1.4) ** 2) return NOT_YET; return NOT_HERE; }
+  // The line at the top left, { text, pos }, or null for "Quiet the ..."
+  get ask() { const g = this.goal; return g?.text ? g : null; }
+  asks(text, pos = null) { const o = this.asked ||= { text: '', pos: null }; o.text = text; o.pos = pos; return o; }
+  tally(text, n) { const c = this.counted ||= {}; if (c.text !== text || c.n !== n) { c.text = text; c.n = n; c.line = `${text}, ${n} left`; } return c.line; }
+  // The part the mark points at: the nearest that is armed, and the same one until it is gone
+  nearest(list) { const m = this.marked; if (m && live(m) && list.includes(m)) return m.pos; let b = 1e9, best = null; for (const p of list) { const d = live(p) ? p.pos.distanceToSquared(this.G.player.pos) : 1e9; if (d < b) { b = d; best = p; } } this.marked = best; return best?.pos || null; }
   arm(p) { if (p.done || p.armed) return; p.armed = p.alive = true; this.G.targets.push(p); }
   disarm(p) { p.alive = false; if (!p.armed) return; p.armed = false; const i = this.G.targets.indexOf(p); if (i >= 0) this.G.targets.splice(i, 1); }
   hit(p, n, pt, dir, kind) {
-    if (!p.alive || this.state !== 'fight') return 'absorb'; const k = p.scale ? p.scale(kind) : 1; p.hp -= n * k; p.flash = Math.min(1, p.flash + .35 + n * .01); if (this.hurtSnd <= 0) { this.hurtSnd = .95; this.G.audio.play?.('warden-hurt', { pos: p.pos, gain: .45 }); }
-    if (p.hp <= 0) { p.hp = 0; p.alive = false; p.done = true; p.broke = true; return 'dead'; } return k < .5 ? 'armor' : 'hurt';
+    if (!p.alive || this.state !== 'fight') return 'absorb'; const k = p.scale ? p.scale(kind) : 1, met = k >= .5; p.hp -= n * k; if (met) p.flash = Math.min(1, p.flash + .35 + n * .01); /* turned away: no flash and no groan */ if (met && this.hurtSnd <= 0) { this.hurtSnd = .95; this.G.audio.play?.('warden-hurt', { pos: p.pos, gain: .45 }); }
+    if (p.hp <= 0) { p.hp = 0; p.alive = false; p.done = true; p.broke = true; return 'dead'; } return met ? 'hurt' : 'armor';
   }
   get health() { let a = 0, b = 0; for (const p of this.parts) { a += Math.max(0, p.hp); b += p.max; } return this.state === 'dying' || this.state === 'dead' ? 0 : b ? a / b : 1; }
   begin() { if (this.state !== 'sleep') return; this.state = 'enter'; this.t = 0; this.phase = 1; this.G.audio.play?.('warden-roar', { pos: this.pos }); this.loops = [this.G.audio.loop?.('warden-hum', { pos: this.pos, gain: .8 })]; this.enter(); }

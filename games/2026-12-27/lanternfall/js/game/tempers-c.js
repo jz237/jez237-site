@@ -5,6 +5,7 @@
 // They work from outside: the weapons in arms-far.js know nothing of them. weigh() and felt() are asked by strike() for every blow of the ship.
 import * as THREE from '../../vendor/three.module.min.js';
 import { clamp, damp, lerp, smooth } from '../core/noise.js';
+import { fair, want } from './signs.js';
 import { strands, ST } from './arms-far.js';
 const TAU = Math.PI * 2, rnd = Math.random, v3 = () => new THREE.Vector3(), col = (r, g, b) => new THREE.Color(r, g, b), Y = new THREE.Vector3(0, 1, 0), X = new THREE.Vector3(1, 0, 0), Z = new THREE.Vector3(0, 0, 1);
 const A = v3(), B = v3(), C = v3(), D = v3(), E = v3(), M = v3(), N = v3(), U = v3(), V = v3(), Q = new THREE.Quaternion();
@@ -49,7 +50,7 @@ export function create(kit, T) {
   const hurt = P.hurt; P.hurt = function (n, from, kind, quiet) { const w = CAST[kind]; if (w && from?.isVector3 && !quiet && P.alive) for (const f of stood) if (!f.out && through(f, from, P.pos, E)) { petal(f, w, E); return; } return hurt.call(this, n, from, kind, quiet); };
   // Each petal goes its own way, to one of those the flower can see; the rest straight on
   function hurl(f) {
-    f.out = 1e-3; if (!f.n) { G.fx.burst(f.pos, PC, 14, 6, { life: .8 }); snd('parasol-throw', { pos: f.pos, gain: .4, rate: 1.3 }); return; } const to = []; for (const t of G.targets) if (foe(t) && t.pos.distanceTo(f.pos) < 75 && world.clear(f.pos, t.pos, .1)) to.push(t); to.sort((a, b) => a.pos.distanceTo(f.pos) - b.pos.distanceTo(f.pos)); if (to.length > 4) to.length = 4;
+    f.out = 1e-3; if (!f.n) { G.fx.burst(f.pos, PC, 14, 6, { life: .8 }); snd('parasol-throw', { pos: f.pos, gain: .4, rate: 1.3 }); return; } const to = []; for (const t of G.targets) if (foe(t) && want(t) && t.pos.distanceTo(f.pos) < 75 && world.clear(f.pos, t.pos, .1)) to.push(t); to.sort((a, b) => a.pos.distanceTo(f.pos) - b.pos.distanceTo(f.pos)); if (to.length > 4) to.length = 4;
     let k = 0; for (let i = 0; i < FULL; i++) { if (!f.v[i]) continue; const gold = f.v[i] > 1, a = i / FULL * TAU, t = to.length ? to[k++ % to.length] : null; U.set(Math.cos(a), Math.sin(a), 0).applyQuaternion(f.q); A.copy(f.pos).addScaledVector(U, 1.6); if (t) D.subVectors(t.pos, A).addScaledVector(t.vel || Y, t.vel ? A.distanceTo(t.pos) / 80 : 0).normalize(); else D.copy(f.dir); D.addScaledVector(U, .12).normalize(); W.enemyShot({ pos: A, dir: D, speed: 80, damage: WORTH * (gold ? 1.5 : 1), size: .62, life: 1.6, kind: 'bolt', color: gold ? GOLD : FIRE, raw: true, friend: true, as: 'parasol', lean: [.6, 5] }); G.fx.burst(A, gold ? GOLD : FIRE, 5, 7, { life: .6 }); }
     snd('parasol-throw', { pos: f.pos, gain: 1.1, rate: 1.05 }); spark(GLOW.star, f.pos, FIRE, 4, .18, 1); G.fx.ring(f.pos, f.dir, PC, 7, .4); stats(1, to.length ? 1 : 0);
   }
@@ -92,7 +93,7 @@ export function create(kit, T) {
       for (const p of [A, B]) { glow.put(GLOW.star, p, p, .9 + .3 * g.pluck, CC, 1.1 * k, 0, g.seed); glow.put(GLOW.soft, p, p, 1.7, CC, .75 * k); }
     }
     // The autopilot, holding a cord that has room, looks for the third by itself
-    if (open && G.demo && dt > 0 && open.t > .7 && T.on('couplet') && !s.first && !s.beads && W.currentAlt().id === 'couplet' && def('couplet').ammo > 0) { let q = null, bd = LONG; for (const t of G.targets) if (foe(t) && !member(open, t) && room(t) === open) { const d = t.pos.distanceTo(P.pos); if (d < bd && world.clear(P.pos, t.pos, .1)) { bd = d; q = t; } } if (q) { def('couplet').ammo--; C.copy(AIM); AIM.copy(q.pos); cx.fire(); AIM.copy(C); open.t += .3; } }
+    if (open && G.demo && dt > 0 && open.t > .7 && T.on('couplet') && !s.first && !s.beads && W.currentAlt().id === 'couplet' && def('couplet').ammo > 0) { let q = null, bd = LONG; for (const t of G.targets) if (foe(t) && fair(t) && !member(open, t) && room(t) === open) { const d = t.pos.distanceTo(P.pos); if (d < bd && world.clear(P.pos, t.pos, .1)) { bd = d; q = t; } } if (q) { def('couplet').ammo--; C.copy(AIM); AIM.copy(q.pos); cx.fire(); AIM.copy(C); open.t += .3; } }
   }
   const pen0 = cx.reticle; cx.reticle = pen => { const r = pen0.call(cx, pen), g = T.on('couplet') && ties.find(g => !g.out); if (g) { const { x, y, K, c } = pen, dy = pen.gap + 26 * K; pen.arc(x, y + dy, 3.6 * K, 0, TAU); pen.stroke(pen.color, 1.4, .95); if (g.c) { c.fillStyle = pen.color; c.fill(); } } return r; }; // a third ring below the two, open as long as the cord has room
 

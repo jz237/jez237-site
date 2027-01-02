@@ -5,7 +5,8 @@
 import * as THREE from '../../../vendor/three.module.min.js';
 import { clamp, damp, lerp, rng, smooth } from '../../core/noise.js';
 import { Shape, coarsely } from '../../world/props-geo.js'; import { Batch, inView } from '../../world/props-batch.js';
-import { reducedMotion } from '../../ui/dom.js'; import { GLOW } from '../weapons.js';
+import { reducedMotion } from '../../ui/dom.js'; import { GLOW } from '../weapons.js'; import { say, PLAIN } from '../signs-say.js';
+const MOON = say('fire', 'It pulls harder', { who: 'task' });
 const TAU = Math.PI * 2, v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = v3(0, 1, 0), DOWN = v3(0, -1, 0), A = v3(), B = v3(), D = v3(), N = v3(), S = v3(), H = v3(), Q = new THREE.Quaternion(), M = new THREE.Matrix4(), M2 = new THREE.Matrix4();
 const { sin, cos, exp, abs, sqrt, min, max, PI, hypot } = Math, gauss = (x, s) => exp(-x * x / (s * s));
 const PULL = 22, RUNG = 7, KEEP = 14, WARM = new THREE.Color(1, .80, .48), PALE = new THREE.Color(.78, .86, 1);
@@ -118,7 +119,7 @@ export function createStars(G) {
   // ================================================================ hanging them
   function put(kind, K, pos, R, to, F, g, node, ln) {
     const m = { kind, i: list.indexOf(kind), pos, home: pos.clone(), R, F, g, k: 0, rung: 0, flash: 0, node, yaw: Math.atan2(to.x - pos.x, to.z - pos.z), turn: rnd() * 6, seed: rnd(), hitT: -9, note: K.note, tone: new THREE.Color(...K.tone), quat: new THREE.Quaternion(), lane: ln }; // g: how much of the full pull it has
-    m.t = { pos: m.pos, radius: R + .4, alive: true, kind: 'prop', prop: true, moon: m, name: 'Moon', hit: (n, pt, dir, kind) => ring(m, n, pt, kind) }; m.body = parts[kind].add({ m: new THREE.Matrix4(), x: 0, y: 0, z: 0, rad: R * 2.1, i: [0, 0, 0, 0] }); m.field = parts.field.add({ m: new THREE.Matrix4(), x: 0, y: 0, z: 0, rad: m.F, i: [0, m.F / R, m.i * 10 + .1 + m.seed * .8, 0] }); moons.push(m); G.targets.push(m.t); gfx.addGlow(m.pos, m.tone, .55); return m;
+    m.t = { pos: m.pos, radius: R + .4, alive: true, kind: 'prop', prop: true, moon: m, name: 'Moon', byHand: true, says: () => hushed ? PLAIN : MOON, hit: (n, pt, dir, kind) => ring(m, n, pt, kind) }; m.body = parts[kind].add({ m: new THREE.Matrix4(), x: 0, y: 0, z: 0, rad: R * 2.1, i: [0, 0, 0, 0] }); m.field = parts.field.add({ m: new THREE.Matrix4(), x: 0, y: 0, z: 0, rad: m.F, i: [0, m.F / R, m.i * 10 + .1 + m.seed * .8, 0] }); moons.push(m); G.targets.push(m.t); gfx.addGlow(m.pos, m.tone, .55); return m;
   }
   // Every place is `gap` (14 m) clear, measured from the surface, of flight lines, chimes, wells and gates, with room to fly all the way round
   function hang(node, want, used, gap = KEEP, wall = 5.2) {
@@ -155,7 +156,7 @@ export function createStars(G) {
       if (p === P.pos && v < -16) { m.flash = max(m.flash, .5); snd('moon-ring', m.pos, .5, 2 ** (m.note / 12) * .5); P.shake(min(.5, -v / 90)); } const k = v * 1.2 / d; vel.x -= x * k; vel.y -= y * k; vel.z -= z * k; }
   }
   function ring(m, amount, point, kind) {
-    if (!live) return 'absorb'; m.flash = max(m.flash, soft() ? .18 : .6); if (hushed) return 'armor'; const fresh = m.rung <= 0; m.rung = RUNG; if (G.time - m.hitT > (fresh ? .1 : .55)) { m.hitT = G.time; snd('moon-ring', m.pos, fresh ? 1 : .45, 2 ** (m.note / 12)); if (fresh) { count.rung++; if (point) G.fx.ring(point, N.subVectors(point, m.pos).normalize(), m.tone, m.R * .8, .6); gfx.wave(m.pos, m.tone, { speed: 34, life: .9, strength: soft() ? .3 : .75, wide: 3 }); G.fx.burst(m.pos, m.tone, 26, m.R * 2.4, { life: .9 }); teach('ring', 'The moon is ringing', 'While it rings it pulls twice as hard. Shots curve round it, and the choir is drawn in.'); } } return 'armor';
+    if (!live) return 'absorb'; m.flash = max(m.flash, soft() ? .18 : .6); if (hushed) return 'armor'; const fresh = m.rung <= 0; m.rung = RUNG; if (G.time - m.hitT > (fresh ? .1 : .55)) { m.hitT = G.time; snd('moon-ring', m.pos, fresh ? 1 : .45, 2 ** (m.note / 12)); if (fresh) { count.rung++; if (point) G.fx.ring(point, N.subVectors(point, m.pos).normalize(), m.tone, m.R * .8, .6); gfx.wave(m.pos, m.tone, { speed: 34, life: .9, strength: soft() ? .3 : .75, wide: 3 }); G.fx.burst(m.pos, m.tone, 26, m.R * 2.4, { life: .9 }); teach('ring', 'The moon is ringing', 'While it rings it pulls twice as hard. Shots curve round it, and the choir is drawn in.'); } } return 'worked';
   }
   // A machine that comes down on a moon hard enough comes apart on it
   function crashes() { for (const c of crash) { const { e, m, v } = c; if (!e.alive || e.moonT > G.time) continue; e.moonT = G.time + .7; N.subVectors(e.pos, m.pos).normalize(); A.copy(m.pos).addScaledVector(N, m.R); const was = e.hp + (e.ward || 0); e.hit((v - 21) * 8, A, S.copy(N).negate(), 'moon'); m.flash = 1; snd('moon-ring', m.pos, .9, 2 ** (m.note / 12) * .75); G.fx.impact(A, N, 'metal', 1); gfx.shock(A, 12, .035, .4); if (was > 0 && !e.alive) { count.burst++; G.director.addScore?.(150, A, 'Moonfall'); teach('burst', 'It broke on the moon', 'Whatever is flung at a moon hard enough comes apart on it.', 'good'); } } crash.length = 0; }

@@ -4,7 +4,8 @@ import { clamp, damp, lerp, smooth } from '../../core/noise.js';
 import { strip, quad } from '../../render/fx-pool.js';
 import { build, MIX } from '../weapons.js';
 import { siteKit, GOLD, UP } from './kit.js';
-import { createChime } from './chime.js';
+import { createChime } from './chime.js'; import { none, SHUT, STAY } from './say.js';
+const DRAW = none('Draw the figure');
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), V = v3(), W = v3(), A = v3(), B = v3(), FACE = v3(), Q = new THREE.Quaternion(), C = new THREE.Color(), RED = new THREE.Color(1, .14, .07), BONE = new THREE.Color(1, .90, .72), { sin, cos, PI, hypot, min, max, abs } = Math;
 
 // ---------------------------------------------------------------- thread: smooth lines of light of any length, all in one draw call
@@ -136,14 +137,16 @@ export function createConstellation(G, D, c, i, { rnd, threat, level }) {
   const S0 = {
     kind: 'constellation', busy: false, progress: 0, figure: { name: F.name, mid, side: N, size: S }, lines: edges.map(e => [stars[e.a].pos.toArray(), stars[e.b].pos.toArray()]),
     goal() { if (state === 'lit' || c.state !== 'asleep') return c.pos; if (state === 'dark') { if (P.pos.distanceTo(mid) > 46) return mid; } else if (!helping()) return cur >= 0 && open(cur) ? c.pos : stars[next()]?.pos || c.pos; const k = next(); return k < 0 ? c.pos : stars[k].pos; },
-    text() { if (c.state === 'waking') return 'Hold until the note settles'; return state === 'lit' ? 'The figure is whole' : state === 'dark' ? 'Fly through one of the loose stars' : cur >= 0 && open(cur) ? `Fly to a star the figure joins to this one, ${joined} of ${m}` : cur >= 0 ? `This star is done. Fly to another, ${joined} of ${m}` : `Pick up the thread at any star, ${joined} of ${m}`; },
-    hit() { if (c.state === 'asleep') { flash = 1; if (!(told & 16)) { told |= 16; K.say('It has lost its stars', 'It cannot sing without them. Fly from star to star to draw the figure on the bell.', 'info', 5); } } },
+    text() { if (c.state === 'waking') return 'Hold until the note settles'; return state === 'lit' ? 'The figure is whole' : state === 'dark' ? 'Fly through the stars, begin with any of them' : cur >= 0 && open(cur) ? `Fly to a star the figure joins to this one, ${joined} of ${m}` : cur >= 0 ? `This star is done. Fly to another, ${joined} of ${m}` : `Pick up the thread at any star, ${joined} of ${m}`; },
+    shot: () => c.state !== 'asleep' ? STAY : state === 'lit' ? SHUT : DRAW, lead: () => mid,
+    instead() { if (c.state !== 'asleep' || state === 'lit') return null; if (state === 'dark') { let b = null, bd = 1e9; for (const s of stars) { const q = s.pos.distanceToSquared(P.pos); if (q < bd) { bd = q; b = s; } } return b?.pos || null; } const k = helping() ? next() : -1; return k < 0 ? null : stars[k].pos; },
+    hit() { if (c.state === 'asleep' && state !== 'lit') { if (!(told & 16)) { told |= 16; K.say('It has lost its stars', 'It cannot sing without them. Fly from star to star to draw the figure on the bell.', 'info', 5); } } return 'nothing'; },
     update(dt) {
       t += dt; const d = min(P.pos.distanceTo(c.pos), P.pos.distanceTo(mid)); show = damp(show, d < 170 ? 1 : 0, 2, dt); flash = damp(flash, 0, 2.2, dt);
       if ((melted -= dt) <= 0 && d < 90 && c.state === 'asleep') { melted = 1.1; for (const s of stars) if (world.sd(s.pos.x, s.pos.y, s.pos.z) < 2.6) world.carve(s.pos, 4.6, { heat: .4 }); for (const e of edges) for (let k = 1; k < 4; k++) { V.lerpVectors(stars[e.a].pos, stars[e.b].pos, k / 4); if (world.sd(V.x, V.y, V.z) < 1.4) world.carve(V, 3.6, { heat: .4 }); } }
       if (c.state === 'asleep') {
         if (state !== 'lit') {
-          if (d < 52 && P.alive && !(told & 1) && (world.clear(P.pos, mid, .3) || world.clear(P.pos, c.pos, .3))) { told |= 17; K.say('This chime has lost its stars', 'Fly from star to star to draw the figure that burns on the bell.', 'info', 6.5); }
+          if (d < 52 && P.alive && !(told & 1) && (world.clear(P.pos, mid, .3) || world.clear(P.pos, c.pos, .3))) { told |= 1; K.say('This chime has lost its stars', 'Fly from star to star to draw the figure that burns on the bell.', 'info', 6.5); }
           if (dt > 0 && P.alive) fly(dt); if (state === 'draw') { if (!came && joined > 0) { came = true; D.muster(mid, 20, 1.5 * threat, true); } if (dt > 0) bites(dt); }
         } else if (t > 4.7 && !whole) { whole = 1; t = 5; dusk(0); G.fx.burst(c.pos, GOLD, 60, 22); D.wake(c, i, { budget: .8 }); }
         S0.progress = joined / m; G.props.setChime?.(i, { charge: state === 'lit' ? smooth(3.4, 4.7, t) : joined / m * .6, state: c.state === 'asleep' ? 'asleep' : undefined });
