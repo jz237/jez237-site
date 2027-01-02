@@ -24906,5 +24906,74 @@
     ]
    }
   ]
+ },
+ "2027-01-02-factual-infographic-factual-infographic-galeophobia-shark-t": {
+  "dek": "Galeophobia is an intense fear of sharks. The fear can arise even without direct contact and can affect everyday choices about where to go and what to do.",
+  "glance": [
+   [
+    "Name",
+    "Galeophobia"
+   ],
+   [
+    "Possible trigger",
+    "Seeing a shark or a picture of one"
+   ],
+   [
+    "Body alarm",
+    "Fast heartbeat or shaking"
+   ],
+   [
+    "Clinical category",
+    "Specific phobia, when clinical criteria are met"
+   ]
+  ],
+  "sections": [
+   {
+    "heading": "When caution becomes disruptive",
+    "body": [
+     "Galeophobia is a descriptive name, not a separate diagnosis. Ordinary caution around sharks is not a phobia. When fear is persistent and out of proportion to the actual risk, and it causes significant distress or interferes with daily life, a clinician can assess whether it fits the broader category of specific phobia."
+    ],
+    "sources": [
+     "uf",
+     "fpm",
+     "nhs"
+    ]
+   },
+   {
+    "heading": "Fear before an encounter",
+    "body": [
+     "Seeing a shark, a photograph, or a video can trigger fear. Worry can also start before an encounter, for example when a beach trip is coming up. Frightening media portrayals can shape this fear for some people. A direct bad encounter is not necessary, and not everyone learns the fear in the same way."
+    ],
+    "sources": [
+     "uf",
+     "fpm",
+     "nhs"
+    ]
+   },
+   {
+    "heading": "Body alarm and avoidance",
+    "body": [
+     "A fast heartbeat and shaking can go with the thought that the fear is too much to cope with. In the fictional aquarium scene, a sand tiger shark swims past on the other side of an intact viewing barrier. Its flattened snout, visible slender teeth, light brown back, and pale underside are features of the shark, not signs of an attack.",
+     "Leaving or avoiding a feared situation often brings quick relief. But it can also keep fear going by preventing the person from finding out whether the danger they expect would actually happen."
+    ],
+    "sources": [
+     "uf",
+     "fpm",
+     "fish",
+     "sydney",
+     "nhs"
+    ]
+   },
+   {
+    "heading": "How gradual exposure helps",
+    "body": [
+     "Gradual exposure is part of cognitive behavioral therapy for specific phobias. Manageable steps can help people revise their expectations of danger and reduce avoidance. This approach does not require ignoring real safety precautions or going near wild sharks."
+    ],
+    "sources": [
+     "uf",
+     "nhs"
+    ]
+   }
+  ]
  }
 }

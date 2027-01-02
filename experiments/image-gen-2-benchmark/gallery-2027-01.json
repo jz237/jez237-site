@@ -38,6 +38,127 @@
     }
   },
   {
+    "id": "2027-01-02-factual-infographic-factual-infographic-galeophobia-shark-t",
+    "title": "Factual infographic: Galeophobia — Shark Through Aquarium Glass",
+    "tests": "factual_subtype: phobia-infographic; factual_subtype: phobia-infographic; phobia: Galeophobia; verified US pronunciation: https://word.ws/galeophobia; archive_slot=2027-01-02T12:08; concept=galeophobia-sand-tiger-glides-past-aquarium-window; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
+    "prompt": "Create a finished portrait educational infographic directly on the canvas. It is a photographic essay, not a mockup or a poster photographed in a room. Set these three exact lines together in the clear upper-left water shadow. Bold, large title, plain-English meaning directly under it, then the smaller readable pronunciation:\nGaleophobia\nIntense fear of sharks\nPronunciation: guh-lee-uh-FOH-bee-uh\n\nDominant hero: a technically believable photograph taken just behind the visitor's shoulder at eye height as a large sand tiger shark glides inches from the other side of the aquarium viewing barrier. The shark's flattened, conical snout and dark near eye loom in the upper-right foreground, a row of naturally projecting fine teeth visible in a relaxed mouth, never a lunge or attack. Soft bronze-gray skin with restrained darker flecks, pale belly, true fin proportions and receding tail vanish through blue-green depth. The camera is close enough that the animal seems to fill the picture and the narrow visitor aisle seems to fall away behind the lens. The tank’s slanting acrylic seam, fine reflections along the edge and a sliver of dry handrail preserve the real separation without making a comfortable scenic foreground. Cold aquarium light glances off the eye; real particulate backscatter, refracted highlights, the sleeve's wet-looking weave under reflected caustics and subtle directional blur behind the shark establish depth. Do not make it bigger than a real sand tiger, widen the jaws into a scream, show broken glass, bite marks, blood, gore, a second animal or a monster. No danger to the depicted visitor. The scene is fiction, without branding. Casting: A fictional tall, narrow-shouldered middle-aged man with dark brown skin, a shaved head, rounded cheeks, and a textured burgundy coat, half in profile, leaning sharply back from the aquarium window with one open hand held near his chest.\n\nLet the photograph occupy the great majority of the composition. Keep most text off the animal and face. Letter the following copy exactly in pale, readable type, spaced as uneven caption islands without cards, boxes, footer legalese, or fixed columns. A fine line from the barrier edge leads into the distinction on the side, while a subtle open sequence at the lower edge makes the avoidance cycle readable. Behind the longer lower text let the water fade naturally into dark slate rather than a rectangular overlay. The photo can remain expansive because the text uses the natural negative space. No additional claims, graphics, titles, citations, logos, or filler type.\n\nAt the water edge:\n\"Before the encounter\"\n\"Even a shark photo or video can trigger fear. Worry beforehand can lead someone to skip a beach trip.\"\n\nBeside the seam:\n\"Alarm is not the same as danger\"\n\"A racing heart, shaking, or thoughts like ‘I can’t cope’ can arise even with an intact barrier between visitor and shark.\"\n\nFollow the subtle curved typography at lower center:\n\"Worry → Avoidance → Brief relief → Fear persists\"\n\"Leaving feels better for now, but it can keep the feared prediction from being tested.\"\n\nMerge two staggered open annotations into the far lower water:\n\"When caution becomes a phobia\"\n\"Ordinary caution is not a disorder. Persistent, disproportionate fear that disrupts daily life can fit specific phobia.\"\n\"How fear can start\"\n\"Frightening media may shape the fear. A bad encounter is not necessary.\"\n\nGive the closing block room to breathe:\n\"How treatment helps\"\n\"A clinician can assess disruptive fear. Gradual exposure in cognitive behavioral therapy uses manageable steps to revise fearful expectations without ignoring real safety.\"\nA discreet, legible note close to the scene: \"Fictional aquarium encounter.\"\n",
+    "image": "images/2027-01-02-factual-infographic-factual-infographic-galeophobia-shark-t.jpg",
+    "thumb": "thumbs/2027-01-02-factual-infographic-factual-infographic-galeophobia-shark-t.webp",
+    "color": "#2c4044",
+    "date": "2027-01-02",
+    "batch": "Daily Prompt",
+    "slot": "factual-infographic",
+    "model": "openai/gpt-image-2.6-sunburst",
+    "size": "1024x1536",
+    "dedup": {
+      "conceptKey": "galeophobia-sand-tiger-glides-past-aquarium-window",
+      "imageSha256": "6da53f56dc559dd1656e60618b8f05ca5864d9df42ae3783292757b3cceb5293",
+      "imageDHash": "3106925384117333"
+    },
+    "factualInfographic": {
+      "topic": "Galeophobia: intense fear of sharks, anticipatory anxiety, avoidance, perceived danger, and evidence-based help",
+      "description": "An imagined aquarium encounter frames the difference between a real body alarm and the risk posed by a shark behind an intact viewing barrier.",
+      "sourceNote": "Phobias: They aren’t just in your head, including a fear of sharks (UF Health): https://ufhealth.org/stories/2016/phobias-they-arent-just-in-your-head-including-a-fear-of-sharks. The fear of sharks (Florida Museum of Natural History): https://www.floridamuseum.ufl.edu/sharks/blog/the-fear-of-sharks/. The public fear sharks less when they understand their behaviour (The University of Sydney): https://www.sydney.edu.au/news-opinion/news/2017/12/12/the-public-fear-sharks-less-when-they-understand-their-behaviour.html. Sand Tiger Shark (Florida Museum of Natural History): https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/carcharias-taurus/. Phobias self-help guide (NHS inform (Public Health Scotland)): https://www.nhsinform.scot/illnesses-and-conditions/mental-health/mental-health-self-help-guides/phobias-self-help-guide/. Scope: terminology, triggers, alarm and avoidance, distinction from ordinary caution, evidence-based support, and aquarium/anatomical setting.",
+      "evidence": {
+        "schemaVersion": 1,
+        "checkedAt": "2027-01-02T17:10:32.661617+00:00",
+        "sources": [
+          {
+            "id": "uf",
+            "publisher": "UF Health",
+            "title": "Phobias: They aren’t just in your head, including a fear of sharks",
+            "sourceType": "university",
+            "url": "https://ufhealth.org/stories/2016/phobias-they-arent-just-in-your-head-including-a-fear-of-sharks"
+          },
+          {
+            "id": "fpm",
+            "publisher": "Florida Museum of Natural History",
+            "title": "The fear of sharks",
+            "sourceType": "museum",
+            "url": "https://www.floridamuseum.ufl.edu/sharks/blog/the-fear-of-sharks/"
+          },
+          {
+            "id": "sydney",
+            "publisher": "The University of Sydney",
+            "title": "The public fear sharks less when they understand their behaviour",
+            "sourceType": "university",
+            "url": "https://www.sydney.edu.au/news-opinion/news/2017/12/12/the-public-fear-sharks-less-when-they-understand-their-behaviour.html"
+          },
+          {
+            "id": "fish",
+            "publisher": "Florida Museum of Natural History",
+            "title": "Sand Tiger Shark",
+            "sourceType": "museum",
+            "url": "https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/carcharias-taurus/"
+          },
+          {
+            "id": "nhs",
+            "publisher": "NHS inform (Public Health Scotland)",
+            "title": "Phobias self-help guide",
+            "sourceType": "government-agency",
+            "url": "https://www.nhsinform.scot/illnesses-and-conditions/mental-health/mental-health-self-help-guides/phobias-self-help-guide/"
+          }
+        ],
+        "claims": [
+          {
+            "claim": "Galeophobia is a descriptive name for intense fear of sharks, not a separate diagnosis. Persistent, disproportionate fear causing significant distress or disrupting daily life can fit the broader clinical category of specific phobia. Ordinary caution around sharks is not by itself a phobia.",
+            "sourceIds": [
+              "uf",
+              "fpm",
+              "nhs"
+            ]
+          },
+          {
+            "claim": "An encounter or even a picture or video of a shark can trigger fear. Anticipatory anxiety is worry before an encounter and can contribute to avoiding beach trips.",
+            "sourceIds": [
+              "uf",
+              "fpm",
+              "nhs"
+            ]
+          },
+          {
+            "claim": "A fast heartbeat and shaking can accompany thoughts such as “I can’t cope.” The body alarm can be real even when there is no direct contact with the animal. In the fictional aquarium scene, an intact viewing barrier separates the visitor from the shark; the shark is swimming past rather than attacking.",
+            "sourceIds": [
+              "uf",
+              "fpm",
+              "sydney",
+              "nhs"
+            ]
+          },
+          {
+            "claim": "Avoiding or leaving a feared situation can bring short-term relief. This can maintain fear by preventing a person from finding out whether the expected danger would actually happen.",
+            "sourceIds": [
+              "nhs"
+            ]
+          },
+          {
+            "claim": "Frightening media portrayals can shape shark fear for some people; a direct bad encounter is not necessary, and not everyone learns the fear in the same way.",
+            "sourceIds": [
+              "uf",
+              "fpm",
+              "nhs"
+            ]
+          },
+          {
+            "claim": "When persistent fear disrupts daily life, a clinician can assess whether it is a specific phobia. Gradual exposure as part of cognitive behavioral therapy for specific phobia uses manageable steps to help people revise fearful expectations and reduce avoidance. It does not require ignoring real safety precautions or approaching wild sharks.",
+            "sourceIds": [
+              "uf",
+              "nhs"
+            ]
+          },
+          {
+            "claim": "The fictional aquarium photograph shows a sand tiger shark, a slow-moving shark kept in public aquariums, with a flattened, conical snout, naturally visible slender teeth, light brown back, and pale underside.",
+            "sourceIds": [
+              "fish",
+              "sydney"
+            ]
+          }
+        ]
+      },
+      "group": "phobias"
+    }
+  },
+  {
     "id": "2027-01-02-factual-infographic-factual-infographic-ablutophobia-at-the",
     "title": "Factual infographic: Ablutophobia — At the shower threshold",
     "tests": "factual_subtype: phobia-infographic; factual_subtype: phobia-infographic; phobia: Ablutophobia; archive_slot=2027-01-02T04:08; concept=ablutophobia-washing-shower-threshold-approach; image_provenance={\"requested_model\": \"openai/gpt-image-2.6-sunburst\", \"backend_models\": [], \"verification\": \"unverified\", \"output_settings\": []}; Requested openai/gpt-image-2.6-sunburst; exact backend version not independently verified.; stock OpenClaw GPT OAuth provider; requested quality=medium, size=auto",
